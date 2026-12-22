@@ -16,7 +16,7 @@ import { PATCH_RULE } from "../../../src/policy/current-patch.ts";
 import { CHECK_IN_DAYS } from "../../../src/policy/follow-ups.ts";
 import { aConsent, aLead, aPayment, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { followUp, nudge, nudgeOwnPatch } from "../flows/timed-pass.ts";
-import { captureLogs, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { JOB, PERSON as CLIENT, working } from "../job-fixtures.ts";
 import { contact } from "../leads/lead-fixtures.ts";
 

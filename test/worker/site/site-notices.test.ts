@@ -8,7 +8,7 @@ import { renderMessage } from "../../../src/config/message-templates.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { MessagingProvider } from "../../../src/providers/messaging/index.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
-import { captureLogs, fakeDependencies, LOCAL_CONFIG, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, fakeDependencies, LOCAL_CONFIG, markDatabase, NOW } from "../basics.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 

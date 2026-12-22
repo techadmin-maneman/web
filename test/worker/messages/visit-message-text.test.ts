@@ -9,7 +9,7 @@ import { remindOfTomorrow } from "../flows/timed-pass.ts";
 import { composeVisitMessage, paidInApp } from "../../../src/domain/messages/visit-message-text.ts";
 import { CRON_JOBS } from "../../../src/scheduled/cron.ts";
 import { runCronJobs } from "../../../src/scheduled/cron-runner.ts";
-import { captureLogs, fakeDependencies, fakeQueue, LOCAL_CONFIG, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, fakeDependencies, fakeQueue, LOCAL_CONFIG, markDatabase, NOW } from "../basics.ts";
 import {
   PERSON,
   VISIT,

@@ -3,7 +3,7 @@
 
 import { env } from "cloudflare:workers";
 import { expect, vi } from "vitest";
-import { NOW, captureLogs, countRowsRead } from "../helpers.ts";
+import { NOW, captureLogs, countRowsRead } from "../basics.ts";
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 

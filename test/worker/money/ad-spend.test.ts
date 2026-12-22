@@ -11,7 +11,7 @@ import { addSpend } from "../../../src/domain/money/spend.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { CostsRead, DayRange } from "../../../src/providers/ad-spend/index.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 
 const SEARCH = { day: "2026-09-20", campaignId: "1", campaign: "gurgaon-search-hair-systems", amount: 1_250_000 };
 const BRAND = { day: "2026-09-20", campaignId: "2", campaign: "national-brand-search", amount: 300_000 };

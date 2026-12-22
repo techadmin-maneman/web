@@ -17,7 +17,7 @@ import { SHARE_BYTES } from "../../../src/policy/storage-share.ts";
 
 /** Production's part of the share: 3.6 GB. */
 const SHARE = SHARE_BYTES.production;
-import { fakeDependencies, markDatabase, NOW, type TestDependencies } from "../helpers.ts";
+import { fakeDependencies, markDatabase, NOW, type TestDependencies } from "../basics.ts";
 
 let deps: TestDependencies;
 

@@ -14,7 +14,7 @@ import {
 } from "../../../src/config/pipeline.ts";
 import { advanceJob, handleRenderBatch, type RenderEnv } from "../../../src/queues/render.ts";
 import { fakeBatch } from "../batches.ts";
-import { LOCAL_SETTINGS, NOW, captureLogs, fakeDependencies, fakeQueue, markDatabase } from "../helpers.ts";
+import { LOCAL_SETTINGS, NOW, captureLogs, fakeDependencies, fakeQueue, markDatabase } from "../basics.ts";
 import { insertJob, insertPerson, syntheticJpeg } from "../tryon-fixtures.ts";
 
 const OPTIONS = { resultRetentionDays: 30, settings: LOCAL_SETTINGS };

@@ -6,7 +6,8 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { aConsent, aTechnician, aVisit } from "../fixtures/index.ts";
-import { eraseByMobile, markDatabase } from "../helpers.ts";
+import { markDatabase } from "../basics.ts";
+import { eraseByMobile } from "../erasing.ts";
 import { askToChange, confirmChange, KEPT, merge, MERGED, rows, SECOND, twoRecords } from "../merging/merged.ts";
 import { followUp } from "./timed-pass.ts";
 

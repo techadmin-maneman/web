@@ -9,7 +9,7 @@ import { resendLink, sendPaymentLink, type LinkDeps } from "../../../src/domain/
 import { createLogger } from "../../../src/log.ts";
 import type { StubPayments } from "../../../src/providers/payments/stub.ts";
 import { aGenericFirstFit, aHold, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
-import { captureLogs, fakeDependencies, LOCAL_SETTINGS, markDatabase, NOW, type TestDependencies } from "../helpers.ts";
+import { captureLogs, fakeDependencies, LOCAL_SETTINGS, markDatabase, NOW, type TestDependencies } from "../basics.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 const VISIT = "22222222-2222-4222-8222-222222222222";

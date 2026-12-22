@@ -6,7 +6,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { type NewBooksInvoice } from "../../../src/providers/books/index.ts";
-import { captureLogs, json, type RecordedCall } from "../helpers.ts";
+import { captureLogs, json, type RecordedCall } from "../basics.ts";
 import contactAdded from "../../fixtures/vendors/books/contact-added.json";
 import contactCrmLink from "../../fixtures/vendors/books/contact-crm-link.json";
 import contactDeleted from "../../fixtures/vendors/books/contact-deleted.json";

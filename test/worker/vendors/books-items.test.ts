@@ -10,7 +10,7 @@ import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { BOOKS_ITEM_PAGES, type BooksItem } from "../../../src/providers/books/index.ts";
 import { createStubBooks, type StubBooks } from "../../../src/providers/books/stub.ts";
-import { captureLogs } from "../helpers.ts";
+import { captureLogs } from "../basics.ts";
 
 /** Two minutes past the hour (UTC) on Wednesday 23 September, when staging's book has no GST. */
 const AT = new Date("2026-09-23T05:02:00.000Z");

@@ -20,7 +20,7 @@ import type { Push } from "../../../src/providers/web-push.ts";
 import { techAlertsJob } from "../../../src/scheduled/tech-alerts.ts";
 import { NOW } from "../clock.ts";
 import { aVisit } from "../fixtures/index.ts";
-import { fakeDependencies, LOCAL_CONFIG, markDatabase } from "../helpers.ts";
+import { fakeDependencies, LOCAL_CONFIG, markDatabase } from "../basics.ts";
 import { IMRAN, JOB, PERSON, SAMEER, working, type Working } from "../job-fixtures.ts";
 
 let job: Working;

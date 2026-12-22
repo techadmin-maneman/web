@@ -3,7 +3,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
-import { markDatabase } from "../helpers.ts";
+import { markDatabase } from "../basics.ts";
 import { IMRAN, working } from "../job-fixtures.ts";
 import { fakeHr, type FakeHr } from "./fake-hr.ts";
 

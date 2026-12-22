@@ -13,7 +13,7 @@ import { createLogger } from "../../../src/log.ts";
 import type { UsageCohort, UsagePlatform } from "../../../src/providers/posthog/index.ts";
 import { createStubUsage } from "../../../src/providers/posthog/stub.ts";
 import { aPerson } from "../fixtures/index.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 
 const SECRET = "the secret the keys are made with, long enough";
 const HOUR = 60 * 60_000;

@@ -11,7 +11,7 @@ import { RECHECK_AFTER_MS } from "../../../src/domain/books/vendor-pass.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createStubBooks, type StubBooks } from "../../../src/providers/books/stub.ts";
-import { NOW } from "../helpers.ts";
+import { NOW } from "../basics.ts";
 import { later, openAlerts, optionsFor } from "./books-sync-fixtures.ts";
 
 const ACCOUNTS = { razorpay: "acct-razorpay", bank: "acct-kotak", fees: "acct-fees", feesGst: null };

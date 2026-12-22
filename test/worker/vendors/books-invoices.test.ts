@@ -19,7 +19,7 @@ import { type BooksInvoice, type BooksProvider } from "../../../src/providers/bo
 import { createStubBooks, type StubBooks } from "../../../src/providers/books/stub.ts";
 import { ZohoError } from "../../../src/providers/zoho-http.ts";
 import { IMRAN, technician } from "../clients.ts";
-import { captureLogs, NOW } from "../helpers.ts";
+import { captureLogs, NOW } from "../basics.ts";
 import { RECHECK_AFTER_MS } from "../../../src/domain/books/vendor-pass.ts";
 import { DAY_MS } from "../../../src/lib/durations.ts";
 

@@ -7,7 +7,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
 import { aPerson, aVisit } from "../fixtures/index.ts";
-import { countRowsRead, markDatabase } from "../helpers.ts";
+import { countRowsRead, markDatabase } from "../basics.ts";
 import { remindOfNextService } from "./timed-pass.ts";
 
 const PERSON = "99999999-9999-4999-8999-999999999999";

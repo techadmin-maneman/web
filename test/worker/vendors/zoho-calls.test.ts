@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { BOOKS_DAILY_CALLS, tellOfBooksCalls } from "../../../src/domain/books/books-calls.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createZohoRequester, ZOHO_CALLS_SCOPE } from "../../../src/providers/zoho-http.ts";
-import { fakeDependencies, fakeFetch, json, markDatabase, NOW } from "../helpers.ts";
+import { fakeDependencies, fakeFetch, json, markDatabase, NOW } from "../basics.ts";
 
 const CLIENT = {
   clientId: "1000.CLIENT",

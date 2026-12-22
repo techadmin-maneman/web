@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { mobileHashOf } from "../../../src/domain/clients/number-codes.ts";
-import { LOCAL_SETTINGS, NOW, captureLogs, markDatabase, provedNumberCode } from "../helpers.ts";
+import { LOCAL_SETTINGS, NOW, captureLogs, markDatabase, provedNumberCode } from "../basics.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 import { visitor, jobRow, count, setState } from "./tryon-api-fixtures.ts";
 

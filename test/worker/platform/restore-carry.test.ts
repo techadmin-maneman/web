@@ -14,7 +14,7 @@ import {
   type UniqueKeyRow,
 } from "../../../scripts/lib/restore-carry.ts";
 import { mergeClients } from "../../../src/domain/merging/merge.ts";
-import { markDatabase } from "../helpers.ts";
+import { markDatabase } from "../basics.ts";
 import { MERGED_SINCE_T, ROWS_AT_T, WRITTEN_SINCE_T } from "./restore-fixtures.ts";
 
 /** The switch the runbook sets before the export, and again as soon as the database is back at <T>. */

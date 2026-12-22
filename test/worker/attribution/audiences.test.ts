@@ -21,7 +21,8 @@ import {
 } from "../../../src/providers/audiences/stub.ts";
 import { createStubConversions, STUB_SENT } from "../../../src/providers/conversions/stub.ts";
 import { aPayment, aPerson, aVisit } from "../fixtures/index.ts";
-import { eraseByMobile, markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
+import { eraseByMobile } from "../erasing.ts";
 
 const MINUTE = 60_000;
 const log = createLogger();

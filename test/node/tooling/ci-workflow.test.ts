@@ -61,7 +61,7 @@ describe("the migrated local D1, kept between runs", () => {
 
   // Saved at a job's end, the database would hold what the job's tests wrote, and every later run would start from it.
   it("is saved as soon as it is migrated, before any test writes to it", () => {
-    const migrate = steps.findIndex((step) => step.run === "npm run db:local");
+    const migrate = steps.findIndex((step) => step.run?.startsWith("node scripts/ci/local-database.ts && ") === true);
     expect(cached("restore")).toBeGreaterThan(-1);
     expect(migrate).toBe(cached("restore") + 1);
     expect(cached("save")).toBe(migrate + 1);
@@ -76,6 +76,9 @@ describe("the migrated local D1, kept between runs", () => {
     const makers = [
       "migrations/**",
       ".github/actions/local-d1/action.yml",
+      "scripts/ci/local-database.ts",
+      "scripts/lib/local-database.ts",
+      "scripts/lib/jsonc.ts",
       "scripts/release/mark-database.ts",
       "src/config/environments.ts",
       "wrangler.jsonc",
@@ -105,15 +108,34 @@ describe("the migrated local D1, kept between runs", () => {
 
   // A pull request's run reads main's cache as well as its own. The nightly run is what always fills main's: a staging
   // deploy runs these jobs only where no pull request passed them on the same files.
-  it("is how every job gets its database, the nightly run on main among them", () => {
+  it("is how every browser job gets its database, the nightly run on main among them", () => {
     const users = WORKFLOW_FILES.flatMap((file) =>
       allSteps(workflow(file)).flatMap(({ job, step }) => (step.uses === ACTION ? [`${file} ${job}`] : [])),
     );
-    expect(users).toEqual(["ci.yml browser", "ci.yml smoke", "nightly-browser.yml browser"]);
+    expect(users).toEqual(["ci.yml browser", "nightly-browser.yml browser"]);
     const byHand = WORKFLOW_FILES.flatMap((file) => allSteps(workflow(file))).filter(
       ({ step }) => step.run?.includes("db:local") === true,
     );
     expect(byHand).toEqual([]);
+  });
+
+  // The browser tests' database is not made by the command production is migrated with, so one job always runs that
+  // command, on an empty database, and compares the two before anything writes to it.
+  it("is held to what a release's own command leaves, in the smoke job", () => {
+    const steps = jobOf(CI, "smoke").steps ?? [];
+    const place = (part: string) => steps.findIndex((step) => step.run?.includes(part) === true);
+    const release = allSteps(workflow("deploy-production.yml")).map(({ step }) => step.run ?? "");
+    const command = "node node_modules/wrangler/bin/wrangler.js d1 migrations apply";
+    expect(release.some((run) => run.includes(command))).toBe(true);
+    const apply = place(`${command} DB --local`);
+    expect(apply).toBeGreaterThan(-1);
+    expect(place("scripts/ci/local-database.ts --check")).toBe(apply + 1);
+    expect(place("mark-database.ts")).toBe(apply + 2);
+    for (const step of steps.slice(0, apply + 2)) {
+      expect(step.if).toBeUndefined();
+      expect(step["continue-on-error"]).toBeUndefined();
+      expect(step.uses ?? "").not.toContain("cache");
+    }
   });
 });
 

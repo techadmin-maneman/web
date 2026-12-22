@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createLogger } from "../../../src/log.ts";
 import { BOOKS_ITEM_PAGES, createBooksProvider, type NewBooksInvoice } from "../../../src/providers/books/index.ts";
 import { createStubBooks } from "../../../src/providers/books/stub.ts";
-import { NOW, json } from "../helpers.ts";
+import { NOW, json } from "../basics.ts";
 import invoiceCreated from "../../fixtures/vendors/books/invoice-created.json";
 import itemAdded from "../../fixtures/vendors/books/item-added.json";
 import itemSaved from "../../fixtures/vendors/books/item-saved.json";

@@ -4,7 +4,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { holdSlot } from "../../../src/domain/booking/hold-slot.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 import { pincode } from "../site/consultations-fixtures.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";

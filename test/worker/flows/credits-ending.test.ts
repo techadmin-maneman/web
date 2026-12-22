@@ -7,7 +7,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { clawBack, grantCredits, passCreditsOn } from "../../../src/domain/money/credits.ts";
 import { aPerson } from "../fixtures/index.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 import { remindOfCredits } from "./timed-pass.ts";
 
 const PERSON = "99999999-9999-4999-8999-999999999999";

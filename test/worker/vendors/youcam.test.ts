@@ -12,7 +12,7 @@ import {
   classifyTaskError,
   createYoucamProvider,
 } from "../../../src/providers/image/youcam.ts";
-import { fakeFetch, json } from "../helpers.ts";
+import { fakeFetch, json } from "../basics.ts";
 import { syntheticJpeg, syntheticPng } from "../tryon-fixtures.ts";
 
 const KEY = "live-key-that-must-never-leak";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { REDACTED, createLogger, isRedactedField, redact, scrubString } from "../../../src/log.ts";
-import { captureLogs } from "../helpers.ts";
+import { captureLogs } from "../basics.ts";
 
 describe("redact", () => {
   it("redacts name, mobile, email and image keys by field name, in any casing, at any depth", () => {

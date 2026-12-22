@@ -3,7 +3,7 @@ import { validateStaticConfig } from "../../../src/guard.ts";
 import { parseDsn } from "../../../src/lib/sentry-dsn.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createErrorTracker, eventOf, framesOf, releaseOf } from "../../../src/providers/error-tracking.ts";
-import { captureLogs, fakeFetch, NOW } from "../helpers.ts";
+import { captureLogs, fakeFetch, NOW } from "../basics.ts";
 import { production, problemsOf } from "./guard-fixtures.ts";
 
 const DSN = "https://0123abcd@o1.ingest.sentry.io/4507";

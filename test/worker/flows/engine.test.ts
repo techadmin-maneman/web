@@ -15,7 +15,7 @@ import {
 import { messageStep, type StepKind } from "../../../src/domain/flows/step-kinds.ts";
 import { createLogger } from "../../../src/log.ts";
 import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 
 const HOUR = 3_600_000;
 const START = new Date(NOW.getTime() - 4 * HOUR);

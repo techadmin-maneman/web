@@ -14,7 +14,7 @@ import { sendMessage } from "../../../src/queues/messaging.ts";
 import { CRON_JOBS } from "../../../src/scheduled/cron.ts";
 import { runCronJobs } from "../../../src/scheduled/cron-runner.ts";
 import { remindOfCredits } from "../flows/timed-pass.ts";
-import { captureLogs, fakeDependencies, fakeQueue, LOCAL_CONFIG, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, fakeDependencies, fakeQueue, LOCAL_CONFIG, markDatabase, NOW } from "../basics.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 const DAY = 86_400_000;

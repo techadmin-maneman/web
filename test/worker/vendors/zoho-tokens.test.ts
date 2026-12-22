@@ -16,7 +16,7 @@ import {
   ZohoError,
   type ZohoClientName,
 } from "../../../src/providers/zoho-http.ts";
-import { fakeFetch, json, LOCAL_CONFIG, LOCAL_SETTINGS, NOW } from "../helpers.ts";
+import { fakeFetch, json, LOCAL_CONFIG, LOCAL_SETTINGS, NOW } from "../basics.ts";
 
 const CLIENT = {
   clientId: "1000.CLIENT",

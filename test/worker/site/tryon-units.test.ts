@@ -7,7 +7,7 @@ import { MAX_UPLOAD_BYTES } from "../../../src/config/tryon.ts";
 import { checkPhoto } from "../../../src/domain/try-on/photo.ts";
 import { inspectImage } from "../../../src/lib/image-bytes.ts";
 import { signToken, verifyToken } from "../../../src/lib/signed-token.ts";
-import { NOW } from "../helpers.ts";
+import { NOW } from "../basics.ts";
 import { syntheticJpeg, syntheticPng } from "../tryon-fixtures.ts";
 
 describe("presets", () => {

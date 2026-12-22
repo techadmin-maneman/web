@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createCodeSender } from "../../../src/providers/codes.ts";
 import { createStubMessaging } from "../../../src/providers/messaging/stub.ts";
 import { SMS_URL } from "../../../src/providers/msg91-sms.ts";
-import { captureLogs, fakeFetch, json, markDatabase } from "../helpers.ts";
+import { captureLogs, fakeFetch, json, markDatabase } from "../basics.ts";
 import { log } from "./messaging-fixtures.ts";
 
 beforeEach(async () => {

@@ -12,7 +12,7 @@ import { composeVisitMessage, paidInApp, type Composed } from "../../../src/doma
 import { composeBookingRefunded } from "../../../src/domain/money/auto-refunds.ts";
 import { hindiParams } from "../../../src/policy/hindi-messages.ts";
 import { aConsent, aHold, anAddress, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
-import { captureLogs, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { PERSON, THURSDAY_NOON, VISIT } from "./visit-messages-fixtures.ts";
 
 beforeEach(async () => {

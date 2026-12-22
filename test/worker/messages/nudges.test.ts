@@ -16,7 +16,7 @@ import { composeNudge, type NudgeKind } from "../../../src/domain/visits/nudges.
 import { STOP_LINKS } from "../../../src/config/message-templates.ts";
 import { aConsent, aPerson, aTechnician, aVisit, dropTemplates, markTemplate } from "../fixtures/index.ts";
 import { nudge, remindOfDemosSoon } from "../flows/timed-pass.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 const REVIEW = "https://g.page/r/test-review/review";

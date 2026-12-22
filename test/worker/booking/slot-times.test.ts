@@ -8,7 +8,7 @@ import { heldVisitTimes } from "../../../src/domain/visits/visit-times.ts";
 import { loadSlotSchedule, setSlotTimes } from "../../../src/domain/booking/slot-times.ts";
 import { hoursOfWindow } from "../../../src/domain/messages/visit-message-text.ts";
 import { DEFAULT_SLOT_TIMES, type SlotTimes } from "../../../src/policy/slot-times.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 const TECHNICIAN = "33333333-3333-4333-8333-333333333333";

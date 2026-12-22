@@ -8,7 +8,7 @@ import { visitMessage } from "../../../src/domain/messages/visit-messages.ts";
 import type { MessagingProvider, OutboundMessage } from "../../../src/providers/messaging/index.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { aConsent, aPerson, aTechnician, aVisit, markTemplate } from "../fixtures/index.ts";
-import { captureLogs, fakeDependencies, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, fakeDependencies, markDatabase, NOW } from "../basics.ts";
 import { config, log, PERSON, THURSDAY_NOON, VISIT } from "./visit-messages-fixtures.ts";
 
 const MOBILE = "+919810000001";

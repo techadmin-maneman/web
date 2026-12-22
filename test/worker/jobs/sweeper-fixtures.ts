@@ -3,7 +3,7 @@
 import { env } from "cloudflare:workers";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { type SweepEnv } from "../../../src/scheduled/sweeper.ts";
-import { LOCAL_SETTINGS, NOW, fakeQueue } from "../helpers.ts";
+import { LOCAL_SETTINGS, NOW, fakeQueue } from "../basics.ts";
 
 export const minutesAgo = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
 

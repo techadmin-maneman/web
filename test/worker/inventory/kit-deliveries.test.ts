@@ -7,7 +7,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { markDatabase } from "../helpers.ts";
+import { markDatabase } from "../basics.ts";
 import { IMRAN, SAMEER, working, type Working } from "../job-fixtures.ts";
 
 let job: Working;

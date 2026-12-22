@@ -9,7 +9,7 @@ import { createGa4Sessions } from "../../../src/providers/ad-spend/ga4.ts";
 import { createGoogleAdAccount } from "../../../src/providers/ad-spend/google.ts";
 import { createAdAccounts } from "../../../src/providers/ad-spend/index.ts";
 import { createMetaAdAccount } from "../../../src/providers/ad-spend/meta.ts";
-import { NOW, fakeFetch, json } from "../helpers.ts";
+import { NOW, fakeFetch, json } from "../basics.ts";
 
 const log = createLogger();
 const now = () => NOW;

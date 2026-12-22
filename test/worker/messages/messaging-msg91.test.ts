@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createMsg91Messaging, REPLY_URL, SEND_URL } from "../../../src/providers/messaging/msg91.ts";
 import type { MessagingProvider } from "../../../src/providers/messaging/index.ts";
-import { captureLogs, fakeFetch, json, markDatabase } from "../helpers.ts";
+import { captureLogs, fakeFetch, json, markDatabase } from "../basics.ts";
 import { log } from "./messaging-fixtures.ts";
 
 beforeEach(async () => {

@@ -20,11 +20,12 @@ runs:
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .wrangler/state/v3/d1
-        key: local-d1-${{ steps.names.outputs.hash }}-${{ hashFiles('migrations/**', '.github/actions/local-d1/action.yml', 'scripts/release/mark-database.ts', 'src/config/environments.ts', 'wrangler.jsonc', 'package.json', 'package-lock.json') }}
+        key: local-d1-${{ steps.names.outputs.hash }}-${{ hashFiles('migrations/**', '.github/actions/local-d1/action.yml', 'scripts/ci/local-database.ts', 'scripts/lib/local-database.ts', 'scripts/lib/jsonc.ts', 'scripts/release/mark-database.ts', 'src/config/environments.ts', 'wrangler.jsonc', 'package.json', 'package-lock.json') }}
+    # Not wrangler's own apply, which starts a D1 for every migration: the smoke job runs that, and holds this to it.
     - name: Every migration applied to an empty D1, where the cache had none
       if: steps.d1.outputs.cache-hit != 'true'
       shell: bash
-      run: npm run db:local
+      run: node scripts/ci/local-database.ts && node scripts/release/mark-database.ts local
     # Saved here, not at the job's end, when the job's tests have written to it.
     - name: The migrated database, into the cache
       if: steps.d1.outputs.cache-hit != 'true'

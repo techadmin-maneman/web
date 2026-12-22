@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createLogger } from "../../../src/log.ts";
 import { createZohoLeadFinder, noteFor, recordFor } from "../../../src/providers/crm/zoho.ts";
 import { crmLead } from "./crm-rules.test.ts";
-import { NOW, captureLogs, fakeFetch, json } from "../helpers.ts";
+import { NOW, captureLogs, fakeFetch, json } from "../basics.ts";
 import {
   SETTINGS,
   TOKEN_URL,

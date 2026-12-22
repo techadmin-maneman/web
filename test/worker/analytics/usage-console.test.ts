@@ -16,7 +16,7 @@ import type { UsagePlatform, UsageRecent } from "../../../src/providers/posthog/
 import { createStubUsage } from "../../../src/providers/posthog/stub.ts";
 import { aChat, aChatMessage, aConsent, aLead, aPayment, aPerson, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 
 const SECRET = "the secret the keys are made with, long enough";
 const EVER = { reach: null, joined: {} } as const;

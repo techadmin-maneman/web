@@ -11,7 +11,7 @@ import { createGeocodeProvider, type GeocodeProvider } from "../../../src/provid
 import { createStubGeocodeFetch } from "../../../src/providers/geocode/stub.ts";
 import { plainSpaces } from "@maneman/web-kit/kept-whole";
 import { aGenericFirstFit, anAddress, aPerson, aTechnician } from "../fixtures/index.ts";
-import { captureLogs, markDatabase } from "../helpers.ts";
+import { captureLogs, markDatabase } from "../basics.ts";
 import { pincode } from "../site/consultations-fixtures.ts";
 import { MOBILE, newLock, press, says, tokenFor, type Lock } from "./form-fixtures.ts";
 
