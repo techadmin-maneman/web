@@ -11,6 +11,7 @@ import { supplyPlan as copy } from "../../apps/ops/src/content/supply-plan.ts";
 import { review } from "../../apps/ops/src/content/common.ts";
 import { dotted } from "../../packages/web-kit/kept-whole.ts";
 import { DISMISS } from "../../packages/ui/words.ts";
+import { allBut } from "./fixtures/whoami.ts";
 import { chooseDays } from "./period.ts";
 
 const LOAN = {
@@ -388,6 +389,60 @@ test("on a phone, lists each line by where it goes and each item’s next period
   await expect(forecast.getByRole("list", { name: "Solvent" }).getByRole("listitem")).toHaveCount(2);
   expect(await fits()).toBe(true);
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("on a phone, lists the events and how right the forecast was as rows, each figure after its name", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date("2026-09-22T06:00:00.000Z"));
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+  await open(page);
+  await turnTo(page, copy.forecast.title);
+  const [period = "", expected = "", used = "", offBy = "", bias = "", within = ""] = copy.accuracy.periodColumns;
+  const said = (list: string, figures: readonly (readonly [string, string])[]) =>
+    Promise.all(
+      figures.map(([column, figure]) =>
+        expect(page.getByRole("list", { name: list }).getByRole("listitem")).toContainText(
+          copy.accuracy.said(column, figure),
+        ),
+      ),
+    );
+  await said(period, [
+    [expected, "13"],
+    [used, "14"],
+    [offBy, copy.accuracy.percent(50)],
+    [bias, copy.accuracy.bias(-7)],
+    [within, copy.accuracy.percent(67)],
+  ]);
+  await said(copy.accuracy.itemColumns[0] ?? "", [
+    [expected, "10"],
+    [used, "12"],
+    [offBy, copy.accuracy.percent(17)],
+    [bias, copy.accuracy.bias(-17)],
+  ]);
+  expect(await fits()).toBe(true);
+
+  await turnTo(page, copy.eventsView);
+  const events = page.getByRole("region", { name: copy.events.title });
+  const event = events.getByRole("listitem");
+  await expect(events.getByRole("table")).toHaveCount(0);
+  for (const words of [WEDDINGS.name, WEDDINGS.city, copy.events.change(25)]) await expect(event).toContainText(words);
+  await expect(event.getByRole("button", { name: copy.events.remove(WEDDINGS.name) })).toBeVisible();
+  expect(await fits()).toBe(true);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("on a phone, lists the events with no room kept for a button to someone who may take none off", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, { "GET /api/whoami": allBut((call) => call === "POST /api/demand-events/{id}/remove") });
+  await turnTo(page, copy.eventsView);
+  const event = page.getByRole("region", { name: copy.events.title }).getByRole("listitem");
+  await expect(event).toContainText(WEDDINGS.name);
+  await expect(event.getByRole("button")).toHaveCount(0);
+  await expect(event.locator("span:empty")).toHaveCount(0);
 });
 
 test("on a phone, stands what refused a group clear of the line beneath it", async ({ page }) => {

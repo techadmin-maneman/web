@@ -7,6 +7,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fails, json, type OpsReply } from "./fixtures.ts";
 import { allBut } from "./fixtures/whoami.ts";
+import { heldBack } from "./form-drawer.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
 import { BOOK, newOrder, open, ORDER } from "./purchasing-fixtures.ts";
 import { expectTableFits } from "./table-fits.ts";
@@ -125,6 +126,11 @@ test("keeps the orders to their panel as the window narrows, each value that giv
   await open(page, { "GET /api/purchase-orders": json({ ...WAITING, suppliers, orders }) });
   const table = page.getByRole("region", { name: copy.orders, exact: true }).getByRole("table");
   await expectTableFits(page, table, { to: 700 });
+  // A small laptop keeps whom each is from in its own column.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const heads = table.getByRole("columnheader");
+  await expect(heads.filter({ hasText: copy.columns.supplier })).toBeVisible();
+  await expect(heads.filter({ hasText: copy.columns.place })).toBeHidden();
   await page.setViewportSize({ width: 700, height: 900 });
   const row = table.getByRole("row").filter({ hasText: copy.number(2) });
   for (const words of [
@@ -148,17 +154,11 @@ test("keeps its figures and its switch, at nought, while there is nothing yet", 
 });
 
 test("draws nothing until the claims have answered too, so no count moves the switch", async ({ page }) => {
-  let answered = () => {};
-  const held = new Promise<void>((resolve) => {
-    answered = resolve;
-  });
+  const claims = heldBack(json({ claims: [], returns: [], more: false }));
   const orders = page.waitForResponse("**/api/purchase-orders");
   await open(page, {
     "GET /api/purchase-orders": json(WAITING),
-    "GET /api/supplier-claims": async (route) => {
-      await held;
-      await json({ claims: [], returns: [], more: false })(route);
-    },
+    "GET /api/supplier-claims": claims.reply,
   });
   await (await orders).finished();
   // Two frames on, orders drawn as they came would be on the page.
@@ -171,7 +171,7 @@ test("draws nothing until the claims have answered too, so no count moves the sw
   await expect(page.getByRole("main").getByText(states.loading)).toBeAttached();
   expect(await listed(page).count()).toBe(0);
   await expect(page.getByRole("radiogroup", { name: copy.show })).toHaveCount(0);
-  answered();
+  claims.release();
   await expect(listed(page)).toHaveCount(4);
   await expect(page.getByRole("radiogroup", { name: copy.show })).toBeVisible();
 });

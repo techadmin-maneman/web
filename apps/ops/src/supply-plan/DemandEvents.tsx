@@ -227,7 +227,7 @@ function PhoneEvents({ events, ...taken }: Taken & { readonly events: readonly D
         key: event.id,
         title: event.name,
         meta: dotted(cityOf(event), daysOf(event), copy.change(event.uplift_percent)),
-        action: <RemoveEvent event={event} {...taken} />,
+        ...(taken.mayRemove ? { action: <RemoveEvent event={event} {...taken} /> } : {}),
       })}
     />
   );

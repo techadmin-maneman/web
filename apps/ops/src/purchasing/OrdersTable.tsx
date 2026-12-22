@@ -74,12 +74,13 @@ function namedIn(orders: Orders, ofOneSupplier: boolean): readonly Named[] {
   }));
 }
 
-/** As the table narrows, the supplier and place stand beneath the order's number, then how much has come beneath its
- * status, then the day it is expected beneath its number too. */
-const SUPPLIER = "early";
+/** As the table narrows, the place stands beneath the order's number and how much has come beneath its status, then the
+ * supplier beneath the number, then the day it is expected. With no supplier to list, what has come keeps its column
+ * for longer. */
 const PLACE = "early";
-const RECEIVED = "second";
+const SUPPLIER = "first";
 const EXPECTED = "third";
+const receivedGives = (ofOneSupplier: boolean) => (ofOneSupplier ? "second" : "early");
 
 const columnsFor = (ofOneSupplier: boolean): readonly Column<Named>[] => {
   const names = copy.columns;
@@ -113,7 +114,7 @@ const columnsFor = (ofOneSupplier: boolean): readonly Column<Named>[] => {
       label: names.received,
       sort: ({ order }) => (wasSent(order) ? shareIn(order) : -1),
       width: "amount",
-      givesWay: RECEIVED,
+      givesWay: receivedGives(ofOneSupplier),
     },
     {
       label: names.expected,
@@ -194,6 +195,7 @@ const orderPath = (order: Order): string => rowPath("/purchasing", "order", orde
 function OrderRow({ row, opener }: { readonly row: Named; readonly opener: RowOpener | null }) {
   const { order, supplier, place } = row;
   const number = copy.number(order.number);
+  const received = receivedGives(supplier === null);
   return (
     <tr>
       <RowHead meta={customOf(order) ?? undefined}>
@@ -215,9 +217,9 @@ function OrderRow({ row, opener }: { readonly row: Named; readonly opener: RowOp
       <td className={classes(givesWay(PLACE), styles.oneLine)}>{place}</td>
       <td>
         <StateBadge order={order} />
-        {wasSent(order) && <CellDetail once={RECEIVED}>{itemsIn(order)}</CellDetail>}
+        {wasSent(order) && <CellDetail once={received}>{itemsIn(order)}</CellDetail>}
       </td>
-      <td className={givesWay(RECEIVED)}>
+      <td className={givesWay(received)}>
         <Received order={order} />
       </td>
       <td className={givesWay(EXPECTED)}>

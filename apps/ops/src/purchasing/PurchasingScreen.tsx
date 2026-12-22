@@ -96,6 +96,13 @@ function useOrderAsked(loaded: boolean, open: (id: string) => void): void {
   }, [loaded, target, open]);
 }
 
+/** Whether both reads have answered yet, kept from then on: drawn only then, no count moves the switch. */
+function useOnce(answered: boolean): boolean {
+  const [once, setOnce] = useState(false);
+  if (answered && !once) setOnce(true);
+  return once;
+}
+
 export function PurchasingScreen() {
   const [loaded, retry, setOrders] = useLoad(loadOrders);
   const { open, setOpen, panelId, opener } = useRowPanel();
@@ -104,10 +111,7 @@ export function PurchasingScreen() {
   const current = loaded.state === "loaded" ? loaded.value : null;
   const mayReadClaims = access.mayCall("GET /api/supplier-claims");
   const [claims, retryClaims, setClaims] = useLoad<SupplierClaims>(mayReadClaims ? loadClaims : unread);
-  // Drawn once both have answered, so no count moves the switch; kept from then on.
-  const [drawn, setDrawn] = useState(false);
-  const settled = !mayReadClaims || claims.state !== "loading";
-  if (!drawn && current !== null && settled) setDrawn(true);
+  const drawn = useOnce(current !== null && (!mayReadClaims || claims.state !== "loading"));
   const { show, nth, turnTo } = useShowAsked();
   const view: View = show === "claims" && mayReadClaims ? "claims" : "orders";
   const turn = (next: View) => {

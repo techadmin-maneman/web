@@ -4393,6 +4393,20 @@
    "added": "2026-12-22",
    "ref": "test/worker/messages/template-rows.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M418",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "Every view a page can show is in its address, not in state alone: a refusal because something changed draws the page afresh, so each view is refused so once, in a test, and is still the one shown",
+   "source": "PR 24, logic review, round 1",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/supply-plan.e2e.ts, e2e/ops/quality.e2e.ts",
+   "automate": "test"
   }
  ]
 }
