@@ -106,6 +106,8 @@ const PAYMENT_PATH = [
 
 /** Tables that grow with the team or the reference data, not with each client or visit. */
 const SMALL_TABLES = new Set([
+  // What changed about clients in a flow, each gone a minute or two after it was looked at (src/domain/flows/moving.ts).
+  "flow_events",
   // The PostHog cohorts Growth marks for the console: a few dozen at most.
   "usage_cohorts",
   "technicians",

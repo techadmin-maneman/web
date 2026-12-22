@@ -185,8 +185,9 @@ interface Later {
   readonly before: string;
 }
 
-/** Which of a flow's open runs are read: those whose moment is in a span, every one but those at a later wait, or one by its ID. */
-type Which = Span | { readonly run: string } | { readonly later: Later } | "every";
+/** Which of a flow's open runs are read: those whose moment is in a span, every one but those at a later wait, one by its ID, or some people's. */
+export type Which =
+  Span | { readonly run: string } | { readonly people: readonly string[] } | { readonly later: Later } | "every";
 
 function whichSql(which: Which, moment: string, bind: Bind): string {
   if (which === "every") return "1 = 1";
@@ -196,12 +197,13 @@ function whichSql(which: Which, moment: string, bind: Bind): string {
     return `(r.step IS NULL OR NOT ${standsLater} OR ${moment} < ${bind(before)})`;
   }
   if ("run" in which) return `r.id = ${bind(which.run)}`;
+  if ("people" in which) return `r.person_id IN (SELECT value FROM json_each(${bind(JSON.stringify(which.people))}))`;
   const { from, to } = which;
   return `${from === null ? "" : `r.moment_at >= ${bind(from)} AND `}r.moment_at < ${bind(to)}`;
 }
 
 /** The open runs that still stand, the earliest first and then by client, each with its facts as they are now. */
-async function openRuns(pass: Pass, source: Source, which: Which): Promise<OpenRun[]> {
+export async function openRuns(pass: Pass, source: Source, which: Which): Promise<OpenRun[]> {
   const values: SqlValue[] = [];
   const bind: Bind = (value) => `?${String(values.push(value))}`;
   const reads = source.reads(pass, bind);
@@ -300,7 +302,7 @@ function lookAt(version: Version, run: RunNow, place: Place & { readonly from: s
 }
 
 /** Walks each run, does what is open after what `serves` names, and writes it. It answers the messages, for the queue. */
-async function doOpen(
+export async function doOpen(
   pass: Pass,
   flow: FlowToRun,
   given: {

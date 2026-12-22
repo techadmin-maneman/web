@@ -49,7 +49,7 @@ import type { MeteredDatabase } from "../lib/d1-meter.ts";
 import type { Logger } from "../log.ts";
 import { enqueueBatch, notifyMessage } from "../domain/platform/enqueue.ts";
 import { analyticsJob } from "./analytics.ts";
-import { sendDue } from "./flow-jobs.ts";
+import { FLOW_JOBS, sendDue } from "./flow-jobs.ts";
 import { NUDGE_JOBS } from "./nudge-jobs.ts";
 import { ATTRIBUTION_JOBS } from "./conversions.ts";
 import { USAGE_JOBS } from "./usage.ts";
@@ -425,6 +425,7 @@ const booksCallsJob = ({ env, deps }: CronContext) => tellOfBooksCalls(env.DB, d
 export const CRON_JOBS: readonly CronJob[] = [
   // Every minute: a message waiting on us reaches Care's phones within the minute it is due.
   ...CARE_JOBS,
+  ...FLOW_JOBS,
   ...LEAD_JOBS,
   // Every five minutes. Every login code goes through the WhatsApp bridge (src/scheduled/whatsapp-bridge.ts).
   { name: "whatsapp_bridge", needs: "nothing", every: 5, at: 1, run: whatsAppBridgeJob },

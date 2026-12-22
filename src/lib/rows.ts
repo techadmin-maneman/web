@@ -832,6 +832,7 @@ export interface Rows {
     readonly person_id: string;
     readonly event: string;
     readonly at: string;
+    readonly looked_at: string | null;
   };
   readonly flow_runs: {
     readonly id: string;

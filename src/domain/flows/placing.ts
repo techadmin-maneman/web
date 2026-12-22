@@ -8,28 +8,10 @@ import { actionsAfter, isBranch, isEnd, isWait, type Walkable } from "../../poli
 import { createLogger } from "../../log.ts";
 import { reminderHoursAt } from "../booking/allotment-lock.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
-import { AFTER_DEMO, AFTER_FIT, FIT_NUDGES, INVITE, REVIEW } from "./after-visit.ts";
-import { CREDITS_ENDING } from "./credits-ending.ts";
-import { NEXT_SERVICE } from "./next-service.ts";
-import { OWN_PATCH_CARE, OWN_PATCH_NUDGE } from "./own-patch.ts";
 import { spanOf, type FlowToRun, type Pass, type Source } from "./pass.ts";
 import { entering } from "./runs.ts";
+import { TIMED_SOURCES } from "./sources.ts";
 import { figuresOf, loadFlows } from "./timed.ts";
-import { EVENING_BEFORE, TWO_HOURS_BEFORE } from "./visit-day.ts";
-
-const SOURCES: readonly Source[] = [
-  EVENING_BEFORE,
-  TWO_HOURS_BEFORE,
-  AFTER_DEMO,
-  FIT_NUDGES,
-  AFTER_FIT,
-  REVIEW,
-  INVITE,
-  NEXT_SERVICE,
-  CREDITS_ENDING,
-  OWN_PATCH_CARE,
-  OWN_PATCH_NUDGE,
-];
 
 /** Past any visit booked, service due or credit's end. */
 const AHEAD_MS = 2 * 365 * 86_400_000;
@@ -86,7 +68,7 @@ function comingFrom(pass: Pass, flow: FlowToRun, wait: string, moment: Date): Co
   const steps = flow.versions.get(flow.version)?.steps ?? [];
   const reached = reachedFrom(steps, wait);
   // A path's own wait sends nothing that the wait it stands beside does not.
-  const served = SOURCES.filter((source) => source.flow === flow.id).flatMap(({ waits }) => waits);
+  const served = TIMED_SOURCES.filter((source) => source.flow === flow.id).flatMap(({ waits }) => waits);
   return steps.flatMap((step) => {
     if (!isWait(step) || !served.includes(step.id) || (step.id !== wait && !reached.has(step.id))) return [];
     const at = cameAt(step, moment, pass.valueOf);
@@ -170,9 +152,9 @@ export async function placePeople(
   given: { readonly flow: string; readonly wait: string; readonly people: readonly string[]; readonly apply: boolean },
   now: Date,
 ): Promise<PlacedPerson[]> {
-  const source = SOURCES.find(({ flow, waits }) => flow === given.flow && waits.includes(given.wait));
+  const source = TIMED_SOURCES.find(({ flow, waits }) => flow === given.flow && waits.includes(given.wait));
   if (source === undefined) {
-    const known = SOURCES.map(({ flow, waits }) => `${flow}: ${waits.join(", ")}`).join("; ");
+    const known = TIMED_SOURCES.map(({ flow, waits }) => `${flow}: ${waits.join(", ")}`).join("; ");
     throw new Error(`no timed flow ${given.flow} has a wait ${given.wait}. They are ${known}`);
   }
   const [inputs, hours, [loaded]] = await Promise.all([
