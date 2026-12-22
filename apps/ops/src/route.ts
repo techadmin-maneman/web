@@ -33,7 +33,7 @@ export const SECTIONS = [
   { page: "counts", path: "/counts", reads: "GET /api/count-tasks" },
   { page: "purchasing", path: "/purchasing", reads: "GET /api/purchase-orders" },
   { page: "supply-plan", path: "/supply-plan", reads: "GET /api/supply-plan" },
-  { page: "quality", path: "/quality", reads: "GET /api/recalls" },
+  { page: "quality", path: "/quality", reads: "GET /api/quality/failures" },
   { page: "usage", path: "/usage", reads: "GET /api/stock/usage" },
   { page: "items", path: "/items", reads: "GET /api/consumables" },
   { page: "kit-templates", path: "/kit-templates", reads: "GET /api/kit-templates" },

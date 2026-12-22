@@ -7,7 +7,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QualityScreen } from "../../apps/ops/src/quality/QualityScreen.tsx";
 import { quality as copy } from "../../apps/ops/src/content/quality.ts";
-import { dataChanged } from "../../packages/ui/useLoad.ts";
+import { CLOSE } from "../../packages/ui/words.ts";
+import { keptWhole } from "../../packages/web-kit/kept-whole.ts";
 import { answered } from "./render-hook.ts";
 import { PageHead } from "../../apps/ops/src/frame/PageHead.tsx";
 import { contractChecked } from "./contract-fetch.ts";
@@ -62,6 +63,8 @@ const RISK = {
       place: "Warehouse",
       consumable_code: "solvent",
       name: "Solvent",
+      unit: "ml",
+      lot_id: "lot-9",
       lot_code: "SOON",
       expires_on: "2026-10-01",
       quantity: 62,
@@ -80,6 +83,9 @@ let answers: unknown[];
 let recalls: Record<string, typeof DETAIL | (Omit<typeof DETAIL, "closed_at"> & { closed_at: string })>;
 
 // Start a recall opens its form in a drawer, drawn over the page: buttons are looked for in the document.
+const view = (words: string) =>
+  [...page.querySelectorAll('[role="radio"]')].find((each) => each.textContent.startsWith(words));
+const recallRow = () => page.querySelector(`button[aria-label="${copy.view(copy.number(1))}"]`);
 const button = (text: string) =>
   [...document.body.querySelectorAll("button")].find((each) => each.textContent.trim() === text);
 
@@ -153,12 +159,25 @@ async function show() {
 }
 
 describe("the Quality page", () => {
+  it("heads its three views with what is at risk, how often fits fail and the recalls open", async () => {
+    await show();
+    const figures = page.textContent;
+    expect(figures).toContain("Rs. 3,350");
+    expect(figures).toContain(copy.figures.lots(1));
+    expect(figures).toContain(copy.figures.ofFitted(1, 8));
+    expect(figures).toContain(copy.figures.raised(1));
+    expect(view(copy.risk)?.getAttribute("aria-checked")).toBe("true");
+  });
+
   it("opens a recall to where its stock is and who wears it, and closes it", async () => {
     await show();
+    await press(view(copy.recalls));
     expect(page.textContent).toContain(copy.number(1));
-    await press(page.querySelector(`button[aria-label="${copy.view(copy.number(1))}"]`));
-    expect(page.textContent).toContain("Warehouse");
-    expect(page.textContent).toContain("Rohit Malhotra");
+    await press(recallRow());
+    const drawer = document.body.querySelector("dialog");
+    expect(drawer?.textContent).toContain(copy.reach({ amount: "2 pieces", places: 1 }, 1));
+    expect(drawer?.textContent).toContain("Warehouse");
+    expect(drawer?.textContent).toContain("Rohit Malhotra");
     answers = [{ ...DETAIL, closed_at: "2026-09-22T06:30:00.000Z" }];
     await press(button(copy.close));
     expect(posted).toEqual([{ path: "/api/recalls/rc-1/close", body: null }]);
@@ -166,19 +185,17 @@ describe("the Quality page", () => {
     expect(button(copy.close)).toBeUndefined();
   });
 
-  it("shows the recall open as it now stands once something is written: closed by a colleague since", async () => {
+  it("shows a recall opened again as it now stands: closed by a colleague since", async () => {
     await show();
-    await press(page.querySelector(`button[aria-label="${copy.view(copy.number(1))}"]`));
+    await press(view(copy.recalls));
+    await press(recallRow());
     expect(button(copy.close)).toBeDefined();
+    await press(document.body.querySelector(`dialog button[aria-label="${CLOSE}"]`));
+    expect(document.body.querySelector("dialog")).toBeNull();
     recalls["rc-1"] = { ...DETAIL, closed_at: "2026-09-22T06:30:00.000Z" };
-    act(() => {
-      dataChanged();
-    });
-    await vi.waitFor(async () => {
-      await answered();
-      expect(button(copy.close)).toBeUndefined();
-    });
-    expect(page.textContent).toContain("Rohit Malhotra");
+    await press(recallRow());
+    expect(button(copy.close)).toBeUndefined();
+    expect(document.body.querySelector("dialog")?.textContent).toContain("Rohit Malhotra");
   });
 
   it("recalls a lot with why", async () => {
@@ -192,12 +209,18 @@ describe("the Quality page", () => {
       { path: "/api/recalls", body: { lot_id: "lot-2", reason: "Supplier warned of shedding" } },
     ]);
     expect(document.body.textContent).toContain(copy.raisedSaid);
-    expect(page.textContent).toContain(copy.lotLabel("Essential 8x10", "OK-1"));
+    // Its drawer opens over the recalls, whichever view it was started from.
+    expect(document.body.querySelector("dialog")?.textContent).toContain(copy.lotLabel("Essential 8x10", "OK-1"));
+    expect(view(copy.recalls)?.getAttribute("aria-checked")).toBe("true");
   });
 
   it("groups failure rates each way, and says what will expire unused and what to do", async () => {
     await show();
-    expect(page.textContent).toContain(copy.rate(12.5));
+    expect(page.textContent).toContain(copy.moveTo("Imran Qureshi"));
+    expect(page.textContent).toContain("Warehouse");
+    expect(page.textContent).toContain(keptWhole("62 ml"));
+    await press(view(copy.failures));
+    expect(page.textContent).toContain(copy.allFitted);
     const select = [...page.querySelectorAll("select")].find((each) =>
       [...each.options].some((option) => option.value === "technician"),
     );
@@ -207,8 +230,6 @@ describe("the Quality page", () => {
       select.dispatchEvent(new Event("change", { bubbles: true }));
     });
     expect(page.textContent).toContain("Imran Qureshi");
-    expect(page.textContent).toContain(copy.moveTo("Imran Qureshi"));
-    expect(page.textContent).toContain("Warehouse");
     act(() => {
       if (select === undefined) return;
       Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set?.call(select, "reason");
