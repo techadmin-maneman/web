@@ -193,6 +193,10 @@ export const EXPORT_QUERIES = {
   // What was sent and when, in the words it went in since they are kept.
   messages: `SELECT kind, text, state, created_at, sent_at, delivered_at, read_at FROM outbound_messages WHERE person_id = ?1
     ORDER BY created_at`,
+  flow_runs: `SELECT f.name, r.started_at, r.ended_at, r.outcome FROM flow_runs r JOIN flows f ON f.id = r.flow_id
+    WHERE r.person_id = ?1 ORDER BY r.started_at, r.id`,
+  flow_steps: `SELECT f.name, s.kind, s.state, s.result, s.at FROM flow_runs r JOIN flows f ON f.id = r.flow_id
+    JOIN flow_steps_done s ON s.run_id = r.id WHERE r.person_id = ?1 ORDER BY s.at, s.run_id, s.step`,
   grievances:
     "SELECT text, state, response, resolved_at, created_at FROM grievances WHERE person_id = ?1 ORDER BY created_at",
   number_changes: `SELECT new_mobile_e164, replaced_mobile_e164, state, old_verified_at, new_verified_at, decided_at, reason,

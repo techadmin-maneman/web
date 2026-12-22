@@ -41,6 +41,8 @@ const OUTSIDE_KEYS = ["zoho_lead_id", "fsm_contact_id", "books_customer_id", "cr
 const CLIENT_CONTACT = ["name", "email", "mobile_e164", "contactable", "pincode", "said_city"];
 /** How one of our messages was sent. */
 const MESSAGE_SENDING = ["queued_at", "due_at", "sending_at", "provider_message_id", "attempts", "last_error"];
+/** What started a run of a flow, what it is about, and what its waits count from. */
+const RUN_START = ["subject_kind", "subject_id", "event", "counted_from", "moment_at"];
 const CHAT_MENU = ["language", "asked_for_person_at", "menu_sent", "menu_sent_at"];
 
 const HAIR_PROFILE_FIELDS = [
@@ -487,8 +489,26 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       why: "A number change's codes are deleted; every other code stops working at once.",
     },
   },
+  flow_runs: {
+    leftOut: ["id", "flow_id", "version", "person_id", ...RUN_START, "step"],
+    whyLeftOut: "Our keys, and what its waits count from; the export names the flow, and gives each of its steps.",
+    erasure: {
+      deletes: true,
+      why: "Deleted with its steps, as nothing more is sent; the messages keep their kind and dates.",
+    },
+  },
   outbound_messages: {
-    leftOut: ["id", "person_id", "subject_kind", "subject_id", ...MESSAGE_SENDING, "buttons", "template_version"],
+    leftOut: [
+      "id",
+      "person_id",
+      "subject_kind",
+      "subject_id",
+      ...MESSAGE_SENDING,
+      "buttons",
+      "template_version",
+      "flow_run_id",
+      "flow_step",
+    ],
     whyLeftOut:
       "Our and WhatsApp's keys, how each message was sent, and the words on its buttons, the same for everyone.",
     erasure: {

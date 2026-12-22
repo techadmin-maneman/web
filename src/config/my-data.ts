@@ -318,6 +318,25 @@ export const MY_DATA = {
         read_at: time("Read"),
       },
     },
+    flow_runs: {
+      title: "Our reminders and follow-ups to you",
+      fields: {
+        name: words("About"),
+        started_at: time("Started"),
+        ended_at: time("Ended"),
+        outcome: words("How it ended"),
+      },
+    },
+    flow_steps: {
+      title: "What each reminder or follow-up did",
+      fields: {
+        name: words("About"),
+        kind: words("What"),
+        state: words("Status"),
+        result: words("Result"),
+        at: time("When"),
+      },
+    },
     current_patches: CURRENT_PATCH_PART,
     grievances: CONCERNS_PART,
     number_changes: {

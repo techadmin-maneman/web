@@ -827,6 +827,31 @@ export interface Rows {
     readonly technician_id: string | null;
     readonly updated_at: string;
   };
+  readonly flow_runs: {
+    readonly id: string;
+    readonly flow_id: string;
+    readonly version: number;
+    readonly person_id: string;
+    readonly subject_kind: string;
+    readonly subject_id: string;
+    readonly event: string;
+    readonly counted_from: string;
+    readonly moment_at: string;
+    readonly step: string | null;
+    readonly started_at: string;
+    readonly ended_at: string | null;
+    readonly outcome: string | null;
+  };
+  readonly flow_steps_done: {
+    readonly run_id: string;
+    readonly step: string;
+    readonly kind: string;
+    readonly state: string;
+    readonly result: string | null;
+    readonly made_id: string | null;
+    readonly at: string;
+    readonly due_at: string | null;
+  };
   readonly flow_versions: {
     readonly flow_id: string;
     readonly version: number;
@@ -1310,6 +1335,8 @@ export interface Rows {
     readonly text: string | null;
     readonly buttons: string | null;
     readonly template_version: string | null;
+    readonly flow_run_id: string | null;
+    readonly flow_step: string | null;
   };
   readonly own_patch_acceptances: {
     readonly person_id: string;
