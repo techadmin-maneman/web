@@ -218,14 +218,15 @@ test("a held first fit that does not load says so on Home, with Try again in its
 
 test("Try again on Home keeps the keyboard while it reads, and once it has failed again", async ({ page }) => {
   const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
-  let reads = 0;
+  let pressed = false;
   await page.route("**/api/me/held-bookings", async (route) => {
-    reads += 1;
-    if (reads > 1) await held;
+    if (pressed) await held;
     await route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "r-1" } } });
   });
   await nothingBooked(page, (me) => ({ ...consulted(me), first_fit_held: true }));
   const again = page.getByRole("button", { name: appCopy.errors.retry });
+  await expect(again).toBeVisible();
+  pressed = true;
   await again.press("Enter");
   const reading = page.getByRole("button", { name: appCopy.home.heldBooking.retrying });
   await expect(reading).toBeDisabled();

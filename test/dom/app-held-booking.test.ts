@@ -13,6 +13,16 @@ import { contractChecked } from "./contract-fetch.ts";
 
 const copy = home.heldBooking;
 
+const HELD = {
+  type: "first_fit",
+  date: "2026-11-22",
+  starts_at: "2026-11-22T04:30:00.000Z",
+  amount: 2150000,
+  advance: null,
+  pay_url: "https://rzp.io/i/held",
+  open_until: "2026-11-22T01:30:00.000Z",
+};
+
 let page: HTMLDivElement;
 let root: Root;
 
@@ -44,21 +54,7 @@ afterEach(() => {
 
 describe("a booking held on its link, on Home", () => {
   it("names the visit, until when it is held, and the link to pay it", async () => {
-    await show(
-      Response.json({
-        held: [
-          {
-            type: "first_fit",
-            date: "2026-11-22",
-            starts_at: "2026-11-22T04:30:00.000Z",
-            amount: 2150000,
-            advance: null,
-            pay_url: "https://rzp.io/i/held",
-            open_until: "2026-11-22T01:30:00.000Z",
-          },
-        ],
-      }),
-    );
+    await show(Response.json({ held: [HELD] }));
     expect(page.textContent).toContain(copy.line("first fit", "Sun 22 Nov at 10 am", copy.thatDay("7 am")));
     expect(page.querySelector("a")?.getAttribute("href")).toBe("https://rzp.io/i/held");
     expect(page.textContent).toContain(copy.pay("Rs. 21,500"));
@@ -106,6 +102,56 @@ describe("a booking held on its link, on Home", () => {
     expect([again?.textContent, again?.ariaDisabled]).toEqual([copy.retrying, "true"]);
     await answered();
     expect(page.textContent).toBe("");
+  });
+
+  /** Try again shown on Home beside another button, and the read it asks for giving a booking to pay. */
+  async function failedBeside() {
+    const answers = [Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 })];
+    vi.stubGlobal(
+      "fetch",
+      contractChecked("client", () => Promise.resolve(answers.shift() ?? Response.json({ held: [HELD] }))),
+    );
+    const render = (fitHeld: boolean) => {
+      act(() => {
+        root.render([
+          createElement(HeldBookingCard, { key: "held", fitHeld, offline: false }),
+          createElement("button", { key: "other", id: "other" }),
+        ]);
+      });
+    };
+    render(true);
+    await answered();
+    const [again, other] = page.querySelectorAll("button");
+    if (again === undefined || other === undefined) throw new Error("Try again is not beside the other button");
+    const press = () => {
+      act(() => {
+        again.click();
+      });
+    };
+    return { render, again, other, press };
+  }
+
+  // Safari gives a button tapped no focus.
+  it("takes no focus once it has read where Try again never held it", async () => {
+    const { press } = await failedBeside();
+    press();
+    await answered();
+    expect(page.querySelector("a")).not.toBeNull();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it.each([
+    ["while Try again reads", true],
+    ["once the fit is held no more and Try again has gone", false],
+  ])("leaves the focus where the person has moved it %s", async (_when, fitHeld) => {
+    const { render, again, other, press } = await failedBeside();
+    again.focus();
+    press();
+    render(fitHeld);
+    other.focus();
+    await answered();
+    expect(page.querySelector("a")).not.toBeNull();
+    expect(document.activeElement).toBe(other);
   });
 
   it("shows nothing where its bookings cannot be read and no first fit is held", async () => {
