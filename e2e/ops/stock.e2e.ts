@@ -186,18 +186,13 @@ test("takes a delivery in SKUs, with its supplier lot and its expiry", async ({ 
 });
 
 test("says when the soonest lot a place holds expires, and writes off the lot named", async ({ page }) => {
-  await answer(page, {
-    "GET /api/stock/demand": json(NO_DEMAND),
-    "GET /api/stock": json(withLot),
-    "POST /api/stock/write-offs": json(withLot),
-  });
-  await page.goto("/stock");
+  await open(page, { "GET /api/stock": json(withLot), "POST /api/stock/write-offs": json(withLot) });
   await expect(heldRow(page, "Tape strips").getByRole("cell").nth(3)).toContainText("31 Oct");
 
   const form = await recording(page);
   await form.getByLabel(stock.record.kinds.write_off).check();
   await form.getByLabel(stock.record.consumable).selectOption({ label: "Tape strips" });
-  await form.getByLabel(stock.record.lostLot).selectOption({ label: "TS-0901 · expires 31 Oct 2027" });
+  await form.getByLabel(stock.record.lostLot).selectOption({ label: "TS-0901 · expires 31 Oct" });
   await form.getByLabel(stock.record.quantity).fill("20");
   await form.getByLabel(stock.record.lossNote).fill("Past its date");
   await form.getByRole("button", { name: stock.record.check }).click();

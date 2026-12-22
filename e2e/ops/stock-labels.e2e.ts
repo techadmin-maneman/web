@@ -32,9 +32,9 @@ const withPieces = { ...STOCK, consumables: [...STOCK.consumables, HAIR] };
 const HAIR_UNITS = {
   consumable_code: HAIR.code,
   units: [
-    { code: "MM-ESS-0000003-D", lot_code: "HS-1", expires_on: "2028-03-31", labelled_at: "2026-09-21T06:30:00.000Z" },
-    { code: "MM-ESS-0000002-C", lot_code: "HS-1", expires_on: "2028-03-31", labelled_at: "2026-09-21T06:30:00.000Z" },
-    { code: "MM-ESS-0000001-B", lot_code: null, expires_on: null, labelled_at: "2026-09-14T06:30:00.000Z" },
+    { code: "MM-ESS-0000003-D", lot_code: "HS-1", expires_on: "2028-03-31", labelled_at: "2027-09-21T06:30:00.000Z" },
+    { code: "MM-ESS-0000002-C", lot_code: "HS-1", expires_on: "2028-03-31", labelled_at: "2027-09-21T06:30:00.000Z" },
+    { code: "MM-ESS-0000001-B", lot_code: null, expires_on: null, labelled_at: "2027-09-14T06:30:00.000Z" },
   ],
   unlabelled: 0,
 };
@@ -46,7 +46,7 @@ const LATEST = [
   `MM-ESS-0000003-D${HAIR.name}HS-1 · Exp 31 Mar 2028`,
   `MM-ESS-0000002-C${HAIR.name}HS-1 · Exp 31 Mar 2028`,
 ];
-const TAPE = `${LOT_LABEL}Tape stripsTS-0901 · Exp 31 Oct 2027`;
+const TAPE = `${LOT_LABEL}Tape stripsTS-0901 · Exp 31 Oct`;
 const TAPE_ROW = "Tape strips · TS-0901";
 
 const labelsPanel = (page: Page) => page.getByRole("region", { name: stockLabels.title });
@@ -88,8 +88,8 @@ test("opens a hair system’s labels after its delivery, the latest batch chosen
 
   const labels = labelsPanel(page);
   await expect(labels.getByLabel(stockLabels.place)).toHaveValue("central");
-  await expect(choice(labels, `${HAIR.name} · HS-1 · Labelled Mon 21 Sep, 12 pm`)).toBeChecked();
-  await expect(choice(labels, `${HAIR.name} · Labelled Mon 14 Sep, 12 pm`)).not.toBeChecked();
+  await expect(choice(labels, `${HAIR.name} · HS-1 · Labelled Tue 21 Sep, 12 pm`)).toBeChecked();
+  await expect(choice(labels, `${HAIR.name} · Labelled Tue 14 Sep, 12 pm`)).not.toBeChecked();
   expect(await axeViolations(page)).toEqual([]);
   await labels.getByRole("button", { name: stockLabels.print(2) }).click();
 
@@ -176,7 +176,7 @@ test("prints a batch and a lot chosen together, the lot’s label once a box", a
   await showView(page, stock.views.names.labels);
   const labels = labelsPanel(page);
   await choice(labels, TAPE_ROW).check();
-  await choice(labels, `${HAIR.name} · HS-1 · Labelled Mon 21 Sep, 12 pm`).check();
+  await choice(labels, `${HAIR.name} · HS-1 · Labelled Tue 21 Sep, 12 pm`).check();
   await labels
     .getByRole("group", { name: tables.chosen(2) })
     .getByRole("button", { name: /^Print/ })
@@ -239,7 +239,7 @@ test("offers no lot labels to someone who may not print them", async ({ page }) 
 });
 
 test("prints each tool’s own label, opened from its row on a phone", async ({ page }) => {
-  const piece = { lot_code: null, expires_on: null, labelled_at: "2026-09-21T06:30:00.000Z" };
+  const piece = { lot_code: null, expires_on: null, labelled_at: "2027-09-21T06:30:00.000Z" };
   const units = [
     { ...piece, code: "T-0002" },
     { ...piece, code: "T-0001" },
@@ -285,7 +285,7 @@ async function brokenAt(page: Page, within: Locator, words: string): Promise<num
 test("keeps a lot whole in a phone’s lines, never broken at its hyphen", async ({ page }) => {
   const batch = "HS-2611";
   const code = "MM-ESS-0000004-E";
-  const units = [{ code, lot_code: batch, expires_on: "2028-03-31", labelled_at: "2026-09-21T06:30:00.000Z" }];
+  const units = [{ code, lot_code: batch, expires_on: "2028-03-31", labelled_at: "2027-09-21T06:30:00.000Z" }];
   const patch = "Mane Man Essential · 8 × 10 in · #1B";
   const tape = "Front lace tape strips, extra hold";
   const longer = { ...HAIR, code: "hs_essential_grey" };
