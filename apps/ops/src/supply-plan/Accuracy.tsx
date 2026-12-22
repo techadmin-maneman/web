@@ -20,6 +20,7 @@ import { dayAfter } from "./Forecast.tsx";
 import { RowHead } from "@maneman/ui/RowHead";
 import { supplyPlanApi } from "./supply-plan-api.ts";
 import styles from "./forecast.module.css";
+import plan from "./supply-plan.module.css";
 import { NoValue } from "@maneman/ui/NoValue";
 
 type Accuracy = Success<paths["/api/stock/forecast-accuracy"]["get"]>;
@@ -59,15 +60,22 @@ function metaOf(of: Accuracy["items"][number] | Accuracy["periods"][number]): st
   );
 }
 
+/** What a phone's list is of, over its rows. */
+const PhoneHead = ({ title }: { title: string }) => (
+  <div className={classes(plan.groupLine, plan.phoneGroup)}>
+    <span className={plan.groupTitle}>{title}</span>
+  </div>
+);
+
 function PhoneLists({ accuracy }: { accuracy: Accuracy }) {
-  const [period, , , offBy = ""] = copy.periodColumns;
-  const [item] = copy.itemColumns;
+  const [, , , offBy = ""] = copy.periodColumns;
   const endOf = (value: number | null) => (value === null ? undefined : copy.said(offBy, copy.percent(value)));
   return (
     <>
+      <PhoneHead title={copy.byPeriod} />
       <ViewRows
         rows={accuracy.periods}
-        label={period}
+        label={copy.byPeriod}
         row={(each) => ({
           key: each.period_start,
           title: dayAfter(each.period_start, 0, true),
@@ -75,9 +83,10 @@ function PhoneLists({ accuracy }: { accuracy: Accuracy }) {
           end: endOf(each.error_percent),
         })}
       />
+      <PhoneHead title={copy.byItem} />
       <ViewRows
         rows={accuracy.items}
-        label={item}
+        label={copy.byItem}
         row={(each) => ({
           key: each.consumable_code,
           title: keptWhole(each.name),

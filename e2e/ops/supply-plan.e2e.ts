@@ -408,7 +408,7 @@ test("on a phone, lists the events and how right the forecast was as rows, each 
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   await open(page);
   await turnTo(page, copy.forecast.title);
-  const [period = "", expected = "", used = "", offBy = "", bias = "", within = ""] = copy.accuracy.periodColumns;
+  const [, expected = "", used = "", offBy = "", bias = "", within = ""] = copy.accuracy.periodColumns;
   const said = (list: string, figures: readonly (readonly [string, string])[]) =>
     Promise.all(
       figures.map(([column, figure]) =>
@@ -417,14 +417,17 @@ test("on a phone, lists the events and how right the forecast was as rows, each 
         ),
       ),
     );
-  await said(period, [
+  for (const title of [copy.accuracy.byPeriod, copy.accuracy.byItem]) {
+    await expect(page.getByText(title, { exact: true })).toBeVisible();
+  }
+  await said(copy.accuracy.byPeriod, [
     [expected, "13"],
     [used, "14"],
     [offBy, copy.accuracy.percent(50)],
     [bias, copy.accuracy.bias(-7)],
     [within, copy.accuracy.percent(67)],
   ]);
-  await said(copy.accuracy.itemColumns[0] ?? "", [
+  await said(copy.accuracy.byItem, [
     [expected, "10"],
     [used, "12"],
     [offBy, copy.accuracy.percent(17)],

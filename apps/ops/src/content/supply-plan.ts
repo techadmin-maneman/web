@@ -125,6 +125,9 @@ export const supplyPlan = {
     /** Above the table: how far off each period was, a bar each. */
     chart: "How far off each period was",
     itemColumns: ["Item", "Expected", "Used", "Off by", "Bias"],
+    /** Over each list on a phone. */
+    byPeriod: "By period",
+    byItem: "By item",
     /** A figure on a phone's row, after its column's name: "Expected 40". */
     said: (column: string, figure: string) => `${column} ${figure}`.replaceAll(" ", "\u00a0"),
     /** "18%" */
