@@ -6,7 +6,7 @@
 import { indiaDate, indiaInstant, addDays } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import type { MessageKind } from "../../config/message-kinds.ts";
-import { FOLLOW_UP_AFTER_HOURS, type CheckInDays } from "../../policy/follow-ups.ts";
+import { FOLLOW_UP_AFTER_HOURS, FOLLOW_UP_WITHIN_HOURS, type CheckInDays } from "../../policy/follow-ups.ts";
 import { queueMessage } from "../messages/queued-messages.ts";
 import { underVisitsConsent, type Composed } from "../messages/visit-message-text.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
@@ -54,7 +54,7 @@ const DUE: Readonly<Record<FollowUpKind, string>> = {
 function startedBetween(kind: FollowUpKind, now: Date, days: CheckInDays): { from: string; to: string } {
   if (kind !== "first_check_in" && kind !== "second_check_in") {
     return {
-      from: new Date(now.getTime() - 2 * 24 * 60 * 60_000).toISOString(),
+      from: new Date(now.getTime() - FOLLOW_UP_WITHIN_HOURS * 60 * 60_000).toISOString(),
       to: new Date(now.getTime() - FOLLOW_UP_AFTER_HOURS * 60 * 60_000).toISOString(),
     };
   }

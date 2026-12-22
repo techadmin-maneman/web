@@ -1,0 +1,446 @@
+// What a flow is: what starts it, who it is for, and its steps, each naming the step that follows. A flow is rows
+// (src/domain/flows/), checked by these schemas and `problemsOf` whenever it is read. Nothing here names who carries a
+// message or places a call.
+
+import { z } from "zod";
+
+const Id = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/);
+
+/** What can start a flow, or end a wait inside one. */
+export const FLOW_EVENTS = [
+  "number_left",
+  "messaged_us",
+  "tryon_done",
+  "area_not_served",
+  "area_opened",
+  // The site answered a booking it did not take as asked.
+  "site_booking_answered",
+  "visit_booked",
+  "visit_moved",
+  "move_proposed",
+  "visit_cancelled",
+  // A booking paid for or held that could not be made or moved.
+  "booking_given_back",
+  "technician_on_the_way",
+  "technician_at_gate",
+  "technician_running_late",
+  "technician_arrived",
+  "client_not_home",
+  "no_show_ruled",
+  "dispute_ruled",
+  "demo_done",
+  "fit_done",
+  "service_done",
+  "own_patch_service_done",
+  "service_due",
+  "payment_asked",
+  // A payment apart from the one a booking is made with.
+  "payment_made",
+  "nothing_to_pay",
+  "refund_made",
+  "credits_ending",
+  // Once for each side of the referral: the friend, and whoever referred them.
+  "friend_fitted",
+  "referral_ruled",
+  "own_patch_marked",
+  "batch_recalled",
+  "code_asked",
+  "concern_raised",
+  "concern_answered",
+  "deletion_asked",
+  "deletion_ruled",
+] as const;
+const Event = z.enum(FLOW_EVENTS);
+
+/** What a branch may ask of the person, or of what the flow is about, as they stand when it is reached. */
+export const FLOW_FACTS = [
+  // The person.
+  "agreed_to_launches",
+  // That, or never asked about launches and agreed to be contacted or told of visits.
+  "lets_us_tell_of_launches",
+  "agreed_to_visits",
+  // Marked lost themselves, whatever came of a demo.
+  "person_lost",
+  "on_order",
+  "own_patch",
+  "own_patch_welcomed",
+  "questions_left",
+  "review_asked",
+  // Since the demo: a first fit that stands, and one whether or not it was called off.
+  "fit_booked",
+  "fit_was_booked",
+  "service_booked_or_done",
+  "visit_booked_or_done",
+  // The place on the waiting list.
+  "asked_to_be_told",
+  // They gave a city and no pincode.
+  "city_alone",
+  // Of this place, or of its city by another place of theirs.
+  "told_of_opening",
+  // Why the site did not take a booking as asked.
+  "already_booked",
+  "books_in_app",
+  "address_not_served",
+  "address_on_account",
+  // The visit. A demo is one alone or with the fit after it, which `one_visit` is.
+  "demo",
+  "one_visit",
+  // The demo ended with a reason for not going ahead.
+  "demo_lost",
+  "pays_in_app",
+  "replacement",
+  "own_patch_service",
+  "second_service",
+  "visit_cancelled",
+  "missed_by_us",
+  "booked_since",
+  "service_overdue",
+  // What paid for it, and what became of that.
+  "paid",
+  "paid_by_credit",
+  "covered_by_code",
+  "pays_at_visit",
+  "charged",
+  "refunded",
+  "part_refunded",
+  "credit_back",
+  "credit_kept",
+  // Owed back, and its grant could no longer take it.
+  "credit_gone",
+  "was_a_move",
+  // The payment.
+  "advance",
+  "custom_order",
+  "paid_by_upi",
+  "credits_used",
+  // The referral, from the side this run is for.
+  "referrer",
+  "referral_held",
+  "referral_refused",
+  "given_nothing",
+  "friend_given_nothing",
+  "both_given_the_same",
+  // The deletion asked for.
+  "deletion_refused",
+] as const;
+const Fact = z.enum(FLOW_FACTS);
+
+/** A number of its own, or a link to the setting that holds it. */
+const Amount = z.union([
+  z.int().min(1).max(365),
+  z.strictObject({ setting: z.string().min(1), key: z.string().min(1).optional() }),
+]);
+/** How long: days are India's calendar days, hours and minutes are exact. */
+const Length = z.union([
+  z.strictObject({ days: Amount }),
+  z.strictObject({ hours: Amount }),
+  z.strictObject({ minutes: Amount }),
+]);
+type Length = z.infer<typeof Length>;
+
+/**
+ * What a wait counts from: what started the flow, a time what it is about has, or an earlier step. `visit` is the start
+ * the visit is booked for, as it stands now, never when the technician came or finished.
+ */
+const Moment = z.union([z.enum(["trigger", "visit", "service_due", "credits_end"]), z.strictObject({ step: Id })]);
+
+/** What each kind of step can come to. A branch reads these of the steps before it. */
+const STEP_RESULTS = {
+  message: ["sent", "not_sent", "replied"],
+  call: [
+    "done",
+    "asked_for_person",
+    "asked_not_to_be_called",
+    "call_later",
+    "wrong_number",
+    "no_answer",
+    "busy",
+    "voicemail",
+    "failed",
+  ],
+  wait: ["came", "nothing_came"],
+  branch: [],
+  end: [],
+} as const satisfies Record<string, readonly string[]>;
+type StepKind = keyof typeof STEP_RESULTS;
+
+/** The kinds this release can run. A flow with any other is read and shown, and refused at publishing. */
+const RUNNABLE: ReadonlySet<StepKind> = new Set<StepKind>(["message", "wait", "branch", "end"]);
+
+/** One question of a branch. An answer that is missing, or does not fit its type, meets none of them. */
+const Condition = z.union([
+  z.strictObject({ fact: Fact }),
+  z.strictObject({ not: Fact }),
+  // The event that started the flow, or ended its last wait.
+  z.strictObject({ event: Event }),
+  // No longer than this since that event.
+  z.strictObject({ within: Length }),
+  // One of these messages went within this, in this run or an earlier one about the same subject; one day is today.
+  z.strictObject({ sent: z.array(Id).min(1), within: Length }),
+  z.strictObject({ step: Id, result: z.string().min(1) }),
+  z.strictObject({ step: Id, answer: Id, is: z.union([z.boolean(), z.string().min(1)]) }),
+  z.strictObject({ step: Id, answer: Id, known: z.literal(true) }),
+]);
+
+type Condition = z.infer<typeof Condition>;
+
+const Ask = z.discriminatedUnion("type", [
+  z.strictObject({ key: Id, name: z.string().min(1), type: z.enum(["yes_no", "day", "number", "words"]) }),
+  z.strictObject({
+    key: Id,
+    name: z.string().min(1),
+    type: z.literal("one_of"),
+    options: z.array(z.string().min(1)).min(2),
+  }),
+]);
+
+const Message = z.strictObject({
+  id: Id,
+  kind: z.literal("message"),
+  /** The message it sends, by `message_template_versions.message`. */
+  template: z.string().min(1),
+  goes: z.enum(["any_time", "from_reminder_hour"]),
+  /** How late it may still go once due: past that it is not sent, and the flow goes on. */
+  late: z.union([z.enum(["any", "same_day", "until_next_wait", "until_moment"]), Length]),
+  /** Held back while any of these is met: it goes once none is, unless `late` has run out by then. */
+  unless: z.array(Condition).min(1).optional(),
+  off: z.literal(true).optional(),
+  next: Id,
+});
+const Call = z.strictObject({
+  id: Id,
+  kind: z.literal("call"),
+  /** What it says; empty in a language not written yet. */
+  script: z.strictObject({ en: z.string(), hi: z.string() }),
+  asks: z.array(Ask),
+  tries: z.int().min(1).max(10),
+  /** The hours of the day in India it may be placed between. */
+  hours: z
+    .strictObject({ from: z.int().min(0).max(23), to: z.int().min(1).max(24) })
+    .refine(({ from, to }) => from < to, "the hours end before they start"),
+  /** The longest the flow waits for its result, and what follows without one. */
+  longest: Length,
+  if_none: Id,
+  off: z.literal(true).optional(),
+  next: Id,
+});
+const Wait = z.strictObject({
+  id: Id,
+  kind: z.literal("wait"),
+  until: z.union([
+    /**
+     * `if_past`: where someone goes for whom the time had come before what the flow is about was there, such as the
+     * visit booked or the credits given; `next` without one. A time in days had come on that day itself.
+     */
+    z.strictObject({ before: Moment, by: Length, if_past: Id.optional() }),
+    z.strictObject({ after: Moment, by: Length, if_past: Id.optional() }),
+    /** `longest` and what follows without the event; both null to wait as long as it takes. */
+    z.strictObject({ events: z.array(Event).min(1), longest: Length.nullable(), if_none: Id.nullable() }),
+  ]),
+  next: Id,
+});
+const Branch = z.strictObject({
+  id: Id,
+  kind: z.literal("branch"),
+  /** Taken in order: the first with any of its conditions met. */
+  paths: z.array(z.strictObject({ when: z.array(Condition).min(1), next: Id })).min(1),
+  otherwise: Id,
+});
+const End = z.strictObject({
+  id: Id,
+  kind: z.literal("end"),
+  outcome: z.enum(["done", "nothing_sent", "care_task"]),
+});
+const Step = z.discriminatedUnion("kind", [Message, Call, Wait, Branch, End]);
+export type FlowStep = z.infer<typeof Step>;
+
+/**
+ * How often one event may start a flow for a person; a subject is what the event is about, such as a visit. `anew` is
+ * every time, and ends the run such a start began before about the same subject.
+ */
+const Often = z.enum(["every_time", "anew", "once_a_subject", "once_a_person"]);
+
+/** One version of a flow. The first step is where it starts. */
+export const FlowDefinition = z.strictObject({
+  starts: z.array(z.strictObject({ event: Event, often: Often })).min(1),
+  /** Who it takes: all of these true of them. */
+  only_for: z.array(Fact),
+  /** When a run ends early, for good: any of these true as a step is reached. Only for what cannot come undone. */
+  leaves: z.array(Fact),
+  steps: z.array(Step).min(1),
+});
+export type FlowDefinition = z.infer<typeof FlowDefinition>;
+
+/**
+ * What of a flow may not change, by step, kept outside its versions so that no edit loosens it: "all" of a step, or its
+ * "place", whose words may change, which may be switched off and may have steps added after it.
+ */
+export const StepLocks = z.record(Id, z.enum(["all", "place"]));
+export type StepLocks = z.infer<typeof StepLocks>;
+
+/** Every step a step may lead to. */
+function followsOf(step: FlowStep): string[] {
+  switch (step.kind) {
+    case "message":
+      return [step.next];
+    case "call":
+      return [step.next, step.if_none];
+    case "wait": {
+      const other = "events" in step.until ? step.until.if_none : step.until.if_past;
+      return typeof other === "string" ? [step.next, other] : [step.next];
+    }
+    case "branch":
+      return [...step.paths.map((path) => path.next), step.otherwise];
+    case "end":
+      return [];
+  }
+}
+
+type Steps = ReadonlyMap<string, FlowStep>;
+
+/** The steps reached from `from`, itself only where the way leads back to it. */
+function reachedFrom(steps: Steps, from: string): ReadonlySet<string> {
+  const reached = new Set<string>();
+  const left = [from];
+  for (let id = left.pop(); id !== undefined; id = left.pop()) {
+    const step = steps.get(id);
+    for (const next of step === undefined ? [] : followsOf(step)) {
+      if (reached.has(next)) continue;
+      reached.add(next);
+      left.push(next);
+    }
+  }
+  return reached;
+}
+
+/** What a step asks: a branch to choose its path, a message whether to hold back. */
+function conditionsOf(step: FlowStep): Condition[] {
+  if (step.kind === "branch") return step.paths.flatMap(({ when }) => when);
+  return step.kind === "message" ? (step.unless ?? []) : [];
+}
+
+/** What is wrong with a condition that reads another step; null where nothing is. */
+function conditionProblem(steps: Steps, at: string, condition: Condition): string | null {
+  if ("sent" in condition) {
+    const other = condition.sent.find((id) => steps.get(id)?.kind !== "message");
+    return other === undefined ? null : `${at} asks if ${other} was sent, which is no message here`;
+  }
+  if (!("step" in condition)) return null;
+  const read = steps.get(condition.step);
+  if (read === undefined || !reachedFrom(steps, read.id).has(at)) return `${at} reads ${condition.step}, not before it`;
+  if ("result" in condition) {
+    const results: readonly string[] = STEP_RESULTS[read.kind];
+    return results.includes(condition.result) ? null : `${at} reads ${condition.result}, no result of ${read.id}`;
+  }
+  const ask = read.kind === "call" ? read.asks.find((each) => each.key === condition.answer) : undefined;
+  if (ask === undefined) return `${at} reads ${condition.answer}, which ${read.id} does not ask`;
+  if ("known" in condition) return null;
+  const fits =
+    ask.type === "yes_no"
+      ? typeof condition.is === "boolean"
+      : ask.type === "one_of" && ask.options.some((option) => option === condition.is);
+  return fits ? null : `${at} reads an answer ${condition.answer} cannot have`;
+}
+
+function stepProblems(steps: Steps, step: FlowStep): string[] {
+  const missing = followsOf(step)
+    .filter((id) => !steps.has(id))
+    .map((id) => `${step.id} leads to ${id}, which is missing`);
+  const loops = reachedFrom(steps, step.id).has(step.id) ? [`${step.id} leads back to itself`] : [];
+  if (step.kind !== "wait") {
+    const reads = conditionsOf(step).map((each) => conditionProblem(steps, step.id, each));
+    return [...missing, ...loops, ...reads.filter((problem) => problem !== null)];
+  }
+  if ("events" in step.until) {
+    const halfSet = (step.until.longest === null) !== (step.until.if_none === null);
+    return [...missing, ...loops, ...(halfSet ? [`${step.id} says only one of how long and what then`] : [])];
+  }
+  const moment = "before" in step.until ? step.until.before : step.until.after;
+  const early = typeof moment === "object" && !reachedFrom(steps, moment.step).has(step.id);
+  return [...missing, ...loops, ...(early ? [`${step.id} counts from ${moment.step}, not before it`] : [])];
+}
+
+/** What is wrong with a flow's steps, past their shape; empty for one that can be walked from its start to an end. */
+export function problemsOf({ starts, steps: list }: FlowDefinition, locks: StepLocks = {}): string[] {
+  const steps: Steps = new Map(list.map((step) => [step.id, step]));
+  const [first] = list;
+  const reached = first === undefined ? new Set<string>() : reachedFrom(steps, first.id);
+  return [
+    ...(new Set(starts.map(({ event }) => event)).size === starts.length ? [] : ["one event starts it twice"]),
+    ...(steps.size === list.length ? [] : ["two steps have one ID"]),
+    ...list.flatMap((step) => stepProblems(steps, step)),
+    ...list.filter((step) => step !== first && !reached.has(step.id)).map((step) => `nothing leads to ${step.id}`),
+    ...Object.keys(locks)
+      .filter((id) => !steps.has(id))
+      .map((id) => `${id} is locked and missing`),
+  ];
+}
+
+/** Why a version may not be published; empty where it may. */
+export const publishProblems = (definition: FlowDefinition, locks: StepLocks): string[] => [
+  ...problemsOf(definition, locks),
+  ...definition.steps
+    .filter((step) => !RUNNABLE.has(step.kind))
+    .map((step) => `${step.id} is a ${step.kind}, which cannot run yet`),
+];
+
+/** The lengths a step holds: how long it waits, how late it may go, how long since. */
+function lengthsOf(step: FlowStep): Length[] {
+  const asked = conditionsOf(step).flatMap((each) => ("within" in each ? [each.within] : []));
+  switch (step.kind) {
+    case "message":
+      return typeof step.late === "object" ? [step.late, ...asked] : asked;
+    case "call":
+      return [step.longest];
+    case "wait": {
+      const length = "events" in step.until ? step.until.longest : step.until.by;
+      return length === null ? [] : [length];
+    }
+    case "branch":
+      return asked;
+    case "end":
+      return [];
+  }
+}
+
+/** A length that is a setting's: its name, and the figure of it where it holds several. */
+export type SettingLink = Exclude<z.infer<typeof Amount>, number>;
+
+/** Every setting a flow's lengths link to, in the order of its steps. */
+export const linksOf = ({ steps }: FlowDefinition): SettingLink[] =>
+  steps
+    .flatMap(lengthsOf)
+    .flatMap((length): z.infer<typeof Amount>[] => Object.values(length))
+    .filter((amount) => typeof amount === "object");
+
+/** When a wait for a time ends: what it counts from, in which unit, and how many of them after it; null for any other. */
+function timeOf(step: FlowStep, valueOf: (link: SettingLink) => number | null) {
+  if (step.kind !== "wait" || "events" in step.until) return null;
+  const { until } = step;
+  const moment = "before" in until ? until.before : until.after;
+  const [by] = Object.entries(until.by);
+  if (by === undefined) return null;
+  const [unit, amount] = by;
+  const length = typeof amount === "object" ? valueOf(amount) : amount;
+  if (length === null) return null;
+  const from = typeof moment === "object" ? `step ${moment.step}` : moment;
+  return { counts: `${unit} from ${from}`, at: "before" in until ? -length : length };
+}
+
+/**
+ * The waits that come before one they follow, with the settings as they stand: what is sent after such a wait is late
+ * from the start. Only waits that count in one unit from one moment are held against each other.
+ */
+export function outOfOrder({ steps: list }: FlowDefinition, valueOf: (link: SettingLink) => number | null): string[] {
+  const steps: Steps = new Map(list.map((step) => [step.id, step]));
+  return list.flatMap((earlier) => {
+    const first = timeOf(earlier, valueOf);
+    if (first === null) return [];
+    const after = reachedFrom(steps, earlier.id);
+    return list.flatMap((later) => {
+      const then = after.has(later.id) ? timeOf(later, valueOf) : null;
+      const early = then !== null && then.counts === first.counts && then.at < first.at;
+      return early ? [`${later.id} comes before ${earlier.id}, which it follows`] : [];
+    });
+  });
+}

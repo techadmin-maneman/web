@@ -1,0 +1,182 @@
+// The flows' API (src/routes/ops/flows.ts, src/domain/flows/flows.ts; docs/decisions/0436-flows-as-data.md): every
+// flow, one in full with what its linked settings stand at, one with a draft, and one whose rows are broken.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import type { App } from "../../../src/http/context.ts";
+import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
+
+interface Summary {
+  id: string;
+  name: string;
+  on: boolean;
+  locked: boolean;
+  problems: string[];
+  starts: string[];
+  only_for: string[];
+  messages: string[];
+  version: number | null;
+  published_by: string | null;
+  draft: number | null;
+}
+
+interface Version {
+  version: number;
+  published_at: string | null;
+  published_by: string | null;
+  definition: { steps: { id: string }[] } | null;
+  problems: string[];
+}
+
+interface Flow extends Omit<Summary, "starts" | "only_for" | "messages" | "draft" | "published_by"> {
+  step_locks: Record<string, string> | null;
+  versions: Version[];
+  links: { setting: string; key?: string; value: number | null }[];
+  reminder_hour: number | null;
+}
+
+let ops: App;
+
+const flows = async () => (await (await request(ops, "/api/flows")).json<{ flows: Summary[] }>()).flows;
+const flow = async (id: string) => (await (await request(ops, `/api/flows/${id}`)).json<{ flow: Flow }>()).flow;
+const run = (sql: string, ...values: unknown[]) =>
+  env.DB.prepare(sql)
+    .bind(...values)
+    .run();
+
+const set = (name: string, value: unknown) =>
+  run(
+    "INSERT INTO ops_settings (name, value, set_by, set_at) VALUES (?1, ?2, 'growth@maneman.in', ?3)",
+    name,
+    JSON.stringify(value),
+    NOW.toISOString(),
+  );
+
+const DRAFT = `INSERT INTO flow_versions (flow_id, version, definition)
+  SELECT flow_id, 2, definition FROM flow_versions WHERE flow_id = ?1`;
+
+beforeEach(async () => {
+  await markDatabase();
+  ops = appFor("local", fakeDependencies(), {}, "ops");
+});
+
+describe("the flows", () => {
+  it("lists all seventeen in order, each on and whole, with what starts it", async () => {
+    const listed = await flows();
+    expect(listed.map(({ id }) => id)).toEqual(
+      "tryon waitlist booking site day after fit service recall payments moves credits referrals next own code account".split(
+        " ",
+      ),
+    );
+    expect(listed.filter(({ on, version, problems }) => !on || version !== 1 || problems.length > 0)).toEqual([]);
+    expect(listed[0]).toMatchObject({ name: "Try-on", locked: false, starts: ["tryon_done"], draft: null });
+    expect(listed.filter(({ locked }) => locked).map(({ id }) => id)).toEqual(["payments", "code", "account"]);
+  });
+
+  it("gives one in full, with what each setting it links to stands at now", async () => {
+    const before = await flow("credits");
+    expect(before.versions.map(({ version, published_by }) => [version, published_by])).toEqual([[1, null]]);
+    expect(before.links.map(({ setting, key }) => `${setting}.${key ?? ""}`)).toEqual([
+      "credit_reminder_days.first",
+      "credit_reminder_days.last",
+    ]);
+    await set("credit_reminder_days", { first: 41, last: 11 });
+    await set("reminder_hour", 19);
+    const after = await flow("credits");
+    expect(after.links.map(({ value }) => value)).toEqual([41, 11]);
+    expect(after.reminder_hour).toBe(19);
+  });
+
+  it("tells, in the list and in the flow, of a wait its settings put before the one it follows", async () => {
+    await set("check_in_days", { first: 10, second: 21 });
+    const problems = ["week comes before first_days, which it follows"];
+    expect((await flows()).filter((each) => each.problems.length > 0)).toMatchObject([{ id: "fit", problems }]);
+    expect(await flow("fit")).toMatchObject({ problems, versions: [{ problems }] });
+  });
+
+  it("keeps a draft apart from the version in force, which a later one published replaces", async () => {
+    await run(DRAFT, "tryon");
+    const drafted = await flow("tryon");
+    expect(drafted).toMatchObject({ version: 1, versions: [{ version: 2, published_at: null }, { version: 1 }] });
+    expect((await flows())[0]).toMatchObject({ version: 1, draft: 2 });
+
+    await run(
+      "UPDATE flow_versions SET published_at = ?1, published_by = 'growth@maneman.in' WHERE flow_id = 'tryon' AND version = 2",
+      NOW.toISOString(),
+    );
+    expect((await flows())[0]).toMatchObject({ version: 2, published_by: "growth@maneman.in", draft: null });
+  });
+
+  it("does not hold a draft's faults against the flow", async () => {
+    await run(DRAFT, "tryon");
+    await run("UPDATE flow_versions SET definition = '{' WHERE flow_id = 'tryon' AND version = 2");
+    captureLogs();
+    expect((await flows())[0]).toMatchObject({ version: 1, draft: 2, problems: [] });
+    expect((await flow("tryon")).versions[0]).toMatchObject({
+      definition: null,
+      problems: ["version 2 cannot be read"],
+    });
+  });
+
+  it.each([
+    ["is not JSON", "definition = '{'", "version 1 cannot be read"],
+    ["is of another shape", "definition = json_remove(definition, '$.starts')", "version 1 cannot be read"],
+    [
+      "leads nowhere",
+      "definition = json_set(definition, '$.steps[0].next', 'gone')",
+      "result leads to gone, which is missing",
+    ],
+  ])("tells of a version that %s beside the flow, and still gives the others", async (_, change, problem) => {
+    await run(`UPDATE flow_versions SET ${change} WHERE flow_id = 'tryon'`);
+    const { lines } = captureLogs();
+    const [broken, ...others] = await flows();
+    expect(broken?.problems).toContain(problem);
+    expect(others.filter(({ problems }) => problems.length > 0)).toEqual([]);
+    expect((await flow("tryon")).problems).toContain(problem);
+    const unread = lines().filter(({ event }) => event === "flow_unreadable");
+    expect(unread.length > 0).toBe(problem.endsWith("cannot be read"));
+  });
+
+  it("lists a flow with only a draft by what the draft holds, and finds nothing wrong with it", async () => {
+    await run("UPDATE flow_versions SET published_at = NULL WHERE flow_id = 'booking'");
+    expect((await flows()).find(({ id }) => id === "booking")).toMatchObject({
+      version: null,
+      draft: 1,
+      starts: ["visit_booked"],
+      only_for: ["demo"],
+      messages: ["consultation_booked_v1", "one_visit_booked_v3", "one_visit_booked_v4"],
+      problems: [],
+    });
+  });
+
+  it("tells of locks that cannot be read, and of a flow with no version", async () => {
+    captureLogs();
+    await run(`UPDATE flows SET step_locks = '{"result":"some"}' WHERE id = 'tryon'`);
+    await run("DELETE FROM flow_versions WHERE flow_id = 'recall'");
+    expect(await flow("tryon")).toMatchObject({ step_locks: null, problems: ["its locks cannot be read"] });
+    expect(await flow("recall")).toMatchObject({
+      version: null,
+      versions: [],
+      problems: ["it has no version"],
+    });
+  });
+
+  it("refuses a flow there is not", async () => {
+    expect((await request(ops, "/api/flows/nothing")).status).toBe(404);
+  });
+
+  it("is Growth's to read, and no other department's", async () => {
+    await listStaff("growth@maneman.in", ["growth:view:national"]);
+    await listStaff("finance@maneman.in", ["money:view:national"]);
+    await enforce();
+    for (const [email, status] of [
+      ["growth@maneman.in", 200],
+      ["finance@maneman.in", 403],
+    ] as const) {
+      for (const path of ["/api/flows", "/api/flows/tryon"]) {
+        expect((await request(opsAs(person(email)), path)).status).toBe(status);
+      }
+    }
+  });
+});

@@ -205,7 +205,7 @@ async function reminderOutdated(
 }
 
 /** How long before a consultation its reminder goes. */
-const CONSULTATION_SOON_MINUTES = 120;
+export const CONSULTATION_SOON_MINUTES = 120;
 
 /** Why a consultation's reminder is not sent: it has begun or passed, or moved to later than the reminder says. */
 async function notSoon(db: D1Database, appointmentId: string, now: Date): Promise<string | null> {

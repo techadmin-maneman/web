@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0436. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0438. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -316,6 +316,8 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0414](0414-instagram-in-the-inbox.md) Instagram's messages are read and answered in Chats
 - [0419](0419-a-number-not-checked.md) A number nobody checked, and the record a mistyped one made
 - [0435](0435-whatsapp-templates-in-the-database.md) WhatsApp's templates are rows, with the code's texts as the way back
+- [0436](0436-flows-as-data.md) The flows of messages are rows
+- [0437](0437-locked-flows.md) What of a flow is locked
 
 ### Referrals
 
@@ -904,3 +906,5 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0433](0433-a-call-for-whoever-wrote-first.md) | Whoever wrote to us first is called, until they write back | 2026-12-21 | accepted, on the owner's approval of the tech plan for the week of 21 December 2026 and of the |  |
 | [0434](0434-task-exits.md) | Each task that leaves the board is recorded, with how and who | 2026-12-21 | accepted |  |
 | [0435](0435-whatsapp-templates-in-the-database.md) | WhatsApp's templates are rows, with the code's texts as the way back | 2026-12-22 | accepted |  |
+| [0436](0436-flows-as-data.md) | The flows of messages are rows | 2026-12-22 | accepted |  |
+| [0437](0437-locked-flows.md) | What of a flow is locked | 2026-12-22 | accepted |  |
