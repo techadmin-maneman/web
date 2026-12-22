@@ -24,7 +24,8 @@ export interface Recall {
   readonly unit: string;
   readonly sku: string;
   readonly skuSize: number;
-  readonly reason: string;
+  /** Null to a reader with nothing of the lot within reach: neither its stock nor a client who wears it. */
+  readonly reason: string | null;
   readonly raisedAt: string;
   readonly closedAt: string | null;
 }
@@ -60,7 +61,7 @@ type RecallRow = {
   unit: string;
   sku: string;
   sku_size: number;
-  reason: string;
+  reason: string | null;
   raised_at: string;
   closed_at: string | null;
 };
@@ -80,13 +81,31 @@ const recallOf = (row: RecallRow): Recall => ({
   closedAt: row.closed_at,
 });
 
+/** The pieces of a lot, `lot` in SQL, that clients in the cities bound at ?1 (reachBinding) wear. */
+const wornOf = (
+  lot: string,
+) => `stock_units u JOIN pieces p ON p.piece_code = u.code JOIN people pe ON pe.id = p.person_id
+  WHERE u.lot_id = ${lot} AND u.state = 'fitted' AND p.deleted_at IS NULL AND p.failed_at IS NULL
+    AND p.replaced_at IS NULL AND pe.erased_at IS NULL AND ${withinReach("client", "pe", "?1")}`;
+
+/** Recalls, each with its reason only where its lot is in a place bound at ?2 (placesBinding), or worn in a city at ?1. */
 const RECALL = `SELECT r.id, r.number, r.lot_id, l.lot_code, l.consumable_code AS code, c.name, c.unit,
-    COALESCE(c.sku, c.unit) AS sku, c.sku_size, r.reason, r.raised_at, r.closed_at
+    COALESCE(c.sku, c.unit) AS sku, c.sku_size, r.raised_at, r.closed_at,
+    CASE WHEN ?2 IS NULL
+      OR EXISTS (SELECT 1 FROM stock_lot_balances b
+                 WHERE b.lot_id = r.lot_id AND b.quantity > 0 AND b.place IN (SELECT value FROM json_each(?2)))
+      OR EXISTS (SELECT 1 FROM ${wornOf("r.lot_id")}) THEN r.reason END AS reason
   FROM recalls r JOIN stock_lots l ON l.id = r.lot_id JOIN consumables c ON c.code = l.consumable_code`;
 
-/** Every recall, the open first, then the latest. */
-export async function recalls(db: D1Database): Promise<Recall[]> {
-  const { results } = await db.prepare(`${RECALL} ORDER BY r.closed_at IS NOT NULL, r.raised_at DESC`).all<RecallRow>();
+/** What placesWithin gives, as SQL takes it: null for every place. */
+const placesBinding = (within: ReadonlySet<Place> | null) => (within === null ? null : JSON.stringify([...within]));
+
+/** Every recall, the open first, then the latest, each with its reason only where its lot is within reach. */
+export async function recalls(db: D1Database, reached: PlacesReached): Promise<Recall[]> {
+  const { results } = await db
+    .prepare(`${RECALL} ORDER BY r.closed_at IS NOT NULL, r.raised_at DESC`)
+    .bind(reachBinding(reached), placesBinding(await placesWithin(db, reached)))
+    .all<RecallRow>();
   return results.map(recallOf);
 }
 
@@ -115,9 +134,12 @@ export async function recallDetail(
   reached: PlacesReached,
   clients: PlacesReached,
 ): Promise<RecallDetail | null> {
-  const row = await db.prepare(`${RECALL} WHERE r.id = ?1`).bind(id).first<RecallRow>();
-  if (row === null) return null;
   const within = await placesWithin(db, reached);
+  const row = await db
+    .prepare(`${RECALL} WHERE r.id = ?3`)
+    .bind(reachBinding(reached), placesBinding(within), id)
+    .first<RecallRow>();
+  if (row === null) return null;
   const seen = withinReach("client", "pe", "?3");
   const { held, worn } = await readAll(db, {
     held: read<{ place: string; name: string | null; quantity: number }>(
@@ -141,12 +163,10 @@ export async function recallDetail(
         .prepare(
           `SELECT p.id, p.piece_code AS code, p.person_id AS wearer, CASE WHEN ${seen} THEN p.person_id END AS person_id,
            CASE WHEN ${seen} THEN pe.name END AS person, p.replacement_due_at AS due_on
-         FROM stock_units u JOIN pieces p ON p.piece_code = u.code JOIN people pe ON pe.id = p.person_id
-         WHERE u.lot_id = ?1 AND u.state = 'fitted' AND p.deleted_at IS NULL AND p.failed_at IS NULL
-           AND p.replaced_at IS NULL AND pe.erased_at IS NULL AND ${withinReach("client", "pe", "?2")}
+         FROM ${wornOf("?2")}
          ORDER BY person IS NULL, person COLLATE NOCASE, p.piece_code`,
         )
-        .bind(row.lot_id, reachBinding(reached), reachBinding(clients)),
+        .bind(reachBinding(reached), row.lot_id, reachBinding(clients)),
     ),
   });
   return {

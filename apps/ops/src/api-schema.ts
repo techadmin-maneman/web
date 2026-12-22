@@ -39301,7 +39301,8 @@ export interface components {
                 unit: string;
                 sku: string;
                 sku_size: number;
-                reason: string;
+                /** @description Null where none of the lot is in the caller's own places, nor worn by a client of their cities. */
+                reason: string | null;
                 raised_at: string;
                 closed_at: string | null;
             }[];
@@ -39324,7 +39325,8 @@ export interface components {
             unit: string;
             sku: string;
             sku_size: number;
-            reason: string;
+            /** @description Null where none of the lot is in the caller's own places, nor worn by a client of their cities. */
+            reason: string | null;
             raised_at: string;
             closed_at: string | null;
             held: {

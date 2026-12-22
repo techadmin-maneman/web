@@ -1,6 +1,6 @@
 # 0187. Recalls
 
-- Status: accepted. Amended by [ADR 0436](0436-the-buying-screens-by-what-waits.md): a one-city login opens a recall to its own places and clients, and a client is named only to a login that may see them (item 3).
+- Status: accepted. Amended by [ADR 0436](0436-the-buying-screens-by-what-waits.md): a one-city login opens a recall to its own places and clients, and is told its reason only where the lot is held or worn there; and a client is named only to a login that may see them (item 3).
 - Date: 2026-10-12
 - Topic: Field work
 

@@ -393,14 +393,20 @@ test("opens a recall in one city to its own places and clients, saying so, with 
   // The line's last word never stands alone on a phone's second line.
   expect(copy.reach({ amount: "3 pieces", places: 2 }, 2)).toMatch(/wear\u00a0it$/);
 
-  // Held and worn in other cities alone: the page says only what it was told of theirs.
-  detail = { ...detail, held: [], worn: [], clients: 0 };
-  await page.keyboard.press("Escape");
+  // Held and worn in other cities alone: the page says only what it was told of theirs, and no reason.
+  detail = { ...detail, reason: null, held: [], worn: [], clients: 0 };
+  await answer(page, { "GET /api/recalls": json({ ...RAISED, recalls: [{ ...RECALL, reason: null }], lots: [] }) });
+  await page.reload();
   await expect(drawer).toHaveCount(0);
   await list.getByRole("button", { name: copy.view(copy.number(1)) }).click();
   await expect(drawer).toContainText(copy.noneHeldHere);
   await expect(drawer).toContainText(copy.noneWornHere);
   await expect(drawer).not.toContainText(copy.noneHeld);
+  await expect(drawer).not.toContainText(DETAIL.reason);
+  // The drawer opens on how far the recall reaches, with no empty line where the reason stood.
+  await expect(drawer.locator("p").first()).toHaveText(
+    copy.inYourCities(copy.reach({ amount: "0 pieces", places: 0 }, 0)),
+  );
 });
 
 // The answer names a client only to a login with Clients & care where they are.
@@ -429,6 +435,12 @@ for (const width of [390, 1440]) {
     const drawer = page.getByRole("dialog");
     await expect(drawer).toContainText(copy.reach({ amount: "2 pieces", places: 1 }, 1));
     for (const { piece_code } of unnamed) await expect(drawer.getByText(piece_code)).toHaveCount(1);
+    const [client, piece] = copy.wornColumns;
+    await expect(drawer.getByRole("columnheader", { name: client })).toHaveCount(0);
+    if (width === 1440) {
+      await expect(drawer.getByRole("columnheader", { name: piece })).toHaveCount(1);
+      await expect(drawer.getByRole("rowheader", { name: unnamed[0]?.piece_code ?? "" })).toHaveCount(1);
+    }
     await expect(drawer.getByRole("button", { name: /^Book/ })).toHaveCount(0);
   });
 }

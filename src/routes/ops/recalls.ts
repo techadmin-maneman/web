@@ -1,7 +1,8 @@
 // Recalls, behind Access (docs/decisions/0187-recalls.md).
 //
-// Read with Operations VIEW: every recall in the list, and one opened keeping to the caller's own places and the clients
-// of their cities, whom it names only to a caller who may see them. Raised and closed with MANAGE in every place, and
+// Read with Operations VIEW: every recall in the list, its reason only where its lot is in the caller's own places or
+// worn in their cities, and one opened keeping to those places and clients, whom it names only to a caller who may see
+// them. Raised and closed with MANAGE in every place, and
 // only there are the lots to raise one on listed. Each write answers the recall as GET /api/recalls/{id} does.
 
 import { opsRoute } from "../../http/session-routes.ts";
@@ -36,7 +37,9 @@ const RecallSchema = z.object({
   unit: z.string().openapi({ description: "What one of the lot's item is counted in: strip, ml, piece." }),
   sku: z.string(),
   sku_size: z.number().int(),
-  reason: z.string(),
+  reason: z.string().nullable().openapi({
+    description: "Null where none of the lot is in the caller's own places, nor worn by a client of their cities.",
+  }),
   raised_at: z.string(),
   closed_at: z.string().nullable(),
 });
@@ -173,8 +176,11 @@ async function detailAnswer(c: Context<AppEnv>, id: string) {
 
 export function registerOpsRecalls(app: App): void {
   app.openapi(listRoute, async (c) => {
-    const everywhere = (await routeReach(c)).kind === "everywhere";
-    const [all, lots] = await Promise.all([recalls(c.env.DB), everywhere ? recallableLots(c.env.DB) : []]);
+    const reached = await routeReach(c);
+    const [all, lots] = await Promise.all([
+      recalls(c.env.DB, reached),
+      reached.kind === "everywhere" ? recallableLots(c.env.DB) : [],
+    ]);
     return c.json(
       {
         recalls: all.map(recallJson),

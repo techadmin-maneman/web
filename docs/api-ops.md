@@ -62697,7 +62697,11 @@ Request body:
             "type": "integer"
           },
           "reason": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null where none of the lot is in the caller's own places, nor worn by a client of their cities."
           },
           "raised_at": {
             "type": "string"
@@ -62795,7 +62799,11 @@ Request body:
       "type": "integer"
     },
     "reason": {
-      "type": "string"
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Null where none of the lot is in the caller's own places, nor worn by a client of their cities."
     },
     "raised_at": {
       "type": "string"

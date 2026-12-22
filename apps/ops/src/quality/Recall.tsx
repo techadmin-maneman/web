@@ -123,11 +123,18 @@ const bookingOf = ({ person_id, person, piece_id }: Worn) =>
     <BookFree clientId={person_id} person={person} covers={piece_id} />
   ) : undefined;
 
+/** The pieces worn, headed by who wears each; by the piece itself to a reader who may see none of them. */
 function WornRows({ worn, mayBook }: { worn: readonly Worn[]; mayBook: boolean }) {
   const [client, piece, due] = copy.wornColumns;
+  const named = worn.some((each) => each.person !== null);
+  const code = { label: piece, sort: (each: Worn) => each.piece_code };
   const view = useTableView(worn, [
-    { label: client, sort: (each: Worn) => each.person ?? "" },
-    { label: piece, sort: (each: Worn) => each.piece_code, width: "short" },
+    ...(named
+      ? [
+          { label: client, sort: (each: Worn) => each.person ?? "" },
+          { ...code, width: "short" as const },
+        ]
+      : [code]),
     { label: due, sort: (each: Worn) => each.due_on ?? "", width: "short" },
   ]);
   const phone = useIsPhone();
@@ -165,8 +172,8 @@ function WornRows({ worn, mayBook }: { worn: readonly Worn[]; mayBook: boolean }
         <tbody>
           {view.shown.map((each) => (
             <tr key={each.piece_id}>
-              <RowHead>{each.person ?? <NoValue />}</RowHead>
-              <td>{each.piece_code}</td>
+              <RowHead>{named ? (each.person ?? <NoValue />) : each.piece_code}</RowHead>
+              {named && <td>{each.piece_code}</td>}
               <td>{each.due_on === null ? <NoValue /> : plainDate(each.due_on)}</td>
               <td className={ACTIONS}>{mayBook && bookingOf(each)}</td>
             </tr>
@@ -263,7 +270,7 @@ export function OpenRecall(props: {
       onClose={props.onClose}
     >
       <div id={props.id}>
-        <Note>{recall.reason}</Note>
+        {recall.reason !== null && <Note>{recall.reason}</Note>}
         {loaded.state === "loading" && <PanelLoading />}
         {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
         {loaded.state === "loaded" && (

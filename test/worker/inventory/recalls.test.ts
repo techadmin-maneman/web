@@ -3,8 +3,8 @@
 //
 // What these hold: a lot is recalled once, with why; the recall says where its stock is and who wears its pieces, each
 // worn piece made due today; the kit's pieces of it leave the job card's list; a transfer takes a recalled lot last;
-// a recall is closed once; a one-city login reads every recall, and in one its own places and clients alone; and a
-// client is named only to a login that may see them.
+// a recall is closed once; a one-city login reads every recall, in one its own places and clients alone, and why
+// only where the lot is held or worn there; and a client is named only to a login that may see them.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -15,6 +15,7 @@ import { composeRecallNotice } from "../../../src/domain/inventory/recall-notice
 
 interface Detail {
   id: string;
+  reason: string | null;
   closed_at: string | null;
   held: { place_id: string; quantity: number }[];
   worn: { piece_code: string; person_id: string | null; person: string | null; due_on: string | null }[];
@@ -204,6 +205,28 @@ describe("a recall", () => {
       });
       expect(refused.status, path).toBe(403);
     }
+  });
+
+  it("says why only where the lot is held or worn within reach, in the list and opened", async () => {
+    const { id } = await raisedInGurgaon();
+    const reasons = async (app: Working["ops"]) => {
+      const book = await (await request(app, "/api/recalls")).json<{ recalls: Detail[] }>();
+      const opened = await (await request(app, `/api/recalls/${id}`)).json<Detail>();
+      return [...book.recalls.map((each) => each.reason), opened.reason];
+    };
+    const told = ["Shedding", "Shedding"];
+    const gurgaon = await readerWith("supply_chain:view:city:Gurgaon");
+    expect(await reasons(await readerWith("supply_chain:view:national"))).toEqual(told);
+    expect(await reasons(await readerWith("supply_chain:view:city:Delhi"))).toEqual([null, null]);
+    expect(await reasons(gurgaon)).toEqual(told);
+
+    // Held there and worn by nobody, then neither, then worn there and held nowhere: either is enough.
+    await env.DB.prepare("UPDATE pieces SET replaced_at = ?1 WHERE id = 'piece-1'").bind(NOW.toISOString()).run();
+    expect(await reasons(gurgaon)).toEqual(told);
+    await env.DB.prepare("UPDATE stock_lot_balances SET quantity = 0 WHERE lot_id = ?1").bind(lot).run();
+    expect(await reasons(gurgaon)).toEqual([null, null]);
+    await env.DB.prepare("UPDATE pieces SET replaced_at = NULL WHERE id = 'piece-1'").run();
+    expect(await reasons(gurgaon)).toEqual(told);
   });
 
   it("counts the clients who wear it, and names each only to a login that may see them", async () => {
