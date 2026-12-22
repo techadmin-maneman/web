@@ -4,6 +4,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
+import { expectTableFits } from "./table-fits.ts";
 import { answer, changedBy, CONSUMABLES, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { allBut } from "./fixtures/whoami.ts";
 import { gate } from "./book-visit-fixtures.ts";
@@ -283,6 +284,28 @@ test("says what each difference is worth at cost, their total, and a first count
   await expect(tape).not.toContainText("First count");
 });
 
+test("keeps a sign-off inside its drawer, amounts in two units and a worth in crores alike", async ({ page }) => {
+  const gloves = differed("solvent", "Nitrile gloves", { unit: "piece", sku: "box", sku_size: 100 });
+  const mixed = { lines: [{ ...gloves, held: 1240, counted: 1130, recounted: 1170 }] };
+  const panel = await openSignOff(page, { "GET /api/count-tasks/{id}/differences": json(mixed) });
+  await expect(panel.getByRole("row").filter({ hasText: "Nitrile gloves" })).toContainText("12 boxes + 40 pieces");
+  await expectTableFits(page, panel.getByRole("table"), { inset: true });
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const crores = {
+    lines: [{ ...gloves, sku: "piece", sku_size: 1, held: 12_000, counted: 10_500, recounted: 10_400 }],
+  };
+  const dear = CONSUMABLES.consumables.map((each) => ({ ...each, sku_cost: 10_000_000 }));
+  await answer(page, {
+    "GET /api/count-tasks/{id}/differences": json(crores),
+    "GET /api/consumables": json({ ...CONSUMABLES, consumables: dear }),
+  });
+  await panel.getByRole("button", { name: CLOSE }).click();
+  await page.getByRole("button", { name: opener("Delhi stockroom", copy.act.sign_off) }).click();
+  await expect(panel).toContainText("12,000 pieces");
+  expect(await panel.evaluate((drawer) => drawer.scrollWidth - drawer.clientWidth), "scrolls sideways").toBe(0);
+});
+
 test("says nothing of a difference's worth to someone who may not read unit costs", async ({ page }) => {
   const panel = await openSignOff(page, { "GET /api/whoami": allBut((call) => call === "GET /api/consumables") });
   await expect(panel.getByRole("row").filter({ hasText: "Solvent" })).toContainText(copy.signed(-1, "1 bottle"));
@@ -324,10 +347,12 @@ test("counts a hair system held under labels by scanning them, and flags one not
   });
   await page.getByRole("button", { name: opener("Imran Qureshi") }).click();
   const panel = page.getByRole("dialog", { name: copy.heading("Imran Qureshi", copy.classes.weekly) });
+  await expect(panel).toContainText(copy.progress(0, 1));
   for (const label of ["MM-ESS-0000041-R", flagged[0] ?? ""]) {
     await panel.getByLabel(stockLabels.scan.label, { exact: true }).fill(label);
     await panel.getByRole("button", { name: spend.add }).click();
   }
+  await expect(panel).toContainText(copy.progress(1, 1));
   await panel.getByLabel(copy.unlabelled).fill("1");
   const request = posted(page, "/api/count-tasks/ct-1/counts");
   await panel.getByRole("button", { name: copy.saveCount }).click();

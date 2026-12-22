@@ -17,7 +17,7 @@ import { rowId } from "@maneman/ui/target";
 import { Toast } from "@maneman/ui/Toast";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import type { Success } from "@maneman/web-kit/api";
-import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { dotsKept, keptWhole } from "@maneman/web-kit/kept-whole";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import type { paths } from "../api-schema.ts";
@@ -64,7 +64,7 @@ function ClassForm(props: {
       else setFailure({ code: answer.code, fields: answer.fields });
     });
   return (
-    <FormDrawer title={keptWhole(item.name)} busy={busy} onClose={props.onClose}>
+    <FormDrawer title={keptWhole(dotsKept(item.name))} busy={busy} onClose={props.onClose}>
       <Fieldset className={form.fields} legend={keptWhole(item.name)} legendLook="hidden" disabled={busy}>
         <Field label={copy.countClass}>
           {(control) => (

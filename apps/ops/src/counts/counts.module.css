@@ -29,6 +29,17 @@
   width: 8%;
 }
 
+/* An item's scans straight under its name, without the rule a group of its own has. */
+.scans > div {
+  margin-top: var(--sp-8);
+  padding-top: 0;
+  border-top: 0;
+}
+
+.amount {
+  white-space: normal;
+}
+
 /* Why a count differs, beneath its table: a box across the drawer for a sentence. */
 .why {
   margin-top: var(--sp-16);

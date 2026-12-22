@@ -13,13 +13,13 @@ import { classes } from "@maneman/ui/classes";
 import { Field, Fieldset, TextInput } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
 import { NoValue } from "@maneman/ui/NoValue";
-import { CellDetail, FIGURE, Table } from "@maneman/ui/Table";
+import { CellDetail, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { SortHeads, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { useLoad } from "@maneman/ui/useLoad";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import type { Failure } from "@maneman/web-kit/refusal";
-import { useCallback, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import type { paths } from "../api-schema.ts";
 import form from "@maneman/ui/forms.module.css";
 import { counts as copy } from "../content/counts.ts";
@@ -69,6 +69,10 @@ type Answer =
   | { readonly ok: true; readonly body: Task }
   | { readonly ok: false; readonly code: string; readonly fields: readonly string[] };
 
+/** Whether anything was typed or scanned for an item: a labelled one untouched may be saved, but nobody counted it yet. */
+const touched = ({ figure, loose, labels }: Found): boolean =>
+  labels.length > 0 || figure.trim() !== "" || loose.trim() !== "";
+
 /** The step's note and button: a recount, a count, or a place that has since run out, which closes as counted. */
 function stepWords(recount: boolean, items: number): { readonly note: string; readonly save: string } {
   if (recount) return { note: copy.recountNote, save: copy.saveRecount };
@@ -108,16 +112,17 @@ function ItemCount({ item, found, onFound }: { item: Item; found: Found; onFound
   return (
     <div className={form.group}>
       <Fieldset legend={keptWhole(item.name)} legendLook="title">
-        <div className={form.fields}>
-          {item.labelled && (
+        {item.labelled && (
+          <div className={styles.scans}>
             <PieceScans
-              amongFields
               units={found.labels}
               onUnits={(labels) => {
                 onFound({ ...found, labels });
               }}
             />
-          )}
+          </div>
+        )}
+        <div className={form.fields}>
           {figure(item.labelled ? copy.unlabelled : copy.inSkus(item))}
           {!item.labelled && item.sku_size > 1 && (
             <Figure
@@ -147,7 +152,8 @@ function Counting({ task, onSend, onAnswer }: StepProps) {
   const items = task.items.filter((item) => item.state === (recount ? "recount" : "to_count"));
   const [found, setFound] = useState<Readonly<Record<string, Found>>>({});
   const foundOf = (item: Item) => found[item.consumable_code] ?? NOT_FOUND;
-  const done = items.filter((item) => counted(item, foundOf(item))).length;
+  const ready = items.every((item) => counted(item, foundOf(item)));
+  const done = items.filter((item) => counted(item, foundOf(item)) && touched(foundOf(item))).length;
   const [busy, once] = useOneAtATime();
   const save = async () => {
     onSend();
@@ -179,7 +185,7 @@ function Counting({ task, onSend, onAnswer }: StepProps) {
           variant="primary"
           size="small"
           busy={busy}
-          disabled={done < items.length}
+          disabled={!ready}
           onClick={() => void once(save)}
         >
           {words.save}
@@ -233,41 +239,46 @@ function columnsFor(costs: Costs): readonly Column<Line>[] {
   ];
 }
 
+/** An amount in two units runs on after its plus, each figure whole: "12 boxes + / 40 pieces". */
+const AMOUNT = classes(FIGURE, styles.amount);
+
 /** Each line that differed: what was held, the latest count, and how far apart, with its worth where costs are read. */
-function Differences({ lines }: { lines: readonly Line[] }) {
+function Differences({ lines, titleId }: { readonly lines: readonly Line[]; readonly titleId: string }) {
   const costs = useCosts();
   const view = useTableView(lines, columnsFor(costs));
   return (
-    <Table>
-      <thead>
-        <tr>
-          <SortHeads view={view} />
-        </tr>
-      </thead>
-      <tbody>
-        {view.shown.map((line) => (
-          <tr key={line.consumable_code}>
-            <RowHead
-              meta={latestOf(line) === line.counted ? undefined : copy.firstCount(stock.held(line.counted, line))}
-            >
-              <WholeWords text={keptWhole(line.name)} />
-            </RowHead>
-            <td className={FIGURE}>{stock.held(line.held, line)}</td>
-            <td className={FIGURE}>{stock.held(latestOf(line), line)}</td>
-            <td className={FIGURE}>
-              {differenceWords(line)}
-              {costs !== null && <CellDetail>{costs === "failed" ? <NoValue /> : lineValue(costs, line)}</CellDetail>}
-            </td>
+    <TableScroll labelledBy={titleId}>
+      <Table>
+        <thead>
+          <tr>
+            <SortHeads view={view} />
           </tr>
-        ))}
-      </tbody>
-      <TableTotal view={view} />
-    </Table>
+        </thead>
+        <tbody>
+          {view.shown.map((line) => (
+            <tr key={line.consumable_code}>
+              <RowHead
+                meta={latestOf(line) === line.counted ? undefined : copy.firstCount(stock.held(line.counted, line))}
+              >
+                <WholeWords text={keptWhole(line.name)} />
+              </RowHead>
+              <td className={AMOUNT}>{stock.held(line.held, line)}</td>
+              <td className={AMOUNT}>{stock.held(latestOf(line), line)}</td>
+              <td className={AMOUNT}>
+                {differenceWords(line)}
+                {costs !== null && <CellDetail>{costs === "failed" ? <NoValue /> : lineValue(costs, line)}</CellDetail>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+        <TableTotal view={view} />
+      </Table>
+    </TableScroll>
   );
 }
 
 /** What the ledger held beside what was counted, and the sign-off with why: for a manager. */
-function SignOff({ task, onSend, onAnswer }: StepProps) {
+function SignOff({ task, titleId, onSend, onAnswer }: StepProps & { readonly titleId: string }) {
   const load = useCallback(() => countsApi.differences(task.task.id), [task.task.id]);
   const [loaded, retry] = useLoad(load);
   const [note, setNote] = useState("");
@@ -281,7 +292,7 @@ function SignOff({ task, onSend, onAnswer }: StepProps) {
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   return (
     <div className={form.group}>
-      <Differences lines={loaded.value.lines} />
+      <Differences lines={loaded.value.lines} titleId={titleId} />
       {loaded.value.lines.map(
         (line) =>
           (line.missing_labels.length > 0 || line.unknown_labels.length > 0) && (
@@ -321,13 +332,13 @@ function SignOff({ task, onSend, onAnswer }: StepProps) {
   );
 }
 
-function Step({ task, onSend, onAnswer }: StepProps) {
+function Step({ task, titleId, onSend, onAnswer }: StepProps & { readonly titleId: string }) {
   const access = useAccess();
   const { state } = task.task;
   if (state === "done") return <Note>{copy.done}</Note>;
   if (state === "sign_off") {
     if (!access.mayCall("POST /api/count-tasks/{id}/sign-off")) return <Note>{copy.waiting}</Note>;
-    return <SignOff task={task} onSend={onSend} onAnswer={onAnswer} />;
+    return <SignOff task={task} titleId={titleId} onSend={onSend} onAnswer={onAnswer} />;
   }
   if (!access.mayCall("POST /api/count-tasks/{id}/counts")) return null;
   return <Counting key={state} task={task} onSend={onSend} onAnswer={onAnswer} />;
@@ -347,6 +358,7 @@ export function CountTaskPanel({
   onChanged: () => void;
   onClose: () => void;
 }) {
+  const titleId = useId();
   const load = useCallback(() => countsApi.countTask(id), [id]);
   const [loaded, retry, setTask] = useLoad(load);
   const [said, say] = useSaid();
@@ -365,10 +377,11 @@ export function CountTaskPanel({
     return loaded.state === "failed" ? <PanelFailed onRetry={retry} requestId={loaded.requestId} /> : <PanelLoading />;
   }
   return (
-    <FormDrawer title={copy.heading(current.task.place, whatOf(current.task))} onClose={onClose}>
+    <FormDrawer title={copy.heading(current.task.place, whatOf(current.task))} titleId={titleId} onClose={onClose}>
       <div id={panelId}>
         <Step
           task={current}
+          titleId={titleId}
           onSend={() => {
             setFailure(null);
           }}

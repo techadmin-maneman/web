@@ -196,7 +196,7 @@ export function PrintLabels(props: {
   const one = rows.length === 1;
   return (
     <FormDrawer
-      title={one ? keptWhole(rows[0].item.name) : copy.title}
+      title={one ? keptWhole(dotsKept(rows[0].item.name)) : copy.title}
       sub={one ? undefined : tables.chosen(rows.length)}
       onClose={onClose}
     >
