@@ -262,6 +262,14 @@ function stubJournals(made: StubMade, controls: StubControls): Pick<BooksProvide
   };
 }
 
+type StubApplied = StubMade["applied"][number];
+
+/** What is set against an invoice, in paise: by every payment, or by those that count. */
+function appliedOn(made: StubMade, invoiceId: string, counts: (each: StubApplied) => boolean = () => true): number {
+  const set = made.applied.filter((each) => each.invoiceId === invoiceId && counts(each));
+  return set.reduce((sum, each) => sum + each.amount, 0);
+}
+
 function stubDocumentsAndPayments(made: StubMade, world: StubBooksWorld, controls: StubControls) {
   // What the stub recorded, by the keys a retry looks it up by.
   const paymentIds = new Map<string, string>();
@@ -269,15 +277,11 @@ function stubDocumentsAndPayments(made: StubMade, world: StubBooksWorld, control
   const invoicesById = new Map<string, BooksInvoice>();
   const invoicesByReference = new Map<string, BooksInvoice>();
   const issuedOrDraft = (id: string) => (made.issued.includes(id) ? "sent" : "draft");
-  const appliedOn = (invoiceId: string, counts: (each: StubMade["applied"][number]) => boolean = () => true) =>
-    made.applied
-      .filter((each) => each.invoiceId === invoiceId && counts(each))
-      .reduce((sum, each) => sum + each.amount, 0);
   /** A raised invoice as it stands: sent or not, and what the payments set against it leave owed. */
   const standing = (raised: BooksInvoice): BooksInvoice => ({
     ...raised,
     status: issuedOrDraft(raised.id),
-    balance: raised.balance - appliedOn(raised.id),
+    balance: raised.balance - appliedOn(made, raised.id),
   });
 
   const stub: Omit<BooksProvider, CustomerCalls | ItemCalls | PurchaseCalls | SettlementCalls | JournalCalls> = {
@@ -296,7 +300,7 @@ function stubDocumentsAndPayments(made: StubMade, world: StubBooksWorld, control
       return controls.answer("applyToInvoice", undefined, paymentId);
     },
     appliedToInvoice: (paymentId, invoiceId) =>
-      Promise.resolve(appliedOn(invoiceId, (each) => each.paymentId === paymentId)),
+      Promise.resolve(appliedOn(made, invoiceId, (each) => each.paymentId === paymentId)),
     findRefund: (paymentId, reference) => Promise.resolve(refundIds.get(`${paymentId}:${reference}`) ?? null),
     async recordRefund(paymentId, refund) {
       await controls.check("recordRefund");

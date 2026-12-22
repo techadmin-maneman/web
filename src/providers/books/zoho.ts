@@ -248,15 +248,10 @@ function paymentCalls({ request, org, read }: BooksApi): Payments {
     },
 
     async appliedToInvoice(paymentId, invoiceId) {
-      const paid = await read({
-        step: "payment_invoices",
-        path: payments(paymentId),
-        schema: InvoicesPaid,
-        under: ["payment", "invoices"],
-      });
-      return paid
-        .filter((each) => each.invoice_id === invoiceId)
-        .reduce((sum, each) => sum + paise(each.amount_applied), 0);
+      const under = ["payment", "invoices"];
+      const paid = await read({ step: "payment_invoices", path: payments(paymentId), schema: InvoicesPaid, under });
+      const set = paid.filter((each) => each.invoice_id === invoiceId);
+      return set.reduce((sum, each) => sum + paise(each.amount_applied), 0);
     },
 
     async findRefund(paymentId, reference) {

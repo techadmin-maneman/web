@@ -59,7 +59,7 @@ import { CALLS_PER_SETTLEMENT, recordSettlement, settlementsToRecord } from "./b
 export const CALLS_PER_RECORD = 3;
 
 /** Outside calls one payment set against its invoice may cost: both looked at, the setting, and the alert it may send. */
-export const CALLS_PER_APPLY = 4;
+const CALLS_PER_APPLY = 4;
 /** Outside calls one customer may cost: Books' write, and the alert it may send. */
 export const CALLS_PER_CUSTOMER = 2;
 

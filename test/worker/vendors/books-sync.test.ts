@@ -449,14 +449,13 @@ describe("payments and refunds", () => {
         };
         // The advance is asked first, so it is through before the balance's answer is lost.
         const until = lost === "the balance" ? 1 : 0;
-        const apply = books.applyToInvoice;
         let tries = 0;
         const losing: StubBooks = {
           ...books,
           applyToInvoice: (...call) => {
             if (tries === until) stub.loseAnswer("applyToInvoice");
             tries += 1;
-            return apply(...call);
+            return books.applyToInvoice(...call);
           },
         };
         await pass(losing, "books-customer-9");
