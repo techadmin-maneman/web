@@ -1,5 +1,5 @@
 // The head of a client's page: who they are, where they stand and since when, and at its right what is done with them,
-// Edit, Call, WhatsApp and Book a visit.
+// Edit, Call, Log a call, WhatsApp and Book a visit.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { BRAND_MARKS } from "@maneman/brand/icons";
@@ -22,6 +22,7 @@ import { STAGE_TONES, stageWords } from "../lib/client-states.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { personPath } from "../route.ts";
 import type { Booking } from "./BookOne.tsx";
+import { LogCall } from "./LogCall.tsx";
 import styles from "./client-screen.module.css";
 
 /**
@@ -104,8 +105,15 @@ export function WhatsApp({ record }: { record: ClientRecord }) {
   );
 }
 
-/** The client's name, badges and facts as the page's head, with Edit, Call, WhatsApp and Book a visit at its right. */
-export function ClientHead({ record, booking, edit }: { record: ClientRecord; booking: Booking; edit: ReactNode }) {
+/** The client's name, badges and facts as the page's head, with Edit, Call, Log a call, WhatsApp and Book a visit at its right. */
+export function ClientHead(props: {
+  record: ClientRecord;
+  booking: Booking;
+  edit: ReactNode;
+  /** Once a call is logged, which may have closed some of their tasks. */
+  onLogged: () => void;
+}) {
+  const { record, booking, edit } = props;
   useRecordTitle(record.name);
   const care = useCarePerson(record.id);
   useRecordHead(useMemo(() => headOf(record, care), [record, care]));
@@ -124,6 +132,7 @@ export function ClientHead({ record, booking, edit }: { record: ClientRecord; bo
           {clients.head.call}
         </ButtonLink>
       )}
+      {hasNumber(record.mobile) && <LogCall clientId={record.id} name={record.name} onLogged={props.onLogged} />}
       <WhatsApp record={record} />
       {booking.mayBook && (
         <Button

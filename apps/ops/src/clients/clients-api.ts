@@ -25,6 +25,7 @@ export type ClientUsage = Success<paths["/api/clients/{id}/usage"]["get"]>;
 export type HeardFromAnswer = Sent<paths["/api/clients/{id}/heard-from"]["post"]>;
 export type LeadLost = Sent<paths["/api/clients/{id}/lost"]["post"]>;
 export type CallLead = Sent<paths["/api/leads/call"]["post"]>;
+export type ClientCall = Sent<paths["/api/clients/{id}/calls"]["post"]>;
 export type RecordToMerge = components["schemas"]["RecordToMerge"];
 
 export const clientsApi = {
@@ -177,6 +178,7 @@ export const clientsApi = {
   board: (from: string) => client.get("/api/dispatch", { query: { from } }),
   /** What waits on ops for one client alone, for the head of their page. */
   clientTasks: (person: string) => client.get("/api/tasks", { query: { person } }),
+  logCall: (id: string, call: ClientCall) => client.post("/api/clients/{id}/calls", { path: { id }, body: call }),
   /**
    * Erases a client now, from their page; it cannot be undone. `settledByHand` erases despite a visit booked or a
    * payment held, which ops then cancel and refund themselves, or a payment link unpaid, which is cancelled.

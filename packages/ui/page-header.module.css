@@ -137,6 +137,11 @@
       flex: 1;
     }
 
+    .row:has(> .actions > * > :is(a, button) ~ :is(a, button)) > .actions {
+      flex: 0 0 calc(100% + var(--page-head-right));
+      margin-right: calc(var(--page-head-right) * -1);
+    }
+
     .meta,
     .under {
       flex: 0 0 calc(100% + var(--page-head-right));
