@@ -16,7 +16,7 @@ import {
   WAITLIST_AFTER_LAUNCH_MONTHS,
 } from "../../policy/retention.ts";
 import { DAY_MS } from "../../lib/durations.ts";
-import { expiredMessagesStatement } from "../messages/queued-messages.ts";
+import { expiredMessagesStatement, leaveRunsStatement } from "../messages/queued-messages.ts";
 import { latestConsentSql } from "./consents.ts";
 
 /** The pincodes launched before the cut-off bound at `before`, as SQL. */
@@ -161,9 +161,7 @@ export async function dropExpired(db: D1Database, now: Date): Promise<number> {
       .bind(before(STRANGER_CHAT_MONTHS), PURGED_PER_RUN),
     expiredMessagesStatement(db, before(SENT_MESSAGE_MONTHS), PURGED_PER_RUN),
     // A message kept as evidence is left with no run.
-    db
-      .prepare(`UPDATE outbound_messages SET flow_run_id = NULL, flow_step = NULL WHERE flow_run_id IN (${ENDED_RUNS})`)
-      .bind(before(SENT_MESSAGE_MONTHS), PURGED_PER_RUN),
+    leaveRunsStatement(db, ENDED_RUNS, [before(SENT_MESSAGE_MONTHS), PURGED_PER_RUN]),
     db
       .prepare(`DELETE FROM flow_steps_done WHERE run_id IN (${ENDED_RUNS})`)
       .bind(before(SENT_MESSAGE_MONTHS), PURGED_PER_RUN),

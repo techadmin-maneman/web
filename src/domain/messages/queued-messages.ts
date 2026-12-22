@@ -133,3 +133,10 @@ export function expiredMessagesStatement(db: D1Database, before: string, limit: 
     )
     .bind(before, limit);
 }
+
+/** The messages of the runs `runs` selects, bound to `values`, left with no run, so that the runs can be deleted. */
+export function leaveRunsStatement(db: D1Database, runs: string, values: readonly unknown[]): D1PreparedStatement {
+  return db
+    .prepare(`UPDATE outbound_messages SET flow_run_id = NULL, flow_step = NULL WHERE flow_run_id IN (${runs})`)
+    .bind(...values);
+}
