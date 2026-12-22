@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { cityRewrites, guideRewrites, newGuides } from "../../../site/src/content/guide-drafts.ts";
 import { areasPage, guides } from "../../../site/src/content/guides.ts";
-import { cityWordsFor, guidesFor } from "../../../site/src/lib/guides.ts";
+import { cityWordsFor, guidesAfter, guidesFor } from "../../../site/src/lib/guides.ts";
 import { publishProblems } from "../../../site/src/lib/publish-gate.ts";
 
 const everyGuide = [...guides, ...guidesFor("staging")];
@@ -39,6 +39,16 @@ describe("the guides", () => {
     const slugs = guidesFor("staging").map((guide) => guide.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
     for (const slug of slugs) expect(slug).toMatch(/^[a-z]+(?:-[a-z]+)*$/);
+  });
+
+  it("each link the others in turn, never themselves", () => {
+    for (const environment of ["staging", "production"] as const) {
+      const slugs = guidesFor(environment).map((guide) => guide.slug);
+      for (const [at, slug] of slugs.entries()) {
+        const after = guidesAfter(environment, slug).map((guide) => guide.slug);
+        expect(after, slug).toEqual([...slugs.slice(at + 1), ...slugs.slice(0, at)]);
+      }
+    }
   });
 
   it("are described within the 160 characters a search engine shows", () => {

@@ -14,6 +14,13 @@ export function guidesFor(environment: SiteEnvironment): readonly Guide[] {
   return [...redrafted, ...newGuides];
 }
 
+/** The guides after this one, coming round to the first, so each is linked from as many others; never itself. */
+export function guidesAfter(environment: SiteEnvironment, slug: string): readonly Guide[] {
+  const shown = guidesFor(environment);
+  const at = shown.findIndex((guide) => guide.slug === slug);
+  return [...shown.slice(at + 1), ...shown.slice(0, at)];
+}
+
 /** A city's own wording, where it has some to show; the page's shared words stand otherwise. */
 export function cityWordsFor(environment: SiteEnvironment, city: string): CityWords | undefined {
   return environment === "production" ? undefined : cityRewrites[city];
