@@ -13,3 +13,5 @@ export const checkInConflicts = (days: CheckInDays): (readonly [string, string])
 
 /** How long after a consultation or a fit its follow-up goes, so it reaches the client once they are home. */
 export const FOLLOW_UP_AFTER_HOURS = 3;
+/** How long after it one that could not go in time still may. */
+export const FOLLOW_UP_WITHIN_HOURS = 48;

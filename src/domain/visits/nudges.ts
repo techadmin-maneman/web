@@ -11,7 +11,7 @@ import { GOOGLE_REVIEW_LINK } from "../../config/reviews.ts";
 import { statusNotIn, VISIT_CALLED_OFF } from "../../config/statuses.ts";
 import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
-import { FOLLOW_UP_AFTER_HOURS } from "../../policy/follow-ups.ts";
+import { FOLLOW_UP_AFTER_HOURS, FOLLOW_UP_WITHIN_HOURS } from "../../policy/follow-ups.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
 import { queueMessage } from "../messages/queued-messages.ts";
 import { awaitingOf } from "../messages/template-rows.ts";
@@ -35,7 +35,7 @@ const TEMPLATE_OF: Readonly<Record<NudgeKind, TemplateName>> = {
 };
 
 /** How many days after its visit each nudge goes; the referral's goes a few hours after the visit, as a follow-up. */
-const NUDGE_DAYS = { fit_nudge: 2, fit_last_nudge: 7, review_request: 7 } as const;
+export const NUDGE_DAYS = { fit_nudge: 2, fit_last_nudge: 7, review_request: 7 } as const;
 
 const PER_PASS = 20;
 
@@ -85,7 +85,7 @@ const DUE: Readonly<Record<NudgeKind, string>> = {
 function startedBetween(kind: NudgeKind, now: Date): { from: string; to: string } {
   if (kind === "referral_nudge") {
     return {
-      from: new Date(now.getTime() - 2 * 24 * 60 * 60_000).toISOString(),
+      from: new Date(now.getTime() - FOLLOW_UP_WITHIN_HOURS * 60 * 60_000).toISOString(),
       to: new Date(now.getTime() - FOLLOW_UP_AFTER_HOURS * 60 * 60_000).toISOString(),
     };
   }

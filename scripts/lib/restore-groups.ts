@@ -356,10 +356,12 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
       "pay_grades",
       "visit_pay_rates",
       "word_versions",
+      "flows",
+      "flow_versions",
       "site_word_publishes",
     ],
     leftAtT:
-      "A price, package, service, rule, area, day's times, day off, consumable, supplier, job-sheet list, pay rate or wording set since goes back",
+      "A price, package, service, rule, area, day's times, day off, consumable, supplier, job-sheet list, pay rate, wording or flow set since goes back",
     putBackBy: "Setting it again in the console, which audits it",
   },
   {

@@ -383,6 +383,13 @@ docs/tracking.md).
   lays them over the copy; `.github/workflows/site-words.yml` rebuilds staging's site after a publish
 - **Tests:** `test/worker/words/words.test.ts`, `test/node/words/`, `test/node/policy/word-checks.test.ts`
 
+### The flows of messages
+
+- **Database work** (`src/domain/flows/`): `flows` (each flow with its versions, checked as it is read)
+- **Rules** (`src/policy/`): `flows` (what a flow may hold, and what is wrong with one)
+- **Routes** (`src/routes/`): `ops/flows`
+- **Tests:** `test/worker/flows/flows.test.ts`, `test/node/flows/`, `test/node/policy/flows.test.ts`
+
 ### Ops' own work
 
 - **Database work** (`src/domain/ops/`): `needs-a-hand`, `alert-names`, `tasks`, `task-queues` (the board's queues), `custom-order-tasks` (a paid custom order's order to send and piece to fit), `patch-tasks` (a patch we did not supply, near its end), `fit-details-tasks` (a fit booked with their size, colour or density blank), `task-facts` (what each task turns on),

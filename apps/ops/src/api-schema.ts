@@ -15508,6 +15508,152 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/flows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every flow of messages to clients, with what starts it and its version in force */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The flows, in the list's order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Flows"];
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/flows/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One flow, with the steps of every version it has had */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The flow */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FlowAnswer"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/words": {
         parameters: {
             query?: never;
@@ -40846,6 +40992,348 @@ export interface components {
         };
         ReferralChannelPause: {
             paused: boolean;
+        };
+        Flows: {
+            flows: components["schemas"]["FlowSummary"][];
+        };
+        FlowSummary: {
+            id: string;
+            name: string;
+            on: boolean;
+            /** @description Whether no one may change it (docs/decisions/0437-locked-flows.md). */
+            locked: boolean;
+            /** @description What is wrong with it, for whoever mends it; empty for one that can be walked from its start to an end. */
+            problems: string[];
+            /** @description What starts the version in force, or the draft where none is published; so with the next two. */
+            starts: ("number_left" | "messaged_us" | "tryon_done" | "area_not_served" | "area_opened" | "site_booking_answered" | "visit_booked" | "visit_moved" | "move_proposed" | "visit_cancelled" | "booking_given_back" | "technician_on_the_way" | "technician_at_gate" | "technician_running_late" | "technician_arrived" | "client_not_home" | "no_show_ruled" | "dispute_ruled" | "demo_done" | "fit_done" | "service_done" | "own_patch_service_done" | "service_due" | "payment_asked" | "payment_made" | "nothing_to_pay" | "refund_made" | "credits_ending" | "friend_fitted" | "referral_ruled" | "own_patch_marked" | "batch_recalled" | "code_asked" | "concern_raised" | "concern_answered" | "deletion_asked" | "deletion_ruled")[];
+            only_for: ("agreed_to_launches" | "lets_us_tell_of_launches" | "agreed_to_visits" | "person_lost" | "on_order" | "own_patch" | "own_patch_welcomed" | "questions_left" | "review_asked" | "fit_booked" | "fit_was_booked" | "own_service_booked_or_done" | "visit_booked_or_own_service_done" | "asked_to_be_told" | "city_alone" | "told_of_opening" | "already_booked" | "books_in_app" | "address_not_served" | "address_on_account" | "demo" | "one_visit" | "demo_lost" | "pays_in_app" | "replacement" | "own_patch_service" | "second_service" | "visit_cancelled" | "missed_by_us" | "booked_since" | "service_overdue" | "paid" | "paid_by_credit" | "covered_by_code" | "pays_at_visit" | "charged" | "refunded" | "part_refunded" | "credit_back" | "credit_kept" | "credit_gone" | "was_a_move" | "advance" | "order_payment_recorded" | "upi_payment_recorded" | "visit_price_paid" | "order_refunded" | "visit_given_back" | "credits_used" | "referrer" | "referral_held" | "referral_refused" | "given_nothing" | "friend_given_nothing" | "both_given_the_same" | "deletion_refused")[];
+            /** @description The message each step sends, in the order of the steps. */
+            messages: string[];
+            /** @description The version in force, if any. */
+            version: number | null;
+            /** @description Null for the draft. */
+            published_at: string | null;
+            /** @description Null for the draft, and for a version a release brought. */
+            published_by: string | null;
+            /** @description The draft's number; null without one. */
+            draft: number | null;
+        };
+        FlowAnswer: {
+            flow: components["schemas"]["Flow"];
+        };
+        Flow: {
+            id: string;
+            name: string;
+            on: boolean;
+            /** @description Whether no one may change it (docs/decisions/0437-locked-flows.md). */
+            locked: boolean;
+            /** @description What is wrong with it, for whoever mends it; empty for one that can be walked from its start to an end. */
+            problems: string[];
+            /** @description The steps no edit may change: all of one, or its place alone. Null where they cannot be read, so none may be. */
+            step_locks: {
+                [key: string]: "all" | "place";
+            } | null;
+            /** @description The version in force, if any. */
+            version: number | null;
+            /** @description Every version, newest first; the draft among them. */
+            versions: components["schemas"]["FlowVersion"][];
+            /** @description What each setting a length links to stands at now. */
+            links: {
+                setting: string;
+                key?: string;
+                /** @description Null where the link names no number. */
+                value: number | null;
+            }[];
+            /** @description The hour in India `from_reminder_hour` stands for now, but in a city with an hour of its own. */
+            reminder_hour: number | null;
+        };
+        FlowVersion: {
+            version: number;
+            /** @description Null for the draft. */
+            published_at: string | null;
+            /** @description Null for the draft, and for a version a release brought. */
+            published_by: string | null;
+            /** @description Null where its row cannot be read. */
+            definition: components["schemas"]["FlowDefinition"] | null;
+            /** @description What is wrong with it, for whoever mends it; empty for one that can be walked from its start to an end. */
+            problems: string[];
+        };
+        FlowDefinition: {
+            starts: {
+                /** @enum {string} */
+                event: "number_left" | "messaged_us" | "tryon_done" | "area_not_served" | "area_opened" | "site_booking_answered" | "visit_booked" | "visit_moved" | "move_proposed" | "visit_cancelled" | "booking_given_back" | "technician_on_the_way" | "technician_at_gate" | "technician_running_late" | "technician_arrived" | "client_not_home" | "no_show_ruled" | "dispute_ruled" | "demo_done" | "fit_done" | "service_done" | "own_patch_service_done" | "service_due" | "payment_asked" | "payment_made" | "nothing_to_pay" | "refund_made" | "credits_ending" | "friend_fitted" | "referral_ruled" | "own_patch_marked" | "batch_recalled" | "code_asked" | "concern_raised" | "concern_answered" | "deletion_asked" | "deletion_ruled";
+                /** @enum {string} */
+                often: "every_time" | "anew" | "once_a_subject" | "once_a_person";
+            }[];
+            only_for: ("agreed_to_launches" | "lets_us_tell_of_launches" | "agreed_to_visits" | "person_lost" | "on_order" | "own_patch" | "own_patch_welcomed" | "questions_left" | "review_asked" | "fit_booked" | "fit_was_booked" | "own_service_booked_or_done" | "visit_booked_or_own_service_done" | "asked_to_be_told" | "city_alone" | "told_of_opening" | "already_booked" | "books_in_app" | "address_not_served" | "address_on_account" | "demo" | "one_visit" | "demo_lost" | "pays_in_app" | "replacement" | "own_patch_service" | "second_service" | "visit_cancelled" | "missed_by_us" | "booked_since" | "service_overdue" | "paid" | "paid_by_credit" | "covered_by_code" | "pays_at_visit" | "charged" | "refunded" | "part_refunded" | "credit_back" | "credit_kept" | "credit_gone" | "was_a_move" | "advance" | "order_payment_recorded" | "upi_payment_recorded" | "visit_price_paid" | "order_refunded" | "visit_given_back" | "credits_used" | "referrer" | "referral_held" | "referral_refused" | "given_nothing" | "friend_given_nothing" | "both_given_the_same" | "deletion_refused")[];
+            leaves: ("agreed_to_launches" | "lets_us_tell_of_launches" | "agreed_to_visits" | "person_lost" | "on_order" | "own_patch" | "own_patch_welcomed" | "questions_left" | "review_asked" | "fit_booked" | "fit_was_booked" | "own_service_booked_or_done" | "visit_booked_or_own_service_done" | "asked_to_be_told" | "city_alone" | "told_of_opening" | "already_booked" | "books_in_app" | "address_not_served" | "address_on_account" | "demo" | "one_visit" | "demo_lost" | "pays_in_app" | "replacement" | "own_patch_service" | "second_service" | "visit_cancelled" | "missed_by_us" | "booked_since" | "service_overdue" | "paid" | "paid_by_credit" | "covered_by_code" | "pays_at_visit" | "charged" | "refunded" | "part_refunded" | "credit_back" | "credit_kept" | "credit_gone" | "was_a_move" | "advance" | "order_payment_recorded" | "upi_payment_recorded" | "visit_price_paid" | "order_refunded" | "visit_given_back" | "credits_used" | "referrer" | "referral_held" | "referral_refused" | "given_nothing" | "friend_given_nothing" | "both_given_the_same" | "deletion_refused")[];
+            steps: ({
+                id: string;
+                /** @enum {string} */
+                kind: "message";
+                template: string;
+                /** @enum {string} */
+                goes: "any_time" | "from_reminder_hour";
+                late: ("any" | "same_day" | "until_next_wait" | "until_moment") | {
+                    days: number | {
+                        setting: string;
+                        key?: string;
+                    };
+                } | {
+                    hours: number | {
+                        setting: string;
+                        key?: string;
+                    };
+                } | {
+                    minutes: number | {
+                        setting: string;
+                        key?: string;
+                    };
+                };
+                unless?: ({
+                    /** @enum {string} */
+                    fact: "agreed_to_launches" | "lets_us_tell_of_launches" | "agreed_to_visits" | "person_lost" | "on_order" | "own_patch" | "own_patch_welcomed" | "questions_left" | "review_asked" | "fit_booked" | "fit_was_booked" | "own_service_booked_or_done" | "visit_booked_or_own_service_done" | "asked_to_be_told" | "city_alone" | "told_of_opening" | "already_booked" | "books_in_app" | "address_not_served" | "address_on_account" | "demo" | "one_visit" | "demo_lost" | "pays_in_app" | "replacement" | "own_patch_service" | "second_service" | "visit_cancelled" | "missed_by_us" | "booked_since" | "service_overdue" | "paid" | "paid_by_credit" | "covered_by_code" | "pays_at_visit" | "charged" | "refunded" | "part_refunded" | "credit_back" | "credit_kept" | "credit_gone" | "was_a_move" | "advance" | "order_payment_recorded" | "upi_payment_recorded" | "visit_price_paid" | "order_refunded" | "visit_given_back" | "credits_used" | "referrer" | "referral_held" | "referral_refused" | "given_nothing" | "friend_given_nothing" | "both_given_the_same" | "deletion_refused";
+                } | {
+                    /** @enum {string} */
+                    not: "agreed_to_launches" | "lets_us_tell_of_launches" | "agreed_to_visits" | "person_lost" | "on_order" | "own_patch" | "own_patch_welcomed" | "questions_left" | "review_asked" | "fit_booked" | "fit_was_booked" | "own_service_booked_or_done" | "visit_booked_or_own_service_done" | "asked_to_be_told" | "city_alone" | "told_of_opening" | "already_booked" | "books_in_app" | "address_not_served" | "address_on_account" | "demo" | "one_visit" | "demo_lost" | "pays_in_app" | "replacement" | "own_patch_service" | "second_service" | "visit_cancelled" | "missed_by_us" | "booked_since" | "service_overdue" | "paid" | "paid_by_credit" | "covered_by_code" | "pays_at_visit" | "charged" | "refunded" | "part_refunded" | "credit_back" | "credit_kept" | "credit_gone" | "was_a_move" | "advance" | "order_payment_recorded" | "upi_payment_recorded" | "visit_price_paid" | "order_refunded" | "visit_given_back" | "credits_used" | "referrer" | "referral_held" | "referral_refused" | "given_nothing" | "friend_given_nothing" | "both_given_the_same" | "deletion_refused";
+                } | {
+                    /** @enum {string} */
+                    event: "number_left" | "messaged_us" | "tryon_done" | "area_not_served" | "area_opened" | "site_booking_answered" | "visit_booked" | "visit_moved" | "move_proposed" | "visit_cancelled" | "booking_given_back" | "technician_on_the_way" | "technician_at_gate" | "technician_running_late" | "technician_arrived" | "client_not_home" | "no_show_ruled" | "dispute_ruled" | "demo_done" | "fit_done" | "service_done" | "own_patch_service_done" | "service_due" | "payment_asked" | "payment_made" | "nothing_to_pay" | "refund_made" | "credits_ending" | "friend_fitted" | "referral_ruled" | "own_patch_marked" | "batch_recalled" | "code_asked" | "concern_raised" | "concern_answered" | "deletion_asked" | "deletion_ruled";
+                } | {
+                    within: {
+                        days: number | {
+                            setting: string;
+                            key?: string;
+                        };
+                    } | {
+                        hours: number | {
+                            setting: string;
+                            key?: string;
+                        };
+                    } | {
+                        minutes: number | {
+                            setting: string;
+                            key?: string;
+                        };
+                    };
+                } | {
+                    sent: string[];
+                    within: {
+                        days: number | {
+                            setting: string;
+                            key?: string;
+                        };
+                    } | {
+                        hours: number | {
+                            setting: string;
+                            key?: string;
+                        };
+                    } | {
+                        minutes: number | {
+                            setting: string;
+                            key?: string;
+                        };
+                    };
+                } | {
+                    step: string;
+                    result: string;
+                } | {
+                    step: string;
+                    answer: string;
+                    is: boolean | string;
+                } | {
+                    step: string;
+                    answer: string;
+                    /** @enum {boolean} */
+                    known: true;
+                })[];
+                /** @enum {boolean} */
+                off?: true;
+                next: string;
+            } | {
+                id: string;
+                /** @enum {string} */
+                kind: "call";
+                script: {
+                    en: string;
+                    hi: string;
+                };
+                asks: ({
+                    key: string;
+                    name: string;
+                    /** @enum {string} */
+                    type: "yes_no" | "day" | "number" | "words";
+                } | {
+                    key: string;
+                    name: string;
+                    /** @enum {string} */
+                    type: "one_of";
+                    options: string[];
+                })[];
+                tries: number;
+                hours: {
+                    from: number;
+                    to: number;
+                };
+                longest: {
+                    days: number | {
+                        setting: string;
+                        key?: string;
+                    };
+                } | {
+                    hours: number | {
+                        setting: string;
+                        key?: string;
+                    };
+                } | {
+                    minutes: number | {
+                        setting: string;
+                        key?: string;
+                    };
+                };
+                if_none: string;
+                /** @enum {boolean} */
+                off?: true;
+                next: string;
+            } | {
+                id: string;
+                /** @enum {string} */
+                kind: "wait";
+                until: {
+                    before: ("trigger" | "visit" | "service_due" | "credits_end") | {
+                        step: string;
+                    };
+                    by: {
+                        days: number | {
+                            setting: string;
+                            key?: string;
+                        };
+                    } | {
+                        hours: number | {
+                            setting: string;
+                            key?: string;
+                        };
+                    } | {
+                        minutes: number | {
+                            setting: string;
+                            key?: string;
+                        };
+                    };
+                    if_past?: string;
+                } | {
+                    after: ("trigger" | "visit" | "service_due" | "credits_end") | {
+                        step: string;
+                    };
+                    by: {
+                        days: number | {
+                            setting: string;
+                            key?: string;
+                        };
+                    } | {
+                        hours: number | {
+                            setting: string;
+                            key?: string;
+                        };
+                    } | {
+                        minutes: number | {
+                            setting: string;
+                            key?: string;
+                        };
+                    };
+                    if_past?: string;
+                } | {
+                    events: ("number_left" | "messaged_us" | "tryon_done" | "area_not_served" | "area_opened" | "site_booking_answered" | "visit_booked" | "visit_moved" | "move_proposed" | "visit_cancelled" | "booking_given_back" | "technician_on_the_way" | "technician_at_gate" | "technician_running_late" | "technician_arrived" | "client_not_home" | "no_show_ruled" | "dispute_ruled" | "demo_done" | "fit_done" | "service_done" | "own_patch_service_done" | "service_due" | "payment_asked" | "payment_made" | "nothing_to_pay" | "refund_made" | "credits_ending" | "friend_fitted" | "referral_ruled" | "own_patch_marked" | "batch_recalled" | "code_asked" | "concern_raised" | "concern_answered" | "deletion_asked" | "deletion_ruled")[];
+                    longest: {
+                        days: number | {
+                            setting: string;
+                            key?: string;
+                        };
+                    } | {
+                        hours: number | {
+                            setting: string;
+                            key?: string;
+                        };
+                    } | {
+                        minutes: number | {
+                            setting: string;
+                            key?: string;
+                        };
+                    } | null;
+                    if_none: string | null;
+                };
+                next: string;
+            } | {
+                id: string;
+                /** @enum {string} */
+                kind: "branch";
+                paths: {
+                    when: ({
+                        /** @enum {string} */
+                        fact: "agreed_to_launches" | "lets_us_tell_of_launches" | "agreed_to_visits" | "person_lost" | "on_order" | "own_patch" | "own_patch_welcomed" | "questions_left" | "review_asked" | "fit_booked" | "fit_was_booked" | "own_service_booked_or_done" | "visit_booked_or_own_service_done" | "asked_to_be_told" | "city_alone" | "told_of_opening" | "already_booked" | "books_in_app" | "address_not_served" | "address_on_account" | "demo" | "one_visit" | "demo_lost" | "pays_in_app" | "replacement" | "own_patch_service" | "second_service" | "visit_cancelled" | "missed_by_us" | "booked_since" | "service_overdue" | "paid" | "paid_by_credit" | "covered_by_code" | "pays_at_visit" | "charged" | "refunded" | "part_refunded" | "credit_back" | "credit_kept" | "credit_gone" | "was_a_move" | "advance" | "order_payment_recorded" | "upi_payment_recorded" | "visit_price_paid" | "order_refunded" | "visit_given_back" | "credits_used" | "referrer" | "referral_held" | "referral_refused" | "given_nothing" | "friend_given_nothing" | "both_given_the_same" | "deletion_refused";
+                    } | {
+                        /** @enum {string} */
+                        not: "agreed_to_launches" | "lets_us_tell_of_launches" | "agreed_to_visits" | "person_lost" | "on_order" | "own_patch" | "own_patch_welcomed" | "questions_left" | "review_asked" | "fit_booked" | "fit_was_booked" | "own_service_booked_or_done" | "visit_booked_or_own_service_done" | "asked_to_be_told" | "city_alone" | "told_of_opening" | "already_booked" | "books_in_app" | "address_not_served" | "address_on_account" | "demo" | "one_visit" | "demo_lost" | "pays_in_app" | "replacement" | "own_patch_service" | "second_service" | "visit_cancelled" | "missed_by_us" | "booked_since" | "service_overdue" | "paid" | "paid_by_credit" | "covered_by_code" | "pays_at_visit" | "charged" | "refunded" | "part_refunded" | "credit_back" | "credit_kept" | "credit_gone" | "was_a_move" | "advance" | "order_payment_recorded" | "upi_payment_recorded" | "visit_price_paid" | "order_refunded" | "visit_given_back" | "credits_used" | "referrer" | "referral_held" | "referral_refused" | "given_nothing" | "friend_given_nothing" | "both_given_the_same" | "deletion_refused";
+                    } | {
+                        /** @enum {string} */
+                        event: "number_left" | "messaged_us" | "tryon_done" | "area_not_served" | "area_opened" | "site_booking_answered" | "visit_booked" | "visit_moved" | "move_proposed" | "visit_cancelled" | "booking_given_back" | "technician_on_the_way" | "technician_at_gate" | "technician_running_late" | "technician_arrived" | "client_not_home" | "no_show_ruled" | "dispute_ruled" | "demo_done" | "fit_done" | "service_done" | "own_patch_service_done" | "service_due" | "payment_asked" | "payment_made" | "nothing_to_pay" | "refund_made" | "credits_ending" | "friend_fitted" | "referral_ruled" | "own_patch_marked" | "batch_recalled" | "code_asked" | "concern_raised" | "concern_answered" | "deletion_asked" | "deletion_ruled";
+                    } | {
+                        within: {
+                            days: number | {
+                                setting: string;
+                                key?: string;
+                            };
+                        } | {
+                            hours: number | {
+                                setting: string;
+                                key?: string;
+                            };
+                        } | {
+                            minutes: number | {
+                                setting: string;
+                                key?: string;
+                            };
+                        };
+                    } | {
+                        sent: string[];
+                        within: {
+                            days: number | {
+                                setting: string;
+                                key?: string;
+                            };
+                        } | {
+                            hours: number | {
+                                setting: string;
+                                key?: string;
+                            };
+                        } | {
+                            minutes: number | {
+                                setting: string;
+                                key?: string;
+                            };
+                        };
+                    } | {
+                        step: string;
+                        result: string;
+                    } | {
+                        step: string;
+                        answer: string;
+                        is: boolean | string;
+                    } | {
+                        step: string;
+                        answer: string;
+                        /** @enum {boolean} */
+                        known: true;
+                    })[];
+                    next: string;
+                }[];
+                otherwise: string;
+            } | {
+                id: string;
+                /** @enum {string} */
+                kind: "end";
+                /** @enum {string} */
+                outcome: "done" | "nothing_sent" | "care_task";
+            })[];
         };
         Words: {
             words: components["schemas"]["Word"][];

@@ -4393,6 +4393,20 @@
    "added": "2026-12-22",
    "ref": "test/worker/messages/template-rows.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M418",
+   "class": "data",
+   "triggers": [
+    "data",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "A flow's branch that ends in 'otherwise' says nothing unless each case it takes is one the code tells of: every payment, refund and event that sends nothing today has a walk that expects nothing",
+   "source": "PR 29, logic review, round 2",
+   "added": "2026-12-22",
+   "ref": "test/node/flows/seeded-flows.test.ts",
+   "automate": "test"
   }
  ]
 }
