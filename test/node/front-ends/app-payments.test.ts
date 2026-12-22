@@ -129,6 +129,14 @@ describe("a refund on its payment's page, while the payment stays paid", () => {
     expect(open({ speed: null })).toBe("Rs. 47,200 processing");
   });
 
+  it("keeps the last two words of how long it takes on one line", () => {
+    const line = openRefundLine(
+      { id: "r", date: "2030-09-14", amount: 4_720_000, status: "created", speed: "normal" },
+      "2030-09-20",
+    );
+    expect(line).toMatch(/working\u00a0days$/u);
+  });
+
   it("says a refund past its working days is late, and one the bank turned down is delayed", () => {
     expect(open({ date: "2030-09-02" })).toBe("Rs. 47,200 processing · taking longer than it should");
     expect(open({ date: "2030-09-02", status: "failed" })).toBe("Rs. 47,200 delayed: we’re on it");
