@@ -77,7 +77,7 @@ describe("the Growth team", () => {
 });
 
 describe("a lead's chat waiting on us", () => {
-  it("leaves the board when a call with them is logged after their last message, with how and who", async () => {
+  it("leaves the board on a call that reached them, with how and who, not on one that did not", async () => {
     const id = await aFormLead(400);
     await giveLeadOwners(env.DB, NOW);
     const chat = await aChatWith(id, [300, THEIRS]);
@@ -85,8 +85,13 @@ describe("a lead's chat waiting on us", () => {
     expect(await tasks("lead_chat")).toEqual([chat]);
 
     expect((await contact(id, { outcome: "no_answer" })).status).toBe(200);
+    expect(await tasks("lead_chat")).toEqual([chat]);
+    expect((await leadOf(id)).next).toMatchObject({ why: "reply" });
+
+    expect((await contact(id, { outcome: "spoke" })).status).toBe(200);
 
     expect(await tasks("lead_chat")).toEqual([]);
+    expect((await leadOf(id)).next).toBeNull();
     const exit = await env.DB.prepare(
       "SELECT how, closed_by, person_id FROM task_exits WHERE task_group = 'lead_chat' AND subject_id = ?1",
     )
@@ -126,15 +131,27 @@ describe("a lead marked lost", () => {
 });
 
 describe("a chat waiting on us from a lead nobody has", () => {
-  it("leaves Care's board when a call with them is logged after their last message", async () => {
+  it("leaves Care's board on a call that reached them after their last message, not on one unanswered", async () => {
     const id = await aFormLead(400);
     const chat = await aChatWith(id, [300, THEIRS]);
     await env.DB.prepare("UPDATE conversations SET state = 'open', last_inbound_at = ?1").bind(ago(300)).run();
     expect(await tasks("unanswered_chat")).toEqual([chat]);
 
     expect((await contact(id, { outcome: "no_answer" })).status).toBe(200);
+    expect(await tasks("unanswered_chat")).toEqual([chat]);
 
+    expect((await contact(id, { outcome: "spoke" })).status).toBe(200);
     expect(await tasks("unanswered_chat")).toEqual([]);
+  });
+
+  it("stays on Care's board when the call reached a wrong number", async () => {
+    const id = await aFormLead(400);
+    const chat = await aChatWith(id, [300, THEIRS]);
+    await env.DB.prepare("UPDATE conversations SET state = 'open', last_inbound_at = ?1").bind(ago(300)).run();
+
+    expect((await contact(id, { outcome: "wrong", lost: { reason: "wrong_number" } })).status).toBe(200);
+
+    expect(await tasks("unanswered_chat")).toEqual([chat]);
   });
 });
 
@@ -592,6 +609,7 @@ const OWED = {
 const chatOf = async (person: string) =>
   (await env.DB.prepare("SELECT id FROM conversations WHERE person_id = ?1").bind(person).first<string>("id")) ?? "";
 const called = (person: string) => contact(person, { outcome: "no_answer" });
+const spokeTo = (person: string) => contact(person, { outcome: "spoke" });
 const replied = async (person: string) =>
   post(neha(), `/api/conversations/${await chatOf(person)}/replies`, { text: "Calling you now." });
 const chatClosed = async (person: string) =>
@@ -631,7 +649,7 @@ describe("a lead's task, as the action that resolves it takes it off the board",
     ["lead_to_contact", "chat_replied", replied],
     ["lead_chat", "chat_replied", replied],
     ["lead_chat", "closed", chatClosed],
-    ["unanswered_chat", "call_logged", called],
+    ["unanswered_chat", "call_logged", spokeTo],
     ["first_fit_to_book", "marked_lost", markedLost],
   ] as const)("%s leaves as %s, by whoever did it, and no one else's", (group, how, act) => leavesAs(group, how, act));
 

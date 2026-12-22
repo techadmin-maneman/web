@@ -4,6 +4,7 @@
 
 import { addDays, indiaDateSql, indiaInstant } from "../../lib/india-time.ts";
 import { LIVE_VISIT_STATUSES } from "../../policy/account-deletion.ts";
+import { REACHED_THEM } from "../../policy/leads.ts";
 import type { PriorityFacts } from "../../policy/message-alerts.ts";
 import { leadSql } from "../clients/leads.ts";
 import { idWithinReach } from "../clients/places.ts";
@@ -21,6 +22,16 @@ export const lastReplyAt = (c: string): string => `(SELECT MAX(m.sent_at) FROM c
 export const waitsOnUs = (c: string): string =>
   `(${c}.state = 'open' AND ${c}.last_inbound_at IS NOT NULL
      AND NOT EXISTS (SELECT 1 FROM chat_messages m WHERE ${ourReply(c)} AND m.sent_at >= ${c}.last_inbound_at))`;
+
+const reachedThem = REACHED_THEM.map((outcome) => `'${outcome}'`).join(", ");
+
+/**
+ * That the chat `c` is still owed an answer: it waits on us, and no call logged since its client last wrote reached
+ * them. One nobody picked up, or to a wrong number, answers nothing.
+ */
+export const owedAnAnswer = (c: string): string =>
+  `(${waitsOnUs(c)} AND NOT EXISTS (SELECT 1 FROM lead_contacts lc
+     WHERE lc.person_id = ${c}.person_id AND lc.at >= ${c}.last_inbound_at AND lc.outcome IN (${reachedThem})))`;
 
 const LIVE = LIVE_VISIT_STATUSES.map((status) => `'${status}'`).join(", ");
 

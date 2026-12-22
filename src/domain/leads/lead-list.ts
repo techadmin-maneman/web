@@ -9,7 +9,7 @@ import type { VisitType } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { clientChannelSql, type ChannelCode } from "../../policy/channels.ts";
 import { LEAD_STEPS, type LeadStep } from "../../policy/leads.ts";
-import { waitsOnUs } from "../care/waiting-chats.ts";
+import { owedAnAnswer } from "../care/waiting-chats.ts";
 import { leadSql } from "../clients/leads.ts";
 import { serviceDueSql } from "../clients/own-patch-list.ts";
 import { askedNotSql } from "../../lib/asked-not.ts";
@@ -59,7 +59,7 @@ const LIGHT = `SELECT p.id, ${joinedSql("p")} AS joined_at, ${clientCityOf("p")}
     f.why AS follow_up_why, f.set_at AS follow_up_set_at,
     (SELECT MIN(g.created_at) FROM leads g WHERE g.person_id = p.id AND ${owedACallSql("g", "p")}) AS call_owed_since,
     (SELECT MAX(c.last_inbound_at) FROM conversations c INDEXED BY conversations_by_person
-      WHERE c.person_id = p.id AND ${waitsOnUs("c")}) AS waiting_since,
+      WHERE c.person_id = p.id AND ${owedAnAnswer("c")}) AS waiting_since,
     (SELECT MAX(k.at) FROM lead_contacts k WHERE k.person_id = p.id) AS contacted_at,
     CASE WHEN f.at IS NOT NULL OR cp.last_service_date IS NOT NULL THEN ${lastRepliedSql("p.id")} END AS replied_at,
     cp.kind AS patch_kind, cp.recorded_at AS patch_recorded_at,
