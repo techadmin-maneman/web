@@ -3787,6 +3787,61 @@
    "added": "2026-12-22",
    "ref": "test/node/policy/leads.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M375",
+   "class": "authz",
+   "triggers": [
+    "list",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a list answering a client's number the board withholds: a mobile is sent only for one with no name, or where the group's facts carry it, checked with a login that has no client access",
+   "source": "PR 15 review round 3 on fe6b49cc7 (security FAIL)",
+   "added": "2026-12-22",
+   "ref": "test/worker/ops/tasks-done.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M376",
+   "class": "ui",
+   "triggers": [
+    "list",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a raw internal string (a channel id, an E.164 number, a date and a name run together) drawn as a row's name: a task about nobody is named by its facts, as the board names it",
+   "source": "PR 15 review round 3 on fe6b49cc7 (UI FAIL)",
+   "added": "2026-12-22",
+   "ref": "test/dom/ops-tasks-done.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M377",
+   "class": "state",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "filter menus filled from the list's own answer: they keep the last answer while a narrowed read loads or is refused, so the choice can be changed",
+   "source": "PR 15 review round 3 on fe6b49cc7 (UI)",
+   "added": "2026-12-22",
+   "ref": "test/dom/ops-tasks-done.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M378",
+   "class": "privacy",
+   "triggers": [
+    "person",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a number copied onto a second table while its chat was nobody's: the copy is blanked as the number passes to another client, or it outlives their erasure",
+   "source": "PR 15 review round 3 on fe6b49cc7 (security)",
+   "added": "2026-12-22",
+   "ref": "test/worker/care/automatic-messages.test.ts",
+   "automate": "test"
   }
  ]
 }
