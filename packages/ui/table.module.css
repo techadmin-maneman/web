@@ -579,7 +579,7 @@
 .scroll .table:has(td:last-child :is(button, a)) :is(th, td):last-child {
   position: sticky;
   right: 0;
-  background: var(--ui-raised);
+  background: var(--row-ground, var(--ui-raised));
 }
 
 /* Its head keeps the heads' band. */

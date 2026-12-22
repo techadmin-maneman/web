@@ -87,21 +87,36 @@ export function ExpandListRow({
   onToggle,
   title,
   meta,
+  end,
   rule,
+  action,
   label,
   children,
 }: Opening & {
   readonly title: ReactNode;
   readonly meta: ReactNode;
+  /** Its one figure, before the chevron. */
+  readonly end?: ReactNode;
   /** Its first edge's rule: how pressing something beneath it is. */
   readonly rule?: RuleTone | undefined;
+  /** The row's own buttons, beneath it and over the list it opens to. */
+  readonly action?: ReactNode;
   /** The name of the list beneath, read out. */
   readonly label: string;
   readonly children: ReactNode;
 }) {
   return (
     <>
-      <ListRow title={title} meta={meta} rule={rule} opened={open} onClick={onToggle} />
+      <ListRow
+        title={title}
+        meta={meta}
+        end={end}
+        endTone="plain"
+        rule={rule}
+        opened={open}
+        action={action}
+        onClick={onToggle}
+      />
       {open && (
         <li className={styles.list}>
           <ListRows label={label}>{children}</ListRows>

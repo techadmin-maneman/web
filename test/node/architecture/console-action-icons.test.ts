@@ -28,7 +28,6 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "grievances/GrievancesScreen.tsx": 1,
   "items/Consumables.tsx": 1,
   "kit/OpeningKit.tsx": 1,
-  "kit-templates/KitTemplatesScreen.tsx": 1,
   // A figure that opens the people it counts, the columns' way back to the view as it came, and a row's name that
   // opens the rows it is made of.
   "marketing/Brought.tsx": 2,

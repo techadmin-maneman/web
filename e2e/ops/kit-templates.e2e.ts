@@ -21,17 +21,114 @@ async function open(page: Page, extra: Answers = {}): Promise<void> {
 }
 
 const row = (page: Page, name: string) =>
-  page.getByRole("row").filter({ has: page.getByRole("button", { name: copy.open(name), exact: true }) });
+  page.getByRole("row").filter({ has: page.getByRole("button", { name, exact: true }) });
 
-test("lists each template with what it holds, what that costs and whose kit came from it", async ({ page }) => {
+/** The row's own button, which opens it to what is in a kit. */
+const opener = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+
+/** A template with an item the warehouse holds plenty of for all who wait. */
+const PLENTY = {
+  ...KITS,
+  held: KITS.held.map((each) => ({ ...each, quantity: 60 })),
+};
+
+test("lists each template with what is in it, how many the warehouse can fill, its cost and whose kit came from it", async ({
+  page,
+}) => {
   await open(page);
-  // Two tools, three SKUs: the clipper and the dryer, two bottles of glue and a box of gloves.
   const starter = row(page, "Starter kit");
-  await expect(starter.getByRole("cell", { name: "2", exact: true })).toBeVisible();
-  await expect(starter).toContainText(copy.skus(3));
+  // A clipper and a dryer; glue and gloves, two bottles of the one still one SKU.
+  await expect(starter).toContainText(copy.inKit(2, 2));
+  // Two technicians have no kit, and three bottles of glue fill one.
+  await expect(page.getByText(copy.toIssue(2))).toBeVisible();
+  await expect(starter.getByText(copy.kits(1), { exact: true })).toBeVisible();
+  await expect(starter).toContainText(copy.runsOutFirst("Bonding glue"));
   await expect(starter).toContainText("Rs. 11,100");
   await expect(starter).toContainText("Imran Qureshi");
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("opens a template to its lines, each beside what the warehouse holds, marking those too few for all who wait", async ({
+  page,
+}) => {
+  await open(page);
+  await expect(opener(page, "Starter kit")).toHaveAttribute("aria-expanded", "false");
+  await opener(page, "Starter kit").click();
+  await expect(opener(page, "Starter kit")).toHaveAttribute("aria-expanded", "true");
+  const line = (name: string) =>
+    page.getByRole("row").filter({ has: page.getByRole("rowheader", { name, exact: true }) });
+  await expect(line("Bonding glue").getByRole("cell").nth(0)).toHaveText("2 bottles");
+  await expect(line("Bonding glue").getByRole("cell").nth(1)).toHaveText("3 bottles");
+  await expect(line("Bonding glue").getByRole("cell").nth(2)).toHaveText("Rs. 1,800");
+  // On one ground to its last cell, beneath the buttons.
+  const grounds = await line("Bonding glue").evaluate((row) =>
+    [...row.children].map((cell) => getComputedStyle(cell).backgroundColor),
+  );
+  expect(new Set(grounds).size).toBe(1);
+  // As many lines as the row counts: two tools and two SKUs.
+  for (const name of ["Cordless clipper", "Hair dryer", "Gloves"]) await expect(line(name)).toBeVisible();
+  const inkOf = (name: string, held: string) =>
+    line(name)
+      .getByText(held, { exact: true })
+      .evaluate((element) => getComputedStyle(element).color);
+  const short = await inkOf("Bonding glue", "3 bottles");
+  expect(short).toBe(
+    await row(page, "Starter kit")
+      .getByText(copy.kits(1), { exact: true })
+      .evaluate((element) => getComputedStyle(element).color),
+  );
+  expect(await inkOf("Gloves", "12 boxes")).not.toBe(short);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("marks nothing short where the warehouse can fill a kit for all who wait, or none waits", async ({ page }) => {
+  await open(page, { "GET /api/kit-templates": json(PLENTY) });
+  await expect(row(page, "Senior kit")).toContainText(copy.kits(15));
+  await expect(page.getByRole("main")).not.toContainText(copy.runsOutFirst("Bonding glue"));
+  await answer(page, { "GET /api/kit-templates": json({ ...KITS, joiners: [] }) });
+  await page.reload();
+  // Three bottles of glue fill no Senior kit, and nobody needs one.
+  await expect(row(page, "Senior kit")).toContainText(copy.kits(0));
+  await expect(page.getByRole("main")).not.toContainText(copy.runsOutFirst("Bonding glue"));
+  await expect(page.getByRole("button", { name: copy.issue("Senior kit") })).toHaveCount(0);
+});
+
+test("on a phone, says how many it can fill in the warning's ink, and opens to the same lines", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  const starter = page.getByRole("listitem").filter({ has: page.getByRole("button", { name: /^Starter kit/ }) });
+  await expect(starter).toContainText("Rs. 11,100");
+  const enough = starter.getByText(copy.enoughFor(1), { exact: true });
+  const ink = await enough.evaluate((element) => getComputedStyle(element).color);
+  await starter.getByRole("button", { name: /^Starter kit/ }).click();
+  const lines = page.getByRole("list", { name: "Starter kit" });
+  await expect(lines.getByRole("listitem")).toHaveCount(4);
+  const warehouse = { kind: "warehouse", name: "" };
+  const short = lines.getByText(copy.heldThere("3 bottles", warehouse), { exact: true });
+  expect(await short.evaluate((element) => getComputedStyle(element).color)).toBe(ink);
+  const fine = lines.getByText(copy.heldThere("12 boxes", warehouse), { exact: true });
+  expect(await fine.evaluate((element) => getComputedStyle(element).color)).not.toBe(ink);
+  expect(await axeViolations(page)).toEqual([]);
+  await page.getByRole("button", { name: copy.change("Starter kit") }).click();
+  await expect(page.getByRole("dialog", { name: "Starter kit" }).getByLabel(copy.name, { exact: true })).toHaveValue(
+    "Starter kit",
+  );
+});
+
+test("keeps every figure in its column, whatever the room", async ({ page }) => {
+  await open(page);
+  await opener(page, "Starter kit").click();
+  for (const width of [1440, 1180, 1024, 820, 620]) {
+    await page.setViewportSize({ width, height: 900 });
+    const over = await page
+      .getByRole("table")
+      .evaluate((table) =>
+        [...table.querySelectorAll<HTMLElement>("th, td")]
+          .filter((cell) => cell.scrollWidth > cell.clientWidth + 1)
+          .map((cell) => cell.textContent),
+      );
+    expect(over, `at ${String(width)} px`).toEqual([]);
+  }
 });
 
 test("names two of the technicians a template filled the kits of, and counts the rest", async ({ page }) => {
@@ -47,7 +144,7 @@ test("names two of the technicians a template filled the kits of, and counts the
 // Those of one city see no cost (src/http/staff-access.ts, readsCosts).
 test("shows no cost to those who do not see it", async ({ page }) => {
   await open(page, { "GET /api/kit-templates": json(KITS_UNCOSTED) });
-  await expect(row(page, "Starter kit")).toContainText(copy.skus(3));
+  await expect(row(page, "Starter kit")).toContainText(copy.inKit(2, 2));
   await expect(page.getByRole("columnheader", { name: copy.columns.cost })).toHaveCount(0);
   await expect(page.getByRole("main")).not.toContainText("Rs.");
 });
@@ -97,7 +194,7 @@ test("copies a template, changes one, and says where another has the name", asyn
   await expect(copying.getByText(copy.name, { exact: true })).toBeInViewport();
   await page.keyboard.press("Escape");
 
-  await page.getByRole("button", { name: copy.open("Senior kit"), exact: true }).click();
+  await page.getByRole("button", { name: copy.change("Senior kit") }).click();
   const changing = page.getByRole("dialog", { name: "Senior kit" });
   // Cleared, the item leaves the template.
   await changing.getByLabel("Cordless clipper").fill("");
@@ -118,7 +215,7 @@ test("deletes a template once sure", async ({ page }) => {
       return empty()(route);
     },
   });
-  await page.getByRole("button", { name: copy.open("Starter kit"), exact: true }).click();
+  await page.getByRole("button", { name: copy.change("Starter kit") }).click();
   const form = page.getByRole("dialog", { name: "Starter kit" });
   await form.getByRole("button", { name: deleting.label("Starter kit") }).click();
   const sent = posted(page, `/api/kit-templates/${STARTER}`, "DELETE");
@@ -131,6 +228,8 @@ test("deletes a template once sure", async ({ page }) => {
 test("issues a template to each technician ticked, no more than the place holds", async ({ page }) => {
   const sent: { url: string; body: unknown }[] = [];
   await open(page, {
+    "GET /api/kit-templates": (route) =>
+      json({ ...KITS, joiners: KITS.joiners.filter(({ id }) => !sent.some(({ url }) => url.includes(id))) })(route),
     "POST /api/technicians/{id}/kit/deliveries": async (route) => {
       sent.push({ url: new URL(route.request().url()).pathname, body: route.request().postDataJSON() as unknown });
       await json({ ...NO_ITEMS, has_kit: true })(route);
@@ -167,6 +266,9 @@ test("issues a template to each technician ticked, no more than the place holds"
       { url: `/api/technicians/${SANDEEP}/kit/deliveries`, body: { ...body, lines } },
     ]);
   await expect(page.getByRole("status").filter({ hasText: kits.issue.issued(2) })).toBeVisible();
+  // Nobody waits now, so there is no kit to issue.
+  await expect(page.getByText(copy.toIssue(2))).toHaveCount(0);
+  await expect(page.getByRole("button", { name: copy.issue("Starter kit") })).toHaveCount(0);
 });
 
 test("sends a kit tried again under its own ID, so it is sent once", async ({ page }) => {
@@ -266,8 +368,9 @@ test("shows a template and changes nothing, to those who may only look", async (
   });
   await expect(page.getByRole("button", { name: copy.add })).toHaveCount(0);
   await expect(page.getByRole("button", { name: copy.issue("Starter kit") })).toHaveCount(0);
-  await page.getByRole("button", { name: copy.open("Starter kit"), exact: true }).click();
-  const record = page.getByRole("dialog", { name: "Starter kit" });
-  await expect(record).toContainText("2 bottles");
-  await expect(record.getByRole("textbox")).toHaveCount(0);
+  for (const act of [copy.copy, copy.change]) {
+    await expect(page.getByRole("button", { name: act("Starter kit") })).toHaveCount(0);
+  }
+  await opener(page, "Starter kit").click();
+  await expect(page.getByRole("table")).toContainText("2 bottles");
 });
