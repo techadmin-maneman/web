@@ -50,9 +50,17 @@
 }
 
 .missingBack {
+  position: relative;
   display: inline-block;
   margin-top: var(--sp-16);
   font-size: var(--fs-14);
   color: var(--ui-text);
   text-decoration: underline;
+}
+
+/* Pressed in a finger's height about its words, as the kit's tight link is (packages/ui/text-link.module.css). */
+.missingBack::after {
+  position: absolute;
+  inset: min(0%, calc((100% - var(--tap)) / 2)) 0;
+  content: "";
 }

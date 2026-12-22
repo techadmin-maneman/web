@@ -26,6 +26,7 @@ export const stockLabels = {
   /** Opens a lot's labels: which lot, and how many. */
   printLots: "Print lot labels",
   copies: "Copies",
+  wholeCopies: (most: number) => keptWhole(`A whole number from 1 to ${String(most)}.`),
   noLots: "No lots here to label.",
   lot: "Lot",
   expires: (date: string) => keptWhole(`Expires ${date}`),

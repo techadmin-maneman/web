@@ -5,18 +5,20 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Fieldset, TextInput } from "@maneman/ui/Field";
+import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { Held } from "@maneman/ui/hold-open";
 import { Refusal } from "@maneman/ui/Refusal";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
-import { useContext, useEffect, useRef, useState, type RefObject } from "react";
+import { useContext, useState, type RefObject } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
 import { useAccess } from "../lib/access.ts";
 import { StockPhoto } from "./StockPhoto.tsx";
 import type { Claim } from "./types.ts";
-import { paiseFromRupees } from "@maneman/web-kit/money";
+import { inCurrency, paiseFromRupees } from "@maneman/web-kit/money";
+import { SUPPLIER_BOUNDS } from "@rules/policy/suppliers.ts";
 import { FormActions } from "@maneman/ui/FormActions";
 import { purchasingApi } from "./purchasing-api.ts";
 
@@ -58,14 +60,7 @@ type Step = ReturnType<typeof useStep>;
 /** Whether withdrawing is being asked for: the keyboard goes to the box it opens, and back to its button on Keep it. */
 function useWithdrawing(step: Step) {
   const [withdrawing, setWithdrawing] = useState(false);
-  const box = useRef<HTMLInputElement>(null);
-  const opener = useRef<HTMLButtonElement>(null);
-  const last = useRef(withdrawing);
-  useEffect(() => {
-    if (last.current === withdrawing) return;
-    last.current = withdrawing;
-    (withdrawing ? box : opener).current?.focus();
-  }, [withdrawing]);
+  const { opener, safe: box } = useAskFocus<HTMLInputElement>(withdrawing);
   const ask = (asked: boolean) => {
     step.clear();
     setWithdrawing(asked);
@@ -214,6 +209,8 @@ function Sent({ claim, onDone, onClose }: StepProps) {
   const [credit, setCredit] = useState(wholeValue(claim));
   const [note, setNote] = useState("");
   const amount = paiseFromRupees(credit);
+  const fits = amount >= 1 && amount <= SUPPLIER_BOUNDS.claimCredit;
+  const most = inCurrency(SUPPLIER_BOUNDS.claimCredit, claim.currency);
   const { step, going, settle } = useSettling(claim, onDone);
   const decide = (outcome: Outcome) => settle(outcome, amount, note.trim());
   return (
@@ -224,7 +221,11 @@ function Sent({ claim, onDone, onClose }: StepProps) {
         legendLook="hidden"
         disabled={step.busy}
       >
-        <Field label={copy.claims.credit(claim.currency)} className={form.field}>
+        <Field
+          label={copy.claims.credit(claim.currency)}
+          className={form.field}
+          error={credit.trim() === "" || fits ? undefined : copy.claims.creditUpTo(most)}
+        >
           {(control) => (
             <TextInput
               {...control}
@@ -255,7 +256,7 @@ function Sent({ claim, onDone, onClose }: StepProps) {
           variant="primary"
           size="small"
           busy={step.busy && going === "credit"}
-          disabled={!Number.isFinite(amount) || amount < 1 || (step.busy && going !== "credit")}
+          disabled={!fits || (step.busy && going !== "credit")}
           onClick={() => void decide("credit")}
         >
           {copy.claims.credited}

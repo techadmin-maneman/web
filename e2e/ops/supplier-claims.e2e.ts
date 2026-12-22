@@ -157,6 +157,26 @@ test("opens the claim a link names in its drawer, and leaves the keyboard on its
   await expect(row).toBeInViewport();
 });
 
+test("opens a claim its link names past the list's end, and leaves the keyboard on the list's title", async ({
+  page,
+}) => {
+  const old = { ...CLAIM, id: "cl-0", number: 9, state: "rejected" as const, outcome: "rejected" as const };
+  await answer(page, {
+    "GET /api/purchase-orders": json(ORDERS),
+    "GET /api/supplier-claims": (route) => {
+      const asked = new URL(route.request().url()).searchParams.get("id");
+      return json(asked === "cl-0" ? { ...CLAIMS, claims: [old] } : { ...CLAIMS, more: true })(route);
+    },
+    "GET /api/supplier-scorecard": json(SCORES),
+  });
+  await page.goto("/purchasing#claim-cl-0");
+  const drawer = claimDrawer(page, 9);
+  await expect(drawer).toContainText(copy.claims.states.rejected);
+  await page.keyboard.press("Escape");
+  await expect(drawer).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: copy.claims.title, exact: true })).toBeFocused();
+});
+
 test("shows someone who may only look what a drafted claim says, with nothing to fill in", async ({ page }) => {
   await open(page, { "GET /api/whoami": allBut((call) => call.startsWith("POST /api/supplier-claims")) });
   await page.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
@@ -434,6 +454,17 @@ test("settles a sent claim as the credit the supplier gave", async ({ page }) =>
   await claims.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
   const credit = claimDrawer(page, 1).getByLabel(copy.claims.credit("USD"));
   await expect(credit).toHaveValue("5.00");
+  // Out of range, the box says so and nothing can be recorded; empty, it asks for itself.
+  const record = claimDrawer(page, 1).getByRole("button", { name: copy.claims.credited });
+  const upTo = claimDrawer(page, 1).getByText(copy.claims.creditUpTo("USD 100,000,000"), { exact: true });
+  for (const wrong of ["0", "100000000.01", "four"]) {
+    await credit.fill(wrong);
+    await expect(upTo).toBeVisible();
+    await expect(record).toBeDisabled();
+  }
+  await credit.fill("");
+  await expect(upTo).toHaveCount(0);
+  await expect(record).toBeDisabled();
   await credit.fill("4");
   const request = posted(page, "/api/supplier-claims/cl-1/decide");
   await claimDrawer(page, 1).getByRole("button", { name: copy.claims.credited }).click();
@@ -443,6 +474,34 @@ test("settles a sent claim as the credit the supplier gave", async ({ page }) =>
   const row = claims.getByRole("row").filter({ hasText: "CL-0001" });
   await expect(row).toContainText(copy.claims.outcomes.credit);
   await expect(row).toContainText(booksStatus.next_sync);
+});
+
+test("says why a claim was not settled in its drawer, and on the page once it has moved on", async ({ page }) => {
+  const sentClaim = { ...CLAIM, state: "sent" as const };
+  const replaced = { ...sentClaim, state: "accepted" as const, outcome: "replacement" as const };
+  const movedOn = changedBy(
+    { ...CLAIMS, claims: [sentClaim] },
+    { ...CLAIMS, claims: [replaced] },
+    fails(409, "claim_state"),
+  );
+  let tries = 0;
+  await open(page, {
+    "GET /api/supplier-claims": movedOn.read,
+    "POST /api/supplier-claims/{id}/decide": (route) => {
+      tries += 1;
+      return tries === 1 ? fails(403, "not_permitted")(route) : movedOn.write(route);
+    },
+  });
+  await page.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
+  const drawer = claimDrawer(page, 1);
+  await drawer.getByLabel(copy.claims.note).fill("Agreed by email.");
+  await drawer.getByRole("button", { name: copy.claims.rejected }).click();
+  await expect(drawer.getByText(copy.errors.not_permitted, { exact: true })).toBeVisible();
+  await expect(drawer.getByLabel(copy.claims.note)).toHaveValue("Agreed by email.");
+  await drawer.getByRole("button", { name: copy.claims.rejected }).click();
+  await expect(page.getByText(copy.errors.claim_state)).toBeVisible();
+  await expect(drawer).toHaveCount(0);
+  await expect(page.getByRole("row").filter({ hasText: "CL-0001" })).toContainText(copy.claims.outcomes.replacement);
 });
 
 test("says Books refused a claim's vendor credit, in Books' own words once opened", async ({ page }) => {

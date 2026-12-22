@@ -46,6 +46,7 @@ function LotForm(props: {
   const [busy, once] = useOneAtATime();
   const lot = lots.find((each) => each.id === lotId);
   const count = /^\d{1,3}$/.test(copies) ? Number(copies) : 0;
+  const fits = count >= 1 && count <= MAX_COPIES;
   const print = () =>
     once(async () => {
       if (lot === undefined) return;
@@ -79,7 +80,11 @@ function LotForm(props: {
             </Select>
           )}
         </Field>
-        <Field label={copy.copies} className={form.field}>
+        <Field
+          label={copy.copies}
+          className={form.field}
+          error={copies === "" || fits ? undefined : copy.wholeCopies(MAX_COPIES)}
+        >
           {(control) => (
             <NumberInput
               {...control}
@@ -99,7 +104,7 @@ function LotForm(props: {
           variant="primary"
           size="small"
           busy={busy}
-          disabled={count < 1 || count > MAX_COPIES}
+          disabled={!fits}
           onClick={() => void print()}
         >
           {busy ? copy.printing : copy.print(count)}

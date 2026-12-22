@@ -134,6 +134,13 @@ test("prints a lot’s label for each of its boxes", async ({ page }) => {
   await labels.getByLabel(stockLabels.item, { exact: true }).selectOption({ label: "Tape strips" });
   await labels.getByRole("button", { name: stockLabels.printLots }).click();
   const drawer = page.getByRole("dialog", { name: stockLabels.printLots });
+  const whole = drawer.getByText(stockLabels.wholeCopies(200), { exact: true });
+  for (const wrong of ["0", "201", "1.5"]) {
+    await drawer.getByLabel(stockLabels.copies).fill(wrong);
+    await expect(whole).toBeVisible();
+  }
+  await drawer.getByLabel(stockLabels.copies).fill("");
+  await expect(whole).toHaveCount(0);
   await drawer.getByLabel(stockLabels.copies).fill("3");
   await drawer.getByRole("button", { name: stockLabels.print(3) }).click();
   await expectSending(drawer);

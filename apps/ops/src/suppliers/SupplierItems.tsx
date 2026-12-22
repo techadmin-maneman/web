@@ -19,12 +19,12 @@ import { FormRefusal } from "@maneman/ui/Refusal";
 import { CHOOSE, ChooseAll, RowOpener, Table } from "@maneman/ui/Table";
 import { Toast } from "@maneman/ui/Toast";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { useRowSelection } from "@maneman/ui/useRowSelection";
+import { useRowSelection, type KeptChoice } from "@maneman/ui/useRowSelection";
 import { tables } from "@maneman/ui/words";
-import { chargesGst } from "@rules/policy/suppliers.ts";
+import { chargesGst, SUPPLIER_BOUNDS } from "@rules/policy/suppliers.ts";
 import { inCurrency, paiseFromRupees } from "@maneman/web-kit/money";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { ChoiceRow, figureOrNone, FigureRow, TextRow } from "@maneman/ui/RecordRows";
 import form from "@maneman/ui/forms.module.css";
@@ -147,21 +147,17 @@ function RemoveItem(props: Omit<Props, "suppliers"> & { readonly code: string; r
   );
 }
 
-/** The items it does not list, a box a row, as Tasks chooses its rows; `onChosen` hears each change of choice. */
+/** The items it does not list, a box a row, as Tasks chooses its rows; `choice` is kept as a search hides rows. */
 function PickTable(props: {
   readonly shown: readonly Consumable[];
   readonly busy: boolean;
-  readonly onChosen: (codes: readonly string[]) => void;
+  readonly choice: KeptChoice;
 }) {
-  const { shown, busy, onChosen } = props;
+  const { shown, busy } = props;
   // Keyed by the codes shown, not the list itself, which ListTools draws afresh each time.
   const shownCodes = shown.map((each) => each.code).join("\n");
   const keys = useMemo(() => (shownCodes === "" ? [] : shownCodes.split("\n")), [shownCodes]);
-  const selection = useRowSelection(keys);
-  const chosenCodes = [...selection.selected].join("\n");
-  useEffect(() => {
-    onChosen(chosenCodes === "" ? [] : chosenCodes.split("\n"));
-  }, [chosenCodes, onChosen]);
+  const selection = useRowSelection(keys, props.choice);
   return (
     <Table fixed controls>
       <thead>
@@ -211,7 +207,9 @@ function AddItems(props: {
   readonly onClose: () => void;
 }) {
   const { supplier, unlisted, onAdded, onClose } = props;
-  const [chosen, setChosen] = useState<readonly string[]>([]);
+  const choice = useState<ReadonlySet<string>>(new Set());
+  const chosen = unlisted.map((each) => each.code).filter((code) => choice[0].has(code));
+  const tooMany = chosen.length > SUPPLIER_BOUNDS.itemsAtOnce;
   const [busy, once] = useOneAtATime();
   const [failure, setFailure] = useState<Failure | null>(null);
   const add = () =>
@@ -238,19 +236,24 @@ function AddItems(props: {
               variant="primary"
               size="small"
               busy={busy}
-              disabled={chosen.length === 0}
+              disabled={chosen.length === 0 || tooMany}
               onClick={() => void add()}
             >
-              {words.addCount(chosen.length)}
+              {chosen.length === 0 ? words.addItems : words.addCount(chosen.length)}
             </Button>
             <CancelButton onClick={onClose} />
-            {chosen.length > 0 && <Note>{tables.chosen(chosen.length)}</Note>}
+            {chosen.length > 0 && (
+              <Note>
+                {tables.chosen(chosen.length)}
+                {tooMany && ` · ${words.atOnce}`}
+              </Note>
+            )}
           </FormActions>
         </>
       }
     >
       <ListTools rows={unlisted} textOf={(each) => sizedName(each.name, each)} label={words.find}>
-        {(shown) => <PickTable shown={shown} busy={busy} onChosen={setChosen} />}
+        {(shown) => <PickTable shown={shown} busy={busy} choice={choice} />}
       </ListTools>
     </FormDrawer>
   );

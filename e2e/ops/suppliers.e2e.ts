@@ -10,6 +10,7 @@ import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { booksStatus } from "../../apps/ops/src/content/books-status.ts";
 import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
+import { allBut } from "./fixtures/whoami.ts";
 import { shell } from "../../apps/ops/src/content/shell.ts";
 import { tables } from "../../packages/ui/words.ts";
 
@@ -213,6 +214,65 @@ test("adds ten items in one go, each blank figure a badge, and fills one through
   expect((await price).postDataJSON()).toEqual({ ...blank("item_01"), unit_price: 900 });
   await expect(page.getByText(copy.item.noPrice, { exact: true })).toHaveCount(9);
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("keeps the items ticked as a search hides them, and says how many may be added at once", async ({ page }) => {
+  const many = Array.from({ length: 201 }, (_, n) => ({
+    ...TEN[0],
+    code: `clip_${String(n)}`,
+    name: `Clip ${String(n)}`,
+  }));
+  await open(page, { "GET /api/suppliers": json({ ...BOOK, consumables: [...BOOK.consumables, ...TEN, ...many] }) });
+  await pageOf(page);
+  await page.getByRole("button", { name: copy.item.addItems }).click();
+  const picker = page.getByRole("dialog", { name: copy.item.addItemsTo("Lumina Hair Co") });
+  await expect(picker.getByRole("button", { name: copy.item.addItems, exact: true })).toBeDisabled();
+  const search = picker.getByRole("searchbox", { name: copy.item.find });
+  const all = picker.getByRole("checkbox", { name: tables.chooseAll });
+  await search.fill("Item");
+  await all.check();
+  await search.fill("Nothing by this name");
+  await expect(picker.getByText(tables.chosen(10), { exact: true })).toBeVisible();
+  await search.fill("Tape");
+  await all.check();
+  await expect(picker.getByRole("button", { name: copy.item.addCount(11) })).toBeEnabled();
+  await search.fill("Item");
+  await expect(all).toBeChecked();
+  await search.fill("Clip");
+  await all.check();
+  await expect(picker.getByText(`${tables.chosen(212)} · ${copy.item.atOnce}`, { exact: true })).toBeVisible();
+  await expect(picker.getByRole("button", { name: copy.item.addCount(212) })).toBeDisabled();
+});
+
+test("asks for no orders, claims or scores of a supplier for a login that may not read them", async ({ page }) => {
+  const kept = ["GET /api/purchase-orders", "GET /api/supplier-claims", "GET /api/supplier-scorecard"];
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    const call = `${request.method()} ${new URL(request.url()).pathname}`;
+    if (kept.includes(call)) asked.push(call);
+  });
+  await open(page, { "GET /api/whoami": allBut((call) => kept.includes(call)) });
+  await pageOf(page);
+  await expect(page.getByRole("button", { name: "Solvent (500 ml)" })).toBeVisible();
+  for (const tab of [copy.tabs.orders, copy.tabs.claims]) {
+    await expect(page.getByRole("link", { name: new RegExp(`^${tab}`) })).toHaveCount(0);
+  }
+  expect(asked).toEqual([]);
+});
+
+test("gives the way back from a supplier that is not there a finger's height on a phone", async ({ page }) => {
+  await answer(page, { "GET /api/suppliers": json(BOOK) });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/suppliers/${KESH_ID}`);
+  const back = page.getByRole("link", { name: copy.find, exact: true });
+  await expect(back).toBeVisible();
+  const reach = await back.evaluate((link) => {
+    const box = link.getBoundingClientRect();
+    const middle = (box.top + box.bottom) / 2;
+    const hits = (y: number) => document.elementFromPoint(box.left + 4, y) === link;
+    return { above: hits(middle - 21), below: hits(middle + 21) };
+  });
+  expect(reach).toEqual({ above: true, below: true });
 });
 
 test("takes the last item off a supplier's list once asked, the list then empty", async ({ page }) => {
