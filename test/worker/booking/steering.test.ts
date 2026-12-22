@@ -11,7 +11,7 @@ import { startOffers } from "../../../src/domain/booking/start-offers.ts";
 import { indiaInstant } from "../../../src/lib/india-time.ts";
 import { readOpsInputs } from "../../../src/domain/platform/ops-settings.ts";
 import { steer } from "../../../src/policy/steering.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 import { client, IMRAN, SANA, SANDEEP, technician, visit } from "./client-booking-fixtures.ts";
 
 const TUESDAY = "2026-09-22";

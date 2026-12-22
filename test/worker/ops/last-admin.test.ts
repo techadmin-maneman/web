@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { takeRole } from "../../../src/domain/ops/roles.ts";
 import { deleteStaffMember, saveStaffMember } from "../../../src/domain/ops/staff.ts";
 import { NATIONAL } from "../../../src/policy/access.ts";
-import { markDatabase } from "../helpers.ts";
+import { markDatabase } from "../basics.ts";
 import { listStaff } from "./staff-fixtures.ts";
 
 const ONE = "one@maneman.in";

@@ -11,7 +11,7 @@ import { raiseDispute } from "../../../src/domain/no-shows/no-show-disputes.ts";
 import { openNoShowCase } from "../../../src/domain/no-shows/no-shows.ts";
 import { visitUpkeep } from "../../../src/domain/visits/visit-upkeep.ts";
 import { aCheckin, aNoShow, aPayment, aPaymentLink, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 
 const AT = NOW.toISOString();
 const DAY = 24 * 60 * 60 * 1000;

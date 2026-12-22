@@ -5,7 +5,7 @@ import { env } from "cloudflare:workers";
 import type { Settings } from "../../../src/config/settings.ts";
 import type { StaticConfig } from "../../../src/guard.ts";
 import { createLogger } from "../../../src/log.ts";
-import { LOCAL_CONFIG, LOCAL_SETTINGS, NOW } from "../helpers.ts";
+import { LOCAL_CONFIG, LOCAL_SETTINGS, NOW } from "../basics.ts";
 
 export const PERSON = "11111111-1111-4111-8111-111111111111";
 

@@ -5,7 +5,7 @@ import { env } from "cloudflare:workers";
 import type { VisitType } from "../../../src/config/visit-types.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import type { Angle, Phase } from "../../../src/domain/field/visit-photos.ts";
-import { NOW } from "../helpers.ts";
+import { NOW } from "../basics.ts";
 
 export const MOBILE = "+919810000001";
 

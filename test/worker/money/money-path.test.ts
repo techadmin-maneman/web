@@ -8,7 +8,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
-import { captureLogs, leaseRefused, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, leaseRefused, markDatabase, NOW } from "../basics.ts";
 import { technician } from "../clients.ts";
 import { aVisit } from "../fixtures/index.ts";
 import { BOOKING_RULES } from "../../../src/policy/start-times.ts";

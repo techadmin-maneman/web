@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { handleDeadLetters } from "../../../src/queues/dead-letters.ts";
 import { createLogger } from "../../../src/log.ts";
 import { fakeBatch } from "../batches.ts";
-import { captureLogs, fakeDependencies, markDatabase } from "../helpers.ts";
+import { captureLogs, fakeDependencies, markDatabase } from "../basics.ts";
 
 const MESSAGE = "11111111-1111-4111-8111-111111111111";
 const LEAD = "22222222-2222-4222-8222-222222222222";

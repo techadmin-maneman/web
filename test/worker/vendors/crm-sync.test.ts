@@ -4,7 +4,7 @@ import { createStubCrm } from "../../../src/providers/crm/stub.ts";
 import { syncLead } from "../../../src/queues/crm-sync.ts";
 import { IMRAN, technician } from "../clients.ts";
 import { aHold } from "../fixtures/index.ts";
-import { NOW, captureLogs, fakeDependencies, markDatabase, phaseOneLead, stubCrmThatFails } from "../helpers.ts";
+import { NOW, captureLogs, fakeDependencies, markDatabase, phaseOneLead, stubCrmThatFails } from "../basics.ts";
 import { MAX_SYNC_ATTEMPTS } from "../../../src/config/pipeline.ts";
 import { log, recordingCrm, leadRow, openAlertKeys } from "./crm-sync-fixtures.ts";
 

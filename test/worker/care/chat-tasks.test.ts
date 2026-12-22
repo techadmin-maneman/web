@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { indiaInstant } from "../../../src/lib/india-time.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
-import { captureLogs, markDatabase } from "../helpers.ts";
+import { captureLogs, markDatabase } from "../basics.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 
 const WRITTEN = indiaInstant("2026-10-12", "10:00");

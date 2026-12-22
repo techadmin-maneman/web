@@ -8,7 +8,7 @@ import { createLogger } from "../../../src/log.ts";
 import { CRON_JOBS, booksSyncOptions, type CronJob } from "../../../src/scheduled/cron.ts";
 import { CRON_CALLS_FOR_MS, runCron, runCronJobs } from "../../../src/scheduled/cron-runner.ts";
 import { CRON_CALLS, EVERY_MINUTE, isDueAt, jobsDue, pingsWhenWell } from "../../../src/scheduled/schedule.ts";
-import { LOCAL_CONFIG, NOW, captureLogs, fakeDependencies, fakeFetch } from "../helpers.ts";
+import { LOCAL_CONFIG, NOW, captureLogs, fakeDependencies, fakeFetch } from "../basics.ts";
 import { MINUTE_MS, job, recorder } from "./cron-fixtures.ts";
 
 let logs: ReturnType<typeof captureLogs>;

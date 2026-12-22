@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { checkYoucamUnits, sweep } from "../../../src/scheduled/sweeper.ts";
-import { NOW, captureLogs, fakeDependencies, markDatabase } from "../helpers.ts";
+import { NOW, captureLogs, fakeDependencies, markDatabase } from "../basics.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 import { MAX_SYNC_ATTEMPTS } from "../../../src/config/pipeline.ts";
 import { minutesAgo, minutesAhead, sweepEnv, OPTIONS } from "./sweeper-fixtures.ts";

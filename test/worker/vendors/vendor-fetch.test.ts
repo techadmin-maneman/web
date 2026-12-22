@@ -13,7 +13,7 @@ import {
   type VendorAnswer,
 } from "../../../src/providers/vendor-answer.ts";
 import { vendorFetch, VendorUnreachable, type VendorCall } from "../../../src/providers/vendor-fetch.ts";
-import { captureLogs, fakeFetch, json } from "../helpers.ts";
+import { captureLogs, fakeFetch, json } from "../basics.ts";
 
 const URL_WITH_KEY = "https://api.vendor.test/v1/orders?key=secret-key";
 const CALL: VendorCall = { vendor: "razorpay", step: "create_order", timeoutMs: 10_000 };

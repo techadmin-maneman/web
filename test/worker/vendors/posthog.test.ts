@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { createLogger } from "../../../src/log.ts";
 import type { UsageEventToSend } from "../../../src/providers/posthog/index.ts";
 import { createPostHogUsage } from "../../../src/providers/posthog/posthog.ts";
-import { fakeFetch, json } from "../helpers.ts";
+import { fakeFetch, json } from "../basics.ts";
 
 const log = createLogger();
 

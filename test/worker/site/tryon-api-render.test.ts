@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { NOW, captureLogs, eraseByMobile, fakeDependencies, markDatabase } from "../helpers.ts";
+import { NOW, captureLogs, fakeDependencies, markDatabase } from "../basics.ts";
+import { eraseByMobile } from "../erasing.ts";
 import { visitor, jobRow, setState, makeReady } from "./tryon-api-fixtures.ts";
 
 beforeEach(async () => {

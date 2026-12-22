@@ -14,7 +14,7 @@ import { createLogger } from "../../../src/log.ts";
 import type { TaskGroup } from "../../../src/policy/tasks.ts";
 import { client } from "../clients.ts";
 import { aTechnician } from "../fixtures/index.ts";
-import { captureLogs } from "../helpers.ts";
+import { captureLogs } from "../basics.ts";
 
 const task = (group: TaskGroup, id: string, person: string | null, since = "2026-09-18T05:00:00.000Z"): Task => ({
   id,

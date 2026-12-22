@@ -6,7 +6,7 @@ import { verifyToken } from "../../../src/lib/signed-token.ts";
 import type { MessagingProvider, OutboundMessage, SendResult } from "../../../src/providers/messaging/index.ts";
 import { MAX_SEND_ATTEMPTS } from "../../../src/config/pipeline.ts";
 import { handleMessagingBatch, sendMessage } from "../../../src/queues/messaging.ts";
-import { LOCAL_CONFIG, LOCAL_SETTINGS, NOW, captureLogs, fakeDependencies, markDatabase } from "../helpers.ts";
+import { LOCAL_CONFIG, LOCAL_SETTINGS, NOW, captureLogs, fakeDependencies, markDatabase } from "../basics.ts";
 import { fakeBatch } from "../batches.ts";
 import { aVisit } from "../fixtures/index.ts";
 import { insertJob, insertPerson } from "../tryon-fixtures.ts";

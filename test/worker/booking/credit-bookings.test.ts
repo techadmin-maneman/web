@@ -10,7 +10,7 @@ import { confirmBooking } from "../../../src/domain/booking/bookings.ts";
 import { clawBack, creditBalance, expireCredits, grantCredits } from "../../../src/domain/money/credits.ts";
 import { composeVisitMessage } from "../../../src/domain/messages/visit-message-text.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
-import { captureLogs, fakeDependencies, fakeQueue, leaseRefused, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, fakeDependencies, fakeQueue, leaseRefused, markDatabase, NOW } from "../basics.ts";
 import { asClient, client, fittedInAugust, signedIn, technician } from "../clients.ts";
 import { createLogger } from "../../../src/log.ts";
 

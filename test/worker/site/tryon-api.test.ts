@@ -11,7 +11,7 @@ import {
   fakeFetch,
   json,
   markDatabase,
-} from "../helpers.ts";
+} from "../basics.ts";
 import { syntheticJpeg, syntheticPng } from "../tryon-fixtures.ts";
 import { visitor, jobRow, count, makeReady } from "./tryon-api-fixtures.ts";
 

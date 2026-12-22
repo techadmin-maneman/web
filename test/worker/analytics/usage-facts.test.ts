@@ -14,7 +14,8 @@ import { createLogger } from "../../../src/log.ts";
 import type { UsageEventToSend, UsagePlatform, UsageSendOutcome } from "../../../src/providers/posthog/index.ts";
 import { createStubUsage } from "../../../src/providers/posthog/stub.ts";
 import { aPerson, aVisit } from "../fixtures/index.ts";
-import { eraseByMobile, markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
+import { eraseByMobile } from "../erasing.ts";
 import { insertJob } from "../tryon-fixtures.ts";
 
 const SECRET = "the secret the keys are made with, long enough";

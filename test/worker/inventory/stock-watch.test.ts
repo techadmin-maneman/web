@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createLogger } from "../../../src/log.ts";
 import { CRON_JOBS } from "../../../src/scheduled/cron.ts";
 import { runCronJobs } from "../../../src/scheduled/cron-runner.ts";
-import { LOCAL_CONFIG, markDatabase } from "../helpers.ts";
+import { LOCAL_CONFIG, markDatabase } from "../basics.ts";
 import { IMRAN, working, type Working } from "../job-fixtures.ts";
 
 let job: Working;

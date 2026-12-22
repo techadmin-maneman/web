@@ -15,7 +15,8 @@ import { REFERRAL_REWARD } from "../../../src/policy/referral-reward.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { MessagingProvider } from "../../../src/providers/messaging/index.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
-import { captureLogs, eraseByMobile, fakeDependencies, LOCAL_CONFIG, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, fakeDependencies, LOCAL_CONFIG, markDatabase, NOW } from "../basics.ts";
+import { eraseByMobile } from "../erasing.ts";
 import {
   REFERRER,
   FRIEND,

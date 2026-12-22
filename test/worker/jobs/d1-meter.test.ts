@@ -4,7 +4,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { meterDatabase, serverTiming, usageFields, usageSince } from "../../../src/lib/d1-meter.ts";
-import { countRowsRead } from "../helpers.ts";
+import { countRowsRead } from "../basics.ts";
 
 const PEOPLE = ["p-1", "p-2", "p-3"];
 

@@ -14,7 +14,7 @@ import {
 } from "../../../src/policy/lead-groups.ts";
 import { aChatMessage, aConsent, aHold, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { writeRow, type RowOf } from "../fixtures/rows.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 
 const EVER: Days = {};
 const ago = (days: number) => new Date(NOW.getTime() - days * 86_400_000).toISOString();

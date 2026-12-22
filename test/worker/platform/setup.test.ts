@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
-import { markDatabase } from "../helpers.ts";
+import { markDatabase } from "../basics.ts";
 
 // These tests run in order: the second of each pair checks that what the first left behind is gone.
 

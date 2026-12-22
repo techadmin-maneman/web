@@ -5,7 +5,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { availability } from "../../../src/domain/booking/availability.ts";
 import { holdSlot } from "../../../src/domain/booking/hold-slot.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 import { pincode } from "../site/consultations-fixtures.ts";
 import { BOOKING_RULES } from "../../../src/policy/start-times.ts";
 

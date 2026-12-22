@@ -8,7 +8,7 @@ import { createLogger } from "../../../src/log.ts";
 import { CRON_JOBS, type CronJob } from "../../../src/scheduled/cron.ts";
 import { runCronJobs } from "../../../src/scheduled/cron-runner.ts";
 import { lastSlotStart, missedAfterMs } from "../../../src/scheduled/schedule.ts";
-import { LOCAL_CONFIG, fakeDependencies, markDatabase, type TestDependencies } from "../helpers.ts";
+import { LOCAL_CONFIG, fakeDependencies, markDatabase, type TestDependencies } from "../basics.ts";
 
 /** An instant given as India's clock: "2026-10-11 03:30". */
 const india = (text: string) => new Date(`${text.replace(" ", "T")}:00+05:30`);

@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { postHeardPayroll, postPayout, postPayroll, postRecentPayroll } from "../../../src/domain/hr/payroll-post.ts";
 import { createStubBooks, type StubBooks } from "../../../src/providers/books/stub.ts";
 import type { ExpenseProvider } from "../../../src/providers/expense/index.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 import { HrRefused } from "../../../src/providers/hr/index.ts";
 import { fakeHr, type FakeHr } from "./fake-hr.ts";
 

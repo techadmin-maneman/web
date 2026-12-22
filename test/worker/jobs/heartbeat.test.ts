@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createLogger } from "../../../src/log.ts";
 import { pingHeartbeat } from "../../../src/providers/heartbeat.ts";
-import { captureLogs, fakeFetch } from "../helpers.ts";
+import { captureLogs, fakeFetch } from "../basics.ts";
 
 const CHECK = "https://hc-ping.com/0b9f1a52-7c0b-4f5b-9a0e-2f4f6f2b1a01";
 

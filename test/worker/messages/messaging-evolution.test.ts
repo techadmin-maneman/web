@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createEvolutionMessaging, SEND_TIMEOUT_MS } from "../../../src/providers/messaging/evolution.ts";
 import type { MessagingProvider } from "../../../src/providers/messaging/index.ts";
-import { captureLogs, fakeFetch, json, markDatabase } from "../helpers.ts";
+import { captureLogs, fakeFetch, json, markDatabase } from "../basics.ts";
 import { log } from "./messaging-fixtures.ts";
 
 beforeEach(async () => {

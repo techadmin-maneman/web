@@ -10,7 +10,7 @@ import { composeTechnicianUpdate } from "../../../src/domain/messages/technician
 import { composeVisitMessage, type Composed } from "../../../src/domain/messages/visit-message-text.ts";
 import { hindiParams } from "../../../src/policy/hindi-messages.ts";
 import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
-import { captureLogs, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { PERSON, THURSDAY_NOON, VISIT } from "./visit-messages-fixtures.ts";
 
 const TECHNICIAN = "Zubin Marker";

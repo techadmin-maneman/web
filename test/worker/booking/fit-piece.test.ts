@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { fittingOf, techniciansFor } from "../../../src/domain/booking/occupancy.ts";
 import { startOffers } from "../../../src/domain/booking/start-offers.ts";
 import { tellOfStockGap } from "../../../src/domain/inventory/stock-gap.ts";
-import { NOW, markDatabase } from "../helpers.ts";
+import { NOW, markDatabase } from "../basics.ts";
 import { IMRAN, SAMEER, working, type Working } from "../job-fixtures.ts";
 import { pincode } from "../site/consultations-fixtures.ts";
 

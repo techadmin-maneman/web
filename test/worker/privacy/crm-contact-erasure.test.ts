@@ -10,7 +10,7 @@ import { createLogger } from "../../../src/log.ts";
 import { createStubBooks, type StubBooks } from "../../../src/providers/books/stub.ts";
 import type { CrmProvider } from "../../../src/providers/crm/index.ts";
 import { createStubCrm } from "../../../src/providers/crm/stub.ts";
-import { fakeDependencies, markDatabase, NOW, type TestDependencies } from "../helpers.ts";
+import { fakeDependencies, markDatabase, NOW, type TestDependencies } from "../basics.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 const CUSTOMER = "stub-customer-rohit";

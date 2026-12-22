@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { USAGE_KEY_PATTERN } from "../../../src/domain/analytics/usage-key.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createPostHogUsage } from "../../../src/providers/posthog/posthog.ts";
-import { captureLogs, fakeFetch, json } from "../helpers.ts";
+import { captureLogs, fakeFetch, json } from "../basics.ts";
 
 const log = createLogger();
 

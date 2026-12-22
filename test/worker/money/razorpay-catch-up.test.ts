@@ -18,7 +18,7 @@ import {
   markDatabase,
   NOW,
   type TestDependencies,
-} from "../helpers.ts";
+} from "../basics.ts";
 import { asClient, client, fittedInAugust, signedIn, technician } from "../clients.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";

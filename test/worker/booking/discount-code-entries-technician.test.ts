@@ -13,7 +13,7 @@ import { listCodes } from "../../../src/domain/money/discount-codes.ts";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
-import { captureLogs, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { clientSignsOff, JOB, working } from "../job-fixtures.ts";
 import { PERSON, make, cookies, uses } from "./discount-code-entries-fixtures.ts";
 

@@ -6,7 +6,7 @@ import { expect, it } from "vitest";
 import worker from "../../../src/index.ts";
 import { createScheduledController } from "cloudflare:test";
 import { fakeBatch } from "../batches.ts";
-import { captureLogs } from "../helpers.ts";
+import { captureLogs } from "../basics.ts";
 
 it("refuses to consume queue messages while the database is not this environment's, so they are retried", async () => {
   captureLogs();
