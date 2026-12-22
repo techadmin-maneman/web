@@ -3169,7 +3169,7 @@ Triggers: `people_client_by_payment`, `people_client_by_payment_given`.
 
 One row per person, keyed by mobile number. D1 owns the identity; the CRM's and Books' IDs are only references (ADR 0011, ADR 0110).
 
-Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0279_two_records_one_client.sql`, `0284_leads_for_growth.sql`, `0291_birth_year.sql`, `0301_client_service_interval.sql`.
+Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0279_two_records_one_client.sql`, `0284_leads_for_growth.sql`, `0291_birth_year.sql`, `0301_client_service_interval.sql`, `0318_flow_places.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3223,7 +3223,7 @@ Indexes:
 - `people_own_service_days`: on (`service_every_days`), where `service_every_days IS NOT NULL`
 - A `UNIQUE` constraint: unique on (`mobile_e164`)
 
-Triggers: `conversations_linked_to_new_number`, `conversations_linked_to_new_person`, `people_made_with_no_second_number`, `people_merged_once`, `people_take_no_second_number`, `usage_keys_forget_when_erased`.
+Triggers: `conversations_linked_to_new_number`, `conversations_linked_to_new_person`, `flow_events_merged`, `people_made_with_no_second_number`, `people_merged_once`, `people_take_no_second_number`, `usage_keys_forget_when_erased`.
 
 ## person_attribution
 

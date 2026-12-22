@@ -22,7 +22,8 @@ import {
   aTechnician,
   aVisit,
 } from "../fixtures/index.ts";
-import { FIGURES, passOf } from "./timed-pass.ts";
+import { merge } from "../merging/merged.ts";
+import { FIGURES, minute, passOf } from "./timed-pass.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 const DEMO = "2026-09-19T04:30:00.000Z";
@@ -64,7 +65,6 @@ const kinds = async () =>
   );
 
 const nudges = (now = NOW) => passOf([AFTER_DEMO, FIT_NUDGES], now);
-const minute = (now: Date, db = env.DB) => moveTold({ db, now, log: createLogger() }, () => Promise.resolve(FIGURES));
 const day = (now: Date) => moveAll({ db: env.DB, now, log: createLogger() }, FIGURES);
 
 /** A database that lets something happen between a pass's reads and what it writes. */
@@ -179,6 +179,33 @@ describe("a change between a message being chosen and being written", () => {
     await minute(later(60));
     expect(await standsAt()).toBe("week_booked");
     expect(await nudges(later(120))).toEqual([]);
+  });
+
+  it("keeps it from one merged meanwhile into a record with a fit booked", async () => {
+    await nudges(new Date("2026-09-20T12:30:00.000Z"));
+    const { id: kept = "" } = await aPerson({ mobile_e164: "+919876544444" });
+    await aVisit({ ...FIT, person_id: kept });
+    const join = vi.fn(async () => {
+      if (join.mock.calls.length === 1) expect(await merge(kept, PERSON, NOW)).toBe("merged");
+    });
+    expect((await nudgesWith(join)).messages).toEqual([]);
+    await minute(later(60));
+    expect(await standsAt(kept)).toBe("week_booked");
+    expect(await nudges(later(120))).toEqual([]);
+  });
+
+  it("holds it back though the change was looked at already, and it goes at the next pass", async () => {
+    await nudges(new Date("2026-09-20T12:30:00.000Z"));
+    const told = vi.fn(async () => {
+      if (told.mock.calls.length > 1) return;
+      await run(
+        "INSERT INTO flow_events (id, person_id, event, at, looked_at) VALUES ('e', ?1, 'visit', ?2, ?2)",
+        PERSON,
+        NOW.toISOString(),
+      );
+    });
+    expect((await nudgesWith(told)).messages).toEqual([]);
+    expect(await nudges(later(60))).toHaveLength(1);
   });
 
   it("is kept a minute once looked at, for a pass that read them before it", async () => {

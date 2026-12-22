@@ -28,7 +28,7 @@ CREATE INDEX flow_events_by_person ON flow_events (person_id);
 
 -- Each change is told by the write that makes it, whoever makes it, and only of a person in a flow. A row a trigger writes
 -- is counted among those its statement changed, and an order called off is known by that count, so the code tells of it
--- (src/domain/flows/told.ts), and a grant of free visits is left to the pass that reads it.
+-- (src/domain/purchasing/order-told.ts), and a grant of free visits is left to the pass that reads it.
 CREATE TRIGGER flow_events_visit_booked AFTER INSERT ON appointments
 WHEN EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = NEW.person_id AND r.ended_at IS NULL)
 BEGIN
@@ -40,6 +40,13 @@ WHEN EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = NEW.person_id AND r.e
 BEGIN
   INSERT INTO flow_events (id, person_id, event, at)
   VALUES (lower(hex(randomblob(16))), NEW.person_id, 'visit', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+END;
+-- A merge is told of the record kept, whosever the run is as the batch begins: what that record had already may move them.
+CREATE TRIGGER flow_events_merged AFTER UPDATE OF merged_into ON people
+WHEN NEW.merged_into IS NOT NULL AND EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id IN (NEW.id, NEW.merged_into) AND r.ended_at IS NULL)
+BEGIN
+  INSERT INTO flow_events (id, person_id, event, at)
+  VALUES (lower(hex(randomblob(16))), NEW.merged_into, 'merged', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
 END;
 CREATE TRIGGER flow_events_outcome_given AFTER INSERT ON visit_outcomes
 WHEN EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = (SELECT a.person_id FROM appointments a WHERE a.id = NEW.appointment_id) AND r.ended_at IS NULL)

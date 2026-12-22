@@ -489,9 +489,15 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       why: "A number change's codes are deleted; every other code stops working at once.",
     },
   },
+  flow_events: {
+    leftOut: ["id", "person_id", "event", "at", "looked_at"],
+    whyLeftOut: "That something of theirs changed, kept a minute or so: the export gives the thing itself.",
+    erasure: { deletes: true, why: "Deleted with their runs, as no flow of theirs goes on." },
+  },
   flow_runs: {
-    leftOut: ["id", "flow_id", "version", "person_id", ...RUN_START, "step"],
-    whyLeftOut: "Our keys, and what its waits count from; the export names the flow, and gives each of its steps.",
+    leftOut: ["id", "flow_id", "version", "person_id", ...RUN_START, "step", "step_since", "step_left"],
+    whyLeftOut:
+      "Our keys, what its waits count from and where it stands; the export names the flow, and gives each of its steps.",
     erasure: {
       deletes: true,
       why: "Deleted with its steps, as nothing more is sent; the messages keep their kind and dates.",

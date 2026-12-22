@@ -5,7 +5,7 @@
 // is paid back from the bank by ops, who record it here (docs/decisions/0427-free-and-hand-recorded-custom-orders.md).
 // Either way the client is told.
 
-import { tellOfOrder } from "../flows/told.ts";
+import { tellOfOrder } from "../purchasing/order-told.ts";
 import { rupees } from "@maneman/web-kit/money";
 import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";

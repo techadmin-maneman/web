@@ -5,7 +5,7 @@
 // A client whose first fit is paid pays nothing for it: the order is raised paid, at 0, and ordered at once
 // (docs/decisions/0427-free-and-hand-recorded-custom-orders.md).
 
-import { tellOfOrder } from "../flows/told.ts";
+import { tellOfOrder } from "./order-told.ts";
 import { drawnNumbers, freshNumber } from "../../lib/references.ts";
 import { latestFits } from "../clients/hair-profiles.ts";
 import { auditStatement, auditStatementWhen } from "../platform/audit.ts";

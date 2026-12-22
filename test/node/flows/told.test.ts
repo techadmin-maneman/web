@@ -16,7 +16,7 @@ const NOT_TOLD: Readonly<Record<string, string>> = {
   outbound_messages: "what went out is asked by the message as it goes",
   pieces: "when the next service falls due, which its pass asks as it stands",
   packages: "the same",
-  people: "an erasure, a merge and a number change see to the runs themselves",
+  people: "a merge has a trigger of its own, an erasure ends the runs, and a new number changes no answer",
 };
 /** Set once, or by a write that sets a column told of with it. */
 const SET_ONCE = new Set([

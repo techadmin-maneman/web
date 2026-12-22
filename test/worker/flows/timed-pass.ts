@@ -6,6 +6,7 @@ import { AFTER_DEMO, AFTER_FIT, FIT_NUDGES, INVITE, REVIEW } from "../../../src/
 import { CREDITS_ENDING } from "../../../src/domain/flows/credits-ending.ts";
 import { NEXT_SERVICE } from "../../../src/domain/flows/next-service.ts";
 import { OWN_PATCH_CARE, OWN_PATCH_NUDGE } from "../../../src/domain/flows/own-patch.ts";
+import { moveTold } from "../../../src/domain/flows/moving.ts";
 import type { Source } from "../../../src/domain/flows/pass.ts";
 import { serveTimed, type TimedFigures } from "../../../src/domain/flows/timed.ts";
 import { EVENING_BEFORE, TWO_HOURS_BEFORE } from "../../../src/domain/flows/visit-day.ts";
@@ -36,6 +37,10 @@ export async function passOf(sources: readonly Source[], now: Date, given: Given
   const pass = { db: env.DB, now, log: createLogger(), hours, figures: { ...FIGURES, ...figures }, held };
   return (await serveTimed(pass, sources)).messages;
 }
+
+/** The minute's look at `now` at whoever something was told of: how many. */
+export const minute = (now: Date, db = env.DB) =>
+  moveTold({ db, now, log: createLogger() }, () => Promise.resolve(FIGURES));
 
 export const remindOfTomorrow = (now: Date, hours?: ReminderHours) =>
   passOf([EVENING_BEFORE], now, hours === undefined ? {} : { hours });

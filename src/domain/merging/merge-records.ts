@@ -86,6 +86,7 @@ const ONE_OF_EACH: Readonly<Record<string, readonly string[]>> = {
 export const STAYS: Readonly<Record<string, string>> = {
   audience_members: "Google and Meta are told to take the record let go off, by the hash they were given.",
   erasure_follow_ups: "Only an erased client has one, and an erased record is merged into none.",
+  flow_events: "What was told of either is asked of the kept one, whom the merge itself is told of (migration 0318).",
   number_change_requests: "Which number the record had, and when, as the issue log reads an old chat.",
   otp_challenges: "Codes sent to a number, all void.",
   usage_keys: "PostHog is told to forget the record let go by its own key.",
