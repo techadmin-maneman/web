@@ -37004,9 +37004,9 @@ export interface components {
             date: string;
             /** @description In paise, GST included: the main figure. */
             amount: number;
-            /** @description In paise, before GST; null where no rate was recorded for it. */
+            /** @description In paise, before GST; null for an advance, and where no rate is known for it. */
             amount_ex_gst: number | null;
-            /** @description The GST rate the amount includes; null where none was recorded. */
+            /** @description The GST rate the amount includes, a custom order's its fit's; null as amount_ex_gst is. */
             gst_percent: number | null;
             /** @description The visit it paid for, when known. */
             visit: {
@@ -37114,9 +37114,9 @@ export interface components {
             date: string;
             /** @description In paise, GST included: the main figure. */
             amount: number;
-            /** @description In paise, before GST; null where no rate was recorded for it. */
+            /** @description In paise, before GST; null for an advance, and where no rate is known for it. */
             amount_ex_gst: number | null;
-            /** @description The GST rate the amount includes; null where none was recorded. */
+            /** @description The GST rate the amount includes, a custom order's its fit's; null as amount_ex_gst is. */
             gst_percent: number | null;
             /** @description The visit it paid for, when known. */
             visit: {

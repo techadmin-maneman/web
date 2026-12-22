@@ -9,6 +9,7 @@ import { indiaDate } from "../../lib/india-time.ts";
 import { noShowNotes, type NoShowNote } from "../visits/no-show-notes.ts";
 import { undiscounted } from "../../policy/discount-codes.ts";
 import { paidOutsideRazorpay, referenceOutside } from "../../policy/upi.ts";
+import { customOrderGst } from "./custom-order-gst.ts";
 import { customOrderInvoice } from "./custom-order-invoice.ts";
 
 export const CREDIT_EVENTS = ["added", "used", "lost", "returned", "expired", "withdrawn", "corrected"] as const;
@@ -23,8 +24,10 @@ interface VisitColumns {
   type: (typeof VISIT_TYPES)[number] | null;
 }
 
-/** The GST rate a payment was sold at; null for one no hold or link priced. */
+/** What a payment was for, and the GST rate it was sold at; null for one no hold or link priced. */
 interface RateColumns {
+  kind: "visit" | "late_fee" | "advance";
+  razorpay_payment_id: string;
   gst_percent: number | null;
 }
 
@@ -42,12 +45,10 @@ interface PaymentRow extends VisitColumns, RateColumns, HeldColumns {
   amount: number;
   amount_ex_gst: number | null;
   refunded_amount: number;
-  razorpay_payment_id: string;
   status: "authorized" | "captured" | "refunded" | "partially_refunded";
   method: string | null;
   invoice_issued_at: string | null;
   books_payment_id: string | null;
-  kind: "visit" | "late_fee" | "advance";
   /** An advance's: the hair system it is towards, by its name now. */
   hair_system: string | null;
   charged_change: "moved" | "replaced" | "cancelled" | null;
@@ -85,7 +86,7 @@ const PAYMENT_QUERY = `SELECT p.id, p.reference, p.created_at, p.amount, p.amoun
   WHERE p.person_id = ?1 AND p.status != 'failed'`;
 
 const REFUND_QUERY = `SELECT r.id, r.payment_id, r.created_at, r.amount, r.status, r.speed, p.method, p.gst_percent,
-    a.id AS appointment_id, a.window_start, a.type, ${HELD_COLUMNS}
+    p.kind, p.razorpay_payment_id, a.id AS appointment_id, a.window_start, a.type, ${HELD_COLUMNS}
   FROM refunds r JOIN payments p ON p.id = r.payment_id ${VISIT_JOIN}
   WHERE p.person_id = ?1`;
 
@@ -120,10 +121,11 @@ interface CodeRow {
   gst_percent: number | null;
 }
 
-/** What a payment's own row does not hold: the no-show note of its visit, and the code it was made with. */
+/** What a payment's own row does not hold: its visit's no-show note, its code, and a custom order's GST. */
 interface PaymentNotes {
   readonly noShows: ReadonlyMap<string, NoShowNote>;
   readonly codes: ReadonlyMap<string, PaymentCode>;
+  readonly orderGst: OrderGst;
 }
 
 /** The codes the person's visit payments were made with, by payment; only the one payment's, given its ID. */
@@ -163,21 +165,31 @@ function bookingOf(row: VisitColumns & HeldColumns) {
   return { type: row.held_type, date: row.held_date, under_way: row.held_state === "held" };
 }
 
-/** The split before GST, at the rate the amount was sold at; both null where no rate was recorded. */
-function gstSplitOf(row: RateColumns & { amount: number; amount_ex_gst?: number | null }) {
-  if (row.gst_percent === null) return { amount_ex_gst: null, gst_percent: null };
-  return { amount_ex_gst: row.amount_ex_gst ?? exGst(row.amount, row.gst_percent), gst_percent: row.gst_percent };
+/** The GST rate within a custom order's payment, by its Razorpay ID (./custom-order-gst.ts). */
+type OrderGst = ReadonlyMap<string, number>;
+
+const NO_SPLIT = { amount_ex_gst: null, gst_percent: null };
+
+/**
+ * The split before GST, at the rate the amount was sold at, or a custom order's at its fit's; both null where neither is
+ * known, and for an advance, as none is due on it (docs/decisions/0432-an-advance-on-the-fit.md).
+ */
+function gstSplitOf(row: RateColumns & { amount: number; amount_ex_gst?: number | null }, orderGst: OrderGst) {
+  if (row.kind === "advance") return NO_SPLIT;
+  const rate = row.gst_percent ?? orderGst.get(row.razorpay_payment_id) ?? null;
+  if (rate === null) return NO_SPLIT;
+  return { amount_ex_gst: row.amount_ex_gst ?? exGst(row.amount, rate), gst_percent: rate };
 }
 
 type MoneyColumns = VisitColumns &
   RateColumns &
   HeldColumns & { created_at: string; amount: number; amount_ex_gst?: number | null };
 
-function moneyOf(row: MoneyColumns) {
+function moneyOf(row: MoneyColumns, orderGst: OrderGst) {
   return {
     date: indiaDate(new Date(row.created_at)),
     amount: row.amount,
-    ...gstSplitOf(row),
+    ...gstSplitOf(row, orderGst),
     visit: visitRefOf(row),
     booking: bookingOf(row),
   };
@@ -186,7 +198,7 @@ function moneyOf(row: MoneyColumns) {
 const paymentOf = (row: PaymentRow, notes: PaymentNotes) => ({
   kind: "payment" as const,
   id: row.id,
-  ...moneyOf(row),
+  ...moneyOf(row, notes.orderGst),
   status: row.status,
   method: row.method,
   reference: row.reference,
@@ -207,11 +219,11 @@ const paymentOf = (row: PaymentRow, notes: PaymentNotes) => ({
   discount_code: notes.codes.get(row.id) ?? null,
 });
 
-const refundOf = (row: RefundRow) => ({
+const refundOf = (row: RefundRow, orderGst: OrderGst) => ({
   kind: "refund" as const,
   id: row.id,
   payment_id: row.payment_id,
-  ...moneyOf(row),
+  ...moneyOf(row, orderGst),
   status: row.status,
   destination: row.method,
   speed: row.speed,
@@ -227,15 +239,16 @@ const noShowsOf = (db: D1Database, rows: readonly PaymentRow[], now: Date) =>
 
 /** A person's payments and refunds as one list, newest first. Ops read the same list on the client's page. */
 export async function paymentEntries(db: D1Database, personId: string, now: Date) {
-  const [payments, refunds, codes] = await Promise.all([
+  const [payments, refunds, codes, orderGst] = await Promise.all([
     db.prepare(PAYMENT_QUERY).bind(personId).all<PaymentRow>(),
     db.prepare(REFUND_QUERY).bind(personId).all<RefundRow>(),
     codesOf(db, personId),
+    customOrderGst(db, personId, now),
   ]);
-  const notes = { noShows: await noShowsOf(db, payments.results, now), codes };
+  const notes = { noShows: await noShowsOf(db, payments.results, now), codes, orderGst };
   return [
     ...payments.results.map((row) => ({ at: row.created_at, entry: paymentOf(row, notes) })),
-    ...refunds.results.map((row) => ({ at: row.created_at, entry: refundOf(row) })),
+    ...refunds.results.map((row) => ({ at: row.created_at, entry: refundOf(row, orderGst) })),
   ]
     .sort((a, b) => b.at.localeCompare(a.at))
     .map(({ entry }) => entry);
@@ -310,6 +323,7 @@ export async function creditLines(db: D1Database, personId: string, now: Date) {
 
 /** One of the person's entries, with its documents: a payment, or a refund; null when it is not theirs. */
 export async function paymentEntry(db: D1Database, personId: string, id: string, now: Date) {
+  const orderGst = await customOrderGst(db, personId, now);
   const payment = await db.prepare(`${PAYMENT_QUERY} AND p.id = ?2`).bind(personId, id).first<PaymentRow>();
   if (payment !== null) {
     const order =
@@ -317,11 +331,15 @@ export async function paymentEntry(db: D1Database, personId: string, id: string,
     const own = payment.invoice_issued_at === null ? null : payment.appointment_id;
     const { invoice, invoice_comes, fitted_on } = order ?? { invoice: own, invoice_comes: null, fitted_on: null };
     const receipt = payment.books_payment_id === null ? null : payment.id;
-    const notes = { noShows: await noShowsOf(db, [payment], now), codes: await codesOf(db, personId, payment.id) };
+    const notes = {
+      noShows: await noShowsOf(db, [payment], now),
+      codes: await codesOf(db, personId, payment.id),
+      orderGst,
+    };
     return { ...paymentOf(payment, notes), documents: { invoice, invoice_comes, fitted_on, receipt } };
   }
   const refund = await db.prepare(`${REFUND_QUERY} AND r.id = ?2`).bind(personId, id).first<RefundRow>();
-  return refund === null ? null : refundOf(refund);
+  return refund === null ? null : refundOf(refund, orderGst);
 }
 
 /** Where a payment of the person's is in Books, once it is recorded there; null when it is not theirs. */

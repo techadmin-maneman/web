@@ -27,6 +27,7 @@ import type { BooksInvoice, BooksProvider, NewBooksInvoice } from "../../provide
 import { FAILURES_BEFORE_ALERT, PER_PASS, RECHECK_AFTER_MS, tellFailure as tellPassFailure } from "./vendor-pass.ts";
 import { paymentsTab, type AlertOnce, type ResolveAlert } from "../platform/alerts.ts";
 import { supplyFor } from "../cities/gst-registrations.ts";
+import { gstPercentOf } from "../booking/client-prices.ts";
 import { customerFor, paidCustomerOf } from "./books-customers.ts";
 import type { Price } from "../money/price-book.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
@@ -252,15 +253,9 @@ async function raiseInvoice(pass: Pass, visit: Visit): Promise<BooksInvoice | nu
   return raised;
 }
 
-/**
- * The GST the visit is charged once GST is on: its price's on the day, else, where that had none, its service's price's
- * now, which ops set with its GST (src/policy/prices.ts); 0 while neither has any.
- */
-async function gstOf(pass: Pass, visit: Visit, price: Price): Promise<number> {
-  if (price.gst_percent > 0) return price.gst_percent;
-  const now = await listPrice(pass.db, { ...visit, window_start: pass.now.toISOString() });
-  return now?.gst_percent ?? 0;
-}
+/** The GST the visit is charged once GST is on, by its price on the day or now. */
+const gstOf = (pass: Pass, visit: Visit, price: Price): Promise<number> =>
+  gstPercentOf(price, () => listPrice(pass.db, { ...visit, window_start: pass.now.toISOString() }));
 
 /** What marks an invoice made on staging, in the line's description. */
 const STAGING_TEST = "Staging test";

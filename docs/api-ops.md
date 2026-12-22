@@ -52541,7 +52541,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "In paise, before GST; null where no rate was recorded for it."
+      "description": "In paise, before GST; null for an advance, and where no rate is known for it."
     },
     "gst_percent": {
       "anyOf": [
@@ -52552,7 +52552,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "The GST rate the amount includes; null where none was recorded."
+      "description": "The GST rate the amount includes, a custom order's its fit's; null as amount_ex_gst is."
     },
     "visit": {
       "anyOf": [
@@ -52962,7 +52962,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "In paise, before GST; null where no rate was recorded for it."
+      "description": "In paise, before GST; null for an advance, and where no rate is known for it."
     },
     "gst_percent": {
       "anyOf": [
@@ -52973,7 +52973,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "The GST rate the amount includes; null where none was recorded."
+      "description": "The GST rate the amount includes, a custom order's its fit's; null as amount_ex_gst is."
     },
     "visit": {
       "anyOf": [

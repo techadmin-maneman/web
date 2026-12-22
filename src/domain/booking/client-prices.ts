@@ -45,7 +45,7 @@ export async function pricedFor<T extends PricedService>(
 }
 
 /** A visit as it is priced: its kind and service, the day and city it is in, and whose it is. */
-interface PricedVisit {
+export interface PricedVisit {
   readonly type: VisitType;
   readonly tier: string;
   readonly on: string;
@@ -71,4 +71,13 @@ export async function visitPriceOf(db: D1Database, visit: PricedVisit): Promise<
   const theirs = ofPackage.find((piece) => piece.code === code)?.price ?? null;
   const from = lowestPrice(ofPackage.flatMap((piece) => (piece.price === null ? [] : [piece.price])));
   return priceOfParts([theirs ?? from, serviceVisit]);
+}
+
+/**
+ * The GST a visit is charged: its price's on its day, else, where that had none, its price's today, which ops set with
+ * its GST (src/policy/prices.ts); 0 while neither has any.
+ */
+export async function gstPercentOf(onItsDay: Price | null, priceToday: () => Promise<Price | null>): Promise<number> {
+  if (onItsDay !== null && onItsDay.gst_percent > 0) return onItsDay.gst_percent;
+  return (await priceToday())?.gst_percent ?? 0;
 }

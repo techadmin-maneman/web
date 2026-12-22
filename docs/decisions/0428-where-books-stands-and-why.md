@@ -44,7 +44,9 @@ good. The owner approved the plan on 20 December 2026 and the drawings on 21 Dec
    the line it would use up what the visit's own payment is owed. An invoice sent without the line is never changed: ops
    are told once to invoice the order by hand (`books_unapplied`). In the app the order's payment says its invoice comes
    after the visit until the fit is done, then what that visit's own payment would say, and opens the fit's once it is
-   sent; an order refunded before then offers its receipt alone (`src/domain/money/custom-order-invoice.ts`).
+   sent; an order refunded before then offers its receipt alone (`src/domain/money/custom-order-invoice.ts`). The
+   payment's page shows the GST within it at its fit's rate, or at its hair system's first fit's today until it is
+   fitted (`src/domain/money/custom-order-gst.ts`).
 4. **Each receipt shows its bill's place in Books, and each claim its vendor credit's,** with the same badge: Synced,
    Books refused with Books' words, No Books vendor, Waiting for the bill (a claim whose receipt has no bill yet), Next
    sync, or a dash for a claim not settled as a credit (`src/domain/books/in-books.ts`). Claims get an "In the books"
