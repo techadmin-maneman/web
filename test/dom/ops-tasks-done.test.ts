@@ -10,6 +10,7 @@ import { addDays, todayInIndia } from "@maneman/web-kit/dates";
 import { MEDIA } from "../../packages/brand/breakpoints.ts";
 import type { components } from "../../apps/ops/src/api-schema.ts";
 import { tasks } from "../../apps/ops/src/content.ts";
+import { NO_NAME_OR_NUMBER } from "../../apps/ops/src/content/common.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import { DoneTasks } from "../../apps/ops/src/tasks/DoneTasks.tsx";
 import { contractChecked } from "./contract-fetch.ts";
@@ -34,7 +35,7 @@ const WHO = {
 const left = (id: string, change: Partial<DoneTask>): DoneTask => ({
   id,
   group: "lead_to_contact",
-  person: { id: `p-${id}`, name: "Priya Sharma", mobile: "+919810000001" },
+  person: { id: `p-${id}`, name: "Priya Sharma" },
   erased: false,
   detail: null,
   how: "call_logged",
@@ -51,37 +52,37 @@ const EACH: DoneTask[] = [
   left("1", { facts: { group: "lead_to_contact", mobile: "+919810000001" } }),
   left("2", {
     group: "lead_chat",
-    person: { id: "p-2", name: "Kabir Suri", mobile: "+919810000002" },
+    person: { id: "p-2", name: "Kabir Suri" },
     how: "chat_replied",
     by: { kind: "staff", email: ASHA },
   }),
   left("3", {
     group: "payment_owed",
-    person: { id: "p-3", name: "Rohan Bhalla", mobile: "+919810000003" },
+    person: { id: "p-3", name: "Rohan Bhalla" },
     how: "payment_recorded",
     by: { kind: "client" },
   }),
   left("4", {
     group: "visit_left_open",
-    person: { id: "p-4", name: "Neha Kapoor", mobile: "+919810000004" },
+    person: { id: "p-4", name: "Neha Kapoor" },
     how: "visit_done",
     by: { kind: "technician", name: "Imran Khan" },
   }),
   left("5", {
     group: "patch_ending",
-    person: { id: "p-5", name: "Arjun Mehta", mobile: "+919810000005" },
+    person: { id: "p-5", name: "Arjun Mehta" },
     how: "lapsed",
     by: { kind: "system" },
   }),
   left("6", {
     group: "lead_follow_up",
-    person: { id: "p-6", name: "Meera Iyer", mobile: "+919810000006" },
+    person: { id: "p-6", name: "Meera Iyer" },
     how: "closed",
     reason: "Wrong number",
   }),
   left("7", {
     group: "recall_call",
-    person: { id: "p-7", name: "Dev Malhotra", mobile: "+919810000007" },
+    person: { id: "p-7", name: "Dev Malhotra" },
     how: null,
     by: null,
     due: null,
@@ -92,7 +93,7 @@ const EACH: DoneTask[] = [
   left("10", { group: "at_risk_client", person: null, how: "other", by: { kind: "system" }, due: null }),
 ];
 
-/** One a client cleared who wrote to us and gave no name, and one a technician cleared whose record is gone. */
+/** One a client cleared who gave no name, one a technician cleared whose record is gone, and one with no number left. */
 const UNNAMED: DoneTask[] = [
   left("12", {
     person: { id: "p-12", name: "", mobile: "+919810000012" },
@@ -100,7 +101,30 @@ const UNNAMED: DoneTask[] = [
     by: { kind: "client" },
   }),
   left("13", { group: "visit_left_open", how: "visit_done", by: { kind: "technician", name: "" } }),
+  left("14", {
+    group: "recall_call",
+    person: { id: "p-14", name: "", mobile: "released:p-14" },
+    by: { kind: "client" },
+  }),
 ];
+
+/** Tasks about nobody of ours, as the night's look finds them lapsed: each named by what it turned on. */
+const NOBODY: DoneTask[] = (
+  [
+    { group: "unanswered_chat", mobile: "+919810000021", instagram: null },
+    { group: "lead_chat", mobile: "instagram:178400000000021", instagram: "kabir.styles" },
+    {
+      group: "leave_request",
+      technician: "Imran Khan",
+      from: "2026-10-12",
+      to: "2026-10-13",
+      note: null,
+      leave_type: null,
+    },
+  ] as const
+).map((facts, n) =>
+  left(`2${String(n)}`, { group: facts.group, person: null, facts, how: "lapsed", by: { kind: "system" } }),
+);
 
 /** What the days hold, whatever a narrowing finds. */
 const GROUPS = [...new Set(EACH.map((done) => done.group))];
@@ -123,7 +147,7 @@ const LEFT_AT_RISK = (): DoneTask => {
 let page: HTMLDivElement;
 let root: Root;
 let reads: string[];
-let answer: "each" | "none" | "refused" | "forbidden" | "cut" | "risk" | "unnamed";
+let answer: "each" | "none" | "refused" | "forbidden" | "cut" | "risk" | "unnamed" | "nobody";
 let phone: boolean;
 
 const settle = (ms = 10) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
@@ -144,7 +168,7 @@ function answered(url: string): Promise<Response> {
     }
     // Nothing matches a narrowing by what, how or who; the days alone find each.
     const narrowed = ["group", "how", "by"].some((name) => address.searchParams.has(name));
-    const lists = { risk: [LEFT_AT_RISK()], unnamed: UNNAMED, none: [] };
+    const lists = { risk: [LEFT_AT_RISK()], unnamed: UNNAMED, nobody: NOBODY, none: [] };
     const shown = narrowed ? [] : answer in lists ? lists[answer as keyof typeof lists] : EACH;
     return Promise.resolve(Response.json({ tasks: shown, truncated: answer === "cut", groups: GROUPS, staff: [ASHA] }));
   }
@@ -301,9 +325,28 @@ describe("Done on Tasks", () => {
     expect(rows().map((row) => [row[1], row[3]])).toEqual([
       [number, number],
       ["Priya Sharma", `—${states.none}`],
+      [NO_NAME_OR_NUMBER, NO_NAME_OR_NUMBER],
     ]);
     await press(button(tasks.groups.lead_to_contact));
     expect(document.querySelector("dialog[open] h2")?.textContent).toBe(number);
+  });
+
+  it("names a task about nobody as the board does: a chat's number or account, a technician's leave by theirs", async () => {
+    answer = "nobody";
+    await openDone();
+    const names = [phoneWords("+919810000021"), "kabir.styles", "Imran Khan"];
+    expect(rows().map((row) => row[1])).toEqual(names);
+    await press([...page.querySelectorAll<HTMLElement>("tbody th button")].at(-1));
+    expect(document.querySelector("dialog[open] h2")?.textContent).toBe("Imran Khan");
+  });
+
+  it("keeps every kind and member of staff to choose from while a choice is refused", async () => {
+    await openDone();
+    answer = "refused";
+    await choose(copy.how, "chat_replied");
+    expect(page.querySelector("tbody")).toBeNull();
+    expect([...select(tasks.columns.what).options].map((option) => option.value)).toEqual(["", ...GROUPS]);
+    expect([...select(copy.by).options].map((option) => option.value)).toContain(ASHA);
   });
 
   it("titles the drawer of one about nobody kept by what it was, Who a dash", async () => {

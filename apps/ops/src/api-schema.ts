@@ -41919,11 +41919,11 @@ export interface components {
             person: {
                 id: string;
                 name: string;
-                /** @description Their number now, to call them by where they have given no name. */
-                mobile: string;
+                /** @description Their number now, for one who has given no name, to name them by. Left out elsewhere. */
+                mobile?: string;
             } | null;
             erased: boolean;
-            /** @description What a task about nobody named. */
+            /** @description What a task written by hand about nobody asks for. */
             detail: string | null;
             /**
              * @description How it left; null for one that left before this was recorded.

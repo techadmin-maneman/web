@@ -4,7 +4,8 @@
 - Date: 2026-12-21
 - Topic: The ops console
 - Amends [0147](0147-task-spans.md): each span carries its client's `person_id`, and the nightly look writes an exit
-  for each span it closes that has none written since it opened
+  for each span it closes that has none written since it opened. A span is in the city the board has its task in, no
+  longer always its client's, so the Care report counts each task there from this release; spans opened before keep theirs
 
 ## Context
 
@@ -52,8 +53,9 @@ Tasks could not show what was done, by whom.
    City matter in the city it was sent to, and one wherever its client is follows a client who moves. One whose record
    is gone, whose client is erased, or about nobody, stays in the city kept on the exit. A task gone before exits were
    written shows only when, from its span, with how and by as a dash. A client who gave no name is called by their
-   number now, which the exit does not keep; a chat that is nobody's keeps the number or account it came from until the
-   chat is deleted, a year after it closed (`src/domain/privacy/retention.ts`).
+   number now, which the exit does not keep, and no other client's number is answered beside their name; a task about
+   nobody is named as the board names it, by its technician or its chat; a chat that is nobody's keeps the number or account it came from until the
+   chat is deleted, a year after it closed (`src/domain/privacy/retention.ts`), or lets the number go to another client.
 9. **The client's Timeline** (`src/domain/timeline/timeline.ts`, `apps/ops/src/clients/timeline-words.ts`) shows on
    each closed task line the first exit written between its span's opening and its close: how, and who, "System" for nobody.
 

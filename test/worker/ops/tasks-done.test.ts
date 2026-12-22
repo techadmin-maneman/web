@@ -47,7 +47,7 @@ const left = (one: Task, act: Omit<TaskExitAct, "at"> & { at: string }) =>
 interface Done {
   readonly tasks: readonly {
     readonly group: string;
-    readonly person: { readonly id: string; readonly name: string; readonly mobile: string } | null;
+    readonly person: { readonly id: string; readonly name: string; readonly mobile?: string } | null;
     readonly erased: boolean;
     readonly detail: string | null;
     readonly how: string | null;
@@ -174,7 +174,7 @@ describe("the tasks done", () => {
       { group: "lead_to_contact", how: "erased", by: { kind: "staff", email: PRIYA } },
       { group: "kit_request", how: null, by: null },
     ]);
-    expect(done.tasks[0]?.person).toEqual({ id: ROHIT, name: "Rohit Malhotra", mobile: "+919810005501" });
+    expect(done.tasks[0]?.person).toEqual({ id: ROHIT, name: "Rohit Malhotra" });
     expect(done.tasks[4]?.reason).toBe("Moved abroad");
     expect(done.tasks[6]).toMatchObject({ person: null, erased: true });
     expect(done.truncated).toBe(false);
@@ -238,7 +238,7 @@ describe("the tasks done", () => {
     expect(done.tasks.map(({ person, erased, detail, how, by }) => ({ person, erased, detail, how, by }))).toEqual([
       { person: null, erased: false, detail: null, how: "other", by: { kind: "system" } },
       {
-        person: { id: ZOYA, name: "Zoya Kapadia", mobile: "+919810005502" },
+        person: { id: ZOYA, name: "Zoya Kapadia" },
         erased: false,
         detail: null,
         how: null,
@@ -366,10 +366,33 @@ describe("the tasks done", () => {
     await env.DB.prepare("UPDATE people SET name = 'Zoya Kapadia', mobile_e164 = '+919810005509' WHERE id = ?1")
       .bind(ZOYA)
       .run();
-    expect(await zoya()).toMatchObject({
-      person: { name: "Zoya Kapadia", mobile: "+919810005509" },
-      facts: { group: "lead_to_contact", mobile: "+919810005509" },
-    });
+    const named = await zoya();
+    expect(named?.person).toEqual({ id: ZOYA, name: "Zoya Kapadia" });
+    expect(named?.facts).toEqual({ group: "lead_to_contact", mobile: "+919810005509" });
+  });
+
+  it("gives a Supply chain login no number of a client it names, as its board gives none", async () => {
+    const rohit = { id: ROHIT, name: "Rohit Malhotra" };
+    await left(task("replacement_order", "r1", rohit), { how: "done", by: PRIYA, at: "2026-09-21T03:00:00Z" });
+    await enforce();
+    await listStaff("stock@maneman.in", ["supply_chain:view:national"]);
+
+    const done = await doneFor(opsAs(person("stock@maneman.in")), `${WEEK}&group=replacement_order`);
+
+    expect(done.tasks.map((each) => each.person)).toEqual([rohit]);
+    expect(JSON.stringify(done)).not.toContain("+91");
+  });
+
+  it("gives what a task about nobody named only where it was written by hand; any other goes by its facts", async () => {
+    const chat = { group: "unanswered_chat", mobile: "+919810005521", instagram: null } as Task["facts"];
+    const act = { how: "lapsed", by: null, at: "2026-09-21T03:00:00Z" } as const;
+    await left({ ...task("unanswered_chat", "c1", null, chat), detail: "+919810005521" }, act);
+    await left(task("staff_task_operations", "w1", null), act);
+    const nobodys = async (group: string) =>
+      (await doneFor(everyone(), `${WEEK}&group=${group}`)).tasks.map(({ detail, facts }) => ({ detail, facts }));
+
+    expect(await nobodys("unanswered_chat")).toEqual([{ detail: null, facts: chat }]);
+    expect(await nobodys("staff_task_operations")).toMatchObject([{ detail: "Count the Gurgaon stockroom" }]);
   });
 
   it("gives every group a task left from in those days and places, whatever else is asked", async () => {

@@ -18,7 +18,7 @@ const ASHA = "asha.rao@maneman.test";
 const left = (id: string, change: Partial<DoneTask>): DoneTask => ({
   id,
   group: "lead_to_contact",
-  person: { id: `p-${id}`, name: "Priya Sharma", mobile: "+919810000001" },
+  person: { id: `p-${id}`, name: "Priya Sharma" },
   erased: false,
   detail: null,
   how: "call_logged",
@@ -35,13 +35,13 @@ const DONE: Done = {
     left("1", { facts: { group: "lead_to_contact", mobile: "+919810000001" } }),
     left("2", {
       group: "payment_owed",
-      person: { id: "p-2", name: "Rohan Bhalla", mobile: "+919810000002" },
+      person: { id: "p-2", name: "Rohan Bhalla" },
       how: "payment_recorded",
       by: { kind: "client" },
     }),
     left("3", {
       group: "recall_call",
-      person: { id: "p-3", name: "Dev Malhotra", mobile: "+919810000003" },
+      person: { id: "p-3", name: "Dev Malhotra" },
       how: null,
       by: null,
       due: null,

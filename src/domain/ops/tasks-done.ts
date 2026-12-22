@@ -2,7 +2,8 @@
 // (docs/decisions/0434-task-exits.md): each exit written, and each span closed before exits were written, which says
 // only when.
 
-import { TASK_GROUPS, type TaskExitHow, type TaskGroup } from "../../policy/tasks.ts";
+import { hasName } from "../../lib/person-name.ts";
+import { isWrittenTask, TASK_GROUPS, type TaskExitHow, type TaskGroup } from "../../policy/tasks.ts";
 import { clientCityOf } from "../clients/places.ts";
 import { cityOnBoardSql } from "./task-reach.ts";
 
@@ -32,11 +33,13 @@ type DoneBy =
 interface DoneTask {
   readonly id: string;
   readonly group: TaskGroup;
-  /** The client it was about, while they are not erased, with their number now. */
-  readonly person: { readonly id: string; readonly name: string; readonly mobile: string } | null;
+  /** The client it was about, while they are not erased; with their number now where they have given no name. */
+  readonly person: { readonly id: string; readonly name: string; readonly mobile?: string } | null;
+  /** Their number now, for the facts that name one; never answered beside a name. */
+  readonly mobile: string | null;
   /** Whether its client was erased since. */
   readonly erased: boolean;
-  /** What a task about nobody named. */
+  /** What a task written by hand about nobody asks for; any other about nobody is named by its facts. */
   readonly detail: string | null;
   /** Null for one that left before exits were written. */
   readonly how: TaskExitHow | null;
@@ -129,12 +132,14 @@ function doneOf(row: Row): DoneTask {
   const known = row.person_id !== null && !erased;
   // A client who had given no name as it left goes by the one given since, if any.
   const name = row.subject === null || row.subject === "" ? (row.person_name ?? "") : row.subject;
+  const mobile = known ? row.person_mobile : null;
   return {
     id: row.id,
     group: row.task_group,
-    person: known ? { id: row.person_id, name, mobile: row.person_mobile ?? "" } : null,
+    person: known ? { id: row.person_id, name, ...(hasName(name) || mobile === null ? {} : { mobile }) } : null,
+    mobile,
     erased,
-    detail: row.person_id === null ? row.subject : null,
+    detail: row.person_id === null && isWrittenTask(row.task_group) ? row.subject : null,
     how: row.how,
     reason: row.reason,
     by: byOf(row),

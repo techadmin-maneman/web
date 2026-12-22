@@ -29,13 +29,18 @@ const DoneTaskSchema = z
       .object({
         id: z.string(),
         name: z.string(),
-        mobile: z.string().openapi({ description: "Their number now, to call them by where they have given no name." }),
+        mobile: z
+          .string()
+          .optional()
+          .openapi({
+            description: "Their number now, for one who has given no name, to name them by. Left out elsewhere.",
+          }),
       })
       .strict()
       .nullable()
       .openapi({ description: "The client it was about; null for a task about nobody, or one erased since." }),
     erased: z.boolean(),
-    detail: z.string().nullable().openapi({ description: "What a task about nobody named." }),
+    detail: z.string().nullable().openapi({ description: "What a task written by hand about nobody asks for." }),
     how: z
       .enum(TASK_EXIT_HOWS)
       .nullable()
@@ -97,7 +102,7 @@ const doneRoute = opsRoute({
  * facts; none for a shape since changed. What the warehouse held is left out: it was no city's, and the line never says
  * it.
  */
-function factsOf(text: string | null, mobile: string | undefined): z.infer<typeof TaskFactsSchema> | undefined {
+function factsOf(text: string | null, mobile: string | null): z.infer<typeof TaskFactsSchema> | undefined {
   if (text === null) return undefined;
   const kept = z.record(z.string(), z.unknown()).parse(JSON.parse(text));
   const read = TaskFactsSchema.safeParse(kept.mobile === null ? { ...kept, mobile } : kept);
@@ -113,7 +118,7 @@ export function registerOpsTasksDone(app: App): void {
     const { since, until } = instantsOf({ from, to });
     const done = await tasksDone(c.env.DB, await doneReachOf(c, city), { since, until, group, how, by });
     return c.json(
-      { ...done, tasks: done.tasks.map((task) => ({ ...task, facts: factsOf(task.facts, task.person?.mobile) })) },
+      { ...done, tasks: done.tasks.map(({ mobile, ...task }) => ({ ...task, facts: factsOf(task.facts, mobile) })) },
       200,
     );
   });

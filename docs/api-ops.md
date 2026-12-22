@@ -75592,13 +75592,12 @@ Request body:
         },
         "mobile": {
           "type": "string",
-          "description": "Their number now, to call them by where they have given no name."
+          "description": "Their number now, for one who has given no name, to name them by. Left out elsewhere."
         }
       },
       "required": [
         "id",
-        "name",
-        "mobile"
+        "name"
       ],
       "additionalProperties": false,
       "description": "The client it was about; null for a task about nobody, or one erased since."
@@ -75611,7 +75610,7 @@ Request body:
         "string",
         "null"
       ],
-      "description": "What a task about nobody named."
+      "description": "What a task written by hand about nobody asks for."
     },
     "how": {
       "type": [

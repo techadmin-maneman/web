@@ -31,13 +31,15 @@ import { whoami } from "../lib/access.ts";
 import { calledOf } from "../lib/called.ts";
 import { useCity } from "../lib/city.ts";
 import { useIsPhone } from "../lib/media.ts";
-import { taskClientPath } from "../lib/task-links.ts";
+import { nameIn } from "../lib/chat-called.ts";
+import { taskClientPath, technicianOf } from "../lib/task-links.ts";
 import { staffName } from "../lib/who.ts";
 import { subOf } from "./task-subs.ts";
 import { tasksApi, type DoneAsked } from "./tasks-api.ts";
 import styles from "./tasks-screen.module.css";
 
 type DoneTask = components["schemas"]["DoneTask"];
+type Done = components["schemas"]["TasksDone"];
 
 const copy = tasks.done;
 const groups = tasks.groups as Readonly<Record<string, string>>;
@@ -73,12 +75,19 @@ function howWords(done: DoneTask): string | null {
 
 /** The client it was about, by name, or by number for one who has given none; erased for one erased since. */
 function clientWords({ person, erased }: DoneTask): string | null {
-  if (person !== null) return calledOf(person.name, person.mobile);
+  if (person !== null) return calledOf(person.name, person.mobile ?? null);
   return erased ? copy.erased : null;
 }
 
-/** Whom it was about, or what a task about nobody named; null for a span that kept nobody. */
-const subjectWords = (done: DoneTask): string | null => clientWords(done) ?? done.detail;
+/** What a task about nobody names, as the board does: its technician, the chat it came from, or what was written. */
+function nobodysWords({ facts, detail }: DoneTask): string | null {
+  if (facts === undefined) return detail;
+  if (facts.group === "unanswered_chat" || facts.group === "lead_chat") return nameIn({ person: null, ...facts });
+  return technicianOf({ facts }) ?? detail;
+}
+
+/** Whom it was about, or what a task about nobody named; null where nothing of either was kept. */
+const subjectWords = (done: DoneTask): string | null => clientWords(done) ?? nobodysWords(done);
 
 function Subject({ done }: { readonly done: DoneTask }) {
   if (done.person === null) return said(subjectWords(done));
@@ -261,6 +270,13 @@ function DoneDrawer({ done, me, onDismiss }: { done: DoneTask; me: string | null
   );
 }
 
+/** Done as it was last read, kept while it is read again, so its filters stand still. */
+function useLastDone(answer: Done | null): Done | null {
+  const [kept, setKept] = useState(answer);
+  if (answer !== null && answer !== kept) setKept(answer);
+  return answer ?? kept;
+}
+
 /** What the filters ask the API: each left open is left out. */
 function askedOf(filters: Filters, city: string | null): DoneAsked {
   const asked: DoneAsked = {};
@@ -290,6 +306,7 @@ export function DoneTasks() {
     `tasks-done ${JSON.stringify(query)}`,
   );
   const answer = loaded.state === "loaded" ? loaded.value : null;
+  const last = useLastDone(answer);
   const shown = answer?.tasks ?? [];
   const opening = shown.find((done) => done.id === open);
   const chosen = filters.group !== "" || filters.how !== "" || filters.by !== "";
@@ -301,8 +318,8 @@ export function DoneTasks() {
       <Narrow
         filters={filters}
         opened={opened}
-        present={answer?.groups ?? []}
-        staff={answer?.staff ?? []}
+        present={last?.groups ?? []}
+        staff={last?.staff ?? []}
         onApply={setFilters}
       />
       {loaded.state === "loading" && <PanelLoading />}
