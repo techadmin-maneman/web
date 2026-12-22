@@ -7,11 +7,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AFTER_DEMO, FIT_NUDGES } from "../../../src/domain/flows/after-visit.ts";
 import { moveAll, moveTold } from "../../../src/domain/flows/moving.ts";
 import { serveTimed } from "../../../src/domain/flows/timed.ts";
+import { grantCredits } from "../../../src/domain/money/credits.ts";
 import { cancelCustomOrder } from "../../../src/domain/purchasing/custom-orders.ts";
 import { meterDatabase } from "../../../src/lib/d1-meter.ts";
 import { createLogger } from "../../../src/log.ts";
 import { markDatabase } from "../basics.ts";
-import { aConsent, aCustomOrder, aHairProfile, aHold, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import {
+  aConsent,
+  aCreditSpent,
+  aCustomOrder,
+  aHairProfile,
+  aHold,
+  aPerson,
+  aTechnician,
+  aVisit,
+} from "../fixtures/index.ts";
 import { FIGURES, passOf } from "./timed-pass.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
@@ -268,6 +278,16 @@ describe("the flows are told", () => {
     expect(await cancelCustomOrder(env.DB, "k1", "care", written)).toBe(true);
     await minute(later(120));
     expect(await standsAt()).toBe("week");
+  });
+
+  it("of a free visit used", async () => {
+    const demo = await demoOf(PERSON);
+    await nudges();
+    const given = { personId: PERSON, visits: 1, source: "ops", sourceId: "o1", now: NOW } as const;
+    await grantCredits(env.DB, { ...given, expiresAt: later(90 * DAY) }).run();
+    expect(await count("flow_events")).toBe(0);
+    await aCreditSpent(PERSON, demo);
+    expect(await count("flow_events WHERE event = 'free_visit'")).toBe(1);
   });
 
   it("nothing of someone in no flow", async () => {
