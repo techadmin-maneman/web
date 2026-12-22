@@ -8,6 +8,9 @@ import { join } from "node:path";
 /** What follows "key:" in a type, never a key. */
 const TYPE_NAMES = new Set(["string", "number", "boolean"]);
 
+/** A literal or template given as `key:`; the key of a setting's figure, as in `{ setting: "booking_days", key: ... }`, is none. */
+const ALERT_KEY = /(?<!\bsetting: "[a-z_]+", )\bkey:\s*["`]([a-z][a-z0-9_]*)/g;
+
 /** A key's fixed start: up to its first ":" or interpolation, as "payment_link" for `payment_link:${visit}`. */
 const prefixOf = (key: string): string => key.split(/[:$<]/)[0] ?? key;
 
@@ -28,7 +31,7 @@ export function raisedKeys(srcDir = "src"): string[] {
   const all = sources.map((source) => source.text).join("\n");
   const keys = new Set<string>();
   for (const { text } of sources) {
-    for (const [, literal] of text.matchAll(/\bkey:\s*["`]([a-z][a-z0-9_]*)/g)) keys.add(prefixOf(literal ?? ""));
+    for (const [, literal] of text.matchAll(ALERT_KEY)) keys.add(prefixOf(literal ?? ""));
     for (const [, name] of text.matchAll(/\bkey:\s*([A-Za-z_][A-Za-z0-9_]*)\s*[(,}]/g)) {
       if (name === undefined || TYPE_NAMES.has(name)) continue;
       const defined = new RegExp(
