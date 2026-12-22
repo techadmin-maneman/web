@@ -156,6 +156,7 @@ const WRITING_OFF = "POST /api/returned-pieces/{id}/write-off";
 function PieceActs(props: { piece: ReturnedPiece; onAnswer: (answer: ClaimAnswer, said: string) => void }) {
   const { piece, onAnswer } = props;
   const access = useAccess();
+  const [busy, once] = useOneAtATime();
   const claim = async () => {
     onAnswer(await purchasingApi.claimReturned(piece.id), copy.returns.claimed);
   };
@@ -165,7 +166,8 @@ function PieceActs(props: { piece: ReturnedPiece; onAnswer: (answer: ClaimAnswer
         <RowButton
           icon={ACTION_ICONS.send}
           aria-label={copy.returns.claimLabel(piece.piece_code)}
-          onClick={() => void claim()}
+          busy={busy}
+          onClick={() => void once(claim)}
         >
           {copy.returns.claim}
         </RowButton>

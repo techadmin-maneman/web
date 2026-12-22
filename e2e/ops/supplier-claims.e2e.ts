@@ -650,6 +650,30 @@ test("claims a returned hair patch inside its warranty, and writes off another w
   await expect(page.getByRole("heading", { name: copy.claims.title, exact: true })).toBeFocused();
 });
 
+test("claims a returned hair patch once, however often Claim is pressed", async ({ page }) => {
+  const claimed = {
+    ...CLAIMS,
+    claims: [{ ...CLAIM, id: "cl-2", number: 2, piece_code: PIECE.piece_code }],
+    returns: [],
+  };
+  const claiming = changedBy(CLAIMS, claimed);
+  const held = heldBack(claiming.write);
+  let sent = 0;
+  await open(page, {
+    "GET /api/supplier-claims": claiming.read,
+    "POST /api/returned-pieces/{id}/claim": (route) => {
+      sent += 1;
+      return held.reply(route);
+    },
+  });
+  const claim = page.getByRole("button", { name: copy.returns.claimLabel(PIECE.piece_code) });
+  await pressTwice(claim);
+  await expect(claim).toHaveAttribute("aria-busy", "true");
+  held.release();
+  await expect(page.getByRole("region", { name: copy.claims.title })).toContainText("CL-0002");
+  expect(sent).toBe(1);
+});
+
 // A refusal is said where it is seen: in the drawer it came from, or above the pieces while no claim is listed.
 test("says why a write-off was refused in its drawer, and why a claim was, with no claims listed", async ({ page }) => {
   const late = { ...PIECE, id: "ret-2", piece_code: "MM-ESS-0000002-C", in_warranty: false };
