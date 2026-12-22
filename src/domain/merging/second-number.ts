@@ -4,6 +4,7 @@
 
 import { goneNumberSql } from "../../lib/mobile.ts";
 import { numbersBeside } from "../../lib/second-numbers.ts";
+import { numberLeavesExitsSql } from "../ops/task-exits.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
 
 /** That the number ?`number` is a second one of the person ?`person`. */
@@ -21,6 +22,7 @@ export async function removeSecondNumber(
       sql: isTheirs(10, 11),
       binds: [personId, mobileE164],
     }),
+    db.prepare(numberLeavesExitsSql(`mobile_e164 = ?2 AND ${isTheirs(1, 2)}`)).bind(personId, mobileE164),
     db
       .prepare(
         `UPDATE conversations SET person_id = COALESCE(person_id, ?1), mobile_e164 = ${goneNumberSql("released")},

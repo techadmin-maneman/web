@@ -61,6 +61,15 @@ export const taskCitySql = cityOnBoardSql(
 const erasedSql = `EXISTS (SELECT 1 FROM people erased WHERE erased.id = ${field("person")} AND erased.erased_at IS NOT NULL)`;
 
 /**
+ * Takes the number off the exits of `chats`, a condition on `conversations`, written while each was nobody's: a chat
+ * that lets its number go to someone else leaves it on none of them. Run before the chat lets it go.
+ */
+export const numberLeavesExitsSql = (chats: string): string =>
+  `UPDATE task_exits SET subject = NULL, facts = NULL
+   WHERE person_id IS NULL AND task_group IN ('unanswered_chat', 'lead_chat')
+     AND subject_id IN (SELECT id FROM conversations WHERE ${chats})`;
+
+/**
  * In SQL, that an exit has been written for the task since it opened. Each writer asks it as it writes, so two that
  * race over one task write one exit.
  */
