@@ -520,9 +520,11 @@ describe("a follow-up due", () => {
 
   it("stays when it is set for later the day we last wrote to them, on the board and on Leads", async () => {
     const lead = await aFormLead();
-    await aChatWith(lead, [60, OURS]);
+    await aChatWith(lead, [90, THEIRS], [60, OURS]);
+    await env.DB.prepare("UPDATE conversations SET last_inbound_at = ?1").bind(ago(90)).run();
     await contact(lead, { outcome: "no_answer", follow_up_at: inDays(0.1) });
     expect(await tasks("lead_follow_up")).toEqual([lead]);
+    expect((await leadOf(lead)).next).toMatchObject({ at: inDays(0.1), why: "follow_up" });
   });
 });
 
