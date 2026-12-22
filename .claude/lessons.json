@@ -4463,6 +4463,34 @@
    "added": "2026-12-22",
    "ref": "e2e/ops/supply-plan.e2e.ts, e2e/ops/quality.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M423",
+   "class": "privacy",
+   "triggers": [
+    "person",
+    "data"
+   ],
+   "check": "automated",
+   "text": "A record written as staff act takes its client from the server's own full read, never from what that login may see: a client left off it is missed by erasure, by a merge and by those who may see them.",
+   "source": "PR 27 review round 1, security FAIL",
+   "added": "2026-12-22",
+   "ref": "test/worker/ops/supply-chain-clients.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M424",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "A drawer that loads what it shows is one drawer from loading to loaded, never two that slide in one after the other: the test holds the same dialog element before and after.",
+   "source": "PR 27 review round 1, UI",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/supplier-claims.e2e.ts",
+   "automate": "test"
   }
  ]
 }
