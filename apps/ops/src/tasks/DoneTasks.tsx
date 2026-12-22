@@ -72,8 +72,10 @@ function howWords(done: DoneTask): string | null {
 }
 
 /** The client it was about, by name, or by number for one who has given none; erased for one erased since. */
-const clientWords = ({ person, erased }: DoneTask): string | null =>
-  person === null ? (erased ? copy.erased : null) : calledOf(person.name, person.mobile);
+function clientWords({ person, erased }: DoneTask): string | null {
+  if (person !== null) return calledOf(person.name, person.mobile);
+  return erased ? copy.erased : null;
+}
 
 /** Whom it was about, or what a task about nobody named; null for a span that kept nobody. */
 const subjectWords = (done: DoneTask): string | null => clientWords(done) ?? done.detail;
