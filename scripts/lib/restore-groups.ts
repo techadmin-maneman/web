@@ -208,9 +208,9 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
   },
   {
     what: "Messages",
-    tables: ["outbound_messages", "pay_links", "cohort_sends"],
+    tables: ["outbound_messages", "pay_links", "cohort_sends", "message_template_versions", "message_template_texts"],
     leftAtT:
-      "The sweeper sends again what was sent since; a payment link sent since opens the closed page until it is sent again; a cohort's member sent a template since may be sent it again",
+      "The sweeper sends again what was sent since; a payment link sent since opens the closed page until it is sent again; a cohort's member sent a template since may be sent it again; a template approved since waits again",
     putBackBy: "The rows since `<T>`, before the switch is turned off",
   },
   {

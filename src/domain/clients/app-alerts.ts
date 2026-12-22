@@ -7,7 +7,7 @@ import { DAY_MS } from "../../lib/durations.ts";
 import { CLIENT_INBOX_DAYS, PUSH_SESSIONS_MAX, type ClientAlertKind } from "../../policy/client-alerts.ts";
 import { PUSH_TTL_SECONDS } from "../../policy/tech-alerts.ts";
 import type { Push } from "../../providers/web-push.ts";
-import { askedInAlertSql } from "../visits/hair-questions.ts";
+import { askedInAlertSql, reminderMayAskNow } from "../visits/hair-questions.ts";
 import { liveUpdateKindOf, type LiveUpdateKind } from "../visits/live-visit.ts";
 
 export interface ClientAlert {
@@ -47,10 +47,11 @@ export async function unreadClientAlerts(db: D1Database, personId: string, now: 
 /** The client's alerts of the inbox's days, newest first: a reminder whose visit still has questions to ask is theirs. */
 export async function clientInboxOf(db: D1Database, personId: string, now: Date): Promise<ClientAlert[]> {
   const since = new Date(now.getTime() - CLIENT_INBOX_DAYS * DAY_MS).toISOString();
+  const asks = askedInAlertSql({ visit: "re", person: "al.person_id", now: "?3" }, await reminderMayAskNow(db));
   const { results } = await db
     .prepare(
       `SELECT al.id, al.written_at, al.read_at, tu.preset, tu.minutes,
-              CASE WHEN ${askedInAlertSql({ visit: "re", person: "al.person_id", now: "?3" })} THEN 'hair_questions'
+              CASE WHEN ${asks} THEN 'hair_questions'
                 ELSE al.kind END AS kind,
               CASE al.subject_kind WHEN 'appointment' THEN al.subject_id
                 ELSE COALESCE(tu.appointment_id, mp.appointment_id, pa.appointment_id) END AS visit_id

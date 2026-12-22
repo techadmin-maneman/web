@@ -4366,6 +4366,33 @@
    "added": "2026-12-22",
    "ref": "test/worker/purchasing/custom-orders-by-hand.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M416",
+   "class": "async",
+   "triggers": [
+    "messaging",
+    "data"
+   ],
+   "check": "automated",
+   "text": "A way back for a read that fails is given to every reader of the same tables, not only the send: each caller found by git grep, and a test with the tables gone for each kind (a message whose words turn on it, a timed sender, a client's screen)",
+   "source": "PR 28, logic and security reviews, round 1",
+   "added": "2026-12-22",
+   "ref": "test/worker/messages/template-rows.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M417",
+   "class": "data",
+   "triggers": [
+    "data"
+   ],
+   "check": "automated",
+   "text": "Seeded rows said to match the code are compared row for row, every column, those not in use today included; shown to fail with one unused row's values swapped",
+   "source": "PR 28, logic review, round 1",
+   "added": "2026-12-22",
+   "ref": "test/worker/messages/template-rows.test.ts",
+   "automate": "test"
   }
  ]
 }

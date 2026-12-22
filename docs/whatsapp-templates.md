@@ -7,7 +7,7 @@ WhatsApp through MSG91 and approved by 3 December 2026; and the two a cohort is 
 those questions itself ([ADR 0395](decisions/0395-the-questions-once-booked.md)), approved in English and Hindi on
 13 December 2026; and the batch of [ADR 0420](decisions/0420-the-demo-and-the-hair-patch.md)
 ([below](#the-batch-of-adr-0420)), approved in English and Hindi on 20 December 2026. A template whose name is in `AWAITING_APPROVAL`
-(`src/config/approved-templates.ts`) goes to no one through MSG91. Every other template we send is approved already;
+(`src/config/approved-templates.ts`) goes to no one through MSG91, nor does one whose row says `awaiting` ([Its rows](#its-rows)). Every other template we send is approved already;
 `scripts/ops/whatsapp-templates.ts` prints them all.
 
 ## Submitting them
@@ -20,8 +20,17 @@ those questions itself ([ADR 0395](decisions/0395-the-questions-once-booked.md))
    ([provisioning](provisioning.md), step 12a). Or submit them by hand in MSG91 (WhatsApp → Templates), as written
    below, language English (`en`).
 3. **Check:** `--status` lists each one's state. Once one is `APPROVED`, a pull request takes it out of
-   `AWAITING_APPROVAL`; its messages start from the next pass. The four nudges too: the launch alert's consent covers
+   `AWAITING_APPROVAL` and, by a migration, marks its rows approved ([Its rows](#its-rows)); its messages start from the
+   next pass. The four nudges too: the launch alert's consent covers
    them ([ADR 0359](decisions/0359-reminder-and-nudges.md)).
+
+## Its rows
+
+A send reads its template from the database, not from the code ([ADR 0435](decisions/0435-whatsapp-templates-in-the-database.md)).
+So every pull request that adds a template, or takes one out of `AWAITING_APPROVAL` or into `HINDI_APPROVED`, has a
+migration that does the same to `message_template_versions` and `message_template_texts`: a new text's rows, or
+`UPDATE message_template_texts SET status = 'approved' WHERE name = '…'`, with `AND language = 'hi'` for its Hindi alone.
+`test/worker/messages/template-rows.test.ts` fails while the two differ.
 
 ## The Hindi ones
 
@@ -40,7 +49,7 @@ is a picture, whose sample MSG91's does not take. Words changed since go through
 https://maneman.in`. Each goes under its English template's name, as that template's Hindi, in the category WhatsApp
    files the English under.
 3. **Send:** `--status --language hi` lists each one's state. Once one is `APPROVED`, a pull request adds it to
-   `HINDI_APPROVED`; until then it goes in English.
+   `HINDI_APPROVED` and, by a migration, marks its Hindi row approved ([Its rows](#its-rows)); until then it goes in English.
 
 ## The batch of ADR 0420
 
@@ -72,7 +81,8 @@ The next batch goes the same way:
 1. Submit them as above, the Hindi once someone who reads Hindi has read it. One whose header is a picture, as
    `tryon_result_v2`'s is, goes in through Meta's own API.
 2. Once one is `APPROVED`, in Hindi too where it has Hindi, a pull request takes its name out of `AWAITING_APPROVAL`, adds
-   it to `HINDI_APPROVED` where it has Hindi, and runs `npm run words`. From then on it is sent in place of its first
+   it to `HINDI_APPROVED` where it has Hindi, marks its rows approved by a migration ([Its rows](#its-rows)), and runs
+   `npm run words`. From then on it is sent in place of its first
    version (`inForce`, `src/config/template-versions.ts`).
 3. With a launch alert, the same pull request changes the words the console shows before a launch
    (`apps/ops/src/content/areas.ts`), which a test holds to the message sent.

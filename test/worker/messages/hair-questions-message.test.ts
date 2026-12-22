@@ -4,8 +4,7 @@
 // 21 September 2026, 12 noon in India; the reminders go from 6 pm.
 
 import { env } from "cloudflare:workers";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AWAITING_APPROVAL } from "../../../src/config/approved-templates.ts";
+import { beforeEach, describe, expect, it } from "vitest";
 import { HINDI_TEXTS } from "../../../src/config/hindi-templates.ts";
 import { renderMessage } from "../../../src/config/message-templates.ts";
 import { recordFromClient } from "../../../src/domain/clients/hair-profiles.ts";
@@ -13,7 +12,7 @@ import { composeVisitMessage } from "../../../src/domain/messages/visit-message-
 import { isMessageStale, queueReminders } from "../../../src/domain/messages/visit-messages.ts";
 import { askedInReminder, queueHairQuestions } from "../../../src/domain/visits/hair-questions.ts";
 import { hindiParams } from "../../../src/policy/hindi-messages.ts";
-import { aConsent, aHairProfile, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { aConsent, aHairProfile, aPerson, aTechnician, aVisit, markTemplate } from "../fixtures/index.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
@@ -138,13 +137,17 @@ describe("the questions' message", () => {
     await aBooking();
     await reminded();
     expect(await ask(NOW)).toEqual([]);
-    expect(await queueHairQuestions(env.DB, LATER, 18, new Set([...AWAITING, "hair_questions_v1"]))).toEqual([]);
+    await markTemplate("awaiting", "visit_reminder_questions_v1");
+    await markTemplate("awaiting", "hair_questions_v1");
+    expect(await queueHairQuestions(env.DB, LATER, 18)).toEqual([]);
+    await markTemplate("approved", "hair_questions_v1");
+    expect(await queueHairQuestions(env.DB, LATER, 18)).toHaveLength(1);
   });
 
   it("is not written once the reminder asks them itself", async () => {
     await aBooking();
     await reminded();
-    expect(await queueHairQuestions(env.DB, LATER, 18, APPROVED)).toEqual([]);
+    expect(await queueHairQuestions(env.DB, LATER, 18)).toEqual([]);
   });
 });
 
@@ -164,10 +167,11 @@ describe("the reminder that asks them", () => {
   it("goes without them while WhatsApp has not approved it", async () => {
     await aBooking();
     expect(await askedInReminder(env.DB, CONSULTATION, AWAITING)).toBe(false);
-    const awaiting = vi.spyOn(AWAITING_APPROVAL, "has").mockReturnValue(true);
-    const composed = await composeVisitMessage(env.DB, "visit_reminder", VISIT, PERSON);
-    awaiting.mockRestore();
-    expect(composed).toMatchObject({ template: "visit_reminder_v1" });
+    await markTemplate("awaiting", "visit_reminder_questions_v1");
+    expect(await askedInReminder(env.DB, CONSULTATION)).toBe(false);
+    expect(await composeVisitMessage(env.DB, "visit_reminder", VISIT, PERSON)).toMatchObject({
+      template: "visit_reminder_v1",
+    });
   });
 
   it("is not for a client who has answered, even not sure of their stage", async () => {

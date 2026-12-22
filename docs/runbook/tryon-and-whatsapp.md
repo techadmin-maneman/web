@@ -99,6 +99,25 @@ The sweeper re-enqueues renders whose queue message was lost, and fails a submit
 
 ---
 
+## A WhatsApp template's rows are wrong
+
+Each WhatsApp template but the login code's is rows of `message_template_versions` and `message_template_texts`
+(docs/decisions/0435-whatsapp-templates-in-the-database.md). `template_rows` says the rows of the one it names are missing
+or broken, or, as `template_rows:all`, that there are none or none could be read. No message waits on it: each uses the code's own text,
+which says the same, and one WhatsApp has not approved is skipped, as it would be anyway. The one exception is step 3's
+missing tables.
+
+1. See what is there, with the message the alert names:
+   `W d1 execute maneman-<env> --env <env> --remote --command "SELECT t.* FROM message_template_texts t JOIN message_template_versions v ON v.name = t.name WHERE v.message = '<message>'"`.
+2. A row missing or changed by hand: put it back as the migration that wrote it has it (`grep -rl "'<template>'" migrations`),
+   with a new migration, never by hand in production.
+3. `template_rows:all`: if step 1 answers with rows, the read failed only then. If it answers with none, for any message,
+   the tables are empty: put the rows back as in step 2. If it says there is no such table, the release's
+   migrations did not run, and `outbound_messages.template_version` is missing too: a message goes, cannot be marked
+   sent, and goes again. Roll mm-api back at once ([Rolling back](rolling-back.md)), then see the deploy's log for why
+   the migrations did not run.
+4. Close the alert on Tasks. It does not close by itself, and is raised again if a send meets the fault again.
+
 ## Instagram's messages are not read
 
 The cron reads maneman.official's messages each minute (docs/decisions/0414-instagram-in-the-inbox.md). When ten reads in

@@ -2,7 +2,6 @@
 // (src/domain/analytics/cohort-sends.ts).
 
 import type { Context } from "hono";
-import { AWAITING_APPROVAL } from "../config/approved-templates.ts";
 import type { CohortTemplate } from "../config/message-templates.ts";
 import {
   cohortCalls,
@@ -14,6 +13,7 @@ import {
   type CohortSentTo,
 } from "../domain/analytics/cohort-sends.ts";
 import { reachBinding } from "../domain/clients/places.ts";
+import { awaitingOf } from "../domain/messages/template-rows.ts";
 import { auditStatementCountingSends, opsEntry } from "../domain/platform/audit.ts";
 import type { Days } from "../lib/india-time.ts";
 import { REACHED_STATUSES, type ReachedStatus } from "../policy/lead-groups.ts";
@@ -70,7 +70,8 @@ export async function sendToCohort(
   const plan = await cohortSendPlan(db, { to, template, reach, joined: joinedIn(asked), among, gapDays, now });
   if (plan === null) return "not_found";
   // MSG91 skips a template WhatsApp has not approved, so the send would be said to go to people it never reaches.
-  if (c.var.config.settings.messaging.msg91 !== null && AWAITING_APPROVAL.has(template)) return "template_awaiting";
+  const awaits = c.var.config.settings.messaging.msg91 !== null && (await awaitingOf(db, [template])).has(template);
+  if (awaits) return "template_awaiting";
   if (!asked.confirm)
     return { not_contacted: countsOf(plan.not_contacted), contacted: countsOf(plan.contacted), sent: false };
 

@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0437. 0090 and 0091 and 0356 and 0435 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0437. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -315,6 +315,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0412](0412-message-alerts-beside-the-theme.md) Message alerts beside the theme
 - [0414](0414-instagram-in-the-inbox.md) Instagram's messages are read and answered in Chats
 - [0419](0419-a-number-not-checked.md) A number nobody checked, and the record a mistyped one made
+- [0435](0435-whatsapp-templates-in-the-database.md) WhatsApp's templates are rows, with the code's texts as the way back
 
 ### Referrals
 
@@ -583,7 +584,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0111](0111-a-technician-never-takes-two-visits-in-a-row.md) | A technician never takes two visits in a row | 2026-10-05 | accepted, on the owner's ruling of 5 October 2026 | [0118](0118-booking-never-dead-ends.md) |
 | [0112](0112-workers-paid.md) | Workers Paid | 2026-10-06 | accepted, on the owner's purchase of 6 October 2026 |  |
 | [0113](0113-fsms-columns-go.md) | FSM's columns go | 2026-10-06 | accepted | [0199](0199-derived-state-in-the-domain.md) |
-| [0114](0114-whatsapp-business-platform-through-msg91.md) | The WhatsApp Business Platform through MSG91 | 2026-10-11 | accepted | [0197](0197-one-inbound-port.md), [0377](0377-messages-in-hindi.md) |
+| [0114](0114-whatsapp-business-platform-through-msg91.md) | The WhatsApp Business Platform through MSG91 | 2026-10-11 | accepted | [0197](0197-one-inbound-port.md), [0377](0377-messages-in-hindi.md), [0435](0435-whatsapp-templates-in-the-database.md) |
 | [0115](0115-a-move-to-another-day-waits-for-the-client.md) | A move to another day waits for the client | 2026-10-11 | accepted |  |
 | [0116](0116-book-asks-for-the-name-and-number-first.md) | /book asks for the name and number first | 2026-10-11 | accepted | [0214](0214-from-the-site-into-the-app.md), [0363](0363-the-number-proved-and-the-area-first.md) |
 | [0117](0117-a-technician-takes-visits-in-their-own-city.md) | A technician takes visits in their own city | 2026-10-11 | accepted | [0118](0118-booking-never-dead-ends.md), [0223](0223-reach-from-home.md) |
@@ -597,7 +598,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0125](0125-partner-discount-codes.md) | A partner's discount code | 2026-10-11 | accepted |  |
 | [0126](0126-the-words-page.md) | The Words page | 2026-10-11 | accepted |  |
 | [0127](0127-publishing-the-words.md) | Publishing the site's words | 2026-10-11 | accepted |  |
-| [0128](0128-messages-with-the-words-set.md) | Messages in the words set | 2026-10-11 | accepted |  |
+| [0128](0128-messages-with-the-words-set.md) | Messages in the words set | 2026-10-11 | accepted | [0435](0435-whatsapp-templates-in-the-database.md) |
 | [0129](0129-the-care-inbox.md) | The Care inbox | 2026-10-12 | accepted | [0207](0207-closed-chats-archived.md), [0381](0381-a-photo-sent-in-the-chat.md), [0388](0388-every-message-in-the-chat.md), [0414](0414-instagram-in-the-inbox.md) |
 | [0130](0130-replies-from-the-care-inbox.md) | Replies from the Care inbox | 2026-10-12 | accepted |  |
 | [0131](0131-care-people.md) | Each client's Care person | 2026-10-12 | accepted | [0413](0413-leads-for-growth.md) |
@@ -903,4 +904,5 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0432](0432-an-advance-on-the-fit.md) | An advance on the fit | 2026-12-21 | accepted, on the owner's approval of the drawn screens, 21 December 2026 |  |
 | [0433](0433-a-call-for-whoever-wrote-first.md) | Whoever wrote to us first is called, until they write back | 2026-12-21 | accepted, on the owner's approval of the tech plan for the week of 21 December 2026 and of the |  |
 | [0434](0434-task-exits.md) | Each task that leaves the board is recorded, with how and who | 2026-12-21 | accepted |  |
+| [0435](0435-whatsapp-templates-in-the-database.md) | WhatsApp's templates are rows, with the code's texts as the way back | 2026-12-22 | accepted |  |
 | [0436](0436-the-buying-screens-by-what-waits.md) | Purchasing, Supply plan, Quality, Usage, Kit templates and Suppliers open on what waits | 2026-12-22 | accepted, on the owner's approval of the drawn screens, 21 December 2026 |  |

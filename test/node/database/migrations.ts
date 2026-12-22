@@ -28,17 +28,42 @@ export function apply(db: DatabaseSync, file: string): void {
   }
 }
 
+/** Each database `copyOf` has built, as bytes. Vitest loads this module afresh for each test file. */
+const built = new Map<string, Uint8Array>();
+
+/**
+ * The database `build` makes, called `name`: built once a test file, and a copy of its own for each caller, to write
+ * to as they like. Applying every migration takes seconds on a busy machine, and a copy milliseconds.
+ */
+export function copyOf(name: string, build: () => DatabaseSync): DatabaseSync {
+  let bytes = built.get(name);
+  if (bytes === undefined) {
+    const original = build();
+    bytes = original.serialize();
+    original.close();
+    built.set(name, bytes);
+  }
+  const copy = new DatabaseSync(":memory:");
+  copy.deserialize(bytes);
+  copy.exec("PRAGMA foreign_keys = ON");
+  return copy;
+}
+
 /** A database with every migration before `file` applied. */
 export function databaseBefore(file: string): DatabaseSync {
-  const db = new DatabaseSync(":memory:");
-  db.exec("PRAGMA foreign_keys = ON");
-  for (const earlier of MIGRATIONS.filter((name) => name < file)) apply(db, earlier);
-  return db;
+  return copyOf(`before ${file}`, () => {
+    const db = new DatabaseSync(":memory:");
+    db.exec("PRAGMA foreign_keys = ON");
+    for (const earlier of MIGRATIONS.filter((name) => name < file)) apply(db, earlier);
+    return db;
+  });
 }
 
 /** A database with every migration up to `file` applied, `file` too: all of them unless one is named. */
 export function databaseThrough(file = MIGRATIONS.at(-1) ?? ""): DatabaseSync {
-  const db = databaseBefore(file);
-  apply(db, file);
-  return db;
+  return copyOf(`through ${file}`, () => {
+    const db = databaseBefore(file);
+    apply(db, file);
+    return db;
+  });
 }

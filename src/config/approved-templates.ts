@@ -213,3 +213,19 @@ export function approvedParams(template: ApprovedTemplate, params: readonly stri
   const values = template.takes.map((position) => params[position - 1]);
   return values.every((value): value is string => value !== undefined) ? values : null;
 }
+
+/** What a message has to fill a template in with. */
+export interface TemplateFill {
+  readonly params: readonly string[];
+  readonly picture: boolean;
+  readonly stopLink: boolean;
+}
+
+/** Whether a message has all a template asks for: the params its text and buttons take, its picture and its stop link. */
+export function canFill(template: ApprovedTemplate, { params, picture, stopLink }: TemplateFill): boolean {
+  if (approvedParams(template, params) === null || (template.imageHeader && !picture)) return false;
+  return template.buttons.every((button) => {
+    if (button.kind === "link") return params[button.param - 1] !== undefined;
+    return button.kind !== "stop" || stopLink;
+  });
+}

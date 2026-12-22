@@ -8,8 +8,8 @@
 // until it has one (docs/migrations.md).
 
 import { readdirSync, readFileSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
+import { databaseThrough } from "./migrations.ts";
 
 /** "child.column -> parent": how the rows pointing at a deleted row are dealt with first. */
 /**
@@ -221,9 +221,7 @@ function deletedFrom(): Set<string> {
 
 /** Every foreign key in the migrated schema, as "child.column -> parent". */
 function references(): { key: string; parent: string }[] {
-  const db = new DatabaseSync(":memory:");
-  const migrations = readdirSync("migrations").filter((name) => name.endsWith(".sql"));
-  for (const file of migrations.sort()) db.exec(readFileSync(`migrations/${file}`, "utf8"));
+  const db = databaseThrough();
   const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[];
   return tables.flatMap(({ name }) => {
     const keys = db.prepare(`PRAGMA foreign_key_list("${name}")`).all() as { table: string; from: string }[];

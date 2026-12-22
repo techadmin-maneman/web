@@ -4,6 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { approvedTemplate } from "../../../src/config/approved-templates.ts";
 import type { App } from "../../../src/http/context.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { createLogger } from "../../../src/log.ts";
@@ -215,7 +216,8 @@ describe("a deletion request", () => {
 
     expect(await (await decided("delete", null, opsWith(whatsapp.provider))).json()).toEqual({ state: "done" });
 
-    expect(whatsapp.sent).toEqual([{ to: OLD, template: "deletion_done_v1", params: ["Rohit"] }]);
+    const form = approvedTemplate("deletion_done_v1");
+    expect(whatsapp.sent).toEqual([{ to: OLD, template: "deletion_done_v1", params: ["Rohit"], form }]);
     expect(await env.DB.prepare("SELECT mobile_e164 FROM people WHERE id = 'p1'").first("mobile_e164")).toBe(
       "erased:p1",
     );
@@ -262,8 +264,9 @@ describe("a deletion request", () => {
       log,
       messageId,
     });
+    const form = approvedTemplate("deletion_rejected_v1");
     expect(whatsapp.sent).toEqual([
-      { to: OLD, template: "deletion_rejected_v1", params: ["Rohit", "You still have a demo booked."] },
+      { to: OLD, template: "deletion_rejected_v1", params: ["Rohit", "You still have a demo booked."], form },
     ]);
   });
 

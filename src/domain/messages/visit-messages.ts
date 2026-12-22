@@ -9,12 +9,12 @@
 
 import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { DAY_BEFORE_REMINDER_HOUR } from "../../policy/job-visibility.ts";
-import { AWAITING_APPROVAL } from "../../config/approved-templates.ts";
 import type { MessageKind } from "../../config/message-kinds.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
 import { statusIn, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
 import { queueMessage } from "./queued-messages.ts";
+import { awaitingOf } from "./template-rows.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
 
@@ -246,8 +246,9 @@ async function laterMoveTold(db: D1Database, appointmentId: string, writtenAt: D
 export async function queueConsultationsSoon(
   db: D1Database,
   now: Date,
-  awaiting: ReadonlySet<TemplateName> = AWAITING_APPROVAL,
+  held?: ReadonlySet<TemplateName>,
 ): Promise<string[]> {
+  const awaiting = held ?? (await awaitingOf(db, ["consultation_soon_v1"]));
   if (awaiting.has("consultation_soon_v1")) return [];
   const until = new Date(now.getTime() + CONSULTATION_SOON_MINUTES * MINUTE_MS);
   const { results } = await db

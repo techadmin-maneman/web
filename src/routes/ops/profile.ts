@@ -16,6 +16,7 @@ import {
   deletionsWaiting,
   type ErasedContact,
 } from "../../domain/privacy/deletion.ts";
+import { templateToSend } from "../../domain/messages/template-rows.ts";
 import { chatsFollowNumber } from "../../domain/care/automatic-messages.ts";
 import { changesAwaitingOps, decideNumberChange, type NumberHolder } from "../../domain/clients/number-change.ts";
 import { NUMBER_CHANGE_WAITING_SINCE } from "../../domain/ops/task-queues.ts";
@@ -259,7 +260,14 @@ async function tellDeletionDone(c: Context<AppEnv>, contact: ErasedContact): Pro
       log.info("deletion_done_not_sent", { reason: "number not on the allowlist" });
       return;
     }
-    const result = await deps.messaging.send(deletionDoneMessage(contact));
+    const message = deletionDoneMessage(contact);
+    const { name, forms } = await templateToSend({ db: c.env.DB, alertOnce: deps.alertOnce, log }, message.template, {
+      params: message.params,
+      picture: false,
+      stopLink: false,
+    });
+    const form = forms.en === null ? {} : { form: forms.en };
+    const result = await deps.messaging.send({ ...message, template: name, ...form });
     if (result.ok) log.info("deletion_done_sent");
     else log.warn("deletion_done_failed", { detail: scrubString(result.detail).slice(0, 200) });
   })().catch((error: unknown) => {

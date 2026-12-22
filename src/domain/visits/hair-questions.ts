@@ -5,7 +5,6 @@
 // src/domain/clients/hair-profiles.ts's. The app alone also asks them, and of the hair patch they wear, before a service
 // of their own (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md).
 
-import { AWAITING_APPROVAL } from "../../config/approved-templates.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import { statusIn, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
 import type { VisitType } from "../../config/visit-types.ts";
@@ -16,6 +15,7 @@ import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
 import { hairQuestionsFor, hasHairQuestionsSql } from "../clients/hair-profiles.ts";
 import { patchQuestionsFor, type PatchQuestions } from "../clients/patch-questions.ts";
+import { awaitingOf } from "../messages/template-rows.ts";
 import { visitMessage } from "../messages/visit-messages.ts";
 
 /** In SQL, whether the visit is one the questions are asked before: the visits a profile is taken at. */
@@ -85,25 +85,36 @@ export const hasHairQuestions = async (db: D1Database, personId: string): Promis
 /** How many are asked in a cron pass, as many as are reminded. */
 const ASKED_PER_PASS = 20;
 
+/** The reminder that asks them itself, and their own message. */
+const REMINDER_THAT_ASKS = "visit_reminder_questions_v1";
+const QUESTIONS_ALONE = "hair_questions_v1";
+
 /** Whether a reminder may ask them itself: once WhatsApp has approved its words. */
-const reminderMayAsk = (awaiting: ReadonlySet<TemplateName>): boolean => !awaiting.has("visit_reminder_questions_v1");
+const reminderMayAsk = (awaiting: ReadonlySet<TemplateName>): boolean => !awaiting.has(REMINDER_THAT_ASKS);
+
+/** Whether a reminder may ask them itself, as the templates stand now. */
+export const reminderMayAskNow = async (db: D1Database): Promise<boolean> =>
+  reminderMayAsk(await awaitingOf(db, [REMINDER_THAT_ASKS]));
 
 /** Whether the visit's reminder asks them: before a visit they are asked before, where any is left. */
 export const askedInReminder = async (
   db: D1Database,
   visit: ReadVisit,
-  awaiting: ReadonlySet<TemplateName> = AWAITING_APPROVAL,
-): Promise<boolean> => reminderMayAsk(awaiting) && asksBefore(visit) && (await hasHairQuestions(db, visit.personId));
+  awaiting?: ReadonlySet<TemplateName>,
+): Promise<boolean> =>
+  asksBefore(visit) &&
+  (awaiting === undefined ? await reminderMayAskNow(db) : reminderMayAsk(awaiting)) &&
+  (await hasHairQuestions(db, visit.personId));
 
 /**
  * In SQL, whether the reminder's alert in the client's app asks them, as its message does: until the visit starts, while
- * any is left.
+ * any is left and a reminder may ask them (`reminderMayAskNow`).
  */
 export const askedInAlertSql = (
   alert: { readonly visit: string; readonly person: string; readonly now: string },
-  awaiting: ReadonlySet<TemplateName> = AWAITING_APPROVAL,
+  mayAsk: boolean,
 ): string =>
-  `(${reminderMayAsk(awaiting) ? "1" : "0"} AND ${asksAheadSql(alert.visit, alert.now)}
+  `(${mayAsk ? "1" : "0"} AND ${asksAheadSql(alert.visit, alert.now)}
     AND ${hasHairQuestionsSql(alert.person)})`;
 
 /**
@@ -115,10 +126,12 @@ export async function queueHairQuestions(
   db: D1Database,
   now: Date,
   hours: ReminderHours,
-  awaiting: ReadonlySet<TemplateName> = AWAITING_APPROVAL,
+  held?: ReadonlySet<TemplateName>,
 ): Promise<string[]> {
   const evening = reminderHourCame("a.service_city", 5, hours, now);
-  if (reminderMayAsk(awaiting) || awaiting.has("hair_questions_v1") || evening === null) return [];
+  if (evening === null) return [];
+  const awaiting = held ?? (await awaitingOf(db, [REMINDER_THAT_ASKS, QUESTIONS_ALONE]));
+  if (reminderMayAsk(awaiting) || awaiting.has(QUESTIONS_ALONE)) return [];
   const today = indiaDate(now);
   const tomorrow = addDays(today, 1);
   const { results } = await db

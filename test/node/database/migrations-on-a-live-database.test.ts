@@ -12,7 +12,7 @@
 
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { apply, MIGRATIONS } from "./migrations.ts";
+import { apply, copyOf, MIGRATIONS } from "./migrations.ts";
 
 const AT = "2026-09-21T06:30:00.000Z";
 
@@ -99,8 +99,10 @@ function seededTables(): Map<string, number> {
   return tables;
 }
 
-/** Applies each migration in order, putting each set of rows in once its tables exist. */
-function migrate(): DatabaseSync {
+/** Each migration applied in order, each set of rows put in once its tables exist: a copy for each test. */
+const migrate = (): DatabaseSync => copyOf("in use", migrateInUse);
+
+function migrateInUse(): DatabaseSync {
   const db = new DatabaseSync(":memory:");
   db.exec("PRAGMA foreign_keys = ON");
   for (const file of MIGRATIONS) {
