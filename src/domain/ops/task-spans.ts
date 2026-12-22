@@ -8,7 +8,7 @@ import type { Task } from "./tasks.ts";
 import type { Logger } from "../../log.ts";
 import { hasLapsed, lapsesFrom } from "../../policy/tasks.ts";
 
-/** New spans a night, in one statement; any more open the night after, each from its own start. */
+/** New spans a night, in one statement, and tasks lapsed; any more wait for the night after. */
 const SPANS_PER_RUN = 500;
 
 /** A grievance is counted from its own table, which holds every one since the first. */
@@ -95,10 +95,12 @@ export async function recordTaskSpans(
   const onBoard = new Set(tasks.map((task) => identity(task.group, task.id, task.episode)));
 
   const fresh = tasks.filter((task) => !held.has(identity(task.group, task.id, task.episode))).slice(0, SPANS_PER_RUN);
-  const lapsed = tasks.filter((task) => {
-    const span = held.get(identity(task.group, task.id, task.episode));
-    return span?.exited === 0 && hasLapsed(lapsesFrom(task), now, look.lapseDays);
-  });
+  const lapsed = tasks
+    .filter((task) => {
+      const span = held.get(identity(task.group, task.id, task.episode));
+      return span?.exited === 0 && hasLapsed(lapsesFrom(task), now, look.lapseDays);
+    })
+    .slice(0, SPANS_PER_RUN);
   const gone = board.truncated
     ? []
     : open.filter((span) => !onBoard.has(identity(span.task_group, span.subject_id, span.episode)));

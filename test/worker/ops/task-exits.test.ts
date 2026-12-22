@@ -172,6 +172,19 @@ describe("an exit written by the look", () => {
     expect(await exits()).toHaveLength(1);
   });
 
+  it("is 'lapsed' for 500 tasks a night at most, the rest the night after", async () => {
+    const old = Array.from({ length: 501 }, (_, at) =>
+      task("at_risk_client", `v${String(at)}`, "p-rohit", "2026-06-01T05:00:00.000Z"),
+    );
+    // Two looks open their spans, 500 a night, while none counts as lapsed yet.
+    for (const opened of [500, 1])
+      expect(await recordTaskSpans(env.DB, board(old), { ...look(OPENED), lapseDays: 1000 })).toMatchObject({ opened });
+
+    expect(await recordTaskSpans(env.DB, board(old), look(CLEARED))).toMatchObject({ lapsed: 500 });
+    expect(await recordTaskSpans(env.DB, board(old), look(LOOKED))).toMatchObject({ lapsed: 1 });
+    expect(await exits()).toHaveLength(501);
+  });
+
   it("that fails to write fails nothing of the spans", async () => {
     const logs = captureLogs();
     await recordTaskSpans(env.DB, board([task("first_fit_to_book", "p-rohit", "p-rohit")]), look(OPENED));
