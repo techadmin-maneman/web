@@ -37,7 +37,7 @@ function visit(db: DatabaseSync, id: string, city: string): void {
   ).run(id, AT_NOON, city, RECORDED);
 }
 
-/** What went about each visit, and when, with `moved` moved to later that day after six and back an hour on. */
+/** What went about each visit, and when, with `moved` moved to later that day after seven and back after nine. */
 async function sentOn(version: 1 | 2, visits: readonly (readonly [string, string])[], moved: readonly string[]) {
   const db = migratedDatabase();
   db.exec("UPDATE flows SET begins_at = '2026-01-01T00:00:00.000Z'");
@@ -55,7 +55,7 @@ async function sentOn(version: 1 | 2, visits: readonly (readonly [string, string
   };
   const before = new Map([
     ["2026-09-21T13:31:00.000Z", AT_FIVE],
-    ["2026-09-21T14:31:00.000Z", AT_NOON],
+    ["2026-09-21T15:31:00.000Z", AT_NOON],
   ]);
   const evening = ["12:31", "13:31", "14:31", "15:31", "16:31"].map((time) => `2026-09-21T${time}:00.000Z`);
   for (const time of [...evening, "2026-09-22T04:46:00.000Z", "2026-09-22T05:46:00.000Z"]) {
