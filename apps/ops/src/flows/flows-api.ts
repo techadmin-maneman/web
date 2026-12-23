@@ -1,6 +1,7 @@
 // The flows' calls to mm-api, each the console's client's (../api.ts).
 
 import type { Success } from "@maneman/web-kit/api";
+import type { FlowDefinition } from "@rules/policy/flows.ts";
 import type { paths } from "../api-schema.ts";
 import { client } from "../api.ts";
 
@@ -9,4 +10,13 @@ export type FlowSummary = Success<paths["/api/flows"]["get"]>["flows"][number];
 export const flowsApi = {
   flows: () => client.get("/api/flows"),
   flow: (id: string) => client.get("/api/flows/{id}", { path: { id } }),
+  // Each names the flow it was made from, so that one made from an older one is refused.
+  keep: (id: string, based_on: string, definition: FlowDefinition) =>
+    client.post("/api/flows/{id}/draft", { path: { id }, body: { based_on, definition } }),
+  discard: (id: string, based_on: string) =>
+    client.post("/api/flows/{id}/discard", { path: { id }, body: { based_on } }),
+  publish: (id: string, based_on: string) =>
+    client.post("/api/flows/{id}/publish", { path: { id }, body: { based_on } }),
+  turn: (id: string, to: { on: boolean; stop_them: boolean }) =>
+    client.post("/api/flows/{id}/switch", { path: { id }, body: to }),
 };

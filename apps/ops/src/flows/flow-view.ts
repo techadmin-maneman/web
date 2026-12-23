@@ -19,9 +19,12 @@ export interface FlowView extends Omit<Flow, "links"> {
   readonly swapped: Flow["versions"][number]["swapped"];
 }
 
-/** The version in force, or the newest where none is; null where it cannot be read. */
-export function viewOf(flow: Flow): FlowView | null {
-  const version = flow.versions.find((each) => each.version === flow.version) ?? flow.versions[0];
+export type Shown = "draft" | "live";
+
+/** The draft where there is one and it is asked for, else the version in force; null where it cannot be read. */
+export function viewOf(flow: Flow, shown: Shown): FlowView | null {
+  const draft = shown === "draft" ? flow.versions.find((each) => each.published_at === null) : undefined;
+  const version = draft ?? flow.versions.find((each) => each.version === flow.version) ?? flow.versions[0];
   const definition = version?.definition ?? null;
   if (version === undefined || definition === null) return null;
   // The rows' own shape: an optional key the API leaves out is left out here.

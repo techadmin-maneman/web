@@ -114,7 +114,7 @@ function orderWords(flow: FlowView): string {
 }
 
 function FlowRecord({ flow }: { flow: Flow }) {
-  const view = useMemo(() => viewOf(flow), [flow]);
+  const view = useMemo(() => viewOf(flow, "live"), [flow]);
   useRecordTitle(flow.name);
   useRecordHead(
     useMemo(() => {
