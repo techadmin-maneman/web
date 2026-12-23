@@ -30,6 +30,8 @@ It answers a duplicate receipt as a refund made before, with no ID. Only a refus
 
 **A refund with no answer is asked for again at once, under its receipt** (`askRefund`). It is then made now, or found made before. Asked twice with still no answer, it is `unanswered`. A refusal after a first silence is also `unanswered`, since Razorpay may refuse a payment already refunded before it reads the receipt.
 
+**A refund ops ask for is claimed before Razorpay is asked** (23 December 2026; `claimRefund`, `src/domain/money/refund-asks.ts`, migration 0320). The drawer sends its key and where the payment's refunds stood as it opened: what had gone back or was on its way, how many had failed, and how many drawers had asked. One statement writes the ask only where all three still stand and no other drawer's is out; else it is refused with `terms_changed` and Razorpay is asked nothing. The same drawer pressed again is the same ask. An ask cut off holds the payment for two minutes.
+
 **What each path does with an unanswered refund:**
 
 - **The held booking** keeps waiting, its claim let go, and ops' answer is `refund_unanswered`. The console says the refund may have been made, and to press Refund it again, never to use the dashboard.
