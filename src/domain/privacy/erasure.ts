@@ -362,7 +362,7 @@ export async function eraseAndQueue(
   });
   await queueOutsideErasure(env, summary.personId, options);
   await cancelOpenLinks(linkIds, options);
-  await Promise.all(callIds.map((id) => options.calling?.stop(id)));
+  for (const id of callIds) await options.calling?.stop(id);
   return summary;
 }
 
