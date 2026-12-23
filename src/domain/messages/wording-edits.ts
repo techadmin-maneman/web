@@ -119,7 +119,7 @@ export async function setWording(db: D1Database, given: WordsGiven, written: Wri
   const forms: Forms = { ...from, [language]: form };
   // Back at the words going out: there are no new ones.
   if (sameWords(forms.en, going.en) && sameWords(forms.hi, going.hi))
-    return next === null ? { outcome: "set" } : backToGoing({ db, given, written }, next);
+    return next === null ? { outcome: "set" } : backToGoing({ db, given, written, passedRevision }, next);
   const isSame = sameWords(from[language], form);
   // Words that ended are never sent again as they were: the same ones begin a version, to be approved anew.
   if (isSame && !ended) return { outcome: "set" };
@@ -266,14 +266,15 @@ function asNext(
 
 /** Lets new words go that an edit brought back to the ones going out, while WhatsApp does not have them. */
 async function backToGoing(
-  { db, given, written }: Pick<Batch, "db" | "given" | "written">,
+  { db, given, written, passedRevision }: Pick<Batch, "db" | "given" | "written" | "passedRevision">,
   next: Wording,
 ): Promise<WordsSet> {
   const id = "message_wordings.id";
   const isLetGo = await letGo(db, {
     message: given.message,
     revision: next.revision,
-    holds: `(NOT ${anyAt(id, SENT)} OR ${anyAt(id, ENDED)})`,
+    holds: `(NOT ${anyAt(id, SENT)} OR ${anyAt(id, ENDED)}) AND ${stillPassed("message_wordings.message", "?4")}`,
+    binds: [passedRevision],
     entry: setEntry(given, written),
     now: written.now,
   });

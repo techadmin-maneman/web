@@ -277,6 +277,18 @@ describe("going back", () => {
     expect((await saveOver(goingBackMeanwhile(), next)).outcome).toBe("conflict");
     expect((await now()).next?.revision).toBe(next?.revision);
   });
+
+  it("refuses a save back to the words it left, and keeps the draft", async () => {
+    await version("passed");
+    await edit();
+    const { going, next } = await now();
+    if (going.en === null) throw new Error("no words");
+    const goingBack = meanwhile(LETTING_GO, async () => {
+      expect(await back()).toBe("let_go");
+    });
+    expect((await saveOver(goingBack, next, "en", inParams(going.en))).outcome).toBe("conflict");
+    expect((await now()).next?.revision).toBe(next?.revision);
+  });
 });
 
 const goingBackMeanwhile = () =>
