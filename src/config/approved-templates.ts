@@ -155,7 +155,7 @@ function positionsIn(text: string): number[] {
 }
 
 /** A text with its variables renumbered from 1, and the position of our param each takes. */
-function renumbered(text: string): Pick<ApprovedTemplate, "body" | "takes"> {
+export function renumbered(text: string): Pick<ApprovedTemplate, "body" | "takes"> {
   const takes = positionsIn(text);
   const body = text.replace(PARAM, (_match, position: string) => `{{${String(takes.indexOf(Number(position)) + 1)}}}`);
   return { body, takes };

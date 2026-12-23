@@ -396,6 +396,8 @@ export const DONE: Readonly<Record<ActivityAction, string>> = {
   "channel.pause": "paused {name}",
   "channel.resume": "resumed {name}",
   "word.set": "changed the words in {name}",
+  "message_words.set": "changed the words in {name}",
+  "message_words.approve": "approved the words in {name}",
   "chat.reply": "replied to {name}",
   "chat.note": "added a note to the chat with {name}",
   "chat.close": "closed the chat with {name}",

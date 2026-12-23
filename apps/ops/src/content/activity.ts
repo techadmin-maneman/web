@@ -29,6 +29,8 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "channel.pause": "Partner paused",
   "channel.resume": "Partner resumed",
   "word.set": "Words changed",
+  "message_words.set": "Words changed",
+  "message_words.approve": "Words approved",
   "chat.reply": "Chat replied to",
   "chat.note": "Chat note added",
   "chat.close": "Chat closed",

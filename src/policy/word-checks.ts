@@ -23,7 +23,7 @@ const PLACEHOLDER = /\bplaceholder\b|\blorem\b|\bTODO\b|\bTBD\b/i;
 export const isPlaceholder = (text: string): boolean => PLACEHOLDER.test(text);
 
 /** What a message's first line may not name: the lock screen shows it to anyone near the phone. */
-const SAYS_THE_VISIT = /hair|fit/i;
+const SAYS_THE_VISIT = /hair|fit|बाल|हेयर|फिट/i;
 
 const holesOf = (text: string): string[] => [...text.matchAll(HOLE)].map((match) => match[0]).sort();
 
@@ -46,12 +46,17 @@ function messageRefusal(text: string, wording: string): WordRefusal | null {
  * Why `text` may not replace the code's `wording` for a line, or null when it may. What the code's own wording does,
  * such as the comparison's prices elsewhere, a changed line may do too.
  */
-export function wordRefusal(text: string, wording: string, surface: "site" | "message"): WordRefusal | null {
+export function wordRefusal(
+  text: string,
+  wording: string,
+  surface: "site" | "message",
+  longest = longestOf(wording),
+): WordRefusal | null {
   if (text.trim() === "") return "empty";
   if (!sameHoles(text, wording)) return "holes";
   if (TYPED_PRICE.test(text) && !TYPED_PRICE.test(wording)) return "price";
   if (TYPED_VISITS.test(text) && !TYPED_VISITS.test(wording)) return "visits";
   if (PLACEHOLDER.test(text) && !PLACEHOLDER.test(wording)) return "placeholder";
-  if (text.length > longestOf(wording)) return "length";
+  if (text.length > longest) return "length";
   return surface === "message" ? messageRefusal(text, wording) : null;
 }

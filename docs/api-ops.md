@@ -73737,6 +73737,8 @@ Request body:
         "channel.pause",
         "channel.resume",
         "word.set",
+        "message_words.set",
+        "message_words.approve",
         "chat.reply",
         "chat.note",
         "chat.close",

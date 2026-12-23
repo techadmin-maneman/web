@@ -11,7 +11,6 @@ import {
   canFill,
   inForce,
   NEXT_VERSION,
-  type ApprovedButton,
   type ApprovedTemplate,
   type TemplateFill,
 } from "../../config/approved-templates.ts";
@@ -21,6 +20,7 @@ import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
 import { createLogger, type Logger } from "../../log.ts";
 import { templateRowsKey } from "../../policy/alerts.ts";
 import type { AlertOnce } from "../platform/alerts.ts";
+import { FORM_COLUMNS, formOf, hasStop, issueOf, numbersItsVariables } from "./template-form.ts";
 
 /** A message's template as it goes now. */
 export interface MessageTemplate {
@@ -48,66 +48,21 @@ function fromCode(message: TemplateName): MessageTemplate {
   return { name, approved: !AWAITING_APPROVAL.has(name), forms: { en: approvedTemplate(name), hi: hindi } };
 }
 
-const Position = z.int().min(1);
-const Label = z.string().min(1);
-const Button = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("link"), label: Label, param: Position }),
-  z.strictObject({ kind: z.literal("stop"), label: Label }),
-  z.strictObject({ kind: z.literal("app"), label: Label }),
-  z.strictObject({ kind: z.literal("review"), label: Label }),
-  z.strictObject({ kind: z.literal("reply"), label: Label }),
-]) satisfies z.ZodType<ApprovedButton>;
-
-const json = z.string().transform((text, context): unknown => {
-  try {
-    return JSON.parse(text);
-  } catch {
-    context.addIssue({ code: "custom", message: "not JSON" });
-    return z.NEVER;
-  }
-});
-
-/** Whether a body's variables are {{1}} to {{count}}, each used. */
-function numbersItsVariables(body: string, count: number): boolean {
-  const used = new Set([...body.matchAll(/\{\{(\d+)\}\}/g)].map((match) => Number(match[1])));
-  return used.size === count && [...used].every((position) => position >= 1 && position <= count);
-}
-
 const Row = z
   .object({
     name: z.string().refine(isKnownTemplate, "not a template the code knows"),
-    category: z.enum(["utility", "marketing"]),
-    image_header: z.union([z.literal(0), z.literal(1)]),
-    language: z.enum(["en", "hi"]),
-    body: z.string().min(1),
-    takes: json.pipe(z.array(Position)),
-    buttons: json.pipe(z.array(Button)),
+    ...FORM_COLUMNS,
     status: z.enum(["approved", "awaiting"]),
   })
-  .refine(({ body, takes }) => numbersItsVariables(body, takes.length), "its text and its params do not match");
+  .refine(numbersItsVariables, "its text and its params do not match");
 type Row = z.infer<typeof Row>;
-
-const formOf = (row: Row): ApprovedTemplate => ({
-  name: row.name,
-  language: row.language,
-  category: row.category,
-  body: row.body,
-  takes: row.takes,
-  imageHeader: row.image_header === 1,
-  buttons: row.buttons,
-});
-
-/** What the schema found wrong with a row, after the column it is in where it is in one. */
-const issueOf = ({ issues: [issue] }: z.ZodError): string =>
-  [issue?.path.join(".") ?? "", issue?.message ?? ""].filter((part) => part !== "").join(": ");
 
 /**
  * Whether a text has lost the button that stops messages, which the code's text of it has: one that promotes must not
  * go without it.
  */
 function lostItsStop({ name, language, buttons }: Row): boolean {
-  const stops = (button: ApprovedButton): boolean => button.kind === "stop";
-  return approvedTemplate(name, language)?.buttons.some(stops) === true && !buttons.some(stops);
+  return hasStop(approvedTemplate(name, language)?.buttons ?? []) && !hasStop(buttons);
 }
 
 /** The first text of a message's the code has and the rows do not, as "name in language"; undefined where none is missing. */
@@ -160,6 +115,12 @@ async function fromRows(db: D1Database, message: TemplateName): Promise<MessageT
     approved: current.status === "approved",
     forms: { en: formOf(current), hi: hindi === undefined ? null : formOf(hindi) },
   };
+}
+
+/** The template a message has had since before ops gave it words: its rows', or the code's where they are at fault. */
+export async function templateBefore(db: D1Database, message: TemplateName): Promise<MessageTemplate> {
+  const rows = await fromRows(db, message);
+  return "fault" in rows ? fromCode(message) : rows;
 }
 
 /** Whether a message has all its template asks for, in each language it may go in. */
