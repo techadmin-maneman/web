@@ -219,16 +219,20 @@ test("keeps the drawer and what was chosen where it could not be closed", async 
   await expect(submit(page)).toBeEnabled();
 });
 
-for (const [status, code] of [
-  [404, "not_found"],
-  [409, "terms_changed"],
+// Another part sent since the task was read: it is still listed, at the sum now left.
+const LESS = { ...LEFT, amount: 100_000, sent: { amount: 400_000, at: "2027-09-21T07:30:00.000Z" } } as const;
+const LESS_LINE = tasks.subs.refundLeft(rupees(100_000), rupees(500_000), "pay_Q2fail");
+
+for (const { status, code, what, then, stays } of [
+  { status: 404, code: "not_found", what: "it was refunded or closed", then: TASKS, stays: 0 },
+  { status: 409, code: "terms_changed", what: "what is left changed", then: boardOf(LESS), stays: 1 },
 ] as const) {
-  test(`goes back to the list, saying so, where it was refunded or closed meanwhile: ${code}`, async ({ page }) => {
-    let gone = false;
+  test(`goes back to the list, saying so, where ${what} meanwhile`, async ({ page }) => {
+    let changed = false;
     await open(page, boardOf(LEFT), undefined, {
-      "GET /api/tasks": (route) => json(gone ? TASKS : boardOf(LEFT))(route),
+      "GET /api/tasks": (route) => json(changed ? then : boardOf(LEFT))(route),
       [CLOSE]: (route) => {
-        gone = true;
+        changed = true;
         return fails(status, code)(route);
       },
     });
@@ -238,6 +242,7 @@ for (const [status, code] of [
     await expect(page.getByRole("main").getByText(copy.errors[code])).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(list(page).getByRole("button", { name: LINE })).toHaveCount(0);
+    await expect(list(page).getByRole("button", { name: LESS_LINE })).toHaveCount(stays);
   });
 }
 
@@ -269,6 +274,31 @@ test("shows one who may only look the sums, and nothing to press", async ({ page
   // Its own way out is the only button.
   await expect(drawer.getByRole("button")).toHaveCount(1);
 });
+
+for (const { level, closes } of [
+  { level: "act", closes: 0 },
+  { level: "manage", closes: 1 },
+] as const) {
+  test(`${closes === 1 ? "offers" : "does not offer"} Close to one with ${level} on Money`, async ({ page }) => {
+    await open(page, boardOf(LEFT), undefined, {
+      "GET /api/whoami": json({
+        signed_in_as: "ops@localhost",
+        sign_out: null,
+        staff: {
+          enforced: true,
+          listed: true,
+          roles: rolesOf([{ department: "finance", level, geography: "national", place: null }]),
+          may_call: ["GET /api/tasks", "GET /api/alerts", "POST /api/tasks/{group}/{id}/close"],
+        },
+        cities: ["Gurgaon"],
+        every_city: true,
+      }),
+    });
+    const drawer = await openTask(page, LINE);
+    await expect(drawer.getByRole("button", { name: `${tasks.owner.give} · ${SUBJECT}` })).toBeVisible();
+    await expect(drawer.getByRole("button", { name: `${copy.open} · ${SUBJECT}` })).toHaveCount(closes);
+  });
+}
 
 test("shows on Done that it was closed, and why", async ({ page }) => {
   await open(page, TASKS, undefined, {

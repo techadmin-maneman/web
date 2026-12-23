@@ -48,7 +48,8 @@ Tasks could not show what was done, by whom.
    its exit. A payment to refund is closed by hand only where its refund failed and part of it was sent since, for the
    sum the closer saw left (`closeRefundLeft`, `src/domain/ops/task-closures.ts`): each refund is marked with what it
    was (`refunds.left_closed`, migration 0317), so what failed is owed no more, and one that fails or is heard of later
-   opens a task of its own.
+   opens a task of its own. It asks Manage on Money, as sending a refund does. An add-on's refund and a dispute's are
+   each owed for themselves (`refunds.gave_back`, migration 0318), so neither ever counts as another one sent again.
 8. **Tasks' Done view** (`GET /api/tasks/done`, `src/routes/ops/tasks.done.ts`, `src/domain/ops/tasks-done.ts`,
    `apps/ops/src/tasks/DoneTasks.tsx`) lists the exits within the login's areas and places, as `GET /api/tasks` is
    narrowed (`doneReachOf`, `src/http/task-board.ts`). Each is placed as the board places it, by its group's record

@@ -17,9 +17,6 @@ const REFUND_WHY: Readonly<Record<string, string>> = {
   not_fitted: "not fitted: refund, or book the fit",
 };
 
-/** What a failed refund left to send, sent or closed since the task was read. */
-const REFUNDED_OR_CLOSED = changed("Already refunded or closed.");
-
 /** Where a payment link still owed stands, as the Tasks board says it. */
 const PAYMENT_LINK_STATES: Readonly<Record<LinkState, string>> = {
   sent: "link sent",
@@ -712,8 +709,8 @@ export const tasks = {
       ownWords: "In your words",
       errors: {
         not_permitted: NOT_PERMITTED,
-        not_found: REFUNDED_OR_CLOSED,
-        terms_changed: REFUNDED_OR_CLOSED,
+        not_found: changed("Already refunded or closed."),
+        terms_changed: changed("What’s left to send has changed."),
         invalid_request: "Give a reason.",
         offline: OFFLINE,
         unconfirmed: UNCONFIRMED,

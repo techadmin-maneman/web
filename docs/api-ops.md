@@ -26041,7 +26041,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access token, or a service token, which names no member of staff
+**403**: access_required: no Access token, or a service token, which names no member of staff; not_permitted: a payment to refund closed without Manage on Money, which sending a refund asks too
 
 ```json
 {
@@ -26058,7 +26058,8 @@ Request body:
             "code": {
               "type": "string",
               "enum": [
-                "access_required"
+                "access_required",
+                "not_permitted"
               ]
             }
           },

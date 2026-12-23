@@ -39,12 +39,12 @@ import {
   STAFF_SEEN_WITHIN_DAYS,
   TASK_GROUPS,
 } from "../../policy/tasks.ts";
-import { permits, reachOf } from "../../http/staff-access.ts";
+import { permits, permitsOn, reachOf } from "../../http/staff-access.ts";
 import { placesWithin } from "../../domain/inventory/stock-places.ts";
 import { narrowedTo } from "../../policy/access.ts";
 import { CityAsked } from "../schemas/city.ts";
 import { groupsSeenBy, readTheBoard, readToActOn, recordHandExit, splitLapsed } from "../../http/task-board.ts";
-import { taskNeed } from "../../policy/console-routes.ts";
+import { CLOSING_A_REFUND_FOR_LESS, taskNeed } from "../../policy/console-routes.ts";
 import { OwnerSchema, TASKS_SHOWN, TasksSchema } from "./tasks.schemas.ts";
 
 const tasksRoute = opsRoute({
@@ -164,7 +164,10 @@ const closeRoute = opsRoute({
         "on a task not a guarantee claim, not on the failure list, or for a fit with no hair system on record; or " +
         "left missing on a payment to refund, or given on any other task",
     ),
-    403: errorResponse("access_required: no Access token, or a service token, which names no member of staff"),
+    403: errorResponse(
+      "access_required: no Access token, or a service token, which names no member of staff; not_permitted: a payment " +
+        "to refund closed without Manage on Money, which sending a refund asks too",
+    ),
     404: errorResponse(
       "not_found: no such task on the board now in the caller's cities; a follow-up may be booked, or it is closed already",
     ),
@@ -340,6 +343,9 @@ function registerClose(app: App): void {
     if (leftMisplaced(key, left)) return refuse(c, "invalid_request", ["left"]);
     const task = await taskOnTheBoard(c, key);
     if (task === null) return refuse(c, "not_found");
+    if (left !== undefined && !(await permitsOn(c, CLOSING_A_REFUND_FOR_LESS, "payment", key.id))) {
+      return refuse(c, "not_permitted");
+    }
 
     const now = c.var.deps.now();
     const refused = await faultRefused(key, failure, c.env.DB, { actor: staff, requestId, now });
@@ -355,7 +361,7 @@ function registerClose(app: App): void {
         action: "task.close",
         subject: { kind: "task", id: key.id },
         requestId,
-        detail: { group: key.group },
+        detail: { group: key.group, ...(left === undefined ? {} : { left }) },
       },
     } as const;
     if (left === undefined) await closeTask(c.env.DB, key, closing);

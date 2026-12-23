@@ -166,8 +166,8 @@ async function linkEvent(basis: EventBasis, link: RazorpayPaymentLink, payment: 
 
 /**
  * Ops, once, of a refund Razorpay failed: the client was told their money is on its way back. The client's app says the
- * refund is being redone, and the Tasks board lists the payment until another refund of it is asked for. Nothing is
- * said of one already made again by the time we hear.
+ * refund is being redone, and the Tasks board lists the payment until as much is sent as failed, or Finance close it
+ * for less. Nothing is said of one already made again by the time we hear.
  */
 async function tellIfFailed(basis: EventBasis, razorpayRefundId: string): Promise<void> {
   const kept = await keptRefund(basis.db, razorpayRefundId);

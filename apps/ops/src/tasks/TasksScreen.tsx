@@ -21,7 +21,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObjec
 import { api, type Tasks } from "../api.ts";
 import { needsAHand, tasks } from "../content.ts";
 import { useHeaderSub } from "../frame/PageHead.tsx";
-import { taskNeed, useAccess, whoami } from "../lib/access.ts";
+import { CLOSING_A_REFUND_FOR_LESS, taskNeed, useAccess, whoami } from "../lib/access.ts";
 import { dueRule } from "../lib/due.ts";
 import { Left } from "../lib/Left.tsx";
 import { useIsPhone } from "../lib/media.ts";
@@ -196,7 +196,8 @@ function actingOnRows(on: {
     mayOwn: on.access.reaches(taskNeed(row.group, "act")),
     closable:
       (on.board.groups.find((group) => group.group === row.group)?.closable ?? false) &&
-      on.access.mayCall("POST /api/tasks/{group}/{id}/close"),
+      on.access.mayCall("POST /api/tasks/{group}/{id}/close") &&
+      (row.group !== "payment_to_refund" || on.access.reaches(CLOSING_A_REFUND_FOR_LESS)),
     snoozable: on.board.groups.find((group) => group.group === row.group)?.snoozable ?? false,
     owner: row.owner,
     onOwner: (owner) => {

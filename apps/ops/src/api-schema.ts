@@ -19432,7 +19432,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description access_required: no Access token, or a service token, which names no member of staff */
+                /** @description access_required: no Access token, or a service token, which names no member of staff; not_permitted: a payment to refund closed without Manage on Money, which sending a refund asks too */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -19441,7 +19441,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "access_required";
+                                code: "access_required" | "not_permitted";
                             } & {
                                 [key: string]: unknown;
                             };

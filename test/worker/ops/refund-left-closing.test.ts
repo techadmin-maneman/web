@@ -6,9 +6,12 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import type { TaskFacts } from "../../../src/domain/ops/task-facts.ts";
+import { recordRefund } from "../../../src/domain/money/payments.ts";
+import { refundReceipt } from "../../../src/domain/money/refunds.ts";
 import { erasePerson } from "../../../src/domain/privacy/erasure.ts";
 import { createLogger } from "../../../src/log.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { enforce, listStaff, opsAs, person as staffPerson } from "./staff-fixtures.ts";
 import { aHold, aPayment, aPerson, aRefund, aTechnician } from "../fixtures/index.ts";
 
 const PAYER = "11111111-1111-4111-8111-1111111111a1";
@@ -53,6 +56,14 @@ const failed = (amount: number, at = FAILED_AT) =>
   aRefund({ payment_id: PAID, amount, status: "failed", created_at: at, updated_at: at });
 const sent = (amount: number, at = SENT_AT) =>
   aRefund({ payment_id: PAID, amount, status: "processed", created_at: at, updated_at: at });
+type RefundOf = Parameters<typeof refundReceipt>[0];
+/** Razorpay's word of a refund asked for under its own receipt, made and settled at `at`. */
+const heard = (of: RefundOf, amount: number, status: "processed" | "failed", at: string) => {
+  const receipt = refundReceipt(of);
+  const seconds = Date.parse(at) / 1000;
+  const refund = { id: `rfnd_${receipt}`, payment_id: "pay_left", amount, status, created_at: seconds, receipt };
+  return recordRefund(env.DB, refund, new Date(at), seconds);
+};
 const nowFails = (id: string | undefined, at: string) =>
   env.DB.prepare("UPDATE refunds SET status = 'failed', updated_at = ?2 WHERE id = ?1").bind(id, at).run();
 
@@ -96,6 +107,40 @@ describe("what a failed refund still has to send, on the board", () => {
     expect(await toRefund()).toMatchObject([{ id: PAID, since: later, facts: { amount: 200_000, sent: null } }]);
   });
 
+  // Two refunds of one payment, each owed for its own reason: the second is never the first one sent again.
+  const VISIT = "44444444-4444-4444-8444-4444444444a1";
+  const noShow = (why: "charged" | "refunded on dispute") => ({ kind: "no_show", why, appointmentId: VISIT }) as const;
+  const DEBTS: { what: string; first: [RefundOf, number]; second: [RefundOf, number] }[] = [
+    {
+      what: "two add-ons taken off one visit",
+      first: [{ kind: "add_on", key: "dye" }, 80_000],
+      second: [{ kind: "add_on", key: "scalp" }, 50_000],
+    },
+    {
+      what: "a charged no-show, then what it kept given back on a dispute",
+      first: [noShow("charged"), 400_000],
+      second: [noShow("refunded on dispute"), 100_000],
+    },
+  ];
+
+  it.each(DEBTS)("still owes all of one that failed once another debt is sent: $what", async ({ first, second }) => {
+    await heard(...first, "failed", FAILED_AT);
+    await heard(...second, "processed", SENT_AT);
+    const facts = { amount: first[1], failed: { amount: first[1], at: FAILED_AT }, sent: null };
+    expect(await toRefund()).toMatchObject([{ id: PAID, since: FAILED_AT, facts }]);
+    expect((await close(first[1])).status).toBe(409);
+  });
+
+  it.each(DEBTS)("owes both where both failed, until all of it is sent again: $what", async ({ first, second }) => {
+    await heard(...first, "failed", FAILED_AT);
+    await heard(...second, "failed", SENT_AT);
+    const owed = first[1] + second[1];
+    expect(await toRefund()).toMatchObject([{ id: PAID, facts: { amount: owed, sent: null } }]);
+
+    await heard({ kind: "payment_part", key: "drawer" }, owed, "processed", "2026-09-20T07:00:00.000Z");
+    expect(await toRefund()).toEqual([]);
+  });
+
   it("lists a payment once whose hold was let go and whose refund failed, for all of it", async () => {
     await aTechnician({ id: "t-left" });
     await env.DB.prepare("UPDATE payments SET razorpay_order_id = 'order_left' WHERE id = ?1").bind(PAID).run();
@@ -120,7 +165,11 @@ describe("POST /api/tasks/payment_to_refund/{id}/close", () => {
       },
     ]);
     expect(await audited()).toEqual([
-      { actor: "ops@localhost", subject_id: PAID, detail: JSON.stringify({ group: "payment_to_refund" }) },
+      {
+        actor: "ops@localhost",
+        subject_id: PAID,
+        detail: JSON.stringify({ group: "payment_to_refund", left: 200_000 }),
+      },
     ]);
     expect(await exits()).toEqual([{ subject_id: PAID, how: "closed", reason: WHY, closed_by: "ops@localhost" }]);
   });
@@ -139,6 +188,34 @@ describe("POST /api/tasks/payment_to_refund/{id}/close", () => {
     expect(await toRefund()).toMatchObject([{ facts: { amount: 200_000 } }]);
     expect([await closures(), await audited(), await exits()]).toEqual([[], [], []]);
     expect(await rows("SELECT id FROM refunds WHERE left_closed IS NOT NULL")).toEqual([]);
+  });
+
+  it.each<{ who: string; grants: `${string}:${string}:${string}`[]; status: number }>([
+    { who: "Money View", grants: ["finance:view:national"], status: 403 },
+    { who: "Money Act, who may not send a refund either", grants: ["finance:act:national"], status: 403 },
+    {
+      who: "Money Manage in a city the payment is not in",
+      grants: ["finance:act:national", "finance:manage:city:Delhi"],
+      status: 403,
+    },
+    { who: "another department's Manage", grants: ["customer_care:manage:national"], status: 404 },
+    { who: "Money Manage", grants: ["finance:manage:national"], status: 204 },
+  ])("answers $status to $who, once the Staff list is enforced", async ({ grants, status }) => {
+    await failed(500_000);
+    await sent(300_000);
+    await enforce();
+    await listStaff("money@maneman.in", grants);
+    ops = opsAs(staffPerson("money@maneman.in"));
+
+    const answer = await close(200_000);
+    expect(answer.status).toBe(status);
+    if (status === 403) expect(await answer.json()).toMatchObject({ error: { code: "not_permitted" } });
+    const written = status === 204 ? 1 : 0;
+    expect([await closures(), await audited(), await exits()].map((each) => each.length)).toEqual([
+      written,
+      written,
+      written,
+    ]);
   });
 
   it("asks for what the closer saw left, and of no other task", async () => {
