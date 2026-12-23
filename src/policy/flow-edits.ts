@@ -2,7 +2,7 @@
 // are, a message is neither added nor given another text, none is left to go in the night or at a time its words deny,
 // and a locked step keeps what its lock names.
 
-import { linkedIn, minutesAfter } from "./flow-lengths.ts";
+import { isLinkedSetting, linkedIn, minutesAfter } from "./flow-lengths.ts";
 import { momentless } from "./flow-moments.ts";
 import { countsFromStep, isTimed, waitsBefore } from "./flow-place.ts";
 import type { Wait } from "./flow-walk.ts";
@@ -192,12 +192,21 @@ export const LONGEST_NAME = 60;
 const namedLong = ({ asides = [] }: FlowDefinition): string[] =>
   asides.filter(({ name }) => name.length > LONGEST_NAME).map(({ id }) => `${id} has too long a name`);
 
+/** Whether whom a flow is for says one thing twice, or two links: nobody came by both, and each is a value its read binds. */
+function repeatsWhom({ only_for: only }: FlowDefinition): boolean {
+  const kinds = only.map((each) => (typeof each === "string" ? each : "a link"));
+  return new Set(kinds).size < kinds.length;
+}
+
 /** The same of a flow ops made: what starts it, whom it is for and its words are theirs to change. */
 export function madeEditProblems(now: FlowDefinition): string[] {
   if (isTooLarge(now)) return ["it is too large"];
+  const links = linkedIn(now).filter(({ setting }) => !isLinkedSetting(setting));
   return [
     ...shapeProblems(now),
     ...namedLong(now),
+    ...links.map(({ setting }) => `it links to ${setting}, which no flow may`),
+    ...(repeatsWhom(now) ? ["it is only for the same people twice, or for two links"] : []),
     ...inTheNight(now).map((id) => `${id} goes at once after a wait in days`),
     ...endless(null, now).map((id) => `${id} waits with no longest`),
   ];

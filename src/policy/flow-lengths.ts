@@ -33,6 +33,12 @@ function lengthsOf(step: FlowStep): Length[] {
 /** A length that is a setting's: its name, and the figure of it where it holds several. */
 export type SettingLink = Omit<SettingAmount, "plus">;
 
+/** The settings a flow's length may stand at: those the engine reads with each pass (../domain/flows/timed.ts). */
+const LINKED_SETTINGS = ["booking_days", "check_in_days", "credit_reminder_days", "own_patch_nudge_days"] as const;
+export type LinkedSetting = (typeof LINKED_SETTINGS)[number];
+export const isLinkedSetting = (name: string): name is LinkedSetting =>
+  (LINKED_SETTINGS as readonly string[]).includes(name);
+
 /** The number an amount stands at: its own, or its setting's with what is added; null where that names none. */
 export function amountNow(
   amount: number | SettingAmount,

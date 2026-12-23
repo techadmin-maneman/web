@@ -4,6 +4,7 @@
 
 import { storedJson } from "../../lib/stored-json.ts";
 import type { Rows } from "../../lib/rows.ts";
+import { isLinkedSetting, type LinkedSetting } from "../../policy/flow-lengths.ts";
 import type { ValueOf } from "../../policy/flow-times.ts";
 import { ENGINE, FlowDefinition, type FlowStep, problemsOf } from "../../policy/flows.ts";
 import type { OpsInputs } from "../platform/ops-settings.ts";
@@ -18,14 +19,14 @@ export type TimedFigures = Pick<
 
 /** The number a link stands at, from the figures a job has read; null for a setting no timed flow links to. */
 export function figuresOf(given: TimedFigures): ValueOf {
-  const figures = new Map<string, number | Readonly<Record<string, number>>>([
-    ["booking_days", given.nextVisitDays],
-    ["check_in_days", given.checkInDays],
-    ["credit_reminder_days", given.creditReminderDays],
-    ["own_patch_nudge_days", given.ownPatchNudgeDays],
-  ]);
+  const figures: Readonly<Record<LinkedSetting, number | Readonly<Record<string, number>>>> = {
+    booking_days: given.nextVisitDays,
+    check_in_days: given.checkInDays,
+    credit_reminder_days: given.creditReminderDays,
+    own_patch_nudge_days: given.ownPatchNudgeDays,
+  };
   return ({ setting, key }) => {
-    const held = figures.get(setting);
+    const held = isLinkedSetting(setting) ? figures[setting] : undefined;
     const value = typeof held === "object" && key !== undefined ? held[key] : held;
     return typeof value === "number" ? value : null;
   };

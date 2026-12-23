@@ -226,6 +226,20 @@ describe("an edit of a flow", () => {
     ]);
   });
 
+  it("may not show a setting the engine reads for no flow, nor ask more of whom a flow ops made is for than it can", () => {
+    const linked = (setting: string) =>
+      flow([{ id: "days", kind: "wait", until: { after: "visit", by: { days: { setting } } }, next: "end" }, end]);
+    expect(madeEditProblems(linked("own_patch_nudge_days"))).toEqual([]);
+    expect(madeEditProblems(linked("po_second_approval_above_rupees"))).toEqual([
+      "it links to po_second_approval_above_rupees, which no flow may",
+    ]);
+    const onlyFor = (only_for: FlowDefinition["only_for"]) => madeEditProblems({ ...flow([end]), only_for });
+    expect(onlyFor(["lead", { came_by: "spring" }])).toEqual([]);
+    const refused = ["it is only for the same people twice, or for two links"];
+    expect(onlyFor(["lead", "lead"])).toEqual(refused);
+    expect(onlyFor([{ came_by: "spring" }, { came_by: "summer" }])).toEqual(refused);
+  });
+
   it("may not lead anyone to a locked step by a fall-off, nor take one that does away", () => {
     const led = { ...was, falls: [{ id: "fall_1", happens: "demo_lost" as const, next: "arrived" }] };
     expect(editProblems(was, led, LOCKS)).toEqual(["arrived is locked and moved"]);
