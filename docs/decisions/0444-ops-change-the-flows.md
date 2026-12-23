@@ -3,8 +3,9 @@
 - Status: accepted
 - Date: 2026-12-23
 - Topic: Messages and the CRM
-- Amends [0439](0439-the-flow-engine.md) (a flow turned off, the settings its lengths link to, how runs are told apart) and
-  [0440](0440-flows-move-by-events.md) (point 14)
+- Amends [0439](0439-the-flow-engine.md): a flow turned off, the settings its lengths link to, how runs are told apart
+- Amends [0440](0440-flows-move-by-events.md), point 14
+- Amends [0443](0443-messages-and-calls-ops-write.md), point 6, on a flow that is off
 
 ## Context
 
@@ -33,7 +34,8 @@ one, and a mistake must neither send anything nor lose anyone who is part-way.
    those whose first wait is still to come are in it too: each is entered just before it goes off. On again, it takes
    whoever started meanwhile as well, for the messages still to come, and whom a version published while it was off would
    else pass over (point 15). None goes later than it may, nobody is entered whose run would be closed at once, and nobody
-   stopped starts over. A message that goes at once is asked as it is sent.
+   stopped starts over. A message that goes at once is asked as it is sent. One ops wrote, queued before its flow went off,
+   goes to whoever finishes it and not to whoever was stopped.
 9. **A wait is set in its flow and nowhere else.** The check-in days, the credit reminders, the hours to answer a move, the
    own patch nudge and the service reminder's days are gone from Settings; Find a setting leads to the step. The stored
    values stay, as the versions a release brought still link to them. "At risk after the due date" stays in Settings for
@@ -49,7 +51,8 @@ one, and a mistake must neither send anything nor lose anyone who is part-way.
     ahead would be wrong, and its sender would drop it, as the sender of "thank you for having us today" does on a later
     day. The rule is one list, `NAMES_A_TIME` in `src/policy/flow-edits.ts`, until words can be changed with the wait.
 14. **A run sends one kind of message once a day,** however its steps are ordered. A visit moved has a new run, so the
-    reminder of the evening before is held by the visit: one an evening, whatever hour of the next day it is moved to.
+    reminder of the evening before is held by the visit: one an evening, whatever hour of the next day it is moved to, one
+    ops wrote or the code's. Two on one path are two messages, and both go.
 15. **A longer first wait takes in whoever it makes start before the flow began,** in the one batch that publishes it, so
     both land or neither; for a flow that is off, in the one that switches it on. No other publish does. It takes in
     whoever counts as started at that moment: one who counts again soon after, as a visit booked then is cancelled the

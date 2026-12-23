@@ -11,7 +11,7 @@ import { OWN_PATCH_CARE, OWN_PATCH_NUDGE } from "../../../src/domain/flows/own-p
 import type { Source } from "../../../src/domain/flows/pass.ts";
 import { EVENING_BEFORE, TWO_HOURS_BEFORE } from "../../../src/domain/flows/visit-day.ts";
 import { clawBack, grantCredits } from "../../../src/domain/money/credits.ts";
-import { ENGINE } from "../../../src/policy/flows.ts";
+import { ENGINE, type FlowDefinition, type FlowStep } from "../../../src/policy/flows.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { captureLogs, fakeDependencies, markDatabase } from "../basics.ts";
 import { aConsent, aHairProfile, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
@@ -444,5 +444,70 @@ describe("ops' message on the path of a lost client", () => {
     const message = await written(LOST);
     await change?.(person, after(5 * MINUTE));
     expect(await sent(message, new Date(after(10 * MINUTE)))).toEqual(answer);
+  });
+});
+
+it("ops' message after a wait made longer than the flow kept its runs goes", async () => {
+  const LAST: Step = {
+    ...{ flow: "after", step: "last_nudge", template: "fit_last_nudge_v1", source: FIT_NUDGES, cases: [] },
+    given: done("consultation", 12),
+  };
+  await putOwn(LAST);
+  await run(
+    `UPDATE flow_versions SET definition = replace(definition, '"days":7', '"days":12') WHERE flow_id = 'after'`,
+  );
+  await client("kabir", "+919810000002", LAST);
+  expect(await sent(await written(LAST), new Date(after(10 * MINUTE)))).toEqual({ goes: true, why: null });
+});
+
+describe("ops' message the evening before a visit, where ops took what asks of a reminder that day off the flow", () => {
+  const PLAIN: Step = {
+    ...{ flow: "day", step: "reminder", template: "visit_reminder_v1", source: EVENING_BEFORE, cases: [] },
+    given: (person) => visit(person, TOMORROW_NOON, { type: "service" }),
+  };
+  /** The day's newest version with its steps changed. */
+  async function change(edit: (step: FlowStep) => FlowStep): Promise<void> {
+    const newest = "flow_id = 'day' AND version = (SELECT MAX(version) FROM flow_versions WHERE flow_id = 'day')";
+    const text = await env.DB.prepare(`SELECT definition FROM flow_versions WHERE ${newest}`).first("definition");
+    const flow = JSON.parse(String(text)) as FlowDefinition;
+    const changed = JSON.stringify({ ...flow, steps: flow.steps.map(edit) });
+    await run(`UPDATE flow_versions SET definition = ?1 WHERE ${newest}`, changed);
+  }
+  const unasked = (step: FlowStep): FlowStep =>
+    step.id === "which_reminder" && step.kind === "branch" ? { ...step, paths: step.paths.slice(1) } : step;
+  const movedOn = () => moved(3 * HOUR)("kabir", after(5 * MINUTE));
+  const passAfter = (minutes: number) => pass(EVENING_BEFORE, new Date(after(minutes * MINUTE)));
+
+  it("does not go again for a visit moved within its day", async () => {
+    await putOwn(PLAIN);
+    await change(unasked);
+    await client("kabir", "+919810000002", PLAIN);
+    await answered("kabir");
+    await written(PLAIN);
+    await movedOn();
+    expect([await passAfter(15), await passAfter(30)]).toEqual([[], []]);
+  });
+
+  it("does not go after the code's own on another path, for a visit moved within its day", async () => {
+    await putOwn(PLAIN);
+    await change(unasked);
+    await client("kabir", "+919810000002", PLAIN);
+    await written({ ...PLAIN, step: "reminder_questions" });
+    await answered("kabir");
+    await movedOn();
+    expect([await passAfter(15), await passAfter(30)]).toEqual([[], []]);
+  });
+
+  it("goes beside the code's own where it follows that, and neither goes again for a visit moved", async () => {
+    await putOwn({ ...PLAIN, step: "own_patch_reminder", template: "own_patch_reminder_v1" });
+    await change((step) =>
+      step.id === "reminder" && step.kind === "message" ? { ...step, next: "own_patch_reminder" } : unasked(step),
+    );
+    await client("kabir", "+919810000002", PLAIN);
+    await answered("kabir");
+    const went = [...(await passAfter(0)), ...(await passAfter(15)), ...(await passAfter(30))];
+    expect(went).toHaveLength(2);
+    await movedOn();
+    expect([await passAfter(45), await passAfter(60), await passAfter(75)]).toEqual([[], [], []]);
   });
 });

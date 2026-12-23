@@ -1,5 +1,5 @@
 // A queued message whose words ops wrote (src/policy/own-messages.ts), looked at again as it is sent: it goes only while
-// a flow that is on sends it, and one of ops' own only to someone who agrees to its kind, while its step would still go
+// its flow sends it, or lets its client finish where that is off, and one of ops' own only to someone who agrees to its kind, while its step would still go
 // (./still-goes.ts). Its words are read, and held to its kind, where they are put to it (src/queues/send-content.ts).
 
 import { shortDate } from "@maneman/web-kit/dates";
@@ -41,7 +41,8 @@ interface Queued {
 }
 
 interface StepRow {
-  readonly is_on: number;
+  /** Whether its flow is off and its run was left, as one is that ops stopped. */
+  readonly stopped: number;
   readonly flow_id: string;
   readonly event: FlowEvent;
   readonly subject_kind: string;
@@ -56,7 +57,7 @@ interface StepRow {
 const stepOfRun = (db: D1Database, runId: string, step: string | null): Promise<StepRow | null> =>
   db
     .prepare(
-      `SELECT f.is_on, r.flow_id, r.event, r.subject_kind, r.subject_id, s.value ->> '$.template' AS template,
+      `SELECT f.is_on = 0 AND r.outcome IS 'left' AS stopped, r.flow_id, r.event, r.subject_kind, r.subject_id, s.value ->> '$.template' AS template,
          s.value ->> '$.off' AS off, m.kind, m.copied_from
        FROM flow_runs r JOIN flows f ON f.id = r.flow_id
          JOIN flow_versions v ON v.flow_id = r.flow_id AND v.version = ${versionOf("r")}
@@ -78,7 +79,7 @@ export async function ownSendOf(db: D1Database, queued: Queued, now: Date): Prom
   const found = await stepOfRun(db, runId, queued.flow_step);
   const id = found?.template ?? "";
   if (found === null || !isOwnMessage(id)) return isOwnKind ? { skip: "its flow no longer sends it" } : null;
-  if (found.is_on !== 1) return { skip: "its flow is off" };
+  if (found.stopped === 1) return { skip: "its flow is off" };
   if (found.off !== null) return { skip: "its step is off" };
   const { kind, copied_from: from } = found;
   if (kind === null || (from !== null && !isTimed(from))) return { skip: "the message is not there" };
