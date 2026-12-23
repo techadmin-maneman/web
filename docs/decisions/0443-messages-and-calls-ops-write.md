@@ -37,9 +37,11 @@ button to stop it, or say a detail there is nothing for. WhatsApp may file as pr
 6. **A message goes only from a flow.** Its row in `outbound_messages` has one kind for all of them, `flow_message`, and
    names its run and step. The sender finds the message through those, so one whose flow or step is off, or no longer
    sends it, is not sent. "Once" is told by the step in its flow, not by the kind they share. The app is told of none.
-   Nothing reads what its words say of a visit, so one about a visit is held to it as it is sent: not once the visit is
-   cancelled or on another day, nor, where it was written ahead of the visit, once that has begun or its step's time has
-   not come again (`src/policy/flow-visit.ts`). One that follows a visit goes however late.
+   Nothing reads what its words say, so one of ops' own is held, as it is sent, to all that held its step
+   (`src/domain/flows/still-goes.ts`): the engine reads its run again and asks whether it would do that step now, by its
+   place, its waits, its checks and how late it may go. What it is about must still stand. A visit moved within its day is
+   judged by its new time, and one moved off it is not. Only the reminder hour is not asked again. So it can be held back
+   where the code's own message, which checks its words, still goes, as a thank-you three days late; never the other way.
 7. **A copy of one of the code's messages has words of its own and is otherwise that message:** its kind, its details, its
    consent, its stop link and what counts as sent once. Its kind cannot be changed. Where WhatsApp has passed the first's
    words in both languages, the copy goes in them at once, under the first's name there (`sent_as`). One written from a
@@ -74,6 +76,6 @@ button to stop it, or say a detail there is nothing for. WhatsApp may file as pr
 - One more read for every message a flow sends, and none for any other.
 - Tests: `test/node/policy/own-messages.test.ts`, `test/node/policy/call-words.test.ts`,
   `test/worker/messages/own-messages.test.ts`, `test/worker/messages/own-messages-at-whatsapp.test.ts`,
-  `test/worker/messages/own-messages-routes.test.ts`, `test/worker/flows/own-sends.test.ts`,
+  `test/worker/messages/own-messages-routes.test.ts`, `test/worker/flows/own-sends.test.ts`, `test/worker/flows/still-goes.test.ts`,
   `test/worker/flows/own-steps.test.ts`, `test/worker/flows/own-people.test.ts`,
   `test/worker/flows/call-wordings.test.ts`, `test/worker/calls/placing-calls.test.ts`

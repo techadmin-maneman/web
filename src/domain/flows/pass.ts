@@ -85,7 +85,7 @@ interface Taken {
 }
 
 /** What a run's walk reads, `also` the steps this pass has done for it. */
-function nowOf(
+export function nowOf(
   run: OpenRun,
   { flow, gone, now }: { readonly flow: Walkable; readonly gone: Source["gone"]; readonly now: Date },
   also: ReadonlyMap<string, string> = new Map(),
