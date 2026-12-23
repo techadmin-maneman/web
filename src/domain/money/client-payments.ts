@@ -12,6 +12,7 @@ import { paidOutsideRazorpay, referenceOutside } from "../../policy/upi.ts";
 import { customOrderGst } from "./custom-order-gst.ts";
 import { customOrderInvoice } from "./custom-order-invoice.ts";
 import { STILL_TO_SEND } from "./payment-refunds.ts";
+import { refundsSoFarOf } from "./refund-asks.ts";
 
 export const CREDIT_EVENTS = ["added", "used", "lost", "returned", "expired", "withdrawn", "corrected"] as const;
 type CreditEvent = (typeof CREDIT_EVENTS)[number];
@@ -288,6 +289,16 @@ export async function paymentEntries(db: D1Database, personId: string, now: Date
   ]
     .sort((a, b) => b.at.localeCompare(a.at))
     .map(({ entry }) => entry);
+}
+
+/** The same list for ops, each payment with where its refunds stand, which the refund drawer sends back. */
+export async function opsPaymentEntries(db: D1Database, personId: string, now: Date) {
+  const [entries, soFar] = await Promise.all([paymentEntries(db, personId, now, "ops"), refundsSoFarOf(db, personId)]);
+  return entries.map((entry) => {
+    if (entry.kind === "refund") return entry;
+    const { id, refunded_amount: sent } = entry;
+    return { ...entry, refunds: soFar.get(id) ?? { given_back: sent, sent, failed: 0, asked: 0 } };
+  });
 }
 
 interface CreditRow extends VisitColumns {

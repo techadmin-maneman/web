@@ -6,6 +6,7 @@ import type { PaymentsProvider, RefundAsked } from "../../providers/payments/ind
 import { PaymentUnanswered } from "../../providers/provider-error.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 import { paidOutsideRazorpay } from "../../policy/upi.ts";
+import type { RaisedAlert } from "../platform/alerts.ts";
 
 /** The most calls a refund makes: asked once, and once more at once when the first gave no answer. */
 export const ASKS = 2;
@@ -19,8 +20,11 @@ type RefundFor =
       readonly why: "waived" | "charged" | "refunded on dispute";
       readonly appointmentId: string;
     }
-  /** What is left of a payment, refunded by ops (./payment-refunds.ts). */
-  | { readonly kind: "payment"; readonly paymentId: string }
+  /**
+   * What is left of a payment, refunded by ops (./payment-refunds.ts), and how many of its refunds had failed by then:
+   * Razorpay takes a receipt once, a refund it took and failed later included, so the next has another.
+   */
+  | { readonly kind: "payment"; readonly paymentId: string; readonly failed?: number }
   /** Part of a payment refunded by ops, under the key the console's drawer made once, when it opened. */
   | { readonly kind: "payment_part"; readonly key: string }
   /** A custom order refunded in full (./custom-order-refunds.ts). */
@@ -55,7 +59,7 @@ export function refundReceipt(refund: RefundFor): string {
     case "no_show":
       return `${NO_SHOW_RECEIPTS[refund.why]}-${refund.appointmentId}`;
     case "payment":
-      return `p-${refund.paymentId}`;
+      return `p${refund.failed ? String(refund.failed) : ""}-${refund.paymentId}`;
     case "payment_part":
       return `pp-${refund.key}`;
     case "custom_order":
@@ -143,14 +147,24 @@ async function askRazorpay(
 }
 
 /**
- * What ops are told to do with a refund Razorpay did not make, or would not say it made
- *. `what` is the amount and the visit, as "Rs. 500 for visit …".
+ * The alert of a payment's refund Razorpay did not make. One it never answered has an alert of its own, by its receipt:
+ * it may have been made, and a later refund of the same payment refused would otherwise be told in its place.
+ */
+export const paymentRefundAlert = (outcome: "refused" | "unanswered", paymentId: string, receipt: string): string =>
+  `payment_refund:${paymentId}${outcome === "unanswered" ? `:${receipt}` : ""}`;
+
+/**
+ * What ops are told to do with a refund Razorpay did not make, or would not say it made, for the alert raised of it.
+ * `what` is the amount and the visit, as "Rs. 500 for visit …".
  */
 export function refundLeftToOps(
   outcome: "refused" | "unanswered",
   what: string,
   paymentId: string,
   amount: number,
-): string {
-  return ALERT_WORDS.refund_left({ outcome, what, payment: paymentId, amount });
+): Pick<RaisedAlert, "message" | "unanswered"> {
+  return {
+    message: ALERT_WORDS.refund_left({ outcome, what, payment: paymentId, amount }),
+    unanswered: outcome === "unanswered",
+  };
 }

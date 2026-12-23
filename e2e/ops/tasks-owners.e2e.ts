@@ -367,6 +367,7 @@ test("keeps the alerts in a tab of their own, a kind's together, and sends a fai
         told_at: "2027-09-20T06:00:00.000Z",
         last_seen_at: "2027-09-20T06:00:00.000Z",
         send_again: true,
+        unanswered: false,
       },
       {
         id: "97000000-0000-4000-8000-000000000002",
@@ -378,6 +379,7 @@ test("keeps the alerts in a tab of their own, a kind's together, and sends a fai
         told_at: "2027-09-21T06:00:00.000Z",
         last_seen_at: "2027-09-21T09:00:00.000Z",
         send_again: false,
+        unanswered: false,
       },
     ],
   };
@@ -437,6 +439,7 @@ const oneAlert = (nth: number): OpsReply<"/api/alerts"> => ({
       told_at: "2027-09-21T06:00:00.000Z",
       last_seen_at: "2027-09-21T09:00:00.000Z",
       send_again: false,
+      unanswered: false,
     },
   ],
 });
@@ -598,6 +601,7 @@ test("ends no line of an alert on no or not, at a phone's width or a laptop's", 
     told_at: "2027-09-20T06:00:00.000Z",
     last_seen_at: "2027-09-20T06:00:00.000Z",
     send_again: false,
+    unanswered: false,
   }));
   await open(page, TASKS, { count: alerts.length, alerts });
   await page.getByRole("button", { name: opsCopy.needsAHand.views.alerts(alerts.length) }).click();

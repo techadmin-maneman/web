@@ -94,7 +94,7 @@ async function settleRefund({
     // Keyed on the visit, so ops are told once and a second refund by hand is not asked for.
     await deps.alertOnce({
       key: `cancel_refund_failed:${owed.appointmentId}`,
-      message: refundLeftToOps(asked.kind, what, owed.razorpayPaymentId, owed.amount),
+      ...refundLeftToOps(asked.kind, what, owed.razorpayPaymentId, owed.amount),
       link: paymentsTab(owed.personId),
     });
   }

@@ -164,7 +164,9 @@ function PaymentTable({ payments }: { payments: readonly ClientPayment[] }) {
                     <StateCell entry={entry} />
                   </td>
                   <td className={ACTIONS}>
-                    {entry.kind === "payment" && <RefundPayment entry={entry} inFull={entry.purpose === "advance"} />}
+                    {entry.kind === "payment" && (
+                      <RefundPayment entry={entry} titleId="client-payments" inFull={entry.purpose === "advance"} />
+                    )}
                   </td>
                 </tr>
               );

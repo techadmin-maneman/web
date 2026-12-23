@@ -93,6 +93,7 @@ const ERASED: ErasedClientRecord = {
       method: "upi",
       reference: "MM-2026-0841",
       refunded_amount: 0,
+      refunds: { given_back: 0, sent: 0, failed: 0, asked: 0 },
       utr: null,
       purpose: "visit",
       hair_system: null,

@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ALERT_WORDS } from "../../../src/config/alert-words.ts";
+import { refundReceipt } from "../../../src/domain/money/refunds.ts";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { saltedHash } from "../../../src/lib/hash.ts";
@@ -307,6 +308,30 @@ describe("Razorpay's webhook: a refund that fails, and an order paid twice", () 
     await deliver(refundEvent("refund.processed", 3540000, "rfnd_2"), "evt_5");
     expect(await payment()).toMatchObject({ status: "refunded", refunded_amount: 3540000 });
     expect(await toRefund()).toEqual([]);
+  });
+
+  // A request made again after its refund failed is answered by Razorpay as made, so the failure itself is what tells.
+  it.each([
+    refundReceipt({ kind: "hold", holdId: "1" }),
+    refundReceipt({ kind: "cancel", appointmentId: "1" }),
+    refundReceipt({ kind: "no_show", why: "waived", appointmentId: "1" }),
+    refundReceipt({ kind: "no_show", why: "charged", appointmentId: "1" }),
+    refundReceipt({ kind: "no_show", why: "refunded on dispute", appointmentId: "1" }),
+    refundReceipt({ kind: "payment", paymentId: "1" }),
+    refundReceipt({ kind: "payment_part", key: "1" }),
+    refundReceipt({ kind: "custom_order", orderId: "1" }),
+    refundReceipt({ kind: "not_fitted", appointmentId: "1" }),
+    refundReceipt({ kind: "add_on", key: "1" }),
+  ])("tells ops of a refund that failed, and lists it, whatever it was for: %s", async (receipt) => {
+    await person("+919810000001");
+    await deliver(paymentEvent("payment.captured"), "evt_1");
+    for (const event of ["refund.created", "refund.failed"]) {
+      const { payload, ...rest } = refundEvent(event, 3540000);
+      const refund = { entity: { ...payload.refund.entity, receipt } };
+      await deliver({ ...rest, payload: { ...payload, refund } }, `evt_${event}`);
+    }
+    expect(await alertsKept()).toMatchObject([{ key: "refund_failed:rfnd_1" }]);
+    expect(await toRefund()).toEqual(["refund_failed 3540000 pay_1"]);
   });
 
   it("keeps a part that failed to refund while another part, asked for before it failed, is on its way", async () => {
