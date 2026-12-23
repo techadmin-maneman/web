@@ -17,6 +17,11 @@ export interface Msg91Settings {
   readonly staging?: { readonly numbers: readonly string[]; readonly token: string } | null;
   /** The forms inside WhatsApp (src/routes/hooks/whatsapp-forms.ts); null while either of their secrets is missing. */
   readonly forms?: WhatsappFormSettings | null;
+  /**
+   * Whether the new words ops give a message go to WhatsApp once approved with us
+   * (docs/decisions/0441-new-wording-goes-to-whatsapp.md); off, they are kept and wait.
+   */
+  readonly submitsWords?: boolean;
 }
 
 export interface Msg91SmsSettings {

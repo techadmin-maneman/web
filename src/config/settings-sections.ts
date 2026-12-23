@@ -412,6 +412,7 @@ function readMsg91(
     webhookToken: read.optionalText("MSG91_WEBHOOK_TOKEN"),
     staging: readStagingPhones(read, environment),
     forms: readWhatsappForms(read, environment),
+    submitsWords: read.optionalFlag("MESSAGE_WORDS_SUBMITTED"),
   };
   if (msg91.webhookToken !== null && msg91.webhookToken.length < 32) {
     read.problems.push("MSG91_WEBHOOK_TOKEN must be at least 32 characters");

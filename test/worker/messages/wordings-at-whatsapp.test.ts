@@ -1,0 +1,253 @@
+// New words taken to WhatsApp and its answers read back (docs/decisions/0441-new-wording-goes-to-whatsapp.md), with
+// MSG91 faked: the old words go until both languages pass, each language is sent once, and an answer twice, late, out
+// of order or never puts no words in front of a client that WhatsApp has not passed. All made up.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import type { TemplateName } from "../../../src/config/message-templates.ts";
+import type { ChatLanguage } from "../../../src/config/whatsapp-menu.ts";
+import {
+  NOT_RECEIVED,
+  readAnswers,
+  submitApproved,
+  type AtWhatsApp,
+} from "../../../src/domain/messages/wordings-at-whatsapp.ts";
+import { approveWording, inParams, messageWords, setWording } from "../../../src/domain/messages/wordings.ts";
+import { listUrl, SUBMIT_URL } from "../../../src/providers/messaging/msg91-templates.ts";
+import { captureLogs, fakeFetch, json, markDatabase, NOW } from "../basics.ts";
+import { log } from "./visit-messages-fixtures.ts";
+
+const DEMO: TemplateName = "consultation_booked_v1";
+const NUMBER = "919800000000";
+const ASHA = { actor: { kind: "staff", id: "asha@team.test" } as const, requestId: "req-1", now: NOW };
+const MINUTE = 60_000;
+const later = (minutes: number): Date => new Date(NOW.getTime() + minutes * MINUTE);
+
+type Stands = { readonly status: string; readonly reason?: string };
+interface Msg91 {
+  /** MSG91's answer to a submission. */
+  submit: () => Response;
+  /** Where each language stands in its list; a language left out is not in it. */
+  holds: Partial<Record<ChatLanguage, Stands>>;
+  category: string;
+}
+
+let msg91: Msg91;
+beforeEach(async () => {
+  await markDatabase();
+  captureLogs();
+  msg91 = { submit: () => json({ hasError: false, status: "success" }), holds: {}, category: "UTILITY" };
+});
+
+const nameNow = async (): Promise<string> =>
+  (await env.DB.prepare("SELECT name FROM message_wordings ORDER BY version DESC").first<string>("name")) ?? "";
+
+/** MSG91 as `msg91` has it, each call's words kept. */
+function context(changes: Partial<AtWhatsApp> = {}, submitsWords = true) {
+  const { fetch, calls } = fakeFetch({
+    [SUBMIT_URL]: () => msg91.submit(),
+    [listUrl(NUMBER)]: async () => {
+      const languages = Object.entries(msg91.holds).map(([language, stands]) => ({ language, ...stands }));
+      return json({ hasError: false, data: [{ name: await nameNow(), category: msg91.category, languages }] });
+    },
+  });
+  const settings = { authKey: "key", integratedNumber: NUMBER, webhookToken: null, submitsWords };
+  const given = { db: env.DB, msg91: settings, environment: "production", fetch, now: () => NOW, log, ...changes };
+  return { at: given satisfies AtWhatsApp as AtWhatsApp, calls };
+}
+
+/** The demo's message given new words in both languages, and approved by us. */
+async function approved(): Promise<void> {
+  for (const language of ["en", "hi"] as const) {
+    const { going, next } = await messageWords(env.DB, DEMO);
+    const form = next?.texts[language]?.form ?? going[language];
+    if (form === null) throw new Error("no words");
+    const labels = form.buttons.map((button) => ("label" in button ? button.label : ""));
+    const text = `${inParams(form)}\nSee you soon.`;
+    await setWording(env.DB, { message: DEMO, language, text, labels, revision: next?.revision ?? null }, ASHA);
+  }
+  const { next } = await messageWords(env.DB, DEMO);
+  const outcome = await approveWording(env.DB, { message: DEMO, revision: next?.revision ?? "" }, ASHA);
+  expect(outcome).toEqual({ outcome: "approved" });
+}
+
+const submit = () => submitApproved(context().at);
+const read = (minutes = 15) => readAnswers(context({ now: () => later(minutes) }).at);
+
+const standing = async () => {
+  const { results } = await env.DB.prepare(
+    "SELECT language, status, reason FROM message_wording_texts ORDER BY language",
+  ).all<{ language: ChatLanguage; status: string; reason: string | null }>();
+  return Object.fromEntries(results.map(({ language, status, reason }) => [language, [status, reason]]));
+};
+
+/** Whether clients get the new words, which must be in both languages or in neither. */
+async function goesNew(): Promise<boolean> {
+  const { going } = await messageWords(env.DB, DEMO);
+  const isNew = [going.en, going.hi].map((form) => form?.body.endsWith("See you soon.") === true);
+  expect(isNew[0]).toBe(isNew[1]);
+  return isNew[0] === true;
+}
+
+const bothAre = (status: string) => ({ en: { status }, hi: { status } });
+
+describe("the words we approved", () => {
+  it("go to WhatsApp in each language, under the version's own name", async () => {
+    await approved();
+    const { at, calls } = context();
+    expect(await submitApproved(at)).toBe(2);
+    const sent = calls.map(
+      ({ body }) => JSON.parse(body) as { template_name: string; language: string; category: string },
+    );
+    expect(sent.map(({ language }) => language)).toEqual(["en", "hi"]);
+    expect(new Set(sent.map(({ template_name: name }) => name))).toEqual(new Set([await nameNow()]));
+    expect(await standing()).toEqual({ en: ["with_whatsapp", null], hi: ["with_whatsapp", null] });
+    expect(await goesNew()).toBe(false);
+  });
+
+  it("wait where the environment submits none", async () => {
+    await approved();
+    const { at, calls } = context({}, false);
+    expect(await submitApproved(at)).toBe(0);
+    expect(calls).toEqual([]);
+    expect(await standing()).toEqual({ en: ["approved", null], hi: ["approved", null] });
+  });
+
+  it("are not sent before we approve them", async () => {
+    const { going } = await messageWords(env.DB, DEMO);
+    if (going.en === null) throw new Error("no words");
+    const labels = going.en.buttons.map((button) => ("label" in button ? button.label : ""));
+    const text = `${inParams(going.en)}\nSee you soon.`;
+    await setWording(env.DB, { message: DEMO, language: "en", text, labels, revision: null }, ASHA);
+    expect(await submit()).toBe(0);
+  });
+
+  it("are sent once by two runs at once", async () => {
+    await approved();
+    const [one, two] = [context(), context()];
+    await Promise.all([submitApproved(one.at), submitApproved(two.at)]);
+    expect([...one.calls, ...two.calls]).toHaveLength(2);
+  });
+
+  it("are not sent again where the answer was lost, and are found by their name", async () => {
+    await approved();
+    msg91.submit = () => {
+      throw new DOMException("late", "TimeoutError");
+    };
+    expect(await submit()).toBe(0);
+    expect(await standing()).toEqual({ en: ["asked", null], hi: ["asked", null] });
+    const again = context();
+    await submitApproved(again.at);
+    expect(again.calls).toEqual([]);
+    msg91.holds = bothAre("PENDING");
+    expect(await read()).toBe(2);
+    expect(await standing()).toEqual({ en: ["with_whatsapp", null], hi: ["with_whatsapp", null] });
+  });
+
+  it("are told as never received only an hour after an answer was lost", async () => {
+    await approved();
+    msg91.submit = () => json({}, 502);
+    await submit();
+    expect(await read(59)).toBe(0);
+    expect(await read(60)).toBe(2);
+    expect(await standing()).toEqual({ en: ["refused", NOT_RECEIVED], hi: ["refused", NOT_RECEIVED] });
+  });
+
+  it("wait for the next run where our key is refused", async () => {
+    await approved();
+    msg91.submit = () => json({ hasError: true }, 401);
+    const { at, calls } = context();
+    await submitApproved(at);
+    expect(calls).toHaveLength(1);
+    expect(await standing()).toEqual({ en: ["approved", null], hi: ["approved", null] });
+  });
+
+  it("end where MSG91 refuses one language, and the other is not sent", async () => {
+    await approved();
+    msg91.submit = () => json({ hasError: true, errors: "Body is too long" });
+    const { at, calls } = context();
+    await submitApproved(at);
+    await submitApproved(at);
+    expect(calls).toHaveLength(1);
+    expect(await standing()).toEqual({ en: ["refused", "Body is too long"], hi: ["approved", null] });
+  });
+});
+
+describe("WhatsApp's answer", () => {
+  beforeEach(async () => {
+    await approved();
+    await submit();
+  });
+
+  it("puts the new words out once it has passed both languages", async () => {
+    msg91.holds = { en: { status: "APPROVED" }, hi: { status: "PENDING" } };
+    await read(15);
+    expect(await goesNew()).toBe(false);
+    msg91.holds = bothAre("APPROVED");
+    await read(30);
+    expect(await goesNew()).toBe(true);
+  });
+
+  it("changes nothing the second time, and nothing where it never comes", async () => {
+    expect(await read(24 * 60)).toBe(0);
+    expect(await goesNew()).toBe(false);
+    msg91.holds = bothAre("APPROVED");
+    expect(await read(24 * 60 + 15)).toBe(2);
+    expect(await read(24 * 60 + 30)).toBe(0);
+    expect(await goesNew()).toBe(true);
+  });
+
+  it("keeps the old words where one language is refused, with its reason", async () => {
+    msg91.holds = { en: { status: "APPROVED" }, hi: { status: "REJECTED", reason: "TAG_CONTENT_MISMATCH" } };
+    await read();
+    expect(await standing()).toEqual({ en: ["passed", null], hi: ["refused", "TAG_CONTENT_MISMATCH"] });
+    expect(await goesNew()).toBe(false);
+  });
+
+  it("keeps the old words where it passes them as promotional", async () => {
+    msg91.holds = bothAre("APPROVED");
+    msg91.category = "MARKETING";
+    await read();
+    expect(await standing()).toEqual({ en: ["promotional", null], hi: ["promotional", null] });
+    expect(await goesNew()).toBe(false);
+  });
+
+  it.each(["PAUSED", "DISABLED", "REJECTED", "DELETED"])(
+    "brings both old ones back where one is %s",
+    async (status) => {
+      msg91.holds = bothAre("APPROVED");
+      await read(15);
+      expect(await goesNew()).toBe(true);
+      msg91.holds = { en: { status: "APPROVED" }, hi: { status } };
+      await read(30);
+      expect(await standing()).toEqual({ en: ["passed", null], hi: ["refused", status] });
+      expect(await goesNew()).toBe(false);
+    },
+  );
+
+  it("changes nothing where it was asked for before the one kept", async () => {
+    msg91.holds = bothAre("APPROVED");
+    await read(30);
+    msg91.holds = bothAre("REJECTED");
+    await read(15);
+    expect(await goesNew()).toBe(true);
+  });
+
+  it("changes nothing where it is one we do not know, or there is no list", async () => {
+    msg91.holds = bothAre("SOMETHING_NEW");
+    expect(await read(15)).toBe(0);
+    msg91.holds = bothAre("APPROVED");
+    await read(30);
+    msg91.holds = {};
+    expect(await read(45)).toBe(0);
+    expect(await goesNew()).toBe(true);
+  });
+
+  it("is asked for only while WhatsApp has words of ours", async () => {
+    msg91.holds = bothAre("REJECTED");
+    await read(15);
+    const { at, calls } = context({ now: () => later(30) });
+    await readAnswers(at);
+    expect(calls).toEqual([]);
+  });
+});

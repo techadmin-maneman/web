@@ -362,6 +362,7 @@ describe("validateStaticConfig: MSG91", () => {
       webhookToken: null,
       staging: null,
       forms: null,
+      submitsWords: false,
     });
     expect(config.settings.messaging.evolution).toBeNull();
   });
@@ -390,6 +391,13 @@ describe("validateStaticConfig: MSG91", () => {
     });
     for (const name of ["WHATSAPP_FORM_PRIVATE_KEY", "META_APP_SECRET"])
       expect(read(without(secrets, [name]))?.forms).toBeNull();
+  });
+
+  it("sends ops' new words to WhatsApp only where the environment says so", () => {
+    const read = (env: object) =>
+      validateStaticConfig({ ...production, ...msg91, ...env }).settings.messaging.msg91?.submitsWords;
+    expect(read({ MESSAGE_WORDS_SUBMITTED: "true" })).toBe(true);
+    expect(read({ MESSAGE_WORDS_SUBMITTED: "false" })).toBe(false);
   });
 
   it("requires both while MSG91 sends, and the number with its country code", () => {
