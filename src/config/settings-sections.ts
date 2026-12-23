@@ -412,9 +412,15 @@ function readMsg91(
     webhookToken: read.optionalText("MSG91_WEBHOOK_TOKEN"),
     staging: readStagingPhones(read, environment),
     forms: readWhatsappForms(read, environment),
+    submitsWords: read.optionalFlag("MESSAGE_WORDS_SUBMITTED"),
   };
   if (msg91.webhookToken !== null && msg91.webhookToken.length < 32) {
     read.problems.push("MSG91_WEBHOOK_TOKEN must be at least 32 characters");
+  }
+  // Staging may share production's number, so its made-up words would sit among the real templates there.
+  const isAllowed = read.optionalFlag("MESSAGE_WORDS_STAGING_ALLOWED");
+  if (environment === "staging" && msg91.submitsWords && !isAllowed) {
+    read.problems.push('MESSAGE_WORDS_SUBMITTED is "true" on staging: its words would go to WhatsApp for approval');
   }
   if (msg91.integratedNumber !== "" && !/^\d{11,15}$/.test(msg91.integratedNumber)) {
     read.problems.push("MSG91_INTEGRATED_NUMBER must be the sending number with its country code, as 919810000000");

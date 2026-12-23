@@ -1,7 +1,8 @@
 // The cron's part in the timed flows (docs/decisions/0439-the-flow-engine.md): each job serves the waits it always has,
 // at its own minute, and queues what they wrote; one the queue refuses, the sweeper sends minutes later. And each minute
 // the clients something changed about are moved, and once a day everyone is looked at
-// (docs/decisions/0440-flows-move-by-events.md).
+// (docs/decisions/0440-flows-move-by-events.md). The new words ops give a message go to WhatsApp, and its answers are
+// read (docs/decisions/0442-new-wording-goes-to-whatsapp.md).
 
 import { ALERT_WORDS } from "../config/alert-words.ts";
 import type { MessagingMessage } from "../config/pipeline.ts";
@@ -13,6 +14,7 @@ import type { Pass, Source } from "../domain/flows/pass.ts";
 import { TIMED_SOURCES } from "../domain/flows/sources.ts";
 import { callStep } from "../domain/flows/step-kinds.ts";
 import { passOf, serveTimed, type TimedDone } from "../domain/flows/timed.ts";
+import { readAnswers, submitApproved } from "../domain/messages/wordings-at-whatsapp.ts";
 import { enqueueBatch } from "../domain/platform/enqueue.ts";
 import { hoursOf } from "./allotment-jobs.ts";
 import type { CronContext, CronJob } from "./cron.ts";
@@ -58,6 +60,15 @@ async function flowChangesJob({ env, deps, log, inputs }: CronContext): Promise<
 const flowPlacesJob = async ({ env, deps, log, inputs }: CronContext): Promise<void> =>
   moveAll({ db: env.DB, now: deps.now(), log }, await inputs());
 
+/** Sends nothing where the answers could not be read: MSG91's answer to it would likely be lost too. */
+async function messageWordsJob({ env, deps, config, log, budget }: CronContext): Promise<void> {
+  const { msg91 } = config.settings.messaging;
+  if (msg91 === null) return;
+  const { environment } = config;
+  const context = { db: env.DB, msg91, environment, fetch: deps.fetch, now: deps.now, log, budget };
+  if ((await readAnswers(context)) !== null) await submitApproved(context);
+}
+
 /** What a minute's pass is made with. While messages are off, one that is due waits, as every message of a flow does. */
 const passOfMinute =
   ({ env, deps, config, log, inputs }: CronContext) =>
@@ -96,4 +107,5 @@ export const FLOW_JOBS: readonly CronJob[] = [
   { name: "flow_calls", needs: "nothing", every: 1, at: 0, run: flowCallsJob },
   // Before the day's first message, so what nobody told of is right by then.
   { name: "flow_places", needs: "nothing", every: 60, at: 51, slot: { hour: 4 }, run: flowPlacesJob },
+  { name: "message_words", needs: "nothing", every: 15, at: 9, run: messageWordsJob },
 ];

@@ -15,6 +15,27 @@ export function refusalCodeOf(reason: string | null | undefined): string | null 
 /** The `last_error` a refused message keeps: "refused 131049", or "refused" where no code came. */
 export const refusalError = (code: string | null): string => (code === null ? REFUSED : `${REFUSED} ${code}`);
 
+/** How WhatsApp no longer sends a template: it has none by that name, or let it rest or stopped it for poor quality. */
+export type TemplateGone = "DELETED" | "PAUSED" | "DISABLED";
+
+/** WhatsApp's codes for a template it no longer sends, as its own states of one. */
+const GONE_CODES: Readonly<Partial<Record<string, TemplateGone>>> = {
+  "132001": "DELETED",
+  "132015": "PAUSED",
+  "132016": "DISABLED",
+};
+
+/** By WhatsApp's code, how a refused message's template is gone; null where it was refused for anything else. */
+export const templateGoneBy = (code: string | null): TemplateGone | null =>
+  code === null ? null : (GONE_CODES[code] ?? null);
+
+/**
+ * The same by what a refusal says, "132001: …" or "(#132001) …". By the code alone: a sentence on templates may be about
+ * our account, and six digits further in may be an address's pincode.
+ */
+export const templateGoneIn = (said: string): TemplateGone | null =>
+  templateGoneBy(refusalCodeOf(said) ?? /#(\d{6})\b/.exec(said)?.[1] ?? null);
+
 /** What a reply's failure starts with where no answer came in time: it may have gone, so it is not to be sent again unseen. */
 export const UNCONFIRMED = "unconfirmed";
 
