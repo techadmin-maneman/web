@@ -127,18 +127,19 @@ const noneHasRows = async (db: D1Database): Promise<boolean> =>
     .prepare("SELECT 1 FROM message_template_versions v JOIN message_template_texts t ON t.name = v.name LIMIT 1")
     .first()) === null;
 
+const ROWS_SQL = `SELECT v.message, v.name, v.category, v.image_header, t.language, t.body, t.takes, t.buttons, t.status
+  FROM message_template_versions v JOIN message_template_texts t ON t.name = v.name`;
+
 /** A message's template as its rows have it, the newest version WhatsApp has approved; or what is wrong with them. */
 async function fromRows(db: D1Database, message: TemplateName): Promise<MessageTemplate | Fault> {
-  const faulty = (fault: string): Fault => ({ template: message, fault });
-  const { results } = await db
-    .prepare(
-      `SELECT v.name, v.category, v.image_header, t.language, t.body, t.takes, t.buttons, t.status
-       FROM message_template_versions v JOIN message_template_texts t ON t.name = v.name
-       WHERE v.message = ?1 ORDER BY v.version DESC`,
-    )
-    .bind(message)
-    .all();
+  const { results } = await db.prepare(`${ROWS_SQL} WHERE v.message = ?1 ORDER BY v.version DESC`).bind(message).all();
   if (results.length === 0 && (await noneHasRows(db))) return { template: null, fault: "they are empty" };
+  return inForceOf(message, results);
+}
+
+/** The version in force of a message, from its rows, newest first. */
+function inForceOf(message: TemplateName, results: readonly Record<string, unknown>[]): MessageTemplate | Fault {
+  const faulty = (fault: string): Fault => ({ template: message, fault });
   const rows: Row[] = [];
   for (const result of results) {
     const row = Row.safeParse(result);
@@ -160,6 +161,24 @@ async function fromRows(db: D1Database, message: TemplateName): Promise<MessageT
     approved: current.status === "approved",
     forms: { en: formOf(current), hi: hindi === undefined ? null : formOf(hindi) },
   };
+}
+
+/** Each message's template as it goes now, to show; the code's where its rows are missing or broken, as a send has it. */
+export async function templatesToShow(
+  db: D1Database,
+  messages: readonly TemplateName[],
+): Promise<ReadonlyMap<TemplateName, MessageTemplate>> {
+  const { results } = await db
+    .prepare(`${ROWS_SQL} WHERE v.message IN (SELECT value FROM json_each(?1)) ORDER BY v.version DESC`)
+    .bind(JSON.stringify(messages))
+    .all();
+  const rowsOf = Map.groupBy(results, ({ message }) => message);
+  return new Map(
+    messages.map((message) => {
+      const held = inForceOf(message, rowsOf.get(message) ?? []);
+      return [message, "fault" in held ? fromCode(message) : held];
+    }),
+  );
 }
 
 /** Whether a message has all its template asks for, in each language it may go in. */

@@ -41079,6 +41079,8 @@ export interface components {
             }[];
             /** @description The hour in India `from_reminder_hour` stands for now, but in a city with an hour of its own. */
             reminder_hour: number | null;
+            /** @description What each message of the version in force and of the draft says now, its variables filled with made-up samples. */
+            messages: components["schemas"]["FlowMessage"][];
             /** @description How many clients stand at each step of the version in force, by step; one still on another version is in none. */
             waiting: {
                 [key: string]: number;
@@ -41451,6 +41453,21 @@ export interface components {
                     back: true;
                 })[];
             }[];
+        };
+        FlowMessage: {
+            /** @description The message, as a step's `template` names it. */
+            template: string;
+            /** @description Whether WhatsApp has approved it; one it has not is not sent. */
+            approved: boolean;
+            /** @description Null for a sign-in code, whose words are WhatsApp's own. */
+            en: components["schemas"]["FlowMessageWords"] | null;
+            /** @description Null where it goes in English alone. */
+            hi: components["schemas"]["FlowMessageWords"] | null;
+        };
+        FlowMessageWords: {
+            body: string;
+            /** @description What each of its buttons says, in order. */
+            buttons: string[];
         };
         Words: {
             words: components["schemas"]["Word"][];

@@ -37,6 +37,7 @@ interface Flow extends Omit<Summary, "starts" | "only_for" | "messages" | "calls
   links: { setting: string; key?: string; value: number | null }[];
   reminder_hour: number | null;
   waiting: Record<string, number>;
+  messages: { template: string; approved: boolean; en: { body: string } | null; hi: { body: string } | null }[];
 }
 
 let ops: App;
@@ -225,6 +226,23 @@ describe("the flows", () => {
     ]);
     expect(await flow("after")).toMatchObject({ in_it: 3, waiting: { week: 1, nudge: 1 } });
     expect(await flow("recall")).toMatchObject({ in_it: null, waiting: {} });
+  });
+
+  it("gives what each message says, as its rows have it, and whether WhatsApp has approved it", async () => {
+    await run(
+      "UPDATE message_template_texts SET body = 'Hi {{1}}, changed.', takes = '[1]' WHERE name = 'fit_nudge_v1' AND language = 'en'",
+    );
+    const { messages } = await flow("after");
+    expect(messages).toHaveLength(3);
+    expect(messages.find(({ template }) => template === "fit_nudge_v1")?.en?.body).toBe("Hi Rohit, changed.");
+    for (const { en, hi } of messages) expect(`${en?.body ?? "{{"} ${hi?.body ?? ""}`).not.toContain("{{");
+    // Its words are WhatsApp's own.
+    expect((await flow("code")).messages).toMatchObject([{ en: null, hi: null }]);
+  });
+
+  it("tells of a message WhatsApp has not approved", async () => {
+    await run("UPDATE message_template_texts SET status = 'awaiting' WHERE name LIKE 'recall_notice%'");
+    expect((await flow("recall")).messages).toMatchObject([{ approved: false, hi: null }]);
   });
 
   it("refuses a flow there is not", async () => {

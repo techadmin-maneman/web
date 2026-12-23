@@ -59,6 +59,26 @@ const FlowVersionSchema = z
   .strict()
   .openapi("FlowVersion");
 
+const StepWordsSchema = z
+  .object({
+    body: z.string(),
+    buttons: z.array(z.string()).openapi({ description: "What each of its buttons says, in order." }),
+  })
+  .strict()
+  .openapi("FlowMessageWords");
+
+const StepMessageSchema = z
+  .object({
+    template: z.string().openapi({ description: "The message, as a step's `template` names it." }),
+    approved: z.boolean().openapi({ description: "Whether WhatsApp has approved it; one it has not is not sent." }),
+    en: z.union([StepWordsSchema, z.null()]).openapi({
+      description: "Null for a sign-in code, whose words are WhatsApp's own.",
+    }),
+    hi: z.union([StepWordsSchema, z.null()]).openapi({ description: "Null where it goes in English alone." }),
+  })
+  .strict()
+  .openapi("FlowMessage");
+
 const FlowSchema = z
   .object({
     ...flowFields,
@@ -81,6 +101,10 @@ const FlowSchema = z
       .openapi({ description: "What each setting a length links to stands at now." }),
     reminder_hour: z.union([z.number().int(), z.null()]).openapi({
       description: "The hour in India `from_reminder_hour` stands for now, but in a city with an hour of its own.",
+    }),
+    messages: z.array(StepMessageSchema).openapi({
+      description:
+        "What each message of the version in force and of the draft says now, its variables filled with made-up samples.",
     }),
     waiting: z.record(z.string(), z.number().int()).openapi({
       description:

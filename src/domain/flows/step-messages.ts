@@ -1,0 +1,45 @@
+// What the messages of a flow say, to show to staff: the words that go now, filled with made-up samples.
+
+import { approvedParams, type ApprovedTemplate } from "../../config/approved-templates.ts";
+import { isKnownTemplate } from "../../config/message-templates.ts";
+import type { FlowDefinition } from "../../policy/flows.ts";
+import { templatesToShow } from "../messages/template-rows.ts";
+import { samplesOf } from "../messages/template-samples.ts";
+
+interface Words {
+  readonly body: string;
+  /** What each of its buttons says, in order. */
+  readonly buttons: string[];
+}
+export interface StepMessage {
+  readonly template: string;
+  /** Whether WhatsApp has approved it; one it has not is not sent. */
+  readonly approved: boolean;
+  /** Null for a sign-in code, whose words are WhatsApp's own. */
+  readonly en: Words | null;
+  /** Null where it goes in English alone. */
+  readonly hi: Words | null;
+}
+
+function wordsOf(form: ApprovedTemplate | null): Words | null {
+  if (form === null || form.body === "") return null;
+  const params = approvedParams(form, samplesOf(form.name, form.language)) ?? [];
+  return {
+    body: form.body.replace(/\{\{(\d+)\}\}/g, (variable, position: string) => params[Number(position) - 1] ?? variable),
+    buttons: form.buttons.flatMap((button) => ("label" in button ? [button.label] : [])),
+  };
+}
+
+/** The messages these versions send, each once. */
+export async function stepMessages(db: D1Database, versions: readonly FlowDefinition[]): Promise<StepMessage[]> {
+  const named = versions.flatMap(({ steps }) =>
+    steps.flatMap((step) => (step.kind === "message" ? step.template : [])),
+  );
+  const templates = await templatesToShow(db, [...new Set(named)].filter(isKnownTemplate));
+  return [...templates].map(([template, { approved, forms }]) => ({
+    template,
+    approved,
+    en: wordsOf(forms.en),
+    hi: wordsOf(forms.hi),
+  }));
+}

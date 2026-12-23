@@ -8,6 +8,7 @@ import type { Logger } from "../../log.ts";
 import { linksOf, outOfOrder, type SettingLink } from "../../policy/flow-lengths.ts";
 import { FlowDefinition, problemsOf, StepLocks } from "../../policy/flows.ts";
 import { settingStates } from "../platform/ops-settings.ts";
+import { stepMessages, type StepMessage } from "./step-messages.ts";
 
 interface FlowVersion {
   readonly version: number;
@@ -164,6 +165,8 @@ export interface FlowInFull extends Flow {
   readonly reminder_hour: number | null;
   /** How many clients stand at each step of the version in force, by step; one still on another version is in none. */
   readonly waiting: Readonly<Record<string, number>>;
+  /** What the messages of the version in force and of the draft say now. */
+  readonly messages: StepMessage[];
 }
 
 interface OpenRun {
@@ -201,6 +204,10 @@ export async function flowInFull(db: D1Database, id: string, log: Logger): Promi
     ...flow,
     links: linksNow(flow.versions, valueOf),
     reminder_hour: valueOf({ setting: "reminder_hour" }),
+    messages: await stepMessages(
+      db,
+      [flow.in_force, flow.draft].flatMap((version) => version?.definition ?? []),
+    ),
     waiting: Object.fromEntries(
       [...byStep].flatMap(([step, at]) => (step === null ? [] : [[step, clientsOf(at)] as const])),
     ),

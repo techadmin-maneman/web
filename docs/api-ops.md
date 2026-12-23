@@ -70495,6 +70495,13 @@ Request body:
       ],
       "description": "The hour in India `from_reminder_hour` stands for now, but in a city with an hour of its own."
     },
+    "messages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/FlowMessage"
+      },
+      "description": "What each message of the version in force and of the draft says now, its variables filled with made-up samples."
+    },
     "waiting": {
       "type": "object",
       "additionalProperties": {
@@ -70515,6 +70522,7 @@ Request body:
     "versions",
     "links",
     "reminder_hour",
+    "messages",
     "waiting"
   ],
   "additionalProperties": false
@@ -73364,6 +73372,78 @@ Request body:
     "only_for",
     "leaves",
     "steps"
+  ],
+  "additionalProperties": false
+}
+```
+
+### FlowMessage
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "template": {
+      "type": "string",
+      "description": "The message, as a step's `template` names it."
+    },
+    "approved": {
+      "type": "boolean",
+      "description": "Whether WhatsApp has approved it; one it has not is not sent."
+    },
+    "en": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/FlowMessageWords"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null for a sign-in code, whose words are WhatsApp's own."
+    },
+    "hi": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/FlowMessageWords"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null where it goes in English alone."
+    }
+  },
+  "required": [
+    "template",
+    "approved",
+    "en",
+    "hi"
+  ],
+  "additionalProperties": false
+}
+```
+
+### FlowMessageWords
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "body": {
+      "type": "string"
+    },
+    "buttons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "What each of its buttons says, in order."
+    }
+  },
+  "required": [
+    "body",
+    "buttons"
   ],
   "additionalProperties": false
 }
