@@ -248,6 +248,32 @@ for (const { what, rupeesSent, sums, left } of [
   });
 }
 
+// A filter by status keeps to it once the list is read again, so the row it no longer fits goes, and its new one finds it.
+test("moves a payment refunded under a status filter to the status it then has", async ({ page }) => {
+  const [first, paid] = LEDGER.payments;
+  const sent = { ...paid, refunds: { given_back: 220_000, failed: 0, asked: 1 } };
+  const ledger = changedBy(LEDGER, { ...LEDGER, payments: [first, sent] }, json({ amount: 200_000 }));
+  await answer(page, {
+    "GET /api/payments/ledger": ledger.read,
+    [`POST /api/payments/${paid?.id ?? ""}/refund`]: ledger.write,
+  });
+  await page.goto("/ledger");
+  const payments = page.getByRole("region", { name: copy.payments.title, exact: true });
+  const status = payments.getByRole("combobox", { name: copy.payments.columns[7] });
+  const row = payments.getByRole("row").filter({ hasText: "Rohit Malhotra" });
+  await status.selectOption({ label: copy.statuses.partially_refunded });
+  await row.getByRole("button", { name: clients.payments.refundLabel("Rs. 2,000") }).click();
+  const drawer = page.getByRole("dialog", { name: clients.payments.refundLabel("Rs. 2,000") });
+  await drawer.getByRole("textbox", { name: clients.payments.refundReason }).fill("Paid twice through the app");
+  await drawer.getByRole("button", { name: clients.payments.refundConfirm("Rs. 2,000") }).click();
+  await expect(row).toHaveCount(0);
+  await expect(payments.getByText(tables.none)).toBeVisible();
+  await expect(payments.getByRole("heading", { name: copy.payments.title })).toBeFocused();
+
+  await status.selectOption({ label: copy.payments.refundProcessing });
+  await expect(row).toContainText(`${copy.payments.refundProcessing}Rs. 2,000`);
+});
+
 // Another drawer's refund went first: nothing more is sent, and the row shows what is left now.
 for (const { code, what, sums, left } of [
   { code: "terms_changed", what: "another was sent", sums: { given_back: 70_000, failed: 0, asked: 1 }, left: 1 },
