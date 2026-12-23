@@ -257,6 +257,36 @@ describe("a message's new words discarded", () => {
   });
 });
 
+describe("a message ops wrote whose first words are not passed", () => {
+  const first: MessageWords = { ...draft, going: { en: null, hi: null, approved: null, revision: null } };
+
+  it("may be approved, and offers no discarding and no test", async () => {
+    await open(first);
+    expect(buttonsOf(copy.approve.title)).toHaveLength(1);
+    expect(buttonsOf(copy.discard.button)).toHaveLength(0);
+    expect(buttonsOf(copy.test.title)).toHaveLength(0);
+  });
+
+  it("may only be discarded where nobody can read them", async () => {
+    await open({ ...first, standing: "unreadable", new: null });
+    expect(buttonsOf(copy.discard.button)).toHaveLength(1);
+    expect(buttonsOf(copy.test.title)).toHaveLength(0);
+  });
+
+  it.each([
+    ["text.visit_day", copy.errors.visit_day],
+    ["text.link_space", copy.errors.link_space],
+    ["labels.stop", copy.errors.stop],
+  ])("say what is wrong where the server names %s", async (field, says) => {
+    await open(first);
+    write = () => refused("invalid_request", 400, [field]);
+    await change(0);
+    type("Hi {first name}, see you then.");
+    await press(EDITING.save);
+    expect(text()).toContain(says);
+  });
+});
+
 describe("a message's words left for the ones before", () => {
   const [en, hi] = [live.going.en, live.going.hi];
   const older = { en: words("Hello {{1}}, your demo is done.", "Open the app"), hi: words("डेमो हो गया।", "ऐप खोलें") };

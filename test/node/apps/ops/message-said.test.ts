@@ -43,6 +43,20 @@ describe("where a message's new words stand", () => {
     expect(says("unreadable", {})).toEqual(["warning", copy.notes.unread, undefined]);
   });
 
+  it("speaks of no old words where a message has none", () => {
+    const first = (standing: MessageWords["standing"], next: Partial<New> = {}) => {
+      const now = message({ en, hi, approved: null, went_out: null, ...next });
+      return standsOf({ ...now, going: { ...now.going, en: null, hi: null }, standing }).note?.words;
+    };
+    const { first: notes } = copy.notes;
+    expect(first("draft")).toBe(notes.draft);
+    expect(first("with_whatsapp")).toBe(notes.waits);
+    expect(first("refused", { hi: refused })).toBe(notes.refused("Hindi", "it was deleted there"));
+    expect(first("refused", { hi: refused, went_out: "2026-12-20T05:30:00.000Z" })).toBe(notes.taken("Hindi"));
+    expect(first("refused", { en: { ...en, status: "promotional" } })).toBe(notes.promotional("English"));
+    expect(JSON.stringify(notes)).not.toMatch(/old|before/i);
+  });
+
   it("opens on the language WhatsApp won't send, and says why", () => {
     const why = "WhatsApp refused the Hindi: it was deleted there. Nothing has changed for clients.";
     expect(says("refused", { hi: refused })).toEqual(["warning", why, "hi"]);
