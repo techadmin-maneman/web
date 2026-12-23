@@ -4873,6 +4873,19 @@
    "added": "2026-12-23",
    "ref": "test/worker/booking/booking-in-request-cancels.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M454",
+   "class": "money",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "a vendor's silence is never the end of an ask: what it may have made holds the thing until its word is likely in, tested with the first call made and its answer lost, then asked again under another key",
+   "source": "PR 43 audit of 72b8dd51a, item 3",
+   "added": "2026-12-23",
+   "ref": "test/worker/money/payment-refunds.test.ts",
+   "automate": "test"
   }
  ]
 }
