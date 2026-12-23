@@ -167,13 +167,25 @@ export const goingOff = (others: Others): string[] =>
   Object.entries(others).flatMap(([id, stays]) => (stays === "off" ? [id] : []));
 
 /**
- * What a flow taking over leaves to those going off: whoever they took already by a day that is worked out, which it may
- * count from a later hour of the same day.
+ * What a flow going on leaves to each that ever had a start by a day that is worked out, but for those ops keep on beside
+ * it: whoever they took already, which it may count from a later hour of the same day, or from a later day once ops'
+ * figures change.
  */
-export const tookAlready = (others: Others, now: Date): HadBy[] =>
-  goingOff(others).flatMap((flow) =>
-    WORKED_OUT.map((event) => ({ flow, event, from: "", to: now.toISOString(), alike: false })),
-  );
+export async function tookAlready(db: D1Database, id: string, others: Others, now: Date): Promise<HadBy[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT f.id AS flow, s.value ->> '$.event' AS event
+       FROM flows f JOIN flow_versions v ON v.flow_id = f.id AND v.live_at IS NOT NULL
+         JOIN json_each(v.definition, '$.starts') s
+       WHERE f.id <> ?1 AND f.begins_at IS NOT NULL AND s.value ->> '$.event' IN (SELECT value FROM json_each(?2))
+       ORDER BY f.id, event`,
+    )
+    .bind(id, JSON.stringify(WORKED_OUT))
+    .all<Pick<HadBy, "flow" | "event">>();
+  return results
+    .filter(({ flow }) => others[flow] !== "on")
+    .map((had) => ({ ...had, from: "", to: now.toISOString(), alike: false }));
+}
 
 /** `flows.had_by` with the JSON list `param` added. */
 export const withHadBy = (param: string): string =>

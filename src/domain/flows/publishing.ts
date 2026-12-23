@@ -94,7 +94,7 @@ export async function putInForce(db: D1Database, given: Publishing): Promise<Pub
       .prepare(
         `UPDATE flows SET had_by = ${withHadBy("?2")} WHERE id = ?1 AND json_array_length(?2) > 0 AND ${landed.sql(3)}`,
       )
-      .bind(id, JSON.stringify(tookAlready(others, now)), ...landed.binds),
+      .bind(id, JSON.stringify(goesOn ? await tookAlready(db, id, others, now) : []), ...landed.binds),
     ...switchingOff(db, given, others, landed),
     ...entries,
   ]);

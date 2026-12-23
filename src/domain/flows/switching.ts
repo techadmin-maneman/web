@@ -155,7 +155,9 @@ export async function switchFlow(
   const refused = choicesRefused(on ? sharing : [], others);
   if (refused !== null) return refused;
   const reads = { db, now, log, valueOf: await settingValues(db) };
-  const had = on ? [...(await hadByOthers(db, id, { made, at: now })), ...tookAlready(others, now)] : [];
+  const had = on
+    ? [...(await hadByOthers(db, id, { made, at: now })), ...(await tookAlready(db, id, others, now))]
+    : [];
   // Whoever others took meanwhile is known by being in them, which a flow a release brought has them only hours later.
   for (const other of new Set(had.map((each) => each.flow))) await enterIfAble(reads, other);
   // Going off is what stops a flow that fails, so it does all the same.

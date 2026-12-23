@@ -437,6 +437,22 @@ describe("a flow switched off", () => {
     ]);
   });
 
+  it("keeps whoever's free visits it had ending, where it went off before the other was published", async () => {
+    await run("UPDATE flows SET begins_at = ?1", later(-90 * 24 * 60).toISOString());
+    const expiresAt = new Date(NOW.getTime() + CREDIT_REMINDER_DAYS.first * 86_400_000);
+    const granted = { visits: 1, source: "ops", sourceId: "today", now: later(-60 * 24 * 60), expiresAt } as const;
+    await grantCredits(env.DB, { personId: ONE, ...granted }).run();
+    expect(await turn("credits", false)).toEqual([200]);
+    now = later(30);
+    await made("two", defined("credits_ending"));
+    expect(await write("two", "publish", { others: {} })).toEqual([200]);
+    // The day's hour comes after the publish, by which a flow ops made counts it.
+    await looks(new Date("2026-09-21T13:17:00.000Z"));
+    expect(await rows("SELECT flow_id AS flow, person_id AS who FROM flow_runs")).toEqual([
+      { flow: "credits", who: ONE },
+    ]);
+  });
+
   it("is not taken from again by one that knows the same person by another record", async () => {
     await run("UPDATE flows SET begins_at = ?1 WHERE id = 'own'", later(-600).toISOString());
     const marked = async (who: string, minutes: number) => {
