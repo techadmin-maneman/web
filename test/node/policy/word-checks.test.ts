@@ -19,7 +19,16 @@ describe("a changed line of the site", () => {
       expect([price, wordRefusal(`Now ${price} off.`, "Now less.", "site")]).toEqual([price, "price"]);
     for (const price of ["Rs  500", "₹  500", "Re. 1", "Re 1", "रु.  ५००", "500  rupees"])
       expect([price, wordRefusal(`Now ${price} off.`, "Now less.", "site", 60)]).toEqual([price, "price"]);
-    for (const price of ["Rs: 500", "Rs.: 500", "Rs – 500", "*Rs* 500", "Rs\u200B500", "रु: 500", "500-rupees"])
+    for (const price of [
+      "Rs: 500",
+      "Rs.: 500",
+      "Rs – 500",
+      "*Rs* 500",
+      "Rs\u200B500",
+      "रु: 500",
+      "500-rupees",
+      "Rupees 500",
+    ])
       expect([price, wordRefusal(`Now ${price} off.`, "Now less.", "site", 60)]).toEqual([price, "price"]);
     for (const fine of [
       "Re: 21 September, your visit.",
@@ -80,6 +89,20 @@ describe("a changed WhatsApp message", () => {
     expect(wordRefusal(moved, BOOKED, "message")).toBe("first_line");
   });
 
+  it("is told of its first line before what it calls a hair patch, which could not stand there either", () => {
+    const ready = "Hi {{1}}, your hair system is ready.\nYour {{2}} is {{3}}, {{4}}, with {{5}}.";
+    expect(wordRefusal(ready, BOOKED, "message")).toBe("first_line");
+    const later = "Hi {{1}}, all set.\nYour hair system {{2}} is {{3}}, {{4}}, with {{5}}.";
+    expect(wordRefusal(later, BOOKED, "message", 200)).toBe("hair_system");
+  });
+
+  it("names a sum by its detail, after a number of something else too", () => {
+    const due = "Hi {{1}}, a payment is due.\nPay {{2}} rupees by {{3}}.";
+    for (const fine of ["Pay by 5 – Rs. {{2}}, {{3}}.", "By 5 - INR {{2}}, {{3}}.", "5 बजे तक – रु {{2}}, {{3}} को।"])
+      expect([fine, wordRefusal(`Hi {{1}}.\n${fine}`, due, "message", 200)]).toEqual([fine, null]);
+    expect(wordRefusal("Hi {{1}}.\nPay 500 Rs, {{2}} by {{3}}.", due, "message", 200)).toBe("price");
+  });
+
   it("does not start on a detail, as WhatsApp asks, unless the wording before does", () => {
     const said = "{{1}}, you're booked.\nYour {{2}} is {{3}}, {{4}}, with {{5}}.";
     for (const hidden of ["", "\u200B", "\u2060", "\uFEFF ", "\u00AD"])
@@ -107,6 +130,8 @@ describe("an address, a UPI ID or a phone number typed into a message", () => {
     "Call 98100_00001.",
     "Call 98100\u200B00001.",
     "See maneman\u200B.in",
+    "See maneman .in",
+    "Call 98100/00001.",
   ])("is found, however it is spaced: %s", (said) => {
     expect(addsAddress(said, "Hello.")).toBe(true);
   });
@@ -115,6 +140,8 @@ describe("an address, a UPI ID or a phone number typed into a message", () => {
     "We're here 24x7, 10–11 a.m. and 2–4 p.m.",
     "See you @ 10:30 on 24-09-2026.",
     "Your visit is on Thu 24 Sep, 12–4 pm.",
+    "Your visit is on 24/09/2026, any time.",
+    "Reach us any day ... we are here.",
   ])("is not seen in a time or a date: %s", (said) => {
     expect(addsAddress(said, "Hello.")).toBe(false);
   });
