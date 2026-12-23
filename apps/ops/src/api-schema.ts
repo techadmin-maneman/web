@@ -15747,6 +15747,595 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/message-words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every message the flows send, with where its new words stand */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The messages, in the flows' order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessageWordsList"];
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/message-words/{message}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One message's words in each language: those going out, and the new ones */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    message: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The message as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessageWordsAnswer"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no flow sends it */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Give a message new words in one language, which nobody gets until WhatsApp passes both */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    message: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MessageWordsSet"];
+                };
+            };
+            responses: {
+                /** @description The message as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessageWordsAnswer"];
+                    };
+                };
+                /** @description invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.hair_system, text.price, text.visits, text.placeholder, text.length, text.first_line, text.starts_on_detail, text.ends_on_detail, text.link (a web or an email address, a UPI ID or a phone number typed in), text.language (Hindi in the English, or English in the Hindi), labels.locked, labels.length, labels.holes, labels.hair_system, labels.price, labels.visits, labels.placeholder, labels.link or labels.language */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request" | "taken";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no flow sends it */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description superseded: someone changed the words first; template_awaiting: WhatsApp has the last ones; not_changeable: the message is locked, or its new words cannot be read and are given up first */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_changeable" | "superseded" | "template_awaiting";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/message-words/{message}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a message's new words in both languages at once, and send them to WhatsApp */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    message: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MessageWordsApprove"];
+                };
+            };
+            responses: {
+                /** @description The message as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessageWordsAnswer"];
+                    };
+                };
+                /** @description invalid_request: fields names hi where no Hindi is written */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no flow sends it */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description superseded: the words changed, or were approved, since they were read; not_changeable: the message is locked, or its new words cannot be read and are given up first */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_changeable" | "superseded";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/message-words/{message}/give-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give up a message's new words, whatever WhatsApp has done with them: the ones going out go on */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    message: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MessageWordsGiveUp"];
+                };
+            };
+            responses: {
+                /** @description The message as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessageWordsAnswer"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no flow sends it */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description superseded: the words changed, or WhatsApp passed them, since they were read; not_changeable: the message is locked */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_changeable" | "superseded";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/message-words/{message}/go-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Go back from a message's words to the ones that went out before them, at once and without WhatsApp
+         * @description The ones before stay until others are approved: newer words approved or with WhatsApp are given up too.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    message: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MessageWordsGoBack"];
+                };
+            };
+            responses: {
+                /** @description The message as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessageWordsAnswer"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no flow sends it */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description superseded: others go out since they were read; not_changeable: the message is locked */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_changeable" | "superseded";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/words": {
         parameters: {
             query?: never;
@@ -15817,7 +16406,7 @@ export interface paths {
                         "application/json": components["schemas"]["WordAnswer"];
                     };
                 };
-                /** @description invalid_request: fields names text.empty, text.holes (one the page fills taken out or added), text.price, text.visits, text.placeholder, text.length, text.first_line or text.ends_on_detail */
+                /** @description invalid_request: fields names text.empty, text.holes (one the page fills taken out or added), text.hair_system, text.price, text.visits, text.placeholder, text.length, text.first_line, text.starts_on_detail or text.ends_on_detail */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -16266,7 +16855,7 @@ export interface paths {
                     /** @description automatic: what nobody did, a job of ours or another system's token. */
                     actor_kind?: "staff" | "service" | "client" | "technician" | "system" | "automatic";
                     actor?: string;
-                    action?: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.unlink" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "word.publish" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "lead.contact" | "lead.owner" | "client.city" | "client.birth_year" | "client.service_every" | "client.heard_from" | "client.link_tag" | "client.link_untag" | "client.named" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "add_on.add" | "add_on.change" | "add_on.visit_minutes" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "purchase_order.deliver_to" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "custom_order.payment_record" | "custom_order.refund_record" | "payment.refund" | "payment.refund_unanswered" | "payment.upi_record" | "payment.link_not_sent" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back";
+                    action?: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "message_words.set" | "message_words.approve" | "message_words.give_up" | "message_words.go_back" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.unlink" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "word.publish" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "lead.contact" | "lead.owner" | "client.city" | "client.birth_year" | "client.service_every" | "client.heard_from" | "client.link_tag" | "client.link_untag" | "client.named" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "add_on.add" | "add_on.change" | "add_on.visit_minutes" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "purchase_order.deliver_to" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "custom_order.payment_record" | "custom_order.refund_record" | "payment.refund" | "payment.refund_unanswered" | "payment.upi_record" | "payment.link_not_sent" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back";
                     /** @description The part of the business it is about. */
                     area?: "campaigns" | "cities" | "clients" | "discount_codes" | "messages" | "money" | "prices" | "referrals" | "settings" | "staff" | "stock" | "tasks" | "technicians" | "visits";
                     /** @description What was done. refused: what the API refused, which none of the others holds. */
@@ -41727,6 +42316,151 @@ export interface components {
             /** @description What its button that stops messages says; null for one without it. */
             stop: string | null;
         };
+        MessageWordsList: {
+            messages: components["schemas"]["MessageWordsSummary"][];
+        };
+        MessageWordsSummary: {
+            message: string;
+            locked: boolean;
+            /** @description Where its new words stand. draft: ours to approve. approved: by us, and not sent to WhatsApp yet. not_received: they never reached WhatsApp. refused: by WhatsApp in a language, filed as promotional included. unreadable: what is kept of them cannot be read, and they are given up before any others are begun. Null where it has none but those going out. */
+            standing: ("draft" | "approved" | "with_whatsapp" | "not_received" | "refused" | "unreadable") | null;
+        };
+        MessageWordsAnswer: {
+            message: components["schemas"]["MessageWords"];
+        };
+        MessageWords: {
+            /** @description The message, as a flow's step names it in `template`. */
+            message: string;
+            /** @description Whether no one may change its words, as a flow it is in is locked. */
+            locked: boolean;
+            /** @description Where its new words stand. draft: ours to approve. approved: by us, and not sent to WhatsApp yet. not_received: they never reached WhatsApp. refused: by WhatsApp in a language, filed as promotional included. unreadable: what is kept of them cannot be read, and they are given up before any others are begun. Null where it has none but those going out. */
+            standing: ("draft" | "approved" | "with_whatsapp" | "not_received" | "refused" | "unreadable") | null;
+            /** @description The words in force, in both languages until WhatsApp passes the new ones in both. The Hindi goes to clients only for the messages up to the demo; a later one goes in English. */
+            going: {
+                en: components["schemas"]["MessageWordsGoing"] | null;
+                hi: components["schemas"]["MessageWordsGoing"] | null;
+                /** @description Who approved them, and when; null where they are the ones the app came with. */
+                approved: {
+                    by: string;
+                    /** Format: date-time */
+                    at: string;
+                } | null;
+                /** @description What going back from them names; null where they are the ones the app came with, with none before. */
+                revision: string | null;
+            };
+            /** @description The new words; a language that is null has none written, and they cannot be approved until it has. Null where there are none, or where `standing` is unreadable. */
+            new: {
+                en: components["schemas"]["MessageWordsNew"] | null;
+                hi: components["schemas"]["MessageWordsNew"] | null;
+                /** @description Who approved them, and when; null until someone does. */
+                approved: {
+                    by: string;
+                    /** Format: date-time */
+                    at: string;
+                } | null;
+                /** @description When clients first got them, where WhatsApp has since taken them back; else null. */
+                went_out: string | null;
+            } | null;
+            /** @description The buttons a first Hindi text begins with; null where there is one. */
+            hindi_buttons: {
+                /**
+                 * @description What it does: opens a link of the message's own, stops our messages, opens the app or our Google reviews, sends its label as a reply, or copies the code.
+                 * @enum {string}
+                 */
+                kind: "link" | "stop" | "app" | "review" | "reply" | "copy_code";
+                /** @description Empty for a sign-in code's button, whose label is WhatsApp's. */
+                label: string;
+                /** @description Whether its label may not change. */
+                locked: boolean;
+            }[] | null;
+            /** @description Each detail its words say, by its number in them: what it is called, and what it might say in each language. */
+            details: {
+                number: number;
+                name: string;
+                en: string;
+                hi: string;
+            }[];
+            /** @description The new words as they stand, which a change or an approval names; null where there are none. */
+            revision: string | null;
+            /** @description The longest a text and a button's label may be, in characters. */
+            longest: {
+                text: number;
+                label: number;
+            };
+            /** @description Whether approved words go to WhatsApp from here; where they do not, they stay approved. */
+            submits: boolean;
+        };
+        MessageWordsGoing: {
+            /** @description Its details by their number in the message, "{{5}}". Empty for a sign-in code, whose words are WhatsApp's. */
+            text: string;
+            buttons: {
+                /**
+                 * @description What it does: opens a link of the message's own, stops our messages, opens the app or our Google reviews, sends its label as a reply, or copies the code.
+                 * @enum {string}
+                 */
+                kind: "link" | "stop" | "app" | "review" | "reply" | "copy_code";
+                /** @description Empty for a sign-in code's button, whose label is WhatsApp's. */
+                label: string;
+                /** @description Whether its label may not change. */
+                locked: boolean;
+            }[];
+        };
+        MessageWordsNew: {
+            /** @description Its details by their number in the message, "{{5}}". Empty for a sign-in code, whose words are WhatsApp's. */
+            text: string;
+            buttons: {
+                /**
+                 * @description What it does: opens a link of the message's own, stops our messages, opens the app or our Google reviews, sends its label as a reply, or copies the code.
+                 * @enum {string}
+                 */
+                kind: "link" | "stop" | "app" | "review" | "reply" | "copy_code";
+                /** @description Empty for a sign-in code's button, whose label is WhatsApp's. */
+                label: string;
+                /** @description Whether its label may not change. */
+                locked: boolean;
+            }[];
+            /**
+             * @description approved: by us, and not sent to WhatsApp yet. not_received: it never reached WhatsApp, and saved and approved again it is sent anew. promotional: WhatsApp files it as that, so it is not sent.
+             * @enum {string}
+             */
+            status: "draft" | "approved" | "with_whatsapp" | "passed" | "refused" | "not_received" | "promotional";
+            /** @description Why WhatsApp refused it, to follow "WhatsApp refused the Hindi:"; null where it gave no reason. */
+            reason: string | null;
+            /** @description Who gave these words, and when; null where they are carried over from the ones then going out. */
+            set: {
+                by: string;
+                /** Format: date-time */
+                at: string;
+            } | null;
+        };
+        MessageWordsSet: {
+            /** @enum {string} */
+            language: "en" | "hi";
+            /** @description Empty takes out a Hindi text where the words going out have none. */
+            text: string;
+            /** @description Every button's label in order, the locked ones as they are. */
+            labels: string[];
+            /** @description The `revision` they were written over. */
+            revision: string | null;
+        };
+        MessageWordsApprove: {
+            /** Format: uuid */
+            revision: string;
+        };
+        MessageWordsGiveUp: {
+            /**
+             * Format: uuid
+             * @description The new words' `revision`.
+             */
+            revision: string;
+        };
+        MessageWordsGoBack: {
+            /**
+             * Format: uuid
+             * @description The `revision` of the words going out.
+             */
+            revision: string;
+        };
         Words: {
             words: components["schemas"]["Word"][];
             published: components["schemas"]["WordsPublish"] | null;
@@ -41805,7 +42539,7 @@ export interface components {
                 name: string | null;
             };
             /** @enum {string} */
-            action: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.unlink" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "word.publish" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "lead.contact" | "lead.owner" | "client.city" | "client.birth_year" | "client.service_every" | "client.heard_from" | "client.link_tag" | "client.link_untag" | "client.named" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "add_on.add" | "add_on.change" | "add_on.visit_minutes" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "purchase_order.deliver_to" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "custom_order.payment_record" | "custom_order.refund_record" | "payment.refund" | "payment.refund_unanswered" | "payment.upi_record" | "payment.link_not_sent" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back";
+            action: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "message_words.set" | "message_words.approve" | "message_words.give_up" | "message_words.go_back" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.unlink" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "word.publish" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "lead.contact" | "lead.owner" | "client.city" | "client.birth_year" | "client.service_every" | "client.heard_from" | "client.link_tag" | "client.link_untag" | "client.named" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "add_on.add" | "add_on.change" | "add_on.visit_minutes" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "purchase_order.deliver_to" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "custom_order.payment_record" | "custom_order.refund_record" | "payment.refund" | "payment.refund_unanswered" | "payment.upi_record" | "payment.link_not_sent" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back";
             subject: {
                 kind: string;
                 id: string;

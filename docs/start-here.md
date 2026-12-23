@@ -285,7 +285,7 @@ Everyone who reached us and was never fitted, whom Growth follow up (docs/decisi
 
 ### Messages
 
-- **Database work** (`src/domain/messages/`): `queued-messages`, `visit-messages`, `visit-message-text`, `technician-updates` (a word from the job card), `move-proposal-text`, `message-language` (English or Hindi), `template-rows` (the WhatsApp template a message goes as), `template-samples` (what fills one where it is only shown), `stop-messages`, `call-stops` (who asked not to be called), `inbound` (what any provider reports, in one shape),
+- **Database work** (`src/domain/messages/`): `queued-messages`, `visit-messages`, `visit-message-text`, `technician-updates` (a word from the job card), `move-proposal-text`, `message-language` (English or Hindi), `template-rows` (the WhatsApp template a message goes as), `template-samples` (what fills one where it is only shown, to staff or WhatsApp's reviewers), `stop-messages`, `call-stops` (who asked not to be called), `inbound` (what any provider reports, in one shape),
   `paced-line`, `refusal-rates` (a kind of WhatsApp refused too often)
 - **Rules** (`src/policy/`): `message-pacing`, `message-refusals`, `hindi-messages`
 - **Data** (`src/config/`): `message-templates`, `hindi-templates`, `message-kinds`
@@ -382,6 +382,15 @@ docs/tracking.md).
 - **Build:** `scripts/lib/site-words.ts` reads the published words for a site build; `site/src/lib/published-words.ts`
   lays them over the copy; `.github/workflows/site-words.yml` rebuilds staging's site after a publish
 - **Tests:** `test/worker/words/words.test.ts`, `test/node/words/`, `test/node/policy/word-checks.test.ts`
+
+### New words for the flows' messages
+
+- **Database work** (`src/domain/messages/`): `flow-messages` (which messages may have new words), `wordings` (each version and where it stands), `wording-edits` (given, changed and approved), `wordings-at-whatsapp` (sent to WhatsApp, and its answers read), `wordings-let-go` (given up, or left for the ones before), `wording-in-force` (the words a send uses), `wording-gone` (ended where WhatsApp has them no more), `wording-reasons` (a refusal in words), `template-form` (a text's columns, checked)
+- **Rules** (`src/policy/`): `word-checks`
+- **Provider** (`src/providers/messaging/`): `msg91-templates`, `template-payload`
+- **Routes** (`src/routes/`): `ops/message-words`
+- **Jobs** (`src/scheduled/`): `flow-jobs`
+- **Tests:** `test/worker/messages/wordings.test.ts`, `test/worker/messages/wordings-at-whatsapp.test.ts`, `test/worker/messages/wordings-sent.test.ts`, `test/worker/messages/wordings-gone.test.ts`, `test/worker/messages/message-words-routes.test.ts`
 
 ### The flows of messages
 

@@ -118,6 +118,8 @@ export const words = {
     placeholder: "No placeholder text.",
     length: "Too long for where it sits.",
     first_line: "The first line shows on a locked phone. Keep hair patches, fittings and visits out of it.",
+    hair_system: "Call it a hair patch.",
+    starts_on_detail: "Start on words, not a detail.",
     ends_on_detail: "End on words, not a detail.",
     not_found: changed("Not found."),
     not_permitted: NOT_PERMITTED,

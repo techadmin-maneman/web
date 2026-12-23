@@ -10,6 +10,7 @@ import type { App } from "../../../src/http/context.ts";
 import { channelNamed } from "../../../src/policy/channels.ts";
 import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { enforce, listStaff } from "./staff-fixtures.ts";
+import { wordLine } from "../../../src/domain/words/catalogue.ts";
 
 const CLIENT = "0d1e2f30-0000-4000-8000-000000000001";
 const OTHER_CLIENT = "0d1e2f30-0000-4000-8000-000000000002";
@@ -468,6 +469,21 @@ describe("the activity log", () => {
     ]);
     const labels = (await read()).entries.map((entry) => entry.subject?.label);
     expect(labels).toEqual(["Free to move or cancel until", "Solvent"]);
+  });
+
+  it("names a message given new words as the Words page does, by the version that goes where its first has no line", async () => {
+    const subject = { kind: "message_words", id: "consultation_booked_v1" } as const;
+    await logged([
+      {
+        surface: "ops",
+        action: "message_words.approve",
+        actor: staff("asha@team.test"),
+        subject,
+        detail: { version: 1 },
+      },
+    ]);
+    const line = wordLine("message:consultation_booked_v2");
+    expect((await read()).entries[0]?.subject?.label).toBe(`${line?.group ?? ""}, ${line?.where ?? ""}`);
   });
 
   it("names a partner, a discount code, a job sheet's list, a service, a hair system's price and a late fee", async () => {
