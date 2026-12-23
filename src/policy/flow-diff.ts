@@ -13,7 +13,8 @@ type Part = (typeof PARTS)[number];
 export type FlowChange =
   /** `past`: where someone goes whose time had come already, or for whom nothing came. */
   | { readonly change: "added" | "removed" | "moved" | "past"; readonly step: string }
-  | { readonly change: "aside_named"; readonly aside: string }
+  /** A path aside given another name, or that begins elsewhere. */
+  | { readonly change: "aside_named" | "aside_leads"; readonly aside: string }
   | { readonly change: Part; readonly step: string }
   /** What follows a step, or a branch's everyone else, `path` null; the start's own with no step. */
   | { readonly change: "leads"; readonly step: string | null; readonly path: number | null }
@@ -71,6 +72,11 @@ function waysOf(was: FlowDefinition, now: FlowDefinition, before: Read, after: R
     changed.push({ change: "leads", step, path });
   };
   hold(null, null, was.steps[0]?.id, now.steps[0]?.id);
+  for (const { id, next } of now.asides ?? []) {
+    const old = was.asides?.find((each) => each.id === id);
+    if (old !== undefined && comesTo(before, old.next) !== comesTo(after, next))
+      changed.push({ change: "aside_leads", aside: id });
+  }
   for (const step of now.steps) {
     const old = before.steps.get(step.id);
     if (old?.kind !== step.kind || after.passed.has(step.id)) continue;
@@ -114,48 +120,71 @@ function partsOf(was: FlowStep, now: FlowStep): Part[] {
   return PARTS.filter((part) => textOf(bare(of(was, part))) !== textOf(bare(of(now, part))));
 }
 
-/** Each fall-off with the path it watches, by its ID. */
-function fallsIn({ steps, falls = [], asides = [] }: FlowDefinition): Map<string, { fall: Fall; on: string }> {
-  const on = (path: string, held: readonly Fall[] = []) => held.map((fall) => [fall.id, { fall, on: path }] as const);
+/** What fall-offs watch, by one key in both versions: a branch's path by its place in the version in force. */
+type Watched = ReadonlyMap<string, readonly Fall[]>;
+
+function watchedIn(
+  { steps, falls = [], asides = [] }: FlowDefinition,
+  pathOf: (branch: Branch, at: number) => string,
+): Watched {
   return new Map([
-    ...on("flow", falls),
-    ...asides.flatMap((aside) => on(`aside ${aside.id}`, aside.falls)),
+    ["flow", falls],
+    ...asides.map((aside) => [`aside ${aside.id}`, aside.falls] as const),
     ...steps.flatMap((step) =>
       step.kind === "branch"
         ? [
-            ...step.paths.flatMap((path) => on(`${step.id} ${textOf(path.when)}`, path.falls)),
-            ...on(`${step.id} else`, step.else_falls),
+            ...step.paths.map((path, at) => [`${step.id} ${pathOf(step, at)}`, path.falls ?? []] as const),
+            [`${step.id} else`, step.else_falls ?? []] as const,
           ]
         : [],
     ),
   ]);
 }
 
+/** What the draft's fall-offs watch: a path that asks something else now is still the one it was. */
+function watchedNow(now: FlowDefinition, before: Read, after: Read): Watched {
+  return watchedIn(now, (branch, at) => {
+    const old = before.steps.get(branch.id);
+    const from = old?.kind === "branch" ? pairsOf(old, branch, before, after).pairs.get(at) : undefined;
+    return from === undefined ? `added ${String(at)}` : String(from);
+  });
+}
+
+/** Each fall-off by its ID, with what it watches and those of `others` looked at before it there. */
+function fallsIn(watched: Watched, others: ReadonlySet<string>) {
+  return new Map(
+    [...watched].flatMap(([on, falls]) =>
+      falls.map((fall, at) => {
+        const first = falls.slice(0, at).filter(({ id }) => others.has(id));
+        return [fall.id, { fall, on, first: first.map(({ id }) => id).join(" ") }] as const;
+      }),
+    ),
+  );
+}
+
+const idsIn = (watched: Watched): ReadonlySet<string> => new Set([...watched.values()].flat().map(({ id }) => id));
+
 function fallChanges(was: FlowDefinition, now: FlowDefinition, before: Read, after: Read): FlowChange[] {
-  const old = fallsIn(was);
-  const held = fallsIn(now);
+  const [oldPaths, newPaths] = [watchedIn(was, (_, at) => String(at)), watchedNow(now, before, after)];
+  const [old, held] = [fallsIn(oldPaths, idsIn(newPaths)), fallsIn(newPaths, idsIn(oldPaths))];
   const saysOf = (read: Read, { fall }: { readonly fall: Fall }): string =>
     `${fall.happens} ${"next" in fall ? comesTo(read, fall.next) : "back"}`;
-  const paths = (flow: FlowDefinition): ReadonlySet<string> =>
-    new Set([
-      "flow",
-      ...(flow.asides ?? []).map(({ id }) => `aside ${id}`),
-      ...flow.steps.flatMap((step) =>
-        step.kind === "branch"
-          ? [`${step.id} else`, ...step.paths.map(({ when }) => `${step.id} ${textOf(when)}`)]
-          : [],
-      ),
-    ]);
-  const [oldPaths, newPaths] = [paths(was), paths(now)];
+  // One that came or went with its path is told of with it, but for a path aside whose steps still stand: nothing else tells.
+  const isTold = (on: string, paths: Watched, { asides = [] }: FlowDefinition, steps: Read["steps"]): boolean =>
+    paths.has(on) || asides.some(({ id, next }) => on === `aside ${id}` && steps.has(next));
   return [
     ...[...held].flatMap(([id, each]): FlowChange[] => {
       const from = old.get(id);
-      // One that came with its path is told of with it.
-      if (from === undefined) return oldPaths.has(each.on) ? [{ change: "fall_added", fall: id }] : [];
-      return saysOf(before, from) === saysOf(after, each) ? [] : [{ change: "fall_changed", fall: id }];
+      if (from === undefined) {
+        return isTold(each.on, oldPaths, now, before.steps) ? [{ change: "fall_added", fall: id }] : [];
+      }
+      const isElsewhere = from.on !== each.on && oldPaths.has(each.on) && newPaths.has(from.on);
+      const isTurned = from.on === each.on && from.first !== each.first;
+      const isSame = saysOf(before, from) === saysOf(after, each) && !isElsewhere && !isTurned;
+      return isSame ? [] : [{ change: "fall_changed", fall: id }];
     }),
     ...[...old].flatMap(([id, each]): FlowChange[] =>
-      held.has(id) || !newPaths.has(each.on) ? [] : [{ change: "fall_removed", fall: id }],
+      held.has(id) || !isTold(each.on, newPaths, was, after.steps) ? [] : [{ change: "fall_removed", fall: id }],
     ),
   ];
 }

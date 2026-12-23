@@ -75624,7 +75624,8 @@ Request body:
         "change": {
           "type": "string",
           "enum": [
-            "aside_named"
+            "aside_named",
+            "aside_leads"
           ]
         },
         "aside": {

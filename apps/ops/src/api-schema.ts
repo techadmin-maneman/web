@@ -42766,7 +42766,7 @@ export interface components {
             step: string;
         } | {
             /** @enum {string} */
-            change: "aside_named";
+            change: "aside_named" | "aside_leads";
             aside: string;
         } | {
             /** @enum {string} */
