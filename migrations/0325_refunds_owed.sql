@@ -21,6 +21,7 @@ CREATE INDEX refunds_owed_by_payment ON refunds_owed (payment_id);
 CREATE INDEX refunds_owed_unsettled ON refunds_owed (created_at) WHERE settled_at IS NULL;
 
 -- A cancel's refund still owed may have been asked for with its answer lost, and nothing says so: it counts as asked.
+-- backfill: one read of visit_changes, a row for each cancel whose refund is not settled, a handful at most.
 INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, nth)
 SELECT 'c-' || c.appointment_id, c.payment_id, c.refund_amount, 'c-' || c.appointment_id, c.created_at,
        COALESCE((SELECT MAX(k.nth) FROM refund_asks k WHERE k.payment_id = c.payment_id), 0) + 1

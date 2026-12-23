@@ -18,8 +18,8 @@ const MADE = (key: string): string =>
 
 /** How much of it is refunded or on its way back, what the system owes and has not yet sent too. */
 export const GIVEN_BACK = `(${ASKED_BACK}
-    + COALESCE((SELECT SUM(o.amount) FROM refunds_owed o
-                 WHERE o.payment_id = p.id AND o.settled_at IS NULL AND NOT ${MADE("o.id")}), 0)
+    + COALESCE((SELECT SUM(ow.amount) FROM refunds_owed ow
+                 WHERE ow.payment_id = p.id AND ow.settled_at IS NULL AND NOT ${MADE("ow.id")}), 0)
     + COALESCE((SELECT SUM(c.refund_amount) FROM visit_changes c
                  WHERE c.payment_id = p.id AND c.refund_amount > 0
                    AND c.razorpay_refund_id IS NULL AND c.refund_settled_at IS NULL
