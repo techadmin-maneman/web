@@ -157,9 +157,9 @@ describe("publishing a flow that holds one", () => {
   it("refuses a copy written from its visit only where none of the flow's starts is about one", () => {
     const copy = { needsVisit: true };
     expect(problems([message(ID)], copy, { events: ["own_patch_marked", "own_patch_service_done"] })).toEqual([]);
-    expect(problems([message(ID)], copy, { events: ["own_patch_marked"] })).toEqual([
-      expect.stringContaining("is written from a visit"),
-    ]);
+    const refused = [expect.stringContaining("is written from a visit")];
+    expect(problems([message(ID)], copy, { events: ["own_patch_marked"] })).toEqual(refused);
+    expect(problems([message(ID)], copy, { events: ["visit_cancelled"] })).toEqual(refused);
   });
 
   it("asks nothing of a step switched off", () => {

@@ -4,6 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { composeOwnMessage } from "../../../src/domain/flows/own-sends.ts";
 import { stopByReply } from "../../../src/domain/messages/stop-messages.ts";
 import { changeOwnMessage, copyMessage, ownMessage } from "../../../src/domain/messages/own-messages.ts";
 import { grantCredits } from "../../../src/domain/money/credits.ts";
@@ -221,6 +222,14 @@ describe("a message about their visit", () => {
     await aDemo(row);
     await queued(await passedAboutVisit(), { visit: true });
     expect(await sending()).toMatchObject({ ...SKIPPED, why: "what it is about has changed" });
+  });
+
+  // No flow that a cancelled visit starts is run yet, so what it would say is asked for alone.
+  it("says the day of a visit that was cancelled, where its flow starts from one", async () => {
+    await aDemo({ status: "cancelled" });
+    const own = { id: await passedAboutVisit(), kind: "visit", visitId: VISIT } as const;
+    const said = await composeOwnMessage(env.DB, own, { personId: PERSON, origin: "https://maneman.in" });
+    expect(said).toMatchObject({ params: ["Rohit", "Thu 24 Sep", "https://maneman.in/book"] });
   });
 
   it("is not sent where its flow is about no visit", async () => {

@@ -27,13 +27,11 @@ export interface OwnMessage {
 export type CallStep = Extract<FlowStep, { kind: "call" }>;
 
 export type FlowEvent = (typeof FLOW_EVENTS)[number];
-/**
- * What starts a flow about a visit, whose day its messages may say. `service_due` is about the visit before, and one
- * cancelled has no day.
- */
+/** What starts a flow about a visit, whose day its messages may say. `service_due` is about the visit before. */
 const ABOUT_A_VISIT: ReadonlySet<FlowEvent> = new Set<FlowEvent>([
   "visit_booked",
   "visit_moved",
+  "visit_cancelled",
   "move_proposed",
   "technician_on_the_way",
   "technician_at_gate",
@@ -83,8 +81,9 @@ type Starts = Pick<FlowDefinition, "starts">;
 function messageProblem(id: string, message: OwnMessage | undefined, { starts }: Starts): string | null {
   if (message === undefined) return `${id} sends a message that is not there`;
   const { kind, needsVisit, words } = message;
-  // One start about a visit is enough: a person who came by another is written to from the visit they had.
-  if (needsVisit && !starts.some(({ event }) => startsAboutVisit(event))) {
+  // One start about a visit is enough: a person who came by another is written to from the visit they had. The code's
+  // messages are written from no visit that was cancelled.
+  if (needsVisit && !starts.some(({ event }) => startsAboutVisit(event) && event !== "visit_cancelled")) {
     return `${id} is written from a visit, and the flow starts from none`;
   }
   if (words === null) return `${id} has words WhatsApp has not passed in both languages`;

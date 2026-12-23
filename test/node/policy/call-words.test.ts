@@ -85,5 +85,5 @@ it("is about a visit only where each of a flow's starts is", () => {
   const about = (...events: FlowDefinition["starts"][number]["event"][]) =>
     isAboutVisit({ starts: events.map((event) => ({ event, often: "every_time" })) });
   expect([about("visit_booked", "visit_moved"), about("visit_booked", "payment_made")]).toEqual([true, false]);
-  expect([about("number_left"), about("service_due")]).toEqual([false, false]);
+  expect([about("visit_cancelled"), about("number_left"), about("service_due")]).toEqual([true, false, false]);
 });

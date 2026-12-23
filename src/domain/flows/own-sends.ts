@@ -105,8 +105,8 @@ interface Composed {
 
 /**
  * What the words of ops' own may say to a person, by the numbers `OWN_DETAILS` gives: their first name, the day of the
- * visit and the booking page. One there is nothing for is left empty, and words that say it do not go. None is composed
- * for someone who does not agree to its kind, whose latest word is read here again.
+ * visit, though it was cancelled, and the booking page. One there is nothing for is left empty, and words that say it do
+ * not go. None is composed for someone who does not agree to its kind, whose latest word is read here again.
  */
 export async function composeOwnMessage(
   db: D1Database,
@@ -116,8 +116,8 @@ export async function composeOwnMessage(
   const person = await db
     .prepare(
       `SELECT p.name, COALESCE(${latestConsentSql("p.id", consentOfOwn(kind))}, 0) AS agreed, ${askedNotSql("p.id")} AS asked_not,
-         (SELECT a.window_start FROM appointments a WHERE a.id = ?2 AND a.person_id = p.id AND a.deleted_at IS NULL
-            AND a.status <> 'cancelled') AS visit_at
+         (SELECT a.window_start FROM appointments a WHERE a.id = ?2 AND a.person_id = p.id AND a.deleted_at IS NULL)
+           AS visit_at
        FROM people p WHERE p.id = ?1 AND p.erased_at IS NULL`,
     )
     .bind(personId, visitId)
