@@ -27,6 +27,7 @@ const reads = (): RunReads => ({
   stands: "p.erased_at IS NULL",
   city: clientCityOf("p"),
   moment: { name: "visit", sql: VISIT_AT },
+  since: "r.moment_at",
   // What another flow sent them settles no step of this one: ops chose to keep both on.
   sent: "m.flow_run_id = r.id",
   facts: MADE_FACTS,

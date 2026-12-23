@@ -64,6 +64,8 @@ export interface RunNow {
   readonly gone: (step: string, came: Date) => boolean;
   /** When they last wrote to us, whichever number they had; none for never. */
   readonly wroteAt?: Date | null;
+  /** When they were entered in the flow. */
+  readonly enteredAt?: Date | null;
 }
 
 /** The time, and the settings as they stand. */

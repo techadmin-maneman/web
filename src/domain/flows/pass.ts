@@ -4,7 +4,6 @@
 
 import type { MessageKind } from "../../config/message-kinds.ts";
 import type { Logger } from "../../log.ts";
-import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { cameIfBefore, openSpan, overAt, type Span, type ValueOf } from "../../policy/flow-times.ts";
 import {
   actionsAfter,
@@ -15,7 +14,8 @@ import {
   type Wait,
   type Walkable,
 } from "../../policy/flow-walk.ts";
-import { holdsPlace, mayReturn, momentsAhead, settle, type Place } from "../../policy/flow-place.ts";
+import { holdsPlace, mayReturn, settle, type Place } from "../../policy/flow-place.ts";
+import { placeBy } from "../../policy/flow-place-by.ts";
 import type { FlowDefinition, FlowStep } from "../../policy/flows.ts";
 import { PERSON_LIMITS } from "../../policy/person-limits.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
@@ -217,7 +217,7 @@ export async function doOpen(
     for (const { step, id, answer } of taking.taken.filter((each) => each.run === run)) {
       const started = kinds[step.kind]?.start(step, answer) ?? "waits";
       if (started === "waits") {
-        const times = { dueAt: dueAt(step, pass), placeBy: placeBy(steps, step, run) };
+        const times = { dueAt: dueAt(step, pass), placeBy: lastMomentOf(steps, step, run, pass) };
         begun.push({ runId: run.id, step: step.id, kind: step.kind, madeId: id, ...times, ...stood });
         continue;
       }
@@ -255,14 +255,8 @@ export async function doOpen(
 const dueAt = (step: Action, { now, valueOf }: Pass): string =>
   overAt(step.longest ?? { days: 1 }, now, valueOf).toISOString();
 
-/** The last moment a step with hours of its own may reach them: the end of those, the day before what it is ahead of. */
-function placeBy(version: Version, { id, hours }: Action, run: OpenRun): string | null {
-  if (hours === undefined || !holdsPlace(version)) return null;
-  const moments = momentsAhead(version, id).flatMap((name) => run.now.moments[name]?.getTime() ?? []);
-  if (moments.length === 0) return null;
-  const dayBefore = addDays(indiaDate(new Date(Math.min(...moments))), -1);
-  return indiaInstant(dayBefore, `${String(hours.to).padStart(2, "0")}:00`).toISOString();
-}
+const lastMomentOf = (version: Version, step: Action, run: OpenRun, { valueOf }: Pass): string | null =>
+  holdsPlace(version) ? (placeBy(version, step, run.now.moments, valueOf)?.toISOString() ?? null) : null;
 
 /** The widest span a wait's steps may go in, over the versions runs are on, each step then held to its own by the walk. */
 export function spanOf(flow: FlowToRun, wait: string, { now, valueOf }: Pass): Span | null {

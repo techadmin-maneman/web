@@ -2,7 +2,7 @@
 // start it, placed once, and followed by what they said. Everyone is made up. NOW is half past eleven in India.
 
 import { env } from "cloudflare:workers";
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { serveCalls } from "../../../src/domain/calls/placing-calls.ts";
 import { fileInbound } from "../../../src/domain/care/file-inbound.ts";
 import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
@@ -33,7 +33,7 @@ const minute = async (at: number) => {
   return (await calls(at)).messages;
 };
 
-async function aFlow(id: string): Promise<void> {
+async function aFlow(id: string, event = "number_left"): Promise<void> {
   const at = after(-10).toISOString();
   await run(
     `INSERT INTO flows (id, name, position, is_on, locked, step_locks, begins_at, made_at)
@@ -43,7 +43,7 @@ async function aFlow(id: string): Promise<void> {
   );
   await run(
     "INSERT INTO flow_versions (flow_id, version, live_at, published_at, engine, definition) VALUES (?1, 1, ?2, ?2, ?3, ?4)",
-    ...[id, at, ENGINE, JSON.stringify(FLOW)],
+    ...[id, at, ENGINE, JSON.stringify({ ...FLOW, starts: [{ event, often: "once_a_person" }] })],
   );
 }
 
@@ -67,6 +67,17 @@ it("rings who left a number, once, in that minute, and goes on by what they said
   await minute(4);
   expect(await ended()).toBe("done");
   expect(line.asked).toHaveLength(1);
+});
+
+it("rings for each flow ops made, and leaves its call going, however many came after it", async () => {
+  const stop = vi.spyOn(line.provider, "stop");
+  await aFlow("ring-writers", "messaged_us");
+  await minute(0);
+  await minute(1);
+  await minute(4);
+  expect(line.asked).toHaveLength(1);
+  expect(await env.DB.prepare("SELECT state FROM calls").first("state")).toBe("placed");
+  expect(stop).not.toHaveBeenCalled();
 });
 
 it("rings them for one of two flows that begin a call at once", async () => {

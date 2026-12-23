@@ -304,6 +304,29 @@ describe("a flow ops made", () => {
     expect(await runs()).toEqual([{ who: ONE, event: "number_left", step: "day" }]);
   });
 
+  it.each([
+    ["later the same day", 1, "second_check_in"],
+    ["three days on", 72, undefined],
+  ])("takes one booked for %s by the way for a wait gone by", async (_, hours, sent) => {
+    const steps = [
+      { id: "eve", kind: "wait", until: { before: "visit", by: { days: 1 }, if_past: "late" }, next: "hello" },
+      ...STEPS.filter(({ id }) => id === "hello").map((step) => ({ ...step, next: "end" })),
+      { ...STEPS[0], id: "late", template: "second_check_in_v3", next: "end" },
+      { id: "end", kind: "end", outcome: "done" },
+    ];
+    await aFlow("booked", [{ event: "visit_booked", often: "every_time" }], later(-10), steps);
+    const start = later(60 * hours).toISOString();
+    await aVisit({
+      person_id: ONE,
+      type: "service",
+      status: "scheduled",
+      window_start: start,
+      first_seen_at: later(-1).toISOString(),
+    });
+    await looks();
+    expect((await kinds())[0]).toBe(sent);
+  });
+
   it("reads next to nothing in a minute with nothing to do, however many people there are", async () => {
     const rowsRead = async (now: Date) => {
       const meter = meterDatabase(env.DB);

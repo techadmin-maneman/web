@@ -106,6 +106,7 @@ function runOf(row: Row, reads: RunReads): OpenRun {
       moments: { trigger: dateOf(row.moment_at) ?? undefined, ...(at === null ? {} : { [moment.name]: at }) },
       since: dateOf(row.since),
       wroteAt: dateOf(row.wrote_at),
+      enteredAt: dateOf(row.started_at),
       facts: new Set(facts),
       done,
       waiting: new Set(steps.filter(({ state }) => state === "waiting").map(({ step }) => step)),
@@ -193,8 +194,11 @@ export function standsSql(
   run: { readonly id: string; readonly flow: string },
   bind: Bind,
 ): string {
-  const ways = new Map(sources.map((source) => [source.reads, source]));
-  const each = [...ways.values()].map((source) => {
+  // Once for each flow and way it is read: flows ops made are all read one way.
+  const ways = sources.filter(
+    ({ flow, reads }, at) => sources.findIndex((other) => other.flow === flow && other.reads === reads) === at,
+  );
+  const each = ways.map((source) => {
     const { joins = "", stands } = source.reads(pass, bind);
     return `(${run.flow} = ${bind(source.flow)} AND EXISTS (SELECT 1 FROM flow_runs r JOIN people p ON p.id = r.person_id ${joins}
       WHERE r.id = ${run.id} AND ${stands}))`;
@@ -217,7 +221,7 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
   const facts = Object.entries(reads.facts).map(([fact, sql]) => `, ${sql} AS is_${fact}`);
   const { results } = await pass.db
     .prepare(
-      `SELECT r.id, ${versionOf("r")} AS version, r.event, r.person_id, ${stepOf("r")} AS step, ${leftOf("r")} AS step_left, r.subject_kind, r.moment_at,
+      `SELECT r.id, ${versionOf("r")} AS version, r.event, r.person_id, ${stepOf("r")} AS step, ${leftOf("r")} AS step_left, r.subject_kind, r.moment_at, r.started_at,
          ${reads.about ?? "r.subject_id"} AS about, ${reads.moment.sql ?? "r.moment_at"} AS moment,
          ${reads.since ?? "NULL"} AS since, ${known?.result ?? "NULL"} AS known_result, ${known?.at ?? "NULL"} AS known_at,
          (SELECT json_group_array(json_object('step', d.step, 'state', d.state, 'result', d.result, 'at', d.at))

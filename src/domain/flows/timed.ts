@@ -5,7 +5,7 @@
 import { storedJson } from "../../lib/stored-json.ts";
 import type { Rows } from "../../lib/rows.ts";
 import type { ValueOf } from "../../policy/flow-times.ts";
-import { ENGINE, FlowDefinition, problemsOf } from "../../policy/flows.ts";
+import { ENGINE, FlowDefinition, type FlowStep, problemsOf } from "../../policy/flows.ts";
 import type { OpsInputs } from "../platform/ops-settings.ts";
 import { hasHourCome, serve, type FlowToRun, type Pass, type Source } from "./pass.ts";
 import { callStep, messageStep, type Held } from "./step-kinds.ts";
@@ -70,7 +70,14 @@ function dueFromTheStart(version: FlowDefinition): FlowDefinition {
   const [first] = version.steps;
   if (first === undefined) return version;
   const until = { after: "trigger", by: { minutes: 0 } } as const;
-  return { ...version, steps: [{ id: AT_THE_START, kind: "wait", until, next: first.id }, ...version.steps] };
+  const atOnce = (id: string, next: string) => ({ id, kind: "wait", until, next }) as const;
+  // The way for a wait whose time had gone by as they started is due then too.
+  const steps = version.steps.flatMap((step): FlowStep[] => {
+    if (step.kind !== "wait" || "events" in step.until || step.until.if_past === undefined) return [step];
+    const past = `${AT_THE_START}_${step.id}`;
+    return [{ ...step, until: { ...step.until, if_past: past } }, atOnce(past, step.until.if_past)];
+  });
+  return { ...version, steps: [atOnce(AT_THE_START, first.id), ...steps] };
 }
 
 /** A flow from the versions in force that this release can run, the newest first. One in force that cannot be walked stops it whole. */
