@@ -146,6 +146,8 @@ function FlowRecord({ flow, reread }: { flow: Flow; reread: () => Promise<void> 
   useRecordHead(
     useMemo(() => {
       const standing = flow.on ? "on" : "off";
+      const changes = flow.draft_state?.changes.length ?? 0;
+      const published = flow.versions.find(({ version }) => version === flow.version)?.published_at ?? null;
       return {
         icon: ACTION_ICONS.merge,
         badges: [
@@ -153,10 +155,12 @@ function FlowRecord({ flow, reread }: { flow: Flow; reread: () => Promise<void> 
             words: flows.status[flow.locked ? "locked" : standing],
             tone: flow.on && !flow.locked ? "done" : "neutral",
           },
+          ...(changes === 0 ? [] : [{ words: flows.notPublished(changes), tone: "attention" } as const]),
         ],
         facts: [
           ...(view === null ? [] : [reachWords(view.definition.steps)]),
           ...(flow.in_it === null ? [] : [flows.inItNow(flow.in_it)]),
+          ...(flow.locked || published === null ? [] : [flows.published(published)]),
         ],
       };
     }, [flow, view]),
