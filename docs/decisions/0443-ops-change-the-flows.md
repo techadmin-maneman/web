@@ -43,6 +43,14 @@ one, and a mistake must neither send anything nor lose anyone who is part-way.
     night, so it goes from the reminder hour. The page makes it so in the same edit, and the server refuses any other. A
     wait with a time of day of its own would lift this; none has one yet.
 
+13. **A message whose words name a time keeps its wait and its hour.** "See you tomorrow" three days ahead would be wrong,
+    and its sender would drop it. The rule is one list, `NAMES_A_TIME` in `src/policy/flow-edits.ts`, until words can be
+    changed with the wait.
+14. **A run sends one kind of message once a day,** however its steps are ordered.
+15. **A longer first wait takes in whoever it makes start before the flow began,** as it is published. No other publish does.
+16. **No run is held open past 24 months,** however long its waits.
+17. **The versions with a call have an index of their own,** as the look for calls is each minute and versions add up.
+
 ## Alternatives
 
 - **Moving whoever is part-way to the new version:** a wait made shorter would send at once to all who stand at it.
@@ -54,7 +62,8 @@ one, and a mistake must neither send anything nor lose anyone who is part-way.
 - After a rollback the release before sends by the newest version a release brought, so with the old waits and steps. Of a
   flow that is off it sends nothing timed, even to whoever was finishing it; but a message that goes at once goes again,
   whether ops had switched off the message or its whole flow, as that release never asks.
-- A step has no name of its own: a message's comes from the code, and an added wait or branch is called by what it does.
+- A step has no name of its own: a message's comes from the code, and an added wait or branch is called by what it does,
+  as is a branch whose condition ops changed.
 - Steps cannot be added to a flow whose messages go at once: the engine holds nobody there.
 - Free visits still tells its runs apart by the stored setting, which nobody can change now, so a publish restarts nobody.
 - `edited_by` and `published_by` are the email signed in with.
