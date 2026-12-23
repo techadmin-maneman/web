@@ -171,7 +171,9 @@ test("opens a call: what it says, what it finds out, its tries and its hours", a
   await at(page, "ring").click();
   const drawer = drawerOf(page, "Call");
   await expect(drawer).toContainText("Hello, this is Mane Man.");
-  await expect(drawer).toContainText("Going ahead");
+  const finds = drawer.getByRole("heading", { name: drawers.toFindOut }).locator("..");
+  await expect(finds).toHaveCSS("border-top-width", "1px");
+  await expect(finds).toContainText("Going ahead");
   await expect(drawer).toContainText("Morning, Evening");
   await expect(inDrawer(drawer, drawers.atMost(3))).toBeVisible();
   await expect(inDrawer(drawer, drawers.fromTo("10 am", "7 pm"))).toBeVisible();

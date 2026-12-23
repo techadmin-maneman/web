@@ -4,6 +4,7 @@ import { Badge } from "@maneman/ui/Badge";
 import { MessagePreview } from "@maneman/ui/MessagePreview";
 import { ReadLines, ReadRow } from "@maneman/ui/RecordRows";
 import { Segmented } from "@maneman/ui/Segmented";
+import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
 import type { FlowStep } from "@rules/policy/flows.ts";
 import { useState, type ReactNode } from "react";
@@ -129,7 +130,7 @@ export function CallRows({ flow, step }: { flow: FlowView; step: Call }) {
         )}
       </Spoken>
       {step.asks.length > 0 && (
-        <section className={styles.finds}>
+        <section className={classes(form.group, styles.finds)}>
           <h3 className={form.ruleTitle}>{copy.toFindOut}</h3>
           <ol className={styles.items}>
             {step.asks.map((ask, at) => (
