@@ -1,0 +1,216 @@
+// A call's words tried on one of the team (src/domain/calls/test-calls.ts), with the provider faked: who is rung and
+// with what, when nobody is, and what is read back of it. Everybody in it is made up.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { newsOfCall } from "../../../src/domain/calls/calls.ts";
+import { placeTestCall, readTestCall, staffFirstName } from "../../../src/domain/calls/test-calls.ts";
+import { callWordings, setCallWords } from "../../../src/domain/flows/call-wordings.ts";
+import { approveCallWords } from "../../../src/domain/flows/call-words-in-flow.ts";
+import { createLogger } from "../../../src/log.ts";
+import type { CallWords } from "../../../src/policy/flows.ts";
+import type { CallingProvider, CallNow, CallToPlace } from "../../../src/providers/calling/index.ts";
+import { captureLogs, markDatabase, NOW } from "../basics.ts";
+
+const AT = { flow: "credits", step: "first_call" };
+const NEHA = "neha.kapoor@maneman.test";
+const MOBILE = "+919810004417";
+const OTHER = "+919810004418";
+const WORDS: CallWords = {
+  script: { en: "Hello {{1}}, is now a good time?", hi: "नमस्ते {{1}}, क्या अभी बात हो सकती है?" },
+  asks: [
+    { key: "wants_demo", name: "Wants a demo", type: "yes_no" },
+    { key: "day", name: "Day that suits", type: "day" },
+  ],
+  tries: 3,
+  hours_apart: 2,
+  longest: { days: 1 },
+};
+const ASHA = { actor: { kind: "staff", id: "asha.nair@maneman.test" }, requestId: "made-up", now: NOW } as const;
+
+let rung: CallToPlace[];
+let reads: number;
+let now: CallNow;
+let placed: Awaited<ReturnType<CallingProvider["place"]>>;
+
+const provider: CallingProvider = {
+  name: "bolna",
+  place: (call) => {
+    rung.push(call);
+    return Promise.resolve(placed);
+  },
+  stop: () => Promise.resolve(false),
+  read: () => {
+    reads += 1;
+    return Promise.resolve(now);
+  },
+  newsOf: () => null,
+};
+
+const newest = async () => {
+  const { draft, approved } = await callWordings(env.DB, AT);
+  return (draft ?? approved)?.revision ?? null;
+};
+const write = async (words: CallWords) => {
+  expect(await setCallWords(env.DB, { ...AT, words, revision: await newest() }, ASHA)).toEqual({ outcome: "set" });
+};
+const approve = async () => {
+  expect(await approveCallWords(env.DB, { ...AT, revision: (await newest()) ?? "" }, ASHA)).toEqual({
+    outcome: "done",
+  });
+};
+
+const context = { db: env.DB, provider, settings: { allowlist: [] }, log: createLogger({}) };
+const ring = async (changes: object = {}, given: object = {}) =>
+  placeTestCall(
+    { ...context, ...given },
+    { ...AT, to: NEHA, language: "en", revision: (await newest()) ?? crypto.randomUUID(), ...changes },
+  );
+const ended = (reference: string | null, rest: object = {}): CallNow => ({
+  state: "ended",
+  reference,
+  result: "done",
+  seconds: 108,
+  transcript: [{ who: "assistant", said: "Hello Neha, is now a good time?" }],
+  note: " Wants a demo on Saturday. ",
+  answers: { wants_demo: true, day: "Saturday" },
+  ...rest,
+});
+const readBack = (at = AT) => readTestCall({ db: env.DB, provider }, { ...at, call: "call-1" });
+const countOf = (table: string) => env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first<number>("n");
+const aClient = (mobile: string) =>
+  env.DB.prepare("INSERT INTO people (id, created_at, mobile_e164, name) VALUES ('p-client', ?2, ?1, 'Karan')").bind(
+    mobile,
+    NOW.toISOString(),
+  );
+
+beforeEach(async () => {
+  await markDatabase();
+  captureLogs();
+  rung = [];
+  reads = 0;
+  now = { state: "under_way" };
+  placed = { state: "placed", id: "call-1" };
+  await env.DB.prepare(
+    "INSERT INTO staff (email, active, added_by, added_at, mobile_e164) VALUES (?1, 1, 'owner', ?2, ?3)",
+  )
+    .bind(NEHA, NOW.toISOString(), MOBILE)
+    .run();
+  await write(WORDS);
+  await approve();
+});
+
+describe("a test of a call", () => {
+  it("rings the mobile on the staff record with the approved words, in the language chosen", async () => {
+    expect(await ring()).toEqual({ state: "calling", id: "call-1" });
+    expect(await ring({ language: "hi" })).toEqual({ state: "calling", id: "call-1" });
+    expect(rung).toMatchObject([
+      { mobileE164: MOBILE, language: "en", script: "Hello Neha, is now a good time?", asks: WORDS.asks },
+      { mobileE164: MOBILE, language: "hi", script: "नमस्ते Neha, क्या अभी बात हो सकती है?" },
+    ]);
+  });
+
+  it("is no call of a client's: it leaves no row, and the provider's news of it moves none", async () => {
+    await ring();
+    expect(await countOf("calls")).toBe(0);
+    const reference = rung[0]?.reference ?? "";
+    expect(await newsOfCall(env.DB, "bolna", { id: "call-1", reference }, NOW)).toBe(false);
+  });
+
+  it("places nothing while calls are off", async () => {
+    expect(await ring({}, { provider: null })).toEqual({ state: "refused", why: "calls_off" });
+  });
+
+  it("never says words that wait to be approved, or others than those read", async () => {
+    await write({ ...WORDS, script: { ...WORDS.script, en: "Hello {{1}}, a word?" } });
+    expect(await ring()).toEqual({ state: "refused", why: "conflict" });
+    const { approved } = await callWordings(env.DB, AT);
+    expect(await ring({ revision: approved?.revision })).toEqual({ state: "refused", why: "conflict" });
+    await approve();
+    expect(await ring({ revision: approved?.revision })).toEqual({ state: "refused", why: "conflict" });
+    expect(await ring({ step: "second_call" })).toEqual({ state: "refused", why: "conflict" });
+    expect(await ring()).toMatchObject({ state: "calling" });
+    expect(rung.map(({ script }) => script)).toEqual(["Hello Neha, a word?"]);
+  });
+
+  it("goes to nobody without a mobile, to no client, and to no number off the allowlist", async () => {
+    expect(await ring({ to: "nobody@maneman.test" })).toEqual({ state: "refused", why: "nobody" });
+    expect(await ring({}, { settings: { allowlist: [OTHER] } })).toEqual({ state: "refused", why: "off_allowlist" });
+    await aClient(MOBILE).run();
+    expect(await ring()).toEqual({ state: "refused", why: "client" });
+    expect(rung).toEqual([]);
+    expect(await countOf("calls")).toBe(0);
+  });
+
+  it("says whether it was not placed, or whether that is not known", async () => {
+    placed = { state: "refused", code: "made_up" };
+    expect(await ring()).toEqual({ state: "not_placed" });
+    placed = { state: "unknown" };
+    expect(await ring()).toEqual({ state: "not_known" });
+  });
+});
+
+describe("what a test came to", () => {
+  it("is read back with the answers that fit what was asked, by their names", async () => {
+    await ring();
+    expect(await readBack()).toEqual({ state: "calling" });
+    now = ended(rung[0]?.reference ?? "");
+    expect(await readBack()).toEqual({
+      state: "ended",
+      result: "done",
+      seconds: 108,
+      note: "Wants a demo on Saturday.",
+      found: [
+        { name: "Wants a demo", type: "yes_no", answer: true },
+        { name: "Day that suits", type: "day", answer: null },
+      ],
+      transcript: [{ who: "assistant", said: "Hello Neha, is now a good time?" }],
+    });
+  });
+
+  it("is still read once other words are approved, by the ones it was placed with", async () => {
+    await ring();
+    await write({ ...WORDS, asks: [] });
+    await approve();
+    now = ended(rung[0]?.reference ?? "");
+    expect(await readBack()).toMatchObject({ found: [{ name: "Wants a demo" }, { name: "Day that suits" }] });
+  });
+
+  it("is still under way where the provider cannot be read just now", async () => {
+    now = { state: "unread" };
+    expect(await readBack()).toEqual({ state: "calling" });
+  });
+
+  it("tells nothing of a call that is no test of this step's", async () => {
+    await ring();
+    now = ended(rung[0]?.reference ?? "");
+    expect(await readBack({ ...AT, step: "second_call" })).toBeNull();
+    for (const reference of [null, "a-clients-call.1", `test.${crypto.randomUUID()}.${crypto.randomUUID()}`]) {
+      now = ended(reference);
+      expect(await readBack()).toBeNull();
+    }
+  });
+
+  it("is never asked for of a client's call", async () => {
+    await ring();
+    now = ended(rung[0]?.reference ?? "");
+    await env.DB.batch([
+      aClient(OTHER),
+      env.DB.prepare(
+        `INSERT INTO calls (id, person_id, flow_id, flow_step, flow_version, state, tries, tries_most, due_at, provider,
+           provider_call_id, placed_at, created_at)
+         VALUES ('theirs', 'p-client', 'credits', 'first', 1, 'placed', 1, 2, ?1, 'bolna', 'call-1', ?1, ?1)`,
+      ).bind(NOW.toISOString()),
+    ]);
+    expect(await readBack()).toBeNull();
+    expect(reads).toBe(0);
+  });
+});
+
+it("a member of staff is called by the first name of their e-mail", () => {
+  expect(["priya.sharma@maneman.test", "ravi@maneman.test", "neha_k@maneman.test"].map(staffFirstName)).toEqual([
+    "Priya",
+    "Ravi",
+    "Neha",
+  ]);
+});

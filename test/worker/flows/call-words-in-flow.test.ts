@@ -1,0 +1,220 @@
+// A call's words approved, let go and taken back, with the flow's draft (src/domain/flows/call-words-in-flow.ts): what
+// the draft then says, that it may be published, and that neither half lands without the other. All of it is made up.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { callStanding } from "../../../src/domain/flows/call-standing.ts";
+import {
+  approveCallWords,
+  changeCallWords,
+  discardCallWords,
+  goBackCallWords,
+} from "../../../src/domain/flows/call-words-in-flow.ts";
+import { callsToApprove, callWordings, setCallWords } from "../../../src/domain/flows/call-wordings.ts";
+import { flowInFull } from "../../../src/domain/flows/flows.ts";
+import { createLogger } from "../../../src/log.ts";
+import { FlowDefinition, type CallWords, type FlowStep } from "../../../src/policy/flows.ts";
+import { captureLogs, markDatabase, NOW } from "../basics.ts";
+import { changedDuring } from "./timed-pass.ts";
+import { opsPublish } from "./edits.ts";
+
+const AT = { flow: "after", step: "ring" };
+const ASHA = { actor: { kind: "staff", id: "asha.nair@maneman.test" }, requestId: "made-up", now: NOW } as const;
+const saying = (en: string, more: Partial<CallWords> = {}): CallWords => ({
+  script: { en, hi: "नमस्ते {{1}}, क्या अभी बात हो सकती है?" },
+  asks: [{ key: "wants", name: "Wants a demo", type: "yes_no" }],
+  tries: 3,
+  hours_apart: 2,
+  longest: { days: 1 },
+  ...more,
+});
+const ONE = saying("Hello {{1}}, is now a good time?");
+const TWO = saying("Hello {{1}}, a word?");
+const THREE = saying("Hello {{1}}, two words?");
+
+const newest = async () => {
+  const { draft, approved } = await callWordings(env.DB, AT);
+  return (draft ?? approved)?.revision ?? "";
+};
+const move = async () => ({ ...AT, revision: await newest() });
+const write = async (words: CallWords) => {
+  expect(await setCallWords(env.DB, { ...AT, words, revision: (await newest()) || null }, ASHA)).toEqual({
+    outcome: "set",
+  });
+};
+const approve = async () => approveCallWords(env.DB, await move(), ASHA);
+const discard = async () => discardCallWords(env.DB, await move(), ASHA);
+const goBack = async (going?: string) => {
+  const heard = going ?? (await callStanding(env.DB, AT)).going?.revision ?? "";
+  return goBackCallWords(env.DB, { ...(await move()), going: heard }, ASHA);
+};
+const change = async (words: CallWords) =>
+  changeCallWords(env.DB, { ...AT, words, revision: (await newest()) || null }, ASHA);
+const publish = () => opsPublish("after", (flow) => flow);
+
+/** What the call says in the version in force, then in the draft; null without one. */
+const said = async () => {
+  const { results } = await env.DB.prepare(
+    "SELECT definition, live_at FROM flow_versions WHERE flow_id = 'after' ORDER BY version DESC LIMIT 2",
+  ).all<{ definition: string; live_at: string | null }>();
+  const enOf = (row: { definition: string } | undefined) => {
+    const steps = row === undefined ? [] : FlowDefinition.parse(JSON.parse(row.definition)).steps;
+    return steps.flatMap((step) => (step.kind === "call" ? [step.script.en] : []))[0] ?? null;
+  };
+  return [enOf(results.find((row) => row.live_at !== null)), enOf(results.find((row) => row.live_at === null))];
+};
+const pending = async () => (await callWordings(env.DB, AT)).draft?.words.script.en ?? null;
+/** What was entered after the first words were written and approved. */
+const logged = async () =>
+  (
+    await env.DB.prepare(
+      "SELECT action FROM audit_log WHERE action LIKE 'call_words.%' OR action LIKE 'flow.d%' ORDER BY rowid",
+    ).all<{ action: string }>()
+  ).results
+    .slice(2)
+    .map(({ action }) => action);
+
+const DONE = { outcome: "done" };
+const EN = { one: ONE.script.en, two: TWO.script.en };
+
+beforeEach(async () => {
+  captureLogs();
+  await markDatabase();
+  await write(ONE);
+  expect(await approve()).toEqual(DONE);
+  const row = await env.DB.prepare(
+    "SELECT version, definition FROM flow_versions WHERE flow_id = 'after' ORDER BY version DESC LIMIT 1",
+  ).first<{ version: number; definition: string }>();
+  const flow = FlowDefinition.parse(JSON.parse(row?.definition ?? ""));
+  const first = flow.steps[0]?.id ?? "";
+  const ring: FlowStep = {
+    id: "ring",
+    kind: "call",
+    ...ONE,
+    hours: { from: 10, to: 19 },
+    if_none: first,
+    next: first,
+  };
+  await env.DB.prepare("UPDATE flow_versions SET definition = ?1 WHERE flow_id = 'after' AND version = ?2")
+    .bind(JSON.stringify({ ...flow, steps: [ring, ...flow.steps] }), row?.version ?? 0)
+    .run();
+});
+
+describe("a call's words in its flow", () => {
+  it("are in the draft once approved, heard once it is published", async () => {
+    await write(TWO);
+    expect(await said()).toEqual([EN.one, null]);
+    expect(await approve()).toEqual(DONE);
+    expect(await said()).toEqual([EN.one, EN.two]);
+    expect(await logged()).toEqual(["call_words.set", "call_words.approve", "flow.draft"]);
+    await publish();
+    expect(await said()).toEqual([EN.two, null]);
+  });
+
+  it("are told of by the flow until they are approved", async () => {
+    const told = async () => (await callsToApprove(env.DB)).get("after") ?? new Set();
+    expect(await told()).toEqual(new Set());
+    await write(TWO);
+    expect(await told()).toEqual(new Set(["ring"]));
+    const flow = await flowInFull(env.DB, "after", NOW, createLogger());
+    expect(flow?.calls_to_approve).toEqual(["ring"]);
+    await approve();
+    expect(await told()).toEqual(new Set());
+  });
+
+  it("let go before they are approved leave the flow as it is", async () => {
+    await write(TWO);
+    expect(await discard()).toEqual(DONE);
+    expect([await pending(), await said()]).toEqual([null, [EN.one, null]]);
+    expect(await discard()).toEqual({ outcome: "nothing" });
+  });
+
+  it("let go once approved go from the draft, which may still be published with those in force", async () => {
+    await write(TWO);
+    await approve();
+    await write(THREE);
+    expect(await discard()).toEqual(DONE);
+    expect([await pending(), await said()]).toEqual([null, [EN.one, null]]);
+    await write(THREE);
+    await approve();
+    await publish();
+    expect(await said()).toEqual([THREE.script.en, null]);
+  });
+
+  it("go back to those before the ones in force with no second approval", async () => {
+    expect(await goBack()).toEqual({ outcome: "nothing" });
+    await write(TWO);
+    await approve();
+    await publish();
+    await write(THREE);
+    expect(await goBack()).toEqual(DONE);
+    expect([await pending(), await said()]).toEqual([null, [EN.two, EN.one]]);
+    await publish();
+    expect(await said()).toEqual([EN.one, null]);
+  });
+
+  it("do not go back from ones published since they were read", async () => {
+    const read = (await callStanding(env.DB, AT)).going?.revision ?? "";
+    await write(TWO);
+    await approve();
+    await publish();
+    expect(await goBack(read)).toEqual({ outcome: "conflict" });
+    expect(await said()).toEqual([EN.two, null]);
+  });
+
+  it("changed to ones approved before go straight into the draft", async () => {
+    await write(TWO);
+    await approve();
+    await publish();
+    await write(THREE);
+    expect(await change(ONE)).toEqual(DONE);
+    expect([await pending(), await said()]).toEqual([null, [EN.two, EN.one]]);
+    expect(await change(TWO)).toEqual(DONE);
+    expect(await said()).toEqual([EN.two, null]);
+    const before = await logged();
+    expect(await change(TWO)).toEqual(DONE);
+    expect(await logged()).toEqual(before);
+    expect(await change(THREE)).toEqual(DONE);
+    expect([await pending(), await said()]).toEqual([THREE.script.en, [EN.two, null]]);
+  });
+
+  it("are told as heard, waiting for a yes, waiting to be published, and heard before", async () => {
+    const told = async () => {
+      const { going, next, past } = await callStanding(env.DB, AT);
+      const waits = next === null ? null : [next.words.script.en, next.isDraft];
+      return [going?.words.script.en, waits, past.map(({ words }) => words.script.en)];
+    };
+    expect(await told()).toEqual([EN.one, null, [EN.one]]);
+    await write(TWO);
+    expect(await told()).toEqual([EN.one, [EN.two, true], [EN.one]]);
+    await approve();
+    expect(await told()).toEqual([EN.one, [EN.two, false], [EN.one]]);
+    await publish();
+    expect(await told()).toEqual([EN.two, null, [EN.two, EN.one]]);
+    await goBack();
+    expect(await told()).toEqual([EN.two, [EN.one, false], [EN.two, EN.one]]);
+  });
+
+  it("are neither approved nor drafted where the flow is changed at the same moment", async () => {
+    await write(TWO);
+    const given = await move();
+    const db = changedDuring(() =>
+      env.DB.prepare(
+        `INSERT INTO flow_versions (flow_id, version, definition) SELECT flow_id, version + 1, definition || ' '
+         FROM flow_versions WHERE flow_id = 'after' ORDER BY version DESC LIMIT 1`,
+      ).run(),
+    );
+    expect(await approveCallWords(db, given, ASHA)).toEqual({ outcome: "conflict" });
+    expect([await pending(), await said()]).toEqual([EN.two, [EN.one, EN.one]]);
+    expect(await logged()).toEqual(["call_words.set"]);
+  });
+
+  it("changed since they were read are not approved, and none without its Hindi", async () => {
+    await write(TWO);
+    const read = await move();
+    await write({ ...THREE, script: { ...THREE.script, hi: "" } });
+    expect(await approveCallWords(env.DB, read, ASHA)).toEqual({ outcome: "conflict" });
+    expect(await approve()).toEqual({ outcome: "language_missing" });
+    expect(await said()).toEqual([EN.one, null]);
+  });
+});

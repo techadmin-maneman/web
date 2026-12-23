@@ -171,7 +171,7 @@ describe("publishing a flow that holds one", () => {
   });
 
   it("refuses a call that is not the one approved, word for word", () => {
-    const approved = (words: CallStep) => ({ calls: new Map([[call.id, words]]) });
+    const approved = (words: CallStep) => ({ calls: new Map([[call.id, [words]]]) });
     expect(problems([call], null)).toEqual([expect.stringContaining("no one has approved")]);
     expect(problems([call], null, approved({ ...call, tries: 3 }))).toHaveLength(1);
     expect(problems([call], null, approved({ ...call, asks: [] }))).toHaveLength(1);

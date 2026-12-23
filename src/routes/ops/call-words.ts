@@ -1,15 +1,18 @@
 // The words of a flow's call, behind Access (Growth): its script, what it finds out, its tries and its longest wait,
-// given and approved a version at a time. They are approved with us alone (src/domain/flows/call-wordings.ts).
+// given and approved a version at a time. They are approved with us alone, and heard once the flow is published
+// (src/domain/flows/call-words-in-flow.ts).
 
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
+import { callStanding } from "../../domain/flows/call-standing.ts";
+import type { CallAt } from "../../domain/flows/call-wordings.ts";
 import {
   approveCallWords,
-  callWordings,
-  setCallWords,
-  type CallAt,
-  type CallWording,
-} from "../../domain/flows/call-wordings.ts";
+  changeCallWords,
+  discardCallWords,
+  goBackCallWords,
+  type CallWordsMoved,
+} from "../../domain/flows/call-words-in-flow.ts";
 import { listFlows } from "../../domain/flows/flows.ts";
 import { isLocked } from "../../domain/messages/flow-messages.ts";
 import { actorOf } from "../../http/audit.ts";
@@ -25,42 +28,50 @@ const WordsSchema = z.object(CallWords.shape).strict().openapi("CallWords", {
 });
 const DidSchema = z.object({ by: z.string(), at: z.iso.datetime() }).strict();
 
-const CallWordingSchema = z
-  .object({
-    version: z.number().int(),
-    words: WordsSchema,
-    set: DidSchema,
-    approved: z.union([DidSchema, z.null()]).openapi({
-      description: "Who approved both languages, and when; null until someone does.",
-    }),
-  })
-  .strict()
-  .openapi("CallWording");
+const ApprovedSchema = z.union([DidSchema, z.null()]);
+const RevisionSchema = z.union([z.uuid(), z.null()]);
 
-const CallWordingsSchema = z
+const CallStandingSchema = z
   .object({
     locked: z.boolean().openapi({ description: "Whether no one may change them, as the flow or the step is locked." }),
-    approved: z.union([CallWordingSchema, z.null()]).openapi({
-      description: "The words a flow may be published with; null where no one has approved any.",
+    going: z
+      .union([z.object({ words: WordsSchema, approved: ApprovedSchema, revision: RevisionSchema }).strict(), z.null()])
+      .openapi({ description: "What clients hear now; null until a version with the call is in force." }),
+    new: z
+      .union([
+        z
+          .object({
+            words: WordsSchema,
+            set: z.union([DidSchema, z.null()]),
+            approved: ApprovedSchema,
+            revision: RevisionSchema.openapi({ description: "What a test of them names once they are approved." }),
+          })
+          .strict(),
+        z.null(),
+      ])
+      .openapi({ description: "The words after those; null where there are none." }),
+    standing: z.union([z.enum(["draft", "approved"]), z.null()]).openapi({
+      description: "Where the new words stand. draft: ours to approve. approved: heard once the flow is published.",
     }),
-    draft: z.union([CallWordingSchema, z.null()]).openapi({
-      description: "The words after them, to approve; null where there are none.",
+    history: z.array(z.object({ words: WordsSchema, approved: ApprovedSchema }).strict()).openapi({
+      description: "The words in force, then each approved before them. Going back brings the second.",
     }),
-    revision: z.union([z.uuid(), z.null()]).openapi({
-      description: "The newest words as they stand, which a change or an approval names; null where there are none.",
+    revision: RevisionSchema.openapi({
+      description: "The newest words as they stand, which a change names; null where there are none.",
     }),
     longest: z.object({ script: z.number().int(), name: z.number().int() }).strict().openapi({
       description: "The longest a script, and the name of something to find out, may be, in characters.",
     }),
+    calls_on: z.boolean().openapi({ description: "Whether calls are placed at all, a test among them." }),
   })
   .strict()
-  .openapi("CallWordings");
+  .openapi("CallStanding");
 
 const answer = {
   description: "The call's words as they now stand",
-  ...json(z.object({ call: CallWordingsSchema }).strict().openapi("CallWordsAnswer")),
+  ...json(z.object({ call: CallStandingSchema }).strict().openapi("CallWordsAnswer")),
 };
-const params = z.object({
+export const callParams = z.object({
   id: z.string().min(1).max(100),
   step: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/),
 });
@@ -70,8 +81,8 @@ const NO_FLOW = errorResponse("not_found: there is no such flow");
 const oneRoute = opsRoute({
   method: "get",
   path: PATH,
-  summary: "The words of a flow's call: those approved, and those to approve",
-  request: { params },
+  summary: "The words of a flow's call: those clients hear, the new ones, and those before",
+  request: { params: callParams },
   responses: { 200: answer, 404: NO_FLOW },
 });
 
@@ -79,9 +90,11 @@ const setRoute = opsRoute({
   method: "patch",
   path: PATH,
   summary: "Give a flow's call new words, which it is published with only once they are approved",
-  description: "The step may be given its words before the flow's draft has it.",
+  description:
+    "The step may be given its words before the flow's draft has it. Words back at ones approved before need no " +
+    "second approval.",
   request: {
-    params,
+    params: callParams,
     body: {
       required: true,
       ...json(
@@ -101,39 +114,84 @@ const setRoute = opsRoute({
       "invalid_request: fields names what is wrong, and where. en or hi, with empty, holes (a detail that is not the " +
         "first name), hair_system, price, visits, placeholder, length, link or language, as en.price. The place of the " +
         "thing to find out, from 0, with one of those, line_break, asked_twice or too_many (of its answers), as " +
-        "asks.1.asked_twice. Or asks.too_many",
+        "asks.1.asked_twice. Or asks.too_many, or flow: it asks after an answer they no longer find out",
     ),
     404: NO_FLOW,
     409: errorResponse("superseded: someone changed the words first; not_changeable: the flow or the step is locked"),
   },
 });
 
+const FLOW_ASKS = "flow where it asks after an answer they do not find out";
+const LATE =
+  "superseded: the words, or what clients hear, changed since they were read; not_changeable: they are locked";
+
 const approveRoute = opsRoute({
   method: "post",
   path: `${PATH}/approve`,
-  summary: "Approve a call's new words in both languages at once",
+  summary: "Approve a call's new words in both languages at once; the flow's draft then says them",
   request: {
-    params,
+    params: callParams,
     body: { required: true, ...json(z.object({ revision: z.uuid() }).strict().openapi("CallWordsApprove")) },
   },
   responses: {
     200: answer,
-    400: errorResponse("invalid_request: fields names hi where no Hindi is written"),
+    400: errorResponse(`invalid_request: fields names hi where no Hindi is written, or ${FLOW_ASKS}`),
     404: NO_FLOW,
-    409: errorResponse(
-      "superseded: the words changed, or were approved, since they were read; not_changeable: the flow or the step is locked",
-    ),
+    409: errorResponse(LATE),
+  },
+});
+
+const giveUpRoute = opsRoute({
+  method: "post",
+  path: `${PATH}/give-up`,
+  summary: "Give up a call's new words, approved or not: the flow says those in force again",
+  request: {
+    params: callParams,
+    body: { required: true, ...json(z.object({ revision: z.uuid() }).strict().openapi("CallWordsGiveUp")) },
+  },
+  responses: {
+    200: answer,
+    400: errorResponse(`invalid_request: fields names ${FLOW_ASKS}`),
+    404: NO_FLOW,
+    409: errorResponse(LATE),
+  },
+});
+
+const goBackRoute = opsRoute({
+  method: "post",
+  path: `${PATH}/go-back`,
+  summary: "Have the flow's draft say the words approved before those in force, with no second approval",
+  request: {
+    params: callParams,
+    body: {
+      required: true,
+      ...json(
+        z
+          .object({
+            revision: z.uuid(),
+            going_revision: z.uuid().openapi({ description: "The `going.revision` read with it." }),
+          })
+          .strict()
+          .openapi("CallWordsGoBack"),
+      ),
+    },
+  },
+  responses: {
+    200: answer,
+    400: errorResponse(`invalid_request: fields names ${FLOW_ASKS}`),
+    404: NO_FLOW,
+    409: errorResponse(LATE),
   },
 });
 
 type Ops = Context<AppEnv>;
-const writtenBy = (c: Ops) => ({ actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() });
+export const writtenBy = (c: Ops) => ({ actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() });
 
 interface Held extends CallAt {
   readonly locked: boolean;
 }
 /** A call of a flow, and whether its words are locked; null where there is no such flow. */
-async function heldCall(c: Ops, { id, step }: z.infer<typeof params>): Promise<Held | null> {
+export async function heldCall(c: Ops, { id, step }: z.infer<typeof callParams>): Promise<Held | null> {
   const flows = await listFlows(c.env.DB, c.var.deps.now(), c.var.log);
   const flow = flows.find((each) => each.id === id);
   return flow === undefined ? null : { flow: id, step, locked: isLocked(flow, step) };
@@ -145,19 +203,34 @@ const fieldOf = (refused: CallWordRefusal): string =>
     ? `asks.${String(refused.ask)}.${refused.why}`
     : `${refused.at}.${refused.why}`;
 
-const shown = ({ version, words, set, approved }: CallWording) => ({ version, words, set, approved });
-
 async function asItStands(c: Ops, { locked, ...at }: Held) {
-  const { approved, draft } = await callWordings(c.env.DB, at);
+  const { going, next, past, revision } = await callStanding(c.env.DB, at);
+  const standing: "draft" | "approved" = next?.isDraft === true ? "draft" : "approved";
   return {
     call: {
       locked,
-      approved: approved === null ? null : shown(approved),
-      draft: draft === null ? null : shown(draft),
-      revision: (draft ?? approved)?.revision ?? null,
+      going: going === null ? null : { words: going.words, approved: going.approved, revision: going.revision },
+      new:
+        next === null ? null : { words: next.words, set: next.set, approved: next.approved, revision: next.revision },
+      standing: next === null ? null : standing,
+      history: past.map(({ words, approved }) => ({ words, approved })),
+      revision,
       longest: { script: LONGEST_SCRIPT, name: LONGEST_NAME },
+      calls_on: c.var.deps.calling !== null,
     },
   };
+}
+
+interface Refused {
+  readonly code: "invalid_request" | "not_changeable" | "superseded";
+  readonly fields?: string[];
+}
+/** Why a move of the words was not made; null once it was. */
+function refusalOf({ outcome }: CallWordsMoved): Refused | null {
+  if (outcome === "done") return null;
+  if (outcome === "language_missing") return { code: "invalid_request", fields: ["hi"] };
+  if (outcome === "refused") return { code: "invalid_request", fields: ["flow"] };
+  return { code: outcome === "locked" ? "not_changeable" : "superseded" };
 }
 
 export function registerOpsCallWords(app: App): void {
@@ -170,9 +243,10 @@ export function registerOpsCallWords(app: App): void {
     const held = await heldCall(c, c.req.valid("param"));
     if (held === null) return refuse(c, "not_found");
     if (held.locked) return refuse(c, "not_changeable");
-    const kept = await setCallWords(c.env.DB, { ...held, ...c.req.valid("json") }, writtenBy(c));
-    if (kept.outcome === "conflict") return refuse(c, "superseded");
-    if (kept.outcome === "refused") return refuse(c, "invalid_request", [fieldOf(kept.why)]);
+    const kept = await changeCallWords(c.env.DB, { ...held, ...c.req.valid("json") }, writtenBy(c));
+    if (kept.outcome === "wrong") return refuse(c, "invalid_request", [fieldOf(kept.why)]);
+    const refused = refusalOf(kept);
+    if (refused !== null) return refuse(c, refused.code, refused.fields);
     return c.json(await asItStands(c, held), 200);
   });
 
@@ -180,9 +254,27 @@ export function registerOpsCallWords(app: App): void {
     const held = await heldCall(c, c.req.valid("param"));
     if (held === null) return refuse(c, "not_found");
     if (held.locked) return refuse(c, "not_changeable");
-    const { outcome } = await approveCallWords(c.env.DB, { ...held, ...c.req.valid("json") }, writtenBy(c));
-    if (outcome === "language_missing") return refuse(c, "invalid_request", ["hi"]);
-    if (outcome !== "approved") return refuse(c, "superseded");
+    const refused = refusalOf(await approveCallWords(c.env.DB, { ...held, ...c.req.valid("json") }, writtenBy(c)));
+    if (refused !== null) return refuse(c, refused.code, refused.fields);
+    return c.json(await asItStands(c, held), 200);
+  });
+
+  app.openapi(giveUpRoute, async (c) => {
+    const held = await heldCall(c, c.req.valid("param"));
+    if (held === null) return refuse(c, "not_found");
+    if (held.locked) return refuse(c, "not_changeable");
+    const refused = refusalOf(await discardCallWords(c.env.DB, { ...held, ...c.req.valid("json") }, writtenBy(c)));
+    if (refused !== null) return refuse(c, refused.code, refused.fields);
+    return c.json(await asItStands(c, held), 200);
+  });
+
+  app.openapi(goBackRoute, async (c) => {
+    const held = await heldCall(c, c.req.valid("param"));
+    if (held === null) return refuse(c, "not_found");
+    if (held.locked) return refuse(c, "not_changeable");
+    const { revision, going_revision: going } = c.req.valid("json");
+    const refused = refusalOf(await goBackCallWords(c.env.DB, { ...held, revision, going }, writtenBy(c)));
+    if (refused !== null) return refuse(c, refused.code, refused.fields);
     return c.json(await asItStands(c, held), 200);
   });
 }
