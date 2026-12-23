@@ -59,12 +59,12 @@ const DECIDE: Readonly<Partial<Record<Group, string>>> = {
   kit_to_issue: "Issue in Technicians",
 };
 
-/** "Have provider delete calls 7c…, 8d….", for each that has any: a call is its provider's name, then its ID there. */
+/** "Have Provider delete calls 7c…, 8d….", for each that has any: a call is its provider's name, then its ID there. */
 function deleteCalls(calls: readonly string[]): string[] {
   const split = calls.map((call) => call.split(" "));
-  return [...new Set(split.map(([provider]) => provider))].map((provider) => {
+  return [...new Set(split.map(([provider = ""]) => provider))].map((provider) => {
     const ids = split.flatMap(([by, id]) => (by === provider ? id : []));
-    return `Have ${provider ?? ""} delete ${ids.length === 1 ? "call" : "calls"} ${ids.join(", ")}.`;
+    return `Have ${provider.charAt(0).toUpperCase()}${provider.slice(1)} delete ${ids.length === 1 ? "call" : "calls"} ${ids.join(", ")}.`;
   });
 }
 
