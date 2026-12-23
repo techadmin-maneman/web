@@ -267,7 +267,9 @@ test("lists a flow's steps on a phone, no wider than it, and rings the one gone 
   await expect(row).toContainText(copy.if("they stop wearing their own hair patch"));
   expect((await boxOf(row)).height).toBeGreaterThanOrEqual(44);
   await row.click();
-  await drawerOf(page, drawers.titles.fall).getByRole("button", { name: NO_LAUNCHES }).click();
+  const place = drawerOf(page, drawers.titles.fall).getByRole("button", { name: NO_LAUNCHES });
+  expect((await boxOf(place)).height).toBeGreaterThanOrEqual(44);
+  await place.click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const gone = at(page, "week_none");
   await expect(gone).toBeInViewport({ ratio: 1 });

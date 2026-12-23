@@ -1,6 +1,7 @@
 // The console on a phone: it ran the desk's tables off the edge, a figure to a row on Today, and a task squeezed into a
 // column a few words wide.
 
+import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import {
@@ -17,6 +18,7 @@ import {
   TASKS_READ_ON,
   type OpsReply,
 } from "./fixtures.ts";
+import { AFTER_THE_DEMO } from "./fixtures/flows.ts";
 import { READ_HAIR_PROFILE, READ_RECORD, openClient } from "./clients-fixtures.ts";
 import { pageWidth } from "./page-width.ts";
 import { open as openTechnicians } from "./technicians-fixtures.ts";
@@ -82,15 +84,9 @@ test("reads a task as a list's row: what it is over whom, and when it is due at 
   expect(await pageWidth(page)).toBeLessThanOrEqual(PHONE.width);
 });
 
-// The bar's Menu, Search and Mine were 32 px tall, and the settings' boxes and buttons 32 to 36: a desk's density. On a
-// phone the tab bar stands for the bar, and the page's head carries the search.
-test("gives the bar's controls, and a page's boxes and buttons, a finger's height", async ({ page }) => {
-  await page.setViewportSize(PHONE);
-  await page.clock.setFixedTime(TASKS_READ_ON);
-  await answer(page, { "GET /api/tasks": json(TASKS) });
-  await page.goto("/settings/booking");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  const short = await page.evaluate(() =>
+/** The bar's controls, and the page's boxes and buttons, under 44 px tall. */
+const shorterThanAFinger = (page: Page): Promise<string[]> =>
+  page.evaluate(() =>
     [
       ...document.querySelectorAll<HTMLElement>(
         "header button, nav a, main button, main a, main input:not([type=checkbox]):not([type=radio]), main select",
@@ -104,7 +100,16 @@ test("gives the bar's controls, and a page's boxes and buttons, a finger's heigh
         return `${control.tagName} "${(name ?? "").trim().slice(0, 30)}" ${String(height)} px`;
       }),
   );
-  expect(short).toEqual([]);
+
+// The bar's Menu, Search and Mine were 32 px tall, and the settings' boxes and buttons 32 to 36: a desk's density. On a
+// phone the tab bar stands for the bar, and the page's head carries the search.
+test("gives the bar's controls, and a page's boxes and buttons, a finger's height", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.clock.setFixedTime(TASKS_READ_ON);
+  await answer(page, { "GET /api/tasks": json(TASKS) });
+  await page.goto("/settings/booking");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  expect(await shorterThanAFinger(page)).toEqual([]);
   await expect(page.getByRole("banner")).toBeHidden();
   await expect(page.getByRole("navigation", { name: opsCopy.shell.title })).toBeVisible();
   // The title stops short of the search beside it.
@@ -112,6 +117,19 @@ test("gives the bar's controls, and a page's boxes and buttons, a finger's heigh
   const search = await page.getByRole("main").getByRole("button", { name: opsCopy.shell.search }).boundingBox();
   if (title === null || search === null) throw new Error("the head is not drawn");
   expect(title.x + title.width).toBeLessThanOrEqual(search.x);
+});
+
+// A flow's rows are close together: a fall-off is one button, and a path's name reaches past its bar.
+test("gives every button of a flow a finger's height, its paths folded and open", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await answer(page, { "GET /api/flows/{id}": json({ flow: AFTER_THE_DEMO }) });
+  await page.goto("/settings/flows/after");
+  const folds = page.locator("button[data-fold]");
+  await expect(folds.first()).toBeVisible();
+  expect(await shorterThanAFinger(page)).toEqual([]);
+  for (const fold of await folds.all()) await fold.click();
+  await expect(page.locator("[data-step^='folded:']").first()).toBeVisible();
+  expect(await shorterThanAFinger(page)).toEqual([]);
 });
 
 // Its name was "Account" over the initials it shows, so a voice could not ask for what is on the screen.

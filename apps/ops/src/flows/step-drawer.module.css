@@ -6,6 +6,17 @@
   font-size: var(--fs-13);
 }
 
+/* On a phone a row's button is a finger's height, over the lines beside it and moving none of them. */
+@media (max-width: 760px) {
+  .link {
+    --local-reach: calc((var(--tap) - var(--sp-24)) / 2);
+
+    position: relative;
+    min-height: var(--tap);
+    margin-block: calc(-1 * var(--local-reach));
+  }
+}
+
 .note {
   margin-bottom: var(--sp-16);
 }

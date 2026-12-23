@@ -114,6 +114,7 @@ function FallLink({ page, drop: { fall }, children }: { page: FlowPage; drop: Dr
     <>
       <TextButton
         compact
+        className={styles.link}
         onClick={() => {
           page.choose({ kind: "fall", id: fall.id });
         }}
@@ -182,6 +183,7 @@ function FallRows({ page, drop, path }: { page: FlowPage; drop: Drop; path: Path
           isPhone && to !== null ? (
             <TextButton
               compact
+              className={styles.link}
               onClick={() => {
                 page.choose(null);
                 page.go(to);
