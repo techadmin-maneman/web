@@ -4,7 +4,9 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { startsFrom } from "../../../src/domain/flows/event-starts.ts";
+import { flowInFull, listFlows } from "../../../src/domain/flows/flows.ts";
 import { serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
+import { writePass } from "../../../src/domain/flows/runs.ts";
 import { passOf } from "../../../src/domain/flows/timed.ts";
 import { meterDatabase } from "../../../src/lib/d1-meter.ts";
 import { createLogger } from "../../../src/log.ts";
@@ -39,7 +41,12 @@ const LEAD_STARTS = [
   { event: "messaged_us", often: "once_a_person" },
 ];
 
-async function aFlow(id = "new-lead", starts: object[] = LEAD_STARTS, publishedAt = later(-10)): Promise<void> {
+async function aFlow(
+  id = "new-lead",
+  starts: object[] = LEAD_STARTS,
+  publishedAt = later(-10),
+  steps: object[] = STEPS,
+): Promise<void> {
   const at = publishedAt.toISOString();
   await run(
     `INSERT INTO flows (id, name, position, is_on, locked, step_locks, begins_at, made_at)
@@ -52,7 +59,7 @@ async function aFlow(id = "new-lead", starts: object[] = LEAD_STARTS, publishedA
     id,
     at,
     ENGINE,
-    JSON.stringify({ starts, only_for: [], leaves: [], steps: STEPS, falls: [] }),
+    JSON.stringify({ starts, only_for: [], leaves: [], steps, falls: [] }),
   );
 }
 
@@ -253,5 +260,113 @@ describe("a flow ops made", () => {
     }
     expect(await rowsRead(NOW)).toBeLessThanOrEqual(quiet + 5);
     expect(without).toBeLessThan(30);
+  });
+});
+
+/** One promotional message, at once, however late. */
+const PROMOTES = [
+  { id: "offer", kind: "message", template: "own_patch_nudge_v1", goes: "any_time", late: "any", next: "end" },
+  { id: "end", kind: "end", outcome: "done" },
+];
+const promoted = async () =>
+  (
+    await env.DB.prepare(
+      `SELECT r.flow_id AS flow, m.created_at AS at FROM outbound_messages m JOIN flow_runs r ON r.id = m.flow_run_id
+       WHERE m.person_id = ?1 ORDER BY m.created_at`,
+    )
+      .bind(ONE)
+      .all<{ flow: string; at: string }>()
+  ).results;
+
+describe("promotional messages of the flows", () => {
+  beforeEach(async () => {
+    await aConsent(ONE, { purpose: "whatsapp_launches" });
+    for (const id of ["offer-a", "offer-b"]) await aFlow(id, LEAD_STARTS, later(-10), PROMOTES);
+    await leadAt(ONE, later(-1));
+  });
+
+  it("reach a person once a day, whichever flow they are of, and the next a day after", async () => {
+    await looks();
+    await looks(later(1));
+    expect(await promoted()).toHaveLength(1);
+    await looks(later(24 * 60 - 1));
+    expect(await promoted()).toHaveLength(1);
+    await looks(later(24 * 60));
+    expect((await promoted()).map(({ flow }) => flow).toSorted()).toEqual(["offer-a", "offer-b"]);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM flow_runs WHERE outcome = 'done'").first("n")).toBe(2);
+  });
+
+  it("reach them once where two passes chose before either wrote, and the other flow's still goes a day after", async () => {
+    // Read at a day's limit of none, so both are in their flow and neither was sent anything.
+    const pass = passOf({ db: env.DB, now: NOW, log: createLogger(), hours: 18, figures: FIGURES });
+    await serveMadeFlows(env.DB, () => Promise.resolve({ ...pass, promotionsADay: 0 }));
+    const { results } = await env.DB.prepare("SELECT id FROM flow_runs").all<{ id: string }>();
+    expect(results).toHaveLength(2);
+    const choices = results.map(({ id: runId }) => {
+      const message = { id: `m-${runId}`, kind: "own_patch_nudge", subject: { kind: "person", id: ONE } } as const;
+      const settled = [{ runId, step: "offer", kind: "message", result: "sent", message } as const];
+      return { settled, ended: [{ runId, outcome: "done", once: ["offer"] } as const] };
+    });
+    const written = await Promise.all(choices.map((choice) => writePass(env.DB, choice, NOW)));
+    expect(written.flatMap(({ messages }) => messages)).toHaveLength(1);
+    expect(await promoted()).toHaveLength(1);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM flow_runs WHERE ended_at IS NULL").first("n")).toBe(1);
+    await looks(later(24 * 60));
+    expect(await promoted()).toHaveLength(2);
+  });
+
+  it("count one a release's flow sent, and not one that never went", async () => {
+    const sent = (state: string) =>
+      run(
+        `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
+         VALUES (?1, ?2, ?3, 'review_request', 'person', ?3, ?1, ?2)`,
+        state,
+        later(-60).toISOString(),
+        ONE,
+      );
+    await sent("sent");
+    await looks();
+    expect(await promoted()).toHaveLength(0);
+    await run("UPDATE outbound_messages SET state = 'skipped'");
+    await looks(later(1));
+    expect(await promoted()).toHaveLength(1);
+  });
+
+  it("hold back no message about their visits", async () => {
+    await aFlow();
+    await looks();
+    expect((await kinds()).toSorted()).toEqual(["own_patch_care", "own_patch_nudge"]);
+  });
+
+  it("are as many as is set", async () => {
+    const pass = passOf({ db: env.DB, now: NOW, log: createLogger(), hours: 18, figures: FIGURES });
+    await serveMadeFlows(env.DB, () => Promise.resolve({ ...pass, promotionsADay: 2 }));
+    expect(await promoted()).toHaveLength(2);
+  });
+});
+
+describe("a flow ops made, on its page", () => {
+  it("counts who is in it, and nobody where nobody is", async () => {
+    await aFlow("new-lead", LEAD_STARTS, later(-10), PROMOTES);
+    const page = async () => {
+      const [flow, listed] = await Promise.all([
+        flowInFull(env.DB, "new-lead", NOW, createLogger()),
+        listFlows(env.DB, NOW, createLogger()),
+      ]);
+      expect(listed.find(({ id }) => id === "new-lead")?.in_it).toBe(flow?.in_it);
+      return [flow?.in_it, flow?.waiting];
+    };
+    expect(await page()).toEqual([0, {}]);
+    await aConsent(ONE, { purpose: "whatsapp_launches" });
+    await leadAt(ONE, later(-1));
+    await run(
+      `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
+       VALUES ('w1', ?2, ?1, 'own_patch_welcome', 'person', ?1, 'sent', ?2)`,
+      ONE,
+      later(-60).toISOString(),
+    );
+    await looks();
+    // Held back for the day at its first step.
+    expect(await page()).toEqual([1, { offer: 1 }]);
   });
 });

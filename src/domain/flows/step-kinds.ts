@@ -5,6 +5,7 @@ import type { MessageKind } from "../../config/message-kinds.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import { GOOGLE_REVIEW_LINK } from "../../config/reviews.ts";
 import type { Action } from "../../policy/flow-walk.ts";
+import { PROMOTIONAL_STEPS } from "../messages/promotions.ts";
 import { awaitingOf } from "../messages/template-rows.ts";
 
 /**
@@ -38,6 +39,12 @@ const isTimed = (template: string | undefined): template is TimedTemplate =>
 /** The kind of message a step sends; null for one that sends none, or whose text is no timed one. */
 export const messageKindOf = (step: Pick<Action, "template">): MessageKind | null =>
   isTimed(step.template) ? TIMED_KINDS[step.template] : null;
+
+/** Whether a step sends a promotional message: under the launch alert's consent, a visit's being for the rest. */
+export function isPromotional(step: Pick<Action, "template">): boolean {
+  const kind = messageKindOf(step);
+  return kind !== null && PROMOTIONAL_STEPS.has(kind);
+}
 
 /** Whether and how a person can be reached now, asked before every step that reaches one. */
 interface Reach {
@@ -87,15 +94,6 @@ const HELD_FOR_APPROVAL = [
 const isHeldForApproval = (template: TimedTemplate): boolean =>
   (HELD_FOR_APPROVAL as readonly TimedTemplate[]).includes(template);
 
-/** The messages the launch alert's consent is asked for; a visit's is for the rest. */
-const UNDER_LAUNCHES: ReadonlySet<MessageKind> = new Set<MessageKind>([
-  "fit_nudge",
-  "fit_last_nudge",
-  "review_request",
-  "referral_nudge",
-  "own_patch_nudge",
-]);
-
 /** What stands in the way of a message whoever it is to, as a test may give it. */
 export interface Held {
   readonly awaiting?: ReadonlySet<TemplateName>;
@@ -119,7 +117,7 @@ export function messageStep(db: D1Database, held: Held = {}): StepKind {
       if (step.goes !== "any_time" && !reach.hourCame) return "held";
       if (template === "review_request_v1" && reviewLink === null) return "held";
       if (isHeldForApproval(template) && (await awaiting()).has(template)) return "held";
-      const agreed = UNDER_LAUNCHES.has(TIMED_KINDS[template]) ? reach.agreedToLaunches : reach.agreedToVisits;
+      const agreed = isPromotional(step) ? reach.agreedToLaunches : reach.agreedToVisits;
       return agreed && reach.hasNumber && !reach.erased ? "goes" : "not";
     },
     start: (step, answer) => ({ result: answer === "goes" ? "sent" : "not_sent", message: messageKindOf(step) }),

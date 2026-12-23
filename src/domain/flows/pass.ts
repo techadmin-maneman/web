@@ -17,10 +17,11 @@ import {
 } from "../../policy/flow-walk.ts";
 import { holdsPlace, mayReturn, momentsAhead, settle, type Place } from "../../policy/flow-place.ts";
 import type { FlowDefinition, FlowStep } from "../../policy/flows.ts";
+import { PROMOTIONS_A_DAY } from "../../policy/promotions.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
 import { openRuns, type Bind, type Later, type OpenRun, type RunReads } from "./open-runs.ts";
 import { closeRuns, enterRuns, letGoPastLongest, recordResult, writePass, type Starts } from "./runs.ts";
-import { messageKindOf, type StepKind } from "./step-kinds.ts";
+import { isPromotional, messageKindOf, type StepKind } from "./step-kinds.ts";
 
 /** How many messages of a kind a pass writes, whichever waits they follow, well inside a cron run's 50 outside calls; one held back takes no place. */
 const PER_PASS = 20;
@@ -52,6 +53,8 @@ export interface Pass {
   readonly hours: ReminderHours;
   readonly valueOf: ValueOf;
   readonly kinds: Readonly<Partial<Record<string, StepKind>>>;
+  /** How many promotional messages a person gets in a day, across every flow. */
+  readonly promotionsADay?: number;
 }
 
 /** What a job runs of a flow: the waits it serves, and how its runs are entered and read. */
@@ -115,16 +118,37 @@ class Taking {
     return (this.#count.get(messageKindOf(step) ?? step.id) ?? 0) < PER_PASS;
   }
 
-  add(taken: Taken): void {
+  /** Whether it was taken. */
+  add(taken: Taken): boolean {
     const kind = messageKindOf(taken.step);
     if (kind !== null) {
       const key = `${kind} ${ONE_A_PASS.has(kind) ? taken.run.personId : taken.run.about.id}`;
-      if (this.#once.has(key)) return;
+      if (this.#once.has(key)) return false;
       this.#once.add(key);
     }
     const counted = kind ?? taken.step.id;
     this.#count.set(counted, (this.#count.get(counted) ?? 0) + 1);
     this.taken.push(taken);
+    return true;
+  }
+}
+
+/** The promotional messages of one look, over those each person was sent before it. */
+class Promotions {
+  readonly #aDay: number;
+  readonly #taken = new Map<string, number>();
+
+  constructor(aDay: number) {
+    this.#aDay = aDay;
+  }
+
+  /** Whether a step is one too many for its person today. */
+  holds({ personId, promotions }: OpenRun, step: Action): boolean {
+    return isPromotional(step) && promotions + (this.#taken.get(personId) ?? 0) >= this.#aDay;
+  }
+
+  add({ personId }: OpenRun, step: Action): void {
+    if (isPromotional(step)) this.#taken.set(personId, (this.#taken.get(personId) ?? 0) + 1);
   }
 }
 
@@ -152,8 +176,9 @@ export async function doOpen(
     readonly taking?: Taking;
   },
 ): Promise<string[]> {
-  const { now, kinds } = pass;
+  const { now, kinds, promotionsADay = PROMOTIONS_A_DAY } = pass;
   const { taking = new Taking() } = given;
+  const promotions = new Promotions(promotionsADay);
   const settled: Parameters<typeof writePass>[1]["settled"][number][] = [];
   const begun: (NonNullable<Parameters<typeof writePass>[1]["begun"]>[number] & { readonly madeId: string })[] = [];
   const standing: NonNullable<Parameters<typeof writePass>[1]["standing"]>[number][] = [];
@@ -173,12 +198,15 @@ export async function doOpen(
     const { open, gone } = first;
     const came = new Map(gone.map((step) => [step, "sent"]));
     const wrote = new Set<string>();
+    // Another pass may have promoted to them since this one read, and then the step is still to do.
+    const once: string[] = [];
     for (const step of gone)
       settled.push({ runId: run.id, step, kind: "message", result: "sent", message: null, ...stood });
     for (const { step, after } of open) {
       if (!given.serves(after) || !taking.hasRoom(step)) continue;
       const answer = (await kinds[step.kind]?.ask(step, run.reach)) ?? "held";
-      if (answer !== "held") taking.add({ run, step, id: crypto.randomUUID(), answer });
+      if (answer === "held" || (answer === "goes" && promotions.holds(run, step))) continue;
+      if (taking.add({ run, step, id: crypto.randomUUID(), answer }) && answer === "goes") promotions.add(run, step);
     }
     for (const { step, id, answer } of taking.taken.filter((each) => each.run === run)) {
       const started = kinds[step.kind]?.start(step, answer) ?? "waits";
@@ -197,21 +225,22 @@ export async function doOpen(
         ...stood,
       });
       came.set(step.id, started.result);
+      if (answer === "goes" && isPromotional(step)) once.push(step.id);
       if (message !== null) wrote.add(message.kind);
     }
     const reached = { step: first.standsAt, left: first.left, from: run.from };
     const after = lookAt(steps, nowOf(run, { flow: steps, gone: given.gone, now }, came, wrote), reached, pass);
     if (first.ended !== null || after.ended !== null)
-      ended.push({ runId: run.id, outcome: first.ended ?? after.ended ?? "done", ...stood });
+      ended.push({ runId: run.id, outcome: first.ended ?? after.ended ?? "done", once, ...stood });
     else if (
       own !== undefined &&
       after.standsAt !== null &&
       (after.standsAt !== run.standsAt || after.left !== run.left)
     )
-      standing.push({ runId: run.id, step: after.standsAt, left: after.left, ...stood });
+      standing.push({ runId: run.id, step: after.standsAt, left: after.left, once, ...stood });
   }
   if (settled.length + begun.length + standing.length + ended.length === 0) return [];
-  const { messages, made } = await writePass(pass.db, { settled, begun, standing, ended }, now);
+  const { messages, made } = await writePass(pass.db, { settled, begun, standing, ended, promotionsADay }, now);
   for (const each of begun) if (made.has(each.madeId)) await kinds[each.kind]?.begun?.(each);
   return messages;
 }

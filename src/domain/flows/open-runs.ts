@@ -8,6 +8,7 @@ import type { Answers } from "../../policy/calls.ts";
 import type { Span } from "../../policy/flow-times.ts";
 import type { FlowFact, RunNow } from "../../policy/flow-walk.ts";
 import { mayBeCalledSql } from "../messages/call-stops.ts";
+import { promotionsSince, promotionsSql } from "../messages/promotions.ts";
 import { reminderHourCame } from "../cities/city-rules.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import type { Pass, Source } from "./pass.ts";
@@ -54,6 +55,8 @@ export interface OpenRun {
   readonly from: string | undefined;
   readonly now: Omit<RunNow, "sentAt" | "gone">;
   readonly lastSent: ReadonlyMap<string, Date>;
+  /** How many promotional messages of any flow they were sent in the last day. */
+  readonly promotions: number;
   readonly reach: Parameters<StepKind["ask"]>[1];
 }
 
@@ -109,6 +112,7 @@ function runOf(row: Row, reads: RunReads): OpenRun {
       answers: new Map(Object.entries(JSON.parse(text(row, "answers")) as Record<string, Answers>)),
     },
     lastSent: new Map(Object.entries(sent).map(([kind, last]) => [kind, new Date(last)])),
+    promotions: Number(row.promotions),
     reach: {
       erased: row.erased === 1,
       hasNumber: row.has_number === 1,
@@ -223,7 +227,7 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
          (SELECT json_group_array(e.id) FROM flow_events e WHERE e.person_id = r.person_id) AS told,
          (SELECT json_group_object(each.kind, each.at) FROM (SELECT m.kind, MAX(m.created_at) AS at
            FROM outbound_messages m WHERE ${sent} GROUP BY m.kind) each) AS sent,
-         ${wroteAtSql("r")} AS wrote_at,
+         ${wroteAtSql("r")} AS wrote_at, ${promotionsSql("r.person_id", bind(promotionsSince(pass.now)))} AS promotions,
          p.erased_at IS NOT NULL AS erased, ${hasNumberSql("p.mobile_e164")} AS has_number,
          ${askedNotSql("p.id")} AS asked_not, ${mayBeCalledSql("p.id")} AS may_be_called,
          ${latestConsentSql("p.id", "whatsapp_visits")} AS visits_agreed,

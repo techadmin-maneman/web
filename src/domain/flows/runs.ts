@@ -6,6 +6,8 @@ import type { MessageKind } from "../../config/message-kinds.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import { NOTHING_CAME } from "../../policy/flow-walk.ts";
 import { ENGINE_BEFORE, type FlowDefinition, type FlowStep } from "../../policy/flows.ts";
+import { PROMOTIONAL_STEPS, promotionsSince, promotionsSql } from "../messages/promotions.ts";
+import { PROMOTIONS_A_DAY } from "../../policy/promotions.ts";
 import { queueFlowMessages } from "../messages/queued-messages.ts";
 
 /** How many runs a pass enters; the next pass takes the rest. */
@@ -95,6 +97,16 @@ interface OfRun {
   readonly stood?: Stood;
 }
 
+/** A write to where a run is: one with `once` lands only where those steps were done, by this pass or another. */
+interface Onward extends OfRun {
+  readonly once?: readonly string[];
+}
+
+/** Whether every step the row `s` of what is written goes by is done in run `r`. */
+const onceDone = (r: string, s: string): string =>
+  `NOT EXISTS (SELECT 1 FROM json_each(${s}.value, '$.once') o
+     WHERE NOT EXISTS (SELECT 1 FROM flow_steps_done d WHERE d.run_id = ${r}.id AND d.step = o.value))`;
+
 /** Whether run `r` still stands as the row `s` of what is written has it. */
 const stillStands = (r: string, s: string): string =>
   `(${s}.value -> '$.stood' IS NULL OR (${stepOf(r)} IS ${s}.value ->> '$.stood.step' AND NOT EXISTS (
@@ -127,11 +139,13 @@ interface Begun extends OfRun {
 type EndOutcome = Extract<FlowDefinition["steps"][number], { kind: "end" }>["outcome"] | "left";
 
 export interface PassWrites {
+  /** How many promotional messages a person gets in a day: one over it is not written, nor its step. */
+  readonly promotionsADay?: number;
   readonly settled: readonly Settled[];
   readonly begun?: readonly Begun[];
   /** Where a run stands, for each whose place changed. */
-  readonly standing?: readonly (OfRun & { readonly step: string; readonly left?: string | null })[];
-  readonly ended?: readonly (OfRun & { readonly outcome: EndOutcome })[];
+  readonly standing?: readonly (Onward & { readonly step: string; readonly left?: string | null })[];
+  readonly ended?: readonly (Onward & { readonly outcome: EndOutcome })[];
 }
 
 interface PassWritten {
@@ -143,11 +157,12 @@ interface PassWritten {
 
 /** Writes what a pass came to, in one batch. */
 export async function writePass(db: D1Database, pass: PassWrites, now: Date): Promise<PassWritten> {
-  const { settled, begun = [], standing = [], ended = [] } = pass;
+  const { settled, promotionsADay = PROMOTIONS_A_DAY, begun = [], standing = [], ended = [] } = pass;
   const at = now.toISOString();
   const steps = [
     ...settled.map(({ message, ...each }) => {
-      return { ...each, state: "done", madeId: message?.id ?? null, dueAt: null };
+      const promotes = message !== null && each.result === "sent" && PROMOTIONAL_STEPS.has(message.kind);
+      return { ...each, state: "done", madeId: message?.id ?? null, dueAt: null, promotes };
     }),
     ...begun.map((each) => ({ ...each, state: "waiting", result: null })),
   ];
@@ -163,9 +178,10 @@ export async function writePass(db: D1Database, pass: PassWrites, now: Date): Pr
            s.value ->> '$.madeId', ?2, s.value ->> '$.dueAt', s.value ->> '$.placeBy'
          FROM json_each(?1) s JOIN flow_runs r ON r.id = s.value ->> '$.runId'
          WHERE r.ended_at IS NULL AND ${stillStands("r", "s")}
+           AND (s.value ->> '$.promotes' IS NOT 1 OR ${promotionsSql("r.person_id", "?3")} < ?4)
          ON CONFLICT (run_id, step) DO NOTHING RETURNING made_id AS id`,
       )
-      .bind(JSON.stringify(steps), at),
+      .bind(JSON.stringify(steps), at, promotionsSince(now), promotionsADay),
     written,
     db
       .prepare(
@@ -173,14 +189,16 @@ export async function writePass(db: D1Database, pass: PassWrites, now: Date): Pr
            step_since = CASE WHEN s.value -> '$.stood' IS NULL THEN NULL
              WHEN ${stepOf("flow_runs")} IS s.value ->> '$.step' THEN flow_runs.step_since ELSE ?2 END
          FROM json_each(?1) s
-         WHERE flow_runs.id = s.value ->> '$.runId' AND flow_runs.ended_at IS NULL AND ${stillStands("flow_runs", "s")}`,
+         WHERE flow_runs.id = s.value ->> '$.runId' AND flow_runs.ended_at IS NULL AND ${stillStands("flow_runs", "s")}
+           AND ${onceDone("flow_runs", "s")}`,
       )
       .bind(JSON.stringify(standing), at),
     db
       .prepare(
         `UPDATE flow_runs SET ended_at = ?2, outcome = s.value ->> '$.outcome', ${NO_PLACE}
          FROM json_each(?1) s
-         WHERE flow_runs.id = s.value ->> '$.runId' AND flow_runs.ended_at IS NULL AND ${stillStands("flow_runs", "s")}`,
+         WHERE flow_runs.id = s.value ->> '$.runId' AND flow_runs.ended_at IS NULL AND ${stillStands("flow_runs", "s")}
+           AND ${onceDone("flow_runs", "s")}`,
       )
       .bind(JSON.stringify(ended), at),
   ];
