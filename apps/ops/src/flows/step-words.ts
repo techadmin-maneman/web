@@ -1,6 +1,7 @@
 // What each step of a flow says on the page, put together from its row and the page's words (../content/flows.ts): how
 // long a wait is, what a path is for, when a message goes and how late it still may.
 
+import { textOf } from "@rules/policy/flow-edits.ts";
 import type { FlowDefinition, FlowStep, Length } from "@rules/policy/flows.ts";
 import { dayClock } from "@maneman/web-kit/dates";
 import {
@@ -36,6 +37,8 @@ export interface FlowRead {
   readonly definition: FlowDefinition;
   readonly links: readonly { readonly setting: string; readonly key?: string; readonly value: number | null }[];
   readonly reminder_hour: number | null;
+  /** As a release last brought it, which the page's own names for its branches were written for. */
+  readonly brought?: FlowDefinition | undefined;
 }
 
 /** For the start of a line. */
@@ -140,10 +143,24 @@ export const isByStart = ({ definition }: FlowRead, step: FlowStep): boolean =>
 const withinOf = ({ paths }: Of<"branch">): Length | undefined =>
   paths.flatMap(({ when }) => when.flatMap((asked) => ("within" in asked ? [asked.within] : [])))[0];
 
+/**
+ * Whether a branch still asks all it asked as a release brought it, so that the page's own names for it hold: one ops
+ * added, or whose condition they changed, is named by its conditions.
+ */
+export function asksAsBrought({ brought }: FlowRead, step: Of<"branch">): boolean {
+  if (brought === undefined) return true;
+  const was = brought.steps.find(({ id }) => id === step.id);
+  const asked = new Set(step.paths.map(({ when }) => textOf(when)));
+  return was?.kind === "branch" && was.paths.every(({ when }) => asked.has(textOf(when)));
+}
+
 /** What a branch asks. */
 export function askWords(flow: FlowRead, id: string): string {
   const step = flow.definition.steps.find((each) => each.id === id);
   if (step !== undefined && isByStart(flow, step)) return copy.whatStarted;
+  const first = step?.kind === "branch" ? step.paths[0]?.when.slice(0, 1) : undefined;
+  if (step?.kind === "branch" && first !== undefined && !asksAsBrought(flow, step))
+    return copy.asked(whenWords(flow, first));
   const within = step?.kind === "branch" ? withinOf(step) : undefined;
   const timed = within === undefined ? undefined : ASKS_WITHIN[`${flow.id}.${id}`]?.(lengthWords(flow, within));
   return timed ?? ASKS[`${flow.id}.${id}`] ?? copy.which;

@@ -26,13 +26,14 @@ import {
   type Adding,
   type AddTo,
 } from "./adding.ts";
-import { watchedWords } from "./drawer-words.ts";
+import { stepsGone, watchedWords } from "./drawer-words.ts";
 import { BACK, fallAdded, freshId, OWN, waitAdded, type IfPast } from "./flow-edit.ts";
 import { pathOf } from "./flow-tree.ts";
 import type { FlowPage } from "./flow-view.ts";
 import { KeySelect } from "./KeySelect.tsx";
 import { countedWords, placeWords } from "./step-words.ts";
 import { LengthBoxes } from "./WaitRows.tsx";
+import { focusHead } from "./focus-head.ts";
 import { manyIn, MOST, unitsWith, type LengthDraft } from "./wait-length.ts";
 
 interface FormProps {
@@ -195,10 +196,18 @@ function AddFall({ to, place, onDone }: FormProps) {
 const FORMS = { wait: AddWait, branch: AddBranch, fall: AddFall } as const;
 
 /** The flow ended at a place, asked once. What was refused is said on the page. */
-function EndHere({ to, place, onDone }: FormProps) {
+function EndHere({ to, adding, onDone }: Omit<FormProps, "place"> & { adding: Adding }) {
   const { flow, editing } = to;
+  const { place } = adding;
   const [asked, setAsked] = useState(true);
   const [refusal, setRefusal] = useState<string | null>(null);
+  const [pressed, setPressed] = useState(adding);
+  // Chosen again at the same place, after it was refused.
+  if (pressed !== adding) {
+    setPressed(adding);
+    setAsked(true);
+    setRefusal(null);
+  }
   const [, once] = useOneAtATime();
   const now = endingAt(to, place);
   if (refusal !== null) {
@@ -209,14 +218,15 @@ function EndHere({ to, place, onDone }: FormProps) {
     );
   }
   if (!asked || now === null) return null;
-  const left = new Set(now.steps.map(({ id }) => id));
-  const gone = flow.definition.steps.filter(({ id, kind }) => kind !== "end" && !left.has(id)).length;
+  const gone = stepsGone(flow.definition, now);
   const end = () =>
     once(async () => {
       setAsked(false);
       const why = await editing.keep(now);
       setRefusal(why);
-      if (why === null) onDone();
+      if (why !== null) return;
+      onDone();
+      focusHead();
     });
   return (
     <ConfirmSheet
@@ -239,7 +249,7 @@ export function AddDrawer({ page, adding }: { page: FlowPage; adding: Adding }) 
   const onDone = () => {
     page.add(null);
   };
-  if (adding.kind === "end") return <EndHere to={to} place={adding.place} onDone={onDone} />;
+  if (adding.kind === "end") return <EndHere to={to} adding={adding} onDone={onDone} />;
   const Form = FORMS[adding.kind];
   return (
     <FormDrawer title={words.add[adding.kind]} sub={flow.name} onClose={onDone}>

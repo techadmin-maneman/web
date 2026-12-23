@@ -8,8 +8,9 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import type { FlowDefinition } from "@rules/policy/flows.ts";
 import { useState } from "react";
 import { editing as copy } from "../content/flow-drawers.ts";
-import { removingWords } from "./drawer-words.ts";
+import { removingWords, stepsGone } from "./drawer-words.ts";
 import { fallRemoved, pathRemoved, removed } from "./flow-edit.ts";
+import { focusHead } from "./focus-head.ts";
 import type { Chosen, FlowPage } from "./flow-view.ts";
 
 interface Removing {
@@ -40,7 +41,7 @@ export function removing({ editing, flow }: FlowPage, chosen: Chosen): Removing 
   if (chosen.kind === "start") return null;
   const { now, ...words } = removingOf(flow, chosen);
   if (editing?.allows(now) !== true) return null;
-  const others = flow.definition.steps.length - now.steps.length;
+  const others = stepsGone(flow.definition, now);
   const went = others > 0 ? copy.remove.steps(others) : copy.remove.stillThere;
   return { now, ...words, body: chosen.kind === "step" ? removingWords(flow.definition, now, chosen.id) : went };
 }
@@ -56,7 +57,9 @@ export function Remove({ page, removing: { now, button, asks, body } }: { page: 
       setAsked(false);
       const why = await editing.keep(now);
       setRefusal(why);
-      if (why === null) page.choose(null);
+      if (why !== null) return;
+      page.choose(null);
+      focusHead();
     });
   return (
     <>

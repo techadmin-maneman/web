@@ -97,6 +97,8 @@ export const drawers = {
   onlyFor: "Only for",
   endsIf: "At any step, ends if",
   nothing: "Nothing",
+  /** One of several that read the same, by what it follows. */
+  told: (what: string, place: string) => `${what}, after ${place}`,
   inItNow: "In it now",
 };
 
@@ -143,6 +145,10 @@ export const editing = {
     },
     now: (what: string, before: string, now: string) => `${what}: ${before}, now ${now}`,
     after: (place: string) => `after “${place}”`,
+    /** Which of a flow's waits one is, by the times they come at. */
+    nth: ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth"].map((nth) => `${nth} wait`),
+    fallTo: (change: string, before: string, now: string) => `Fall-off “${change}”: to “${before}”, now ${now}`,
+    to: (place: string) => `to “${place}”`,
     path: "Path",
     past: (wait: string) => `“${wait}”, if it’s already past`,
     call: (call: string) => `${call}: changed`,
@@ -166,6 +172,7 @@ export const editing = {
   faults: {
     waits: (wait: string, before: string) => `“${before}” comes before “${wait}”. Put the waits in order.`,
     launches: (message: string) => `“${message}” is about launches. Put it on a path of those who said yes.`,
+    launchesOn: (message: string, path: string) => `“${message}” is about launches. Take it off the path “${path}”.`,
     nowhere: (what: string) => `“${what}” leads nowhere. Choose where they go.`,
     fall: (on: string, change: string) => `On “${on}”, the fall-off “${change}” leads nowhere. Choose where they go.`,
     unreached: (step: string) => `Nothing leads to “${step}”. Remove it.`,
@@ -181,7 +188,7 @@ export const editing = {
       clients === 1
         ? "1 client, who finishes on the version they started"
         : `${String(clients)} clients, who finish on the version they started`,
-    done: "Published.",
+    done: "Published. Clients who start now get this version.",
     moved: "Someone changed this flow first. These are the changes and checks now.",
     movedBy: (who: string, at: string) =>
       `${who} changed this flow at ${indiaClock(at)}. These are the changes and checks now.`,
@@ -194,6 +201,7 @@ export const editing = {
     asks: "Switch this flow off?",
     body: "Its messages stop until it’s switched on again.",
     keep: "Keep it on",
+    done: { on: "Switched on.", off: "Switched off." },
     inIt: (clients: number) => (clients === 1 ? "The client in it now" : `The ${String(clients)} clients in it now`),
     choices: { finish: "Let them finish", stop: "Stop them too" },
   },
@@ -201,6 +209,7 @@ export const editing = {
     button: "Discard changes",
     asks: (changes: number) => `Discard ${counted(changes, "change", "changes")}?`,
     body: "The flow stays as it is live.",
+    done: "Changes discarded.",
     keep: "Keep them",
   },
   end: {

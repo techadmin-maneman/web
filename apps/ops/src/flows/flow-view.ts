@@ -15,6 +15,8 @@ type Message = Extract<FlowStep, { kind: "message" }>;
 export interface FlowView extends Omit<Flow, "links"> {
   readonly links: readonly { readonly setting: string; readonly key?: string; readonly value: number | null }[];
   readonly definition: FlowDefinition;
+  /** As a release last brought it. */
+  readonly brought?: FlowDefinition | undefined;
   /** Whether anything in the version drawn, or in what the list tells of, is out of order. */
   readonly isOutOfOrder: boolean;
   /** The waits of the version drawn that end after the one they should come before. */
@@ -29,6 +31,7 @@ type Change = NonNullable<Flow["draft_state"]>["changes"][number];
 
 /** Where a change shows; null for what is no longer there to mark, and for the start. */
 function changedAt({ steps }: FlowDefinition, change: Change): string | null {
+  if ("aside" in change) return `path:aside:${change.aside}`;
   if ("fall" in change) return change.change === "fall_removed" ? null : `fall:${change.fall}`;
   if (change.change === "removed" || change.step === null) return null;
   if (!("path" in change) || change.change === "path_removed") return change.step;
@@ -48,10 +51,12 @@ export function viewOf(flow: Flow, shown: Shown): FlowView | null {
     value,
     ...(key === undefined ? {} : { key }),
   }));
+  const brought = flow.versions.find((each) => each.published_at !== null && each.published_by === null);
   return {
     ...flow,
     links,
     definition,
+    brought: brought?.definition ?? undefined,
     isOutOfOrder: version.problems.length > 0 || flow.problems.length > 0,
     swapped: version.swapped,
     changed: new Set(

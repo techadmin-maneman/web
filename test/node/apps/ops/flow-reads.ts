@@ -12,7 +12,7 @@ export const FLOW_READS: readonly FlowRead[] = databaseThrough()
   .map((row) => {
     const definition = FlowDefinition.parse(JSON.parse(String(row.definition)));
     const links = linksOf(definition).map((link) => ({ ...link, value: 3 }));
-    return { id: String(row.flow_id), definition, links, reminder_hour: 18 };
+    return { id: String(row.flow_id), definition, brought: definition, links, reminder_hour: 18 };
   });
 
 export function flowRead(id: string): FlowRead {

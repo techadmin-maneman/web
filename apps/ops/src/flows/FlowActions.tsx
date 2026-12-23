@@ -19,6 +19,7 @@ import { useAccess } from "../lib/access.ts";
 import styles from "./flow-screen.module.css";
 import { viewOf, type Flow } from "./flow-view.ts";
 import { flowsApi } from "./flows-api.ts";
+import { focusHead } from "./focus-head.ts";
 import { PublishDrawer } from "./PublishDrawer.tsx";
 
 type Asked = "off" | "discard" | "publish";
@@ -93,7 +94,7 @@ function useAsked(flow: Flow, isPublishable: boolean, reread: () => Promise<void
   const [asked, setAsked] = useState<Asked | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [isMoved, setMoved] = useState(false);
-  const [published, setPublished] = useState(0);
+  const [done, setDone] = useState({ times: 0, words: "" });
   const [busy, once] = useOneAtATime();
   // Someone else published or discarded it: the drawer goes, and does not open by itself at the next change.
   if (asked === "publish" && !isPublishable) setAsked(null);
@@ -103,7 +104,13 @@ function useAsked(flow: Flow, isPublishable: boolean, reread: () => Promise<void
     setMoved(false);
     setAsked(what);
   };
-  const send = (call: () => Promise<Sent>) =>
+  const didIt = async (said: string) => {
+    setAsked(null);
+    setDone(({ times }) => ({ times: times + 1, words: said }));
+    await reread();
+    focusHead();
+  };
+  const send = (call: () => Promise<Sent>, said: string) =>
     void once(async () => {
       setRefusal(null);
       if (!inDrawer) setAsked(null);
@@ -112,8 +119,7 @@ function useAsked(flow: Flow, isPublishable: boolean, reread: () => Promise<void
         setRefusal(errorText(words.errors, answer));
         return;
       }
-      setAsked(null);
-      await reread();
+      await didIt(said);
     });
   /** Refused as the flow is no longer as it was read: read again, so that the drawer says what is so now. */
   const publish = (mark: string) =>
@@ -122,13 +128,14 @@ function useAsked(flow: Flow, isPublishable: boolean, reread: () => Promise<void
       setMoved(false);
       const answer = await flowsApi.publish(flow.id, mark);
       if (answer.ok) {
-        setAsked(null);
-        setPublished((times) => times + 1);
-      } else if (answer.code === "superseded") setMoved(true);
+        await didIt(words.publish.done);
+        return;
+      }
+      if (answer.code === "superseded") setMoved(true);
       else setRefusal(errorText(words.errors, answer));
-      if (answer.ok || answer.status === 409) await reread();
+      if (answer.status === 409) await reread();
     });
-  return { asked, ask, send, publish, published, isMoved, busy, refusal, inDrawer };
+  return { asked, ask, send, publish, done, isMoved, busy, refusal, inDrawer };
 }
 
 function SwitchButton(props: { isOn: boolean; busy: boolean; off: () => void; on: () => void }) {
@@ -165,14 +172,14 @@ export function FlowActions({ flow, reread }: { flow: Flow; reread: () => Promis
   const may = useAccess().mayCall("POST /api/flows/{id}/switch");
   const ready = useMemo(() => publishable(flow), [flow]);
   const acts = useAsked(flow, ready !== null, reread);
-  const { asked, ask, send, publish, published, isMoved, busy, refusal, inDrawer } = acts;
+  const { asked, ask, send, publish, done, isMoved, busy, refusal, inDrawer } = acts;
   if (!may || flow.locked) return null;
   const { discard } = words;
   const { mark } = flow;
   const changes = flow.draft_state?.changes.length ?? 0;
   const hasDraft = flow.versions.some((version) => version.published_at === null);
   const turned = (on: boolean, stopsThem: boolean) => {
-    send(() => flowsApi.turn(flow.id, { on, stop_them: stopsThem }));
+    send(() => flowsApi.turn(flow.id, { on, stop_them: stopsThem }), words.turn.done[on ? "on" : "off"]);
   };
   return (
     <>
@@ -198,7 +205,7 @@ export function FlowActions({ flow, reread }: { flow: Flow; reread: () => Promis
       </PageActions>
       {refusal !== null && !inDrawer && <Said tone="bad">{refusal}</Said>}
       {isMoved && ready === null && <Said tone="warning">{words.publish.gone}</Said>}
-      {published > 0 && <Toast key={published}>{words.publish.done}</Toast>}
+      {done.times > 0 && <Toast key={done.times}>{done.words}</Toast>}
       {asked === "publish" && ready !== null && mark !== null && (
         <PublishDrawer
           {...ready}
@@ -229,7 +236,7 @@ export function FlowActions({ flow, reread }: { flow: Flow; reread: () => Promis
           yes={discard.button}
           no={discard.keep}
           onYes={() => {
-            send(() => flowsApi.discard(flow.id, mark));
+            send(() => flowsApi.discard(flow.id, mark), discard.done);
           }}
           onNo={ask(null)}
         />

@@ -11,6 +11,7 @@ import {
   pathsOfStep,
   stepsIn,
   stopsHere,
+  treeOf,
   type Drop,
   type FlowTree,
   type Path,
@@ -98,8 +99,8 @@ export function afterWhat(flow: FlowRead, id: string): string {
 export function placesIn(flow: FlowRead, tree: FlowTree): (readonly [place: string, words: string])[] {
   const onPath = (path: Path) => [`path:${path.id}`, watchedWords(flow, path)] as const;
   const falls = [...tree.falls, ...allPaths(tree).flatMap((path) => path.falls)].filter(({ steps }) => steps !== null);
-  return [
-    ["start", copy.theStart],
+  return tellApart(flow, [
+    ["start", copy.theStart] as const,
     ...flow.definition.steps.flatMap((step) =>
       step.kind === "end"
         ? []
@@ -107,14 +108,35 @@ export function placesIn(flow: FlowRead, tree: FlowTree): (readonly [place: stri
     ),
     ...tree.asides.map((path) => onPath(path)),
     ...falls.map(({ fall }) => [`fall:${fall.id}`, CHANGES[fall.happens]] as const),
-  ];
+  ]);
+}
+
+/** Steps with their words, those that read the same each with the path it is first on, or the step it follows. */
+export function tellApart<Told extends readonly [step: string | null, words: string]>(
+  flow: FlowRead,
+  said: readonly Told[],
+): (readonly [Told[0], string])[] {
+  const times = Map.groupBy(said, ([, words]) => words);
+  const twins = said.filter(([, words]) => (times.get(words)?.length ?? 0) > 1);
+  if (twins.length === 0) return [...said];
+  const firstOn = new Map(allPaths(treeOf(flow)).map((path) => [path.to, path.label]));
+  const kinds = new Map(flow.definition.steps.map((step) => [step.id, step.kind]));
+  return said.map(([id, words]) => {
+    const isStep = id !== null && kinds.has(id) && kinds.get(id) !== "end";
+    if (!isStep || (times.get(words)?.length ?? 0) < 2) return [id, words];
+    const path = firstOn.get(id);
+    return [id, copy.told(words, path === undefined || path === words ? afterWhat(flow, id) : path)];
+  });
 }
 
 /** The steps after one, each by its words: a flow never goes back. */
 export function laterThan(flow: FlowRead, from: string): (readonly [step: string, words: string])[] {
   const { steps } = flow.definition;
   const later = reachedFrom(new Map(steps.map((step) => [step.id, step])), from);
-  return steps.filter(({ id }) => later.has(id)).map(({ id }) => [id, placeWords(flow, id)]);
+  return tellApart(
+    flow,
+    steps.filter(({ id }) => later.has(id)).map(({ id }) => [id, placeWords(flow, id)] as const),
+  );
 }
 
 /** How late a message may still go, as a row of its own. */
@@ -195,8 +217,14 @@ export const comingTo = ({ falls }: FlowTree, path: Path): readonly Drop[] =>
   falls.filter(({ fall }) => "next" in fall && fall.next === path.to);
 
 /** What goes with a step, and who is still sent it: the first of these that holds. */
+/** How many steps an edit takes out; where the flow ends is none. */
+export function stepsGone(was: FlowDefinition, now: FlowDefinition): number {
+  const left = new Set(now.steps.map(({ id }) => id));
+  return was.steps.filter(({ id, kind }) => kind !== "end" && !left.has(id)).length;
+}
+
 export function removingWords(was: FlowDefinition, now: FlowDefinition, id: string): string {
-  const others = was.steps.length - now.steps.length - 1;
+  const others = stepsGone(was, now) - 1;
   if (others > 0) return editing.remove.withIt(others);
   const led = fallsOf(now).filter((fall) => "next" in fall && fall.next === id).length;
   if (led > 0) return editing.remove.led(led);
