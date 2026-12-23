@@ -8,7 +8,7 @@ A flow can call a person beside messaging them ([ADR 0441](../decisions/0441-cal
 
 It is off (`CALLING_PROVIDER` is `none` in `wrangler.jsonc`) in every environment. While it is off nobody is called: a flow's call step waits its longest and goes on as if nobody answered.
 
-1. **The agent, in Bolna.** Make one agent for each environment. It holds no words of ours. Its prompt is four variables, which each call brings: `{reference}`, `{language}`, `{script}` and `{questions}`. Tell it to follow the script in that language and to ask the questions, one a line.
+1. **The agent, in Bolna.** Make one agent for each environment. It holds no words of ours. Its prompt is four variables, which each call brings: `{reference}`, `{language}`, `{script}` and `{questions}`. The script holds the person's first name where ops wrote it in. Tell it to follow the script in that language and to ask the questions, one a line.
 2. **What it hands back.** Set its extracted data to two fields: `result`, one of the words in `SAID_RESULTS` (`src/policy/calls.ts`), and `answers`, an object with a key for each question, as `{questions}` names them. Turn the call summary on: it is the note on the Timeline. Leave recording off, for we keep none.
 3. **Its webhook.** `https://<the environment's API>/api/hooks/calls`, with the header `Authorization: Bearer <CALLING_WEBHOOK_TOKEN>`. Bolna does not sign what it sends, so this token is the only proof, and the webhook only says that there is news: the call is then read back from Bolna.
 4. **The secrets**, as [provisioning.md](../provisioning.md) sets any other:
@@ -47,7 +47,7 @@ It is off (`CALLING_PROVIDER` is `none` in `wrangler.jsonc`) in every environmen
    - **"rescheduled":** whether Bolna rings again by itself. If it does, turn its retries off: how often we call is the step's own.
    - **The shared number:** that it refuses to call a number not verified in the dashboard, and with which status.
 
-7. **Before production, agree with Bolna how long it keeps a call.** It holds the number, the transcript and its summary. Its documentation gives no period and no way to delete one call, and says to ask support@bolna.ai. Agree there too that it deletes the calls an erasure names ([erasure.md](erasure.md)).
+7. **Before production, agree with Bolna how long it keeps a call.** It holds the number, the first name where the script says it, the transcript and its summary. Its documentation gives no period and no way to delete one call, and says to ask support@bolna.ai. Agree there too that it deletes the calls an erasure names ([erasure.md](erasure.md)).
 
 Bolna's shared number may call only numbers verified by a code in its dashboard. A number of our own lifts that.
 

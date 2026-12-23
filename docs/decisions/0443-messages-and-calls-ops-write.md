@@ -26,24 +26,33 @@ button to stop it, or say a detail there is nothing for. WhatsApp may file as pr
 3. **Its words are versions in `message_wordings`,** by its ID, and go to WhatsApp as any new words do (ADR 0442). It has
    no others to fall back on, so with none passed it is not sent, and the only words it has cannot be given up. A change
    of kind lets every version go, those going out too, and starts a draft of the newest: the category is the version's.
+   So it is refused while a flow that is on sends the message, or someone is still in a version of one that does.
 4. **The words may say three details,** by fixed numbers: the first name, the visit's day where the flow is about a
    visit, and the booking link. The link is kept as the address itself, as it is the same for everyone and WhatsApp
-   refuses a text that ends on a detail. A message whose words say a detail there is nothing for is not sent.
+   refuses a text that ends on a detail, and nothing but punctuation may stand against it. A message whose words say a
+   detail there is nothing for is not sent. The visit's day is asked of every flow that sends the message, as its words
+   are saved, approved or gone back to, and as a flow is published.
 5. **One link button at most, to the booking page, with ops' own label.** The server adds the stop button to a
    promotional message, and a request never names it.
 6. **A message goes only from a flow.** Its row in `outbound_messages` has one kind for all of them, `flow_message`, and
    names its run and step. The sender finds the message through those, so one whose flow or step is off, or no longer
-   sends it, is not sent. "Once" is told by the message, not by the kind they share. The app is told of none.
+   sends it, is not sent. "Once" is told by the step in its flow, not by the kind they share. The app is told of none.
+   Nothing reads what its words say of a visit, so one about a visit is held to it as it is sent: not once the visit is
+   cancelled or on another day, nor, where it was written ahead of the visit, once that has begun or its step's time has
+   not come again (`src/policy/flow-visit.ts`). One that follows a visit goes however late.
 7. **A copy of one of the code's messages has words of its own and is otherwise that message:** its kind, its details, its
    consent, its stop link and what counts as sent once. Its kind cannot be changed. Where WhatsApp has passed the first's
-   words in both languages, the copy goes in them at once, under the first's name there (`sent_as`).
+   words in both languages, the copy goes in them at once, under the first's name there (`sent_as`). One written from a
+   visit is refused in a flow that starts from none.
 8. **A call's words are versions too** (`call_wordings`), by flow and step: the script in both languages, what to find
    out, the tries, the hours apart and the longest wait. One approval of ours covers them all, and no one else is asked.
    Publishing refuses a call step that is not the approved version, word for word. The step keeps a copy, so what is
    placed never depends on the table. A call whose script says a first name is not placed to someone with none.
 9. **A version with either needs engine 3** (`engineFor`): the release before cannot send a message ops wrote, and would
    say "{{1}}" aloud. It passes over that version, as ADR 0441 has it.
-10. **Nothing goes to WhatsApp yet.** Submitting stays off until the console has the screens (ADR 0442, point 9).
+10. **Words WhatsApp ends while a flow is on are told to ops,** by the alert a flow that is not all going has already
+    (`flow_stopped`). It closes once the words pass.
+11. **Nothing goes to WhatsApp yet.** Submitting stays off until the console has the screens (ADR 0442, point 9).
 
 ## Consequences
 
@@ -51,7 +60,12 @@ button to stop it, or say a detail there is nothing for. WhatsApp may file as pr
   queued makes that release's sender fail, and is not sent. **A call already waiting is placed, and says "{{1}}" as it
   stands,** so each flow that holds one is switched off before such a rollback ([calls.md](../runbook/calls.md)). The
   provider's setting would not do: it is part of a release, so the older one brings its own.
-- A copy whose run was let go of by a merge names no run, so it goes in the code's words.
+- Where the step of ops' message has an ID of its own, someone who had it can be sent the code's message it replaced after
+  a rollback. Forward again, a message the older release queued and had not sent is skipped where its step now sends one
+  of ops', and the step reads as sent ([tryon-and-whatsapp.md](../runbook/tryon-and-whatsapp.md)).
+- A queued copy goes in the code's words, even with its flow off, where its run was let go of by a merge or its step is no
+  longer in the version its run is on: it is the code's message by its kind, and nothing says it was ever a copy.
+- The calling provider is given the first name where a script says it, with the number ([erasure.md](../runbook/erasure.md)).
 - Consent is read just before a send is claimed, as for every message: a STOP in the moment between the two is not seen.
 - The bridge sends none of them, as it sends no words but the code's and the Words page's.
 - Whatever publishes a flow must ask `publishWordProblems` beside `publishProblems`. No route publishes one yet.
