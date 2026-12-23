@@ -18,4 +18,4 @@ The Words page lets Growth change the WhatsApp messages to clients (ADR 0126), h
 ## Consequences
 
 - The login code's message stays locked (ADR 0126), whatever the sender.
-- Tests: `test/worker/messages/message-wording.test.ts`, `test/dom/ops-words.test.ts`, `e2e/ops/words.e2e.ts`.
+- Tests: `test/worker/care/after-hours.test.ts`, `test/dom/ops-words.test.ts`, `e2e/ops/words.e2e.ts`.

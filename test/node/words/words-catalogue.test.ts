@@ -16,10 +16,9 @@ describe("the Words page's lines", () => {
     expect(new Set(lines.map((line) => line.key)).size).toBe(lines.length);
   });
 
-  it("leave out the legal pages, the consent notices, the login code and anything that is not copy", () => {
+  it("leave out the legal pages, the consent notices and anything that is not copy", () => {
     const keys = lines.map((line) => line.key);
     expect(keys.some((key) => key.startsWith("site:legal") || key.startsWith("site:notices"))).toBe(false);
-    expect(keys).not.toContain("message:login_code_v1");
     expect(lines.some((line) => /^[/#]|\.(?:jpe?g|png|webp)$/.test(line.text))).toBe(false);
     expect(lines.some((line) => /^\{[a-zA-Z]+\}$/.test(line.text))).toBe(false);
   });
@@ -39,8 +38,10 @@ describe("the Words page's lines", () => {
     expect(line).toMatchObject({ text: "9–12\u00a0months", reviewed: true });
   });
 
-  it("hold the site's copy and every message to a client", () => {
+  it("hold the site's copy and the after-hours reply, and no message a flow sends", () => {
     expect(lines.filter((line) => line.surface === "site").length).toBeGreaterThan(400);
-    expect(lines.filter((line) => line.surface === "message").length).toBeGreaterThan(40);
+    expect(lines.filter((line) => line.surface === "message").map((line) => line.key)).toEqual([
+      "message:care_after_hours_v1",
+    ]);
   });
 });

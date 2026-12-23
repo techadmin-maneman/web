@@ -22771,7 +22771,7 @@ Request body:
 
 ### GET /api/words
 
-Every line of the site and every WhatsApp message to a client, with the wording in force
+Every line of the site and the after-hours reply, with the wording in force
 
 **200**: The lines, and when the site's words were last published
 
@@ -80263,20 +80263,11 @@ Request body:
           "type": "null"
         }
       ]
-    },
-    "messages": {
-      "type": "string",
-      "enum": [
-        "at_once",
-        "after_approval"
-      ],
-      "description": "Whether messages send in new words at once, as the bridge's plain text does, or only once WhatsApp approves them, as MSG91's templates do (docs/decisions/0128-messages-with-the-words-set.md)."
     }
   },
   "required": [
     "words",
-    "published",
-    "messages"
+    "published"
   ],
   "additionalProperties": false
 }

@@ -72,6 +72,24 @@ describe("the after-hours answer", () => {
     expect(results).toEqual([{ direction: "out", author: "auto", text: ANSWER, delivery: "sent" }]);
   });
 
+  it("goes in the words the Words page last set, and in the code's once they are taken back", async () => {
+    const setTo = (text: string | null, at: string) =>
+      env.DB.prepare(
+        `INSERT INTO word_versions (id, key, text, set_by, set_at)
+         VALUES (?1, 'message:care_after_hours_v1', ?2, 'growth@maneman.test', ?3)`,
+      )
+        .bind(crypto.randomUUID(), text, at)
+        .run();
+    await setTo("Thank you for writing.\nCare are back at {{1}}, and answer by {{2}}.", "2026-10-10T06:30:00.000Z");
+    await written("Is tomorrow still on?", "2026-10-12", "22:10");
+    await setTo(null, "2026-10-13T06:30:00.000Z");
+    await written("And the day after?", "2026-10-13", "22:10");
+    expect(sent.map(({ text }) => text)).toEqual([
+      "Thank you for writing.\nCare are back at 9:30 am tomorrow, and answer by 10 am.",
+      ANSWER,
+    ]);
+  });
+
   it("stands beneath the message it answers, though both carry the same instant", async () => {
     await written("Is tomorrow still on?", "2026-10-12", "22:10");
     const chat = await env.DB.prepare("SELECT id FROM conversations").first<{ id: string }>();

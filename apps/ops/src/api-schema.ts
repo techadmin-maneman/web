@@ -16991,7 +16991,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Every line of the site and every WhatsApp message to a client, with the wording in force */
+        /** Every line of the site and the after-hours reply, with the wording in force */
         get: {
             parameters: {
                 query?: never;
@@ -43694,11 +43694,6 @@ export interface components {
         Words: {
             words: components["schemas"]["Word"][];
             published: components["schemas"]["WordsPublish"] | null;
-            /**
-             * @description Whether messages send in new words at once, as the bridge's plain text does, or only once WhatsApp approves them, as MSG91's templates do (docs/decisions/0128-messages-with-the-words-set.md).
-             * @enum {string}
-             */
-            messages: "at_once" | "after_approval";
         };
         Word: {
             /** @description The line's key in src/config/words.json. */

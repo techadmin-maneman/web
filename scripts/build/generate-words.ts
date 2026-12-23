@@ -1,4 +1,4 @@
-// Writes src/config/words.json, every line the Words page may change, from the site's copy and the message texts
+// Writes src/config/words.json, every line the Words page may change, from the site's copy and the after-hours reply
 // (scripts/lib/words-catalogue.ts). Run it after the copy changes; `npm run gen` runs it too. The catalogue is loaded
 // through Vite, as the tests load it, so the front ends' "@rules/…" resolves and each module's lines keep the order
 // they are written in.

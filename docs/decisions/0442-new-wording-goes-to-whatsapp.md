@@ -4,11 +4,12 @@
 - Date: 2026-12-23
 - Topic: Messages and the CRM
 - Amends [0126](0126-the-words-page.md): a WhatsApp message a flow sends gets its new words here, in English and in
-  Hindi, and not from the Words page
+  Hindi, and the Words page lists no message but the after-hours reply
 - Amends [0128](0128-messages-with-the-words-set.md): new words reach clients through MSG91 once WhatsApp has passed
-  them, where they never did
+  them, where they never did, and no send reads the Words page's
 - Amends [0435](0435-whatsapp-templates-in-the-database.md): a send reads the words ops gave and WhatsApp passed before
-  the template's rows, and a promotional text with no stop button is refused by its own category
+  the template's rows, a promotional text with no stop button is refused by its own category, and the bridge sends the
+  code's text alone
 - Amends [0276](0276-a-message-whatsapp-refuses.md): a message refused because WhatsApp no longer has its new words is
   sent again, once, in the words before, and is not a task for Care
 
@@ -74,11 +75,16 @@ and the other old.
     a staff record and nowhere else: the console names the person, never a number. A client's mobile is refused as it is
     saved and again as a test goes, as whoever holds it may have become a client since. Only the audit log keeps a test,
     without the number: it is in no chat and in no count. Staging's list of handsets holds for it.
+13. **The messages leave the Words page.** It keeps the after-hours reply alone, which no flow sends: it answers in an
+    open chat, so WhatsApp approves no text of it and new words go from the next reply. What the page once set for the
+    others stays in `word_versions` as the record, and no send reads it: MSG91 never did, and the bridge now sends the
+    code's text. Growth's cohort messages and the answer to STOP, which are in no flow either, change with a release:
+    what was set for them there never reached a client through MSG91.
 
 ## Consequences
 
-- The console has no screen for this yet; its API is `/api/message-words`. The Flows page shows the new words once they
-  go out, and the old until then.
+- The console changes the words in the message's drawer, on its flow's page; the API is `/api/message-words`. The page
+  shows the new words once they go out, and the old until then, with where the new ones stand.
 - A message's Hindi goes to whoever chose Hindi, before the demo and after it
   ([0377](0377-messages-in-hindi.md), amended with this).
 - Should MSG91's list ever leave out a template WhatsApp still has, its words go back to the ones before after a day,

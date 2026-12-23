@@ -10,7 +10,6 @@ import type { App } from "../../../src/http/context.ts";
 import { channelNamed } from "../../../src/policy/channels.ts";
 import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { enforce, listStaff } from "./staff-fixtures.ts";
-import { wordLine } from "../../../src/domain/words/catalogue.ts";
 
 const CLIENT = "0d1e2f30-0000-4000-8000-000000000001";
 const OTHER_CLIENT = "0d1e2f30-0000-4000-8000-000000000002";
@@ -471,19 +470,20 @@ describe("the activity log", () => {
     expect(labels).toEqual(["Free to move or cancel until", "Solvent"]);
   });
 
-  it("names a message given new words as the Words page does, by the version that goes where its first has no line", async () => {
-    const subject = { kind: "message_words", id: "consultation_booked_v1" } as const;
+  it("names a message given new words, in its flow or once on the Words page, by the version of it that goes", async () => {
+    const [flow, wordsPage] = ["consultation_booked_v1", "message:consultation_booked_v1"];
+    const by = { surface: "ops" as const, actor: staff("asha@team.test") };
     await logged([
       {
-        surface: "ops",
+        ...by,
         action: "message_words.approve",
-        actor: staff("asha@team.test"),
-        subject,
+        subject: { kind: "message_words", id: flow },
         detail: { version: 1 },
       },
+      { ...by, action: "word.set", subject: { kind: "word", id: wordsPage } },
     ]);
-    const line = wordLine("message:consultation_booked_v2");
-    expect((await read()).entries[0]?.subject?.label).toBe(`${line?.group ?? ""}, ${line?.where ?? ""}`);
+    const labels = (await read()).entries.map((entry) => entry.subject?.label);
+    expect(labels).toEqual(["Messages, consultation_booked_v2", "Messages, consultation_booked_v2"]);
   });
 
   it("names a partner, a discount code, a job sheet's list, a service, a hair system's price and a late fee", async () => {

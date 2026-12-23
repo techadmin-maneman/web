@@ -104,7 +104,7 @@ export type PartnerTerms = Sent<paths["/api/referral-channels"]["post"]>;
 export type PartnerStatements = Body<paths["/api/partner-statements"]["get"]>;
 export type PartnerStatement = PartnerStatements["statements"][number];
 export type PartnerPayout = Sent<paths["/api/partner-statements/{id}/payouts"]["post"]>;
-/** The site's words and the WhatsApp messages, as the Words page changes them (docs/decisions/0126-the-words-page.md). */
+/** The site's words and the after-hours reply, as the Words page changes them (docs/decisions/0126-the-words-page.md). */
 export type Word = Body<paths["/api/words"]["get"]>["words"][number];
 export type WordsPublish = NonNullable<Body<paths["/api/words"]["get"]>["published"]>;
 /** Discount codes, and a code on a client's visit (docs/decisions/0108-discount-codes.md). */

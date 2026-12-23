@@ -12,14 +12,7 @@
 // open, and fails it if it is still unsent a day on (src/scheduled/unsent-messages.ts).
 
 import { CLIENT_ORIGIN, PUBLIC_ORIGIN } from "../config/environments.ts";
-import {
-  messageClass,
-  sendsToApp,
-  stopLinkPurpose,
-  type TemplateName,
-  type Wording,
-} from "../config/message-templates.ts";
-import { messageWording } from "../domain/words/message-wording.ts";
+import { messageClass, sendsToApp, stopLinkPurpose, type TemplateName } from "../config/message-templates.ts";
 import type { ChatLanguage } from "../config/whatsapp-menu.ts";
 import type { HindiParams } from "../policy/hindi-messages.ts";
 import type { UntrueNow } from "../policy/time-words.ts";
@@ -185,8 +178,6 @@ export interface Sendable {
   readonly stopLink?: string | undefined;
   /** Why it would not be true now, by the times its words might name (./send-content.ts). */
   readonly untrue?: UntrueNow;
-  /** The words the Words page set for the text and its stop line (docs/decisions/0128-messages-with-the-words-set.md). */
-  readonly wording?: Wording;
 }
 
 export type Content = Sendable | { readonly skip: string };
@@ -402,12 +393,10 @@ export async function sendMessage({
   const claim = await claimSend(db, messageId, now);
   if (claim === null) return {};
 
-  const wording = await messageWording(db, content.template, composed.stopLink !== undefined);
   const to = { personId: row.person_id, mobileE164: row.mobile_e164, subjectId: row.subject_id };
   const { result, said, templateVersion } = await sendInItsWords(sending, to, composed, {
     ...content,
     ...(sendsToApp(content.template) ? { appLink: CLIENT_ORIGIN[config.environment] } : {}),
-    ...(wording === undefined ? {} : { wording }),
   });
 
   if (result.ok) {

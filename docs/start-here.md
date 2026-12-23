@@ -377,7 +377,7 @@ docs/tracking.md).
 
 - **Database work** (`src/domain/words/`): `catalogue`, `words`, `publish`, `message-wording`
 - **Rules** (`src/policy/`): `word-checks`
-- **Data** (`src/config/`): `words.json`, which npm run words writes from the site's copy and the message texts
+- **Data** (`src/config/`): `words.json`, which npm run words writes from the site's copy and the after-hours reply
 - **Routes** (`src/routes/`): `ops/words`, `public/site-words`
 - **Build:** `scripts/lib/site-words.ts` reads the published words for a site build; `site/src/lib/published-words.ts`
   lays them over the copy; `.github/workflows/site-words.yml` rebuilds staging's site after a publish

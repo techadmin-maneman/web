@@ -37,8 +37,8 @@ interface Sending {
 
 /**
  * A message through MSG91 in the words ops gave it, else its template's version in force, and its reader's language;
- * skipped while WhatsApp has approved neither, or where they name a time that no longer holds. The bridge sends plain text of the Words page's or the code's, in
- * English alone, so it waits for no approval and takes no new words.
+ * skipped while WhatsApp has approved neither, or where they name a time that no longer holds. The bridge sends the
+ * code's text, in English alone, so it waits for no approval and takes no new words.
  */
 export async function inItsTemplate(context: Sending, personId: string, message: Sendable): Promise<Content> {
   const { db, deps, log, messaging } = context;
@@ -66,10 +66,9 @@ export async function inItsTemplate(context: Sending, personId: string, message:
 
 /**
  * A template as the client reads it, its values filled in: in the form handed over, else the code's, as the provider
- * takes it (src/providers/messaging/msg91.ts). Null where the bridge sent the Words page's own.
+ * takes it (src/providers/messaging/msg91.ts).
  */
-function templateSaid({ template, params, language, wording, ...content }: Sendable): Said | null {
-  if (language === undefined && wording?.text !== undefined) return null;
+function templateSaid({ template, params, language, ...content }: Sendable): Said | null {
   const form = content.form ?? approvedTemplate(template, language);
   const text = form === null ? renderMessage(template, params) : bodyOf(form.body, approvedParams(form, params));
   if (text === null) return null;
@@ -164,7 +163,6 @@ export async function sendContent(deps: Dependencies, to: string, content: Senda
       ...(content.form === undefined || content.form === null ? {} : { form: content.form }),
       ...(media === undefined ? {} : { media }),
       ...(content.stopLink === undefined ? {} : { stopLink: content.stopLink }),
-      ...(content.wording === undefined ? {} : { wording: content.wording }),
     });
     return { result, said: templateSaid(content), templateVersion: content.form?.name ?? content.template };
   } catch (error) {

@@ -40,8 +40,8 @@ async function answerWords(
     const { back, answered } = hindiAfterHours(hours, opensToday(at, hours));
     return AFTER_HOURS_HINDI.replace("{back}", back).replace("{answered}", answered);
   }
-  const wording = await messageWording(db, TEMPLATE, false);
-  return renderMessage(TEMPLATE, [backWords(at, hours), timeWords(hours.answered_by)], wording?.text) ?? "";
+  const wording = await messageWording(db, TEMPLATE);
+  return renderMessage(TEMPLATE, [backWords(at, hours), timeWords(hours.answered_by)], wording) ?? "";
 }
 
 /** Keeps an automatic message of ours in its chat, sent or failed with why; `menu` names it, where it is the menu's. */
