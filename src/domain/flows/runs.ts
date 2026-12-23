@@ -18,7 +18,7 @@ export interface Starts {
   /** person_id, subject_kind, subject_id, event, counted_from, moment_at and came_at, when what starts it was recorded. */
   readonly sql: string;
   readonly values: readonly SqlValue[];
-  /** Which events end the run before about the same subject; every one without it. */
+  /** Which events end the runs about the same subject that began before; without it each does, whenever they began. */
   readonly ends?: (event: string) => boolean;
 }
 
@@ -58,7 +58,7 @@ export const entering = (db: D1Database, flow: EnteredFlow, starts: Starts, now:
        LIMIT ?4
        ON CONFLICT (flow_id, subject_id, counted_from) DO UPDATE SET ended_at = NULL, outcome = NULL
          WHERE flow_runs.outcome = 'superseded'
-       RETURNING subject_id, counted_from, event`,
+       RETURNING subject_id, counted_from, event, moment_at`,
     )
     .bind(flow.id, flow.version, now.toISOString(), ENTERED_PER_PASS, ...starts.values);
 
@@ -69,7 +69,7 @@ export const entering = (db: D1Database, flow: EnteredFlow, starts: Starts, now:
  */
 export async function enterRuns(db: D1Database, flow: EnteredFlow, starts: Starts, now: Date): Promise<number> {
   const at = now.toISOString();
-  type Entered = { readonly subject_id: string; readonly counted_from: string; readonly event: string };
+  type Entered = Readonly<Record<"subject_id" | "counted_from" | "event" | "moment_at", string>>;
   const { results } = await entering(db, flow, starts, now).all<Entered>();
   const ending = results.filter(({ event }) => starts.ends?.(event) ?? true);
   if (ending.length > 0) {
@@ -78,9 +78,10 @@ export async function enterRuns(db: D1Database, flow: EnteredFlow, starts: Start
         `UPDATE flow_runs SET ended_at = ?3, outcome = 'superseded', ${NO_PLACE}
          WHERE ended_at IS NULL AND id IN (SELECT r.id FROM json_each(?2) entered JOIN flow_runs r
            ON r.flow_id = ?1 AND r.subject_id = entered.value ->> '$.subject_id'
-           WHERE r.counted_from <> entered.value ->> '$.counted_from')`,
+           WHERE r.counted_from <> entered.value ->> '$.counted_from'
+             AND (?4 = 0 OR r.moment_at <= entered.value ->> '$.moment_at'))`,
       )
-      .bind(flow.id, JSON.stringify(ending), at)
+      .bind(flow.id, JSON.stringify(ending), at, starts.ends === undefined ? 0 : 1)
       .run();
   }
   return results.length;

@@ -9,8 +9,8 @@ import { onlyForSql, VISIT_JOIN } from "./made-facts.ts";
 import type { Pass } from "./pass.ts";
 import type { Starts } from "./runs.ts";
 
-const hadRun = (which: string): string =>
-  `EXISTS (SELECT 1 FROM flow_runs h WHERE h.flow_id = ?1 AND h.${which} = r.${which})`;
+const hadRun = (which: string, where = "1 = 1"): string =>
+  `EXISTS (SELECT 1 FROM flow_runs h WHERE h.flow_id = ?1 AND h.${which} = r.${which} AND ${where})`;
 
 /** The records of one event; none for what starts no flow, or for what comes with a day at a look that is not the hour's. */
 async function recordsOf(event: string, pass: Pass, hourly: boolean): Promise<readonly string[]> {
@@ -27,7 +27,8 @@ const IN_ITS_TIME = `r.came_at >= (SELECT f.begins_at FROM flows f WHERE f.id = 
 /**
  * Who starts flow ?1 by what was recorded from `from` on, while version ?2 was in force. Once a person, or once a
  * subject, is once in the flow, whichever of its starts they came by. Whoever it is for is asked as they stand
- * now. Null where nothing it starts from is read.
+ * now. Nothing that happened is undone, so a start is taken once for good, and none from before the last that began
+ * them anew. Null where nothing it starts from is read.
  */
 export async function startsFrom(
   { starts, only_for: onlyFor }: Pick<FlowDefinition, "starts" | "only_for">,
@@ -43,17 +44,22 @@ export async function startsFrom(
     }
   }
   if (read.length === 0) return null;
+  const anew = starts.flatMap(({ event, often }) => (often === "anew" ? [event] : []));
+  const taken = `(h.counted_from = r.counted_from
+    OR (h.event IN (${anew.map((event) => `'${event}'`).join(", ")}) AND h.moment_at > r.came_at))`;
   return {
     sql: `SELECT n.person_id, n.subject_kind, n.subject_id, n.event, n.counted_from, n.moment_at, n.came_at
       FROM (SELECT r.*, ROW_NUMBER() OVER (PARTITION BY CASE r.often WHEN 'once_a_person' THEN 'person ' || r.person_id
           WHEN 'once_a_subject' THEN 'subject ' || r.subject_id
-          ELSE r.event || ' ' || r.subject_id || ' ' || r.counted_from END ORDER BY r.came_at, r.subject_id) AS nth
+          ELSE r.event || ' ' || r.subject_id || ' ' || r.counted_from END ORDER BY r.came_at, r.subject_id) AS nth,
+          MAX(IIF(r.often = 'anew', r.came_at, '')) OVER (PARTITION BY r.subject_id) AS last_anew
         FROM (${read.join(" UNION ALL ")}) r JOIN people p ON p.id = r.person_id ${VISIT_JOIN}
         WHERE ${isHeldSql("p")} AND ${IN_ITS_TIME} AND r.came_at <= ?6 AND ${forThem}
+          AND NOT ${hadRun("subject_id", taken)}
           AND NOT (r.often = 'once_a_person' AND ${hadRun("person_id")})
           AND NOT (r.often = 'once_a_subject' AND ${hadRun("subject_id")})) n
-      WHERE n.nth = 1`,
+      WHERE n.nth = 1 AND n.came_at >= n.last_anew`,
     values,
-    ends: (started) => starts.some(({ event, often }) => event === started && often === "anew"),
+    ends: (started) => anew.some((event) => event === started),
   };
 }
