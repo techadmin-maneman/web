@@ -613,7 +613,7 @@ describe("POST /api/payments/{id}/refund", () => {
   // One made from Razorpay's dashboard, its webhook landing between the payment's read and the claim.
   it("claims nothing where another sum has gone back than the drawer saw", async () => {
     const seen = { given_back: 100_000, sent: 200_000, failed: 0, asked: 0 };
-    const ask = { paymentId: PAYMENT, key: DRAWER, amount: 500_000, receipt: `pp-${DRAWER}` };
+    const ask = { paymentId: PAYMENT, key: DRAWER, amount: 500_000, receipt: `pp-${DRAWER}`, held: 0 };
     expect(await claimRefund(env.DB, { ...ask, seen }, NOW)).toBeNull();
     const now = { ...seen, given_back: 200_000 };
     expect(await claimRefund(env.DB, { ...ask, seen: now }, NOW)).toEqual({ askedBefore: false });
@@ -633,7 +633,7 @@ describe("POST /api/payments/{id}/refund", () => {
   // Pressed again while the first press still waits on Razorpay: the first's end is not the second's.
   it("holds the payment for a drawer's later press when its earlier one ends", async () => {
     const seen = { given_back: 200_000, sent: 200_000, failed: 0, asked: 0 };
-    const ask = { paymentId: PAYMENT, key: DRAWER, amount: 500_000, receipt: `pp-${DRAWER}`, seen };
+    const ask = { paymentId: PAYMENT, key: DRAWER, amount: 500_000, receipt: `pp-${DRAWER}`, seen, held: 0 };
     const later = new Date(NOW.getTime() + 5_000);
     expect(await claimRefund(env.DB, ask, NOW)).toEqual({ askedBefore: false });
     // Still being asked, the first may yet be made.

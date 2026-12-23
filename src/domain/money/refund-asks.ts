@@ -65,6 +65,8 @@ export interface RefundAsk {
   readonly amount: number;
   /** What Razorpay will know the refund by (refundReceipt, ./refunds.ts). */
   readonly receipt: string;
+  /** How many refunds of the payment were held as the receipt was made: claimed only while it is so. */
+  readonly held: number;
 }
 
 /**
@@ -106,7 +108,8 @@ export async function claimRefund(
   const claim = db
     .prepare(
       `INSERT INTO refund_asks (drawer_key, payment_id, amount, asked_at, receipt, nth)
-       SELECT ?1, p.id, ?8, ?9, ?10, ${ASKED} + 1 FROM payments p WHERE p.id = ?2 AND ${AS_SEEN} AND NOT ${HELD}
+       SELECT ?1, p.id, ?8, ?9, ?10, ${ASKED} + 1 FROM payments p
+        WHERE p.id = ?2 AND ${AS_SEEN} AND NOT ${HELD} AND ${REFUNDS_HELD} = ?11
        ON CONFLICT (drawer_key) DO UPDATE SET asked_at = excluded.asked_at, receipt = excluded.receipt, ended_at = NULL,
          answer = NULL, nth = excluded.nth
         WHERE refund_asks.payment_id = excluded.payment_id AND refund_asks.amount = excluded.amount`,
@@ -114,6 +117,7 @@ export async function claimRefund(
     .bind(
       ...[ask.key, ask.paymentId, ask.seen.given_back, ask.seen.sent, ask.seen.failed, ask.seen.asked],
       ...[new Date(now.getTime() - HELD_FOR_MS).toISOString(), ask.amount, now.toISOString(), ask.receipt],
+      ask.held,
     );
   const [before, claimed] = await db.batch<{ asked_before: number }>([
     db.prepare(ASKED_BEFORE).bind(ask.paymentId, ask.receipt),
@@ -123,7 +127,7 @@ export async function claimRefund(
 }
 
 /** How many refunds of the payment `p` we hold, whatever became of them, in SQL. */
-const REFUNDS_HELD = "(SELECT COUNT(*) FROM refunds r WHERE r.payment_id = p.id)";
+export const REFUNDS_HELD = "(SELECT COUNT(*) FROM refunds r WHERE r.payment_id = p.id)";
 
 /** Where a payment stands as the system is about to ask a refund of it. */
 export interface BeforeAsking {

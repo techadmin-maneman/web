@@ -13,7 +13,7 @@ import { paymentsTab, type AlertOnce } from "../platform/alerts.ts";
 import { auditStatement } from "../platform/audit.ts";
 import type { Written } from "../platform/audit.ts";
 import { askRefund, paymentRefundAlert, refundLeftToOps, refundReceipt } from "./refunds.ts";
-import { ASKED_BACK, askedFrom, claimRefund, endRefundAsk, FAILED, GIVEN_BACK } from "./refund-asks.ts";
+import { ASKED_BACK, askedFrom, claimRefund, endRefundAsk, FAILED, GIVEN_BACK, REFUNDS_HELD } from "./refund-asks.ts";
 import type { RefundAsk, RefundsSoFar } from "./refund-asks.ts";
 import { paidOutsideRazorpay } from "../../policy/upi.ts";
 
@@ -46,6 +46,8 @@ type PaidRow = {
   refunded: number;
   /** How many refunds of it failed. */
   failed: number;
+  /** How many refunds of it we hold, whatever became of them. */
+  held: number;
 };
 
 /** The client's captured payment, and how much of it is refunded or on its way back. */
@@ -53,7 +55,7 @@ export function capturedPayment(db: D1Database, paymentId: string): Promise<Paid
   return db
     .prepare(
       `SELECT p.person_id, p.razorpay_payment_id, p.amount, p.kind, ${GIVEN_BACK} AS refunded,
-         ${FAILED} AS failed
+         ${FAILED} AS failed, ${REFUNDS_HELD} AS held
        FROM payments p WHERE p.id = ?1 AND p.captured_at IS NOT NULL AND p.person_id IS NOT NULL`,
     )
     .bind(paymentId)
@@ -113,10 +115,10 @@ export async function refundPayment(
   // A part that is all that is left is the whole, so the same sum always has the same receipt.
   const receipt = refundReceipt(
     amount === left
-      ? { kind: "payment", paymentId: asked.paymentId, held: drawer.seen.failed }
+      ? { kind: "payment", paymentId: asked.paymentId, held: paid.held }
       : { kind: "payment_part", key: drawer.key },
   );
-  const claimed = await claimRefund(db, { paymentId, ...drawer, amount, receipt }, written.now);
+  const claimed = await claimRefund(db, { paymentId, ...drawer, amount, receipt, held: paid.held }, written.now);
   if (claimed === null) return whyRefused(db, { paymentId, ...drawer, amount });
   const outcome = await askRefund(
     deps.payments,
