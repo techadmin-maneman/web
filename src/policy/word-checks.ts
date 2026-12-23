@@ -24,10 +24,20 @@ const HOLE = /\{\{\d+\}\}|\{[a-zA-Z]+\}/g;
  * fills a hole.
  */
 const TYPED_PRICE =
-  /(?:\b(?:Rs\.?|INR)|(?<!['’])\bRe\.?|\u20B9|(?<![\u0900-\u097F])(?:रु\.?|रुपये|रुपए))\s*[\d०-९]|[\d०-९]\s*(?:(?:Rs|INR|rupees?)\b|\/-|रु(?![\u0900-\u097F])|रुपये|रुपए)/i;
+  /(?:(?:\b(?:Rs\.?|INR)|\u20B9|(?<![\u0900-\u097F])(?:रु\.?|रुपये|रुपए))[\s:=*~-]*|(?<!['’])\bRe\.?\s*)[\d०-९]|[\d०-९][\s*~-]*(?:(?:Rs|INR|rupees?)\b|\/-|रु(?![\u0900-\u097F])|रुपये|रुपए)/i;
 
-/** What it is never called: a client has a hair patch. */
-const HAIR_SYSTEM = /\bhair[\s\p{Cf}-]*systems?\b|हेयर[\s\p{Cf}-]*सिस्टम/iu;
+/** What it is never called, in either script or both, however its two words are joined: a client has a hair patch. */
+const HAIR_SYSTEM = /(?:\bhair|(?:हे|है)[यअ]र)(?:[\s*~`'’"-]*|[./·])(?:systems?\b|सिस्ट[ेिी]?म)/iu;
+
+/**
+ * A text as the checks read it: characters nobody sees taken out, and every space, dash and underscore made the plain
+ * one, so none of them hides a word or a number.
+ */
+const evened = (text: string): string =>
+  text
+    .replace(/\p{Default_Ignorable_Code_Point}/gu, "")
+    .normalize("NFKC")
+    .replace(/[\p{Pd}\u2212_]/gu, "-");
 
 /** A count of visits a referral earns, in figures or in words, which what ops set builds. */
 const TYPED_VISITS =
@@ -46,10 +56,10 @@ const SAYS_THE_VISIT = /hair|fit|\bpatch|\bwig|बाल|हेयर|फ\u093C?
 
 /**
  * A web or an email address, "{{4}}.com" included, and a UPI ID: WhatsApp makes links of the first two, and money goes to
- * the last. "6 p.m." and "e.g." are none.
+ * the last, with a space before its "@" too. "6 p.m.", "e.g." and "@ 10:30" are none.
  */
 const ADDRESS =
-  /(?:https?:\/\/|www\.)\S+|(?:\{\{\d+\}\}|[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*)\.[a-z]{2,}(?![a-z0-9])\S*|[a-z0-9][\w.-]*@[a-z0-9]{2,}/gi;
+  /(?:https?:\/\/|www\.)\S+|(?:\{\{\d+\}\}|[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*)\.[a-z]{2,}(?![a-z0-9])\S*|[a-z0-9][\w.-]*(?:@[a-z0-9]|\s+@[a-z])[a-z0-9]+/gi;
 
 /** A phone number: ten digits or more, in either script, however they are spaced. */
 const PHONE = /[\d०-९](?:[ \t\u00A0().+-]*[\d०-९]){9,}/g;
@@ -61,8 +71,8 @@ const addressesOf = (text: string): string[] => [
 
 /** Whether a text has an address, a UPI ID or a phone number its wording before did not. */
 export function addsAddress(text: string, wording: string): boolean {
-  const before = new Set(addressesOf(wording));
-  return addressesOf(text).some((address) => !before.has(address));
+  const before = new Set(addressesOf(evened(wording)));
+  return addressesOf(evened(text)).some((address) => !before.has(address));
 }
 
 const DEVANAGARI = /[\u0900-\u097F]/;
@@ -73,7 +83,7 @@ const ENGLISH_RUN = /[a-z]+(?:[^\p{L}\p{N}]+[a-z]+){2,}/iu;
 export const isWrittenIn = (text: string, language: "en" | "hi"): boolean =>
   language === "en"
     ? !DEVANAGARI.test(text)
-    : DEVANAGARI.test(text) && !ENGLISH_RUN.test(text.replace(HOLE, "0").replaceAll("Mane Man", "0"));
+    : DEVANAGARI.test(text) && !ENGLISH_RUN.test(evened(text).replace(HOLE, "0").replaceAll("Mane Man", "0"));
 
 const holesOf = (text: string): string[] => [...text.matchAll(HOLE)].map((match) => match[0]).sort();
 
@@ -86,7 +96,7 @@ export const longestOf = (wording: string): number => Math.max(Math.ceil(wording
 function messageRefusal(text: string, wording: string): WordRefusal | null {
   const first = text.split("\n")[0] ?? "";
   const wordingFirst = wording.split("\n")[0] ?? "";
-  if (SAYS_THE_VISIT.test(first.normalize("NFC")) || !sameHoles(first, wordingFirst)) return "first_line";
+  if (SAYS_THE_VISIT.test(first) || !sameHoles(first, wordingFirst)) return "first_line";
   const startsOnHole = /^\s*\{\{\d+\}\}/;
   if (startsOnHole.test(text) && !startsOnHole.test(wording)) return "starts_on_detail";
   const endsOnHole = /\{\{\d+\}\}\s*$/;
@@ -104,12 +114,13 @@ export function wordRefusal(
   surface: "site" | "message",
   longest = longestOf(wording),
 ): WordRefusal | null {
-  if (text.trim() === "") return "empty";
+  const [said, before] = [evened(text), evened(wording)];
+  if (said.trim() === "") return "empty";
   if (!sameHoles(text, wording)) return "holes";
-  if (HAIR_SYSTEM.test(text.normalize("NFC")) && !HAIR_SYSTEM.test(wording)) return "hair_system";
-  if (TYPED_PRICE.test(text) && !TYPED_PRICE.test(wording)) return "price";
-  if (TYPED_VISITS.test(text.normalize("NFC")) && !TYPED_VISITS.test(wording)) return "visits";
-  if (PLACEHOLDER.test(text) && !PLACEHOLDER.test(wording)) return "placeholder";
+  if (HAIR_SYSTEM.test(said) && !HAIR_SYSTEM.test(before)) return "hair_system";
+  if (TYPED_PRICE.test(said) && !TYPED_PRICE.test(before)) return "price";
+  if (TYPED_VISITS.test(said) && !TYPED_VISITS.test(before)) return "visits";
+  if (PLACEHOLDER.test(said) && !PLACEHOLDER.test(before)) return "placeholder";
   if (text.length > longest) return "length";
-  return surface === "message" ? messageRefusal(text, wording) : null;
+  return surface === "message" ? messageRefusal(said, before) : null;
 }

@@ -1,7 +1,9 @@
 // What a changed line must keep before the Words page saves it (src/policy/word-checks.ts).
 
 import { describe, expect, it } from "vitest";
-import { longestOf, wordRefusal } from "../../../src/policy/word-checks.ts";
+import { APPROVED_TEMPLATES, SUBMITTED_TEMPLATES } from "../../../src/config/approved-templates.ts";
+import { inParams } from "../../../src/domain/messages/wording-edits.ts";
+import { addsAddress, isWrittenIn, longestOf, wordRefusal } from "../../../src/policy/word-checks.ts";
 
 describe("a changed line of the site", () => {
   it("keeps every hole the page fills, and no other", () => {
@@ -17,7 +19,10 @@ describe("a changed line of the site", () => {
       expect([price, wordRefusal(`Now ${price} off.`, "Now less.", "site")]).toEqual([price, "price"]);
     for (const price of ["Rs  500", "₹  500", "Re. 1", "Re 1", "रु.  ५००", "500  rupees"])
       expect([price, wordRefusal(`Now ${price} off.`, "Now less.", "site", 60)]).toEqual([price, "price"]);
+    for (const price of ["Rs: 500", "Rs.: 500", "Rs – 500", "*Rs* 500", "Rs\u200B500", "रु: 500", "500-rupees"])
+      expect([price, wordRefusal(`Now ${price} off.`, "Now less.", "site", 60)]).toEqual([price, "price"]);
     for (const fine of [
+      "Re: 21 September, your visit.",
       "When you're 5 minutes away.",
       "We’re 2 streets off.",
       "It takes 10 rooms.",
@@ -35,6 +40,19 @@ describe("a changed line of the site", () => {
   it("calls it a hair patch, in English and in Hindi, unless the wording before said otherwise", () => {
     for (const said of ["Your hair system.", "Hair-Systems", "a hair\u200B system", "आपका हेयर सिस्टम", "हेयरसिस्टम"])
       expect([said, wordRefusal(said, "Your hair patch.", "site", 60)]).toEqual([said, "hair_system"]);
+    for (const said of ["हेअर सिस्टम", "हैयर सिस्टिम", "hair सिस्टम", "हेयर system", "HAIR\u00A0SYSTEM"])
+      expect([said, wordRefusal(said, "Your hair patch.", "site", 60)]).toEqual([said, "hair_system"]);
+    for (const said of [
+      "hair–system",
+      "hair_system",
+      "*hair* system",
+      "hair.system",
+      "ha\u200Dir system",
+      "hair’system",
+    ])
+      expect([said, wordRefusal(said, "Your hair patch.", "site", 60)]).toEqual([said, "hair_system"]);
+    for (const fine of ["A chair system.", "Your hair. Systems are up.", "हेयर पैच, हमारा सिस्टम"])
+      expect([fine, wordRefusal(fine, "Your hair patch.", "site", 60)]).toEqual([fine, null]);
     expect(wordRefusal("A hair patch, by our system.", "Your hair patch.", "site", 60)).toBeNull();
     expect(wordRefusal("Our hair systems.", "A hair system.", "site", 60)).toBeNull();
   });
@@ -64,15 +82,57 @@ describe("a changed WhatsApp message", () => {
 
   it("does not start on a detail, as WhatsApp asks, unless the wording before does", () => {
     const said = "{{1}}, you're booked.\nYour {{2}} is {{3}}, {{4}}, with {{5}}.";
-    expect(wordRefusal(said, BOOKED, "message")).toBe("starts_on_detail");
+    for (const hidden of ["", "\u200B", "\u2060", "\uFEFF ", "\u00AD"])
+      expect([hidden, wordRefusal(hidden + said, BOOKED, "message")]).toEqual([hidden, "starts_on_detail"]);
     expect(wordRefusal(said.replace("you're", "you are"), said, "message")).toBeNull();
   });
 
   it("does not end on a detail, as WhatsApp asks, unless the code's wording does", () => {
-    expect(wordRefusal("Hi {{1}}, you're booked.\nWith {{5}}, {{3}}, {{4}}: your {{2}}", BOOKED, "message")).toBe(
-      "ends_on_detail",
-    );
+    const said = "Hi {{1}}, you're booked.\nWith {{5}}, {{3}}, {{4}}: your {{2}}";
+    expect(wordRefusal(said, BOOKED, "message")).toBe("ends_on_detail");
+    expect(wordRefusal(`${said}\u200B`, BOOKED, "message")).toBe("ends_on_detail");
     const link = "Hi {{1}}, your new look is ready.\nSee it: {{2}}";
     expect(wordRefusal("Hi {{1}}, it's ready.\nHave a look: {{2}}", link, "message")).toBeNull();
   });
+});
+
+describe("an address, a UPI ID or a phone number typed into a message", () => {
+  it.each([
+    "Pay maneman@okaxis.",
+    "Pay maneman @ybl.",
+    "Pay 9810000001@ybl.",
+    "Call 98100–00001.",
+    "Call 98100\u201100001.",
+    "Call 98100_00001.",
+    "Call 98100\u200B00001.",
+    "See maneman\u200B.in",
+  ])("is found, however it is spaced: %s", (said) => {
+    expect(addsAddress(said, "Hello.")).toBe(true);
+  });
+
+  it.each([
+    "We're here 24x7, 10–11 a.m. and 2–4 p.m.",
+    "See you @ 10:30 on 24-09-2026.",
+    "Your visit is on Thu 24 Sep, 12–4 pm.",
+  ])("is not seen in a time or a date: %s", (said) => {
+    expect(addsAddress(said, "Hello.")).toBe(false);
+  });
+});
+
+it("lets every message's text through as it stands, and as if its words were new", () => {
+  const texts = [...APPROVED_TEMPLATES, ...SUBMITTED_TEMPLATES.en, ...SUBMITTED_TEMPLATES.hi]
+    .filter(({ category }) => category !== "authentication")
+    .map((form) => ({ name: form.name, language: form.language, text: inParams(form) }));
+  expect(texts.length).toBeGreaterThan(80);
+  for (const { name, language, text } of texts) {
+    // Its details in their places and none of its words, so nothing it says is let off as said before.
+    const shape = text.replace(/[^\n{}0-9]/g, "x");
+    const asNew = wordRefusal(text, shape, "message", 2000);
+    expect([name, wordRefusal(text, text, "message", 2000), asNew === "first_line" ? null : asNew]).toEqual([
+      name,
+      null,
+      null,
+    ]);
+    expect([name, addsAddress(text, ""), isWrittenIn(text, language)]).toEqual([name, false, true]);
+  }
 });
