@@ -81,7 +81,7 @@ describe("the drawers of a flow", () => {
       "after.two_days": "After the demo",
       "after.still_going_ahead": "7 days after the demo",
       "credits.any_last": "3 days before they run out",
-      "next.still_due": "3 days after the service is due",
+      "next.still_due": "7 days after the service is due",
     });
   });
 

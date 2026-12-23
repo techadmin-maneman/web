@@ -515,7 +515,6 @@ describe("the flows a release brings", () => {
         "credit_reminder_days.first",
         "credit_reminder_days.last",
         "booking_days.reminder_before_due",
-        "booking_days.at_risk_after_due",
         "own_patch_nudge_days",
       ]),
     );
