@@ -8423,7 +8423,7 @@ Request body:
 }
 ```
 
-**409**: refund_not_due: the reason given does not hold, the order was free or paid by hand, or it is refunded already
+**409**: refund_not_due: the reason given does not hold, the order was free or paid by hand, or it is refunded already; refund_asked: another refund of its payment is or may be on its way
 
 ```json
 {
@@ -8440,7 +8440,8 @@ Request body:
             "code": {
               "type": "string",
               "enum": [
-                "refund_not_due"
+                "refund_not_due",
+                "refund_asked"
               ]
             }
           },

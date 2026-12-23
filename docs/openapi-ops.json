@@ -51926,7 +51926,7 @@
             }
           },
           "409": {
-            "description": "refund_not_due: the reason given does not hold, the order was free or paid by hand, or it is refunded already",
+            "description": "refund_not_due: the reason given does not hold, the order was free or paid by hand, or it is refunded already; refund_asked: another refund of its payment is or may be on its way",
             "content": {
               "application/json": {
                 "schema": {
@@ -51943,7 +51943,8 @@
                             "code": {
                               "type": "string",
                               "enum": [
-                                "refund_not_due"
+                                "refund_not_due",
+                                "refund_asked"
                               ]
                             }
                           },
