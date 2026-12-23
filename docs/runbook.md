@@ -21,6 +21,7 @@ An alert in the alert space names what went wrong with IDs only; [What each aler
 | An invoice is still a draft, or Books refuses something | [Invoices and Books](runbook/books.md#invoices-and-books)                                                                                                                                  |
 | Leads stop reaching the CRM                             | [Leads and Zoho](runbook/zoho.md)                                                                                                                                                          |
 | Try-ons fail                                            | [Try-on and WhatsApp](runbook/tryon-and-whatsapp.md)                                                                                                                                       |
+| Tasks fill with "Call not confirmed"                    | [Calls that are not confirmed](runbook/calls.md#calls-that-are-not-confirmed)                                                                                                              |
 | A technician lost a phone, or their work is stuck on it | [A technician's lost phone](runbook/technician-app.md#a-technicians-lost-phone), [Work stuck on a technician's phone](runbook/technician-app.md#work-stuck-on-a-technicians-phone)         |
 | Ops cannot get into the console                         | [Locked out of the ops console](runbook/locked-out.md)                                                                                                                                     |
 | Someone says a screen failed, or quotes a Ref           | [Someone says a screen failed](runbook/screen-failed.md)                                                                                                                                   |
@@ -49,6 +50,7 @@ Each answers one kind of task.
 - [Bookings and Books](runbook/books.md)
 - [Razorpay](runbook/razorpay.md)
 - [Try-on and WhatsApp](runbook/tryon-and-whatsapp.md)
+- [The assistant's calls](runbook/calls.md)
 - [The technician app](runbook/technician-app.md)
 - [Someone says a screen failed](runbook/screen-failed.md)
 - [Locked out of the ops console](runbook/locked-out.md)

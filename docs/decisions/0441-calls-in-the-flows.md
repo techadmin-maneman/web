@@ -12,6 +12,10 @@ A flow is to place calls beside its messages. The release before this one stops 
 cannot read, and stands still at a step it cannot run, so a version with a call would silence its flow after a rollback,
 which production makes by itself.
 
+A call differs from a message in three ways. It can only be taken back before it is placed. Its result comes minutes
+later, from somebody else's system, and may never come. And whoever places it will change: the owner starts with one
+provider and may move to another.
+
 ## Decision
 
 1. **A version says what a release must be able to do to run it** (`flow_versions.engine`): 1 is messages, waits, checks
@@ -22,7 +26,33 @@ which production makes by itself.
    that release reads is the newest version it can run, and no step, so it goes on from the first step past all that was
    done, and sends no message twice. This release, once back, goes on from the place kept.
 3. **A release that meets a run on a version past it does the same by itself,** so a later engine needs no more columns.
+4. **One interface, and our own words behind it** (`src/providers/calling/`): place, stop, read. Results, answers, hours
+   and scripts are ours (`src/policy/calls.ts`), so a change of provider is one file and one setting. The same tests run
+   on two of them, one made up.
+5. **A call is one row whatever its tries** (`calls`), made by the job that runs each minute and claimed before the
+   provider is asked. An answer lost on the way leaves it claimed: it is never placed again, and Care are asked to call.
+6. **The webhook is believed only for there being news.** It proves itself by our token, and the call is then read back
+   from the provider. A call no webhook tells of is read on a timer.
+7. **Whether they may be called stands beside the message consents.** They may unless a `call_stops` row is newer than
+   their last yes to `contact`. A STOP on WhatsApp, a word to staff and a word on a call each stop calls and messages.
+   Both rules, the hours and where the run stands are asked again as the call is claimed.
+8. **The number is read as the call is placed,** and `calls` keeps none, so a changed number moves nothing.
+9. **An assistant's call is not a logged contact.** It clears no waiting chat and closes no task. Someone who asked for a
+   person, and a call nobody can confirm, are each a task for Care, which a logged call that reached them closes.
+10. **No recording is kept.** The transcript has a route of its own, for those who may read that person's chats, and is
+    never in the Timeline's answer.
+
+## Alternatives
+
+- **Trying a call again when its placing is not confirmed,** as a message is: the person may be called twice in a minute.
+- **Calls as `lead_contacts` rows:** one that reached them would clear a chat they still wait on.
+- **A purpose of its own in `consents`:** its CHECK would mean rebuilding the legal record, and the release before does not
+  know a new purpose.
 
 ## Consequences
 
-- Tests: `test/worker/flows/release-before.test.ts`, `test/worker/flows/switch.test.ts`.
+- Nobody is called until `CALLING_PROVIDER` names a provider ([the runbook](../runbook/calls.md)). On staging only the
+  numbers in `CALLING_ALLOWLIST` are.
+- Changing provider with calls open leaves each of those to Care.
+- Tests: `test/worker/flows/release-before.test.ts`, `test/worker/flows/switch.test.ts`, `test/worker/calls/`,
+  `test/worker/messages/stop-messages.test.ts`, `test/worker/ops/client-calls.test.ts`.
