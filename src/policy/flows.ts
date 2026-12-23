@@ -182,7 +182,7 @@ type StepKind = keyof typeof STEP_RESULTS;
 
 /**
  * What this release can run, and what the one before it can: 1 is messages, waits, checks and fall-offs, 2 calls too,
- * 3 a reply too.
+ * 3 a reply and a time of day too.
  */
 export const ENGINE = 3;
 export const ENGINE_BEFORE = 1;
@@ -255,6 +255,8 @@ const Call = z.strictObject({
   off: z.literal(true).optional(),
   next: Id,
 });
+/** A time of day in India, "HH:MM". */
+const TimeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const Wait = z.strictObject({
   id: Id,
   kind: z.literal("wait"),
@@ -262,9 +264,10 @@ const Wait = z.strictObject({
     /**
      * `if_past`: where someone goes for whom the time had come before what the flow is about was there, such as the
      * visit booked or the credits given; `next` without one. A time in days had come on that day itself.
+     * `at`: the time of day a wait in days ends, the start of its day without one.
      */
-    z.strictObject({ before: Moment, by: Distance, if_past: Id.optional() }),
-    z.strictObject({ after: Moment, by: Distance, if_past: Id.optional() }),
+    z.strictObject({ before: Moment, by: Distance, at: TimeOfDay.optional(), if_past: Id.optional() }),
+    z.strictObject({ after: Moment, by: Distance, at: TimeOfDay.optional(), if_past: Id.optional() }),
     /** `longest` and what follows without the event; both null to wait as long as it takes. */
     z.strictObject({ events: z.array(Event).min(1), longest: Length.nullable(), if_none: Id.nullable() }),
   ]),
@@ -417,7 +420,14 @@ function stepProblems(steps: Steps, step: FlowStep): string[] {
     typeof moment === "object" &&
     !reachedFrom(steps, moment.step).has(step.id) &&
     !isAfterSent(steps, moment.step, step.id);
-  return [...missing, ...loops, ...(early ? [`${step.id} counts from ${moment.step}, not before it`] : [])];
+  const timed = step.until.at !== undefined && !("days" in step.until.by);
+  const untimely = timed ? [`${step.id} has a time of day and waits no days`] : [];
+  return [
+    ...missing,
+    ...loops,
+    ...untimely,
+    ...(early ? [`${step.id} counts from ${moment.step}, not before it`] : []),
+  ];
 }
 
 /** What of a step can never come about: an event it asks after, or the time a message has until. */

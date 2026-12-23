@@ -54,7 +54,12 @@ export const linksOf = ({ steps }: FlowDefinition): SettingLink[] =>
       return [link];
     });
 
-/** When a wait for a time ends: what it counts from, in days or minutes, and how many after it; null for any other. */
+const minutesOf = (at: string): number => Number(at.slice(0, 2)) * 60 + Number(at.slice(3));
+
+/**
+ * When a wait for a time ends: what it counts from, in days or in minutes, and how many minutes after that; null for any
+ * other. One in days is taken from the start of its moment's day.
+ */
 function timeOf(step: FlowStep, valueOf: (link: SettingLink) => number | null) {
   if (step.kind !== "wait" || "events" in step.until) return null;
   const { until } = step;
@@ -65,8 +70,10 @@ function timeOf(step: FlowStep, valueOf: (link: SettingLink) => number | null) {
   const given = amountNow(amount, valueOf);
   if (given === null) return null;
   const from = typeof moment === "object" ? `step ${moment.step}` : moment;
-  const length = unit === "hours" ? given * 60 : given;
-  return { counts: `${unit === "days" ? "days" : "minutes"} from ${from}`, at: "before" in until ? -length : length };
+  const length = given * { days: 24 * 60, hours: 60, minutes: 1 }[unit as "days" | "hours" | "minutes"];
+  const time = unit === "days" && until.at !== undefined ? minutesOf(until.at) : 0;
+  const at = ("before" in until ? -length : length) + time;
+  return { counts: `${unit === "days" ? "days" : "minutes"} from ${from}`, at };
 }
 
 /** Two waits out of order, by their steps' IDs: `step` stands first in the flow, and ends after `before`. */
