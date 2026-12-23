@@ -103,6 +103,7 @@ SELECT state, provider, COUNT(*) AS calls, MIN(placed_at) AS oldest FROM calls W
 
 - **All `placing`:** Bolna does not answer when asked to call. Look at its status page, and in Workers Logs at `call_not_known` and at `vendor_call` lines whose vendor is `calling`.
 - **All `placed`:** results are not being read. Check the webhook's address and token. The timer reads each call without the webhook, so look at the same log lines too.
+- **`call_status_not_known` in Workers Logs:** Bolna gave a call a status we have no word for, and `status` holds it. The call is taken as still under way, is asked after again, and is never tried again meanwhile. Look the status up in Bolna's documentation, then add it to `UNDER_WAY` or `ENDED` in `src/providers/calling/bolna.ts`.
 - **Each ends as "Couldn’t connect" (`failed`):** the key, the agent or the balance was refused. The `call_refused` line holds the status Bolna answered with.
 
 ## Changing the provider
