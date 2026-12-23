@@ -80,11 +80,12 @@ interface Taken {
   readonly answer: "goes" | "not";
 }
 
-/** What a run's walk reads, `also` the steps this pass has done for it. */
+/** What a run's walk reads, `also` the steps this pass has done for it, and `wrote` the messages it wrote for them. */
 function nowOf(
   run: OpenRun,
   { flow, gone, now }: { readonly flow: Walkable; readonly gone: Source["gone"]; readonly now: Date },
   also: ReadonlyMap<string, string> = new Map(),
+  wrote: ReadonlySet<string> = new Set(),
 ): RunNow {
   const kinds = new Map(flow.steps.map((step) => [step.id, messageKindOf(step as Action)]));
   const lastOf = (step: string) => run.lastSent.get(kinds.get(step) ?? "") ?? null;
@@ -93,7 +94,7 @@ function nowOf(
   return {
     ...run.now,
     done,
-    sentAt: lastOf,
+    sentAt: (step) => (wrote.has(kinds.get(step) ?? "") ? now : lastOf(step)),
     gone: (step, came) => {
       const last = lastOf(step);
       return last !== null && (gone === "ever" || (gone === "since" && last >= came));
@@ -171,6 +172,7 @@ export async function doOpen(
     const first = lookAt(steps, nowOf(run, { flow: steps, gone: given.gone, now }), place, pass);
     const { open, gone } = first;
     const came = new Map(gone.map((step) => [step, "sent"]));
+    const wrote = new Set<string>();
     for (const step of gone)
       settled.push({ runId: run.id, step, kind: "message", result: "sent", message: null, ...stood });
     for (const { step, after } of open) {
@@ -195,9 +197,10 @@ export async function doOpen(
         ...stood,
       });
       came.set(step.id, started.result);
+      if (message !== null) wrote.add(message.kind);
     }
     const reached = { step: first.standsAt, left: first.left, from: run.from };
-    const after = lookAt(steps, nowOf(run, { flow: steps, gone: given.gone, now }, came), reached, pass);
+    const after = lookAt(steps, nowOf(run, { flow: steps, gone: given.gone, now }, came, wrote), reached, pass);
     if (first.ended !== null || after.ended !== null)
       ended.push({ runId: run.id, outcome: first.ended ?? after.ended ?? "done", ...stood });
     else if (

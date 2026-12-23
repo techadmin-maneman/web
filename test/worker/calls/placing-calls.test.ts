@@ -146,6 +146,27 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     expect(await ended()).toBe("done");
   });
 
+  it("is made after a message a check asks about, sent in that same look", async () => {
+    const [first, ...rest] = FLOW.steps;
+    const steps = [
+      first,
+      ...rest.map((step) => (step.id === "thanks" ? { ...step, next: "told" } : step)),
+      {
+        id: "told",
+        kind: "branch",
+        paths: [{ when: [{ sent: ["thanks"], within: { days: 1 } }], next: "again" }],
+        otherwise: "end",
+      },
+      { ...first, id: "again", next: "end", if_none: "end" },
+    ];
+    const text = JSON.stringify({ ...FLOW, steps });
+    await run("UPDATE flow_versions SET definition = ?1 WHERE flow_id = 'credits' AND version = 3", text);
+    await minute(0);
+    line.ends(await reference(), { result: "done", seconds: 70, answers: { bald: true } });
+    expect(await minute(3)).toHaveLength(1);
+    expect(await env.DB.prepare("SELECT on_step FROM flow_runs").first("on_step")).toBe("again");
+  });
+
   it("keeps a line or two of a note that runs on", async () => {
     await minute(0);
     line.ends(await reference(), { result: "done", seconds: 70, note: "Wants a demo soon. ".repeat(60) });
