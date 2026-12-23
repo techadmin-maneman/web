@@ -4841,6 +4841,19 @@
    "merged": [
     "M299"
    ]
+  },
+  {
+   "id": "M452",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "A row's step or link that leads to the page it is already shown on does nothing when pressed: a list drawn on more than one page takes the way on that leads somewhere from there, and a test finds no link to the page itself.",
+   "source": "PR 36 round 2, ui FAIL",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/clients.e2e.ts",
+   "automate": "test"
   }
  ]
 }
