@@ -45,6 +45,14 @@ describe("the messages ops may give new words", () => {
     expect(all.get(message)).toEqual({ locked: true });
   });
 
+  it("are all locked while a locked flow's steps cannot be read", async () => {
+    const flows = await listFlows(env.DB, NOW, log);
+    const { message } = await anOpenOne();
+    const unread = { locked: true, step_locks: {}, in_force: { definition: null }, draft: null };
+    expect(flowMessages([...flows, { ...unread, locked: false }]).get(message)).toEqual({ locked: false });
+    expect(flowMessages([...flows, unread]).get(message)).toEqual({ locked: true });
+  });
+
   it("keep their words open where only the step's place is locked", async () => {
     const { flow, step, message } = await anOpenOne();
     await env.DB.prepare("UPDATE flows SET step_locks = json_object(?2, 'place') WHERE id = ?1").bind(flow, step).run();

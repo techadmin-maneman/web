@@ -20,14 +20,23 @@ interface LockedFlow {
 const isLocked = ({ locked, step_locks: locks }: LockedFlow, step: string): boolean =>
   locked || locks === null || locks[step] === "all";
 
-/** Each message the flows send, now or in a draft, and whether its words are locked: a lock in any flow holds in all. */
+/** Whether a flow has a lock and steps that cannot be read, so which message it locks is not known. */
+const hidesALock = ({ locked, step_locks: locks, in_force, draft }: LockedFlow): boolean =>
+  (locked || locks === null || Object.keys(locks).length > 0) &&
+  [in_force, draft].some((version) => version !== null && version.definition === null);
+
+/**
+ * Each message the flows send, now or in a draft, and whether its words are locked: a lock in any flow holds in all,
+ * and one that cannot be placed holds every message.
+ */
 export function flowMessages(flows: readonly LockedFlow[]): ReadonlyMap<TemplateName, { readonly locked: boolean }> {
   const messages = new Map<TemplateName, { readonly locked: boolean }>();
+  const allLocked = flows.some(hidesALock);
   for (const flow of flows) {
     const steps = [flow.in_force, flow.draft].flatMap((version) => version?.definition?.steps ?? []);
     for (const step of steps) {
       if (step.kind !== "message" || !isKnownTemplate(step.template)) continue;
-      const locked = isLocked(flow, step.id) || messages.get(step.template)?.locked === true;
+      const locked = allLocked || isLocked(flow, step.id) || messages.get(step.template)?.locked === true;
       messages.set(step.template, { locked });
     }
   }
