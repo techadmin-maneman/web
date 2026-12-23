@@ -6,28 +6,9 @@
   list-style: none;
 }
 
-/* One ruled row an item: its name over its words, then Change and its own buttons in a line at the row's foot. */
-.item {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  column-gap: var(--sp-8);
-  border-bottom: var(--hairline) solid var(--ui-line);
-}
-
 /* An item as a person who may only look reads it: its words, a line each. */
 .readItem {
   margin-top: var(--sp-8);
-}
-
-/*
- * The item's words, as wide as the line allows, from the list's edge as its heading is, a gap kept before the item's
- * buttons; the item's own rule is drawn, not the row's.
- */
-.row {
-  min-width: 0;
-  padding-inline-start: 0;
-  border-bottom: 0;
 }
 
 /* A checklist item's words for the client, on their own line under the technician's. */
@@ -41,46 +22,6 @@
 .boxes {
   display: grid;
   gap: var(--sp-8);
-}
-
-/* In line with Change, at the foot of the item's row: centred on its line at a desk, where they are smaller. */
-.moves {
-  display: flex;
-  gap: var(--sp-4);
-  padding-bottom: calc(var(--sp-8) + (var(--sp-20) - var(--ops-row)) / 2);
-}
-
-/* Each an icon at a table row's height. */
-.move {
-  --icon-button-size: var(--ops-row);
-}
-
-/* A finger's size short of a desk, on a line of their own under the item's words, within its rule. */
-@media (max-width: 760px) {
-  .item {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* Its pencil in line with the buttons beneath it. */
-  .row {
-    padding-inline-end: 0;
-  }
-
-  /* Their icons as far over the rule as the item's name is under the rule above, each finger's square ending at the
-     rule. */
-  .moves {
-    justify-self: end;
-    padding-bottom: 0;
-  }
-
-  .move {
-    --icon-button-size: var(--tap);
-  }
-}
-
-/* The last's rule is not seen, and keeps its room, so it is as tall as the others. */
-.item:last-child {
-  border-bottom-color: transparent;
 }
 
 /* Its rule the last item's own, as each item's is, so that item stands midway between its rules too. */

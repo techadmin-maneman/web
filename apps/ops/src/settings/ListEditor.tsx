@@ -21,7 +21,8 @@ import { EDITING } from "../content/common.ts";
 import { settings } from "../content/settings.ts";
 import { whoWords } from "../lib/who.ts";
 import { useSaid } from "../lib/said.ts";
-import { Moves } from "./Moves.tsx";
+import { Moves } from "../lib/Moves.tsx";
+import ordered from "../lib/moves.module.css";
 import styles from "./list-editor.module.css";
 
 const copy = settings.jobSheet;
@@ -111,7 +112,7 @@ function ItemRow(props: {
   return (
     <EditableRow<Words>
       item
-      className={styles.row}
+      className={ordered.row}
       label={editor.itemLabel(position)}
       words={EDITING}
       value={
@@ -334,7 +335,7 @@ export function ListEditor(props: Props) {
           {list.items.map((item, index) => {
             const name = item.label;
             return (
-              <li className={styles.item} key={item.code}>
+              <li className={ordered.item} key={item.code}>
                 <ItemRow
                   item={item}
                   position={index + 1}

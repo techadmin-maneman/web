@@ -3,7 +3,7 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ICONS } from "@maneman/brand/icons";
 import { IconButton } from "@maneman/ui/IconButton";
-import styles from "./list-editor.module.css";
+import styles from "./moves.module.css";
 
 /** What one does, by its words; null where it can't, as the first can't go up nor the last down. */
 type Press = (() => void) | null;
