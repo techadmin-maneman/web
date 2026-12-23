@@ -74,9 +74,9 @@
       font-size: var(--fs-18);
     }
 
-    /* At text a third larger, a phone's line is this short: a name's longest word is still whole. */
-    @container page-lead (width < 12rem) {
-      .lead .title {
+    /* Beside a record's mark, at text a third larger, a phone's line is this short: a name's longest word is still whole. */
+    @container page-heading (width < 6.75rem) {
+      .heading:not(:first-child) .title {
         font-size: var(--fs-18);
       }
     }
@@ -90,7 +90,6 @@
     .lead {
       --initials-size: var(--tap);
 
-      container: page-lead / inline-size;
       align-items: flex-start;
     }
   }
@@ -142,6 +141,7 @@
     /* The title takes what the action leaves of its line; its figures and facts, beneath, run on under what stands at
        the line's right. */
     .heading {
+      container: page-heading / inline-size;
       flex: 1;
     }
 

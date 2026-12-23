@@ -293,6 +293,12 @@ test("stands a page's one button on its title's row, beside the search", async (
   if (add === null || search === null) throw new Error("the head is not drawn");
   expect(add.y + add.height / 2).toBeCloseTo(search.y + search.height / 2, 0);
   expect(add.x + add.width).toBeLessThanOrEqual(search.x);
+  // The button beside it makes the title no smaller, on the narrowest phone too.
+  const title = page.getByRole("heading", { level: 1, name: opsCopy.tasks.title });
+  const size = await title.evaluate((drawn) => getComputedStyle(drawn).fontSize);
+  await page.setViewportSize({ width: 320, height: 700 });
+  await expect(title).toHaveCSS("font-size", size);
+  expect(size).toBe("24px");
 });
 
 // Each visit was a card, a value to a line under its column's name.
