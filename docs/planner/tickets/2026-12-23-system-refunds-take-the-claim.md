@@ -11,7 +11,7 @@ Every refund goes through one check, whether staff or the system sends it. Where
 ## Now
 
 - A refund from the console claims the payment first (`refund_asks`, `src/domain/money/refund-asks.ts`), so of two drawers one is refused.
-- A cancelled visit (`src/domain/money/cancel-refunds.ts`), a no-show ruling (`src/domain/money/after-a-ruling.ts`) and an add-on taken off (`src/domain/money/add-on-refunds.ts`) do not. The first two have a job that asks again; the third has none.
+- A cancelled visit (`src/domain/money/cancel-refunds.ts`), a no-show ruling (`src/domain/no-shows/after-a-ruling.ts`) and an add-on taken off (`src/domain/money/add-on-refunds.ts`) do not. The first two have a job that asks again; the third has none.
 - A payment refunded whole has one receipt until a refund of it fails. After a cancel's own refund is refused, or was made and its request cut off, the whole of what is left can use a receipt Razorpay has already taken, and nothing is sent.
 
 ## Change

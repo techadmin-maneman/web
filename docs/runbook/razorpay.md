@@ -66,7 +66,13 @@ By hand, in Razorpay's dashboard, under Payment Links:
 
 A payment partly refunded in Razorpay's dashboard, whose hold is then given back, has the rest refunded with it.
 
-A cancel (the client's or ops') whose refund was never asked for, or never recorded (D1 lost, or the Worker stopped, once the visit was cancelled), is no alert: the cron's `cancel_refunds` job asks for it again at its first quarter-hourly run from ten minutes on, under the cancel's receipt. A no-show ruling's refund is kept the same way, as owed in `no_show_refunds` with the ruling, and the same job asks again for any still unsettled (`no_show_refunds_settled` in the log). If Razorpay refuses that, the alert is the "may have been made" one, since the first ask may have refunded it: refund by hand only if the payment shows no refund of that amount.
+## A refund that waits
+
+A refund the system owes waits while another of the same payment is being asked for, or had no answer in the last two minutes (ADR 0100). So does one whose Worker stopped before it was sent. None of these is an alert at first: the cron's `cancel_refunds` job asks for each again every quarter of an hour, under its own receipt, until it is sent or left to Finance. A cancel's is kept on `visit_changes`, a no-show ruling's on `no_show_refunds`, and an add-on's, a cancelled fit's advance and a visit closed with its work not done on `refunds_owed`. The log says `cancel_refunds_settled`, `no_show_refunds_settled` or `refunds_owed_settled`.
+
+"Send no refund by hand …" (`refund_waiting:<refund>`): one has waited over an hour. It is still asked for, so a refund by hand could make it twice. The alert closes itself once the refund is sent or left to Finance. Still open two hours on, look in the log for `owed_refund_left`, `cancel_refund_owed` or `no_show_refund_left_owed`, which say why each run could not send it.
+
+One that may have been asked for before, and is then refused, is told as "may have been made": refund it by hand only if the payment shows no refund of that amount.
 
 ## A payout's fee is not read
 
