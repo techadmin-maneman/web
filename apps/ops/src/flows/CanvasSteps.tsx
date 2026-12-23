@@ -5,7 +5,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { classes } from "@maneman/ui/classes";
 import { Icon } from "@maneman/ui/Icon";
 import { Pressable } from "@maneman/ui/Pressable";
-import { Fragment, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useLayoutEffect, useRef } from "react";
 import { flowPage as copy, flows } from "../content/flows.ts";
 import { fallWords, Folded, Held, lineOf, Lock, PathHead, STEP_ICONS, StepBadge } from "./FlowParts.tsx";
 import { otherWay, stopsHere, type Drop, type Path, type TreeNode, type WorkStep } from "./flow-tree.ts";
@@ -132,14 +132,9 @@ function Side({ page, drop }: { page: FlowPage; drop: Drop }) {
   );
 }
 
-interface Bar {
-  readonly left: number;
-  readonly width: number;
-}
 /** The bar over a split's paths, and the one under those that go on, each from the first path's middle to the last's. */
 function useBars(joins: readonly boolean[]) {
   const box = useRef<HTMLDivElement>(null);
-  const [bars, setBars] = useState<{ over: Bar; under: Bar | null } | null>(null);
   const going = joins.join(" ");
   useLayoutEffect(() => {
     const split = box.current;
@@ -148,13 +143,17 @@ function useBars(joins: readonly boolean[]) {
     const measure = () => {
       const arms = [...split.querySelectorAll<HTMLElement>(":scope > [data-arm]")];
       const middles = arms.map((arm) => arm.offsetLeft + arm.offsetWidth / 2);
-      const across = (all: readonly number[]): Bar => {
+      const across = (bar: "over" | "under", all: readonly number[]) => {
         const xs = [split.offsetWidth / 2, ...all];
         const left = Math.min(...xs) - 1;
-        return { left, width: Math.max(...xs) + 1 - left };
+        split.style.setProperty(`--${bar}-left`, `${String(left)}px`);
+        split.style.setProperty(`--${bar}-width`, `${String(Math.max(...xs) + 1 - left)}px`);
       };
-      const on = middles.filter((_, at) => goesOn[at]);
-      setBars({ over: across(middles), under: on.length === 0 ? null : across(on) });
+      across("over", middles);
+      across(
+        "under",
+        middles.filter((_, at) => goesOn[at]),
+      );
     };
     // Measured before the first paint, and again as a path folds or the fonts come.
     measure();
@@ -164,18 +163,17 @@ function useBars(joins: readonly boolean[]) {
       watch.disconnect();
     };
   }, [going]);
-  return [box, bars] as const;
+  return box;
 }
 
 function Split({ page, paths }: { page: FlowPage; paths: readonly Path[] }) {
   const joins = paths.map((path) => !stopsHere(path.steps));
-  const [box, bars] = useBars(joins);
-  const under = bars?.under ?? null;
+  const box = useBars(joins);
   return (
     <>
       <div className={classes(styles.link, styles.short)} />
       <div ref={box} className={styles.split}>
-        {bars !== null && <span className={styles.over} style={{ ...bars.over }} />}
+        <span className={styles.over} />
         {paths.map((path, at) => (
           <Fragment key={path.id}>
             <div className={styles.arm} data-arm="">
@@ -205,7 +203,7 @@ function Split({ page, paths }: { page: FlowPage; paths: readonly Path[] }) {
             )}
           </Fragment>
         ))}
-        {under !== null && <span className={styles.under} style={{ ...under }} />}
+        {joins.includes(true) && <span className={styles.under} />}
       </div>
     </>
   );

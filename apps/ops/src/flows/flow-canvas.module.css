@@ -21,6 +21,9 @@
 }
 
 .tree {
+  --zoom: 1;
+
+  zoom: var(--zoom);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -219,6 +222,11 @@
 
 /* A branch: its paths side by side under one bar; those that go on run down to one bar under them. */
 .split {
+  --over-left: 0;
+  --over-width: 0;
+  --under-left: 0;
+  --under-width: 0;
+
   position: relative;
   display: flex;
   align-items: stretch;
@@ -233,10 +241,14 @@
 
 .over {
   top: 0;
+  left: var(--over-left);
+  width: var(--over-width);
 }
 
 .under {
   bottom: 0;
+  left: var(--under-left);
+  width: var(--under-width);
 }
 
 .arm {

@@ -72,16 +72,19 @@ function centre(canvas: HTMLElement): void {
   canvas.scrollLeft -= Math.max(0, Math.min(frame.left + EDGE - path.left, spare));
 }
 
+const zoomTo = (tree: HTMLElement, percent: number) => {
+  tree.style.setProperty("--zoom", String(percent / 100));
+};
+
 /** The largest zoom, 100% at most, that shows the whole flow: each is tried, as words wrap anew at each. */
 function fitting(canvas: HTMLElement, tree: HTMLElement): number {
   let [fits, over] = [LEAST, 101];
   while (over - fits > 1) {
     const tried = Math.floor((fits + over) / 2);
-    tree.style.zoom = String(tried / 100);
+    zoomTo(tree, tried);
     if (canvas.scrollWidth <= canvas.clientWidth && canvas.scrollHeight <= canvas.clientHeight) fits = tried;
     else over = tried;
   }
-  tree.style.zoom = String(fits / 100);
   return fits;
 }
 
@@ -102,10 +105,15 @@ export function FlowCanvas({ page, foldAll }: { page: FlowPage; foldAll: (isShut
   const [zoom, setZoom] = useState<number>(100);
   const { flow, folded } = page;
   useLayoutEffect(() => {
-    if (canvas.current !== null) centre(canvas.current);
+    if (canvas.current === null || tree.current === null) return;
+    zoomTo(tree.current, zoom);
+    centre(canvas.current);
   }, [zoom]);
   const fit = () => {
-    if (canvas.current !== null && tree.current !== null) setZoom(fitting(canvas.current, tree.current));
+    if (canvas.current === null || tree.current === null) return;
+    const fits = fitting(canvas.current, tree.current);
+    zoomTo(tree.current, fits);
+    setZoom(fits);
   };
   const smaller = ZOOMS.findLast((each) => each < zoom);
   const larger = ZOOMS.find((each) => each > zoom);
@@ -120,7 +128,7 @@ export function FlowCanvas({ page, foldAll }: { page: FlowPage; foldAll: (isShut
         // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- a region that scrolls is scrolled by keys too
         tabIndex={0}
       >
-        <div ref={tree} className={styles.tree} style={{ zoom: zoom / 100 }}>
+        <div ref={tree} className={styles.tree}>
           <Start page={page} />
           <Column page={page} nodes={page.tree.steps} />
         </div>
