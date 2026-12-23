@@ -37603,7 +37603,7 @@ export interface components {
             /** @description Which of the flow's calls it was, from 1. */
             nth: number;
             /** @enum {string} */
-            result: "done" | "asked_for_person" | "asked_not_to_be_called" | "call_later" | "wrong_number" | "no_answer" | "busy" | "voicemail" | "failed";
+            result: "done" | "asked_for_person" | "asked_not_to_be_called" | "call_later" | "wrong_number" | "no_answer" | "busy" | "voicemail" | "failed" | "not_confirmed";
             /** @description The call in a line or two. */
             text: string | null;
             /** @description How long they spoke; 0 where nobody did. */

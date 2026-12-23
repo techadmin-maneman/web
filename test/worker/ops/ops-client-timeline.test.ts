@@ -142,9 +142,19 @@ describe("GET /api/clients/{id}/timeline", () => {
     const tried = { state: "due", result: "no_answer", seconds: 0, tries: 1 };
     await aCall("call-2", { ...tried, flow_step: "second", placed_at: "2026-09-03T04:42:00.000Z" });
     await aCall("call-3", { state: "due", result: null, ended_at: null, placed_at: null, tries: 0 });
+    // Placed, and no word of it since.
+    const noWord = { state: "placing", result: null, seconds: null, ended_at: null };
+    await aCall("call-4", { ...noWord, placed_at: "2026-09-04T04:42:00.000Z" });
 
     const flow = { by: { side: "nobody", name: null }, kind: "call", flow: "New lead", tries_most: 3 };
+    const nothingFound = ["Wants a demo", "Day that suits", "Asked about"].map((name) =>
+      expect.objectContaining({ name, answer: null }),
+    );
     expect(await of("call")).toEqual([
+      {
+        ...{ ...flow, id: "call-4", at: "2026-09-04T04:42:00.000Z", nth: 1, result: "not_confirmed" },
+        ...{ text: null, seconds: 0, tries: 2, found: nothingFound },
+      },
       {
         ...{ ...flow, id: "call-2", at: "2026-09-03T04:42:00.000Z", nth: 2, result: "no_answer" },
         ...{ text: null, seconds: 0, tries: 1, found: [] },

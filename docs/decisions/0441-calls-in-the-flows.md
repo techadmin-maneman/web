@@ -38,7 +38,8 @@ provider and may move to another.
    Both rules, the hours and where the run stands are asked again as the call is claimed.
 8. **The number is read as the call is placed,** and `calls` keeps none, so a changed number moves nothing.
 9. **An assistant's call is not a logged contact.** It clears no waiting chat and closes no task. Someone who asked for a
-   person, and a call nobody can confirm, are each a task for Care, which a logged call that reached them closes.
+   person, and a call nobody can confirm, are each a task for Care, which a logged call that reached them closes. The second is on the Timeline as not confirmed
+   by the task's own rule, until a result comes.
 10. **No recording is kept.** The transcript has a route of its own, for those who may read that person's chats, and is
     never in the Timeline's answer.
 11. **An erasure takes the calls at once, and Care finish the provider's copy by hand.** A call still with the provider is

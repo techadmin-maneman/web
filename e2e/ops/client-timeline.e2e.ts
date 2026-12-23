@@ -144,6 +144,7 @@ test("tells what each of our assistant’s calls came to, under the contacts", a
   await openCalls(page);
   await expect(lines(page)).toHaveCount(CALLS_STORY.lines.length);
   expect(await told(page)).toEqual([
+    ["Assistant’s call, not confirmed · New lead10:12 am", null],
     ["Assistant’s call, spoke to them · New leadWants a demo on Saturday morning. Works on weekdays.10:12 am", null],
     [
       "Assistant’s call, asked for a person · New leadWants to ask someone about the price before a demo.10:12 am",
@@ -159,7 +160,7 @@ test("tells what each of our assistant’s calls came to, under the contacts", a
       null,
     ],
   ]);
-  await expect(filter(page, copy.kinds.contact)).toHaveText(/5$/);
+  await expect(filter(page, copy.kinds.contact)).toHaveText(/6$/);
   expect(await axeViolations(page)).toEqual([]);
 });
 
@@ -194,6 +195,20 @@ test("leaves out of a call what it has none of", async ({ page }) => {
   await expect(drawer(page)).toContainText("New lead, Second call");
   await expect(drawer(page).getByRole("heading", { name: copy.call.transcript })).toBeVisible();
   await expect(drawer(page).getByRole("heading", { name: copy.call.found })).toHaveCount(0);
+});
+
+test("opens a call nobody can say was made with when it was tried, and asks for nothing said on it", async ({
+  page,
+}) => {
+  const asked: string[] = [];
+  page.on("request", (request) => asked.push(new URL(request.url()).pathname));
+  await openCalls(page);
+  await callLine(page, "not confirmed").click();
+  expect(await drawn(page)).toEqual([
+    ...["Result", "Not confirmed", "Flow", "New lead, First call", "When", "Tue 21 Sep, 10:12 am", "Tries", "2 of 3"],
+  ]);
+  expect(await axeViolations(page)).toEqual([]);
+  expect(asked.filter((path) => path.endsWith("/transcript"))).toEqual([]);
 });
 
 test("asks again for what was said on a call when it does not come", async ({ page }) => {

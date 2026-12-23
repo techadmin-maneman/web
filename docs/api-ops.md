@@ -54249,7 +54249,8 @@ Request body:
             "no_answer",
             "busy",
             "voicemail",
-            "failed"
+            "failed",
+            "not_confirmed"
           ]
         },
         "text": {

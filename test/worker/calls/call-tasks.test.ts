@@ -3,6 +3,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
 import { ASKED_FOR_PERSON, CALLS_NOT_KNOWN } from "../../../src/domain/calls/call-tasks.ts";
+import { callLines } from "../../../src/domain/timeline/call-lines.ts";
 import { markDatabase } from "../basics.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 
@@ -43,12 +44,14 @@ it("asks Care to call someone who asked for a person, until a call to them is lo
 });
 
 it.each([
-  ["placing", 0.4, 0],
-  ["placing", 0.6, 1],
-  ["placed", 23, 0],
-  ["placed", 25, 1],
-  ["ended", 25, 0],
-] as const)("asks for a call %s for %d hours: %d", async (state, hours, tasks) => {
+  ["placing", 0.4, 0, []],
+  ["placing", 0.6, 1, ["not_confirmed"]],
+  ["placed", 23, 0, []],
+  ["placed", 25, 1, ["not_confirmed"]],
+  ["ended", 25, 0, ["done"]],
+] as const)("asks for a call %s for %d hours: %d, and their Timeline says %j", async (state, hours, tasks, told) => {
   await aCall(state, hours, state === "ended" ? "done" : null);
   expect(await tasksOf(CALLS_NOT_KNOWN)).toHaveLength(tasks);
+  const lines = await callLines(env.DB, PERSON);
+  expect(lines.map((line) => line.kind === "call" && line.result)).toEqual(told);
 });

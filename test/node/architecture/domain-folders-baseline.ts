@@ -164,6 +164,7 @@ export const FOLDER_EDGES: readonly string[] = [
   "referrals -> platform",
   "referrals -> privacy",
   "referrals -> sign-in",
+  "timeline -> calls",
   "timeline -> care",
   "timeline -> clients",
   "timeline -> leads",

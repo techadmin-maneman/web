@@ -33,6 +33,11 @@ export const ASKED_FOR_PERSON = callTask(
 
 const placedPlus = (wait: string): string => `strftime('%Y-%m-%dT%H:%M:%fZ', c.placed_at, '${wait.replace("-", "+")}')`;
 const placedBefore = (ago: string): string => `c.placed_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '${ago}')`;
+
+/** Whether the call `c` is one nobody can say was made. The Timeline has a line for each (../timeline/call-lines.ts). */
+export const NOT_CONFIRMED = `c.state IN ('placing', 'placed') AND ${placedBefore(NO_WORD)}
+     AND (c.state = 'placing' OR ${placedBefore(NO_RESULT)})`;
+
 export const CALLS_NOT_KNOWN = callTask(
   "call_not_known",
   {
@@ -40,5 +45,5 @@ export const CALLS_NOT_KNOWN = callTask(
     since: `CASE c.state WHEN 'placing' THEN ${placedPlus(NO_WORD)} ELSE ${placedPlus(NO_RESULT)} END`,
   },
   "json_object()",
-  `c.state IN ('placing', 'placed') AND ${placedBefore(NO_WORD)} AND (c.state = 'placing' OR ${placedBefore(NO_RESULT)})`,
+  NOT_CONFIRMED,
 );

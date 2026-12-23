@@ -1,7 +1,7 @@
 // What a line of the Timeline is (./timeline.ts), by its kind, and what its readers share.
 
 import type { VisitType } from "../../config/visit-types.ts";
-import type { Answer, CallResult } from "../../policy/calls.ts";
+import type { Answer, ToldResult } from "../../policy/calls.ts";
 import type { ChannelCode } from "../../policy/channels.ts";
 import type { ConsentPurpose, ConsentSource } from "../../policy/consents.ts";
 import type { Ask } from "../../policy/flows.ts";
@@ -42,7 +42,7 @@ export type TimelineLine =
       readonly kind: "call";
       readonly flow: string;
       readonly nth: number;
-      readonly result: CallResult;
+      readonly result: ToldResult;
       readonly text: string | null;
       /** How long they spoke; 0 where nobody did. */
       readonly seconds: number;

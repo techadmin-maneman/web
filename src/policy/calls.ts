@@ -17,6 +17,10 @@ export const CALL_RESULTS = [
 ] as const;
 export type CallResult = (typeof CALL_RESULTS)[number];
 
+/** What the Timeline says a call came to: its result, or that nobody can say it was made. */
+export const TOLD_RESULTS = [...CALL_RESULTS, "not_confirmed"] as const;
+export type ToldResult = (typeof TOLD_RESULTS)[number];
+
 /** What only the talk itself can come to; the rest a provider tells by how the call ended. */
 export const SAID_RESULTS = [
   "done",

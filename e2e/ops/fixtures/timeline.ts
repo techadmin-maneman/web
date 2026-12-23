@@ -141,9 +141,13 @@ export const LEAD_STORY: Timeline = {
 
 const CALL = { kind: "call", by: NOBODY, flow: "New lead", nth: 1, tries: 2, tries_most: 3 } as const;
 
-/** What our assistant's calls came to: spoken to, asked for a person, asked to stop, nobody reached, and cut short. */
+/** What our assistant's calls came to: not confirmed, spoken to, asked for a person, asked to stop, nobody reached, and cut short. */
 export const CALLS_STORY = {
   lines: [
+    {
+      ...{ ...CALL, id: "call-6", at: "2027-09-21T04:42:00.000Z", result: "not_confirmed", seconds: 0, text: null },
+      found: [{ name: "Wants a demo", type: "yes_no", answer: null }],
+    },
     {
       ...{ ...CALL, id: "call-1", at: "2027-09-20T04:42:00.000Z", result: "done", seconds: 108 },
       text: "Wants a demo on Saturday morning. Works on weekdays.",

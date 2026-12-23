@@ -34,7 +34,7 @@ Set `CALLING_PROVIDER` to `none` and release. Calls under way are not cut short,
 
 ## Calls that are not confirmed
 
-**Call not confirmed** on the Tasks board means that we asked for a call and cannot say what became of it: half an hour with no word that it was placed, or a day with no result. It is never placed again by itself, for the person may have been called. Care calls them, and logging a call that reached them closes the task.
+**Call not confirmed** on the Tasks board means that we asked for a call and cannot say what became of it: half an hour with no word that it was placed, or a day with no result. It is never placed again by itself, for the person may have been called. Care calls them, and logging a call that reached them closes the task. Their Timeline has the call as **not confirmed**, with its flow and when it was tried; that line changes by itself if the result comes later.
 
 Several at once point at the provider:
 

@@ -4,10 +4,10 @@
 
 import { quantity } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import type { CallResult } from "@rules/policy/calls.ts";
+import type { ToldResult } from "@rules/policy/calls.ts";
 
 /** What a call of the assistant's came to. */
-const RESULTS: Readonly<Record<CallResult, string>> = {
+const RESULTS: Readonly<Record<ToldResult, string>> = {
   done: "Spoke to them",
   asked_for_person: "Asked for a person",
   asked_not_to_be_called: "Asked not to be called",
@@ -17,10 +17,11 @@ const RESULTS: Readonly<Record<CallResult, string>> = {
   busy: "Busy",
   voicemail: "Went to voicemail",
   failed: "Couldn’t connect",
+  not_confirmed: "Not confirmed",
 };
 
 /** One somebody answered did connect, whatever is not known of it. */
-const cameTo = (result: CallResult, seconds: number): string =>
+const cameTo = (result: ToldResult, seconds: number): string =>
   result === "failed" && seconds > 0 ? "Answered, result not known" : RESULTS[result];
 
 /** Which of its flow's calls one was. */
@@ -53,7 +54,7 @@ export const timeline = {
   contact: (way: string, outcome: string) => `${way}, ${outcome}`,
   /** A call the assistant made, and the drawer it opens. */
   call: {
-    what: (result: CallResult, seconds: number) => {
+    what: (result: ToldResult, seconds: number) => {
       const came = cameTo(result, seconds);
       return `Assistant’s call, ${came.charAt(0).toLowerCase()}${came.slice(1)}`;
     },
