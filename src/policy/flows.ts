@@ -214,6 +214,7 @@ const Ask = z.discriminatedUnion("type", [
   }),
 ]);
 export type Ask = z.infer<typeof Ask>;
+export const ASK_TYPES = ["yes_no", "day", "number", "words", "one_of"] as const satisfies readonly Ask["type"][];
 
 const Message = z.strictObject({
   id: Id,

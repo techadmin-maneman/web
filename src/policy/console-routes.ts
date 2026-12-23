@@ -238,6 +238,8 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/clients/{id}/remedies": need("clients_care", "act"),
   // Whoever may close one of the tasks a call deals with (src/policy/tasks.ts, CALL_TASK_GROUPS).
   "POST /api/clients/{id}/calls": inOwnPlaces(["clients_care", "dispatch"], "act"),
+  // What was said on a call of the assistant's, as a chat is read.
+  "GET /api/clients/{id}/calls/{call_id}/transcript": inOwnPlaces("clients_care", "view"),
   "GET /api/remedies": need("clients_care", "view"),
   "GET /api/care-numbers": need("reports", "view"),
   // The messages waiting on us: what every page says of them, and the phone that rings (ADR 0388).

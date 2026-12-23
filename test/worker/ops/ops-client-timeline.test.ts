@@ -106,6 +106,69 @@ describe("GET /api/clients/{id}/timeline", () => {
     expect((await request(ops, `/api/clients/${PERSON}/timeline`)).status).toBe(404);
   });
 
+  it("tells what each of the assistant's calls came to, and what was said only on a route of its own", async () => {
+    const asks = [
+      { key: "demo", name: "Wants a demo", type: "yes_no" },
+      { key: "day", name: "Day that suits", type: "day" },
+      { key: "about", name: "Asked about", type: "one_of", options: ["Price", "Care"] },
+    ];
+    const steps = [
+      { id: "hello", kind: "message" },
+      { id: "first", kind: "call", asks },
+      { id: "second", kind: "call", asks: [] },
+    ];
+    await run(
+      `INSERT INTO flows (id, name, position, is_on, locked, step_locks) VALUES ('f-1', 'New lead', 90, 0, 0, '{}')`,
+    );
+    await writeRow("flow_versions", { flow_id: "f-1", version: 1, definition: JSON.stringify({ steps }) }, {});
+    const said = [
+      { who: "assistant", said: "Hello, am I speaking to Rohit?" },
+      { who: "person", said: "Yes." },
+    ];
+    const aCall = (id: string, change: Partial<RowOf<"calls">>) =>
+      writeRow(
+        "calls",
+        {
+          ...{ id, person_id: PERSON, flow_id: "f-1", flow_step: "first", flow_version: 1, provider: "ours" },
+          ...{ state: "ended", tries: 2, tries_most: 3, result: "done", seconds: 108 },
+          ...{ placed_at: "2026-09-02T04:42:00.000Z", due_at: "2026-09-02T04:42:00.000Z" },
+          ...{ created_at: "2026-09-02T04:42:00.000Z", ended_at: "2026-09-02T04:44:00.000Z", ...change },
+        },
+        {},
+      );
+    const words = { note: "Wants a demo.", answers: '{"demo":true,"day":"2026-09-26"}' };
+    await aCall("call-1", { ...words, transcript: JSON.stringify(said) });
+    // Due again: what the last try came to. One not placed yet has come to nothing, and says nothing.
+    const tried = { state: "due", result: "no_answer", seconds: 0, tries: 1 };
+    await aCall("call-2", { ...tried, flow_step: "second", placed_at: "2026-09-03T04:42:00.000Z" });
+    await aCall("call-3", { state: "due", result: null, ended_at: null, placed_at: null, tries: 0 });
+
+    const flow = { by: { side: "nobody", name: null }, kind: "call", flow: "New lead", tries_most: 3 };
+    expect(await of("call")).toEqual([
+      {
+        ...{ ...flow, id: "call-2", at: "2026-09-03T04:42:00.000Z", nth: 2, result: "no_answer" },
+        ...{ text: null, seconds: 0, tries: 1, found: [] },
+      },
+      {
+        ...{ ...flow, id: "call-1", at: "2026-09-02T04:42:00.000Z", nth: 1, result: "done" },
+        ...{ text: "Wants a demo.", seconds: 108, tries: 2 },
+        found: [
+          { name: "Wants a demo", type: "yes_no", answer: true },
+          { name: "Day that suits", type: "day", answer: "2026-09-26" },
+          { name: "Asked about", type: "one_of", answer: null },
+        ],
+      },
+    ]);
+    expect(JSON.stringify(await timeline())).not.toContain("speaking to Rohit");
+
+    const read = (call: string, who = PERSON) => request(ops, `/api/clients/${who}/calls/${call}/transcript`);
+    expect(await (await read("call-1")).json()).toEqual({ turns: said });
+    expect(await (await read("call-2")).json()).toEqual({ turns: [] });
+    await person(OTHER, "Vikram Sethi", "+919810000002");
+    expect((await read("call-1", OTHER)).status).toBe(404);
+    expect((await read("call-9")).status).toBe(404);
+  });
+
   it("keeps every follow-up set, with when each was for, once a later one has taken its place", async () => {
     await aContact("2026-09-01T05:00:00.000Z", new Date("2026-09-03T05:30:00.000Z"));
     await aContact("2026-09-03T06:00:00.000Z", new Date("2026-09-08T05:30:00.000Z"));

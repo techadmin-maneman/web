@@ -484,6 +484,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clients/{id}/calls/{call_id}/transcript": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What was said on a call of the assistant's with the person, for those who may read their chats */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    call_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Its turns, in order; none where nobody spoke */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CallTranscript"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such call of theirs, or no such client within the caller's cities */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clients/{id}/timeline": {
         parameters: {
             query?: never;
@@ -37446,6 +37539,13 @@ export interface components {
             /** @description Each finished visit sold for a price, with its invoice; the latest visit first. */
             invoices: components["schemas"]["ClientInvoice"][];
         };
+        CallTranscript: {
+            turns: {
+                /** @enum {string} */
+                who: "assistant" | "person";
+                said: string;
+            }[];
+        };
         ClientTimeline: {
             lines: components["schemas"]["TimelineLine"][];
         };
@@ -37467,6 +37567,38 @@ export interface components {
             /** @enum {string} */
             outcome: "spoke" | "later" | "no_answer" | "wrong" | "not_interested";
             text: string | null;
+        } | {
+            /** @description One line's alone, within its kind. */
+            id: string;
+            /** Format: date-time */
+            at: string;
+            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name. */
+            by: {
+                /** @enum {string} */
+                side: "client" | "staff" | "technician" | "nobody";
+                name: string | null;
+            };
+            /** @enum {string} */
+            kind: "call";
+            /** @description The name of the flow the assistant called for. */
+            flow: string;
+            /** @description Which of the flow's calls it was, from 1. */
+            nth: number;
+            /** @enum {string} */
+            result: "done" | "asked_for_person" | "asked_not_to_be_called" | "call_later" | "wrong_number" | "no_answer" | "busy" | "voicemail" | "failed";
+            /** @description The call in a line or two. */
+            text: string | null;
+            /** @description How long they spoke; 0 where nobody did. */
+            seconds: number;
+            tries: number;
+            tries_most: number;
+            /** @description What the call was to find out, with each answer; null for one not known. */
+            found: {
+                name: string;
+                /** @enum {string} */
+                type: "yes_no" | "day" | "number" | "words" | "one_of";
+                answer: boolean | number | string | null;
+            }[];
         } | {
             /** @description One line's alone, within its kind. */
             id: string;

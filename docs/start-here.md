@@ -220,7 +220,7 @@ Everything that has happened with a person, newest first, the first tab of their
 (docs/decisions/0422-one-profile-one-timeline.md).
 
 - **Database work** (`src/domain/timeline/`): `timeline` (every line, in order), `lines` (what each kind of line holds),
-  `lead-lines` (the follow-up and the chats), `visit-lines` (the visits, their money and custom orders), `task-people`
+  `lead-lines` (the follow-up and the chats), `call-lines` (the assistant's calls), `visit-lines` (the visits, their money and custom orders), `task-people`
   (whose each task is)
 - **Routes** (`src/routes/`): `ops/client-timeline`
 - **Tests:** `test/worker/ops/ops-client-timeline.test.ts`

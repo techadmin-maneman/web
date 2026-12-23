@@ -1,8 +1,10 @@
 // What a line of the Timeline is (./timeline.ts), by its kind, and what its readers share.
 
 import type { VisitType } from "../../config/visit-types.ts";
+import type { Answer, CallResult } from "../../policy/calls.ts";
 import type { ChannelCode } from "../../policy/channels.ts";
 import type { ConsentPurpose, ConsentSource } from "../../policy/consents.ts";
+import type { Ask } from "../../policy/flows.ts";
 import type { ContactOutcome, ContactWay } from "../../policy/leads.ts";
 import type { TaskExitHow, TaskGroup } from "../../policy/tasks.ts";
 import type { RefundReason } from "../money/custom-order-refunds.ts";
@@ -34,6 +36,24 @@ export type TimelineLine =
       readonly way: ContactWay;
       readonly outcome: ContactOutcome;
       readonly text: string | null;
+    })
+  /** A call by the assistant (./call-lines.ts): which of its flow's calls it was, and what it asked with their answers. */
+  | (Line & {
+      readonly kind: "call";
+      readonly flow: string;
+      readonly nth: number;
+      readonly result: CallResult;
+      readonly text: string | null;
+      /** How long they spoke; 0 where nobody did. */
+      readonly seconds: number;
+      readonly tries: number;
+      readonly tries_most: number;
+      readonly found: readonly {
+        readonly name: string;
+        readonly type: Ask["type"];
+        /** Null where it is not known. */
+        readonly answer: Answer | null;
+      }[];
     })
   /** `due`: when they are contacted next; null where the entry kept only that one was set. */
   | (Line & { readonly kind: "follow_up"; readonly due: string | null })
