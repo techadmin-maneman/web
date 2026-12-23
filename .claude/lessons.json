@@ -5459,6 +5459,20 @@
    "added": "2026-12-23",
    "ref": "test/node/apps/ops/flow-diff-edits.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M499",
+   "class": "data",
+   "triggers": [
+    "copy",
+    "list"
+   ],
+   "check": "automated",
+   "text": "a line that says a step was added or moved names the very way it was put on, by the words it was chosen by: named by where its ways meet, it hid which path the step went on",
+   "source": "PR-32-round-4",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/publish-words.test.ts",
+   "automate": "test"
   }
  ]
 }

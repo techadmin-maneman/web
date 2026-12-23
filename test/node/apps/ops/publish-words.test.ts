@@ -5,6 +5,7 @@ import {
   BACK,
   branchAdded,
   fallAdded,
+  fallRemoved,
   messageGoes,
   moved,
   ON,
@@ -59,10 +60,10 @@ describe("a draft's changes in words", () => {
   it("names each step added or removed by its kind", () => {
     const counted = { side: "after", moment: "trigger" } as const;
     const wait = waitAdded(AFTER, "start", { id: "wait_1", counted, past: "on", unit: "days", many: 4 });
-    expect(said(wait)).toEqual([expect.stringMatching(/^Added: Wait, 4 days after /)]);
+    expect(said(wait)).toEqual([expect.stringMatching(/^Added after “The start”: Wait, 4 days after /)]);
     const paths = [{ when: [{ fact: "fit_was_booked" } as const], to: ON }];
     const parted = branchAdded(AFTER, "start", { id: "branch_1", paths, otherwise: ON });
-    expect(said(parted)).toContainEqual("Added: “A fit was booked?”, with 2 paths");
+    expect(said(parted)).toContainEqual("Added after “The start”: “A fit was booked?”, with 2 paths");
     expect(said(removed(AFTER.definition, message.id))).toContainEqual(
       expect.stringMatching(/^Removed: WhatsApp message, /),
     );
@@ -75,7 +76,7 @@ describe("a draft's changes in words", () => {
     const fall = { at: "flow", happens: "credits_given_back", to: message.id } as const;
     expect(fall.to).not.toBe(BACK);
     const falls = said(fallAdded(AFTER.definition, fall, { fall: "fall_9", end: "end_9" }));
-    expect(falls).toEqual([expect.stringMatching(/^Added: Fall-off, \S/)]);
+    expect(falls).toEqual([expect.stringMatching(/^Added: Fall-off, .+: on “.+”, to “.+”$/)]);
   });
 });
 
@@ -95,7 +96,8 @@ describe("a draft's changes beside each other", () => {
     const week = lines(longer(["week", "week_own", "week_booked"], 6));
     expect(week).toHaveLength(3);
     expect(new Set(week).size).toBe(3);
-    expect(week.every((line) => line.startsWith("Third wait: 7 days after the demo, now 6 days"))).toBe(true);
+    expect(week.every((line) => /^Third wait, after .+: 7 days after the demo, now 6 days/.test(line))).toBe(true);
+    expect(lines(longer(["week_own"], 6))).toEqual([expect.stringMatching(/^Third wait, after /)]);
   });
 
   it("say where a fall-off led and that it leads nowhere now", () => {
@@ -127,6 +129,53 @@ describe("a draft's changes beside each other", () => {
     expect(changesSaid(was, readAs(AFTER, now), flowChanges(was.definition, now))).toEqual([
       expect.stringMatching(/, if it’s already past: goes to: 2 days after the demo, now goes to: 7 days after/),
     ]);
+  });
+
+  it("name the path a step is moved to, each its own", () => {
+    const on = (place: string) => {
+      const now = moved(AFTER, "nudge", place);
+      if (now === null) throw new Error("no such edit");
+      return lines(now).filter((line) => line.includes(", now after "));
+    };
+    expect(on("path:may_follow:0")).toEqual([
+      expect.stringMatching(/: after “.+ Everyone else”, now after “.+ A fit was booked”$/i),
+    ]);
+    const [first, others] = [on("path:may_follow:0"), on("path:may_follow:else")];
+    expect(others).toHaveLength(1);
+    expect(others).not.toEqual(first);
+  });
+
+  it("name the way of those a wait is past for, where a step is put on it", () => {
+    const credits = flowRead("credits");
+    const now = moved(credits, "last_after", "path:first_days:past");
+    if (now === null) throw new Error("no such edit");
+    const [line] = changesSaid(credits, readAs(credits, now), flowChanges(credits.definition, now));
+    expect(line).toMatch(/^3 days before .+: after “.+”, now after “.+past.*”$/i);
+  });
+
+  it("say where a step added sends whoever it is past for, and tell apart those that go", () => {
+    const counted = { side: "after", moment: "trigger" } as const;
+    const wait = waitAdded(AFTER, "start", { id: "wait_1", counted, past: "end", unit: "days", many: 4 });
+    if (wait === null) throw new Error("no such edit");
+    expect(lines(wait)).toEqual([
+      expect.stringMatching(/^Added after “The start”: Wait, .+; if it’s already past, leaves/),
+    ]);
+    const gone = lines(removed(AFTER.definition, "still_going_ahead")).filter((line) =>
+      line.startsWith("Removed: Wait"),
+    );
+    expect(gone.length).toBeGreaterThan(1);
+    expect(new Set(gone).size).toBe(gone.length);
+    expect(lines(removed(AFTER.definition, "week"))).toEqual([
+      "Removed: Wait, 7 days after the demo, after First fit nudge",
+    ]);
+  });
+
+  it("name what each fall-off taken out watched", () => {
+    const without = ["going_ahead.booked", "still_going_ahead.booked"].reduce(fallRemoved, AFTER.definition);
+    const gone = lines(without);
+    expect(gone).toHaveLength(2);
+    expect(new Set(gone).size).toBe(2);
+    expect(gone[0]).toMatch(/^Removed: Fall-off, .+: on “.+”$/);
   });
 
   it("say a path aside came or went", () => {

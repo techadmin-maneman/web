@@ -14,7 +14,6 @@ import { switchFlow } from "../../domain/flows/switching.ts";
 import { changesIn, flowInFull, listFlows, type Flow } from "../../domain/flows/flows.ts";
 import { stepMessages } from "../../domain/flows/step-messages.ts";
 import { MESSAGE_CONSENTS } from "../../policy/consents.ts";
-import { STEP_CHANGES } from "../../policy/flow-diff.ts";
 import { FLOW_EVENTS, FlowDefinition, StepLocks } from "../../policy/flows.ts";
 
 const ProblemsSchema = z.array(z.string()).openapi({
@@ -110,9 +109,22 @@ const StepMessageSchema = z
 /** A step, path or fall-off a change or a fault is of, by its ID, for the page to name. */
 const Named = z.string();
 const Path = z.number().int();
+/** The way a step was put on: after a step or on a branch's path, first on a path aside, or of a fall-off's own. */
+const PutOnSchema = z.union([
+  z.object({ step: z.union([Named, z.null()]), path: z.union([Path, z.literal("past"), z.null()]) }).strict(),
+  z.object({ aside: Named }).strict(),
+  z.object({ fall: Named }).strict(),
+  z.null(),
+]);
 const ChangeSchema = z
   .union([
-    z.object({ change: z.enum(STEP_CHANGES), step: Named }).strict(),
+    z.object({ change: z.enum(["added", "moved"]), step: Named, on: PutOnSchema }).strict(),
+    z
+      .object({
+        change: z.enum(["removed", "until", "past", "goes", "late", "unless", "off", "call", "paths_order"]),
+        step: Named,
+      })
+      .strict(),
     z.object({ change: z.enum(["aside_named", "aside_leads"]), aside: Named }).strict(),
     z
       .object({ change: z.literal("leads"), step: z.union([Named, z.null()]), path: z.union([Path, z.null()]) })

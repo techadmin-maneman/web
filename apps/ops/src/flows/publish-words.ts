@@ -1,34 +1,78 @@
 // What a flow's draft changes and what stops it going live, each a line of words, for the drawer that publishes it.
 
 import type { PublishFault } from "@rules/policy/flow-checks.ts";
-import type { FlowChange } from "@rules/policy/flow-diff.ts";
+import type { FlowChange, PutOn } from "@rules/policy/flow-diff.ts";
 import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
 import { drawers, editing } from "../content/flow-drawers.ts";
 import { CHANGES, steps } from "../content/flows.ts";
-import { afterWhat, fallTo, howLate, ifPast, stepName, tellApart, watchedWords } from "./drawer-words.ts";
+import { afterWhat, fallTo, howLate, ifPast, placesIn, tellApart, watchedWords } from "./drawer-words.ts";
 import { allPaths, dropOf, otherWay, pathOf, stepsIn, treeOf } from "./flow-tree.ts";
 import { goesWords, lower, placeWords, waitWords, type FlowRead } from "./step-words.ts";
 
 const { changes: copy, faults: wrong, checks: right } = editing;
 
 interface StepChange {
-  readonly change: "until" | "goes" | "late" | "off" | "moved";
+  readonly change: "until" | "goes" | "late" | "off";
   readonly step: string;
 }
 
 const stepIn = ({ definition }: FlowRead, id: string): FlowStep | undefined =>
   definition.steps.find((step) => step.id === id);
 
-const named = (flow: FlowRead, id: string): string => {
-  const step = stepIn(flow, id);
-  return step === undefined ? placeWords(flow, id) : stepName(flow, step);
-};
+const PLACES = new WeakMap<FlowRead, ReadonlyMap<string, string>>();
+
+/** A place a step can be put, by the words it is chosen by: a step by its id, those that read the same told apart. */
+function placeCalled(flow: FlowRead, place: string): string | undefined {
+  const places = PLACES.get(flow) ?? new Map(placesIn(flow, treeOf(flow)));
+  PLACES.set(flow, places);
+  return places.get(place);
+}
+
+const named = (flow: FlowRead, id: string): string => placeCalled(flow, id) ?? placeWords(flow, id);
 
 function kindWords(flow: FlowRead, id: string): string {
   const step = stepIn(flow, id);
   if (step === undefined) return named(flow, id);
-  const name = stepName(flow, step);
+  const name = named(flow, id);
   return step.kind === "branch" ? copy.kinds.branch(name, step.paths.length + 1) : copy.kinds[step.kind](name);
+}
+
+/** The place a step was put on, as its drawer names it. */
+function putWords(flow: FlowRead, on: PutOn): string | undefined {
+  if ("aside" in on) return placeCalled(flow, `path:aside:${on.aside}`);
+  if ("fall" in on) return placeCalled(flow, `fall:${on.fall}`);
+  if (on.step === null) return placeCalled(flow, "start");
+  const path = on.path ?? (stepIn(flow, on.step)?.kind === "branch" ? "else" : null);
+  return placeCalled(flow, path === null ? on.step : `path:${on.step}:${String(path)}`);
+}
+
+/** Every place one step alone is led to from. */
+function placesOf({ definition: { steps, asides = [] } }: FlowRead, id: string): PutOn[] {
+  return [
+    ...(steps[0]?.id === id ? [{ step: null, path: null }] : []),
+    ...steps.flatMap((step): PutOn[] => {
+      if (step.kind === "end") return [];
+      if (step.kind !== "branch") return step.next === id ? [{ step: step.id, path: null }] : [];
+      const paths = step.paths.flatMap(({ next }, path) => (next === id ? [{ step: step.id, path }] : []));
+      return [...paths, ...(step.otherwise === id ? [{ step: step.id, path: null }] : [])];
+    }),
+    ...asides.flatMap(({ id: aside, next }) => (next === id ? [{ aside }] : [])),
+  ];
+}
+
+/** What a step moved came after: the one place that led to it, else where the several met. */
+function cameAfter(flow: FlowRead, id: string): string {
+  const [only, ...others] = placesOf(flow, id);
+  return (only !== undefined && others.length === 0 ? putWords(flow, only) : undefined) ?? afterWhat(flow, id);
+}
+
+/** A step added, by its kind and the place it was put; a wait with where it sends whoever it is past for. */
+function addedWords(now: FlowRead, { step: id, on }: Extract<FlowChange, { on: PutOn | null }>): string {
+  const step = stepIn(now, id);
+  const past = step?.kind === "wait" && otherWay(step) !== null ? ifPast(now, step) : null;
+  const what = past === null ? kindWords(now, id) : copy.waitPast(kindWords(now, id), lower(past));
+  const place = on === null ? undefined : putWords(now, on);
+  return place === undefined ? copy.added(what) : copy.addedAfter(place, what);
 }
 
 /** What something was and is now, by the first words that tell the two apart; that it changed, where none do. */
@@ -52,10 +96,10 @@ function pastPlace(flow: FlowRead, id: string): string {
 
 /** One part of a step, as a version has it. */
 function partWords(flow: FlowRead, { change, step: id }: StepChange): string {
-  if (change === "moved") return copy.after(afterWhat(flow, id));
   const step = stepIn(flow, id);
   if (step?.kind === "message" && change === "goes") return lower(goesWords(flow, step));
   if (step?.kind === "message" && change === "late") return lower(howLate(flow, step));
+  if (step?.kind === "wait") return waitWords(flow, step);
   if (change !== "off" || step === undefined) return named(flow, id);
   return lower("off" in step && step.off === true ? drawers.off : drawers.on);
 }
@@ -74,12 +118,22 @@ function leadsWords(now: FlowRead, { step: id, path }: Extract<FlowChange, { cha
   return copy.leads(named(now, id), placeWords(now, step !== undefined && "next" in step ? step.next : ""));
 }
 
-/** A wait by its place among the flow's, those that come at one time as one; "Wait" where it has no other. */
+/** A branch's path added, and where it leads. */
+function pathAddedWords(now: FlowRead, id: string, path: number): string {
+  const step = stepIn(now, id);
+  const to = step?.kind === "branch" ? step.paths[path]?.next : undefined;
+  return copy.pathAdded(named(now, id), pathLabel(now, id, path), placeWords(now, to ?? ""));
+}
+
+/** A wait by its place among the flow's, those that come at one time told apart; "Wait" where it has no other. */
 function whichWait(flow: FlowRead, id: string): string {
-  const times = [
-    ...new Set(flow.definition.steps.flatMap((step) => (step.kind === "wait" ? [waitWords(flow, step)] : []))),
-  ];
-  return (times.length > 1 ? copy.nth[times.indexOf(named(flow, id))] : undefined) ?? drawers.titles.wait;
+  const waits = flow.definition.steps.flatMap((step) =>
+    step.kind === "wait" ? [[step.id, waitWords(flow, step)] as const] : [],
+  );
+  const times = [...new Set(waits.map(([, time]) => time))];
+  const placed = waits.map(([wait, time]) => [wait, copy.nth[times.indexOf(time)] ?? drawers.titles.wait] as const);
+  if (waits.length < 2) return drawers.titles.wait;
+  return tellApart(flow, placed).find(([wait]) => wait === id)?.[1] ?? drawers.titles.wait;
 }
 
 /** Where a fall-off led and leads now, on the path it was on; null where it is on another, or waits for something else. */
@@ -97,8 +151,10 @@ function fallWords(flow: FlowRead, { change, fall: id }: Extract<FlowChange, { f
   const found = dropOf(treeOf(flow), id);
   if (found === null) return "";
   const happens = CHANGES[found.drop.fall.happens];
-  if (change === "fall_added") return copy.fallAdded(happens);
-  if (change === "fall_removed") return copy.fallRemoved(happens);
+  if (change === "fall_added") {
+    return copy.fallAdded(happens, watchedWords(flow, found.path), lower(fallTo(flow, found.drop)));
+  }
+  if (change === "fall_removed") return copy.fallRemoved(happens, watchedWords(flow, found.path));
   return copy.fall(happens, watchedWords(flow, found.path), lower(fallTo(flow, found.drop)));
 }
 
@@ -106,13 +162,13 @@ function fallWords(flow: FlowRead, { change, fall: id }: Extract<FlowChange, { f
 export function changeWords(was: FlowRead, now: FlowRead, change: FlowChange): string {
   switch (change.change) {
     case "added":
-      return copy.added(kindWords(now, change.step));
+      return addedWords(now, change);
     case "removed":
       return copy.removed(kindWords(was, change.step));
     case "leads":
       return leadsWords(now, change);
     case "path_added":
-      return copy.pathAdded(named(now, change.step), pathLabel(now, change.step, change.path));
+      return pathAddedWords(now, change.step, change.path);
     case "path_removed":
       return copy.pathRemoved(named(was, change.step), pathLabel(was, change.step, change.path));
     case "path_asks":
@@ -153,12 +209,18 @@ export function changeWords(was: FlowRead, now: FlowRead, change: FlowChange): s
     case "until":
     case "goes":
     case "late":
-    case "off":
-    case "moved": {
+    case "off": {
       const what = change.change === "until" ? whichWait(was, change.step) : named(now, change.step);
       const part = { change: change.change, step: change.step };
-      const paths = [onPath(was, change.step), onPath(now, change.step)] as const;
-      return nowWords(what, [partWords(was, part), partWords(now, part)], ...(part.change === "moved" ? [paths] : []));
+      return nowWords(what, [partWords(was, part), partWords(now, part)]);
+    }
+    case "moved": {
+      const place = (change.on === null ? undefined : putWords(now, change.on)) ?? afterWhat(now, change.step);
+      return nowWords(
+        named(now, change.step),
+        [copy.after(cameAfter(was, change.step)), copy.after(place)],
+        [onPath(was, change.step), onPath(now, change.step)],
+      );
     }
   }
 }

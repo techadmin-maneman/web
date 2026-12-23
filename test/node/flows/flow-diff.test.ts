@@ -46,6 +46,9 @@ const week = wait("week", 7, "last");
 const last = message("last", "end");
 const was = flow(hello, days, ask, nudge, week, last, end);
 
+/** The way a step was put on: after a step, or on a branch's path. */
+const after = (step: string, path: number | null = null) => ({ step, path });
+
 describe("what a draft changes", () => {
   it("is nothing where it says the same, its fields in another order", () => {
     const turned = was.steps.map((step) => Object.fromEntries(Object.entries(step).toReversed()) as FlowStep);
@@ -101,7 +104,7 @@ describe("what a draft changes", () => {
 
   it("is one step added, or one taken out, and not what then follows what", () => {
     const more = flow(message("hello", "pause"), wait("pause", 1, "days"), days, ask, nudge, week, last, end);
-    expect(flowChanges(was, more)).toEqual([{ change: "added", step: "pause" }]);
+    expect(flowChanges(was, more)).toEqual([{ change: "added", step: "pause", on: after("hello") }]);
     expect(flowChanges(more, was)).toEqual([{ change: "removed", step: "pause" }]);
   });
 
@@ -115,7 +118,7 @@ describe("what a draft changes", () => {
       last,
       end,
     );
-    expect(flowChanges(was, now)).toEqual([{ change: "moved", step: "nudge" }]);
+    expect(flowChanges(was, now)).toEqual([{ change: "moved", step: "nudge", on: after("hello") }]);
   });
 
   it("is what no longer comes, where the flow is ended sooner", () => {
@@ -198,7 +201,7 @@ describe("what a draft changes", () => {
     const past = { ...ask, paths: [{ ...nudged, next: "last" }] };
     const now = flow(message("hello", "week"), early as FlowStep, days, past, message("nudge", "last"), last, end);
     const told = flowChanges(was, now);
-    expect(told).toContainEqual({ change: "moved", step: "week" });
+    expect(told).toContainEqual({ change: "moved", step: "week", on: after("hello") });
     expect(told).toContainEqual({ change: "past", step: "week" });
     expect(flowChanges(now, was)).toContainEqual({ change: "past", step: "week" });
   });
@@ -226,7 +229,7 @@ describe("what a draft changes", () => {
         end,
         added,
       );
-    const put = { change: "added", step: "more" };
+    const put = { change: "added", step: "more", on: after("nudge") };
     const path = { change: "leads", step: "ask", path: 0 };
     const paths = (next: string, off: string) => flowChanges(was, on(next, off));
     expect(paths("week", "ask")).toEqual([put]);
@@ -237,7 +240,7 @@ describe("what a draft changes", () => {
       ...added,
       next: "last",
     });
-    expect(flowChanges(was, only)).toEqual([put, path]);
+    expect(flowChanges(was, only)).toEqual([{ ...put, on: null }, path]);
   });
 
   it("is each path led to a message that stays where it was, and not that it moved", () => {
@@ -270,7 +273,7 @@ describe("what a draft changes", () => {
     const own = { when: [{ fact: "own_patch" as const }], next: "more" };
     const both = { ...ask, paths: [nudged, own], otherwise: "more" };
     expect(flowChanges(was, flow(hello, days, both, nudge, week, last, end, message("more", "nudge")))).toEqual([
-      { change: "added", step: "more" },
+      { change: "added", step: "more", on: after("ask", 1) },
       { change: "path_added", step: "ask", path: 1 },
       { change: "leads", step: "ask", path: null },
     ]);
@@ -285,9 +288,29 @@ describe("what a draft changes", () => {
     expect(
       flowChanges(flow(hello, days, ask, nudge, early("last", "end"), last, end), flow(...now, message("more", "end"))),
     ).toEqual([
-      { change: "added", step: "more" },
-      { change: "moved", step: "week" },
+      { change: "added", step: "more", on: null },
+      { change: "moved", step: "week", on: after("hello") },
       { change: "past", step: "week" },
+    ]);
+  });
+
+  it("is where a step goes on to, though a fall-off leads to it as it did", () => {
+    const gone = { id: "gone", happens: "demo_lost" as const, next: "nudge" };
+    const before = { ...flow(message("hello", "last"), message("last", "nudge"), message("nudge", "end"), end) };
+    const now = flow(
+      message("hello", "nudge"),
+      message("nudge", "more"),
+      message("more", "end"),
+      message("last", "end"),
+      end,
+    );
+    const own = { id: "own", happens: "own_patch_marked" as const, next: "more" };
+    expect(flowChanges({ ...before, falls: [gone] }, { ...now, falls: [gone, own] })).toEqual([
+      { change: "added", step: "more", on: { fall: "own" } },
+      { change: "leads", step: "hello", path: null },
+      { change: "leads", step: "nudge", path: null },
+      { change: "leads", step: "last", path: null },
+      { change: "fall_added", fall: "own" },
     ]);
   });
 
@@ -298,8 +321,66 @@ describe("what a draft changes", () => {
       asides: [{ id: "lost", name: "Lost", next, falls: [] }],
     });
     expect(flowChanges(lost("last"), lost("more", message("more", "last")))).toEqual([
-      { change: "added", step: "more" },
+      { change: "added", step: "more", on: { aside: "lost" } },
     ]);
+  });
+
+  it("says which path a step was put on, of the several that lead one way", () => {
+    const now = (paths: string, otherwise: string) =>
+      flow(
+        hello,
+        days,
+        { ...ask, paths: [{ ...nudged, next: paths }], otherwise },
+        nudge,
+        wait("week", 7, "more"),
+        last,
+        end,
+      );
+    const more = message("more", "last");
+    const before = { ...now("last", "nudge"), steps: [...now("last", "nudge").steps, more] };
+    const moved = (paths: string, otherwise: string) =>
+      flowChanges(before, {
+        ...before,
+        steps: [
+          hello,
+          days,
+          { ...ask, paths: [{ ...nudged, next: paths }], otherwise },
+          nudge,
+          wait("week", 7, "last"),
+        ].concat([last, end, paths === "more" ? more : message("more", "nudge")]),
+      });
+    expect(moved("more", "nudge")).toEqual([{ change: "moved", step: "more", on: after("ask", 0) }]);
+    expect(moved("last", "more")).toEqual([{ change: "moved", step: "more", on: after("ask") }]);
+  });
+
+  it("is where a wait sends those it is past for, where they alone skip a step added after it", () => {
+    const early = (next: string, if_past?: string): FlowStep => ({
+      id: "days",
+      kind: "wait",
+      until: { after: "visit", by: { days: 2 }, ...(if_past === undefined ? {} : { if_past }) },
+      next,
+    });
+    const now = flow(hello, early("more", "nudge"), wait("more", 3, "nudge"), nudge, week, last, end);
+    expect(flowChanges(flow(hello, early("gone"), message("gone", "nudge"), nudge, week, last, end), now)).toEqual(
+      expect.arrayContaining([
+        { change: "past", step: "days" },
+        { change: "added", step: "more", on: after("days") },
+      ]),
+    );
+  });
+
+  it("is a fall-off put to watch another path, and not the one left where it was", () => {
+    const booked = { id: "ask.booked", happens: "first_fit_booked" as const, next: "last" };
+    const [off] = nudged.falls;
+    const on = (falls: Fall[], whole: Fall[]) => ({
+      ...flow(hello, days, { ...ask, paths: [{ ...nudged, falls }] }, nudge, week, last, end),
+      falls: whole,
+    });
+    if (off === undefined) throw new Error("no fall-off");
+    const [both, one] = [on([booked, off], []), on([off], [booked])];
+    expect(flowChanges(both, one)).toEqual([{ change: "fall_changed", fall: "ask.booked" }]);
+    expect(flowChanges(one, both)).toEqual([{ change: "fall_changed", fall: "ask.booked" }]);
+    expect(flowChanges(both, on([off, booked], []))).toHaveLength(2);
   });
 
   it("is a path aside that came or went while its steps stay, and any words a step has besides", () => {

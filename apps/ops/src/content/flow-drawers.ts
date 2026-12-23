@@ -140,6 +140,7 @@ export const editing = {
   },
   changes: {
     added: (what: string) => `Added: ${what}`,
+    addedAfter: (place: string, what: string) => `Added after “${place}”: ${what}`,
     removed: (what: string) => `Removed: ${what}`,
     kinds: {
       wait: (wait: string) => `Wait, ${wait}`,
@@ -162,13 +163,14 @@ export const editing = {
     leads: (what: string, to: string) => `“${what}”: now goes to “${to}”`,
     starts: (first: string) => `Now starts with “${first}”`,
     pathLeads: (asks: string, path: string, to: string) => `“${asks}”, “${path}”: now goes to “${to}”`,
-    pathAdded: (asks: string, path: string) => `“${asks}”: path “${path}” added`,
+    pathAdded: (asks: string, path: string, to: string) => `“${asks}”: path “${path}” added, to “${to}”`,
     pathRemoved: (asks: string, path: string) => `“${asks}”: path “${path}” removed`,
     pathAsks: (asks: string, path: string) => `“${asks}”: a path now asks “${path}”`,
     order: (asks: string) => `“${asks}”: its paths in a new order`,
     fall: (change: string, on: string, to: string) => `Fall-off “${change}”: on “${on}”, now to “${to}”`,
-    fallAdded: (change: string) => `Added: Fall-off, ${change}`,
-    fallRemoved: (change: string) => `Removed: Fall-off, ${change}`,
+    fallAdded: (change: string, on: string, to: string) => `Added: Fall-off, ${change}: on “${on}”, to “${to}”`,
+    waitPast: (wait: string, past: string) => `${wait}; if it’s already past, ${past}`,
+    fallRemoved: (change: string, on: string) => `Removed: Fall-off, ${change}: on “${on}”`,
   },
   checks: {
     waits: "The waits are in order",

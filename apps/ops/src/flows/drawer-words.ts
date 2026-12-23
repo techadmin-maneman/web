@@ -5,24 +5,14 @@ import { isHeldToWords, NAMES_A_TIME } from "@rules/policy/flow-edits.ts";
 import { fallsOf, reachedFrom, type Fall, type FlowDefinition, type FlowStep } from "@rules/policy/flows.ts";
 import { CHANGES } from "../content/flows.ts";
 import { drawers as copy, editing } from "../content/flow-drawers.ts";
-import {
-  allPaths,
-  otherWay,
-  pathsOfStep,
-  stepsIn,
-  stopsHere,
-  treeOf,
-  type Drop,
-  type FlowTree,
-  type Path,
-} from "./flow-tree.ts";
+import { allPaths, otherWay, stepsIn, stopsHere, treeOf, type Drop, type FlowTree, type Path } from "./flow-tree.ts";
 import { lockOf, type FlowView } from "./flow-view.ts";
 import { askWords, lateWords, lower, nameWords, placeWords, upper, waitWords, type FlowRead } from "./step-words.ts";
 
 type Of<Kind extends FlowStep["kind"]> = Extract<FlowStep, { kind: Kind }>;
 
 /** A step by its own name: a message's, a wait's length, a branch's question. */
-export function stepName(flow: FlowRead, step: FlowStep): string {
+function stepName(flow: FlowRead, step: FlowStep): string {
   if (step.kind === "wait") return waitWords(flow, step);
   if (step.kind === "branch") return askWords(flow, step.id);
   return step.kind === "end" ? placeWords(flow, step.id) : nameWords(flow, step);
@@ -101,13 +91,17 @@ export function afterWhat(flow: FlowRead, id: string): string {
  */
 export function placesIn(flow: FlowRead, tree: FlowTree): (readonly [place: string, words: string])[] {
   const onPath = (path: Path) => [`path:${path.id}`, watchedWords(flow, path)] as const;
-  const falls = [...tree.falls, ...allPaths(tree).flatMap((path) => path.falls)].filter(({ steps }) => steps !== null);
+  const paths = allPaths(tree);
+  const falls = [...tree.falls, ...paths.flatMap((path) => path.falls)].filter(({ steps }) => steps !== null);
   return tellApart(flow, [
     ["start", copy.theStart] as const,
     ...flow.definition.steps.flatMap((step) =>
       step.kind === "end"
         ? []
-        : [[step.id, stepName(flow, step)] as const, ...pathsOfStep(tree, step.id).map((path) => onPath(path))],
+        : [
+            [step.id, stepName(flow, step)] as const,
+            ...paths.filter(({ id }) => id.startsWith(`${step.id}:`)).map(onPath),
+          ],
     ),
     ...tree.asides.map((path) => onPath(path)),
     ...falls.map(({ fall }) => [`fall:${fall.id}`, CHANGES[fall.happens]] as const),
