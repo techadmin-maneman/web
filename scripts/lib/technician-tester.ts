@@ -96,6 +96,8 @@ export function clearTester(technicianIds: readonly string[], personIds: readonl
     // jobs (docs/decisions/0259-the-issue-log.md).
     `DELETE FROM client_report_photos WHERE report_id IN (SELECT id FROM client_reports WHERE person_id IN (${persons}));`,
     `DELETE FROM client_reports WHERE person_id IN (${persons});`,
+    // What we owe back for the jobs, which names them (docs/decisions/0100-a-refund-is-made-once.md).
+    `DELETE FROM refunds_owed WHERE appointment_id IN (SELECT id FROM appointments WHERE technician_id IN (${ids}));`,
     // A hair profile is never deleted (migration 0064), so a job one was taken at, the invented client it is of and
     // the technician who took it stay, the technician made inactive so nothing books or dispatches them; the rest of
     // what they left goes.
