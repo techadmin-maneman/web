@@ -7,7 +7,7 @@ import type { TemplateName } from "../../../src/config/message-templates.ts";
 import { approveWording, inParams, setWording } from "../../../src/domain/messages/wording-edits.ts";
 import { giveUpWording, goBack } from "../../../src/domain/messages/wordings-let-go.ts";
 import { readAnswers, submitApproved } from "../../../src/domain/messages/wordings-at-whatsapp.ts";
-import { messageWords, wordingsOf, wordingStandings } from "../../../src/domain/messages/wordings.ts";
+import { messageWords, wordingsOf, wordingStandings, type Wording } from "../../../src/domain/messages/wordings.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { listUrl, SUBMIT_URL } from "../../../src/providers/messaging/msg91-templates.ts";
 import { captureLogs, fakeFetch, json, markDatabase, NOW } from "../basics.ts";
@@ -25,15 +25,15 @@ beforeEach(async () => {
 
 const now = () => messageWords(env.DB, DEMO);
 
-async function edit(language: "en" | "hi" = "en") {
-  const { going, next } = await now();
-  const form = next?.texts[language]?.form ?? going[language];
+async function saveOver(db: D1Database, next: Wording | null, language: "en" | "hi" = "en") {
+  const form = next?.texts[language]?.form ?? (await now()).going[language];
   if (form === null) throw new Error("no words");
   const labels = form.buttons.map((button) => ("label" in button ? button.label : ""));
   const text = changed(inParams(form), language);
   const given = { message: DEMO, language, text, labels, revision: next?.revision ?? null, sentBy: AT };
-  return (await setWording(env.DB, given, ASHA)).outcome;
+  return setWording(db, given, ASHA);
 }
+const edit = async (language: "en" | "hi" = "en") => (await saveOver(env.DB, (await now()).next, language)).outcome;
 const approve = async () => {
   const { next } = await now();
   return (await approveWording(env.DB, { message: DEMO, revision: next?.revision ?? "", sentBy: AT }, ASHA)).outcome;
@@ -252,5 +252,22 @@ describe("going back", () => {
     await version("passed", "refused");
     expect(await back()).toBe("let_go");
     expect((await now()).next?.texts.hi?.status).toBe("refused");
+  });
+
+  it("refuses a save to newer words it let go meanwhile", async () => {
+    await version("passed");
+    await version("approved");
+    const { next } = await now();
+    const goingBackMeanwhile = new Proxy(env.DB, {
+      get: (db, key) =>
+        key === "batch"
+          ? async (statements: D1PreparedStatement[]) => {
+              if (statements.length === 4) expect(await back()).toBe("let_go");
+              return db.batch(statements);
+            }
+          : db.prepare.bind(db),
+    });
+    expect((await saveOver(goingBackMeanwhile, next)).outcome).toBe("conflict");
+    expect((await now()).next).toBeNull();
   });
 });

@@ -183,7 +183,7 @@ const intoDraft = (batch: Batch & { readonly next: Wording }, form: TemplateForm
     db
       .prepare(
         `UPDATE message_wordings SET revision = ?1, name = NULL, approved_by = NULL, approved_at = NULL
-         WHERE id = ?2 AND revision = ?3 AND NOT ${anyAt("?2", `${SENT}, ${ENDED}`)}`,
+         WHERE id = ?2 AND revision = ?3 AND let_go_at IS NULL AND NOT ${anyAt("?2", `${SENT}, ${ENDED}`)}`,
       )
       .bind(revision, next.id, next.revision),
     db
