@@ -6,6 +6,7 @@ import { cameIfBefore } from "../../policy/flow-times.ts";
 import { isWait } from "../../policy/flow-walk.ts";
 import { clientCityOf } from "../clients/places.ts";
 import { startsFrom } from "./event-starts.ts";
+import { MADE_FACTS, VISIT_JOIN } from "./made-facts.ts";
 import { openRuns, type NotYet, type RunReads } from "./open-runs.ts";
 import { doOpen, type FlowToRun, type Pass, type Source } from "./pass.ts";
 import { enterRuns } from "./runs.ts";
@@ -22,12 +23,13 @@ const VISIT_AT = `(SELECT a.window_start FROM appointments a
   WHERE r.subject_kind = 'appointment' AND a.id = r.subject_id AND a.deleted_at IS NULL)`;
 
 const reads = (): RunReads => ({
+  joins: VISIT_JOIN,
   stands: "p.erased_at IS NULL",
   city: clientCityOf("p"),
   moment: { name: "visit", sql: VISIT_AT },
   // What another flow sent them settles no step of this one: ops chose to keep both on.
   sent: "m.flow_run_id = r.id",
-  facts: {},
+  facts: MADE_FACTS,
 });
 
 /** A flow ops made, as the jobs that look at every flow read it. */

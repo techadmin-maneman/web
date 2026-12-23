@@ -11,7 +11,7 @@ import type { Starts } from "./runs.ts";
 
 const STILL_BOOKED = statusIn("a.status", VISIT_NOT_BEGUN);
 /** A demo, alone or with the fit after it. */
-const A_DEMO = "(a.type = 'consultation' OR a.one_visit = 'booked')";
+export const A_DEMO = "(a.type = 'consultation' OR a.one_visit = 'booked')";
 
 /** When a visit was booked, or last moved to another time. */
 const BOOKED_OR_MOVED = `MAX(COALESCE(a.first_seen_at, a.synced_at),

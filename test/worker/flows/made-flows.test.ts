@@ -209,20 +209,10 @@ describe("a flow ops made", () => {
         lines.some((line) => line.includes(">?")),
         event,
       ).toBe(true);
-      const whole = lines.filter((line) => /^SCAN (?!e\b|n\b|s\b|\(|CONSTANT)/.test(line));
+      const whole = lines.filter((line) => /^SCAN (?!r\b|n\b|s\b|\(|CONSTANT)/.test(line));
       if (whole.length > 0) scanned[event] = whole;
     }
     expect(scanned).toEqual({});
-  });
-
-  it("takes nobody while it is for some alone, which is not asked yet", async () => {
-    await aFlow();
-    await run(
-      "UPDATE flow_versions SET definition = json_set(definition, '$.only_for', json('[\"lead\"]')) WHERE flow_id = 'new-lead'",
-    );
-    await leadAt(ONE, later(-1));
-    await looks();
-    expect(await runs()).toEqual([]);
   });
 
   it("takes two records made one once", async () => {

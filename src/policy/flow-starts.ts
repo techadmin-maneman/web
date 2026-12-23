@@ -1,5 +1,6 @@
 // What may start a flow, and when two flows start from the same thing (docs/decisions/0436-flows-as-data.md).
 
+import type { FlowFact } from "./flow-walk.ts";
 import { FLOW_EVENTS, type FlowDefinition, type OnlyFor } from "./flows.ts";
 
 type FlowEvent = (typeof FLOW_EVENTS)[number];
@@ -18,6 +19,28 @@ export type StartEvent = Exclude<FlowEvent, (typeof STARTS_NOTHING_ELSE)[number]
 export const START_EVENTS: readonly StartEvent[] = FLOW_EVENTS.filter(
   (event): event is StartEvent => !STARTS_NOTHING_ELSE.some((each) => each === event),
 );
+
+/** What a flow ops made may ask of someone: of the person, and of the visit it is about, where it is about one. */
+export const MADE_FLOW_FACTS = [
+  "agreed_to_launches",
+  "agreed_to_visits",
+  "booked_since",
+  "fit_booked",
+  "fit_was_booked",
+  "visit_booked_or_own_service_done",
+  "on_order",
+  "own_patch",
+  "own_patch_welcomed",
+  "questions_left",
+  "person_lost",
+  "review_asked",
+  "demo",
+  "demo_lost",
+  "replacement",
+  "own_patch_service",
+  "visit_cancelled",
+] as const satisfies readonly FlowFact[];
+export type MadeFact = (typeof MADE_FLOW_FACTS)[number];
 
 /** Of each of these, one at most is true at a time. */
 const ONE_OF: readonly (readonly OnlyFor[])[] = [
