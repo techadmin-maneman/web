@@ -180,9 +180,14 @@ const STEP_RESULTS = {
 } as const satisfies Record<string, readonly string[]>;
 type StepKind = keyof typeof STEP_RESULTS;
 
-/** What this release can run, and what the one before it can: 1 is messages, waits, checks and fall-offs, 2 calls too. */
-export const ENGINE = 2;
+/**
+ * What this release can run, and what the one before it can: 1 is messages, waits, checks and fall-offs, 2 calls too,
+ * 3 a reply too.
+ */
+export const ENGINE = 3;
 export const ENGINE_BEFORE = 1;
+/** The first that has calls. */
+export const ENGINE_OF_CALLS = 2;
 
 /** The kinds this release can run. A flow with any other is read and shown, and refused at publishing. */
 const RUNNABLE: ReadonlySet<StepKind> = new Set<StepKind>(["message", "call", "wait", "branch", "end"]);

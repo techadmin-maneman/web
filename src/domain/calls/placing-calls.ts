@@ -55,7 +55,8 @@ async function readBack(
   const isOurs = found.state === "ended" && (found.reference === null || found.reference === referenceOf(call));
   if (!isOurs) {
     if (found.state === "ended") log.error("call_not_ours", { call: call.id });
-    if (found.state === "under_way" && call.may_go === 0 && budget.spend(1)) await provider.stop(call.provider_call_id);
+    if (found.state === "under_way" && call.goes_on === 0 && budget.spend(1))
+      await provider.stop(call.provider_call_id);
     await askAgain(db, call, now);
     return;
   }

@@ -11,63 +11,31 @@ import { goOn, serve as serveFlow, type Pass, type Source } from "../../../src/d
 import { loadFlows } from "../../../src/domain/flows/timed.ts";
 import { callStep, messageStep } from "../../../src/domain/flows/step-kinds.ts";
 import { EVENING_BEFORE } from "../../../src/domain/flows/visit-day.ts";
-import { readOpsInputs } from "../../../src/domain/platform/ops-settings.ts";
 import { mayBeCalledSql } from "../../../src/domain/messages/call-stops.ts";
 import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
 import { erasePerson } from "../../../src/domain/privacy/erasure.ts";
 import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
-import { ENGINE, FlowDefinition, problemsOf } from "../../../src/policy/flows.ts";
-import type { CronContext } from "../../../src/scheduled/cron.ts";
-import { FLOW_JOBS } from "../../../src/scheduled/flow-jobs.ts";
-import { captureLogs, fakeDependencies, LOCAL_CONFIG, markDatabase } from "../basics.ts";
+import { problemsOf } from "../../../src/policy/flows.ts";
 import { merge } from "../merging/merged.ts";
 import { aTechnician, aVisit } from "../fixtures/index.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
+import {
+  PERSON,
+  MOBILE,
+  NOW,
+  after,
+  FLOW,
+  run,
+  theCall,
+  theStep,
+  idOfCall,
+  ended,
+  someoneToCall,
+} from "./someone-to-call.ts";
 import { LINES, type Line } from "./two-providers.ts";
 
-const PERSON = "55555555-5555-4555-8555-5555555555c2";
-const MOBILE = "+919810000062";
-/** Half past eleven in the morning in India. */
-const NOW = new Date("2026-10-05T06:00:00Z");
-const after = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
-
-const FLOW = FlowDefinition.parse({
-  starts: [{ event: "number_left", often: "once_a_person" }],
-  only_for: [],
-  leaves: [],
-  falls: [{ id: "lost", happens: "demo_lost", next: "end" }],
-  steps: [
-    {
-      id: "first",
-      kind: "call",
-      script: { en: "Hello from Mane Man", hi: "" },
-      asks: [{ key: "bald", name: "Whether they wear a patch", type: "yes_no" }],
-      tries: 2,
-      hours_apart: 2,
-      hours: { from: 10, to: 19 },
-      longest: { days: 1 },
-      if_none: "quiet",
-      next: "wears",
-    },
-    {
-      id: "wears",
-      kind: "branch",
-      paths: [{ when: [{ step: "first", answer: "bald", is: true }], next: "thanks" }],
-      otherwise: "end",
-    },
-    ...(["thanks", "quiet"] as const).map((id) => ({
-      id,
-      kind: "message",
-      template: id === "thanks" ? "first_check_in_v1" : "second_check_in_v3",
-      goes: "any_time",
-      late: "any",
-      next: "end",
-    })),
-    { id: "end", kind: "end", outcome: "done" },
-  ],
-});
 const SOURCE: Source = {
   flow: "credits",
   waits: [],
@@ -91,33 +59,8 @@ const serve = async (now: Date, by: Omit<Calling, "budget">, sources = [SOURCE],
   return (await serveCalls(env.DB, () => Promise.resolve(passAt(now)), sources, calling)).messages;
 };
 
-const run = (sql: string, ...values: (string | number)[]) =>
-  env.DB.prepare(sql)
-    .bind(...values)
-    .run();
-const theCall = () => env.DB.prepare("SELECT state, tries, result, seconds, note, answers FROM calls").first();
-const theStep = () => env.DB.prepare("SELECT state, result FROM flow_steps_done WHERE step = 'first'").first();
-const idOfCall = async () => (await env.DB.prepare("SELECT id FROM calls").first<string>("id")) ?? "";
 const MAY_BE_CALLED = `SELECT ${mayBeCalledSql("?1")} AS may`;
-const ended = async () => env.DB.prepare("SELECT outcome FROM flow_runs").first("outcome");
-
-beforeEach(async () => {
-  captureLogs();
-  await markDatabase();
-  await insertPerson(PERSON, MOBILE, "Karan Bhatia");
-  await run(
-    `INSERT INTO flow_versions (flow_id, version, live_at, engine, definition) VALUES ('credits', 3, ?1, ?2, ?3)`,
-    NOW.toISOString(),
-    ENGINE,
-    JSON.stringify(FLOW),
-  );
-  await run(
-    `INSERT INTO flow_runs (id, flow_id, version, on_version, person_id, subject_kind, subject_id, event, counted_from,
-       moment_at, started_at) VALUES ('run-1', 'credits', 2, 3, ?1, 'person', ?1, 'number_left', ?2, ?2, ?2)`,
-    PERSON,
-    after(-180).toISOString(),
-  );
-});
+beforeEach(someoneToCall);
 
 it("reads when they last wrote, from a number they had before too", async () => {
   const wroteAt = async () => (await openRuns(passAt(NOW), SOURCE, "every"))[0]?.now.wroteAt;
@@ -442,6 +385,17 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
       expect(line.asked).toHaveLength(1);
     });
 
+    it("goes on past the end of its hours once it rings", async () => {
+      const stop = vi.spyOn(line.provider, "stop");
+      await work(EVENING + 58);
+      expect(await theCall()).toMatchObject({ state: "placed" });
+      await work(EVENING + 61);
+      expect(stop).not.toHaveBeenCalled();
+      line.ends(await reference(), { result: "done", seconds: 200 });
+      await work(EVENING + 64);
+      expect(await theCall()).toMatchObject({ state: "ended", result: "done" });
+    });
+
     it.each([
       ["a time that has a run of its own", "2026-10-06T05:30:00.000Z", "superseded"],
       ["a day still far off", "2026-10-20T09:30:00.000Z", null],
@@ -695,57 +649,4 @@ it("reads each minute only the runs a result may move on", async () => {
   expect(await read()).toEqual([]);
   await run("UPDATE flow_steps_done SET state = 'done', result = 'busy'");
   expect(await read()).toEqual(["run-1"]);
-});
-
-// The minute's jobs in their order: what the visit told of them is looked at before their call is placed.
-describe("the minute's jobs", () => {
-  // Their run is of a flow a release has, after a demo done three hours ago.
-  beforeEach(async () => {
-    const at = after(-180).toISOString();
-    await aTechnician({ id: "t1" });
-    const visit = { id: "demo-1", person_id: PERSON, type: "consultation", status: "completed" } as const;
-    await aVisit({ ...visit, window_start: at, technician_id: "t1" });
-    await run(
-      `INSERT INTO flow_versions (flow_id, version, live_at, engine, definition)
-       SELECT 'after', 99, live_at, engine, definition FROM flow_versions WHERE flow_id = 'credits' AND version = 3`,
-    );
-    await run(
-      "UPDATE flow_runs SET flow_id = 'after', version = 1, on_version = 99, subject_kind = 'appointment', subject_id = 'demo-1'",
-    );
-  });
-
-  const runJob = async (now: Date, line: Line | null, messaging = true) => {
-    const sent: unknown[] = [];
-    const queue = { sendBatch: (batch: Iterable<unknown>) => Promise.resolve(void sent.push(...batch)) };
-    const config = {
-      ...LOCAL_CONFIG,
-      settings: { ...LOCAL_CONFIG.settings, messaging: { ...LOCAL_CONFIG.settings.messaging, enabled: messaging } },
-    };
-    const context = {
-      env: { ...env, MESSAGE_QUEUE: queue },
-      deps: fakeDependencies({ now: () => now, calling: line?.provider ?? null }),
-      config,
-      log: createLogger(),
-      inputs: () => readOpsInputs(env.DB, now, createLogger()),
-      budget: createCallBudget(40),
-    } as unknown as CronContext;
-    for (const job of FLOW_JOBS.filter(({ every }) => every === 1)) await job.run(context);
-    return sent;
-  };
-
-  it("places a call, and queues what follows it", async () => {
-    const line = LINES[0][1]();
-    await runJob(NOW, line);
-    line.ends(`${await idOfCall()}.1`, { result: "done", seconds: 70, answers: { bald: true } });
-    expect(await runJob(after(3), line)).toHaveLength(1);
-    expect(await ended()).toBe("done");
-  });
-
-  it("writes no message while messages are off, and writes it once they are on", async () => {
-    await runJob(NOW, null, false);
-    expect(await runJob(after(1440), null, false)).toEqual([]);
-    expect(await theStep()).toEqual({ state: "done", result: "nothing_came" });
-    expect(await ended()).toBeNull();
-    expect(await runJob(after(1441), null)).toHaveLength(1);
-  });
 });

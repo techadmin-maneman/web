@@ -175,6 +175,10 @@ export function standsSql(
   return each.length === 0 ? "0" : `(${each.join(" OR ")})`;
 }
 
+/** When the person of the run `r` last wrote to us, in any chat of theirs. */
+export const wroteAtSql = (r: string): string =>
+  `(SELECT MAX(w.last_inbound_at) FROM conversations w INDEXED BY conversations_by_person WHERE w.person_id = ${r}.person_id)`;
+
 /** The open runs that still stand, the earliest first and then by client, each with its facts as they are now. */
 export async function openRuns(pass: Pass, source: Source, which: Which): Promise<OpenRun[]> {
   const values: SqlValue[] = [];
@@ -196,8 +200,7 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
          (SELECT json_group_array(e.id) FROM flow_events e WHERE e.person_id = r.person_id) AS told,
          (SELECT json_group_object(each.kind, each.at) FROM (SELECT m.kind, MAX(m.created_at) AS at
            FROM outbound_messages m WHERE ${sent} GROUP BY m.kind) each) AS sent,
-         (SELECT MAX(w.last_inbound_at) FROM conversations w INDEXED BY conversations_by_person
-           WHERE w.person_id = r.person_id) AS wrote_at,
+         ${wroteAtSql("r")} AS wrote_at,
          p.erased_at IS NOT NULL AS erased, ${hasNumberSql("p.mobile_e164")} AS has_number,
          ${askedNotSql("p.id")} AS asked_not, ${mayBeCalledSql("p.id")} AS may_be_called,
          ${latestConsentSql("p.id", "whatsapp_visits")} AS visits_agreed,

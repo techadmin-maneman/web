@@ -1,0 +1,199 @@
+// The minute's jobs of a flow's calls, in their order: what was told of someone is looked at before their call is placed
+// (src/scheduled/flow-jobs.ts).
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ChatPress } from "../../../src/config/whatsapp-menu.ts";
+import { fileInbound } from "../../../src/domain/care/file-inbound.ts";
+import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
+import { readOpsInputs } from "../../../src/domain/platform/ops-settings.ts";
+import { createCallBudget } from "../../../src/lib/call-budget.ts";
+import { createLogger } from "../../../src/log.ts";
+import type { CronContext } from "../../../src/scheduled/cron.ts";
+import { FLOW_JOBS } from "../../../src/scheduled/flow-jobs.ts";
+import { fakeDependencies, LOCAL_CONFIG } from "../basics.ts";
+import { aTechnician, aVisit } from "../fixtures/index.ts";
+import {
+  PERSON,
+  MOBILE,
+  NOW,
+  after,
+  FLOW,
+  run,
+  theCall,
+  theStep,
+  idOfCall,
+  ended,
+  someoneToCall,
+} from "./someone-to-call.ts";
+import { LINES, type Line } from "./two-providers.ts";
+
+beforeEach(someoneToCall);
+
+describe("the minute's jobs", () => {
+  // Their run is of a flow a release has, after a demo done three hours ago.
+  beforeEach(async () => {
+    const at = after(-180).toISOString();
+    await aTechnician({ id: "t1" });
+    const visit = { id: "demo-1", person_id: PERSON, type: "consultation", status: "completed" } as const;
+    await aVisit({ ...visit, window_start: at, technician_id: "t1" });
+    await run(
+      `INSERT INTO flow_versions (flow_id, version, live_at, engine, definition)
+       SELECT 'after', 99, live_at, engine, definition FROM flow_versions WHERE flow_id = 'credits' AND version = 3`,
+    );
+    await run(
+      "UPDATE flow_runs SET flow_id = 'after', version = 1, on_version = 99, subject_kind = 'appointment', subject_id = 'demo-1'",
+    );
+  });
+
+  const runJob = async (now: Date, line: Line | null, messaging = true) => {
+    const sent: unknown[] = [];
+    const queue = { sendBatch: (batch: Iterable<unknown>) => Promise.resolve(void sent.push(...batch)) };
+    const config = {
+      ...LOCAL_CONFIG,
+      settings: { ...LOCAL_CONFIG.settings, messaging: { ...LOCAL_CONFIG.settings.messaging, enabled: messaging } },
+    };
+    const context = {
+      env: { ...env, MESSAGE_QUEUE: queue },
+      deps: fakeDependencies({ now: () => now, calling: line?.provider ?? null }),
+      config,
+      log: createLogger(),
+      inputs: () => readOpsInputs(env.DB, now, createLogger()),
+      budget: createCallBudget(40),
+    } as unknown as CronContext;
+    for (const job of FLOW_JOBS.filter(({ every }) => every === 1)) await job.run(context);
+    return sent;
+  };
+
+  it("places a call, and queues what follows it", async () => {
+    const line = LINES[0][1]();
+    await runJob(NOW, line);
+    line.ends(`${await idOfCall()}.1`, { result: "done", seconds: 70, answers: { bald: true } });
+    expect(await runJob(after(3), line)).toHaveLength(1);
+    expect(await ended()).toBe("done");
+  });
+
+  it("writes no message while messages are off, and writes it once they are on", async () => {
+    await runJob(NOW, null, false);
+    expect(await runJob(after(1440), null, false)).toEqual([]);
+    expect(await theStep()).toEqual({ state: "done", result: "nothing_came" });
+    expect(await ended()).toBeNull();
+    expect(await runJob(after(1441), null)).toHaveLength(1);
+  });
+
+  describe("once they write to us", () => {
+    const flowWith = (falls: typeof FLOW.falls) => {
+      const hello = { id: "hello", kind: "message", template: "first_check_in_v1", goes: "any_time", late: "any" };
+      return JSON.stringify({ ...FLOW, falls, steps: [{ ...hello, next: "first" }, ...FLOW.steps] });
+    };
+    const leavesBy = (falls: typeof FLOW.falls) =>
+      run("UPDATE flow_versions SET definition = ?1 WHERE version = 99", flowWith(falls));
+    const says = (at: number, press: ChatPress | null = null) =>
+      fileInbound(env.DB, { mobileE164: MOBILE, text: "Hi", providerMessageId: null, at: after(at), press });
+    let line: Line;
+
+    // A message went three hours ago, and the call after it waits for its hours.
+    beforeEach(async () => {
+      line = LINES[0][1]();
+      await leavesBy([{ id: "replied", happens: "replied", next: "end" }]);
+      await run(
+        "INSERT INTO flow_steps_done (run_id, step, kind, state, result, at) VALUES ('run-1', 'hello', 'message', 'done', 'sent', ?1)",
+        after(-180).toISOString(),
+      );
+      await run("DELETE FROM flow_events");
+      await runJob(after(-120), line);
+      expect(await theCall()).toMatchObject({ state: "due", tries: 0 });
+      expect(line.asked).toEqual([]);
+    });
+
+    it.each([
+      ["wrote", () => says(-60)],
+      [
+        "wrote twice",
+        async () => {
+          await says(-60);
+          await says(-58);
+        },
+      ],
+      ["asked to talk to us", () => says(-60, "talk")],
+      [
+        "wrote, and then changed their number",
+        async () => {
+          await says(-60);
+          await run("UPDATE people SET mobile_e164 = '+919810000063'");
+        },
+      ],
+    ] as const)("leaves the flow and is not called where they %s", async (_what, writes) => {
+      await writes();
+      await runJob(NOW, line);
+      await runJob(after(1), line);
+      expect(line.asked).toEqual([]);
+      expect(await theCall()).toMatchObject({ state: "dropped", tries: 0 });
+      expect(await ended()).toBe("left");
+    });
+
+    it.each([
+      ["wrote before our message", () => says(-185)],
+      ["only pressed another button of the menu", () => says(-60, "book")],
+      [
+        "wrote in a flow a reply does not end",
+        async () => {
+          await leavesBy([]);
+          await says(-60);
+        },
+      ],
+    ] as const)("is still called where they %s", async (_what, writes) => {
+      await writes();
+      await runJob(NOW, line);
+      expect(line.asked).toHaveLength(1);
+    });
+
+    describe("while the call rings", () => {
+      let stop: ReturnType<typeof vi.spyOn>;
+      beforeEach(async () => {
+        await runJob(NOW, line);
+        expect(await theCall()).toMatchObject({ state: "placed", tries: 1 });
+        stop = vi.spyOn(line.provider, "stop");
+      });
+
+      it("goes on, and what it came to is kept", async () => {
+        // Sent just before it rang, and told of after.
+        await says(-1);
+        await runJob(after(3), line);
+        expect(await ended()).toBe("left");
+        expect(stop).not.toHaveBeenCalled();
+        line.ends(`${await idOfCall()}.1`, { result: "done", seconds: 70, answers: { bald: true } });
+        await runJob(after(6), line);
+        expect(await theCall()).toMatchObject({ state: "ended", result: "done", answers: '{"bald":true}' });
+      });
+
+      it("is not tried again where nobody took it", async () => {
+        await says(1);
+        line.ends(`${await idOfCall()}.1`, { result: "no_answer" });
+        await runJob(after(3), line);
+        await runJob(after(180), line);
+        expect(line.asked).toHaveLength(1);
+        expect(await theCall()).toMatchObject({ state: "ended", result: "no_answer" });
+      });
+
+      it.each([
+        [
+          "ask us to stop",
+          () => env.DB.batch(toldToStop(env.DB, { personId: PERSON, requestId: "r", now: NOW, source: "on_call" })),
+        ],
+        ["have the visit moved", () => run("UPDATE appointments SET window_start = '2026-10-12T06:00:00.000Z'")],
+      ] as const)("is stopped all the same where they %s too", async (_what, change) => {
+        await says(1);
+        await change();
+        await runJob(after(3), line);
+        expect(stop).toHaveBeenCalledOnce();
+      });
+
+      it("is stopped where something else moved them, and they wrote long before", async () => {
+        await run("UPDATE flow_runs SET ended_at = ?1, outcome = 'left'", NOW.toISOString());
+        await runJob(after(3), line);
+        expect(stop).toHaveBeenCalledOnce();
+      });
+    });
+  });
+});

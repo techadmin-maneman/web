@@ -20,3 +20,19 @@ WHEN NEW.person_id <> OLD.person_id AND NEW.number_left_at IS NULL
 BEGIN
   UPDATE calls SET number_left_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = NEW.id;
 END;
+
+-- They wrote to us, or a chat became theirs: told of as the changes of 0317 are. A button that opens no chat for Care
+-- leaves last_inbound_at as it was.
+CREATE TRIGGER flow_events_chat_opened AFTER INSERT ON conversations
+WHEN NEW.last_inbound_at IS NOT NULL AND EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = NEW.person_id AND r.ended_at IS NULL)
+BEGIN
+  INSERT INTO flow_events (id, person_id, event, at)
+  VALUES (lower(hex(randomblob(16))), NEW.person_id, 'wrote', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+END;
+CREATE TRIGGER flow_events_chat_changed AFTER UPDATE OF person_id, last_inbound_at ON conversations
+WHEN NEW.last_inbound_at IS NOT NULL AND (NEW.last_inbound_at IS NOT OLD.last_inbound_at OR NEW.person_id IS NOT OLD.person_id)
+  AND EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = NEW.person_id AND r.ended_at IS NULL)
+BEGIN
+  INSERT INTO flow_events (id, person_id, event, at)
+  VALUES (lower(hex(randomblob(16))), NEW.person_id, 'wrote', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+END;
