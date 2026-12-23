@@ -5,6 +5,8 @@ import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { flowPage, tree } from "./flows.ts";
 
 const counted = (many: number, one: string, several: string): string => `${String(many)} ${many === 1 ? one : several}`;
+/** Said of an edit refused, by the name of whoever's change came first. */
+export const supersededBy = (who: string): string => `${who} changed this flow first. Reload to see it as it is now.`;
 
 export const drawers = {
   titles: { start: "Starts when", path: "Path", fall: "Fall-off", wait: "Wait" },
@@ -226,7 +228,7 @@ export const editing = {
       `${counted(falls, "fall-off goes", "fall-offs go")} to it. Choose where they go before you publish.`,
   },
   errors: {
-    superseded: "Someone changed this flow first. Reload to see it as it is now.",
+    superseded: supersededBy("Someone"),
     not_changeable: "This flow can’t be changed.",
     not_ready: "A check isn’t met, so it wasn’t published.",
     invalid_request: "That part of the flow is locked.",

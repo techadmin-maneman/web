@@ -169,7 +169,7 @@ export function AddBranch({ to, place: first, onDone }: { to: AddTo; place: stri
       title={words.add.branch}
       titledByPanel
       words={{ add: words.add.branch }}
-      errors={{ ...words.errors, ...Object.fromEntries(paths.map((_, at) => [boxOf(at), words.add.is])) }}
+      errors={{ ...editing.errors, ...Object.fromEntries(paths.map((_, at) => [boxOf(at), words.add.is])) }}
       boxes={paths.map((_, at) => boxOf(at))}
       missing={blank === -1 ? null : boxOf(blank)}
       send={() => sendAdded(editing, added())}

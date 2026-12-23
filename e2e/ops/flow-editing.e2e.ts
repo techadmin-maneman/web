@@ -8,7 +8,7 @@ import { answer, fails, json, type Answers } from "./fixtures.ts";
 import { drafted, OPEN } from "./fixtures/flows.ts";
 import { holding } from "./fixtures/whoami.ts";
 import { expectSending, heldBack } from "./form-drawer.ts";
-import { drawers, editing as words } from "../../apps/ops/src/content/flow-drawers.ts";
+import { drawers, editing as words, supersededBy } from "../../apps/ops/src/content/flow-drawers.ts";
 import { flows } from "../../apps/ops/src/content/flows.ts";
 
 type Flow = typeof OPEN;
@@ -208,6 +208,30 @@ test("keeps the keyboard on a condition's boxes in its row, and as Add condition
     .click();
   await button(drawer, words.orAnother).click();
   await expect(box(drawer, drawers.orIf)).toBeFocused();
+});
+
+test("says who changed the flow first where a row or an added step is refused, and keeps what was typed", async ({
+  page,
+}) => {
+  const theirs: Flow = { ...drafted(), mark: "mark-3" };
+  await open(page, OPEN, (on) => ({ "POST /api/flows/{id}/draft": takes(on, theirs, "superseded") }));
+  await at(page, "few_hours").click();
+  const row = drawerOf(page, drawers.titles.wait);
+  await row
+    .getByRole("button", { name: /^(Edit|Change)/ })
+    .first()
+    .click();
+  const many = row.getByRole("textbox").or(row.getByRole("spinbutton"));
+  await many.fill("5");
+  await button(row, "Save").click();
+  await expect(row).toContainText(supersededBy("Neha"));
+  await expect(many).toHaveValue("5");
+  await page.reload();
+  await add(page, "wait");
+  const added = drawerOf(page, words.add.wait);
+  await added.getByRole("textbox").or(added.getByRole("spinbutton")).fill("4");
+  await button(added, words.add.wait).click();
+  await expect(added).toContainText(supersededBy("Neha"));
 });
 
 test("only reads for a Care manager", async ({ page }) => {

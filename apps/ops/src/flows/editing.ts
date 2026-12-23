@@ -4,13 +4,20 @@
 import { editProblems, textOf } from "@rules/policy/flow-edits.ts";
 import type { FlowDefinition } from "@rules/policy/flows.ts";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
-import { editing as copy } from "../content/flow-drawers.ts";
+import { editing as copy, supersededBy } from "../content/flow-drawers.ts";
 import type { Flow } from "./flow-view.ts";
 
-/** What an edit came to, as the API answers it. */
-type Sent = { readonly ok: true; readonly body: unknown } | ({ readonly ok: false } & Failure);
+/** What an edit came to, as the API answers it, with who changed the flow first where that is why and it is known. */
+export type Sent =
+  { readonly ok: true; readonly body: unknown } | ({ readonly ok: false; readonly first?: string | null } & Failure);
+
+/** The words for a refused edit, by its code. */
+export const refusedWords = (first: string | null): Readonly<Record<string, string>> =>
+  first === null ? copy.errors : { ...copy.errors, superseded: supersededBy(first) };
 
 export interface Editing {
+  /** The words for what was last refused, for a form that says it itself. */
+  readonly errors: Readonly<Record<string, string>>;
   /** The flow as a release last brought it. */
   readonly release: FlowDefinition;
   /** Every version it has had, for an ID none of them has used. */
@@ -29,6 +36,8 @@ export function editingOf(
   shown: FlowDefinition,
   /** Sends an edit made from the flow of a mark. */
   send: (mark: string, now: FlowDefinition) => Promise<Sent>,
+  /** Who was found to have changed it first, at the last edit refused. */
+  first: string | null = null,
 ): Editing | null {
   const { locked, mark, step_locks: locks, versions } = flow;
   const inForce = versions.find(({ version }) => version === flow.version)?.definition ?? null;
@@ -37,13 +46,14 @@ export function editingOf(
   if (locked || mark === null || locks === null || inForce === null || brought === null) return null;
   const standing = textOf(shown);
   return {
+    errors: refusedWords(first),
     release: brought,
     versions: versions.flatMap(({ definition }) => (definition === null ? [] : [definition])),
     allows: (now): now is FlowDefinition =>
       now !== null && textOf(now) !== standing && editProblems(inForce, now, locks).length === 0,
     keep: async (now) => {
       const answer = await send(mark, now);
-      return answer.ok ? null : errorText(copy.errors, answer);
+      return answer.ok ? null : errorText(refusedWords(answer.first ?? null), answer);
     },
     send: (now) => send(mark, now),
   };

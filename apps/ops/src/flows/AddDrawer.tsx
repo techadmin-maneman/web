@@ -62,7 +62,7 @@ function AddWait({ to, place: first, onDone }: FormProps) {
       title={words.add.wait}
       titledByPanel
       words={{ add: words.add.wait }}
-      errors={{ ...words.errors, many: words.length(0, MOST) }}
+      errors={{ ...editing.errors, many: words.length(0, MOST) }}
       boxes={["many"]}
       missing={many === null ? "many" : null}
       send={() => sendAdded(editing, added())}
@@ -134,7 +134,7 @@ function AddFall({ to, place, onDone }: FormProps) {
       title={words.add.fall}
       titledByPanel
       words={{ add: words.add.fall }}
-      errors={{ ...words.errors, is: words.add.is, to: words.add.to }}
+      errors={{ ...editing.errors, is: words.add.is, to: words.add.to }}
       boxes={["is", "to"]}
       missing={happens === undefined ? "is" : missing}
       send={() =>
