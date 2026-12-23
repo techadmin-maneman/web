@@ -1,0 +1,97 @@
+// Who a flow's page counts before the engine has entered them (src/domain/flows/coming.ts): from what starts the flow,
+// at the wait they will be entered at, and the same once they are. NOW is Monday 21 September 2026, 12 noon in India.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { grantCredits } from "../../../src/domain/money/credits.ts";
+import { createLogger } from "../../../src/log.ts";
+import { flowInFull, listFlows } from "../../../src/domain/flows/flows.ts";
+import { markDatabase, NOW } from "../basics.ts";
+import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { followUp, remindOfTomorrow } from "./timed-pass.ts";
+
+const PERSON = "11111111-1111-4111-8111-111111111111";
+const OTHER = "22222222-2222-4222-8222-222222222222";
+const EVENING = new Date("2026-09-21T12:30:00.000Z");
+/** This morning, half past ten. */
+const MORNING = "2026-09-21T05:00:00.000Z";
+const NEXT_WEEK = "2026-09-28T05:00:00.000Z";
+
+const run = (sql: string, ...values: unknown[]) =>
+  env.DB.prepare(sql)
+    .bind(...values)
+    .run();
+const done = (type: string, start: string, person = PERSON) =>
+  aVisit({ person_id: person, type, status: "completed", window_start: start, technician_id: "t1" });
+const booked = (type: string, start: string, person = PERSON) =>
+  aVisit({ person_id: person, type, window_start: start });
+
+/** Who is in a flow and at which steps; the list is held to the same number. */
+async function counted(id: string, now = NOW) {
+  const [flow, listed] = await Promise.all([
+    flowInFull(env.DB, id, now, createLogger()),
+    listFlows(env.DB, now, createLogger()),
+  ]);
+  expect(listed.find((each) => each.id === id)?.in_it).toBe(flow?.in_it);
+  return [flow?.in_it, flow?.waiting];
+}
+
+beforeEach(async () => {
+  await markDatabase();
+  await aTechnician({ id: "t1" });
+  await aPerson({ id: PERSON, mobile_e164: "+919810000091" });
+  await aPerson({ id: OTHER, mobile_e164: "+919810000092" });
+  await aConsent(PERSON);
+});
+
+describe("who has started a flow", () => {
+  it("is in it from a demo done, before its first wait is up, and stays one client once entered", async () => {
+    await done("consultation", MORNING);
+    expect(await counted("after")).toEqual([1, { few_hours: 1 }]);
+    await followUp(EVENING, { first: 2, second: 21 }, 18);
+    expect(await counted("after", EVENING)).toEqual([1, { two_days: 1 }]);
+  });
+
+  it("is in it from a visit booked, each client once, at the wait still to come", async () => {
+    await booked("service", NEXT_WEEK);
+    await booked("consultation", "2026-09-29T05:00:00.000Z");
+    // The evening before has gone by for a demo booked today for five o'clock.
+    await booked("consultation", "2026-09-21T11:30:00.000Z", OTHER);
+    expect(await counted("day")).toEqual([2, { evening_before: 1, two_hours_before: 1 }]);
+  });
+
+  it("is counted where the visit now stands, once it is moved", async () => {
+    const { id } = await booked("consultation", "2026-09-22T05:00:00.000Z");
+    await remindOfTomorrow(EVENING);
+    expect(await counted("day", EVENING)).toEqual([1, { two_hours_before: 1 }]);
+    await run("UPDATE appointments SET window_start = ?2 WHERE id = ?1", id, NEXT_WEEK);
+    expect(await counted("day", EVENING)).toEqual([1, { evening_before: 1 }]);
+  });
+
+  it("is in it from the day free visits begin to run out, not from the day they are given", async () => {
+    const give = (person: string, sourceId: string, expiresAt: string) =>
+      grantCredits(env.DB, {
+        personId: person,
+        visits: 1,
+        source: "ops",
+        sourceId,
+        now: new Date("2026-01-05T06:30:00Z"),
+        expiresAt: new Date(expiresAt),
+      }).run();
+    await give(PERSON, "o1", "2026-10-21T18:29:59.999Z");
+    await give(OTHER, "o2", "2026-10-22T18:29:59.999Z");
+    expect(await counted("credits")).toEqual([1, { first_days: 1 }]);
+  });
+});
+
+describe("who a flow does not count", () => {
+  it.each([
+    ["one whose demo is too old for anything of it to go", "2026-08-31T05:00:00.000Z", "SELECT 1"],
+    ["one whose demo was recorded before the flow began", MORNING, "UPDATE flows SET begins_at = '2026-09-22'"],
+    ["anyone, while the flow is off", MORNING, "UPDATE flows SET is_on = 0"],
+  ])("leaves out %s", async (_, start, change) => {
+    await done("consultation", start);
+    await run(change);
+    expect(await counted("after")).toEqual([0, {}]);
+  });
+});

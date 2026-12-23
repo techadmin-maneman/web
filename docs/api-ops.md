@@ -70211,7 +70211,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "How many clients are in it now; null for a flow that holds nobody, whose messages go at once."
+      "description": "How many clients are in it now, from what starts it on; null for a flow that holds nobody, whose messages go at once."
     },
     "starts": {
       "type": "array",
@@ -70457,7 +70457,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "How many clients are in it now; null for a flow that holds nobody, whose messages go at once."
+      "description": "How many clients are in it now, from what starts it on; null for a flow that holds nobody, whose messages go at once."
     },
     "step_locks": {
       "anyOf": [
@@ -70549,7 +70549,7 @@ Request body:
       "additionalProperties": {
         "type": "integer"
       },
-      "description": "How many clients stand at each step of the version in force, by step; one still on another version is in none."
+      "description": "How many clients stand at each step of the version in force, by step, one who has just started it at its first wait; one still on another version is in none."
     }
   },
   "required": [

@@ -22,7 +22,8 @@ const flowFields = {
   locked: z.boolean().openapi({ description: "Whether no one may change it (docs/decisions/0437-locked-flows.md)." }),
   problems: ProblemsSchema,
   in_it: z.union([z.number().int(), z.null()]).openapi({
-    description: "How many clients are in it now; null for a flow that holds nobody, whose messages go at once.",
+    description:
+      "How many clients are in it now, from what starts it on; null for a flow that holds nobody, whose messages go at once.",
   }),
 };
 
@@ -125,7 +126,7 @@ const FlowSchema = z
     }),
     waiting: z.record(z.string(), z.number().int()).openapi({
       description:
-        "How many clients stand at each step of the version in force, by step; one still on another version is in none.",
+        "How many clients stand at each step of the version in force, by step, one who has just started it at its first wait; one still on another version is in none.",
     }),
   })
   .strict()
@@ -186,7 +187,7 @@ function summaryOf(flow: Flow, unapproved: ReadonlySet<string>) {
 
 export function registerOpsFlows(app: App): void {
   app.openapi(listRoute, async (c) => {
-    const flows = await listFlows(c.env.DB, c.var.log);
+    const flows = await listFlows(c.env.DB, c.var.deps.now(), c.var.log);
     const said = await stepMessages(
       c.env.DB,
       flows.flatMap((flow) => shownOf(flow) ?? []),
@@ -196,7 +197,7 @@ export function registerOpsFlows(app: App): void {
   });
 
   app.openapi(flowRoute, async (c) => {
-    const flow = await flowInFull(c.env.DB, c.req.valid("param").id, c.var.log);
+    const flow = await flowInFull(c.env.DB, c.req.valid("param").id, c.var.deps.now(), c.var.log);
     if (flow === null) return refuse(c, "not_found");
     const { in_force, draft: _, ...shown } = flow;
     const version = in_force?.version ?? null;
