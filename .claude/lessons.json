@@ -5568,6 +5568,32 @@
    "added": "2026-12-23",
    "ref": "test/node/apps/ops/flow-drawer-words.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M508",
+   "class": "ui",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "a look given to a shared part for the rows that need it is asked for by each, never on unless refused: a wide box meant for five rows changed three more that no list, picture or description named",
+   "source": "PR-32-round-8",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/flow-editing.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M509",
+   "class": "data",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "choices are narrowed to those that may be taken before they are thinned to one of each kind: thinned first, the one kept was not ahead, and the end was offered nowhere",
+   "source": "PR-32-round-8",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/flow-drawer-words.test.ts",
+   "automate": "test"
   }
  ]
 }
