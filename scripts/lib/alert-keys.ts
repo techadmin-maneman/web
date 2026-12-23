@@ -5,8 +5,8 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-/** What follows "key:" in a type, or a refund's receipt as its ask's key (src/domain/money/system-refunds.ts): no alert's. */
-const NO_ALERT_KEY = new Set(["string", "number", "boolean", "receipt"]);
+/** What follows "key:" in a type, never a key. */
+const TYPE_NAMES = new Set(["string", "number", "boolean"]);
 
 /** A literal or template given as `key:`; the key of a setting's figure, as in `{ setting: "booking_days", key: ... }`, is none. */
 const ALERT_KEY = /(?<!\bsetting: "[a-z_]+", )\bkey:\s*["`]([a-z][a-z0-9_]*)/g;
@@ -33,7 +33,7 @@ export function raisedKeys(srcDir = "src"): string[] {
   for (const { text } of sources) {
     for (const [, literal] of text.matchAll(ALERT_KEY)) keys.add(prefixOf(literal ?? ""));
     for (const [, name] of text.matchAll(/\bkey:\s*([A-Za-z_][A-Za-z0-9_]*)\s*[(,}]/g)) {
-      if (name === undefined || NO_ALERT_KEY.has(name)) continue;
+      if (name === undefined || TYPE_NAMES.has(name)) continue;
       const defined = new RegExp(
         String.raw`\b${name}\b\s*=\s*(?:\([^)]*\)[^=]*=>\s*)?(?:[^"\x60]*\?\s*)?["\x60]([a-z][a-z0-9_]*)`,
       ).exec(all);

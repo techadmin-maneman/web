@@ -88,7 +88,7 @@ export const toldOfRefund = (
 function debtOf(db: D1Database, deps: OwedDeps, row: OwedRow, now: Date): Debt {
   const { id, kind, payment_id: paymentId, appointment_id: appointmentId, amount } = row;
   return {
-    ...{ paymentId, key: id, amount, receipt: receiptOf(row), askedBefore: row.may_be_made === 1 },
+    ...{ paymentId, key: row.id, amount, receipt: receiptOf(row), askedBefore: row.may_be_made === 1 },
     notes: kind === "advance" ? { payment_id: paymentId, reason: "fit cancelled" } : { appointment_id: appointmentId },
     stillOwed: { sql: STILL_OWED, id },
     settle: () => db.prepare("UPDATE refunds_owed SET settled_at = ?2 WHERE id = ?1").bind(id, now.toISOString()),
