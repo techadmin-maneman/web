@@ -73465,12 +73465,24 @@ Request body:
       "items": {
         "type": "string"
       },
-      "description": "What each of its buttons says, in order."
+      "description": "What each of its buttons says, in order, but the one that stops messages."
+    },
+    "stop": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What its button that stops messages says; null for one without it."
     }
   },
   "required": [
     "body",
-    "buttons"
+    "buttons",
+    "stop"
   ],
   "additionalProperties": false
 }

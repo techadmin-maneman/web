@@ -65,7 +65,12 @@ const FlowVersionSchema = z
 const StepWordsSchema = z
   .object({
     body: z.string(),
-    buttons: z.array(z.string()).openapi({ description: "What each of its buttons says, in order." }),
+    buttons: z.array(z.string()).openapi({
+      description: "What each of its buttons says, in order, but the one that stops messages.",
+    }),
+    stop: z.union([z.string(), z.null()]).openapi({
+      description: "What its button that stops messages says; null for one without it.",
+    }),
   })
   .strict()
   .openapi("FlowMessageWords");

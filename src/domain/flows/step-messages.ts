@@ -9,8 +9,10 @@ import { samplesOf } from "../messages/template-samples.ts";
 
 interface Words {
   readonly body: string;
-  /** What each of its buttons says, in order. */
+  /** What each of its buttons says, in order, but the one that stops messages. */
   readonly buttons: string[];
+  /** What its button that stops messages says; null for one without it. */
+  readonly stop: string | null;
 }
 export interface StepMessage {
   readonly template: string;
@@ -29,9 +31,11 @@ export interface StepMessage {
 function wordsOf(form: ApprovedTemplate | null): Words | null {
   if (form === null || form.body === "") return null;
   const params = approvedParams(form, samplesOf(form.name, form.language)) ?? [];
+  const labels = form.buttons.flatMap((button) => ("label" in button ? [button] : []));
   return {
     body: form.body.replace(/\{\{(\d+)\}\}/g, (variable, position: string) => params[Number(position) - 1] ?? variable),
-    buttons: form.buttons.flatMap((button) => ("label" in button ? [button.label] : [])),
+    buttons: labels.filter(({ kind }) => kind !== "stop").map(({ label }) => label),
+    stop: labels.find(({ kind }) => kind === "stop")?.label ?? null,
   };
 }
 

@@ -45,7 +45,7 @@ interface Flow extends Omit<
     template: string;
     approved: boolean;
     consent: string | null;
-    en: { body: string } | null;
+    en: { body: string; buttons: string[]; stop: string | null } | null;
     hi: { body: string } | null;
     hi_approved: boolean;
   }[];
@@ -250,6 +250,8 @@ describe("the flows", () => {
       "whatsapp_launches",
     ]);
     expect(messages.find(({ template }) => template === "fit_nudge_v1")?.en?.body).toBe("Hi Rohit, changed.");
+    expect(messages.map(({ en }) => en?.stop)).toEqual([null, "Stop these messages", "Stop these messages"]);
+    expect(messages.flatMap(({ en }) => en?.buttons)).not.toContain("Stop these messages");
     for (const { en, hi } of messages) expect(`${en?.body ?? "{{"} ${hi?.body ?? ""}`).not.toContain("{{");
     // Its words are WhatsApp's own.
     expect((await flow("code")).messages).toMatchObject([{ consent: null, en: null, hi: null, hi_approved: false }]);

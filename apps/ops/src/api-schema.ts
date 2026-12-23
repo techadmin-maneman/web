@@ -41472,8 +41472,10 @@ export interface components {
         };
         FlowMessageWords: {
             body: string;
-            /** @description What each of its buttons says, in order. */
+            /** @description What each of its buttons says, in order, but the one that stops messages. */
             buttons: string[];
+            /** @description What its button that stops messages says; null for one without it. */
+            stop: string | null;
         };
         Words: {
             words: components["schemas"]["Word"][];
