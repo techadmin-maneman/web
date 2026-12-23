@@ -5,6 +5,8 @@
 export const MEDIA = {
   /** A phone held upright. */
   phone: "(max-width: 600px)",
+  /** A phone at text a third larger: a record's head no longer holds a word between its mark and one action. */
+  recordHead: "(max-width: 340px)",
   /** Anything wider than a phone held upright: a table drawn as rows, not cards. */
   beyondPhone: "(min-width: 601px)",
   /** A phone, or a narrow window: the site's one-column layouts. */
@@ -62,6 +64,4 @@ export const CONTAINER = {
   tableThird: "(width < 40rem)",
   /** Under it the site's header no longer holds the lockup, the free consultation and the menu side by side. */
   siteHeader: "(max-width: 328px)",
-  /** A phone at text a third larger: a record's head no longer holds a word between its mark and one action. */
-  recordHead: "(max-width: 340px)",
 } as const;
