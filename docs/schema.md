@@ -719,6 +719,7 @@ Made by `0319_calls.sql`.
 
 Indexes:
 
+- `calls_asked_for_person`: on (`ended_at`), where `state = 'ended' AND result = 'asked_for_person'`
 - `calls_by_person`: on (`person_id`)
 - `calls_by_provider`: unique on (`provider`, `provider_call_id`), where `provider_call_id IS NOT NULL`
 - `calls_open`: on (`state`, `due_at`), where `state IN ('due', 'placing', 'placed')`

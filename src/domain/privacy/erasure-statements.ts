@@ -165,7 +165,6 @@ function careRecords(db: D1Database, personId: string, at: string): D1PreparedSt
     // Nor does any flow of messages go on (docs/decisions/0439-the-flow-engine.md): each message lets go of its run first.
     letGoOfRuns(db, personId),
     // The calls go with what was said on them (docs/decisions/0441-calls-in-the-flows.md).
-    db.prepare("DELETE FROM calls WHERE person_id = ?1").bind(personId),
     db.prepare("DELETE FROM call_stops WHERE person_id = ?1").bind(personId),
     db
       .prepare("DELETE FROM flow_steps_done WHERE run_id IN (SELECT id FROM flow_runs WHERE person_id = ?1)")
@@ -313,11 +312,13 @@ function opsWordsAbout(db: D1Database, personId: string): D1PreparedStatement[] 
             OR (task_group = 'fit_guarantee_claim' AND subject_id IN (SELECT id FROM client_reports WHERE person_id = ?1))
             OR (task_group = 'made_to_order_ask' AND subject_id IN (SELECT id FROM made_to_order_asks WHERE person_id = ?1))
             OR (task_group = 'message_undelivered' AND EXISTS (
-                  SELECT 1 FROM outbound_messages m WHERE m.id = task_closures.subject_id AND m.person_id = ?1))`,
+                  SELECT 1 FROM outbound_messages m WHERE m.id = task_closures.subject_id AND m.person_id = ?1))
+            OR (task_group IN ('asked_for_person', 'call_not_known') AND subject_id IN (SELECT id FROM calls WHERE person_id = ?1))`,
       )
       .bind(personId),
     db.prepare("UPDATE task_exits SET subject = NULL, reason = NULL, facts = NULL WHERE person_id = ?1").bind(personId),
-    // What they wear (docs/decisions/0407-the-patch-they-wear.md), once the words its calls were closed with are gone.
+    // Their calls, and what they wear (docs/decisions/0407-the-patch-they-wear.md), once the words its calls were closed with are gone.
+    db.prepare("DELETE FROM calls WHERE person_id = ?1").bind(personId),
     db.prepare("DELETE FROM current_patches WHERE person_id = ?1").bind(personId),
     db
       .prepare(

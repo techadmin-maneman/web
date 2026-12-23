@@ -127,6 +127,8 @@ export const tasks = {
     unanswered_chat: "Unanswered chat",
     // Not drawn: a message WhatsApp refused (docs/decisions/0276-a-message-whatsapp-refuses.md).
     message_undelivered: "Message not delivered",
+    asked_for_person: "Asked for a person",
+    call_not_known: "Call not confirmed",
     erasure_follow_up: "Erased: finish in Zoho",
     // Not drawn: a matter Care sent to the city (docs/decisions/0135-city-matters.md).
     city_matter: "City matter",
@@ -201,6 +203,8 @@ export const tasks = {
     recall_call: "Wearing a recalled hair patch",
     unanswered_chat: "Past its reply-by time",
     message_undelivered: "WhatsApp refused a message",
+    asked_for_person: "Asked our assistant for a person",
+    call_not_known: "Our assistant's call may not have reached them",
     erasure_follow_up: "Erased here, still in Zoho",
     city_matter: "Sent to the city by Care",
     remedy_approval: "Over the Care limit",
@@ -561,6 +565,8 @@ export const tasks = {
         ? `Search Zoho for D1 Person ID ${person}. Delete what you find, then empty it from the recycle bin.`
         : `Delete lead ${lead} (D1 Person ID ${person}) in Zoho, then empty it from the recycle bin.`,
     /** "Visit cancelled · WhatsApp refused it (131049)". */
+    asked_for_person: "On a call from our assistant",
+    call_not_known: "Our assistant's call may not have reached them",
     message_undelivered: (kind: string, code: string | null) =>
       keptWhole(`${kind} · WhatsApp refused it${code === null ? "" : ` (${code})`}`),
     /** Care's note to the city team, as they wrote it. */

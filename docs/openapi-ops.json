@@ -4688,6 +4688,8 @@
                   "recall_call",
                   "unanswered_chat",
                   "message_undelivered",
+                  "asked_for_person",
+                  "call_not_known",
                   "city_matter",
                   "remedy_approval",
                   "leave_conflict",
@@ -8571,6 +8573,8 @@
                     "fit_unsigned",
                     "low_rating",
                     "message_undelivered",
+                    "asked_for_person",
+                    "call_not_known",
                     "visit_not_begun",
                     "late_for_next_visit"
                   ]
@@ -26324,6 +26328,8 @@
                     "recall_call",
                     "unanswered_chat",
                     "message_undelivered",
+                    "asked_for_person",
+                    "call_not_known",
                     "city_matter",
                     "remedy_approval",
                     "leave_conflict",
@@ -26444,6 +26450,8 @@
               "recall_call",
               "unanswered_chat",
               "message_undelivered",
+              "asked_for_person",
+              "call_not_known",
               "city_matter",
               "remedy_approval",
               "leave_conflict",
@@ -28016,6 +28024,44 @@
               "group": {
                 "type": "string",
                 "enum": [
+                  "asked_for_person"
+                ]
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "What the assistant noted of the call; null for none."
+              }
+            },
+            "required": [
+              "group",
+              "note"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "group": {
+                "type": "string",
+                "enum": [
+                  "call_not_known"
+                ]
+              }
+            },
+            "required": [
+              "group"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "group": {
+                "type": "string",
+                "enum": [
                   "message_undelivered"
                 ]
               },
@@ -28568,6 +28614,8 @@
                 "recall_call",
                 "unanswered_chat",
                 "message_undelivered",
+                "asked_for_person",
+                "call_not_known",
                 "city_matter",
                 "remedy_approval",
                 "leave_conflict",
@@ -28651,6 +28699,8 @@
               "recall_call",
               "unanswered_chat",
               "message_undelivered",
+              "asked_for_person",
+              "call_not_known",
               "city_matter",
               "remedy_approval",
               "leave_conflict",
@@ -72088,6 +72138,8 @@
                 "recall_call",
                 "unanswered_chat",
                 "message_undelivered",
+                "asked_for_person",
+                "call_not_known",
                 "city_matter",
                 "remedy_approval",
                 "leave_conflict",
@@ -72643,6 +72695,8 @@
                 "recall_call",
                 "unanswered_chat",
                 "message_undelivered",
+                "asked_for_person",
+                "call_not_known",
                 "city_matter",
                 "remedy_approval",
                 "leave_conflict",
@@ -72838,6 +72892,8 @@
                 "recall_call",
                 "unanswered_chat",
                 "message_undelivered",
+                "asked_for_person",
+                "call_not_known",
                 "city_matter",
                 "remedy_approval",
                 "leave_conflict",
@@ -73038,6 +73094,8 @@
                 "recall_call",
                 "unanswered_chat",
                 "message_undelivered",
+                "asked_for_person",
+                "call_not_known",
                 "city_matter",
                 "remedy_approval",
                 "leave_conflict",

@@ -88,6 +88,8 @@ export const TASK_GROUPS = [
   "recall_call",
   "unanswered_chat",
   "message_undelivered",
+  "asked_for_person",
+  "call_not_known",
   "city_matter",
   "remedy_approval",
   "leave_conflict",
@@ -213,6 +215,9 @@ export const TASK_SLA_HOURS: Slas = {
   // A message about the client's visit, money or look that WhatsApp refused: Care tell them another way within the day
   // (docs/decisions/0276-a-message-whatsapp-refuses.md).
   message_undelivered: 24,
+  // Someone who asked the assistant for a person, and one its call may not have reached: called within the day.
+  asked_for_person: 24,
+  call_not_known: 24,
   // A client waiting on their city: within the day.
   city_matter: 24,
   // A client promised something waits on a manager: within the day.
@@ -334,6 +339,8 @@ export const CALL_TASK_GROUPS = [
   "fit_unsigned",
   "low_rating",
   "message_undelivered",
+  "asked_for_person",
+  "call_not_known",
   "visit_not_begun",
   "late_for_next_visit",
 ] as const satisfies readonly TaskGroup[];

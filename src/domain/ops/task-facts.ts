@@ -212,6 +212,12 @@ export type TaskFacts =
       readonly flag: string | null;
     }
   | {
+      readonly group: "asked_for_person";
+      /** What the call came to, in the provider's words; null where it gave none. */
+      readonly note: string | null;
+    }
+  | { readonly group: "call_not_known" }
+  | {
       readonly group: "message_undelivered";
       /** The message's kind, as its outbox row keeps it. */
       readonly kind: string;

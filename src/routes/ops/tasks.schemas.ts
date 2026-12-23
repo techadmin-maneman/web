@@ -210,6 +210,10 @@ export const TaskFactsSchema = z
         description: "What the client last said wasn't right before then; null where they never flagged.",
       }),
     }),
+    facts("asked_for_person", {
+      note: z.string().nullable().openapi({ description: "What the assistant noted of the call; null for none." }),
+    }),
+    facts("call_not_known", {}),
     facts("message_undelivered", {
       kind: z.string().openapi({ description: "The message's kind, as visit_cancelled or tryon_result." }),
       code: z.string().nullable().openapi({

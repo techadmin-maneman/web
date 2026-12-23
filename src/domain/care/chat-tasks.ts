@@ -2,6 +2,7 @@
 // board's other queues (src/domain/ops/tasks.ts), and kept once the reply clock has run out
 // (../leads/lead-tasks.ts' dueByTheClock).
 
+import { ASKED_FOR_PERSON, CALLS_NOT_KNOWN } from "../calls/call-tasks.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
 import { HEARD_FROM_QUEUE } from "../attribution/heard-from-task.ts";
@@ -34,7 +35,8 @@ const ERASURES_TO_FOLLOW_UP = `SELECT 'erasure_follow_up' AS "group", f.person_i
 
 /**
  * The board's queues from Customer Care's work: a chat waiting on us, kept once its reply-by time passes; a message
- * WhatsApp refused, until Care have told the client another way (./undelivered-messages.ts); a matter sent to a
+ * WhatsApp refused, until Care have told the client another way (./undelivered-messages.ts); what the assistant's
+ * calls leave them (../calls/call-tasks.ts); a matter sent to a
  * city (./city-matters.ts); and a remedy awaiting a manager (./remedies.ts); and an erasure Care finish in the CRM;
  * and a client consulted whom nobody has asked how they heard of us (../attribution/heard-from-task.ts).
  */
@@ -45,6 +47,8 @@ export const CARE_QUEUES: readonly {
 }[] = [
   { group: "unanswered_chat", sql: CHATS_WAITING },
   { group: "message_undelivered", sql: MESSAGES_UNDELIVERED },
+  { group: "asked_for_person", sql: ASKED_FOR_PERSON },
+  { group: "call_not_known", sql: CALLS_NOT_KNOWN },
   { group: "city_matter", sql: CITY_MATTERS_OPEN },
   { group: "remedy_approval", sql: REMEDIES_AWAITING },
   { group: "erasure_follow_up", sql: ERASURES_TO_FOLLOW_UP },

@@ -54356,6 +54356,8 @@ Request body:
             "recall_call",
             "unanswered_chat",
             "message_undelivered",
+            "asked_for_person",
+            "call_not_known",
             "city_matter",
             "remedy_approval",
             "leave_conflict",
@@ -58474,6 +58476,8 @@ Request body:
               "fit_unsigned",
               "low_rating",
               "message_undelivered",
+              "asked_for_person",
+              "call_not_known",
               "visit_not_begun",
               "late_for_next_visit"
             ]
@@ -77172,6 +77176,8 @@ Request body:
               "recall_call",
               "unanswered_chat",
               "message_undelivered",
+              "asked_for_person",
+              "call_not_known",
               "city_matter",
               "remedy_approval",
               "leave_conflict",
@@ -77297,6 +77303,8 @@ Request body:
         "recall_call",
         "unanswered_chat",
         "message_undelivered",
+        "asked_for_person",
+        "call_not_known",
         "city_matter",
         "remedy_approval",
         "leave_conflict",
@@ -78879,6 +78887,44 @@ Request body:
         "group": {
           "type": "string",
           "enum": [
+            "asked_for_person"
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What the assistant noted of the call; null for none."
+        }
+      },
+      "required": [
+        "group",
+        "note"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
+            "call_not_known"
+          ]
+        }
+      },
+      "required": [
+        "group"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
             "message_undelivered"
           ]
         },
@@ -79461,6 +79507,8 @@ Request body:
           "recall_call",
           "unanswered_chat",
           "message_undelivered",
+          "asked_for_person",
+          "call_not_known",
           "city_matter",
           "remedy_approval",
           "leave_conflict",
@@ -79549,6 +79597,8 @@ Request body:
         "recall_call",
         "unanswered_chat",
         "message_undelivered",
+        "asked_for_person",
+        "call_not_known",
         "city_matter",
         "remedy_approval",
         "leave_conflict",

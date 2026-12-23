@@ -154,6 +154,8 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
   // The CRM lead to delete, and the person's ID to find it by where the lead is missing or stale.
   erasure_follow_up: (facts) => copy.erasure_follow_up(facts.lead, facts.person),
   // Which message, and WhatsApp's code for why it refused.
+  asked_for_person: (facts) => facts.note ?? copy.asked_for_person,
+  call_not_known: () => copy.call_not_known,
   message_undelivered: (facts) => copy.message_undelivered(messageKindName(facts.kind), facts.code),
   // The stars, the visit and its day, and whose job.
   low_rating: (facts) =>
