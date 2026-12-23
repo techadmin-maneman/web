@@ -7,7 +7,7 @@ import { reachedFrom, type FlowDefinition, type FlowStep, type StepLocks } from 
 const OPEN_IN_PLACE: ReadonlySet<string> = new Set(["off", "next"]);
 
 /** A value as text, its keys in order, so two that say the same are the same. */
-function textOf(value: unknown): string {
+export function textOf(value: unknown): string {
   return JSON.stringify(value, (_, held: unknown) =>
     typeof held === "object" && held !== null && !Array.isArray(held)
       ? Object.fromEntries(Object.entries(held).toSorted(([a], [b]) => (a < b ? -1 : 1)))
@@ -48,6 +48,19 @@ function lockedProblems(was: FlowDefinition, now: FlowDefinition, locks: StepLoc
   });
 }
 
+/** More than any flow needs, so that no draft grows without end. */
+const MOST_STEPS = 150;
+
+/** What no page could draw nor pass walk, so a draft may not hold it even unfinished. */
+function shapeProblems({ steps }: FlowDefinition): string[] {
+  const byId = new Map(steps.map((step) => [step.id, step]));
+  return [
+    ...(steps.length > MOST_STEPS ? ["it has too many steps"] : []),
+    ...(byId.size === steps.length ? [] : ["two steps have one ID"]),
+    ...steps.filter(({ id }) => reachedFrom(byId, id).has(id)).map(({ id }) => `${id} leads back to itself`),
+  ];
+}
+
 /** Why an edit of a version may not be kept; empty where it may. Locks that cannot be read, null, let nothing be. */
 export function editProblems(was: FlowDefinition, now: FlowDefinition, locks: StepLocks | null): string[] {
   if (locks === null) return ["its locks cannot be read"];
@@ -55,6 +68,7 @@ export function editProblems(was: FlowDefinition, now: FlowDefinition, locks: St
   const says = new Map(was.steps.map((step) => [step.id, saysOf(step)]));
   const spoken = now.steps.filter((step) => saysOf(step) !== null && says.get(step.id) !== saysOf(step));
   return [
+    ...shapeProblems(now),
     ...asked.map((part) => `its ${part} may not be changed`),
     ...spoken.map(({ id }) => `${id} has words the flow did not have`),
     ...lockedProblems(was, now, locks),

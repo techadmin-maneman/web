@@ -320,7 +320,7 @@ export const StepLocks = z.record(Id, z.enum(["all", "place"]));
 export type StepLocks = z.infer<typeof StepLocks>;
 
 /** Every step a step may lead to. */
-function followsOf(step: FlowStep): string[] {
+export function followsOf(step: FlowStep): string[] {
   switch (step.kind) {
     case "message":
       return [step.next];
@@ -394,24 +394,21 @@ const isAfterSent = (steps: Steps, message: string, id: string): boolean =>
   );
 
 function stepProblems(steps: Steps, step: FlowStep): string[] {
-  const missing = followsOf(step)
-    .filter((id) => !steps.has(id))
-    .map((id) => `${step.id} leads to ${id}, which is missing`);
   const loops = reachedFrom(steps, step.id).has(step.id) ? [`${step.id} leads back to itself`] : [];
   if (step.kind !== "wait") {
     const reads = conditionsOf(step).map((each) => conditionProblem(steps, step.id, each));
-    return [...missing, ...loops, ...reads.filter((problem) => problem !== null)];
+    return [...loops, ...reads.filter((problem) => problem !== null)];
   }
   if ("events" in step.until) {
     const halfSet = (step.until.longest === null) !== (step.until.if_none === null);
-    return [...missing, ...loops, ...(halfSet ? [`${step.id} says only one of how long and what then`] : [])];
+    return [...loops, ...(halfSet ? [`${step.id} says only one of how long and what then`] : [])];
   }
   const moment = "before" in step.until ? step.until.before : step.until.after;
   const early =
     typeof moment === "object" &&
     !reachedFrom(steps, moment.step).has(step.id) &&
     !isAfterSent(steps, moment.step, step.id);
-  return [...missing, ...loops, ...(early ? [`${step.id} counts from ${moment.step}, not before it`] : [])];
+  return [...loops, ...(early ? [`${step.id} counts from ${moment.step}, not before it`] : [])];
 }
 
 /** What of a step can never come about: an event it asks after, or the time a message has until. */
@@ -434,7 +431,11 @@ function neverProblems(steps: Steps, starts: FlowDefinition["starts"], step: Flo
 }
 
 /** Every fall-off of a version: of its paths, of the whole flow, and of the paths aside. */
-const fallsOf = ({ steps, falls = [], asides = [] }: FlowDefinition): Fall[] => [
+export const fallsOf = ({
+  steps,
+  falls = [],
+  asides = [],
+}: Pick<FlowDefinition, "steps" | "falls" | "asides">): Fall[] => [
   ...steps.flatMap((step) =>
     step.kind === "branch" ? [...step.paths.flatMap((path) => path.falls ?? []), ...(step.else_falls ?? [])] : [],
   ),
@@ -448,42 +449,75 @@ function fallProblems(flow: FlowDefinition): string[] {
   const { steps, asides = [] } = flow;
   if (flow.falls === undefined)
     return falls.length + asides.length === 0 ? [] : ["it has fall-offs, and does not say it holds a place"];
-  const ids = new Set(steps.map(({ id }) => id));
   return [
     ...(flow.leaves.length === 0 ? [] : ["it holds a place, and leaves by a fact and no fall-off"]),
     ...steps
       .filter((step) => step.kind === "message" && step.unless !== undefined)
       .map(({ id }) => `${id} is held back by a condition no path shows`),
     ...(new Set(falls.map(({ id }) => id)).size === falls.length ? [] : ["two fall-offs have one ID"]),
-    ...falls
-      .filter((fall) => "next" in fall && !ids.has(fall.next))
-      .map((fall) => `the fall-off ${fall.id} leads nowhere`),
-    ...asides.filter(({ next }) => !ids.has(next)).map(({ id }) => `the path ${id} leads nowhere`),
     ...flow.falls.filter((fall) => "back" in fall).map(({ id }) => `${id} goes back, from no path`),
   ];
 }
 
-/** What is wrong with a flow's steps, past their shape; empty for one that can be walked from its start to an end. */
-export function problemsOf(flow: FlowDefinition, locks: StepLocks = {}): string[] {
-  const { starts, steps: list, asides = [] } = flow;
-  const steps: Steps = new Map(list.map((step) => [step.id, step]));
-  const [first] = list;
-  const led = [...fallsOf(flow), ...asides].flatMap((each) => ("next" in each ? each.next : []));
+const byId = (steps: readonly FlowStep[]): Steps => new Map(steps.map((step) => [step.id, step]));
+
+/** A way that leads to no step of the version: the step, fall-off or path aside it is of. */
+export interface Nowhere {
+  readonly of: "step" | "fall" | "aside";
+  readonly id: string;
+  /** The step it names, which is not there. */
+  readonly to: string;
+}
+
+/** The ways of a version that lead nowhere, as where the step they led to was taken out. */
+export function nowhereIn(flow: FlowDefinition): Nowhere[] {
+  const steps = byId(flow.steps);
+  const ways: Nowhere[] = [
+    ...flow.steps.flatMap((step) => followsOf(step).map((to) => ({ of: "step" as const, id: step.id, to }))),
+    ...fallsOf(flow).flatMap((fall) => ("next" in fall ? [{ of: "fall" as const, id: fall.id, to: fall.next }] : [])),
+    ...(flow.asides ?? []).map(({ id, next }) => ({ of: "aside" as const, id, to: next })),
+  ];
+  return ways.filter(({ to }) => !steps.has(to));
+}
+
+const nowhereWords = ({ of, id, to }: Nowhere): string =>
+  of === "step"
+    ? `${id} leads to ${to}, which is missing`
+    : `the ${of === "fall" ? "fall-off" : "path"} ${id} leads nowhere`;
+
+/** The steps nothing leads to. */
+export function unreachedIn(flow: FlowDefinition): string[] {
+  const steps = byId(flow.steps);
+  const [first] = flow.steps;
+  const led = [...fallsOf(flow), ...(flow.asides ?? [])].flatMap((each) => ("next" in each ? each.next : []));
   const reached = new Set([
     ...led,
     ...[...led, ...(first === undefined ? [] : [first.id])].flatMap((id) => [...reachedFrom(steps, id)]),
   ]);
+  return flow.steps.filter((step) => step !== first && !reached.has(step.id)).map(({ id }) => id);
+}
+
+/** What is wrong with a version besides a way that leads nowhere and a step nothing leads to. */
+function otherProblemsOf(flow: FlowDefinition, locks: StepLocks = {}): string[] {
+  const { starts, steps: list } = flow;
+  const steps = byId(list);
   return [
     ...(new Set(starts.map(({ event }) => event)).size === starts.length ? [] : ["one event starts it twice"]),
     ...(steps.size === list.length ? [] : ["two steps have one ID"]),
     ...list.flatMap((step) => [...stepProblems(steps, step), ...neverProblems(steps, starts, step)]),
     ...fallProblems(flow),
-    ...list.filter((step) => step !== first && !reached.has(step.id)).map((step) => `nothing leads to ${step.id}`),
     ...Object.keys(locks)
       .filter((id) => !steps.has(id))
       .map((id) => `${id} is locked and missing`),
   ];
 }
+
+/** What is wrong with a flow's steps, past their shape; empty for one that can be walked from its start to an end. */
+export const problemsOf = (flow: FlowDefinition, locks: StepLocks = {}): string[] => [
+  ...nowhereIn(flow).map(nowhereWords),
+  ...otherProblemsOf(flow, locks),
+  ...unreachedIn(flow).map((id) => `nothing leads to ${id}`),
+];
 
 /** Why a version may not be published; empty where it may. Locks that cannot be read, null, let nothing be. */
 export const publishProblems = (definition: FlowDefinition, locks: StepLocks | null): string[] => [
