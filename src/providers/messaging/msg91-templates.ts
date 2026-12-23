@@ -46,10 +46,11 @@ const Answer = z.looseObject({
 });
 
 /** A sentence as someone may read it: null for data, or nothing. */
-const plain = (said: unknown): string | null =>
+export const plain = (said: unknown): string | null =>
   typeof said === "string" && /^\p{L}.*\s/su.test(said) ? said.slice(0, 300) : null;
 
-const reasonOf = (from: z.infer<typeof Stands>) => from.rejected_reason ?? from.rejection_reason ?? from.reason ?? null;
+const reasonOf = (from: z.infer<typeof Stands>) =>
+  (from.rejected_reason ?? from.rejection_reason ?? from.reason)?.slice(0, 300) ?? null;
 
 export function createMsg91Templates(settings: Msg91Settings, deps: VendorFetchDependencies) {
   const headers = { authkey: settings.authKey, accept: "application/json", "content-type": "application/json" };

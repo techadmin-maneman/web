@@ -129,8 +129,12 @@ describe("one message", () => {
     expect((await read()).new?.hi).toMatchObject({ status: "refused", reason: "too much of it is in English" });
     await mark("hi", "refused", "A_NEW_CODE");
     expect((await read()).new?.hi).toMatchObject({ status: "refused", reason: null });
-    await mark("hi", "refused", "The body may not end in a variable");
+    await mark("hi", "refused", "The body may not end in a variable.");
     expect((await read()).new?.hi?.reason).toBe("The body may not end in a variable");
+    for (const raw of ['{"code": 100, "message": "no"}', "other", "ERROR_131"]) {
+      await mark("hi", "refused", raw);
+      expect([raw, (await read()).new?.hi?.reason]).toEqual([raw, null]);
+    }
   });
 
   it("says a language never reached WhatsApp, and not that it was refused for a reason", async () => {

@@ -2,6 +2,7 @@
 // (docs/decisions/0441-new-wording-goes-to-whatsapp.md). WhatsApp gives a code; MSG91, refusing first, a sentence.
 
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
+import { plain } from "../../providers/messaging/msg91-templates.ts";
 
 const REASONS: Readonly<Partial<Record<string, string>>> = {
   ABUSIVE_CONTENT: "it reads as abusive",
@@ -15,13 +16,11 @@ const REASONS: Readonly<Partial<Record<string, string>>> = {
   SCAM: "it reads as a scam",
 };
 
-const isCode = (reason: string): boolean => /^[A-Z][A-Z_]*$/.test(reason);
-
-/** A refusal's reason in words; null where WhatsApp gave none, or a code we have no words for. */
+/** A refusal's reason in words, with no full stop; null where WhatsApp gave none, or one that is no sentence. */
 export function reasonInWords(reason: string | null, language: ChatLanguage): string | null {
   if (reason === null) return null;
   const code = reason.toUpperCase();
   if (code === "TAG_CONTENT_MISMATCH")
     return language === "hi" ? "too much of it is in English" : "not all of it is in English";
-  return REASONS[code] ?? (isCode(reason) ? null : reason);
+  return REASONS[code] ?? plain(reason)?.replace(/\.\s*$/, "") ?? null;
 }
