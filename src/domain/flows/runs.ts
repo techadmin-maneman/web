@@ -54,7 +54,8 @@ export const WORKED_OUT = ["service_due", "credits_ending"] as const;
 const BY_DAY = `(${WORKED_OUT.map((event) => `'${event}'`).join(", ")})`;
 
 /**
- * Whether the start `s` came about while flow ?1 was off and is in another flow that had it then (./sharing.ts). A flow a
+ * Whether the start `s` is in another flow that took it while flow ?1 was off, or that had it as it came about then,
+ * though it was told of late (./sharing.ts). A flow a
  * release brought and one ops made may each know the same start by a subject of its own: a person's mark as wearing a
  * patch of theirs is one, and their free visits by the day they end. A visit booked may be told of as moved.
  */
@@ -62,8 +63,10 @@ export const tookBesideSql = (s: string): string =>
   `EXISTS (SELECT 1 FROM flows me JOIN json_each(me.had_by) JOIN flow_runs o
      ON o.flow_id = json_each.value ->> '$.flow' AND o.person_id = ${s}.person_id
      WHERE me.id = ?1 AND json_each.value ->> '$.event' = ${s}.event
-       AND IIF(${s}.event IN ${BY_DAY}, o.started_at >= json_each.value ->> '$.from' AND o.started_at <= json_each.value ->> '$.to',
-         ${s}.came_at >= json_each.value ->> '$.from' AND ${s}.came_at < json_each.value ->> '$.to')
+       AND ((o.started_at >= json_each.value ->> '$.from' AND o.started_at <= json_each.value ->> '$.to'
+           AND (o.started_at >= ${s}.came_at OR ${s}.event IN ${BY_DAY}))
+         OR (${s}.event NOT IN ${BY_DAY}
+           AND ${s}.came_at >= json_each.value ->> '$.from' AND ${s}.came_at < json_each.value ->> '$.to'))
        AND (o.event = ${s}.event OR ${s}.event IN ('visit_booked', 'visit_moved'))
        AND (o.counted_from = ${s}.counted_from OR (json_each.value ->> '$.alike' = 0
          AND (o.subject_id = ${s}.subject_id OR ${s}.event = 'own_patch_marked'
