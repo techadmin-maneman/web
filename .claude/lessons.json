@@ -5404,6 +5404,19 @@
    "added": "2026-12-23",
    "ref": "test/worker/booking/booking-in-request-recovery.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M495",
+   "class": "timing",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "what goes once is held by the visit or the client it is about, not by the run it goes from: a visit moved starts another run, which sends it again",
+   "source": "PR-32-audit-2",
+   "added": "2026-12-23",
+   "ref": "test/worker/flows/edited-waits.test.ts",
+   "automate": "test"
   }
  ]
 }
