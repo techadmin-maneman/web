@@ -851,6 +851,9 @@ export interface Rows {
     readonly step_since: string | null;
     readonly step_left: string | null;
     readonly walked_version: number | null;
+    readonly on_version: number | null;
+    readonly on_step: string | null;
+    readonly on_left: string | null;
   };
   readonly flow_steps_done: {
     readonly run_id: string;
@@ -869,6 +872,8 @@ export interface Rows {
     readonly published_at: string | null;
     readonly published_by: string | null;
     readonly in_force_at: string | null;
+    readonly live_at: string | null;
+    readonly engine: number;
   };
   readonly flows: {
     readonly id: string;

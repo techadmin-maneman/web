@@ -5,7 +5,7 @@
 import type { MessageKind } from "../../config/message-kinds.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import { NOTHING_CAME } from "../../policy/flow-walk.ts";
-import type { FlowDefinition, FlowStep } from "../../policy/flows.ts";
+import { ENGINE_BEFORE, type FlowDefinition, type FlowStep } from "../../policy/flows.ts";
 import { queueFlowMessages } from "../messages/queued-messages.ts";
 
 /** How many runs a pass enters; the next pass takes the rest. */
@@ -20,9 +20,19 @@ export interface Starts {
 
 type EnteredFlow = { readonly id: string; readonly version: number };
 
-/** The newest version of flow ?1 the release before can read, or the one entered, ?2, where it can read none. */
+/** The newest version of flow ?1 the release before can run, or the one entered, ?2, where it can run none. */
 const READABLE = `(SELECT COALESCE(MAX(v.version), ?2) FROM flow_versions v
-  WHERE v.flow_id = ?1 AND v.published_at IS NOT NULL)`;
+  WHERE v.flow_id = ?1 AND v.live_at IS NOT NULL AND v.version <= ?2 AND v.engine <= ${String(ENGINE_BEFORE)})`;
+
+/** The version run `r` is on, and its place there, whichever release can run it (migrations/0318_flow_engines.sql). */
+export const versionOf = (r: string): string => `COALESCE(${r}.on_version, ${r}.walked_version, ${r}.version)`;
+export const stepOf = (r: string): string => `IIF(${r}.on_version IS NULL, ${r}.step, ${r}.on_step)`;
+export const leftOf = (r: string): string => `IIF(${r}.on_version IS NULL, ${r}.step_left, ${r}.on_left)`;
+/** What an UPDATE sets a run's place to: in its own columns, or in the release before's where that runs its version. */
+export const placeSet = (step: string, left: string): string =>
+  `step = IIF(on_version IS NULL, ${step}, NULL), step_left = IIF(on_version IS NULL, ${left}, NULL),
+   on_step = IIF(on_version IS NULL, NULL, ${step}), on_left = IIF(on_version IS NULL, NULL, ${left})`;
+const NO_PLACE = "step = NULL, step_left = NULL, on_step = NULL, on_left = NULL, step_since = NULL";
 
 /**
  * The write that enters the runs, answering what each is about and counts from (`enterRuns`). Where the release before
@@ -31,7 +41,7 @@ const READABLE = `(SELECT COALESCE(MAX(v.version), ?2) FROM flow_versions v
 export const entering = (db: D1Database, flow: EnteredFlow, starts: Starts, now: Date): D1PreparedStatement =>
   db
     .prepare(
-      `INSERT INTO flow_runs (id, flow_id, version, walked_version, person_id, subject_kind, subject_id, event,
+      `INSERT INTO flow_runs (id, flow_id, version, on_version, person_id, subject_kind, subject_id, event,
          counted_from, moment_at, started_at)
        SELECT lower(hex(randomblob(16))), ?1, ${READABLE}, NULLIF(?2, ${READABLE}), s.person_id,
          s.subject_kind, s.subject_id, s.event, s.counted_from, s.moment_at, ?3
@@ -58,7 +68,7 @@ export async function enterRuns(db: D1Database, flow: EnteredFlow, starts: Start
   if (results.length > 0) {
     await db
       .prepare(
-        `UPDATE flow_runs SET ended_at = ?3, outcome = 'superseded', step = NULL, step_left = NULL, step_since = NULL
+        `UPDATE flow_runs SET ended_at = ?3, outcome = 'superseded', ${NO_PLACE}
          WHERE ended_at IS NULL AND id IN (SELECT r.id FROM json_each(?2) entered JOIN flow_runs r
            ON r.flow_id = ?1 AND r.subject_id = entered.value ->> '$.subject_id'
            WHERE r.counted_from <> entered.value ->> '$.counted_from')`,
@@ -83,7 +93,7 @@ interface OfRun {
 
 /** Whether run `r` still stands as the row `s` of what is written has it. */
 const stillStands = (r: string, s: string): string =>
-  `(${s}.value -> '$.stood' IS NULL OR (${r}.step IS ${s}.value ->> '$.stood.step' AND NOT EXISTS (
+  `(${s}.value -> '$.stood' IS NULL OR (${stepOf(r)} IS ${s}.value ->> '$.stood.step' AND NOT EXISTS (
      SELECT 1 FROM flow_events e WHERE e.person_id = ${r}.person_id
        AND e.id NOT IN (SELECT seen.value FROM json_each(${s}.value, '$.stood.told') seen))))`;
 
@@ -153,17 +163,16 @@ export async function writePass(db: D1Database, pass: PassWrites, now: Date): Pr
     written,
     db
       .prepare(
-        `UPDATE flow_runs SET step = s.value ->> '$.step', step_left = s.value ->> '$.left',
+        `UPDATE flow_runs SET ${placeSet("s.value ->> '$.step'", "s.value ->> '$.left'")},
            step_since = CASE WHEN s.value -> '$.stood' IS NULL THEN NULL
-             WHEN flow_runs.step IS s.value ->> '$.step' THEN flow_runs.step_since ELSE ?2 END
+             WHEN ${stepOf("flow_runs")} IS s.value ->> '$.step' THEN flow_runs.step_since ELSE ?2 END
          FROM json_each(?1) s
          WHERE flow_runs.id = s.value ->> '$.runId' AND flow_runs.ended_at IS NULL AND ${stillStands("flow_runs", "s")}`,
       )
       .bind(JSON.stringify(standing), at),
     db
       .prepare(
-        `UPDATE flow_runs SET ended_at = ?2, outcome = s.value ->> '$.outcome', step = NULL, step_left = NULL,
-           step_since = NULL
+        `UPDATE flow_runs SET ended_at = ?2, outcome = s.value ->> '$.outcome', ${NO_PLACE}
          FROM json_each(?1) s
          WHERE flow_runs.id = s.value ->> '$.runId' AND flow_runs.ended_at IS NULL AND ${stillStands("flow_runs", "s")}`,
       )
@@ -181,7 +190,7 @@ const CLOSED_PER_PASS = 500;
 export const closeRuns = (db: D1Database, flowId: string, before: string, now: Date) =>
   db
     .prepare(
-      `UPDATE flow_runs SET ended_at = ?3, step = NULL, step_left = NULL, step_since = NULL, outcome = CASE WHEN EXISTS (SELECT 1 FROM flow_steps_done d
+      `UPDATE flow_runs SET ended_at = ?3, ${NO_PLACE}, outcome = CASE WHEN EXISTS (SELECT 1 FROM flow_steps_done d
          WHERE d.run_id = flow_runs.id AND d.result = 'sent') THEN 'done' ELSE 'nothing_sent' END
        WHERE id IN (SELECT r.id FROM flow_runs r WHERE r.flow_id = ?1 AND r.ended_at IS NULL AND r.moment_at < ?2
          ORDER BY r.moment_at LIMIT ?4)`,

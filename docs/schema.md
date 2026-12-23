@@ -1912,7 +1912,7 @@ Indexes:
 
 Each person's way through a flow: what started it and what it is about, the instant its waits count from, the step it stands at and the one it left, and how it ended (ADR 0439, ADR 0440).
 
-Made by `0316_flow_runs.sql`; changed by `0317_flow_places.sql`.
+Made by `0316_flow_runs.sql`; changed by `0317_flow_places.sql`, `0318_flow_engines.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1932,6 +1932,9 @@ Made by `0316_flow_runs.sql`; changed by `0317_flow_places.sql`.
 | `step_since` | TEXT | yes |  |  | Since when it stands at its step, and the step a fall-off took it from, for the way back; NULL in a version that is walked from its start. |
 | `step_left` | TEXT | yes |  |  |  |
 | `walked_version` | INTEGER | yes |  |  | The version it is on, where the release before cannot read that one: `version` is then the newest it can, by which it goes on with the run after a rollback. NULL where the two are one. |
+| `on_version` | INTEGER | yes |  |  | The version a run is on and its place there, where the release before cannot run that version. version is then the newest it can, and step and step_left are NULL, so it goes on with the run from the first step, past what was done. NULL where the release before runs the same version. |
+| `on_step` | TEXT | yes |  |  |  |
+| `on_left` | TEXT | yes |  |  |  |
 
 Indexes:
 
@@ -1965,7 +1968,7 @@ Indexes:
 
 Each version of a flow: what starts it, whom it is for, when they leave it, and its steps; the newest that came into force is run, and one that has not is the draft (ADR 0436, ADR 0440).
 
-Made by `0314_flows.sql`; changed by `0317_flow_places.sql`.
+Made by `0314_flows.sql`; changed by `0317_flow_places.sql`, `0318_flow_engines.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1975,10 +1978,12 @@ Made by `0314_flows.sql`; changed by `0317_flow_places.sql`.
 | `published_at` | TEXT | yes |  |  | NULL for the draft; the newest published is in force. |
 | `published_by` | TEXT | yes |  |  | Who published it; NULL for one a release brought. |
 | `in_force_at` | TEXT | yes |  |  | When a version came into force; NULL for the draft, and the newest is in force. The release before this one reads published_at alone, so a version it cannot read has none, and it goes on with the version before. |
+| `live_at` | TEXT | yes |  |  | When a version came into force, whichever release can run it; NULL for the draft. The release before this one reads in_force_at, so that has a date only for a version it can run. |
+| `engine` | INTEGER | no | `1` |  | 1: messages, waits, checks and fall-offs. 2: calls as well. A release passes over a version past what it can do. |
 
 Indexes:
 
-- `flow_versions_one_draft`: unique on (`flow_id`), where `in_force_at IS NULL`
+- `flow_versions_one_draft`: unique on (`flow_id`), where `live_at IS NULL`
 
 ## flows
 

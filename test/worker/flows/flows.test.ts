@@ -109,7 +109,7 @@ describe("the flows", () => {
     expect((await flows())[0]).toMatchObject({ version: 1, draft: 2 });
 
     await run(
-      "UPDATE flow_versions SET in_force_at = ?1, published_by = 'growth@maneman.in' WHERE flow_id = 'tryon' AND version = 2",
+      "UPDATE flow_versions SET live_at = ?1, published_by = 'growth@maneman.in' WHERE flow_id = 'tryon' AND version = 2",
       NOW.toISOString(),
     );
     expect((await flows())[0]).toMatchObject({ version: 2, published_by: "growth@maneman.in", draft: null });
@@ -146,7 +146,7 @@ describe("the flows", () => {
   });
 
   it("lists a flow with only a draft by what the draft holds, and finds nothing wrong with it", async () => {
-    await run("UPDATE flow_versions SET in_force_at = NULL WHERE flow_id = 'booking'");
+    await run("UPDATE flow_versions SET live_at = NULL WHERE flow_id = 'booking'");
     expect((await flows()).find(({ id }) => id === "booking")).toMatchObject({
       version: null,
       draft: 1,
@@ -159,7 +159,7 @@ describe("the flows", () => {
 
   it("tells of a draft that cannot be read where nothing is published", async () => {
     captureLogs();
-    await run("UPDATE flow_versions SET in_force_at = NULL, definition = '{' WHERE flow_id = 'booking'");
+    await run("UPDATE flow_versions SET live_at = NULL, definition = '{' WHERE flow_id = 'booking'");
     const problems = ["version 1 cannot be read"];
     expect((await flows()).find(({ id }) => id === "booking")).toMatchObject({ version: null, draft: 1, problems });
     expect(await flow("booking")).toMatchObject({ problems });

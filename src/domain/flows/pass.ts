@@ -22,7 +22,18 @@ import { holdsPlace, mayReturn, settle, type Place } from "../../policy/flow-pla
 import type { FlowDefinition, FlowStep } from "../../policy/flows.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
-import { closeRuns, enterRuns, letGoPastLongest, recordResult, writePass, type Starts, type Stood } from "./runs.ts";
+import {
+  closeRuns,
+  enterRuns,
+  leftOf,
+  letGoPastLongest,
+  recordResult,
+  stepOf,
+  versionOf,
+  writePass,
+  type Starts,
+  type Stood,
+} from "./runs.ts";
 import { messageKindOf, type StepKind } from "./step-kinds.ts";
 
 /** How many messages of a kind a pass writes, whichever waits they follow, well inside a cron run's 50 outside calls; one held back takes no place. */
@@ -193,8 +204,8 @@ function whichSql(which: Which, moment: string, bind: Bind): string {
   if (which === "every") return "1 = 1";
   if ("later" in which) {
     const { waits, before } = which.later;
-    const standsLater = `r.step IN (SELECT value FROM json_each(${bind(JSON.stringify(waits))}))`;
-    return `(r.step IS NULL OR NOT ${standsLater} OR ${moment} < ${bind(before)})`;
+    const standsLater = `${stepOf("r")} IN (SELECT value FROM json_each(${bind(JSON.stringify(waits))}))`;
+    return `(${stepOf("r")} IS NULL OR NOT ${standsLater} OR ${moment} < ${bind(before)})`;
   }
   if ("run" in which) return `r.id = ${bind(which.run)}`;
   if ("people" in which) return `r.person_id IN (SELECT value FROM json_each(${bind(JSON.stringify(which.people))}))`;
@@ -213,7 +224,7 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
   const facts = Object.entries(reads.facts).map(([fact, sql]) => `, ${sql} AS is_${fact}`);
   const { results } = await pass.db
     .prepare(
-      `SELECT r.id, COALESCE(r.walked_version, r.version) AS version, r.event, r.person_id, r.step, r.step_left, r.subject_kind, r.moment_at,
+      `SELECT r.id, ${versionOf("r")} AS version, r.event, r.person_id, ${stepOf("r")} AS step, ${leftOf("r")} AS step_left, r.subject_kind, r.moment_at,
          ${reads.about ?? "r.subject_id"} AS about, ${reads.moment.sql ?? "r.moment_at"} AS moment,
          ${reads.since ?? "NULL"} AS since, ${known?.result ?? "NULL"} AS known_result, ${known?.at ?? "NULL"} AS known_at,
          (SELECT json_group_array(json_object('step', d.step, 'state', d.state, 'result', d.result, 'at', d.at))
@@ -320,11 +331,16 @@ export async function doOpen(
   const standing: NonNullable<Parameters<typeof writePass>[1]["standing"]>[number][] = [];
   const ended: NonNullable<Parameters<typeof writePass>[1]["ended"]>[number][] = [];
   for (const run of given.runs) {
-    const steps = flow.versions.get(run.version);
+    const own = flow.versions.get(run.version);
+    // One on a version of a later release's goes on by the newest here, from its start, and keeps its place there.
+    const steps = own ?? (run.version > flow.version ? flow.versions.get(flow.version) : undefined);
     if (steps === undefined) continue;
     // Where it was read to stand, which every write of one that holds a place is held to.
     const stood = holdsPlace(steps) ? { stood: { step: run.standsAt, told: run.told } } : {};
-    const place = { step: run.standsAt, left: run.left, from: run.from };
+    const place = {
+      ...(own === undefined ? { step: null, left: null } : { step: run.standsAt, left: run.left }),
+      from: run.from,
+    };
     const first = lookAt(steps, nowOf(run, { flow: steps, gone: given.gone, now }), place, pass);
     const { open, gone } = first;
     const came = new Map(gone.map((step) => [step, "sent"]));
@@ -356,7 +372,11 @@ export async function doOpen(
     const after = lookAt(steps, nowOf(run, { flow: steps, gone: given.gone, now }, came), reached, pass);
     if (first.ended !== null || after.ended !== null)
       ended.push({ runId: run.id, outcome: first.ended ?? after.ended ?? "done", ...stood });
-    else if (after.standsAt !== null && (after.standsAt !== run.standsAt || after.left !== run.left))
+    else if (
+      own !== undefined &&
+      after.standsAt !== null &&
+      (after.standsAt !== run.standsAt || after.left !== run.left)
+    )
       standing.push({ runId: run.id, step: after.standsAt, left: after.left, ...stood });
   }
   if (settled.length + begun.length + standing.length + ended.length === 0) return [];
