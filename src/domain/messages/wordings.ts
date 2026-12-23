@@ -160,6 +160,12 @@ function relabelled(buttons: readonly ApprovedButton[], labels: readonly string[
   if (buttons.some((button, index) => labelIsLocked(button) && labels[index] !== labelOf(button)))
     return "button_locked";
   if (labels.some((label) => label.trim() === "" || label.length > LONGEST_LABEL)) return "button_length";
+  for (const [index, button] of buttons.entries()) {
+    const refused = labelIsLocked(button)
+      ? null
+      : wordRefusal(labels[index] ?? "", labelOf(button), "site", LONGEST_LABEL);
+    if (refused !== null) return refused;
+  }
   return buttons.map((button, index) =>
     "label" in button ? { ...button, label: labels[index] ?? button.label } : button,
   );

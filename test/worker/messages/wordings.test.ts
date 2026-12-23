@@ -111,6 +111,14 @@ describe("an edit", () => {
     expect(await audits()).toEqual([]);
   });
 
+  it("is refused for a price or a count of visits typed in a button's label", async () => {
+    const { labels } = await wordsIn(DEMO, "en");
+    const labelled = (said: string) => edit(DEMO, "en", { labels: labels.map(() => said) });
+    expect(await labelled("Pay Rs. 500 now")).toEqual({ outcome: "price" });
+    expect(await labelled("Get 3 visits")).toEqual({ outcome: "visits" });
+    expect(await labelled("See it")).toEqual({ outcome: "set" });
+  });
+
   it("is refused while WhatsApp has the words, and begins the next version from them once it refuses", async () => {
     await edit(DEMO, "en");
     await approve(DEMO);
