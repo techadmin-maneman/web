@@ -4699,6 +4699,103 @@
    "added": "2026-12-23",
    "ref": "test/worker/money/razorpay-hook.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M441",
+   "class": "jobs",
+   "triggers": [
+    "jobs",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "A thing planned ahead (a call, a retry, one held overnight) is claimed on its own row alone, so it still happens once what it was planned for has moved or ended: the claim asks the source again, tried with a real source whose visit moves between planning and doing.",
+   "source": "PR 36 round 1, logic FAIL",
+   "added": "2026-12-23",
+   "ref": "test/worker/calls/placing-calls.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M442",
+   "class": "vendor",
+   "triggers": [
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "What a person asked for on a call or a chat is lost to the vendor's status, or to a field it left out read as zero: a wish to be left alone wins over every status, and a missing number is unknown, never none.",
+   "source": "PR 36 round 1, logic and security FAIL",
+   "added": "2026-12-23",
+   "ref": "test/worker/calls/calling-providers.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M443",
+   "class": "person",
+   "triggers": [
+    "person",
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "An erasure deletes the row that holds the only key to a vendor's copy, or leaves work under way there: read the vendor's IDs before the delete, stop what is open, and name the rest for whoever deletes it by hand.",
+   "source": "PR 36 round 1, security FAIL",
+   "added": "2026-12-23",
+   "ref": "test/worker/calls/erased-calls.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M444",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "One stored result covers two different truths (never connected, and answered with nothing known), so the words are wrong for one: list what each stored value can mean and give each meaning its own words.",
+   "source": "PR 36 round 1, ui FAIL",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/client-timeline.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M445",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "data"
+   ],
+   "check": "automated",
+   "text": "A task or link leads to a page whose list leaves out the very thing it is about: the page's read and the task's read share one rule, and a test holds that the thing is listed whenever the task is.",
+   "source": "PR 36 round 1, ui FAIL",
+   "added": "2026-12-23",
+   "ref": "test/worker/calls/call-tasks.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M446",
+   "class": "vendor",
+   "triggers": [
+    "vendor",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "Free text from a vendor is kept and shown with no limit, so a long one fills a row or a drawer's head: cap it where it is stored, at a whole word, and picture the longest at 390.",
+   "source": "PR 36 round 1, ui FAIL",
+   "added": "2026-12-23",
+   "ref": "test/node/policy/calls.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M447",
+   "class": "jobs",
+   "triggers": [
+    "jobs",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "Once-only is held per run and step, so two runs reach one person in the same minute: hold it per person too while one is under way, for a bounded time, and try two runs of one person together.",
+   "source": "PR 36 round 1, logic FAIL",
+   "added": "2026-12-23",
+   "ref": "test/worker/calls/placing-calls.test.ts",
+   "automate": "test"
   }
  ]
 }
