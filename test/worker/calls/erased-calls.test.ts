@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { eraseAndQueue } from "../../../src/domain/privacy/erasure.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { CallingProvider } from "../../../src/providers/calling/index.ts";
-import { captureLogs, fakeDependencies, fakeQueue, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, fakeDependencies, fakeQueue, markDatabase, NOW } from "../basics.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 import { LINES } from "./two-providers.ts";
 
