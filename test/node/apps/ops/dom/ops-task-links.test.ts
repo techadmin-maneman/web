@@ -6,6 +6,7 @@ import type { Task } from "../../../../../apps/ops/src/api.ts";
 import { CLIENT_TABS } from "../../../../../apps/ops/src/route.ts";
 import { nameIn } from "../../../../../apps/ops/src/lib/chat-called.ts";
 import { decidedAt, subjectOf, taskClientPath, taskTabOf } from "../../../../../apps/ops/src/lib/task-links.ts";
+import { callsFrom } from "../../../../../apps/ops/src/tasks/CallClient.tsx";
 import { subOf } from "../../../../../apps/ops/src/tasks/task-subs.ts";
 import { TASK_GROUPS } from "../../../../../src/policy/tasks.ts";
 import { plain } from "../../../front-ends/plain-text.ts";
@@ -47,6 +48,15 @@ describe("where a task leads", () => {
       "/number-changes#change-94000000-0000-4000-8000-000000000001",
     );
     expect(decidedAt("replacement_order", task("91000000-0000-4000-8000-000000000001"))).toBeNull();
+  });
+
+  it("leads what our assistant's call left Care to the call on their Timeline, with their number to call", () => {
+    const person = { id: CLIENT, name: "Rohit Malhotra", mobile: "+919810000022" };
+    for (const facts of [{ group: "asked_for_person", note: null }, { group: "call_not_known" }] as const) {
+      const left = { ...task("call-1"), person, facts };
+      expect(decidedAt(facts.group, left), facts.group).toBe(`/clients/${CLIENT}/timeline`);
+      expect(callsFrom(left), facts.group).toBe("+919810000022");
+    }
   });
 
   it("leads a chat to Messages, and one asked from a number since left to the client’s own chats", () => {

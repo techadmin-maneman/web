@@ -28,6 +28,8 @@ const CLIENT_TAB: Partial<Record<Group, ClientTab>> = {
   lead_to_contact: "follow-up",
   lead_follow_up: "follow-up",
   patch_service_due: "follow-up",
+  asked_for_person: "timeline",
+  call_not_known: "timeline",
 };
 
 /** The tab of the client's page a task of the group is about: Visits, unless the group is about something else. */
@@ -48,6 +50,8 @@ const DONE_ON_THEIR_PAGE: readonly Group[] = [
   "lead_to_contact",
   "lead_follow_up",
   "patch_service_due",
+  "asked_for_person",
+  "call_not_known",
 ];
 
 /** The section and row a task is decided on; null for a group done from its row or on the client's page. */

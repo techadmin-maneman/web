@@ -39,6 +39,8 @@ const DECIDE: Readonly<Partial<Record<Group, string>>> = {
   lead_to_contact: "Open their follow-up",
   lead_follow_up: "Open their follow-up",
   patch_service_due: "Open their follow-up",
+  asked_for_person: "Open their timeline",
+  call_not_known: "Open their timeline",
   leave_conflict: "Move in Dispatch",
   unassigned_visit: "Assign in Dispatch",
   visit_not_begun: "Open in Dispatch",
