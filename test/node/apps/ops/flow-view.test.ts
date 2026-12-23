@@ -10,7 +10,7 @@ const version = (number: number, steps: number) => ({
   published_at: number === 3 ? null : "2026-12-09T13:10:00.000Z",
   published_by: null,
   definition: { ...definition, steps: definition.steps.slice(0, steps) },
-  problems: [],
+  problems: [] as string[],
   swapped: [],
 });
 const flowWith = (inForce: number | null, versions: ReturnType<typeof version>[]): Flow =>
