@@ -4579,6 +4579,45 @@
    "added": "2026-12-22",
    "ref": "test/node/tooling/e2e-clock.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M431",
+   "class": "money",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "A sum worked out over all of a payment's refunds takes one that is a debt of its own (an add-on's, a dispute's) for another sent again, so what is still owed comes out short: try two debts of one payment, one failed and one sent, then both failed.",
+   "source": "PR 40 round 1, logic FAIL",
+   "added": "2026-12-23",
+   "ref": "test/worker/ops/refund-left-closing.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M432",
+   "class": "money",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "An action that gives up a client's money asks for less than sending it does, or its audit entry leaves out the sum: ask the same right on the server and in the console, and keep the sum.",
+   "source": "PR 40 round 1, security",
+   "added": "2026-12-23",
+   "ref": "test/worker/ops/refund-left-closing.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M433",
+   "class": "async",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "Two refusals share one line though the row went in one and stayed at another sum in the other: give each code's words a case whose next read answers as the server would.",
+   "source": "PR 40 round 1, ui FAIL",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/tasks-refund-left.e2e.ts",
+   "automate": "test"
   }
  ]
 }
