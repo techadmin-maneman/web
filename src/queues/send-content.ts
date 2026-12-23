@@ -1,18 +1,51 @@
 // A message handed to the provider (./messaging.ts): in the chat with its buttons, where it has them and WhatsApp takes
 // them; else as its template. What went is given back in words, for the client's chat to keep.
 
-import { approvedParams, approvedTemplate, type TemplateForm } from "../config/approved-templates.ts";
+import { approvedParams, approvedTemplate, canFill, type TemplateForm } from "../config/approved-templates.ts";
 import { renderMessage, TEMPLATES } from "../config/message-templates.ts";
+import type { ChatLanguage } from "../config/whatsapp-menu.ts";
 import type { Dependencies } from "../dependencies.ts";
 import { buttonWords } from "../domain/care/automatic-messages.ts";
-import type { SendResult } from "../providers/messaging/index.ts";
+import type { ButtonsMessage, SendResult } from "../providers/messaging/index.ts";
 import type { MessagingSettings } from "../config/settings.ts";
 import { inTheirLanguage } from "../domain/messages/message-language.ts";
+import { hasStop } from "../domain/messages/template-form.ts";
 import { templateToSend } from "../domain/messages/template-rows.ts";
+import { wordedForms, wordsStatement } from "../domain/messages/wording-in-force.ts";
 import { endWording } from "../domain/messages/wording-gone.ts";
+import type { OwnSend } from "../domain/flows/own-sends.ts";
+import type { ImageType } from "../lib/image-bytes.ts";
 import type { Logger } from "../log.ts";
-import { untrueNow } from "../policy/time-words.ts";
-import type { Content, Sendable } from "./messaging.ts";
+import type { HindiParams } from "../policy/hindi-messages.ts";
+import { isOwnMessage, mayGoAs, type WordedMessage } from "../policy/own-messages.ts";
+import { untrueNow, type UntrueNow } from "../policy/time-words.ts";
+
+/**
+ * What to send: a template, its params, for the try-on result its image's link, made fresh for each try, and for a
+ * reminder or alert the link that stops them.
+ */
+export interface Sendable {
+  readonly template: WordedMessage;
+  /** The message ops wrote whose words it goes in; left out for one of the code's. */
+  readonly own?: OwnSend;
+  readonly params: string[];
+  /** What its params say in Hindi, on a message that may go in it (docs/decisions/0377-messages-in-hindi.md). */
+  readonly hindi?: HindiParams;
+  readonly language?: ChatLanguage;
+  /** The template's approved form in that language (src/domain/messages/template-rows.ts); null for one never submitted. */
+  readonly form?: TemplateForm | null;
+  readonly media?: { readonly url: () => Promise<string>; readonly type: ImageType };
+  /**
+   * The same news as a message with buttons, its image above them, to someone who wrote to us today; the template goes
+   * in its place where the provider sends none, or WhatsApp refuses it.
+   */
+  readonly inChat?: Pick<ButtonsMessage, "text" | "buttons">;
+  readonly stopLink?: string | undefined;
+  /** Why it would not be true now, by the times its words might name. */
+  readonly untrue?: UntrueNow;
+}
+
+export type Content = Sendable | { readonly skip: string };
 
 /** A message in the words the client reads, its buttons by their names: no address one opens, nor a key it carries. */
 export interface Said {
@@ -42,6 +75,9 @@ interface Sending {
  */
 export async function inItsTemplate(context: Sending, personId: string, message: Sendable): Promise<Content> {
   const { db, deps, log, messaging } = context;
+  if (message.own !== undefined) return inOpsWords(context, personId, message, message.own);
+  // One of ops' own is never sent without the message it is of.
+  if (isOwnMessage(message.template)) return { skip: "its message is not known" };
   const { name, approved, forms, worded } = await templateToSend(
     { db, alertOnce: deps.alertOnce, log },
     message.template,
@@ -62,6 +98,44 @@ export async function inItsTemplate(context: Sending, personId: string, message:
   const going = worded ?? forms;
   const inLanguage = await inTheirLanguage(db, personId, content, going.hi !== null);
   return inForm(going[inLanguage.language], inLanguage);
+}
+
+/**
+ * A message in the words ops wrote for it and no others: skipped while WhatsApp has passed none in both languages, where
+ * they are not filed as its kind is or a promotional one has no stop button, and where they say a detail there is
+ * nothing for. The bridge sends none, as no word of theirs is the code's.
+ */
+async function inOpsWords(
+  { db, log, messaging }: Sending,
+  personId: string,
+  message: Sendable,
+  { id, kind }: OwnSend,
+): Promise<Content> {
+  if (messaging.msg91 === null) return { skip: "words ops wrote go through WhatsApp's templates alone" };
+  const { results } = await wordsStatement(db, [id]).all();
+  const forms = wordedForms(results);
+  if (forms === null) return { skip: "WhatsApp has not passed its words" };
+  if (typeof forms === "string") {
+    log.error("own_message_words_fault", { message: id, fault: forms });
+    return { skip: forms };
+  }
+  const both = Object.values(forms);
+  if (!both.every(({ category }) => mayGoAs(kind, category))) return { skip: "its words are filed as another kind" };
+  if (kind === "promotional" && !both.every(({ buttons }) => hasStop(buttons))) {
+    return { skip: "its words have no stop button" };
+  }
+  const { untrue = {}, ...unread } = message;
+  const { params, language, ...content } = await inTheirLanguage(db, personId, unread, true);
+  const form = forms[language];
+  // A copy of one of the code's is held to the day its words name, as the first is.
+  const why = untrueNow(form.body, untrue);
+  if (why !== undefined) return { skip: why };
+  const fill = { params, picture: message.media !== undefined, stopLink: message.stopLink !== undefined };
+  const says = approvedParams(form, params) ?? [""];
+  if (!canFill(form, fill) || says.some((value) => value.trim() === "")) {
+    return { skip: "its words say a detail there is nothing for" };
+  }
+  return { ...content, params, language, form };
 }
 
 /**

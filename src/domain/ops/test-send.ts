@@ -6,6 +6,7 @@ import type { TemplateName } from "../../config/message-templates.ts";
 import { onAllowlist, type MessagingSettings } from "../../config/settings.ts";
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
 import type { Logger } from "../../log.ts";
+import { isOwnMessage, type WordedMessage } from "../../policy/own-messages.ts";
 import type { MessagingProvider } from "../../providers/messaging/index.ts";
 import { templateBefore } from "../messages/template-rows.ts";
 import { wordedSamplesOf } from "../messages/template-samples.ts";
@@ -31,7 +32,9 @@ export type TestOutcome =
 export async function sendTest(
   { db, messaging, provider, log, origin }: Context,
   test: {
-    readonly message: TemplateName;
+    readonly message: WordedMessage;
+    /** The code's message it was copied from, whose details its words say; null for any other. */
+    readonly copiedFrom: TemplateName | null;
     readonly language: ChatLanguage;
     readonly to: string;
     readonly goingRevision: string | null;
@@ -44,14 +47,14 @@ export async function sendTest(
   if (!onAllowlist(messaging, found.mobileE164)) return "off_allowlist";
   const { going, goingRevision } = await messageWords(db, message);
   if (goingRevision !== test.goingRevision) return "conflict";
-  const isPassed = goingRevision !== null || (await templateBefore(db, message)).approved;
+  const isPassed = goingRevision !== null || (!isOwnMessage(message) && (await templateBefore(db, message)).approved);
   if (!isPassed) return "not_passed";
   const form = going[language];
   if (form === null) return "no_language";
   const result = await provider.send({
     to: found.mobileE164,
     template: message,
-    params: wordedSamplesOf(message, language),
+    params: wordedSamplesOf(test.copiedFrom ?? message, language),
     language,
     form,
     stopLink: `${origin}/stop`,

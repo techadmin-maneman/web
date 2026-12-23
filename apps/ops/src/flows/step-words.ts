@@ -39,6 +39,8 @@ export interface FlowRead {
   readonly reminder_hour: number | null;
   /** As a release last brought it, which the page's own names for its branches were written for. */
   readonly brought?: FlowDefinition | undefined;
+  /** What its messages are called where ops wrote them. */
+  readonly messages?: readonly { readonly template: string; readonly name: string | null }[];
 }
 
 /** For the start of a line. */
@@ -238,9 +240,15 @@ export const reachWords = (steps: readonly { readonly kind: string }[]): string 
     steps.filter(({ kind }) => kind === "call").length,
   );
 
+/** What ops call a message they wrote; undefined for a call, and for one of the code's. */
+const ownNameOf = ({ messages }: FlowRead, step: Of<"message"> | Of<"call">): string | undefined =>
+  step.kind === "message"
+    ? (messages?.find(({ template }) => template === step.template)?.name ?? undefined)
+    : undefined;
+
 /** A message's or a call's name; a step added since has none in the page's words, so its kind stands for it. */
 export const nameWords = (flow: FlowRead, step: Of<"message"> | Of<"call">): string =>
-  MESSAGES[`${flow.id}.${step.id}`] ?? copy.unnamed[step.kind];
+  ownNameOf(flow, step) ?? MESSAGES[`${flow.id}.${step.id}`] ?? copy.unnamed[step.kind];
 
 /** Where a line leads, as a person would say it: a path's first wait by the path's own name. */
 export function placeWords(flow: FlowRead, id: string): string {

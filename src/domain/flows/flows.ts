@@ -10,7 +10,7 @@ import { FlowDefinition, problemsOf, StepLocks } from "../../policy/flows.ts";
 import { flowChanges } from "../../policy/flow-diff.ts";
 import { settingStates } from "../platform/ops-settings.ts";
 import { comingInto, type Coming, type ComingReads } from "./coming.ts";
-import { draftState, faultsOf, markOf, type DraftState } from "./draft-state.ts";
+import { draftState, faultsNow, markOf, type DraftState } from "./draft-state.ts";
 import { stepOf, versionOf as runVersionOf } from "./runs.ts";
 import { TIMED_SOURCES } from "./sources.ts";
 import type { WordingStanding } from "../../policy/wording-standings.ts";
@@ -259,7 +259,10 @@ export async function flowInFull(db: D1Database, id: string, now: Date, log: Log
     draft_state: await draftState(db, id, {
       was,
       now: draft,
-      faults: draft === null ? [] : faultsOf(draft, { ...said, standings }, { locks: flow.step_locks, valueOf, was }),
+      faults:
+        draft === null
+          ? []
+          : await faultsNow(db, id, draft, { locks: flow.step_locks, valueOf, was, said: { ...said, standings } }),
     }),
     waiting: Object.fromEntries(
       [...byStep].flatMap(([step, at]) => (step === null ? [] : [[step, clientsIn(id, at) ?? 0] as const])),

@@ -3,10 +3,10 @@
 
 import { describe, expect, it } from "vitest";
 import { TEMPLATES } from "../../../src/config/message-templates.ts";
-import { TIMED_KINDS } from "../../../src/domain/flows/step-kinds.ts";
 import { untrueIn } from "../../../src/policy/flow-timing.ts";
 import type { FlowDefinition, FlowStep } from "../../../src/policy/flows.ts";
 import { timesNamed } from "../../../src/policy/time-words.ts";
+import { TIMED_KINDS } from "../../../src/policy/timed-messages.ts";
 
 type Message = Extract<FlowStep, { kind: "message" }>;
 const reminder: Message = {

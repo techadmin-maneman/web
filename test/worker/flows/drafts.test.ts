@@ -250,8 +250,8 @@ describe("a draft whose messages' words hold it", () => {
     await words({ message: "consultation_follow_up_v3", en: "passed", hi: "with_whatsapp" });
     const flow = await read();
     expect((await write("draft", flow.mark, waits(definitionOf(flow), "two_days", 3))).status).toBe(200);
-    expect(await publish("after")).toEqual([409, "not_ready", "words"]);
-    expect(await faults("after")).toEqual([{ check: "words", step: "follow_up", standing: "with_whatsapp" }]);
+    expect(await publish("after")).toEqual([409, "not_ready", "new_words"]);
+    expect(await faults("after")).toEqual([{ check: "new_words", step: "follow_up", standing: "with_whatsapp" }]);
     await status("hi", "passed");
     expect((await write("publish", (await read()).mark)).status).toBe(200);
   });
@@ -274,6 +274,21 @@ describe("a draft whose messages' words hold it", () => {
     expect(await faults("day")).toEqual([]);
     expect((await write("publish", (await read("day")).mark, undefined, "day")).status).toBe(200);
   });
+});
+
+it("is not published with a message ops wrote whose words no one has approved, though the one in force has it", async () => {
+  await write("draft", (await read()).mark, waits(definitionOf(await read()), "two_days", 3));
+  const own = `own_${"0a".repeat(12)}`;
+  await env.DB.prepare(
+    "UPDATE flow_versions SET definition = json_replace(definition, (SELECT fullkey || '.template' FROM json_each(definition, '$.steps') WHERE value ->> '$.id' = 'nudge'), ?1) WHERE flow_id = 'after' AND version >= 2",
+  )
+    .bind(own)
+    .run();
+  const { mark, draft_state } = await read();
+  const faults = [{ check: "words", step: "nudge", problem: expect.stringMatching(/^nudge /) as string }];
+  expect(draft_state).toMatchObject({ faults });
+  const by = { id: "after", actor: { kind: "staff", id: "ops@example.com" }, now: NOW, requestId: "test" } as const;
+  expect(await publishDraft(env.DB, { ...by, based_on: mark }, createLogger())).toEqual({ kind: "faults", faults });
 });
 
 describe("a write another came before, between its reads and its own", () => {

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ButtonsMessage, MessagingProvider, SendResult } from "../../../src/providers/messaging/index.ts";
-import type { Sendable } from "../../../src/queues/messaging.ts";
+import type { Sendable } from "../../../src/queues/send-content.ts";
 import { sendContent } from "../../../src/queues/send-content.ts";
 import { fakeDependencies } from "../basics.ts";
 

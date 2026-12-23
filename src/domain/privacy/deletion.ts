@@ -3,6 +3,7 @@
 // (docs/decisions/0019-erasure.md): photographs, results and details, the same day.
 // Either way the client is told on WhatsApp, as their app promises.
 
+import type { TemplateName } from "../../config/message-templates.ts";
 import type { PlacesReached } from "../../policy/access.ts";
 import {
   DELETION_DECIDED_WITHIN_DAYS,
@@ -242,7 +243,7 @@ export async function composeDeletionRejected(db: D1Database, requestId: string,
 }
 
 /** The last message to an erased client, sent to the number read before the erasure blanked it. */
-export function deletionDoneMessage(contact: ErasedContact): OutboundMessage {
+export function deletionDoneMessage(contact: ErasedContact): OutboundMessage & { readonly template: TemplateName } {
   return { to: contact.mobileE164, template: "deletion_done_v1", params: [firstNameOf(contact.name)] };
 }
 

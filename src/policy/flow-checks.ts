@@ -4,6 +4,7 @@
 
 import { swappedWaits, type SettingLink } from "./flow-lengths.ts";
 import { untrueIn, type Untrue } from "./flow-timing.ts";
+import type { WordProblem } from "./flow-words.ts";
 import { fallsOf, followsOf, nowhereIn, publishProblems, unreachedIn } from "./flows.ts";
 import type { FlowDefinition, FlowStep, Nowhere, StepLocks } from "./flows.ts";
 import type { TimeSaid } from "./time-words.ts";
@@ -16,8 +17,10 @@ export type PublishFault =
   | { readonly check: "launches"; readonly step: string }
   | { readonly check: "approved"; readonly step: string }
   /** It has new words: the ones going out go on until WhatsApp passes these, or they are given up. */
-  | { readonly check: "words"; readonly step: string; readonly standing: WordingStanding }
+  | { readonly check: "new_words"; readonly step: string; readonly standing: WordingStanding }
   | ({ readonly check: "untrue" } & Untrue)
+  /** The words ops wrote for a step may not go out as they stand (./flow-words.ts). */
+  | ({ readonly check: "words" } & WordProblem)
   /** Anything else that stops it being walked, for whoever mends it. */
   | { readonly check: "whole"; readonly problem: string };
 
@@ -104,7 +107,7 @@ export function publishFaults(flow: FlowDefinition, against: CheckedAgainst): Pu
     ...told((template) => !approved.has(template)).map((step) => ({ check: "approved" as const, step })),
     ...sent.flatMap((step) => {
       const standing = step.kind === "message" ? standings.get(step.template) : undefined;
-      return standing === undefined ? [] : [{ check: "words" as const, step: step.id, standing }];
+      return standing === undefined ? [] : [{ check: "new_words" as const, step: step.id, standing }];
     }),
     ...(was === null ? [] : untrueIn(was, flow, times)).map((untrue) => ({ check: "untrue" as const, ...untrue })),
     ...whole.map((problem) => ({ check: "whole" as const, problem })),

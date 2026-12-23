@@ -4,7 +4,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { TIMED_KINDS } from "../../../src/domain/flows/step-kinds.ts";
+import { TIMED_KINDS } from "../../../src/policy/timed-messages.ts";
 
 const WRITES = /INTO outbound_messages|messages\/queued-messages\.ts"|\.\/queued-messages\.ts"/;
 

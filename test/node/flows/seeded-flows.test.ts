@@ -141,6 +141,7 @@ const KINDS: Readonly<Record<MessageKind, readonly [flow: string | null, ...temp
   own_patch_nudge: ["own", "own_patch_nudge_v1"],
   own_patch_care: ["own", "own_patch_care_v1"],
   cohort_message: [null, "cohort_consultation_v1", "cohort_app_v1"], // Growth choose who and when
+  flow_message: [null], // ops write it, and no flow the code begins with holds one
 };
 /** Sent apart from the queue of messages, by the flow that owns each. */
 const NO_KIND: Readonly<Partial<Record<TemplateName, string>>> = { login_code_v1: "code", deletion_done_v1: "account" };
