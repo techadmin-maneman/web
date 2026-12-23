@@ -124,6 +124,27 @@ describe("a draft", () => {
     };
     expect(publishFaults(flow(good), unlocked)).toEqual([{ check: "whole", problem: "its locks cannot be read" }]);
   });
+
+  it.each([
+    ["within them", { opens: 540, closes: 1260 }, []],
+    ["for a minute", { opens: 540, closes: 1021 }, []],
+    ["never", { opens: 540, closes: 1020 }, ["ring"]],
+    ["never, as they begin too late", { opens: 1140, closes: 1260 }, ["ring"]],
+  ])("a call whose hours meet the calling hours %s", (_, set, never) => {
+    const ring: FlowStep = {
+      ...{ id: "ring", kind: "call", script: { en: "Hello", hi: "" }, asks: [], tries: 1, hours_apart: 1 },
+      ...{ hours: { from: 17, to: 19 }, longest: { days: 1 }, if_none: "end", next: "end" },
+    };
+    const against = {
+      ...{ locks: {}, approved: new Set<string>(), launches: new Set<string>() },
+      valueOf: ({ setting, key }: { setting: string; key?: string | undefined }) =>
+        setting === "call_hours" ? (key === "opens" ? set.opens : set.closes) : null,
+    };
+    expect(publishFaults(flow([ring, end]), against)).toEqual(
+      never.map((id) => ({ check: "whole", problem: `${id} is never within the calling hours` })),
+    );
+    expect(publishFaults(flow([{ ...ring, off: true }, end]), against)).toEqual([]);
+  });
 });
 
 describe("the flows in force", () => {

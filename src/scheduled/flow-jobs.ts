@@ -94,6 +94,11 @@ async function placeCalls(context: CronContext, made: readonly Source[]): Promis
   };
   const calling = { provider: deps.calling, settings, budget, requestId: "flow-calls", limits };
   const done = await serveCalls(env.DB, passOfMinute(context), [...TIMED_SOURCES, ...made], calling);
+  for (const { id, name, neverMeet } of done.hours) {
+    const key = `flow_hours:${id}`;
+    if (neverMeet) await deps.alertOnce({ key, message: ALERT_WORDS.flow_hours({ flow: name }) });
+    else await deps.resolveAlert(key);
+  }
   const count = await finish({ env, deps, log }, done, calling.requestId);
   if (count > 0) log.info("messages_after_calls_queued", { count });
 }

@@ -4,12 +4,14 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it, vi } from "vitest";
 import { AFTER_DEMO, AFTER_FIT } from "../../../src/domain/flows/after-visit.ts";
+import { ENGINE } from "../../../src/policy/flows.ts";
 import { DAY_BEFORE_REMINDER_HOUR } from "../../../src/policy/job-visibility.ts";
 import type { CronContext } from "../../../src/scheduled/cron.ts";
 import { FLOW_JOBS, sendDue } from "../../../src/scheduled/flow-jobs.ts";
 import { createLogger } from "../../../src/log.ts";
 import { aPerson, aVisit } from "../fixtures/index.ts";
 import { fakeDependencies, LOCAL_CONFIG, markDatabase, NOW } from "../basics.ts";
+import { FLOW } from "../calls/someone-to-call.ts";
 import { FIGURES } from "./timed-pass.ts";
 
 /** Two hours past the evening's reminder hour, on the day of the fit. */
@@ -87,4 +89,49 @@ it("sees to the calls of the minute though a flow ops made could not be served",
 
   await expect(job?.run(context)).rejects.toThrow("not read");
   expect(await env.DB.prepare("SELECT state FROM calls").first("state")).toBe("dropped");
+});
+
+it("tells ops of a flow whose call the calling hours leave no time for, until they do or it is off", async () => {
+  const at = NOW.toISOString();
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO flows (id, name, position, is_on, locked, step_locks, begins_at, made_at)
+       VALUES ('ring', 'Ring new leads', 90, 1, 0, '{}', ?1, ?1)`,
+    ).bind(at),
+    env.DB.prepare(
+      `INSERT INTO flow_versions (flow_id, version, live_at, published_at, engine, definition)
+       VALUES ('ring', 1, ?1, ?1, ?2, ?3)`,
+    ).bind(at, ENGINE, JSON.stringify(FLOW)),
+  ]);
+  const alertOnce = vi.fn(() => Promise.resolve());
+  const resolveAlert = vi.fn(() => Promise.resolve());
+  const minuteWith = async (opens: number) => {
+    const figures = {
+      ...FIGURES,
+      callTimes: { opens, closes: 1260 },
+      personLimits: { talks: 1, unanswered: 3, promotions: 1 },
+    };
+    await FLOW_JOBS.find(({ name }) => name === "flow_calls")?.run({
+      env,
+      config: LOCAL_CONFIG,
+      log: createLogger(),
+      deps: { ...fakeDependencies({ now: () => NOW }), calling: null, alertOnce, resolveAlert },
+      inputs: () => Promise.resolve(figures),
+    } as unknown as CronContext);
+  };
+  const KEY = "flow_hours:ring";
+  // Its call may be placed from 10 am to 7 pm.
+  await minuteWith(1140);
+  expect(alertOnce).toHaveBeenCalledExactlyOnceWith({
+    key: KEY,
+    message: expect.stringContaining('"Ring new leads"') as string,
+  });
+  expect(resolveAlert).not.toHaveBeenCalledWith(KEY);
+  await minuteWith(1139);
+  expect(resolveAlert).toHaveBeenCalledWith(KEY);
+  resolveAlert.mockClear();
+  await env.DB.prepare("UPDATE flows SET is_on = 0 WHERE id = 'ring'").run();
+  await minuteWith(1140);
+  expect(resolveAlert).toHaveBeenCalledWith(KEY);
+  expect(alertOnce).toHaveBeenCalledTimes(1);
 });

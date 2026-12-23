@@ -1,6 +1,7 @@
-// The times of day a wait may end at (./flows.ts): nothing of ours is timed for the night.
+// The times of day a flow keeps to (./flows.ts): no wait of ours ends in the night, and a call goes within the hours ops
+// set for all of them.
 
-import { CALL_HOURS } from "./calls.ts";
+import { CALL_HOURS, type CallTimes } from "./calls.ts";
 import type { FlowDefinition } from "./flows.ts";
 
 const hour = (of: number): string => `${String(of).padStart(2, "0")}:00`;
@@ -18,3 +19,21 @@ export const nightProblems = ({ steps }: Pick<FlowDefinition, "steps">): string[
     const at = step.kind !== "wait" || "events" in step.until ? undefined : step.until.at;
     return at === undefined || inDaytime(at) === at ? [] : [`${step.id} ends outside ${FROM} to ${TO}`];
   });
+
+/** As much of a step as that asks: a call alone has hours. */
+interface MayRing {
+  readonly id: string;
+  readonly hours?: { readonly from: number; readonly to: number } | undefined;
+  readonly off?: true | undefined;
+}
+
+/** The calls whose own hours never meet those ops set, so nobody is ever rung. */
+export const neverRungIn = (
+  { steps }: { readonly steps: readonly MayRing[] },
+  { opens, closes }: CallTimes,
+): string[] =>
+  steps.flatMap(({ id, hours, off }) =>
+    hours !== undefined && off !== true && Math.max(60 * hours.from, opens) >= Math.min(60 * hours.to, closes)
+      ? [id]
+      : [],
+  );

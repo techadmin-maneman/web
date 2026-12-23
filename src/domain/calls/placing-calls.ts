@@ -5,12 +5,13 @@
 import { mayCallNumber, type CallingSettings } from "../../config/calling-settings.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";
 import { standingRecord } from "../../lib/second-numbers.ts";
-import { answersOf, isTriedAgain, keptNote, type CallResult } from "../../policy/calls.ts";
+import { answersOf, isTriedAgain, keptNote, type CallResult, type CallTimes } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
+import { neverRungIn } from "../../policy/flow-daytime.ts";
 import type { FlowStep } from "../../policy/flows.ts";
 import type { CallingProvider } from "../../providers/calling/index.ts";
 import { goOn, letGo, type Pass, type Source } from "../flows/pass.ts";
-import { loadFlows, type TimedDone } from "../flows/timed.ts";
+import { loadFlows, type Loaded, type TimedDone } from "../flows/timed.ts";
 import { leadStopStatements } from "../leads/stopped.ts";
 import { readsHindi } from "../messages/message-language.ts";
 import { toldToStop } from "../messages/stop-messages.ts";
@@ -122,6 +123,16 @@ async function each<Item>({ log }: Pass, items: readonly Item[], work: (item: It
     if (done.status === "rejected") log.error("call_failed", { error: done.reason });
 }
 
+interface CallsDone extends TimedDone {
+  /** Each flow with a call, and whether one it makes now can never go within the hours ops set. */
+  readonly hours: readonly { readonly id: string; readonly name: string; readonly neverMeet: boolean }[];
+}
+
+const hoursOf = ({ id, name, on, flow }: Loaded, times: CallTimes): CallsDone["hours"][number] => {
+  const inForce = flow?.versions.get(flow.version);
+  return { id, name, neverMeet: on && inForce !== undefined && neverRungIn(inForce, times).length > 0 };
+};
+
 /**
  * One minute's work, its pass made only where there is any. It answers the messages that follow a call, for the queue,
  * and each flow looked at. While nobody calls, a step waits its longest.
@@ -131,10 +142,10 @@ export async function serveCalls(
   makePass: () => Promise<Pass>,
   sources: readonly Source[],
   calling: Calling,
-): Promise<TimedDone> {
+): Promise<CallsDone> {
   const { provider } = calling;
   const { flows: ids, open } = await callsToLookAt(db);
-  if (ids.length === 0 && !open) return { messages: [], flows: [] };
+  if (ids.length === 0 && !open) return { messages: [], flows: [], hours: [] };
   const pass = await makePass();
   const { now } = pass;
   const served = { pass, sources, limits: await calling.limits() };
@@ -157,5 +168,9 @@ export async function serveCalls(
     const due = await callsToPlace(served);
     await each(pass, due, (call) => place(served, { ...calling, provider }, call));
   }
-  return { messages, flows: flows.map(({ id, name, problems }) => ({ id, name, problems })) };
+  return {
+    messages,
+    flows: flows.map(({ id, name, problems }) => ({ id, name, problems })),
+    hours: flows.map((flow) => hoursOf(flow, served.limits)),
+  };
 }
