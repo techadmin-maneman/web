@@ -332,6 +332,32 @@ describe("two flows with one start", () => {
       expect(await rows(`${told} ORDER BY flow`)).toEqual(reminds.map((flow) => ({ flow })));
     });
 
+    it.each([
+      ["was of the day it stood on before", 3, "any_time", "sent"],
+      ["never went", 1, "from_reminder_hour", "failed"],
+    ])("is reminded of though another flow's message of today %s", async (_, days, goes, state) => {
+      const definition = FlowDefinition.parse({
+        ...defined(["visit_booked"]),
+        steps: [
+          { id: "ahead", kind: "wait", until: { before: "visit", by: { days } }, next: "tell" },
+          { id: "tell", kind: "message", template: "first_check_in_v1", next: "end", goes, late: "any" },
+          { id: "end", kind: "end", outcome: "done" },
+        ],
+      });
+      const first = later((18 + (days - 1) * 24) * 60).toISOString();
+      await run("UPDATE appointments SET window_start = ?1 WHERE id = 'v'", first);
+      expect(await published("two", definition, later(-400), { booking: "on", day: "off" })).toEqual({ kind: "done" });
+      await looks(later(-299));
+      expect(await switched("day", true, -200, { two: "off" })).toEqual({ kind: "done" });
+      await moveTo(19, -100);
+      await looks(later(17));
+      const told = "SELECT r.flow_id AS flow FROM outbound_messages m JOIN flow_runs r ON r.id = m.flow_run_id";
+      expect(await rows(told)).toEqual([{ flow: "two" }]);
+      await run("UPDATE outbound_messages SET state = ?1", state);
+      await serve([EVENING_BEFORE], later(18));
+      expect(await rows(`${told} ORDER BY flow`)).toEqual([{ flow: "day" }, { flow: "two" }]);
+    });
+
     it("is reminded of by the Visit day once whoever another flow held is stopped", async () => {
       const others = { booking: "on", moves: "on", day: "off" } as const;
       const both = defined(["visit_booked", "visit_moved"]);
