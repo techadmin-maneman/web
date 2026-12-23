@@ -47,12 +47,14 @@ export function editingOf(
   const standing = textOf(shown);
   // A message an edit leaves to go at midnight goes from the reminder hour with it, so "At once" is no choice there.
   const kept = (now: FlowDefinition): FlowDefinition => fromTheHour(inForce, now);
+  // A call's words are in what stands only once they are approved, so no other edit is refused for them.
+  const said = new Map(shown.steps.flatMap((step) => (step.kind === "call" ? [[step.id, [step]] as const] : [])));
   return {
     errors: refusedWords(first),
     release: brought,
     versions: versions.flatMap(({ definition }) => (definition === null ? [] : [definition])),
     allows: (now): now is FlowDefinition =>
-      now !== null && textOf(kept(now)) !== standing && editProblems(inForce, kept(now), locks).length === 0,
+      now !== null && textOf(kept(now)) !== standing && editProblems(inForce, kept(now), locks, said).length === 0,
     keep: async (now) => {
       const answer = await send(mark, kept(now));
       return answer.ok ? null : errorText(refusedWords(answer.first ?? null), answer);

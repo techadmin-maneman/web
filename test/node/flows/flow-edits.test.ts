@@ -258,6 +258,30 @@ describe("an edit of a flow", () => {
     expect(editProblems(was, other, {})).toEqual(["booked has words the flow did not have"]);
   });
 
+  it("may give a call the words approved for it, and no others", () => {
+    const ring = {
+      id: "ring",
+      kind: "call",
+      script: { en: "Hello {{1}}, is now a good time?", hi: "नमस्ते {{1}}, क्या अभी बात हो सकती है?" },
+      asks: [{ key: "wants", name: "Wants a demo", type: "yes_no" }],
+      tries: 3,
+      hours_apart: 2,
+      hours: { from: 10, to: 19 },
+      longest: { days: 1 },
+      if_none: "end",
+      next: "end",
+    } as const satisfies Extract<FlowStep, { kind: "call" }>;
+    const calling = (step: object = {}) => flow([{ ...ring, ...step }, end]);
+    const words = { script: { ...ring.script, en: "Hello {{1}}, a word?" }, asks: [] };
+    const unheard = ["ring has words the flow did not have"];
+    expect(editProblems(calling(), calling(words), {})).toEqual(unheard);
+    expect(editProblems(calling(), calling(words), {}, new Map([["ring", [ring, words]]]))).toEqual([]);
+    expect(editProblems(calling(), calling(words), {}, new Map([["other", [words]]]))).toEqual(unheard);
+    expect(editProblems(calling(), calling({ ...words, asks: ring.asks }), {}, new Map([["ring", [words]]]))).toEqual(
+      unheard,
+    );
+  });
+
   it("may not change what starts it, nor whom it is for", () => {
     const more = { starts: [{ event: "visit_moved", often: "anew" }], only_for: ["demo"] } as const;
     const changed = flow(was.steps, { starts: [...more.starts], only_for: [...more.only_for] });

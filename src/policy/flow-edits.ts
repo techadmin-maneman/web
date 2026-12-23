@@ -1,6 +1,6 @@
 // What an edit of a flow may not do (docs/decisions/0437-locked-flows.md): what starts it and whom it is for stay as they
-// are, a message is neither added nor given another text, none is left to go in the night, and a locked step keeps
-// what its lock names. A time its words deny is told before it is published (./flow-timing.ts).
+// are, a message is neither added nor given another text, a call says only words approved for it, none is left to go in
+// the night, and a locked step keeps what its lock names. A time its words deny is told before it is published (./flow-timing.ts).
 
 import { linkedIn, timeOf } from "./flow-lengths.ts";
 import { momentless } from "./flow-moments.ts";
@@ -44,6 +44,18 @@ function wayTo(flow: FlowDefinition, id: string): string {
 function saysOf(step: FlowStep): string | null {
   if (step.kind === "message") return step.template;
   return step.kind === "call" ? textOf([step.script, step.asks]) : null;
+}
+
+/** What each call may newly say and ask, by its step: the words approved for it. */
+export type CallsMaySay = ReadonlyMap<string, readonly Pick<Extract<FlowStep, { kind: "call" }>, "script" | "asks">[]>;
+const NONE_NEW: CallsMaySay = new Map();
+
+/** Whether a step says what the flow did not, and what no one has approved for it. */
+function isUnheard(step: FlowStep, was: string | null | undefined, calls: CallsMaySay): boolean {
+  const says = saysOf(step);
+  if (says === null || says === was) return false;
+  const approved = step.kind === "call" ? (calls.get(step.id) ?? []) : [];
+  return !approved.some(({ script, asks }) => textOf([script, asks]) === says);
 }
 
 function lockedProblems(was: FlowDefinition, now: FlowDefinition, locks: StepLocks): string[] {
@@ -154,7 +166,12 @@ function endless(was: FlowDefinition, now: FlowDefinition): string[] {
 export const LONGEST_NAME = 60;
 
 /** Why an edit of a version may not be kept; empty where it may. Locks that cannot be read, null, let nothing be. */
-export function editProblems(was: FlowDefinition, now: FlowDefinition, locks: StepLocks | null): string[] {
+export function editProblems(
+  was: FlowDefinition,
+  now: FlowDefinition,
+  locks: StepLocks | null,
+  calls: CallsMaySay = NONE_NEW,
+): string[] {
   if (locks === null) return ["its locks cannot be read"];
   if (isTooLarge(now)) return ["it is too large"];
   // A setting's figure is shown on the page and waited by, so an edit may link to none the flow did not.
@@ -162,7 +179,7 @@ export function editProblems(was: FlowDefinition, now: FlowDefinition, locks: St
   const links = linkedIn(now).filter((link) => !linked.has(textOf(link)));
   const asked = (["starts", "only_for", "leaves"] as const).filter((part) => textOf(was[part]) !== textOf(now[part]));
   const says = new Map(was.steps.map((step) => [step.id, saysOf(step)]));
-  const spoken = now.steps.filter((step) => saysOf(step) !== null && says.get(step.id) !== saysOf(step));
+  const spoken = now.steps.filter((step) => isUnheard(step, says.get(step.id), calls));
   const long = (now.asides ?? []).filter(({ name }) => name.length > LONGEST_NAME);
   return [
     ...shapeProblems(now),
