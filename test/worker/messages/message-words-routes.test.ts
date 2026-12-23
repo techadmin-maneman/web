@@ -9,6 +9,7 @@ import type { App } from "../../../src/http/context.ts";
 import { SUBMIT_URL } from "../../../src/providers/messaging/msg91-templates.ts";
 import { fakeFetch, json, NOW } from "../basics.ts";
 import { appFor, fakeDependencies, LOCAL_SETTINGS, markDatabase, request } from "../helpers.ts";
+import { changed } from "./wording-fixtures.ts";
 
 const DEMO = "consultation_booked_v1";
 
@@ -75,7 +76,7 @@ async function edit(language: "en" | "hi", changes: object = {}) {
   const words = now.new?.[language] ?? now.going[language] ?? now.going.en;
   return write("PATCH", DEMO, {
     language,
-    text: `${words?.text ?? ""}\nSee you soon.`,
+    text: changed(words?.text ?? "", language),
     labels: words?.buttons.map(({ label }) => label),
     revision: now.revision,
     ...changes,

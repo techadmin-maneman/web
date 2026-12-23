@@ -43,7 +43,8 @@ and the other old.
    as it goes out, lets the new words go, and every version that ended with them. Nothing is deleted: the rows say what
    clients once got, and no version's number is given twice.
 7. **What may be changed:** the words, held to the Words page's checks against the words going out, with no web or email
-   address typed in that those do not have, and the label of a button that opens an address, held to the same. The stop
+   address, UPI ID or phone number typed in that those do not have, and no Hindi in the English nor English sentence in
+   the Hindi; and the label of a button that opens an address, held to the same. The stop
    button and a reply button stay as they are: the law needs the one, and the chat reads the other by its label. Only a
    message a flow sends has new words; a flow locked whole, and a step locked, keep theirs (ADR 0437), in every flow
    that sends the same message.

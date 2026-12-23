@@ -12,6 +12,7 @@ import { messageWords, NOT_RECEIVED } from "../../../src/domain/messages/wording
 import { listUrl, SUBMIT_URL } from "../../../src/providers/messaging/msg91-templates.ts";
 import { captureLogs, fakeFetch, json, markDatabase, NOW } from "../basics.ts";
 import { log } from "./visit-messages-fixtures.ts";
+import { changed, ENDING } from "./wording-fixtures.ts";
 
 const DEMO: TemplateName = "consultation_booked_v1";
 const AT = { flow: "booking", step: "demo_booked" };
@@ -71,7 +72,7 @@ async function approved(): Promise<void> {
     const form = next?.texts[language]?.form ?? going[language];
     if (form === null) throw new Error("no words");
     const labels = form.buttons.map((button) => ("label" in button ? button.label : ""));
-    const text = `${inParams(form)}\nSee you soon.`;
+    const text = changed(inParams(form), language);
     await setWording(
       env.DB,
       { message: DEMO, language, text, labels, revision: next?.revision ?? null, sentBy: AT },
@@ -96,7 +97,7 @@ const standing = async () => {
 /** Whether clients get the new words, which must be in both languages or in neither. */
 async function goesNew(): Promise<boolean> {
   const { going } = await messageWords(env.DB, DEMO);
-  const isNew = [going.en, going.hi].map((form) => form?.body.endsWith("See you soon.") === true);
+  const isNew = (["en", "hi"] as const).map((language) => going[language]?.body.endsWith(ENDING[language]) === true);
   expect(isNew[0]).toBe(isNew[1]);
   return isNew[0] === true;
 }

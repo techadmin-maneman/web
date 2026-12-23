@@ -1,11 +1,20 @@
 // What a changed line must keep before the Words page saves it (docs/decisions/0126-the-words-page.md): the holes the
-// page or the message fills, no price or reward typed by hand, no placeholder text, a length the layout holds, and for
+// page or the message fills, "hair patch", no price or reward typed by hand, no placeholder text, a length, and for
 // a WhatsApp message a first line that says nothing of the visit, since a phone shows it on its lock screen. The
 // production build's own gate holds the site to the same (site/src/lib/publish-gate.ts).
 
 /** Why a line is refused, as the page names the box. */
 export type WordRefusal =
-  "empty" | "holes" | "price" | "visits" | "placeholder" | "length" | "first_line" | "ends_on_detail";
+  | "empty"
+  | "holes"
+  | "hair_system"
+  | "price"
+  | "visits"
+  | "placeholder"
+  | "length"
+  | "first_line"
+  | "starts_on_detail"
+  | "ends_on_detail";
 
 /** "{city}" on the site, "{{2}}" in a message: what the page or the sender fills. */
 const HOLE = /\{\{\d+\}\}|\{[a-zA-Z]+\}/g;
@@ -15,7 +24,10 @@ const HOLE = /\{\{\d+\}\}|\{[a-zA-Z]+\}/g;
  * fills a hole.
  */
 const TYPED_PRICE =
-  /(?:\b(?:Rs\.?|INR)|\u20B9|(?<![\u0900-\u097F])(?:रु\.?|रुपये|रुपए))\s?[\d०-९]|[\d०-९]\s?(?:(?:Rs|INR|rupees?)\b|\/-|रु(?![\u0900-\u097F])|रुपये|रुपए)/i;
+  /(?:\b(?:Rs\.?|INR)|(?<!['’])\bRe\.?|\u20B9|(?<![\u0900-\u097F])(?:रु\.?|रुपये|रुपए))\s*[\d०-९]|[\d०-९]\s*(?:(?:Rs|INR|rupees?)\b|\/-|रु(?![\u0900-\u097F])|रुपये|रुपए)/i;
+
+/** What it is never called: a client has a hair patch. */
+const HAIR_SYSTEM = /\bhair[\s\p{Cf}-]*systems?\b|हेयर[\s\p{Cf}-]*सिस्टम/iu;
 
 /** A count of visits a referral earns, in figures or in words, which what ops set builds. */
 const TYPED_VISITS =
@@ -32,17 +44,36 @@ export const isPlaceholder = (text: string): boolean => PLACEHOLDER.test(text);
  */
 const SAYS_THE_VISIT = /hair|fit|\bpatch|\bwig|बाल|हेयर|फ\u093C?िट|पैच|(?<![\u0900-\u097F])विग(?!त)/i;
 
-/** A web or an email address, which WhatsApp makes a link of. "6 p.m." and "e.g." are none. */
-const ADDRESS = /(?:https?:\/\/|www\.)\S+|[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?![a-z0-9])\S*/gi;
+/**
+ * A web or an email address, "{{4}}.com" included, and a UPI ID: WhatsApp makes links of the first two, and money goes to
+ * the last. "6 p.m." and "e.g." are none.
+ */
+const ADDRESS =
+  /(?:https?:\/\/|www\.)\S+|(?:\{\{\d+\}\}|[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*)\.[a-z]{2,}(?![a-z0-9])\S*|[a-z0-9][\w.-]*@[a-z0-9]{2,}/gi;
 
-const addressesOf = (text: string): string[] =>
-  [...text.matchAll(ADDRESS)].map(([address]) => address.toLowerCase().replace(/[^\p{L}\p{N}]+$/u, ""));
+/** A phone number: ten digits or more, in either script, however they are spaced. */
+const PHONE = /[\d०-९](?:[ \t\u00A0().+-]*[\d०-९]){9,}/g;
 
-/** Whether a text has an address its wording before did not. */
+const addressesOf = (text: string): string[] => [
+  ...[...text.matchAll(ADDRESS)].map(([address]) => address.toLowerCase().replace(/[^\p{L}\p{N}]+$/u, "")),
+  ...[...text.matchAll(PHONE)].map(([number]) => number.replace(/[^\d०-९]/g, "")),
+];
+
+/** Whether a text has an address, a UPI ID or a phone number its wording before did not. */
 export function addsAddress(text: string, wording: string): boolean {
   const before = new Set(addressesOf(wording));
   return addressesOf(text).some((address) => !before.has(address));
 }
+
+const DEVANAGARI = /[\u0900-\u097F]/;
+/** Three English words in a row: a sentence, where one or two are names Hindi has none for, such as "app". */
+const ENGLISH_RUN = /[a-z]+(?:[^\p{L}\p{N}]+[a-z]+){2,}/iu;
+
+/** Whether a message's text or a button's label is written in its language: no Hindi in the English, and no English sentence in the Hindi. */
+export const isWrittenIn = (text: string, language: "en" | "hi"): boolean =>
+  language === "en"
+    ? !DEVANAGARI.test(text)
+    : DEVANAGARI.test(text) && !ENGLISH_RUN.test(text.replace(HOLE, "0").replaceAll("Mane Man", "0"));
 
 const holesOf = (text: string): string[] => [...text.matchAll(HOLE)].map((match) => match[0]).sort();
 
@@ -56,6 +87,8 @@ function messageRefusal(text: string, wording: string): WordRefusal | null {
   const first = text.split("\n")[0] ?? "";
   const wordingFirst = wording.split("\n")[0] ?? "";
   if (SAYS_THE_VISIT.test(first.normalize("NFC")) || !sameHoles(first, wordingFirst)) return "first_line";
+  const startsOnHole = /^\s*\{\{\d+\}\}/;
+  if (startsOnHole.test(text) && !startsOnHole.test(wording)) return "starts_on_detail";
   const endsOnHole = /\{\{\d+\}\}\s*$/;
   if (endsOnHole.test(text) && !endsOnHole.test(wording)) return "ends_on_detail";
   return null;
@@ -73,6 +106,7 @@ export function wordRefusal(
 ): WordRefusal | null {
   if (text.trim() === "") return "empty";
   if (!sameHoles(text, wording)) return "holes";
+  if (HAIR_SYSTEM.test(text.normalize("NFC")) && !HAIR_SYSTEM.test(wording)) return "hair_system";
   if (TYPED_PRICE.test(text) && !TYPED_PRICE.test(wording)) return "price";
   if (TYPED_VISITS.test(text.normalize("NFC")) && !TYPED_VISITS.test(wording)) return "visits";
   if (PLACEHOLDER.test(text) && !PLACEHOLDER.test(wording)) return "placeholder";

@@ -5,7 +5,7 @@
 import { hindiButtons, renumbered, type ApprovedButton, type TemplateForm } from "../../config/approved-templates.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
-import { addsAddress, wordRefusal, type WordRefusal } from "../../policy/word-checks.ts";
+import { addsAddress, isWrittenIn, wordRefusal, type WordRefusal } from "../../policy/word-checks.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
 import type { SentBy } from "./flow-messages.ts";
 import { hasEnded, isDraft, isUnsent, messageWords, type Did, type Forms, type Wording } from "./wordings.ts";
@@ -23,16 +23,28 @@ export const inParams = ({ body, takes }: Pick<TemplateForm, "body" | "takes">):
 export const labelIsLocked = ({ kind }: ApprovedButton): boolean => kind === "stop" || kind === "reply";
 const labelOf = (button: ApprovedButton): string => ("label" in button ? button.label : "");
 
-type Refusal = WordRefusal | "link";
+type Refusal = WordRefusal | "link" | "language";
 /** What is wrong with a text, or, after "button_", with a button's label. */
 type WordingRefusal = Refusal | "button_locked" | `button_${Refusal}`;
 
-/** What every line is held to, and no address typed in: a link of ours is a button's, or a detail. */
-const refusalOf = (...[text, before, surface, longest]: Parameters<typeof wordRefusal>): Refusal | null =>
-  wordRefusal(text, before, surface, longest) ?? (addsAddress(text, before) ? "link" : null);
+/**
+ * What every line is held to; no address, UPI ID or phone number typed in, as a link of ours is a button's, or a detail;
+ * and that it is in its language.
+ */
+function refusalOf(language: ChatLanguage, ...line: Parameters<typeof wordRefusal>): Refusal | null {
+  const [text, before] = line;
+  const refused = wordRefusal(...line);
+  if (refused !== null) return refused;
+  if (addsAddress(text, before)) return "link";
+  return isWrittenIn(text, language) ? null : "language";
+}
 
 /** The buttons with the labels given them, in order; or why they may not have them. */
-function relabelled(buttons: readonly ApprovedButton[], labels: readonly string[]): ApprovedButton[] | WordingRefusal {
+function relabelled(
+  buttons: readonly ApprovedButton[],
+  labels: readonly string[],
+  language: ChatLanguage,
+): ApprovedButton[] | WordingRefusal {
   if (labels.length !== buttons.length) return "button_locked";
   if (buttons.some((button, index) => labelIsLocked(button) && labels[index] !== labelOf(button)))
     return "button_locked";
@@ -40,7 +52,7 @@ function relabelled(buttons: readonly ApprovedButton[], labels: readonly string[
   for (const [index, button] of buttons.entries()) {
     const refused = labelIsLocked(button)
       ? null
-      : refusalOf(labels[index] ?? "", labelOf(button), "site", LONGEST_LABEL);
+      : refusalOf(language, labels[index] ?? "", labelOf(button), "site", LONGEST_LABEL);
     if (refused !== null) return `button_${refused}`;
   }
   return buttons.map((button, index) =>
@@ -73,9 +85,9 @@ export const firstHindiOf = (english: TemplateForm | null): TemplateForm | null 
 /** The words given as they are kept, over the ones before them; or why they may not be. */
 function formGiven(given: WordsGiven, base: TemplateForm, before: TemplateForm): TemplateForm | WordingRefusal {
   const text = given.text.trim();
-  const refused = refusalOf(text, inParams(before), "message", LONGEST_MESSAGE);
+  const refused = refusalOf(given.language, text, inParams(before), "message", LONGEST_MESSAGE);
   if (refused !== null) return refused;
-  const buttons = relabelled(base.buttons, given.labels);
+  const buttons = relabelled(base.buttons, given.labels, given.language);
   return typeof buttons === "string" ? buttons : { ...base, language: given.language, ...renumbered(text), buttons };
 }
 

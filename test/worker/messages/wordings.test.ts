@@ -11,6 +11,7 @@ import { approveWording, inParams, setWording, type WordsGiven } from "../../../
 import { messageWords, wordingsOf, wordingStandings } from "../../../src/domain/messages/wordings.ts";
 import { wordRefusal } from "../../../src/policy/word-checks.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
+import { changed } from "./wording-fixtures.ts";
 
 const DEMO: TemplateName = "consultation_booked_v1";
 const NUDGE: TemplateName = "fit_nudge_v1";
@@ -36,7 +37,7 @@ async function wordsIn(message: TemplateName, language: ChatLanguage): Promise<W
 
 async function edit(message: TemplateName, language: ChatLanguage, changes: Partial<WordsGiven> = {}, who = ASHA) {
   const words = await wordsIn(message, language);
-  return setWording(env.DB, { ...words, text: `${words.text}\nSee you soon.`, ...changes }, who);
+  return setWording(env.DB, { ...words, text: changed(words.text, language), ...changes }, who);
 }
 
 async function approve(message: TemplateName, who = ASHA) {
@@ -231,6 +232,39 @@ describe("an edit", () => {
     expect(await edit(DEMO, "en", { text: `${text}\nWe come at 6 p.m. today, e.g. by car.` })).toEqual({
       outcome: "set",
     });
+  });
+
+  it.each([
+    ["en", "price", "It costs Rs  500."],
+    ["en", "price", "Just Re. 1 today."],
+    ["en", "hair_system", "Your hair system is ready."],
+    ["hi", "hair_system", "आपका हेयर सिस्टम तैयार है।"],
+    ["en", "link", "Pay to asha@okexample."],
+    ["en", "link", "Call 98100 00001."],
+    ["hi", "link", "+९१ ९८१००-००००१ पर बात करें।"],
+    ["en", "link", "See {{1}}.com today."],
+    ["en", "language", "फिर मिलेंगे।"],
+    ["hi", "language", "We will see you soon."],
+  ] as const)("is refused in %s for %s: %s", async (language, outcome, said) => {
+    const { text } = await wordsIn(DEMO, language);
+    const first = text.split("\n")[0] ?? "";
+    const rest = text.split("\n").slice(1).join("\n");
+    // Its details stay the ones it had: one said again in the line takes the place of its first saying.
+    const line = said.includes("{{1}}") ? said.replace("{{1}}", /\{\{\d+\}\}/.exec(rest)?.[0] ?? "") : said;
+    const kept = line === said ? rest : rest.replace(/\{\{\d+\}\}/, "");
+    expect(await edit(DEMO, language, { text: `${first}\n${line}\n${kept}` })).toEqual({ outcome });
+  });
+
+  it("is refused for a label that is not in its language", async () => {
+    const labels = (await wordsIn(DEMO, "en")).labels.map(() => "फिर देखें");
+    expect(await edit(DEMO, "en", { labels })).toEqual({ outcome: "button_language" });
+    expect(await edit(DEMO, "hi", { labels: labels.map(() => "See it") })).toEqual({ outcome: "button_language" });
+    expect(await edit(DEMO, "hi", { labels })).toEqual({ outcome: "set" });
+  });
+
+  it("may say Mane Man, a figure and a short English word in the Hindi", async () => {
+    const { text } = await wordsIn(DEMO, "hi");
+    expect(await edit(DEMO, "hi", { text: `${text}\nMane Man app में 10 मिनट लगेंगे।` })).toEqual({ outcome: "set" });
   });
 
   it("is refused while WhatsApp has the words, and begins the next version from them once it refuses", async () => {

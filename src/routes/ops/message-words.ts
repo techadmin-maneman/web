@@ -206,10 +206,11 @@ const setRoute = opsRoute({
   responses: {
     200: answer,
     400: errorResponse(
-      "invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.price, text.visits, " +
-        "text.placeholder, text.length, text.first_line, text.ends_on_detail, text.link (a web or an email address " +
-        "typed in), labels.locked, labels.length, labels.holes, labels.price, labels.visits, labels.placeholder or " +
-        "labels.link",
+      "invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.hair_system, " +
+        "text.price, text.visits, text.placeholder, text.length, text.first_line, text.starts_on_detail, " +
+        "text.ends_on_detail, text.link (a web or an email address, a UPI ID or a phone number typed in), " +
+        "text.language (Hindi in the English, or English in the Hindi), labels.locked, labels.length, labels.holes, " +
+        "labels.hair_system, labels.price, labels.visits, labels.placeholder, labels.link or labels.language",
     ),
     404: errorResponse("not_found: no flow sends it"),
     409: errorResponse(

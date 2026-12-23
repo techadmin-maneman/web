@@ -15,12 +15,28 @@ describe("a changed line of the site", () => {
     expect(wordRefusal("{firstFit}, or Rs. 2,000 off.", "{firstFit}.", "site")).toBe("price");
     for (const price of ["Rs 2,000", "rs. 2,000", "INR 2,000", "2,000 rupees", "2000 Rs", "2000/-"])
       expect([price, wordRefusal(`Now ${price} off.`, "Now less.", "site")]).toEqual([price, "price"]);
+    for (const price of ["Rs  500", "₹  500", "Re. 1", "Re 1", "रु.  ५००", "500  rupees"])
+      expect([price, wordRefusal(`Now ${price} off.`, "Now less.", "site", 60)]).toEqual([price, "price"]);
+    for (const fine of [
+      "When you're 5 minutes away.",
+      "We’re 2 streets off.",
+      "It takes 10 rooms.",
+      "Five hundred rupees.",
+    ])
+      expect([fine, wordRefusal(fine, "Now less.", "site", 60)]).toEqual([fine, null]);
     expect(wordRefusal("Within 2 hours 30.", "In 2 hours or so.", "site")).toBeNull();
     expect(wordRefusal("You get 3 service visits.", "Visits that land when you are fitted.", "site")).toBe("visits");
   });
 
   it("keeps a price the code's own wording gives, as the comparison's prices elsewhere", () => {
     expect(wordRefusal("Rs. 1,50,000 and up", "Rs. 1,00,000 to Rs. 3,00,000", "site")).toBeNull();
+  });
+
+  it("calls it a hair patch, in English and in Hindi, unless the wording before said otherwise", () => {
+    for (const said of ["Your hair system.", "Hair-Systems", "a hair\u200B system", "आपका हेयर सिस्टम", "हेयरसिस्टम"])
+      expect([said, wordRefusal(said, "Your hair patch.", "site", 60)]).toEqual([said, "hair_system"]);
+    expect(wordRefusal("A hair patch, by our system.", "Your hair patch.", "site", 60)).toBeNull();
+    expect(wordRefusal("Our hair systems.", "A hair system.", "site", 60)).toBeNull();
   });
 
   it("holds no placeholder text, is not empty, and keeps to a length the layout holds", () => {
@@ -44,6 +60,12 @@ describe("a changed WhatsApp message", () => {
     expect(wordRefusal(fitted, BOOKED, "message")).toBe("first_line");
     const moved = "Hi {{1}}, your {{2}} is booked.\nIt is {{3}}, {{4}}, with {{5}}.";
     expect(wordRefusal(moved, BOOKED, "message")).toBe("first_line");
+  });
+
+  it("does not start on a detail, as WhatsApp asks, unless the wording before does", () => {
+    const said = "{{1}}, you're booked.\nYour {{2}} is {{3}}, {{4}}, with {{5}}.";
+    expect(wordRefusal(said, BOOKED, "message")).toBe("starts_on_detail");
+    expect(wordRefusal(said.replace("you're", "you are"), said, "message")).toBeNull();
   });
 
   it("does not end on a detail, as WhatsApp asks, unless the code's wording does", () => {
