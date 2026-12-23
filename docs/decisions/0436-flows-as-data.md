@@ -53,5 +53,5 @@ beside the messages.
 - Nothing sends from these rows yet: the senders are as they were, and the rows are read by the console's API alone.
 - Until something does, a change to a coded wait changes the seeded row too, by a migration, or the test fails.
 - The engine may not take over a flow while the read tells of a problem in it, and publishing will refuse one.
-- Growth: view reads the flows, as it does the Words page.
+- Growth at View reads the flows, as it does the Words page. So does Clients & Care at Manage, which may change nothing.
 - Tests: `test/node/policy/flows.test.ts`, `test/node/flows/seeded-flows.test.ts`, `test/worker/flows/flows.test.ts`.
