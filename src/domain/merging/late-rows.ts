@@ -86,5 +86,5 @@ async function moveLateRowsOf(db: D1Database, pair: Pair, now: Date): Promise<nu
     ...upkeepStatements(db, pair, at),
   ]);
   await refreshAttribution(db, pair.kept, now);
-  return done.slice(0, moves.length).reduce((sum, result) => sum + result.meta.changes, 0);
+  return done.slice(0, moves.length).reduce((sum, { results }) => sum + results.length, 0);
 }

@@ -1,13 +1,16 @@
 // The cron's part in the timed flows (docs/decisions/0439-the-flow-engine.md): each job serves the waits it always has,
-// at its own minute, and queues what they wrote; one the queue refuses, the sweeper sends minutes later.
+// at its own minute, and queues what they wrote; one the queue refuses, the sweeper sends minutes later. And each minute
+// the clients something changed about are moved, and once a day everyone is looked at
+// (docs/decisions/0440-flows-move-by-events.md).
 
 import { ALERT_WORDS } from "../config/alert-words.ts";
 import type { MessagingMessage } from "../config/pipeline.ts";
 import type { ReminderHours } from "../domain/cities/city-rules.ts";
+import { moveAll, moveTold } from "../domain/flows/moving.ts";
 import type { Source } from "../domain/flows/pass.ts";
 import { serveTimed } from "../domain/flows/timed.ts";
 import { enqueueBatch } from "../domain/platform/enqueue.ts";
-import type { CronContext } from "./cron.ts";
+import type { CronContext, CronJob } from "./cron.ts";
 
 /** Serves the sources, queues what they wrote and says how many; ops are told once of a flow that cannot be walked. */
 export async function sendDue(
@@ -33,3 +36,17 @@ export async function sendDue(
   }
   return messages.length;
 }
+
+async function flowChangesJob({ env, deps, log, inputs }: CronContext): Promise<void> {
+  const people = await moveTold({ db: env.DB, now: deps.now(), log }, inputs);
+  if (people > 0) log.info("flow_changes_looked_at", { people });
+}
+
+const flowPlacesJob = async ({ env, deps, log, inputs }: CronContext): Promise<void> =>
+  moveAll({ db: env.DB, now: deps.now(), log }, await inputs());
+
+export const FLOW_JOBS: readonly CronJob[] = [
+  { name: "flow_changes", needs: "nothing", every: 1, at: 0, run: flowChangesJob },
+  // Before the day's first message, so what nobody told of is right by then.
+  { name: "flow_places", needs: "nothing", every: 60, at: 51, slot: { hour: 4 }, run: flowPlacesJob },
+];

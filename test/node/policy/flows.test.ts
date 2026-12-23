@@ -1,14 +1,8 @@
 // What makes a flow's steps whole, and which may be published (src/policy/flows.ts).
 
 import { describe, expect, it } from "vitest";
-import {
-  FlowDefinition,
-  linksOf,
-  outOfOrder,
-  problemsOf,
-  publishProblems,
-  type FlowStep,
-} from "../../../src/policy/flows.ts";
+import { linksOf, outOfOrder } from "../../../src/policy/flow-lengths.ts";
+import { FlowDefinition, problemsOf, publishProblems, type FlowStep } from "../../../src/policy/flows.ts";
 
 const END: FlowStep = { id: "end", kind: "end", outcome: "done" };
 const message = (id: string, next: string): FlowStep => ({

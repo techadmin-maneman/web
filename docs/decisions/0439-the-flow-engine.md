@@ -89,6 +89,8 @@ flow. A client must notice nothing as it takes over: the same messages, in the s
   until a run carries its answers (`isMet`, `src/policy/flow-walk.ts`): that release adds them.
 - A run is entered and the one it takes the place of ended in two writes. Where the second is lost the old run stays open
   and sends nothing, as the time it counts from no longer stands, until its moment closes it.
-- Rolling back needs nothing: the release before reads the messages, and does not know of the two tables.
+- Rolling back needs nothing at the time: the release before reads the messages, and does not know of the two tables. For the
+  same reason a client merged while it runs leaves their runs on the record let go, so those are moved to the one kept before
+  the engine is released again (`docs/runbook/tryon-and-whatsapp.md`, "Rolling back a release of the flows").
 - Tests: `test/node/flows/walk.test.ts`, `test/node/flows/flow-times.test.ts`, those in `test/worker/flows/`, and the
   coded senders' own, their expectations unchanged.

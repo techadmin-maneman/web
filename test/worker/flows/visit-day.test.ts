@@ -63,10 +63,10 @@ describe("a visit moved", () => {
     expect(await remindOfDemosSoon(after(3), APPROVED)).toEqual([]);
     expect(await remindOfDemosSoon(after(4.2), APPROVED)).toHaveLength(1);
     expect((await runs()).map(({ event, outcome }) => [event, outcome])).toEqual([
-      ["visit_booked", "superseded"],
+      ["visit_booked", "done"],
       ["visit_booked", "done"],
       ["visit_moved", "nothing_sent"],
-      ["visit_moved", null],
+      ["visit_moved", "done"],
     ]);
   });
 
@@ -80,6 +80,38 @@ describe("a visit moved", () => {
     expect(await remindOfTomorrow(after(2, EVENING), PUNE_AT_8)).toHaveLength(1);
     expect(await remindOfTomorrow(after(3, EVENING), PUNE_AT_8)).toEqual([]);
     expect(await runs()).toMatchObject([{ outcome: null }, { outcome: "superseded" }]);
+  });
+
+  it("and back is reminded once, where its first run waited for the hour of its city and the other's went", async () => {
+    const id = await booked(after(24));
+    await run("UPDATE appointments SET service_city = 'Pune'");
+    await remindOfTomorrow(EVENING, PUNE_AT_8);
+    await move(id, after(25));
+    expect(await remindOfTomorrow(after(2, EVENING), PUNE_AT_8)).toHaveLength(1);
+    await move(id, after(24));
+    expect(await remindOfTomorrow(after(2.25, EVENING), PUNE_AT_8)).toEqual([]);
+  });
+
+  it.each([
+    ["the evening before", EVENING, 18, remindOfTomorrow],
+    ["two hours before", NOW, 1.5, (now: Date) => remindOfDemosSoon(now, APPROVED)],
+  ] as const)("and back is reminded once, where twenty others went before it: %s", async (_, first, hours, remind) => {
+    for (let other = 0; other < 20; other += 1) await booked(after(hours - 0.5, first));
+    const id = await booked(after(hours, first));
+    expect(await remind(first)).toHaveLength(20);
+    await move(id, after(hours + 0.25, first));
+    expect(await remind(after(0.25, first))).toHaveLength(1);
+    await move(id, after(hours, first));
+    expect(await remind(after(0.5, first))).toEqual([]);
+  });
+
+  it("leaves the run it had with no place, as any other that has ended", async () => {
+    const id = await booked(after(24));
+    await remindOfTomorrow(EVENING);
+    await move(id, after(25));
+    await remindOfTomorrow(after(0.25, EVENING));
+    const { results } = await run("SELECT step, step_since, step_left FROM flow_runs WHERE outcome = 'superseded'");
+    expect(results).toEqual([{ step: null, step_since: null, step_left: null }]);
   });
 });
 
@@ -171,12 +203,12 @@ describe("a flow that is off or cannot be read", () => {
     expect(await pass()).toEqual({ messages: [], flows: [{ id: "day", name: "Visit day", problems: [] }] });
     await run("UPDATE flows SET is_on = 1 WHERE id = 'day'");
     await run(
-      "INSERT INTO flow_versions (flow_id, version, definition, published_at) VALUES ('day', 2, '{}', ?1)",
+      "INSERT INTO flow_versions (flow_id, version, definition, in_force_at) VALUES ('day', 3, '{}', ?1)",
       NOW.toISOString(),
     );
     expect(await pass()).toEqual({
       messages: [],
-      flows: [{ id: "day", name: "Visit day", problems: ["version 2 cannot be read"] }],
+      flows: [{ id: "day", name: "Visit day", problems: ["version 3 cannot be read"] }],
     });
   });
 });

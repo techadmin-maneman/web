@@ -95,7 +95,7 @@ export const tryAgainStatements = (
   db
     .prepare(
       `UPDATE person_attribution SET lost_reason = NULL, lost_objection = NULL, lost_at = NULL, lost_try_on = NULL,
-         updated_at = ?2 WHERE person_id = ?1 AND lost_try_on <= ?3`,
+         updated_at = ?2 WHERE person_id = ?1 AND lost_try_on <= ?3 RETURNING person_id`,
     )
     .bind(lead.personId, now.toISOString(), lead.today),
 ];

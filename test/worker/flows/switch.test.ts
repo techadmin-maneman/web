@@ -46,6 +46,8 @@ const creditsEnding = () =>
     now: new Date("2026-01-05T06:30:00Z"),
     expiresAt: new Date("2026-10-21T18:29:59.999Z"),
   }).run();
+const agreedToLaunches = () =>
+  aConsent(PERSON, { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1", granted: 1 });
 const told = (kind: string, subjectKind: string, subject: string) =>
   env.DB.prepare(
     `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
@@ -67,6 +69,7 @@ const FLOWS = [
     async () => {
       await done("service", "2026-08-21T04:30:00.000Z");
       await done("service", "2026-09-21T04:30:00.000Z");
+      await agreedToLaunches();
     },
   ],
   [
@@ -79,7 +82,7 @@ const FLOWS = [
       )
         .bind(PERSON, NOW.toISOString())
         .run();
-      await aConsent(PERSON, { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1", granted: 1 });
+      await agreedToLaunches();
       await told("own_patch_welcome", "person", PERSON);
     },
   ],
@@ -184,16 +187,29 @@ describe("placing one from before", () => {
     expect(await runs()).toBe(0);
   });
 
+  it("tells a wait in days from one in hours, which has a time", async () => {
+    const [placed] = await place("few_hours", false);
+    expect(placed?.coming.map(({ wait, byDay }) => [wait, byDay])).toEqual([
+      ["few_hours", false],
+      ["two_days", true],
+      ["week", true],
+    ]);
+  });
+
   it("enters one run once, which sends from that wait on and nothing before it", async () => {
+    await agreedToLaunches();
     expect(await place("two_days", true, later(NOW, 1))).toMatchObject([{ state: "placed" }]);
     expect(await place("few_hours", true, later(NOW, 2))).toMatchObject([{ state: "in_it" }]);
-    expect(await runs()).toBe(1);
+    expect((await env.DB.prepare("SELECT walked_version, step FROM flow_runs").all()).results).toEqual([
+      { walked_version: 2, step: "two_days" },
+    ]);
     await passOf([AFTER_DEMO, FIT_NUDGES], EIGHT);
     await passOf([AFTER_DEMO, FIT_NUDGES], EIGHT);
     expect(await kinds()).toEqual(["fit_nudge"]);
   });
 
   it("sends again nothing already sent", async () => {
+    await agreedToLaunches();
     const visit = await env.DB.prepare("SELECT id FROM appointments").first<string>("id");
     await told("fit_nudge", "appointment", visit ?? "");
     await place("two_days", true, later(NOW, 1));
@@ -221,6 +237,20 @@ describe("placing one from before", () => {
     expect((await placed(5))[0]).toBe("in_it");
   });
 
+  it("places an earlier fit too, whose later check-in is still to come", async () => {
+    await env.DB.prepare("DELETE FROM appointments").run();
+    await done("first_fit", "2026-09-08T04:30:00.000Z");
+    await done("replacement", "2026-09-19T04:30:00.000Z");
+    const weeks = { flow: "fit", wait: "weeks", people: [PERSON], apply: true };
+    const moments: unknown[] = [];
+    for (const ms of [1, 2, 3]) moments.push((await placePeople(env.DB, weeks, later(NOW, ms)))[0]);
+    expect(moments).toMatchObject([
+      { state: "placed", about: { moment: "2026-09-19T04:30:00.000Z" } },
+      { state: "placed", about: { moment: "2026-09-08T04:30:00.000Z" } },
+      { state: "in_it" },
+    ]);
+  });
+
   it("places nobody erased since they were read", async () => {
     const erasedFirst = Object.assign(Object.create(env.DB) as D1Database, {
       prepare: (sql: string) => env.DB.prepare(sql),
@@ -238,6 +268,38 @@ describe("placing one from before", () => {
     await env.DB.prepare("UPDATE appointments SET status = 'cancelled'").run();
     expect(await place("week", true, later(NOW, 1))).toMatchObject([{ state: "none" }]);
     await expect(place("no_such_wait", true)).rejects.toThrow("no timed flow after has a wait no_such_wait");
+  });
+});
+
+describe("a rollback to the release before", () => {
+  it.each(FLOWS)("finds each run on a version it can read, %s", async (_, source, came, record) => {
+    await record();
+    await beginsAt(came);
+    await passOf([source], source === OWN_PATCH_NUDGE ? later(EIGHT, 3 * DAY_MS) : EIGHT);
+    const { results } = await env.DB.prepare(
+      `SELECT r.version, r.walked_version, v.published_at IS NOT NULL AS is_read FROM flow_runs r
+       JOIN flow_versions v ON v.flow_id = r.flow_id AND v.version = r.version`,
+    ).all();
+    expect(results).toEqual([{ version: 1, walked_version: 2, is_read: 1 }]);
+  });
+
+  it("goes on with a run where it was, and so does the release after it, each message once", async () => {
+    await agreedToLaunches();
+    await done("consultation", "2026-09-21T04:30:00.000Z");
+    const evening = async (days: number) => {
+      await passOf([AFTER_DEMO, FIT_NUDGES], later(EIGHT, days * DAY_MS));
+      return kinds();
+    };
+    expect(await evening(0)).toEqual(["consultation_follow_up"]);
+    // The release before reads neither the new versions nor the column that names one.
+    await env.DB.prepare("UPDATE flow_versions SET in_force_at = published_at").run();
+    const walked = await env.DB.prepare("SELECT walked_version FROM flow_runs").first("walked_version");
+    await env.DB.prepare("UPDATE flow_runs SET walked_version = NULL").run();
+    expect(await evening(2)).toEqual(["consultation_follow_up", "fit_nudge"]);
+    await env.DB.prepare("UPDATE flow_versions SET in_force_at = '2026-01-01T00:00:00.000Z'").run();
+    await env.DB.prepare("UPDATE flow_runs SET walked_version = ?1").bind(walked).run();
+    expect(await evening(3)).toEqual(["consultation_follow_up", "fit_nudge"]);
+    expect(await evening(7)).toEqual(["consultation_follow_up", "fit_nudge", "fit_last_nudge"]);
   });
 });
 
@@ -299,7 +361,7 @@ const CHANGED_SINCE = [
 async function searched(flow: string, now: Date): Promise<(string | null)[]> {
   const section = runbook.split("## Placing people in a timed flow")[1]?.split("\n## ")[0] ?? "";
   const visits = /```sql\s([\s\S]+?);\s+```/.exec(section)?.[1];
-  const credits = /For `credits`: `([^`]+)`/.exec(section)?.[1];
+  const credits = /For `credits`[\s\S]*?```sql\s([^;]+);/.exec(section)?.[1];
   const search = (flow === "credits" ? credits : visits) ?? "";
   const { results } = await env.DB.prepare(search.replaceAll("'now'", "?1").replace("<flow>", flow))
     .bind(now.toISOString())

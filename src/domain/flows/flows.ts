@@ -5,7 +5,8 @@
 import { storedJson } from "../../lib/stored-json.ts";
 import type { Rows } from "../../lib/rows.ts";
 import type { Logger } from "../../log.ts";
-import { FlowDefinition, linksOf, outOfOrder, problemsOf, StepLocks, type SettingLink } from "../../policy/flows.ts";
+import { linksOf, outOfOrder, type SettingLink } from "../../policy/flow-lengths.ts";
+import { FlowDefinition, problemsOf, StepLocks } from "../../policy/flows.ts";
 import { settingStates } from "../platform/ops-settings.ts";
 
 interface FlowVersion {
@@ -41,8 +42,9 @@ type FlowRow = Pick<Rows["flows"], "id" | "name" | "is_on" | "locked" | "step_lo
   readonly definition: string | null;
 } & Pick<Rows["flow_versions"], "published_at" | "published_by">;
 
+// A version is in force from `in_force_at`; its other date is for the release before (docs/decisions/0440-flows-move-by-events.md).
 const FIELDS = `f.id, f.name, f.is_on, f.locked, f.step_locks,
-  v.version, v.definition, v.published_at, v.published_by`;
+  v.version, v.definition, v.in_force_at AS published_at, v.published_by`;
 
 /** What a column holds, or null and a line in the log where it cannot be read. */
 function readable<T>(read: () => T, about: { readonly flow: string; readonly column: string }, log: Logger): T | null {
@@ -118,8 +120,8 @@ function flowOf(
 export async function listFlows(db: D1Database, log: Logger): Promise<Flow[]> {
   const rows = db
     .prepare(
-      `SELECT ${FIELDS} FROM flows f LEFT JOIN flow_versions v ON v.flow_id = f.id AND (v.published_at IS NULL OR
-         v.version = (SELECT MAX(p.version) FROM flow_versions p WHERE p.flow_id = f.id AND p.published_at IS NOT NULL))
+      `SELECT ${FIELDS} FROM flows f LEFT JOIN flow_versions v ON v.flow_id = f.id AND (v.in_force_at IS NULL OR
+         v.version = (SELECT MAX(p.version) FROM flow_versions p WHERE p.flow_id = f.id AND p.in_force_at IS NOT NULL))
        ORDER BY f.position, f.id, v.version DESC`,
     )
     .all<FlowRow>();

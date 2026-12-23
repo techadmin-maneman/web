@@ -3,7 +3,8 @@
 // pass from the settings as they stand, so one changed needs no run mended. Days are India's.
 
 import { addDays, indiaDate, indiaInstant } from "../lib/india-time.ts";
-import type { FlowStep, SettingLink } from "./flows.ts";
+import { amountNow, type SettingLink } from "./flow-lengths.ts";
+import type { FlowStep } from "./flows.ts";
 
 type Wait = Extract<FlowStep, { kind: "wait" }>;
 export type Late = Extract<FlowStep, { kind: "message" }>["late"];
@@ -24,8 +25,8 @@ const DAY_MS = 24 * 60 * MINUTE_MS;
 /** A length in India's days, or in milliseconds; null where its setting names no number. */
 function sizeOf(length: Length, valueOf: ValueOf): { readonly days: number } | { readonly ms: number } | null {
   const [unit, amount] = Object.entries(length)[0] ?? [];
-  const size = typeof amount === "object" ? valueOf(amount) : amount;
-  if (typeof size !== "number") return null;
+  const size = amount === undefined ? null : amountNow(amount, valueOf);
+  if (size === null) return null;
   if (unit === "days") return { days: size };
   return { ms: size * MINUTE_MS * (unit === "hours" ? 60 : 1) };
 }

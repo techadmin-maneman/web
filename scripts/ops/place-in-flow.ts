@@ -32,14 +32,21 @@ if (!isEnvironmentName(env) || flow === undefined || wait === undefined || peopl
 
 const STATES = {
   none: "nothing of theirs starts this flow",
-  in_it: "in it already, for all that starts it, and left as they are",
+  in_it: "in it already, and left as they are (but for a fit, a visit before their last is never placed)",
   to_place: "would be placed",
   placed: "placed",
   changed: "not placed: something of theirs changed meanwhile, so look again",
 };
-const WHEN = { to_come: "to come", now: "due, goes at the next pass that sends it", too_late: "too late, not sent" };
+const WHEN = {
+  to_come: "to come",
+  now: "due, goes at the next pass that sends it",
+  too_late: "past its time, does not go now",
+};
 const inIndia = (at: string) =>
   new Date(at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
+
+const dayInIndia = (at: string) =>
+  new Date(at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium" });
 
 async function run(db: D1Database): Promise<void> {
   const answers = await placePeople(db, { flow: flow ?? "", wait: wait ?? "", people, apply }, new Date());
@@ -47,7 +54,9 @@ async function run(db: D1Database): Promise<void> {
     const what = about === null ? "" : ` (${about.kind} ${about.id}, ${inIndia(about.moment)})`;
     console.log(`${person}: ${STATES[state]}${what}`);
     for (const each of coming)
-      console.log(`    ${each.wait}, ${inIndia(each.at)}: ${each.messages.join(" or ")}. ${WHEN[each.when]}`);
+      console.log(
+        `    ${each.wait}, ${each.byDay ? dayInIndia(each.at) : inIndia(each.at)}: ${each.messages.join(" or ")}. ${WHEN[each.when]}`,
+      );
   }
   console.log("A message already sent, or whose conditions do not hold as it falls due, does not go.");
   if (!apply) console.log("Nothing is written. Run it again with --apply to place them.");

@@ -3,32 +3,15 @@
 // take them on, so a message already sent does not go again.
 
 import { cameAt } from "../../policy/flow-times.ts";
-import { isBranch, isEnd, isWait, type Walkable } from "../../policy/flow-walk.ts";
+import { holdsPlace } from "../../policy/flow-place.ts";
+import { actionsAfter, isBranch, isEnd, isWait, type Walkable } from "../../policy/flow-walk.ts";
 import { createLogger } from "../../log.ts";
 import { reminderHoursAt } from "../booking/allotment-lock.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
-import { AFTER_DEMO, AFTER_FIT, FIT_NUDGES, INVITE, REVIEW } from "./after-visit.ts";
-import { CREDITS_ENDING } from "./credits-ending.ts";
-import { NEXT_SERVICE } from "./next-service.ts";
-import { OWN_PATCH_CARE, OWN_PATCH_NUDGE } from "./own-patch.ts";
-import { actionsAfter, spanOf, type FlowToRun, type Pass, type Source } from "./pass.ts";
+import { spanOf, type FlowToRun, type Pass, type Source } from "./pass.ts";
 import { entering } from "./runs.ts";
+import { TIMED_SOURCES } from "./sources.ts";
 import { figuresOf, loadFlows } from "./timed.ts";
-import { EVENING_BEFORE, TWO_HOURS_BEFORE } from "./visit-day.ts";
-
-const SOURCES: readonly Source[] = [
-  EVENING_BEFORE,
-  TWO_HOURS_BEFORE,
-  AFTER_DEMO,
-  FIT_NUDGES,
-  AFTER_FIT,
-  REVIEW,
-  INVITE,
-  NEXT_SERVICE,
-  CREDITS_ENDING,
-  OWN_PATCH_CARE,
-  OWN_PATCH_NUDGE,
-];
 
 /** Past any visit booked, service due or credit's end. */
 const AHEAD_MS = 2 * 365 * 86_400_000;
@@ -47,8 +30,10 @@ interface Start {
 interface Coming {
   readonly wait: string;
   readonly at: string;
+  /** Whether it is a day, with no time of its own. */
+  readonly byDay: boolean;
   readonly messages: readonly string[];
-  /** Whether its messages are still to come, may go at the next pass, or are too late to go. */
+  /** Whether its messages are still to come, may go at the next pass, or are past their time, sent before it or not. */
   readonly when: "to_come" | "now" | "too_late";
 }
 
@@ -82,15 +67,18 @@ function reachedFrom(steps: Walkable["steps"], id: string): Set<string> {
 function comingFrom(pass: Pass, flow: FlowToRun, wait: string, moment: Date): Coming[] {
   const steps = flow.versions.get(flow.version)?.steps ?? [];
   const reached = reachedFrom(steps, wait);
+  // A path's own wait sends nothing that the wait it stands beside does not.
+  const served = TIMED_SOURCES.filter((source) => source.flow === flow.id).flatMap(({ waits }) => waits);
   return steps.flatMap((step) => {
-    if (!isWait(step) || (step.id !== wait && !reached.has(step.id))) return [];
+    if (!isWait(step) || !served.includes(step.id) || (step.id !== wait && !reached.has(step.id))) return [];
     const at = cameAt(step, moment, pass.valueOf);
     const span = spanOf(flow, step.id, pass);
     if (at === null || span === null) return [];
     const instant = moment.toISOString();
     const came = span.from !== null && instant < span.from ? "too_late" : "now";
     const messages = actionsAfter(steps, step).flatMap(({ template }) => template ?? []);
-    return [{ wait: step.id, at: at.toISOString(), messages, when: instant >= span.to ? "to_come" : came }];
+    const byDay = "by" in step.until && "days" in step.until.by;
+    return [{ wait: step.id, at: at.toISOString(), byDay, messages, when: instant >= span.to ? "to_come" : came }];
   });
 }
 
@@ -111,7 +99,9 @@ async function nearestStarts(pass: Pass, source: Source, people: readonly string
     .all<Start>();
   const away = ({ moment_at: moment }: Start) => Math.abs(Date.parse(moment) - pass.now.getTime());
   const at = pass.now.toISOString();
+  // Each fit has check-ins of its own; of any other flow only the last visit done is followed.
   const overtaken = (start: Start) =>
+    source.flow !== "fit" &&
     results.some((one) => one.person_id === start.person_id && start.moment_at < one.moment_at && one.moment_at <= at);
   const nearestLast = results
     .filter((start) => !overtaken(start))
@@ -119,8 +109,13 @@ async function nearestStarts(pass: Pass, source: Source, people: readonly string
   return new Map(nearestLast.map((start) => [start.person_id, start]));
 }
 
-/** Enters one run, with every message before its wait passed over, in one batch. One already there is left as it is. */
-async function place(pass: Pass, flow: FlowToRun, start: Start, passed: readonly string[]): Promise<boolean> {
+/** Enters one run at a wait, every message before it passed over, in one batch. One already there is left as it is. */
+async function place(
+  pass: Pass,
+  flow: FlowToRun,
+  start: Start,
+  { wait, passed }: { readonly wait: string; readonly passed: readonly string[] },
+): Promise<boolean> {
   const at = pass.now.toISOString();
   const one = {
     sql: `SELECT value ->> '$.person_id' AS person_id, value ->> '$.subject_kind' AS subject_kind,
@@ -129,6 +124,8 @@ async function place(pass: Pass, flow: FlowToRun, start: Start, passed: readonly
       FROM json_each(?5) JOIN people p ON p.id = value ->> '$.person_id' AND p.erased_at IS NULL`,
     values: [JSON.stringify([start]), at],
   };
+  const version = flow.versions.get(flow.version);
+  const standsAt = version !== undefined && holdsPlace(version) ? wait : null;
   const [entered] = await pass.db.batch([
     entering(pass.db, flow, one, pass.now),
     pass.db
@@ -139,6 +136,12 @@ async function place(pass: Pass, flow: FlowToRun, start: Start, passed: readonly
          ON CONFLICT (run_id, step) DO NOTHING`,
       )
       .bind(flow.id, start.subject_id, start.counted_from, at, JSON.stringify(passed)),
+    pass.db
+      .prepare(
+        `UPDATE flow_runs SET step = ?5, step_since = ?4
+         WHERE ?5 IS NOT NULL AND flow_id = ?1 AND subject_id = ?2 AND counted_from = ?3 AND started_at = ?4 AND step IS NULL`,
+      )
+      .bind(flow.id, start.subject_id, start.counted_from, at, standsAt),
   ]);
   return (entered?.results.length ?? 0) > 0;
 }
@@ -149,9 +152,9 @@ export async function placePeople(
   given: { readonly flow: string; readonly wait: string; readonly people: readonly string[]; readonly apply: boolean },
   now: Date,
 ): Promise<PlacedPerson[]> {
-  const source = SOURCES.find(({ flow, waits }) => flow === given.flow && waits.includes(given.wait));
+  const source = TIMED_SOURCES.find(({ flow, waits }) => flow === given.flow && waits.includes(given.wait));
   if (source === undefined) {
-    const known = SOURCES.map(({ flow, waits }) => `${flow}: ${waits.join(", ")}`).join("; ");
+    const known = TIMED_SOURCES.map(({ flow, waits }) => `${flow}: ${waits.join(", ")}`).join("; ");
     throw new Error(`no timed flow ${given.flow} has a wait ${given.wait}. They are ${known}`);
   }
   const [inputs, hours, [loaded]] = await Promise.all([
@@ -183,7 +186,8 @@ export async function placePeople(
     }
     const coming = comingFrom(pass, flow, given.wait, new Date(start.moment_at));
     if (!given.apply) answers.push({ person, state: "to_place", about, coming });
-    else if (await place(pass, flow, start, passed)) answers.push({ person, state: "placed", about, coming });
+    else if (await place(pass, flow, start, { wait: given.wait, passed }))
+      answers.push({ person, state: "placed", about, coming });
     else answers.push({ person, state: "changed", about, coming: [] });
   }
   return answers;
