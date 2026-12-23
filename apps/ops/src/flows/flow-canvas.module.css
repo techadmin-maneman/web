@@ -28,6 +28,7 @@
     100vh - var(--local-above) - var(--local-notice) * (var(--local-warned) + var(--local-refused)) -
       var(--local-choice) * var(--local-drafted)
   );
+  position: relative; /* so that words said aloud alone, far down it, do not lengthen the page */
   min-height: calc(10 * var(--sp-48));
   overflow: auto;
 }

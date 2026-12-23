@@ -5529,6 +5529,19 @@
    "added": "2026-12-23",
    "ref": "test/worker/flows/own-sends.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M505",
+   "class": "ui",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "words said aloud alone are placed against the nearest positioned part, so a box that scrolls and holds any is positioned itself: far down the canvas they lengthened the page, a second scroll bar the picture script measured and only printed, so a measurement is asserted, never logged",
+   "source": "PR-32-round-6",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/flow-editing.e2e.ts",
+   "automate": "test"
   }
  ]
 }

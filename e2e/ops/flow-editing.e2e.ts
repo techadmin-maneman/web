@@ -2,7 +2,7 @@
 // switched off and on, and what is added to it. Every flow, person and count is made up.
 
 import type { Locator, Page, Route } from "@playwright/test";
-import { fallAdded, fallChanged, fallRemoved, OWN, removed } from "../../apps/ops/src/flows/flow-edit.ts";
+import { fallAdded, fallChanged, fallRemoved, OWN, removed, waitAdded } from "../../apps/ops/src/flows/flow-edit.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
@@ -176,6 +176,27 @@ async function scrollsAround(page: Page): Promise<number> {
 test("fits the window under a draft, so that the canvas alone scrolls", async ({ page }) => {
   await page.setViewportSize(LAPTOP);
   await open(page, drafted());
+  expect(await scrollsAround(page)).toBeLessThanOrEqual(0);
+});
+
+test("fits the window where a wait far down is out of order, which it says aloud alone", async ({ page }) => {
+  await page.setViewportSize(LAPTOP);
+  const flow = drafted();
+  const read = {
+    id: flow.id,
+    definition: FlowDefinition.parse(flow.versions[0]?.definition),
+    links: [],
+    reminder_hour: 18,
+  };
+  // Three more, one under another, on the way everyone goes: a path's own are held by the path.
+  const definition = ["added_wait_1", "added_wait_2", "added_wait_3"].reduce((was, id) => {
+    const wait = { id, counted: { side: "after", moment: "visit" }, past: "on", unit: "days", many: 2 } as const;
+    return waitAdded({ ...read, definition: was }, "two_days", wait) ?? was;
+  }, read.definition);
+  const changed = { definition, swapped: [{ step: "added_wait_1", before: "week_none" }], problems: ["Out of order"] };
+  await open(page, { ...flow, versions: flow.versions.map((each, n) => (n === 0 ? { ...each, ...changed } : each)) });
+  const said = at(page, "added_wait_1").getByText(flowPage.isSwapped);
+  expect(await said.evaluate((words) => words.getBoundingClientRect().top)).toBeGreaterThan(LAPTOP.height);
   expect(await scrollsAround(page)).toBeLessThanOrEqual(0);
 });
 
