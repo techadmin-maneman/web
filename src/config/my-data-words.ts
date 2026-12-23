@@ -40,7 +40,7 @@ export const CALL_ENDS = {
   no_answer: "No answer",
   busy: "Busy",
   voicemail: "Voicemail",
-  failed: "It did not go through",
+  failed: "No result",
 } satisfies Readonly<Record<string, string>>;
 
 /** What became of a message, or of a step of one of them that sent none. */

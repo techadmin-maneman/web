@@ -36,6 +36,17 @@ export const isTriedAgain = (
 ): boolean =>
   UNREACHED.has(ended.result) && (ended.result !== "failed" || ended.seconds === 0) && tries.made < tries.most;
 
+const LONGEST_NOTE = 240;
+
+/** What the provider noted of a call, in a line or two: one that runs on ends after a whole word. Null for none. */
+export function keptNote(given: string | null): string | null {
+  const note = given?.trim() ?? "";
+  if (note.length <= LONGEST_NOTE) return note === "" ? null : note;
+  const cut = note.slice(0, LONGEST_NOTE - 1);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
+}
+
 export type Answer = boolean | number | string;
 export type Answers = Readonly<Record<string, Answer>>;
 

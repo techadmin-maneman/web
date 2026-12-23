@@ -142,6 +142,13 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     expect(await ended()).toBe("done");
   });
 
+  it("keeps a line or two of a note that runs on", async () => {
+    await minute(0);
+    line.ends(await reference(), { result: "done", seconds: 70, note: "Wants a demo soon. ".repeat(60) });
+    await minute(3);
+    expect(await env.DB.prepare("SELECT length(note) AS n FROM calls").first("n")).toBeLessThanOrEqual(240);
+  });
+
   it("is placed once by two jobs at one time", async () => {
     await Promise.all([minute(0), minute(0)]);
     await minute(1);

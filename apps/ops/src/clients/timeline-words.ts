@@ -172,7 +172,7 @@ function saidOf(line: Line, about: About): Said {
       return { icon: ACTION_ICONS.phoneOutgoing, what, text: line.text, opens: followUp };
     }
     case "call": {
-      const said = { what: copy.call.what(line.result), text: noteOf(line), beside: line.flow };
+      const said = { what: copy.call.what(line.result, line.seconds), text: noteOf(line), beside: line.flow };
       return { icon: ACTION_ICONS.phoneOutgoing, ...said, opens: null };
     }
     case "follow_up": {

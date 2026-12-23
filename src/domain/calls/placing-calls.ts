@@ -4,7 +4,7 @@
 
 import { mayCallNumber, type CallingSettings } from "../../config/calling-settings.ts";
 import { indiaHour } from "../../lib/india-time.ts";
-import { answersOf, isTriedAgain, type CallResult } from "../../policy/calls.ts";
+import { answersOf, isTriedAgain, keptNote, type CallResult } from "../../policy/calls.ts";
 import type { Ask, FlowStep } from "../../policy/flows.ts";
 import type { CallingProvider } from "../../providers/calling/index.ts";
 import { goOn, letGo, type Pass, type Source } from "../flows/pass.ts";
@@ -54,7 +54,7 @@ async function readBack(pass: Pass, provider: CallingProvider, requestId: string
   const ends = endTry(
     db,
     { ...call, from: "placed" },
-    { ...found, answers, again: isAgain ? call.hours_apart : null },
+    { ...found, note: keptNote(found.note), answers, again: isAgain ? call.hours_apart : null },
     now,
   );
   const { person_id: personId } = call;

@@ -4,7 +4,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CALL_ENDS } from "../../../src/config/my-data-words.ts";
-import { answersOf, CALL_RESULTS, isTriedAgain } from "../../../src/policy/calls.ts";
+import { timeline } from "../../../apps/ops/src/content/timeline.ts";
+import { answersOf, CALL_RESULTS, isTriedAgain, keptNote } from "../../../src/policy/calls.ts";
 import type { Ask } from "../../../src/policy/flows.ts";
 
 const ASKS: Ask[] = [
@@ -29,6 +30,29 @@ describe("the answers a call gives", () => {
 
 it("has words in its person's own data for each thing a call can come to", () => {
   expect(Object.keys(CALL_ENDS).toSorted()).toEqual(CALL_RESULTS.toSorted());
+});
+
+describe("the note of a call", () => {
+  it("is kept whole where it is short, and none where it is blank", () => {
+    expect(keptNote(" Wants a demo on Saturday. ")).toBe("Wants a demo on Saturday.");
+    expect(keptNote("  ")).toBeNull();
+    expect(keptNote(null)).toBeNull();
+  });
+
+  it("is cut after a whole word where it runs on, for it stands under a task", () => {
+    const kept = keptNote("Wants a demo soon. ".repeat(60)) ?? "";
+    expect(kept.length).toBeLessThanOrEqual(240);
+    expect(kept).toMatch(/(Wants|a|demo|soon\.)…$/);
+    expect(keptNote("x".repeat(900))).toHaveLength(240);
+  });
+});
+
+it("is never said not to have connected where somebody answered", () => {
+  const { cameTo, what } = timeline.call;
+  expect(cameTo("failed", 0)).toBe("Couldn’t connect");
+  expect(cameTo("failed", 44)).toBe("Answered, result not known");
+  expect(what("failed", 44)).toBe("Assistant’s call, answered, result not known");
+  expect(cameTo("done", 44)).toBe("Spoke to them");
 });
 
 describe("a call that reached nobody", () => {

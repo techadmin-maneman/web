@@ -63,7 +63,7 @@ export function CallDrawer(props: { readonly call: Call; readonly about: About; 
       <div className={form.record}>
         <ReadRow
           label={copy.rows.result}
-          value={<Badge tone={result === "done" ? "done" : "neutral"}>{copy.results[result]}</Badge>}
+          value={<Badge tone={result === "done" ? "done" : "neutral"}>{copy.cameTo(result, seconds)}</Badge>}
         />
         <ReadRow label={copy.rows.flow} value={copy.step(call.flow, call.nth)} />
         <ReadRow label={copy.rows.when} value={momentOf(call.at, about.today)} />

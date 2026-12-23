@@ -19,6 +19,10 @@ const RESULTS: Readonly<Record<CallResult, string>> = {
   failed: "Couldn’t connect",
 };
 
+/** One somebody answered did connect, whatever is not known of it. */
+const cameTo = (result: CallResult, seconds: number): string =>
+  result === "failed" && seconds > 0 ? "Answered, result not known" : RESULTS[result];
+
 /** Which of its flow's calls one was. */
 const NTH = ["First call", "Second call", "Third call", "Fourth call", "Fifth call"];
 
@@ -49,11 +53,13 @@ export const timeline = {
   contact: (way: string, outcome: string) => `${way}, ${outcome}`,
   /** A call the assistant made, and the drawer it opens. */
   call: {
-    what: (result: CallResult) =>
-      `Assistant’s call, ${RESULTS[result].charAt(0).toLowerCase()}${RESULTS[result].slice(1)}`,
+    what: (result: CallResult, seconds: number) => {
+      const came = cameTo(result, seconds);
+      return `Assistant’s call, ${came.charAt(0).toLowerCase()}${came.slice(1)}`;
+    },
     title: "Call by the assistant",
     rows: { result: "Result", flow: "Flow", when: "When", length: "Length", tries: "Tries", note: "Note" },
-    results: RESULTS,
+    cameTo,
     step: (flow: string, nth: number) => `${flow}, ${NTH[nth - 1] ?? `Call ${String(nth)}`}`,
     length: (seconds: number) => {
       const minutes = Math.floor(seconds / 60);

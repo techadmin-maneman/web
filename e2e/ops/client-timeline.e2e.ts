@@ -154,8 +154,12 @@ test("tells what each of our assistant’s calls came to, under the contacts", a
       null,
     ],
     ["Assistant’s call, no answer · New lead10:12 am", null],
+    [
+      "Assistant’s call, answered, result not known · New leadThey answered, and the line dropped as we asked about a demo.10:12 am",
+      null,
+    ],
   ]);
-  await expect(filter(page, copy.kinds.contact)).toHaveText(/4$/);
+  await expect(filter(page, copy.kinds.contact)).toHaveText(/5$/);
   expect(await axeViolations(page)).toEqual([]);
 });
 
