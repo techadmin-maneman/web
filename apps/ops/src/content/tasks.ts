@@ -807,6 +807,8 @@ export const needsAHand = {
     crm_contact_erasure: "CRM contact erasure incomplete",
     cancel_refund_failed: "Refund failed",
     no_show_refund_failed: "Refund failed",
+    refund_failed: "Refund failed",
+    hold_refund_failed: "Refund failed",
     no_show_credit_not_back: "Free service visit not returned",
     payment_link: "Payment link not sent",
     payment_link_failed: "Payment link failed",
