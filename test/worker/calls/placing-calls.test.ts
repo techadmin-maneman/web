@@ -18,7 +18,7 @@ import { createLogger } from "../../../src/log.ts";
 import { ENGINE, FlowDefinition, problemsOf } from "../../../src/policy/flows.ts";
 import type { CronContext } from "../../../src/scheduled/cron.ts";
 import { FLOW_JOBS } from "../../../src/scheduled/flow-jobs.ts";
-import { captureLogs, fakeDependencies, LOCAL_CONFIG, markDatabase } from "../basics.ts";
+import { captureLogs, countRowsRead, fakeDependencies, LOCAL_CONFIG, markDatabase } from "../basics.ts";
 import { merge } from "../merging/merged.ts";
 import { aTechnician, aVisit } from "../fixtures/index.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
@@ -509,6 +509,18 @@ it.each([
 ])("looks at a flow each minute, %s", async (_, change, flows) => {
   await run(change);
   expect((await callsToLookAt(env.DB)).flows).toEqual(flows);
+});
+
+it("opens none of the versions without a call to look for one, however many were published", async () => {
+  await run("DELETE FROM flow_versions WHERE version = 3");
+  await run(
+    `INSERT INTO flow_versions (flow_id, version, live_at, engine, definition)
+     SELECT 'after', 100 + n.value, v.live_at, ${String(ENGINE)}, v.definition
+     FROM flow_versions v, json_each('[1,2,3,4,5,6,7,8,9,10]') n WHERE v.flow_id = 'after' AND v.version = 2`,
+  );
+  const read = countRowsRead();
+  expect((await callsToLookAt(env.DB)).flows).toEqual([]);
+  expect(read()).toBeLessThan(5);
 });
 
 it("reads each minute only the runs a result may move on", async () => {

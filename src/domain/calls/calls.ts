@@ -75,8 +75,8 @@ const mayGoNowSql = (c: string, hour: string, now: Date, bind: Bind): string =>
 export async function callsToLookAt(db: D1Database): Promise<{ flows: string[]; open: boolean }> {
   const found = await db
     .prepare(
-      `SELECT (SELECT json_group_array(DISTINCT v.flow_id) FROM flow_versions v WHERE v.live_at IS NOT NULL 
-           AND v.engine BETWEEN ?1 AND ?2 AND EXISTS (SELECT 1 FROM json_each(v.definition, '$.steps') s WHERE s.value ->> '$.kind' = 'call')) AS flows,
+      `SELECT (SELECT json_group_array(DISTINCT v.flow_id) FROM flow_versions v INDEXED BY flow_versions_calling
+           WHERE v.live_at IS NOT NULL AND instr(v.definition, '"kind":"call"') > 0 AND v.engine BETWEEN ?1 AND ?2) AS flows,
          EXISTS (SELECT 1 FROM calls WHERE state IN ('due', 'placing', 'placed')) AS open`,
     )
     .bind(ENGINE_CALLS, ENGINE)
