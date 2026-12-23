@@ -24,13 +24,15 @@ export interface OwnMessage {
 
 export type CallStep = Extract<FlowStep, { kind: "call" }>;
 
-/** What starts a flow about a visit, whose day its messages may say. `service_due` is about the visit before. */
-type FlowEvent = (typeof FLOW_EVENTS)[number];
+export type FlowEvent = (typeof FLOW_EVENTS)[number];
+/**
+ * What starts a flow about a visit, whose day its messages may say. `service_due` is about the visit before, and one
+ * cancelled has no day.
+ */
 const ABOUT_A_VISIT: ReadonlySet<FlowEvent> = new Set<FlowEvent>([
   "visit_booked",
   "visit_moved",
   "move_proposed",
-  "visit_cancelled",
   "technician_on_the_way",
   "technician_at_gate",
   "technician_running_late",
@@ -43,9 +45,10 @@ const ABOUT_A_VISIT: ReadonlySet<FlowEvent> = new Set<FlowEvent>([
   "service_done",
   "own_patch_service_done",
 ]);
+export const startsAboutVisit = (event: FlowEvent): boolean => ABOUT_A_VISIT.has(event);
 /** Whether a flow is about a visit however it starts. */
 export const isAboutVisit = ({ starts }: Pick<FlowDefinition, "starts">): boolean =>
-  starts.every(({ event }) => ABOUT_A_VISIT.has(event));
+  starts.every(({ event }) => startsAboutVisit(event));
 
 /** What publishing reads of the words in a flow. */
 export interface FlowWords {

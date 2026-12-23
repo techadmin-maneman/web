@@ -291,7 +291,7 @@ async function composedOf(
   row: MessageRow,
   at: { readonly now: Date; readonly paysInApp: boolean },
 ): Promise<Content> {
-  const own = await ownSendOf(db, row);
+  const own = await ownSendOf(db, row, at.now);
   if (own !== null && "skip" in own) return own;
   const says = await contentOf(db, config, row, { ...at, own });
   if ("skip" in says) return says;

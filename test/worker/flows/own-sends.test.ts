@@ -28,10 +28,22 @@ const run = (sql: string, ...values: (string | number | null)[]) =>
     .bind(...values)
     .run();
 
+/** What a flow's one message goes after, and how late. */
+interface Timed {
+  readonly event?: string;
+  readonly until?: object;
+  readonly late?: string;
+}
+
 /** A flow whose one step sends `template`, the run of it that wrote MESSAGE, and what that run is about. */
-async function queued(template: string, { visit = false, kind = "flow_message" } = {}): Promise<void> {
+async function queued(
+  template: string,
+  { visit = false, kind = "flow_message", ...timed }: Timed & { visit?: boolean; kind?: string } = {},
+): Promise<void> {
+  const { event = visit ? "visit_booked" : "credits_ending", until, late = "any" } = timed;
   const steps = [
-    { id: "say", kind: "message", template, goes: "any_time", late: "any", next: "end" },
+    ...(until === undefined ? [] : [{ id: "wait", kind: "wait", until, next: "say" }]),
+    { id: "say", kind: "message", template, goes: "any_time", late, next: "end" },
     { id: "end", kind: "end", outcome: "done" },
   ];
   const at = NOW.toISOString();
@@ -40,12 +52,12 @@ async function queued(template: string, { visit = false, kind = "flow_message" }
     "INSERT INTO flow_versions (flow_id, version, live_at, engine, definition) VALUES ('credits', 3, ?1, ?2, ?3)",
     at,
     ENGINE,
-    JSON.stringify({ starts: [], only_for: [], leaves: [], steps }),
+    JSON.stringify({ starts: [{ event, often: "once_a_subject" }], only_for: [], leaves: [], steps }),
   );
   await run(
     `INSERT INTO flow_runs (id, flow_id, version, person_id, subject_kind, subject_id, event, counted_from, moment_at,
-       started_at) VALUES (?1, 'credits', 3, ?2, ?3, ?4, 'credits_ending', ?5, ?5, ?5)`,
-    ...[RUN, PERSON, ...subject, at],
+       started_at) VALUES (?1, 'credits', 3, ?2, ?3, ?4, ?6, ?5, ?5, ?5)`,
+    ...[RUN, PERSON, ...subject, at, event],
   );
   await run(
     `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at,
@@ -208,10 +220,10 @@ describe("a message about their visit", () => {
   it.each([
     ["was cancelled", { status: "cancelled" }],
     ["was deleted", { deleted_at: NOW.toISOString() }],
-  ])("is not sent where the visit %s, as it has no day", async (_what, row) => {
+  ])("is not sent where the visit %s", async (_what, row) => {
     await aDemo(row);
     await queued(await passedAboutVisit(), { visit: true });
-    expect(await sending()).toMatchObject({ ...SKIPPED, why: "its words say a detail there is nothing for" });
+    expect(await sending()).toMatchObject({ ...SKIPPED, why: "its visit is not there" });
   });
 
   it("is not sent where its flow is about no visit", async () => {
@@ -231,6 +243,90 @@ describe("a message about their visit", () => {
     await agreesToLaunches();
     await run("UPDATE outbound_messages SET state = 'queued'");
     expect(await sending()).toMatchObject({ ...SKIPPED, why: "WhatsApp has not passed its words" });
+  });
+});
+
+describe("a message ahead of a visit, whose words say no day", () => {
+  const TOMORROW = "2026-09-22T06:30:00.000Z";
+  const EVENING_BEFORE: Timed = { until: { before: "visit", by: { days: 1 } }, late: "same_day" };
+  const TWO_HOURS_BEFORE: Timed = { until: { before: "visit", by: { minutes: 120 } }, late: "until_moment" };
+  const late = (iso: string) => ({ now: new Date(iso) });
+
+  async function queuedFor(start: string, timed: Timed): Promise<void> {
+    await aDemo({ window_start: start, status: "scheduled" });
+    const words = {
+      en: { text: "Hi {{1}}, keep an hour free for our technician.", labels: [] },
+      hi: { text: "नमस्ते {{1}}, हमारे टेक्नीशियन के लिए एक घंटा खाली रखें।", labels: [] },
+    };
+    await queued(await passed(await added({ ...aboutTheirVisit(), words })), { visit: true, ...timed });
+  }
+  /** The visit moved to `start` by ops after the message was queued. */
+  async function moved(start: string): Promise<void> {
+    const at = new Date(NOW.getTime() + 60_000).toISOString();
+    await run(
+      `INSERT INTO dispatch_moves (id, appointment_id, was_start, now_start, reason, actor, created_at, updated_at)
+       SELECT 'move-1', id, window_start, ?2, 'client_asked', 'asha@team.test', ?3, ?3 FROM appointments WHERE id = ?1`,
+      ...[VISIT, start, at],
+    );
+    await run("UPDATE appointments SET window_start = ?2 WHERE id = ?1", VISIT, start);
+  }
+
+  it("goes while the visit stands", async () => {
+    await queuedFor(TOMORROW, EVENING_BEFORE);
+    expect(await sending()).toMatchObject({ state: "sent" });
+  });
+
+  it("goes where the visit moved to another time that day", async () => {
+    await queuedFor(TOMORROW, EVENING_BEFORE);
+    await moved("2026-09-22T09:30:00.000Z");
+    expect(await sending()).toMatchObject({ state: "sent" });
+  });
+
+  it("is not sent once the visit moves off its day, whatever it goes after", async () => {
+    await queuedFor(TOMORROW, {});
+    await moved("2026-09-29T06:30:00.000Z");
+    expect(await sending()).toMatchObject({ ...SKIPPED, why: "the visit moved off the day it was for" });
+  });
+
+  it("is not sent once the visit moves to where its time has not come", async () => {
+    await queuedFor("2026-09-21T08:00:00.000Z", TWO_HOURS_BEFORE);
+    await moved("2026-09-21T13:00:00.000Z");
+    expect(await sending()).toMatchObject({ ...SKIPPED, why: "the visit moved, and its time has not come" });
+  });
+
+  it("is not sent the morning of the visit where it was for the day before", async () => {
+    await queuedFor(TOMORROW, EVENING_BEFORE);
+    const why = "too late for the day it was for";
+    expect(await sending(late("2026-09-22T03:30:00.000Z"))).toMatchObject({ ...SKIPPED, why });
+  });
+
+  it.each([
+    ["at its time", {}, "2026-09-22T06:30:00.000Z"],
+    ["as its technician begins it early", { status: "in_progress" }, "2026-09-21T06:31:00.000Z"],
+  ])("is not sent once the visit has begun, %s", async (_when, row: { status?: string }, at) => {
+    await queuedFor(TOMORROW, {});
+    if (row.status !== undefined) await run("UPDATE appointments SET status = ?2 WHERE id = ?1", VISIT, row.status);
+    expect(await sending(late(at))).toMatchObject({ ...SKIPPED, why: "the visit has begun" });
+  });
+});
+
+describe("a message that follows a visit", () => {
+  const YESTERDAY = "2026-09-20T06:30:00.000Z";
+
+  it.each([
+    ["a day it waits for", { event: "demo_done", until: { after: "visit", by: { days: 1 } } }],
+    ["a run that began as the visit was booked", { event: "visit_booked", until: { after: "visit", by: { hours: 3 } } }],
+  ])("goes days late, after %s", async (_what, timed) => {
+    await aDemo({ window_start: YESTERDAY, status: "completed" });
+    await queued(await passedAboutVisit(), { visit: true, late: "same_day", ...timed });
+    const { state, text } = await sending({ now: new Date("2026-09-24T06:30:00.000Z") });
+    expect({ state, text }).toEqual({ state: "sent", text: "Hi Rohit, we see you on Sun 20 Sep then." });
+  });
+
+  it("says no day where its flow is about the service to come, though it runs from the visit before", async () => {
+    await aDemo({ window_start: YESTERDAY, status: "completed" });
+    await queued(await passedAboutVisit(), { visit: true, event: "service_due" });
+    expect(await sending()).toMatchObject({ ...SKIPPED, why: "its words say a detail there is nothing for" });
   });
 });
 
