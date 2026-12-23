@@ -82,6 +82,7 @@ import { registerEvolutionHook } from "./routes/hooks/evolution.ts";
 import { registerMsg91Hook } from "./routes/hooks/msg91.ts";
 import { registerWhatsappFormsHook } from "./routes/hooks/whatsapp-forms.ts";
 import { registerRazorpayHook } from "./routes/hooks/razorpay.ts";
+import { registerCallsHook } from "./routes/hooks/calls.ts";
 import { registerFrappeHook } from "./routes/hooks/frappe.ts";
 import { registerHairQuestions } from "./routes/public/hair-questions.ts";
 import { registerStopMessages } from "./routes/public/stop-messages.ts";
@@ -157,6 +158,7 @@ const SURFACE_ROUTES: Readonly<Record<Surface, readonly ((app: App) => void)[]>>
     registerWhatsappFormsHook,
     registerRazorpayHook,
     registerFrappeHook,
+    registerCallsHook,
   ],
   client: [
     registerHealth,

@@ -5301,6 +5301,7 @@
                       "erasure",
                       "message_link",
                       "whatsapp_stop",
+                      "on_call",
                       "told_staff"
                     ]
                   },
@@ -5692,6 +5693,7 @@
                         "erasure",
                         "message_link",
                         "whatsapp_stop",
+                        "on_call",
                         "told_staff"
                       ]
                     },

@@ -37653,7 +37653,7 @@ export interface components {
             /** @enum {string} */
             purpose: "photos_own_record" | "photos_referral_cards" | "photos_marketing" | "whatsapp_visits" | "whatsapp_launches";
             granted: boolean;
-            source: ("site_booking" | "site_waitlist" | "referral_landing" | "whatsapp_booking" | "whatsapp_try_on" | "try_on" | "app_booking" | "app_profile" | "app_share_sheet" | "technician" | "erasure" | "message_link" | "whatsapp_stop" | "told_staff") | null;
+            source: ("site_booking" | "site_waitlist" | "referral_landing" | "whatsapp_booking" | "whatsapp_try_on" | "try_on" | "app_booking" | "app_profile" | "app_share_sheet" | "technician" | "erasure" | "message_link" | "whatsapp_stop" | "on_call" | "told_staff") | null;
         } | {
             /** @description One line's alone, within its kind. */
             id: string;
@@ -37749,7 +37749,7 @@ export interface components {
                 /** @description When they last switched it. */
                 at: string | null;
                 /** @description Where they last switched it. null when never switched, or when no place was kept: given before this release reached the environment on a notice shown in more than one place, written by the Worker it replaced between its migration and its deploy, or switched from a copy of the app loaded before it, which names no screen. */
-                source: ("site_booking" | "site_waitlist" | "referral_landing" | "whatsapp_booking" | "whatsapp_try_on" | "try_on" | "app_booking" | "app_profile" | "app_share_sheet" | "technician" | "erasure" | "message_link" | "whatsapp_stop" | "told_staff") | null;
+                source: ("site_booking" | "site_waitlist" | "referral_landing" | "whatsapp_booking" | "whatsapp_try_on" | "try_on" | "app_booking" | "app_profile" | "app_share_sheet" | "technician" | "erasure" | "message_link" | "whatsapp_stop" | "on_call" | "told_staff") | null;
             }[];
             /** @description Their latest deletion request. A processed one leaves no client to read. */
             deletion: {

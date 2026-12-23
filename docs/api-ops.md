@@ -54969,6 +54969,7 @@ Request body:
                 "erasure",
                 "message_link",
                 "whatsapp_stop",
+                "on_call",
                 "told_staff"
               ]
             },
@@ -55385,6 +55386,7 @@ Request body:
                   "erasure",
                   "message_link",
                   "whatsapp_stop",
+                  "on_call",
                   "told_staff"
                 ]
               },
