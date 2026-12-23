@@ -9,7 +9,7 @@ import { IconButton } from "@maneman/ui/IconButton";
 import { Pressable } from "@maneman/ui/Pressable";
 import type { Fall, FlowStep } from "@rules/policy/flows.ts";
 import { CHANGES, flowPage as copy, flows } from "../content/flows.ts";
-import { placeOf, splits, stepsIn, type Drop, type Path } from "./flow-tree.ts";
+import { isLost, placeOf, splits, stepsIn, type Drop, type Path } from "./flow-tree.ts";
 import { isChosen, lockOf, messageOf, wordsOf, type FlowPage } from "./flow-view.ts";
 import { hourWords, lineWords, lower, placeWords, reachWords, timeWords } from "./step-words.ts";
 import styles from "./flow-parts.module.css";
@@ -73,6 +73,7 @@ export function Held({ page, step, className }: { page: FlowPage; step: Reach; c
 function FallPlace({ page, drop }: { page: FlowPage; drop: Drop }) {
   const { fall, steps } = drop;
   if (steps !== null) return <span className={styles.fallTo}>{copy.ofItsOwn(stepsIn(steps).length)}</span>;
+  if (isLost(page.flow, drop)) return <span className={classes(styles.fallTo, styles.lost)}>{copy.leadsNowhere}</span>;
   const isBack = "back" in fall;
   return (
     <span className={classes(styles.fallTo, placeOf(page.flow, drop) !== null && styles.fallPlace)}>

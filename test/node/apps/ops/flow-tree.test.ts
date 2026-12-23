@@ -1,18 +1,24 @@
 // The tree the canvas and a phone's list draw of the flows the migrations bring (apps/ops/src/flows/flow-tree.ts).
 
 import { describe, expect, it } from "vitest";
+import { removed } from "../../../../apps/ops/src/flows/flow-edit.ts";
 import {
   allPaths,
+  dropOf,
   foldable,
   foldedAtFirst,
+  isLost,
   pathsAround,
+  placeOf,
   stepsIn,
   stopsHere,
   treeOf,
+  type Drop,
   type FlowTree,
   type Path,
   type TreeNode,
 } from "../../../../apps/ops/src/flows/flow-tree.ts";
+import type { FlowRead } from "../../../../apps/ops/src/flows/step-words.ts";
 import { FLOW_READS as FLOWS, flowRead } from "./flow-reads.ts";
 
 const drops = ({ falls, asides, steps }: FlowTree) => [
@@ -233,6 +239,29 @@ describe("the tree of a flow", () => {
     const flow = flowRead("recall");
     const steps = flow.definition.steps.map((step) => (step.kind === "message" ? { ...step, next: "gone" } : step));
     expect(lines(treeOf({ ...flow, definition: { ...flow.definition, steps } }).steps).at(-1)).toBe("Nowhere");
+  });
+});
+
+describe("where a fall-off goes", () => {
+  const after = flowRead("after");
+  const bookedIn = (flow: FlowRead): Drop => {
+    const found = dropOf(treeOf(flow), "may_follow.booked");
+    if (found === null) throw new Error("no such fall-off");
+    return found.drop;
+  };
+
+  it("is a step to go to, while the flow has it", () => {
+    const drop = bookedIn(after);
+    expect(placeOf(after, drop)).toBe("two_days");
+    expect(isLost(after, drop)).toBe(false);
+  });
+
+  it("is nowhere once that step is taken out, with no steps of its own", () => {
+    const led = { ...after, definition: removed(after.definition, "two_days") };
+    const drop = bookedIn(led);
+    expect(drop.steps).toBeNull();
+    expect(placeOf(led, drop)).toBeNull();
+    expect(isLost(led, drop)).toBe(true);
   });
 });
 

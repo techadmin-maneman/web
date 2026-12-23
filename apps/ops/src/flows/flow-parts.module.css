@@ -129,6 +129,10 @@
   color: var(--ui-text);
 }
 
+.lost {
+  color: var(--ui-error);
+}
+
 .fallLink {
   display: block;
   margin-bottom: calc(-1 * var(--local-room));

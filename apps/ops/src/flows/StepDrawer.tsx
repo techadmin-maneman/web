@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 import { drawers as copy } from "../content/flow-drawers.ts";
 import { CHANGES, EVENTS } from "../content/flows.ts";
 import { comingTo, endsIf, fallLine, fallTo, lockNote, pathLine, thenWords, watchedWords } from "./drawer-words.ts";
-import { dropOf, pathOf, placeOf, pathsOfStep, stepsIn, type Drop, type Path } from "./flow-tree.ts";
+import { dropOf, isLost, pathOf, placeOf, pathsOfStep, stepsIn, type Drop, type Path } from "./flow-tree.ts";
 import type { Chosen, FlowPage, FlowView } from "./flow-view.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { AfterRow } from "./EditRows.tsx";
@@ -153,7 +153,7 @@ function FallRows({ page, drop, path }: { page: FlowPage; drop: Drop; path: Path
   const { flow } = page;
   const isPhone = useIsPhone();
   const to = placeOf(flow, drop);
-  const words = fallTo(flow, drop);
+  const words = isLost(flow, drop) ? <span className={styles.lost}>{fallTo(flow, drop)}</span> : fallTo(flow, drop);
   return (
     <div className={form.record}>
       <ReadRow label={copy.whileOn} value={watchedWords(flow, path)} />

@@ -493,6 +493,7 @@ export const flowPage = {
   kinds: { message: "WhatsApp", call: "Call", branch: "Branch" },
   if: (change: string) => `If ${change}`,
   whereTheyWere: "Where they were",
+  leadsNowhere: "Leads nowhere",
   goesTo: (place: string) => `Goes to “${place}”`,
   goesOnTo: (place: string) => `Goes on to “${place}”`,
   ofItsOwn: (steps: number) => `${counted(steps, "step", "steps")} of its own`,
