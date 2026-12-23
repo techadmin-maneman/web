@@ -9,6 +9,7 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { discardDraft, publishDraft, saveDraft } from "../../domain/flows/drafts.ts";
+import { switchFlow } from "../../domain/flows/switching.ts";
 import { changesIn, flowInFull, listFlows, type Flow } from "../../domain/flows/flows.ts";
 import { stepMessages } from "../../domain/flows/step-messages.ts";
 import { MESSAGE_CONSENTS } from "../../policy/consents.ts";
@@ -263,6 +264,24 @@ const publishRoute = opsRoute({
   },
 });
 
+const switchRoute = opsRoute({
+  method: "post",
+  path: "/api/flows/{id}/switch",
+  summary: "Switch a flow on or off; off, whoever is in it finishes, or is stopped too",
+  request: {
+    params,
+    body: {
+      required: true,
+      ...json(z.object({ on: z.boolean(), stop_them: z.boolean() }).strict().openapi("FlowSwitch")),
+    },
+  },
+  responses: {
+    ...answered,
+    404: errorResponse("not_found"),
+    409: errorResponse("superseded: it is so already; not_changeable: no one may change it"),
+  },
+});
+
 const shownOf = ({ in_force, draft }: Flow): FlowDefinition | null => (in_force ?? draft)?.definition ?? null;
 
 function summaryOf(flow: Flow, unapproved: ReadonlySet<string>) {
@@ -340,6 +359,15 @@ function registerDrafts(app: App): void {
 
 export function registerOpsFlows(app: App): void {
   registerDrafts(app);
+
+  app.openapi(switchRoute, async (c) => {
+    const { id } = c.req.valid("param");
+    const by = { actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() };
+    const { kind } = await switchFlow(c.env.DB, { id, ...c.req.valid("json"), ...by });
+    if (kind !== "done") return refuse(c, REFUSALS[kind]);
+    const body = await flowBody(c, id);
+    return body === null ? refuse(c, "not_found") : c.json(body, 200);
+  });
 
   app.openapi(listRoute, async (c) => {
     const flows = await listFlows(c.env.DB, c.var.deps.now(), c.var.log);

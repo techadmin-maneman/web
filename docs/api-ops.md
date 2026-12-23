@@ -21218,6 +21218,181 @@ Request body:
 }
 ```
 
+### POST /api/flows/{id}/switch
+
+Switch a flow on or off; off, whoever is in it finishes, or is stopped too
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/FlowSwitch"
+}
+```
+
+**200**: The flow as it is now
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "flow": {
+      "$ref": "#/components/schemas/Flow"
+    }
+  },
+  "required": [
+    "flow"
+  ],
+  "additionalProperties": false
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: it is so already; not_changeable: no one may change it
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable",
+                "superseded"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/flows
 
 Every flow of messages to clients, with what starts it and its version in force
@@ -76921,6 +77096,27 @@ Request body:
 }
 ```
 
+### FlowSwitch
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "on": {
+      "type": "boolean"
+    },
+    "stop_them": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "on",
+    "stop_them"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### Flows
 
 ```json
@@ -77820,6 +78016,8 @@ Request body:
         "access.roles_back",
         "flow.draft",
         "flow.discard",
+        "flow.off",
+        "flow.on",
         "flow.publish"
       ]
     },

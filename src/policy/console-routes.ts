@@ -291,6 +291,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "GET /api/flows/{id}": need("growth", "view"),
   "POST /api/flows/{id}/draft": need("growth", "manage"),
   "POST /api/flows/{id}/discard": need("growth", "manage"),
+  "POST /api/flows/{id}/switch": need("growth", "manage"),
   "POST /api/flows/{id}/publish": need("growth", "manage"),
   "GET /api/words": need("growth", "view"),
   "GET /api/words/history": need("growth", "view"),
