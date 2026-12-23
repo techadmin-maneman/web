@@ -75597,8 +75597,94 @@ Request body:
           "type": "string",
           "enum": [
             "added",
+            "moved"
+          ]
+        },
+        "step": {
+          "type": "string"
+        },
+        "on": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "step": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "path": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        "past"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "step",
+                "path"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "aside": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "aside"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "fall": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "fall"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "change",
+        "step",
+        "on"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "change": {
+          "type": "string",
+          "enum": [
             "removed",
-            "moved",
             "until",
             "past",
             "goes",

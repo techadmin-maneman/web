@@ -42762,7 +42762,19 @@ export interface components {
         };
         FlowChange: {
             /** @enum {string} */
-            change: "added" | "removed" | "moved" | "until" | "past" | "goes" | "late" | "unless" | "off" | "call" | "paths_order";
+            change: "added" | "moved";
+            step: string;
+            on: {
+                step: string | null;
+                path: number | "past" | null;
+            } | {
+                aside: string;
+            } | {
+                fall: string;
+            } | null;
+        } | {
+            /** @enum {string} */
+            change: "removed" | "until" | "past" | "goes" | "late" | "unless" | "off" | "call" | "paths_order";
             step: string;
         } | {
             /** @enum {string} */

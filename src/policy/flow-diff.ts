@@ -11,9 +11,20 @@ type Branch = Extract<FlowStep, { kind: "branch" }>;
 const PARTS = ["until", "goes", "late", "unless", "off", "call"] as const;
 type Part = (typeof PARTS)[number];
 
+/**
+ * The way a step was put on: after a step, or on a branch's path by its place, everyone else's null, or that of those a
+ * wait is past for; the start with no step; or first on a path aside, or of a fall-off's own.
+ */
+export type PutOn =
+  | { readonly step: string | null; readonly path: number | "past" | null }
+  | { readonly aside: string }
+  | { readonly fall: string };
+
 export type FlowChange =
+  /** `on` null where the step was put on no one way: each that leads to it is told itself. */
+  | { readonly change: "added" | "moved"; readonly step: string; readonly on: PutOn | null }
   /** `past`: where someone goes whose time had come already, or for whom nothing came. */
-  | { readonly change: "added" | "removed" | "moved" | "past"; readonly step: string }
+  | { readonly change: "removed" | "past"; readonly step: string }
   /** A path aside given another name; or that begins elsewhere, came, or went. */
   | { readonly change: "aside_named" | "aside_leads"; readonly aside: string }
   | { readonly change: Part; readonly step: string }
@@ -111,33 +122,46 @@ function sideBySide(was: FlowDefinition, now: FlowDefinition, moved: ReadonlySet
 /** A way of both versions, with the change it is told as where it leads elsewhere. */
 interface Way {
   readonly told: FlowChange;
+  /** What a step put on it is told to be on. */
+  readonly put: PutOn;
   readonly from: string;
   readonly to: string;
   /** The step moved that it goes straight on from: told as moved, where that was put on a way. */
   readonly on?: string;
-  /** Another way than it was, wherever it leads. */
+  /** Another way than it was, whatever was taken out between. */
   readonly isOther?: boolean;
 }
 
-function waysOfStep(step: FlowStep, { before, moved, paired }: Both): Way[] {
+const leads = (step: string | null, path: number | null, from: string, to: string): Way => ({
+  told: { change: "leads", step, path },
+  put: { step, path },
+  from,
+  to,
+});
+
+function waysOfStep(step: FlowStep, { before, after, moved, paired }: Both): Way[] {
   const old = before.steps.get(step.id);
   if (old?.kind !== step.kind) return [];
   const { id } = step;
   if (step.kind === "branch" && old.kind === "branch") {
     const paths = [...(paired.get(id)?.pairs ?? [])].flatMap(([path, at]): Way[] => {
       const [from, to] = [old.paths[at]?.next, step.paths[path]?.next];
-      return from === undefined || to === undefined ? [] : [{ told: { change: "leads", step: id, path }, from, to }];
+      return from === undefined || to === undefined ? [] : [leads(id, path, from, to)];
     });
-    return [...paths, { told: { change: "leads", step: id, path: null }, from: old.otherwise, to: step.otherwise }];
+    return [...paths, leads(id, null, old.otherwise, step.otherwise)];
   }
   const [[from, pastFrom], [to, pastTo]] = [followsOf(old), followsOf(step)];
   if (from === undefined || to === undefined) return [];
-  const isMoved = moved.has(id);
-  const straight: Way = { told: { change: "leads", step: id, path: null }, from, to, ...(isMoved ? { on: id } : {}) };
-  if (pastFrom === undefined && pastTo === undefined) return [straight];
-  // Without a way of its own someone goes on as all do, which for a step moved is no longer where it was.
-  const isOther = isMoved && (pastFrom === undefined || pastTo === undefined);
-  return [straight, { told: { change: "past", step: id }, from: pastFrom ?? from, to: pastTo ?? to, isOther }];
+  const straight: Way = { ...leads(id, null, from, to), ...(moved.has(id) ? { on: id } : {}) };
+  /** Whether those it is past for go another way than the rest. */
+  const isApart = (read: Read, past: string | undefined, next: string): boolean =>
+    past !== undefined && names(read, past) !== names(read, next);
+  const [wasApart, nowApart] = [isApart(before, pastFrom, from), isApart(after, pastTo, to)];
+  if (!wasApart && !nowApart) return [straight];
+  // They went on as all do and do not now, though it be past a step taken out; or, for a step moved, the other way about.
+  const isOther = (nowApart && pastFrom === undefined) || (moved.has(id) && wasApart !== nowApart);
+  const put = { step: id, path: "past" } as const;
+  return [straight, { told: { change: "past", step: id }, put, from: pastFrom ?? from, to: pastTo ?? to, isOther }];
 }
 
 /** Every way of both versions, in the order the page draws them. */
@@ -146,7 +170,8 @@ function waysOf(both: Both): Way[] {
   const [first, start] = [was.steps[0]?.id, now.steps[0]?.id];
   const asides = (now.asides ?? []).flatMap(({ id, next }): Way[] => {
     const old = was.asides?.find((each) => each.id === id);
-    return old === undefined ? [] : [{ told: { change: "aside_leads", aside: id }, from: old.next, to: next }];
+    const told = { change: "aside_leads", aside: id } as const;
+    return old === undefined ? [] : [{ told, put: { aside: id }, from: old.next, to: next }];
   });
   /** A fall-off to a path aside leads there still, wherever that begins. */
   const isToAside = (from: string, to: string): boolean =>
@@ -157,12 +182,12 @@ function waysOf(both: Both): Way[] {
   const falls = fallsIn(watchedIn(now)).flatMap(({ fall }): Way[] => {
     const from = old.get(fall.id);
     if (from === undefined || !("next" in from) || !("next" in fall) || isToAside(from.next, fall.next)) return [];
-    return [{ told: { change: "fall_changed", fall: fall.id }, from: from.next, to: fall.next }];
+    return [
+      { told: { change: "fall_changed", fall: fall.id }, put: { fall: fall.id }, from: from.next, to: fall.next },
+    ];
   });
   return [
-    ...(first === undefined || start === undefined
-      ? []
-      : [{ told: { change: "leads" as const, step: null, path: null }, from: first, to: start }]),
+    ...(first === undefined || start === undefined ? [] : [leads(null, null, first, start)]),
     ...now.steps.flatMap((step) => waysOfStep(step, both)),
     ...asides,
     ...falls,
@@ -170,54 +195,71 @@ function waysOf(both: Both): Way[] {
 }
 
 /** The ways only the draft has, and those of a step moved, each with where it would lead with nothing put on it. */
-function newWays({ was, now, after, paired }: Both): { readonly to: string; readonly comes: string }[] {
+function newWays({ was, now, after, paired }: Both): (Pick<Way, "to"> & { put: PutOn; comes: string })[] {
   const old = new Set(fallsIn(watchedIn(was)).map(({ fall }) => fall.id));
   return [
     ...now.steps.flatMap((step) => {
       const comes = comesTo(after, step.id);
-      if (after.passed.has(step.id)) return followsOf(step).map((to) => ({ to, comes }));
+      if (after.passed.has(step.id)) {
+        const others = step.kind === "branch" ? null : "past";
+        const straight = step.kind === "branch" ? step.paths.length : 0;
+        const pathAt = (at: number): number | "past" | null => {
+          if (at === straight) return null;
+          return others ?? at;
+        };
+        return followsOf(step).map((to, at) => ({ to, put: { step: step.id, path: pathAt(at) }, comes }));
+      }
       const paths = paired.get(step.id);
       if (step.kind !== "branch" || paths === undefined) return [];
       return step.paths.flatMap(({ next }, at) =>
-        paths.pairs.has(at) ? [] : [{ to: next, comes: comesTo(after, step.otherwise) }],
+        paths.pairs.has(at)
+          ? []
+          : [{ to: next, put: { step: step.id, path: at }, comes: comesTo(after, step.otherwise) }],
       );
     }),
     ...fallsIn(watchedIn(now)).flatMap(({ fall }) =>
-      old.has(fall.id) || !("next" in fall) ? [] : [{ to: fall.next, comes: DONE }],
+      old.has(fall.id) || !("next" in fall) ? [] : [{ to: fall.next, put: { fall: fall.id }, comes: DONE }],
     ),
   ];
 }
 
+/** Whether a way leads where it did, or to what came after a step taken out or moved away. */
+function isKept({ from, to, isOther }: Way, { before, after }: Both): boolean {
+  const step = names(after, to);
+  return isOther !== true && (step === names(before, from) || step === comesTo(before, from));
+}
+
+interface Put {
+  readonly on: PutOn;
+  readonly way: Way | null;
+}
+
 /**
- * The one way each step added or moved was put on: the first that led to what the step now goes on to. Null for one put
- * on a way that is new itself; a step put on none is not here.
+ * The one way each step added or moved was put on: the first that led to what the step now goes on to, and does not
+ * lead where it did. `way` is null for one that is new itself; a step put on none is not here.
  */
-function putOn(both: Both, ways: readonly Way[]): ReadonlyMap<string, Way | null> {
+function putOn(both: Both, ways: readonly Way[]): ReadonlyMap<string, Put> {
   const { before, after, moved } = both;
-  const put = new Map<string, Way | null>();
-  const take = (to: string, comes: string, way: Way | null): void => {
+  const put = new Map<string, Put>();
+  const take = (to: string, comes: string, on: PutOn, way: Way | null): void => {
     if (!after.passed.has(to) || put.has(to) || comes === NOWHERE || comesTo(after, to) !== comes) return;
-    put.set(to, way);
+    put.set(to, { on, way });
   };
-  for (const { to, comes } of newWays(both)) take(to, comes, null);
+  for (const { to, comes, put: on } of newWays(both)) take(to, comes, on, null);
   for (const way of ways) {
     const isOfMoved = "step" in way.told && way.told.step !== null && moved.has(way.told.step);
-    if (!isOfMoved) take(way.to, comesTo(before, way.from), way);
+    if (!isOfMoved && !isKept(way, both)) take(way.to, comesTo(before, way.from), way.put, way);
   }
   return put;
 }
 
 /** The ways that lead elsewhere, but for the one each step added or moved was put on. */
 function ledElsewhere(both: Both): FlowChange[] {
-  const { before, after } = both;
   const ways = waysOf(both);
   const put = putOn(both, ways);
   return ways.flatMap((way) => {
-    const to = names(after, way.to);
-    const isSame = to === names(before, way.from) || to === comesTo(before, way.from);
-    if (isSame && way.isOther !== true) return [];
-    const isPut = put.get(way.to) === way || (way.on !== undefined && put.has(way.on));
-    return isPut ? [] : [way.told];
+    const isPut = put.get(way.to)?.way === way || (way.on !== undefined && put.has(way.on));
+    return isPut || isKept(way, both) ? [] : [way.told];
   });
 }
 
@@ -322,14 +364,12 @@ function watchedIn(
 const fallsIn = (watched: Watched): { readonly fall: Fall; readonly on: string }[] =>
   [...watched].flatMap(([on, falls]) => falls.map((fall) => ({ fall, on })));
 
-const idsIn = (watched: Watched): ReadonlySet<string> => new Set(fallsIn(watched).map(({ fall }) => fall.id));
-
-/** Each fall-off by its ID, with what it watches and those of `others` looked at before it there. */
-function inTurn(watched: Watched, others: ReadonlySet<string>) {
+/** Each fall-off by its ID, with what it watches and those looked at before it there in the other version as well. */
+function inTurn(watched: Watched, other: Watched) {
   return new Map(
     [...watched].flatMap(([on, falls]) =>
       falls.map((fall, at) => {
-        const first = falls.slice(0, at).filter(({ id }) => others.has(id));
+        const first = falls.slice(0, at).filter(({ id }) => other.get(on)?.some((each) => each.id === id) === true);
         return [fall.id, { fall, on, first: first.map(({ id }) => id).join(" ") }] as const;
       }),
     ),
@@ -344,7 +384,7 @@ function fallChanges({ was, now, before, after, paired }: Both, led: ReadonlySet
     const from = paired.get(branch.id)?.pairs.get(at);
     return from === undefined ? `added ${String(at)}` : String(from);
   });
-  const [old, held] = [inTurn(oldPaths, idsIn(newPaths)), inTurn(newPaths, idsIn(oldPaths))];
+  const [old, held] = [inTurn(oldPaths, newPaths), inTurn(newPaths, oldPaths)];
   /** All a fall-off says but the step it leads to. */
   const saysOf = (fall: Fall): string => textOf({ ...fall, ...("next" in fall ? { next: true } : {}) });
   // One that came or went with its path is told of with it, but for a path aside whose steps still stand: nothing else tells.
@@ -371,21 +411,26 @@ export function flowChanges(was: FlowDefinition, now: FlowDefinition): FlowChang
   const both = pastMoved(was, now);
   const { before, after, moved, paired } = both;
   const led = ledElsewhere(both);
+  const put = putOn(both, waysOf(both));
   const falls = new Set(led.flatMap((each) => ("fall" in each ? [each.fall] : [])));
-  const told = (steps: readonly FlowStep[], other: Read, change: "added" | "removed"): FlowChange[] =>
-    steps
-      .filter(({ id, kind }) => kind !== "end" && other.steps.get(id)?.kind !== kind)
-      .map(({ id }) => ({ change, step: id }));
+  /** A step added or moved, with the way it was put on. */
+  const placed = (change: "added" | "moved", step: string): FlowChange => ({
+    change,
+    step,
+    on: put.get(step)?.on ?? null,
+  });
+  const only = (steps: readonly FlowStep[], other: Read): string[] =>
+    steps.flatMap(({ id, kind }) => (kind === "end" || other.steps.get(id)?.kind === kind ? [] : [id]));
   return [
-    ...told(now.steps, before, "added"),
-    ...told(was.steps, after, "removed"),
+    ...only(now.steps, before).map((step) => placed("added", step)),
+    ...only(was.steps, after).map((step): FlowChange => ({ change: "removed", step })),
     ...now.steps.flatMap((step): FlowChange[] => {
       const from = before.steps.get(step.id);
       if (from?.kind !== step.kind) return [];
       const paths = paired.get(step.id);
       return [
         ...partsOf(from, step).map((change): FlowChange => ({ change, step: step.id })),
-        ...(moved.has(step.id) ? [{ change: "moved" as const, step: step.id }] : []),
+        ...(moved.has(step.id) ? [placed("moved", step.id)] : []),
         ...(step.kind === "branch" && paths !== undefined ? branchChanges(step, paths) : []),
       ];
     }),

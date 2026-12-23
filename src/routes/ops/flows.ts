@@ -108,23 +108,19 @@ const StepMessageSchema = z
 /** A step, path or fall-off a change or a fault is of, by its ID, for the page to name. */
 const Named = z.string();
 const Path = z.number().int();
+/** The way a step was put on: after a step or on a branch's path, first on a path aside, or of a fall-off's own. */
+const PutOnSchema = z.union([
+  z.object({ step: z.union([Named, z.null()]), path: z.union([Path, z.literal("past"), z.null()]) }).strict(),
+  z.object({ aside: Named }).strict(),
+  z.object({ fall: Named }).strict(),
+  z.null(),
+]);
 const ChangeSchema = z
   .union([
+    z.object({ change: z.enum(["added", "moved"]), step: Named, on: PutOnSchema }).strict(),
     z
       .object({
-        change: z.enum([
-          "added",
-          "removed",
-          "moved",
-          "until",
-          "past",
-          "goes",
-          "late",
-          "unless",
-          "off",
-          "call",
-          "paths_order",
-        ]),
+        change: z.enum(["removed", "until", "past", "goes", "late", "unless", "off", "call", "paths_order"]),
         step: Named,
       })
       .strict(),
