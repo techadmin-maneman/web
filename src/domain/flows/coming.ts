@@ -37,7 +37,8 @@ async function comingFrom(pass: Pass, flow: FlowToRun, source: Source): Promise<
   const [from] = waits.map((each) => each.from).toSorted();
   if (from === undefined) return [];
   const to = new Date(pass.now.getTime() + AHEAD_MS).toISOString();
-  const starts = await source.starts(pass, { from, to });
+  // Empty is a wait whose step may go however late.
+  const starts = await source.starts(pass, { from: from === "" ? null : from, to });
   const { results } = await pass.db
     .prepare(
       `SELECT s.person_id, s.subject_id, s.moment_at FROM (${starts.sql}) s
