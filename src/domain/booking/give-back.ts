@@ -2,12 +2,14 @@
 
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import { refundedMessage, type AutoRefundReason } from "../money/auto-refunds.ts";
-import { askRefund, refundReceipt } from "../money/refunds.ts";
+import { beforeAsking, type BeforeAsking } from "../money/refund-asks.ts";
+import { refundReceipt, type RefundOutcome } from "../money/refunds.ts";
+import { askWhereFree } from "../money/system-refunds.ts";
 import {
   type ConfirmOptions,
   type HoldRow,
   bookingHoldRow,
-  type CapturedPayment,
+  type RefundablePayment,
   refundableFor,
   type BookingBasis,
   type BookingContext,
@@ -150,7 +152,7 @@ async function refundOnce({
   db: D1Database;
   payments: PaymentsProvider;
   holdId: string;
-  payment: CapturedPayment;
+  payment: RefundablePayment;
   now: Date;
   reason: string;
 }): Promise<GivenBack> {
@@ -160,17 +162,41 @@ async function refundOnce({
     .bind(now.toISOString(), holdId)
     .first<string>("person_id");
   if (claimedFor === null) return { kind: "refunded_before", paymentId: payment.razorpay_payment_id };
-  const asked = await askRefund(
-    payments,
-    payment.razorpay_payment_id,
-    { amount: payment.amount, notes: { hold_id: holdId, reason }, receipt: refundReceipt({ kind: "hold", holdId }) },
-    { record: { db, now } },
-  );
-  if (asked.kind === "refunded") {
+  const { outcome, ended } = await askedForHold(db, payments, { holdId, payment, reason }, now);
+  for (const statement of ended) await statement.run();
+  if (outcome.kind === "refunded") {
     return { kind: "refunded", paymentId: payment.razorpay_payment_id, amount: payment.amount };
   }
   // Let go, so the refund can be asked for again: its receipt keeps Razorpay from making it twice.
   await db.prepare("UPDATE slot_holds SET refunded_at = NULL WHERE id = ?1").bind(holdId).run();
   const refund = { id: payment.razorpay_payment_id, amount: payment.amount, personId: claimedFor };
-  throw new RefundNotDone(asked.kind === "refused" ? "refused" : "unanswered", refund, asked.error);
+  throw new RefundNotDone(outcome.kind, refund, outcome.error);
+}
+
+/** The hold ?9's refund is claimed on it, and still to be made. */
+const CLAIMED = "EXISTS (SELECT 1 FROM slot_holds h WHERE h.id = ?9 AND h.refunded_at IS NOT NULL)";
+
+/**
+ * The hold's refund asked for under its payment's claim (src/domain/money/refund-asks.ts). Where another refund of the
+ * payment is being sent it may be made by that one, so it is told as one with no answer.
+ */
+async function askedForHold(
+  db: D1Database,
+  payments: PaymentsProvider,
+  hold: { readonly holdId: string; readonly payment: RefundablePayment; readonly reason: string },
+  now: Date,
+): Promise<{ readonly outcome: RefundOutcome; readonly ended: readonly D1PreparedStatement[] }> {
+  const { holdId, payment, reason } = hold;
+  const receipt = refundReceipt({ kind: "hold", holdId });
+  const before = await beforeAsking(db, payment.id, receipt);
+  if (before?.answer === "made") return { outcome: { kind: "refunded", refundId: null }, ended: [] };
+  const ask = (standing: BeforeAsking) => ({
+    before: standing,
+    ...{ paymentId: payment.id, key: receipt, receipt, amount: payment.amount },
+    notes: { hold_id: holdId, reason },
+    stillOwed: { sql: CLAIMED, id: holdId },
+  });
+  const asked = before === null ? null : await askWhereFree(db, payments, ask(before), now);
+  const held = new Error("another refund of the payment is being sent");
+  return asked ?? { outcome: { kind: "unanswered", error: held }, ended: [] };
 }

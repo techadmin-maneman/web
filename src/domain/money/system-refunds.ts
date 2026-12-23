@@ -10,9 +10,10 @@ import {
   claimForSystem,
   endRefundAsk,
   mayBeMade,
+  type BeforeAsking,
   type SystemAsk,
 } from "./refund-asks.ts";
-import { askRefund, refundReceipt } from "./refunds.ts";
+import { askRefund, refundReceipt, type RefundOutcome } from "./refunds.ts";
 
 /** Money the system owes back, and how it is settled once it is sent or left to Finance. */
 export interface Debt {
@@ -53,6 +54,41 @@ export type Settled =
 export const waitingAlert = (key: string): string => `refund_waiting:${key}`;
 
 /**
+ * Asks for the refund under the payment's claim; null, with nothing asked, where another refund of it is or may be on
+ * its way. `ended` lets the payment go, to be written with what the caller keeps of the answer: none where Razorpay
+ * gave no answer, or made it by an earlier ask, as the payment is then held until its webhook is likely in.
+ */
+export async function askWhereFree(
+  db: D1Database,
+  payments: PaymentsProvider,
+  ask: SystemAsk & { readonly before: BeforeAsking; readonly notes: Debt["notes"]; readonly askedBefore?: boolean },
+  now: Date,
+): Promise<{ readonly outcome: RefundOutcome; readonly ended: readonly D1PreparedStatement[] } | null> {
+  const { paymentId, key, amount, receipt, notes, before } = ask;
+  // Read before the claim, whose own ask has no answer yet.
+  const askedBefore =
+    ask.askedBefore === true ||
+    (before.receipt !== null && before.answer === null) ||
+    (await mayBeMade(db, paymentId, receipt));
+  if (!(await claimForSystem(db, ask, now))) return null;
+  const outcome = await askRefund(
+    payments,
+    before.razorpay_payment_id,
+    { amount, receipt, notes },
+    { askedBefore, record: { db, now } },
+  );
+  if (outcome.kind === "unanswered") return { outcome, ended: [] };
+  if (outcome.kind === "refunded") {
+    return { outcome, ended: outcome.refundId === null ? [] : [endRefundAsk(db, { key, at: now, answer: "made" })] };
+  }
+  const ended = [endRefundAsk(db, { key, at: now, answer: "refused" })];
+  // Read as the answer comes: another ask may have gone unanswered meanwhile, and be why this one was refused.
+  return (await anotherUnanswered(db, paymentId, key))
+    ? { outcome: { kind: "unanswered", error: outcome.error }, ended }
+    : { outcome, ended };
+}
+
+/**
  * Sends what is owed and settles it. The ask ends in the batch that settles the debt, after Finance are told, so no
  * other run asks for one that is theirs. One with no answer is not ended: it holds the payment until its webhook is
  * likely in.
@@ -72,32 +108,21 @@ export async function settleDebt(db: D1Database, payments: PaymentsProvider, deb
   const receipt =
     debt.receipt ??
     (cutOff ? before.receipt : refundReceipt({ kind: "payment", paymentId: debt.paymentId, held: before.held }));
-  const { paymentId, key, stillOwed } = debt;
-  // Read before the claim, whose own ask has no answer yet.
-  const askedBefore = cutOff || debt.askedBefore === true || (await mayBeMade(db, paymentId, receipt));
-  if (!(await claimForSystem(db, { paymentId, key, amount, receipt, before, stillOwed }, now)))
-    return { kind: "waits" };
+  const { paymentId, key, stillOwed, notes, askedBefore } = debt;
+  const ask = { paymentId, key, amount, receipt, before, stillOwed, notes, ...(askedBefore ? { askedBefore } : {}) };
+  const asked = await askWhereFree(db, payments, ask, now);
+  if (asked === null) return { kind: "waits" };
 
-  const outcome = await askRefund(
-    payments,
-    before.razorpay_payment_id,
-    { amount, receipt, notes: debt.notes },
-    { askedBefore, record: { db, now } },
-  );
-  const refundId = outcome.kind === "refunded" ? outcome.refundId : null;
+  const { outcome, ended } = asked;
   if (outcome.kind === "refunded") {
-    const ended = refundId === null ? [] : [endRefundAsk(db, { key, at: now, answer: "made" })];
-    await db.batch([...ended, debt.settle(refundId), over, ...sent]);
+    await db.batch([...ended, debt.settle(outcome.refundId), over, ...sent]);
     return { kind: "refunded", amount };
   }
-  // Read as the answer comes: another ask may have gone unanswered meanwhile.
-  const doubted = outcome.kind === "unanswered" || (await anotherUnanswered(db, paymentId, key));
   const left: RefundLeft = {
-    outcome: doubted ? "unanswered" : "refused",
+    outcome: outcome.kind,
     ...{ amount, receipt, razorpayPaymentId: before.razorpay_payment_id, error: outcome.error },
   };
   await debt.tell(left);
-  const ended = outcome.kind === "refused" ? [endRefundAsk(db, { key, at: now, answer: "refused" })] : [];
   await db.batch([...ended, debt.settle(null), over]);
   return { kind: "left_to_finance", left };
 }

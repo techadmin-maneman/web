@@ -157,7 +157,6 @@ export interface SystemAsk {
   readonly key: string;
   readonly amount: number;
   readonly receipt: string;
-  readonly before: Pick<BeforeAsking, "sent" | "held">;
   /** SQL over ?9, the debt's ID: whether it is still to be settled. */
   readonly stillOwed: { readonly sql: string; readonly id: string };
 }
@@ -166,7 +165,11 @@ export interface SystemAsk {
  * Claims the payment for a refund the system owes: only while the debt is unsettled, the payment's refunds stand as
  * they were read, and no ask of it is out, this debt's own included, so two runs at once ask once. False where not.
  */
-export async function claimForSystem(db: D1Database, ask: SystemAsk, now: Date): Promise<boolean> {
+export async function claimForSystem(
+  db: D1Database,
+  ask: SystemAsk & { readonly before: Pick<BeforeAsking, "sent" | "held"> },
+  now: Date,
+): Promise<boolean> {
   const claimed = await db
     .prepare(
       `INSERT INTO refund_asks (drawer_key, payment_id, amount, asked_at, receipt, nth)

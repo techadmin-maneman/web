@@ -137,6 +137,7 @@ export const customOrders = {
     supplier_id: "That supplier is retired. Choose another.",
     order_state: changed("That order has moved on."),
     refund_not_due: "That reason doesn’t hold for this order yet.",
+    refund_asked: changed("Already refunded, or a refund is on its way."),
     amount: "At least Rs. 1. Rs. 0 is only for a client whose first fit is paid.",
     fit_unpaid: "Their first fit no longer counts as paid. Set a price.",
     reference: "Letters and digits only, 4 to 60.",

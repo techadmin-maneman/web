@@ -209,9 +209,11 @@ describe("money owed back on a hold", () => {
     await env.DB.prepare(
       "UPDATE payments SET status = 'partially_refunded', refunded_amount = 50000 WHERE razorpay_payment_id = 'pay_part'",
     ).run();
-    await env.DB.prepare("UPDATE slot_holds SET state = 'held', refunded_at = NULL WHERE id = ?1")
-      .bind(ordered.holdId)
-      .run();
+    // Paid late, it was given back as it landed: as though that had never been asked for.
+    await env.DB.batch([
+      env.DB.prepare("UPDATE slot_holds SET state = 'held', refunded_at = NULL WHERE id = ?1").bind(ordered.holdId),
+      env.DB.prepare("DELETE FROM refund_asks"),
+    ]);
     const payments = createStubPayments();
 
     expect(await giveBack({ db: env.DB, payments: payments, now: NOW }, ordered.holdId, "test")).toEqual({
