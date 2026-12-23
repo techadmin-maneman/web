@@ -42,4 +42,4 @@ the sum has changed, as someone closing a refund already is.
 
 ## Open
 
-- The console and the API are released together; a drawer opened before the release sends no sum, and is refused in the same words.
+- The console and the API are released together; a drawer opened before the release sends no sum, and is refused. Its old words have no line for this refusal, so it says "That didn’t work. Try again."
