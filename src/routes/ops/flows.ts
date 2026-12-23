@@ -80,7 +80,10 @@ const StepMessageSchema = z
     en: z.union([StepWordsSchema, z.null()]).openapi({
       description: "Null for a sign-in code, whose words are WhatsApp's own.",
     }),
-    hi: z.union([StepWordsSchema, z.null()]).openapi({ description: "Null where it goes in English alone." }),
+    hi: z.union([StepWordsSchema, z.null()]).openapi({ description: "Null where no Hindi is written." }),
+    hi_approved: z.boolean().openapi({
+      description: "Whether WhatsApp has approved the Hindi; until it has, everyone gets the English.",
+    }),
   })
   .strict()
   .openapi("FlowMessage");

@@ -47,6 +47,7 @@ interface Flow extends Omit<
     consent: string | null;
     en: { body: string } | null;
     hi: { body: string } | null;
+    hi_approved: boolean;
   }[];
 }
 
@@ -251,13 +252,24 @@ describe("the flows", () => {
     expect(messages.find(({ template }) => template === "fit_nudge_v1")?.en?.body).toBe("Hi Rohit, changed.");
     for (const { en, hi } of messages) expect(`${en?.body ?? "{{"} ${hi?.body ?? ""}`).not.toContain("{{");
     // Its words are WhatsApp's own.
-    expect((await flow("code")).messages).toMatchObject([{ consent: null, en: null, hi: null }]);
+    expect((await flow("code")).messages).toMatchObject([{ consent: null, en: null, hi: null, hi_approved: false }]);
   });
 
   it("tells of a message WhatsApp has not approved", async () => {
     await run("UPDATE message_template_texts SET status = 'awaiting' WHERE name LIKE 'recall_notice%'");
-    expect((await flow("recall")).messages).toMatchObject([{ approved: false, hi: null }]);
+    expect((await flow("recall")).messages).toMatchObject([{ approved: false, hi_approved: false }]);
     expect((await flows()).find(({ id }) => id === "recall")?.awaiting).toBe(1);
+  });
+
+  it("tells Hindi that waits for WhatsApp from Hindi not written", async () => {
+    const said = async (id: string, name: string) =>
+      (await flow(id)).messages.find(({ template }) => template === name);
+    expect(await said("payments", "custom_order_paid_v1")).toMatchObject({
+      hi: { body: expect.any(String) as string },
+      hi_approved: false,
+    });
+    expect(await said("payments", "advance_link_v1")).toMatchObject({ hi: null, hi_approved: false });
+    expect(await said("day", "technician_arrived_v1")).toMatchObject({ hi_approved: true });
   });
 
   it("refuses a flow there is not", async () => {

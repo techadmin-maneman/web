@@ -41465,8 +41465,10 @@ export interface components {
             consent: ("whatsapp_visits" | "whatsapp_launches" | "contact") | null;
             /** @description Null for a sign-in code, whose words are WhatsApp's own. */
             en: components["schemas"]["FlowMessageWords"] | null;
-            /** @description Null where it goes in English alone. */
+            /** @description Null where no Hindi is written. */
             hi: components["schemas"]["FlowMessageWords"] | null;
+            /** @description Whether WhatsApp has approved the Hindi; until it has, everyone gets the English. */
+            hi_approved: boolean;
         };
         FlowMessageWords: {
             body: string;

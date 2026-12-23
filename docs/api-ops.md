@@ -73432,7 +73432,11 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "Null where it goes in English alone."
+      "description": "Null where no Hindi is written."
+    },
+    "hi_approved": {
+      "type": "boolean",
+      "description": "Whether WhatsApp has approved the Hindi; until it has, everyone gets the English."
     }
   },
   "required": [
@@ -73440,7 +73444,8 @@ Request body:
     "approved",
     "consent",
     "en",
-    "hi"
+    "hi",
+    "hi_approved"
   ],
   "additionalProperties": false
 }

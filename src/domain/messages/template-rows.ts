@@ -32,6 +32,12 @@ export interface MessageTemplate {
   readonly forms: Readonly<Record<ChatLanguage, ApprovedTemplate | null>>;
 }
 
+/** A message's template with its Hindi, which it does not go in until WhatsApp approves it. */
+export interface ShownTemplate extends MessageTemplate {
+  /** Its Hindi text where one waits for WhatsApp's approval; null otherwise. */
+  readonly awaitingHindi: ApprovedTemplate | null;
+}
+
 /** What is wrong with a message's rows, and the template to name to ops: null where it is wrong with every one's. */
 interface Fault {
   readonly template: TemplateName | null;
@@ -163,11 +169,18 @@ function inForceOf(message: TemplateName, results: readonly Record<string, unkno
   };
 }
 
+/** The Hindi of a template in force that waits for WhatsApp's approval, from the message's rows. */
+function awaitingHindiOf(name: TemplateName, results: readonly Record<string, unknown>[]): ApprovedTemplate | null {
+  const rows = results.flatMap((result) => Row.safeParse(result).data ?? []);
+  const waiting = rows.find((row) => row.name === name && row.language === "hi" && row.status === "awaiting");
+  return waiting === undefined ? null : formOf(waiting);
+}
+
 /** Each message's template as it goes now, to show; the code's where its rows are missing or broken, as a send has it. */
 export async function templatesToShow(
   db: D1Database,
   messages: readonly TemplateName[],
-): Promise<ReadonlyMap<TemplateName, MessageTemplate>> {
+): Promise<ReadonlyMap<TemplateName, ShownTemplate>> {
   const { results } = await db
     .prepare(`${ROWS_SQL} WHERE v.message IN (SELECT value FROM json_each(?1)) ORDER BY v.version DESC`)
     .bind(JSON.stringify(messages))
@@ -175,8 +188,11 @@ export async function templatesToShow(
   const rowsOf = Map.groupBy(results, ({ message }) => message);
   return new Map(
     messages.map((message) => {
-      const held = inForceOf(message, rowsOf.get(message) ?? []);
-      return [message, "fault" in held ? fromCode(message) : held];
+      const rows = rowsOf.get(message) ?? [];
+      const held = inForceOf(message, rows);
+      if (!("fault" in held)) return [message, { ...held, awaitingHindi: awaitingHindiOf(held.name, rows) }];
+      const code = fromCode(message);
+      return [message, { ...code, awaitingHindi: code.forms.hi === null ? approvedTemplate(code.name, "hi") : null }];
     }),
   );
 }

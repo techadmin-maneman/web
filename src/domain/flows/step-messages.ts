@@ -20,8 +20,10 @@ export interface StepMessage {
   readonly consent: MessageConsent | null;
   /** Null for a sign-in code, whose words are WhatsApp's own. */
   readonly en: Words | null;
-  /** Null where it goes in English alone. */
+  /** Null where no Hindi is written. */
   readonly hi: Words | null;
+  /** Whether WhatsApp has approved the Hindi; until it has, everyone gets the English. */
+  readonly hi_approved: boolean;
 }
 
 function wordsOf(form: ApprovedTemplate | null): Words | null {
@@ -39,11 +41,12 @@ export async function stepMessages(db: D1Database, versions: readonly FlowDefini
     steps.flatMap((step) => (step.kind === "message" ? step.template : [])),
   );
   const templates = await templatesToShow(db, [...new Set(named)].filter(isKnownTemplate));
-  return [...templates].map(([template, { approved, forms }]) => ({
+  return [...templates].map(([template, { approved, forms, awaitingHindi }]) => ({
     template,
     approved,
     consent: consentOfMessage(template),
     en: wordsOf(forms.en),
-    hi: wordsOf(forms.hi),
+    hi: wordsOf(forms.hi ?? awaitingHindi),
+    hi_approved: forms.hi !== null,
   }));
 }
