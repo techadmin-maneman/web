@@ -15,7 +15,7 @@ import { isFirst, lacksOne, LANGUAGES, type Language, type StepSaid } from "./sa
 import { Spoken } from "./SaidTop.tsx";
 import styles from "./said.module.css";
 
-export interface ToApprove {
+interface ToApprove {
   readonly id: string;
   readonly name: string;
   readonly said: StepSaid;

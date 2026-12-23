@@ -200,7 +200,7 @@ test("says why a change was refused", async ({ page }) => {
   await expect(record.getByRole("alert")).toHaveText(copy.errors.last_admin);
 });
 
-/** The list with a mobile on the owner's record. */
+/** The list with a mobile on the first record. */
 const withMobile = (mobile: string | null): OpsReply<"/api/staff"> => ({
   ...BOOK,
   people: BOOK.people.map((person) => (person.email === "owner@maneman.in" ? { ...person, mobile } : person)),
