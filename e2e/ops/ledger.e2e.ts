@@ -6,7 +6,7 @@ import { readFile } from "node:fs/promises";
 import type { Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, json, type OpsReply } from "./answer.ts";
+import { answer, changedBy, fails, json, type OpsReply } from "./answer.ts";
 import { DAY_MONEY, TASKS } from "./fixtures.ts";
 import { expectBadgeInColumn, expectTableFits, expectTotals } from "./table-fits.ts";
 import { today } from "../../apps/ops/src/content/today.ts";
@@ -30,6 +30,7 @@ const LEDGER = {
       status: "captured",
       amount: 3_200_000,
       refunded_amount: 0,
+      refunds: { given_back: 0, failed: 0, asked: 0 },
       created_at: "2026-09-20T05:00:00.000Z",
       captured_at: "2026-09-20T05:00:00.000Z",
       books: "refused" as const,
@@ -44,6 +45,7 @@ const LEDGER = {
       status: "partially_refunded",
       amount: 220_000,
       refunded_amount: 20_000,
+      refunds: { given_back: 20_000, failed: 0, asked: 0 },
       created_at: "2026-09-18T05:00:00.000Z",
       captured_at: "2026-09-18T05:00:00.000Z",
       books: "applied" as const,
@@ -228,8 +230,35 @@ test("refunds what is left of a payment from its ledger row, with why", async ({
   await drawer.getByRole("textbox", { name: clients.payments.refundReason }).fill("Paid twice through the app");
   await drawer.getByRole("button", { name: clients.payments.refundConfirm("Rs. 2,000") }).click();
   await expect(row.getByRole("status")).toHaveText(clients.payments.refundAsked("Rs. 2,000"));
-  expect(sent).toEqual([{ reason: "Paid twice through the app" }]);
+  expect(sent).toEqual([{ reason: "Paid twice through the app", key: expect.any(String), seen: paid?.refunds }]);
 });
+
+// Another drawer's refund went first: nothing more is sent, and the row shows what is left now.
+for (const { code, what, sums, left } of [
+  { code: "terms_changed", what: "another was sent", sums: { given_back: 70_000, failed: 0, asked: 1 }, left: 1 },
+  { code: "refund_not_due", what: "all of it went back", sums: { given_back: 220_000, failed: 0, asked: 1 }, left: 0 },
+] as const) {
+  test(`refuses a refund where ${what} since its drawer opened, and shows the latest`, async ({ page }) => {
+    const [first, paid] = LEDGER.payments;
+    const moved = { ...LEDGER, payments: [first, { ...paid, refunds: sums }] };
+    const ledger = changedBy(LEDGER, moved, fails(409, code));
+    await answer(page, {
+      "GET /api/payments/ledger": ledger.read,
+      [`POST /api/payments/${paid?.id ?? ""}/refund`]: ledger.write,
+    });
+    await page.goto("/ledger");
+    const payments = page.getByRole("region", { name: copy.payments.title, exact: true });
+    const row = payments.getByRole("row").filter({ hasText: "Rohit Malhotra" });
+    await row.getByRole("button", { name: clients.payments.refundLabel("Rs. 2,000") }).click();
+    const drawer = page.getByRole("dialog", { name: clients.payments.refundLabel("Rs. 2,000") });
+    await drawer.getByRole("textbox", { name: clients.payments.refundReason }).fill("Paid twice through the app");
+    await drawer.getByRole("button", { name: clients.payments.refundConfirm("Rs. 2,000") }).click();
+    await expect(page.getByRole("main").getByText(clients.payments.refundErrors[code])).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(row.getByRole("button", { name: clients.payments.refundLabel("Rs. 2,000") })).toHaveCount(0);
+    await expect(row.getByRole("button", { name: clients.payments.refundLabel("Rs. 1,500") })).toHaveCount(left);
+  });
+}
 
 test("keeps each Books badge whole in a column of its own at every width, its longest words included", async ({
   page,

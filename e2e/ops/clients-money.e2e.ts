@@ -273,7 +273,10 @@ test("leaves the other payments their room beside what was kept of one", async (
   const payments = several.payments.map((each, nth) => {
     if (each.kind === "refund") return each;
     return nth === 2
-      ? { ...each, utr: null, status: "partially_refunded" as const, refunded_amount: 36_000 }
+      ? {
+          ...{ ...each, utr: null, status: "partially_refunded" as const, refunded_amount: 36_000 },
+          refunds: { given_back: 36_000, failed: 0, asked: 1 },
+        }
       : { ...each, charge: kept };
   });
   await openClient(page, `/clients/${CLIENT.id}/payments`, { [READ_RECORD]: json({ ...several, payments }) });
@@ -544,7 +547,28 @@ test("refunds an advance in full, with no amount to type", async ({ page }) => {
   await drawer.getByRole("textbox", { name: copy.refundReason }).fill("Chose not to go ahead");
   await drawer.getByRole("button", { name: copy.refundConfirm("Rs. 9,000") }).click();
   await expect(payment.getByRole("status")).toHaveText(copy.refundAsked("Rs. 9,000"));
-  expect(sent).toEqual([{ reason: "Chose not to go ahead" }]);
+  expect(sent).toEqual([{ reason: "Chose not to go ahead", key: expect.any(String), seen: advance.refunds }]);
+});
+
+// Another drawer's refund went first: nothing more is sent, and the list shows what is left now.
+test("refuses a refund where another was sent since its drawer opened, and shows the latest", async ({ page }) => {
+  const [paid] = RECORD.payments;
+  const moved = { ...RECORD, payments: [{ ...paid, refunds: { given_back: 36_000, failed: 0, asked: 1 } }] };
+  const record = changedBy(RECORD, moved, fails(409, "terms_changed"));
+  await openClient(page, `/clients/${CLIENT.id}/payments`, {
+    [READ_RECORD]: record.read,
+    [`POST /api/payments/${paid?.id ?? ""}/refund`]: record.write,
+  });
+  const copy = opsCopy.clients.payments;
+  const payment = page.getByRole("region", { name: copy.title }).getByRole("row").nth(1);
+  await payment.getByRole("button", { name: copy.refundLabel("Rs. 2,360") }).click();
+  const drawer = page.getByRole("dialog", { name: copy.refundLabel("Rs. 2,360") });
+  await drawer.getByRole("textbox", { name: copy.refundReason }).fill("Visit cut short");
+  await drawer.getByRole("spinbutton", { name: copy.refundAmount }).fill("500");
+  await drawer.getByRole("button", { name: copy.refundConfirm("Rs. 500") }).click();
+  await expect(page.getByRole("main").getByText(copy.refundErrors.terms_changed)).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(payment.getByRole("button", { name: copy.refundLabel("Rs. 2,000") })).toBeVisible();
 });
 
 /** The form that changes a client's free service visits, opened from their panel. */

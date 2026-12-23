@@ -453,18 +453,17 @@ export async function grievanceAndRefund(sim: Sim, wave: string): Promise<void> 
     },
     async () => {
       const ledger = await sim.ops.must<{
-        payments: { id: string; amount: number; refunded_amount: number; status: string }[];
+        payments: { id: string; amount: number; refunded_amount: number; status: string; refunds: unknown }[];
       }>("GET", `/api/payments/ledger?from=${dateOf(Math.max(1, sim.clock.day - 20))}&to=${dateOf(sim.clock.day)}`);
       const payment = ledger.payments.find(
         (each) => each.refunded_amount === 0 && each.amount > 0 && each.status === "captured",
       );
       check(payment !== undefined, "no captured payment to refund");
       if (payment === undefined) return;
-      await sim.ops.must("POST", `/api/payments/${payment.id}/refund`, { reason: "Paid twice through the app" });
+      const asked = { reason: "Paid twice through the app", key: crypto.randomUUID(), seen: payment.refunds };
+      await sim.ops.must("POST", `/api/payments/${payment.id}/refund`, asked);
       sim.world.ledger.refunded += payment.amount;
-      const again = await sim.ops.call("POST", `/api/payments/${payment.id}/refund`, {
-        reason: "Paid twice through the app",
-      });
+      const again = await sim.ops.call("POST", `/api/payments/${payment.id}/refund`, asked);
       check(again.status >= 400, `a second refund of the same payment answered ${String(again.status)}`);
     },
   );
