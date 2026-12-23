@@ -41040,6 +41040,8 @@ export interface components {
             messages: string[];
             /** @description How many of its steps call the client. */
             calls: number;
+            /** @description How many of its messages WhatsApp has not approved. */
+            awaiting: number;
             /** @description The version in force, if any. */
             version: number | null;
             /** @description Null for the draft. */

@@ -6,6 +6,7 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { flowInFull, listFlows, type Flow } from "../../domain/flows/flows.ts";
+import { stepMessages } from "../../domain/flows/step-messages.ts";
 import { FLOW_EVENTS, FlowDefinition, StepLocks } from "../../policy/flows.ts";
 
 const ProblemsSchema = z.array(z.string()).openapi({
@@ -40,6 +41,7 @@ const FlowSummarySchema = z
     only_for: FlowDefinition.shape.only_for,
     messages: z.array(z.string()).openapi({ description: "The message each step sends, in the order of the steps." }),
     calls: z.number().int().openapi({ description: "How many of its steps call the client." }),
+    awaiting: z.number().int().openapi({ description: "How many of its messages WhatsApp has not approved." }),
     version: z.union([z.number().int(), z.null()]).openapi({ description: "The version in force, if any." }),
     ...publishedFields,
     draft: z.union([z.number().int(), z.null()]).openapi({ description: "The draft's number; null without one." }),
@@ -142,8 +144,12 @@ const flowRoute = opsRoute({
   },
 });
 
-function summaryOf({ id, name, on, locked, in_force, draft, problems, in_it }: Flow) {
-  const definition = (in_force ?? draft)?.definition ?? null;
+const shownOf = ({ in_force, draft }: Flow): FlowDefinition | null => (in_force ?? draft)?.definition ?? null;
+
+function summaryOf(flow: Flow, unapproved: ReadonlySet<string>) {
+  const { id, name, on, locked, in_force, draft, problems, in_it } = flow;
+  const definition = shownOf(flow);
+  const messages = definition?.steps.flatMap((step) => (step.kind === "message" ? [step.template] : [])) ?? [];
   return {
     id,
     name,
@@ -153,7 +159,8 @@ function summaryOf({ id, name, on, locked, in_force, draft, problems, in_it }: F
     in_it,
     starts: definition?.starts.map(({ event }) => event) ?? [],
     only_for: definition?.only_for ?? [],
-    messages: definition?.steps.flatMap((step) => (step.kind === "message" ? [step.template] : [])) ?? [],
+    messages,
+    awaiting: messages.filter((template) => unapproved.has(template)).length,
     calls: definition?.steps.filter(({ kind }) => kind === "call").length ?? 0,
     version: in_force?.version ?? null,
     published_at: in_force?.published_at ?? null,
@@ -165,7 +172,12 @@ function summaryOf({ id, name, on, locked, in_force, draft, problems, in_it }: F
 export function registerOpsFlows(app: App): void {
   app.openapi(listRoute, async (c) => {
     const flows = await listFlows(c.env.DB, c.var.log);
-    return c.json({ flows: flows.map(summaryOf) }, 200);
+    const said = await stepMessages(
+      c.env.DB,
+      flows.flatMap((flow) => shownOf(flow) ?? []),
+    );
+    const unapproved = new Set(said.flatMap(({ template, approved }) => (approved ? [] : [template])));
+    return c.json({ flows: flows.map((flow) => summaryOf(flow, unapproved)) }, 200);
   });
 
   app.openapi(flowRoute, async (c) => {

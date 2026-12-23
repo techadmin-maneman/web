@@ -21,6 +21,7 @@ interface Summary {
   draft: number | null;
   in_it: number | null;
   calls: number;
+  awaiting: number;
 }
 
 interface Version {
@@ -31,7 +32,10 @@ interface Version {
   problems: string[];
 }
 
-interface Flow extends Omit<Summary, "starts" | "only_for" | "messages" | "calls" | "draft" | "published_by"> {
+interface Flow extends Omit<
+  Summary,
+  "starts" | "only_for" | "messages" | "calls" | "awaiting" | "draft" | "published_by"
+> {
   step_locks: Record<string, string> | null;
   versions: Version[];
   links: { setting: string; key?: string; value: number | null }[];
@@ -243,6 +247,7 @@ describe("the flows", () => {
   it("tells of a message WhatsApp has not approved", async () => {
     await run("UPDATE message_template_texts SET status = 'awaiting' WHERE name LIKE 'recall_notice%'");
     expect((await flow("recall")).messages).toMatchObject([{ approved: false, hi: null }]);
+    expect((await flows()).find(({ id }) => id === "recall")?.awaiting).toBe(1);
   });
 
   it("refuses a flow there is not", async () => {

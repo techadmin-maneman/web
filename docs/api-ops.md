@@ -70297,6 +70297,10 @@ Request body:
       "type": "integer",
       "description": "How many of its steps call the client."
     },
+    "awaiting": {
+      "type": "integer",
+      "description": "How many of its messages WhatsApp has not approved."
+    },
     "version": {
       "anyOf": [
         {
@@ -70354,6 +70358,7 @@ Request body:
     "only_for",
     "messages",
     "calls",
+    "awaiting",
     "version",
     "published_at",
     "published_by",
