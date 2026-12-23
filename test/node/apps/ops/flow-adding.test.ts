@@ -18,6 +18,7 @@ import {
 import { editingOf } from "../../../../apps/ops/src/flows/editing.ts";
 import { BACK, fallAdded, OWN } from "../../../../apps/ops/src/flows/flow-edit.ts";
 import { treeOf } from "../../../../apps/ops/src/flows/flow-tree.ts";
+import { openingAt } from "../../../../apps/ops/src/flows/flow-ways.ts";
 import type { FlowRead } from "../../../../apps/ops/src/flows/step-words.ts";
 import type { StepLocks } from "../../../../src/policy/flows.ts";
 import { FLOW_READS, flowRead } from "./flow-reads.ts";
@@ -74,10 +75,10 @@ describe("what may be added at a place", () => {
 describe("a new wait or branch", () => {
   it("goes on where it is past, and elsewhere only where that is not what comes next", () => {
     const { steps } = AFTER.flow.definition;
-    const toWait = steps.find(
-      (step) => step.kind === "message" && steps.some(({ id, kind }) => id === step.next && kind === "wait"),
-    );
-    if (toWait !== undefined) expect(pastsAt(AFTER.flow, toWait.id)).not.toContain("skip");
+    const waits = new Set(steps.filter(({ kind }) => kind === "wait").map(({ id }) => id));
+    const toWait = [...addsIn(AFTER).keys()].filter((place) => waits.has(openingAt(AFTER.flow, place)?.now ?? ""));
+    expect(toWait).not.toEqual([]);
+    for (const place of toWait) expect(pastsAt(AFTER.flow, place), place).not.toContain("skip");
     expect(pastsAt(AFTER.flow, "start")[0]).toBe("on");
     expect(pastsAt(AFTER.flow, "path:nowhere:0")).toEqual(["on"]);
   });
