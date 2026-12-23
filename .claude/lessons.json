@@ -5502,16 +5502,32 @@
    "automate": "test"
   },
   {
-   "id": "M502",
+   "id": "M503",
    "class": "ui",
    "triggers": [
     "list"
    ],
    "check": "automated",
-   "text": "a name kept by a thing's ID for where it stood holds only while it stands there, and two things of one name are told apart wherever a line leads to one: a wait moved off its path was still called by it",
-   "source": "PR-32-master-23-dec",
+   "text": "a name kept by a thing's ID for where it stood holds only while it stands there, and two things of one name are told apart in every place that names one: each box's choices, the value once picked, and the line that says the change. The line alone was mended, and the box still offered three names twice",
+   "source": "PR-32-round-6",
    "added": "2026-12-23",
-   "ref": "test/node/apps/ops/publish-words.test.ts",
+   "ref": "test/node/apps/ops/flow-drawer-words.test.ts",
+   "automate": "test",
+   "merged": [
+    "M502"
+   ]
+  },
+  {
+   "id": "M504",
+   "class": "data",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "whether someone did a thing is read from the record of it, not from a state other things leave too: a run left, with its flow off, stood for 'ops stopped them', and missed one already finished and a flow switched on again",
+   "source": "PR-32-round-6",
+   "added": "2026-12-23",
+   "ref": "test/worker/flows/own-sends.test.ts",
    "automate": "test"
   }
  ]
