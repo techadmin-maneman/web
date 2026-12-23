@@ -39,6 +39,8 @@ const DECIDE: Readonly<Partial<Record<Group, string>>> = {
   lead_to_contact: "Open their follow-up",
   lead_follow_up: "Open their follow-up",
   patch_service_due: "Open their follow-up",
+  asked_for_person: "Open their timeline",
+  call_not_known: "Open their timeline",
   leave_conflict: "Move in Dispatch",
   unassigned_visit: "Assign in Dispatch",
   visit_not_begun: "Open in Dispatch",
@@ -56,6 +58,15 @@ const DECIDE: Readonly<Partial<Record<Group, string>>> = {
   items_missing: "Settle in Technicians",
   kit_to_issue: "Issue in Technicians",
 };
+
+/** "Have provider delete calls 7c…, 8d….", for each that has any: a call is its provider's name, then its ID there. */
+function deleteCalls(calls: readonly string[]): string[] {
+  const split = calls.map((call) => call.split(" "));
+  return [...new Set(split.map(([provider]) => provider))].map((provider) => {
+    const ids = split.flatMap(([by, id]) => (by === provider ? id : []));
+    return `Have ${provider ?? ""} delete ${ids.length === 1 ? "call" : "calls"} ${ids.join(", ")}.`;
+  });
+}
 
 /**
  * The Tasks queue. A task is not a record: it is a row in a queue the database
@@ -133,7 +144,9 @@ export const tasks = {
     unanswered_chat: "Unanswered chat",
     // Not drawn: a message WhatsApp refused (docs/decisions/0276-a-message-whatsapp-refuses.md).
     message_undelivered: "Message not delivered",
-    erasure_follow_up: "Erased: finish in Zoho",
+    asked_for_person: "Asked for a person",
+    call_not_known: "Call not confirmed",
+    erasure_follow_up: "Erased: finish by hand",
     // Not drawn: a matter Care sent to the city (docs/decisions/0135-city-matters.md).
     city_matter: "City matter",
     // Not drawn: a remedy above the limit, for a manager (docs/decisions/0143-remedies.md).
@@ -207,7 +220,9 @@ export const tasks = {
     recall_call: "Wearing a recalled hair patch",
     unanswered_chat: "Past its reply-by time",
     message_undelivered: "WhatsApp refused a message",
-    erasure_follow_up: "Erased here, still in Zoho",
+    asked_for_person: "Asked our assistant for a person",
+    call_not_known: "We don’t know how our assistant’s call went",
+    erasure_follow_up: "Erased here, still to finish by hand",
     city_matter: "Sent to the city by Care",
     remedy_approval: "Over the Care limit",
     leave_conflict: "A visit on a technician’s leave",
@@ -562,10 +577,15 @@ export const tasks = {
     lead_follow_up: (when: string, again: { readonly wasLost: string | null } | null) =>
       again === null ? keptWhole(`To contact ${when}`) : dotted(keptWhole(`Try again ${when}`), again.wasLost),
     /** "Delete lead 6105… (D1 Person ID 1f2e…) in Zoho, then empty it from the recycle bin." */
-    erasure_follow_up: (lead: string | null, person: string) =>
-      lead === null
-        ? `Search Zoho for D1 Person ID ${person}. Delete what you find, then empty it from the recycle bin.`
-        : `Delete lead ${lead} (D1 Person ID ${person}) in Zoho, then empty it from the recycle bin.`,
+    erasure_follow_up: (lead: string | null, person: string, calls: readonly string[]) =>
+      [
+        lead === null
+          ? `Search Zoho for D1 Person ID ${person}. Delete what you find, then empty it from the recycle bin.`
+          : `Delete lead ${lead} (D1 Person ID ${person}) in Zoho, then empty it from the recycle bin.`,
+        ...deleteCalls(calls),
+      ].join(" "),
+    asked_for_person: "On a call from our assistant",
+    call_not_known: "We don’t know how our assistant’s call went",
     /** "Visit cancelled · WhatsApp refused it (131049)". */
     message_undelivered: (kind: string, code: string | null) =>
       keptWhole(`${kind} · WhatsApp refused it${code === null ? "" : ` (${code})`}`),

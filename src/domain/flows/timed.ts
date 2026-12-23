@@ -5,10 +5,10 @@
 import { storedJson } from "../../lib/stored-json.ts";
 import type { Rows } from "../../lib/rows.ts";
 import type { ValueOf } from "../../policy/flow-times.ts";
-import { FlowDefinition, problemsOf } from "../../policy/flows.ts";
+import { ENGINE, FlowDefinition, problemsOf } from "../../policy/flows.ts";
 import type { OpsInputs } from "../platform/ops-settings.ts";
 import { hasHourCome, serve, type FlowToRun, type Pass, type Source } from "./pass.ts";
-import { messageStep, type Held } from "./step-kinds.ts";
+import { callStep, messageStep, type Held } from "./step-kinds.ts";
 
 /** The settings a timed flow's lengths link to, as the job has them. */
 export type TimedFigures = Pick<
@@ -57,7 +57,7 @@ function stepsOf({ version, definition: text }: VersionRow): FlowDefinition | st
   return problems.length === 0 ? definition : problems;
 }
 
-/** A flow from the versions that came into force, the newest first. One in force that cannot be walked stops it whole. */
+/** A flow from the versions in force that this release can run, the newest first. One in force that cannot be walked stops it whole. */
 function loaded(id: string, found: readonly LoadedRow[]): Loaded {
   const rows = found.filter((row) => row.version !== null);
   const name = found[0]?.name ?? id;
@@ -79,10 +79,10 @@ export async function loadFlows(db: D1Database, ids: readonly string[]): Promise
   const { results } = await db
     .prepare(
       `SELECT f.id, f.name, f.is_on, v.version, v.definition FROM flows f
-       LEFT JOIN flow_versions v ON v.flow_id = f.id AND v.in_force_at IS NOT NULL
+       LEFT JOIN flow_versions v ON v.flow_id = f.id AND v.live_at IS NOT NULL AND v.engine <= ?2
        WHERE f.id IN (SELECT value FROM json_each(?1)) ORDER BY f.id, v.version DESC`,
     )
-    .bind(JSON.stringify(ids))
+    .bind(JSON.stringify(ids), ENGINE)
     .all<LoadedRow>();
   const rows = Map.groupBy(results, (row) => row.id);
   return ids.map((id) => loaded(id, rows.get(id) ?? []));
@@ -94,17 +94,21 @@ export interface TimedPass extends Omit<Pass, "valueOf" | "kinds"> {
   readonly held?: Held;
 }
 
-interface TimedDone {
+export interface TimedDone {
   /** The messages written, for the queue. */
   readonly messages: readonly string[];
   /** Each flow looked at, with what is wrong with it; none for one that is well. */
   readonly flows: readonly Pick<Loaded, "id" | "name" | "problems">[];
 }
 
+/** What a pass over the flows is made with, from what a job is given. */
+export function passOf({ figures, held, ...rest }: TimedPass): Pass {
+  return { ...rest, valueOf: figuresOf(figures), kinds: { message: messageStep(rest.db, held), call: callStep } };
+}
+
 /** One job's pass over the flows its sources are of. Before any city's hour has come, nothing at all is read. */
 export async function serveTimed(given: TimedPass, sources: readonly Source[]): Promise<TimedDone> {
-  const { figures, held, ...rest } = given;
-  const pass: Pass = { ...rest, valueOf: figuresOf(figures), kinds: { message: messageStep(given.db, held) } };
+  const pass = passOf(given);
   const due = sources.filter((source) => hasHourCome(pass, source));
   if (due.length === 0) return { messages: [], flows: [] };
   const flows = await loadFlows(given.db, [...new Set(due.map(({ flow }) => flow))]);

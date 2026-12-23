@@ -44,6 +44,8 @@ interface Reach {
   readonly erased: boolean;
   readonly hasNumber: boolean;
   readonly askedNot: boolean;
+  /** Whether no STOP of a call stands. */
+  readonly mayBeCalled: boolean;
   /** Their latest word on WhatsApp about their visits, and about launches. */
   readonly agreedToVisits: boolean;
   readonly agreedToLaunches: boolean;
@@ -63,6 +65,16 @@ export interface StepKind {
   /** Reaches the person, for a step that waits: called once a step, by the pass whose row of it was written. */
   readonly begun?: (begun: { readonly runId: string; readonly step: string; readonly madeId: string }) => Promise<void>;
 }
+
+/**
+ * A call. It waits for its result, and is placed by its own job (../calls/placing-calls.ts), which keeps its hours; one
+ * who may not be called has it failed, and no call is kept.
+ */
+export const callStep: StepKind = {
+  ask: (_, { erased, hasNumber, askedNot, mayBeCalled }) =>
+    !erased && hasNumber && !askedNot && mayBeCalled ? "goes" : "not",
+  start: (_, answer) => (answer === "goes" ? "waits" : { result: "failed", message: null }),
+};
 
 /** The messages not written while WhatsApp has yet to approve them. Every other is, and goes once it has. */
 const HELD_FOR_APPROVAL = [

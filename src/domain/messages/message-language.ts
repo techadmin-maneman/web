@@ -6,7 +6,7 @@ import { hindiParams, type HindiParams } from "../../policy/hindi-messages.ts";
 import { numbersOfSql } from "../../lib/second-numbers.ts";
 
 /** Whether they chose Hindi, in the chat they last wrote in, and no visit of theirs is past the consultation: a fit, or what follows one. */
-async function readsHindi(db: D1Database, personId: string): Promise<boolean> {
+export async function readsHindi(db: D1Database, personId: string): Promise<boolean> {
   const chose = await db
     .prepare(
       `SELECT 1 FROM people p

@@ -6,6 +6,7 @@ import type { Task } from "../../../../../apps/ops/src/api.ts";
 import { CLIENT_TABS } from "../../../../../apps/ops/src/route.ts";
 import { nameIn } from "../../../../../apps/ops/src/lib/chat-called.ts";
 import { decidedAt, subjectOf, taskClientPath, taskTabOf } from "../../../../../apps/ops/src/lib/task-links.ts";
+import { callsFrom } from "../../../../../apps/ops/src/tasks/CallClient.tsx";
 import { subOf } from "../../../../../apps/ops/src/tasks/task-subs.ts";
 import { TASK_GROUPS } from "../../../../../src/policy/tasks.ts";
 import { plain } from "../../../front-ends/plain-text.ts";
@@ -47,6 +48,31 @@ describe("where a task leads", () => {
       "/number-changes#change-94000000-0000-4000-8000-000000000001",
     );
     expect(decidedAt("replacement_order", task("91000000-0000-4000-8000-000000000001"))).toBeNull();
+  });
+
+  it("leads what our assistant's call left Care to the call on their Timeline, with their number to call", () => {
+    const person = { id: CLIENT, name: "Rohit Malhotra", mobile: "+919810000022" };
+    for (const facts of [{ group: "asked_for_person", note: null }, { group: "call_not_known" }] as const) {
+      const left = { ...task("call-1"), person, facts };
+      expect(decidedAt(facts.group, left), facts.group).toBe(`/clients/${CLIENT}/timeline`);
+      expect(callsFrom(left), facts.group).toBe("+919810000022");
+    }
+  });
+
+  it("tells what the assistant noted of a call under its task, as a line and not a sentence", () => {
+    const asked = (note: string | null) =>
+      plain(
+        subOf({ ...task("call-1"), facts: { group: "asked_for_person", note } }, new Date("2027-09-22T06:00:00.000Z")),
+      );
+    expect(asked("Works on weekdays. Asks about the price.")).toBe("Works on weekdays. Asks about the price");
+    expect(asked(null)).toBe("On a call from our assistant");
+  });
+
+  it("names the provider of an erased person's calls once, however many it has", () => {
+    const calls = ["ours 7c.1", "ours 8d", "another 9e"];
+    const facts = { group: "erasure_follow_up", lead: "61", person: CLIENT, calls } as const;
+    const words = plain(subOf({ ...task("call-1"), facts }, new Date("2027-09-22T06:00:00.000Z")));
+    expect(words).toContain("Have ours delete calls 7c.1, 8d. Have another delete call 9e.");
   });
 
   it("leads a chat to Messages, and one asked from a number since left to the client’s own chats", () => {

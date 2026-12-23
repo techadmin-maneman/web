@@ -210,6 +210,35 @@ export interface Rows {
     readonly id: number;
     readonly version: number;
   };
+  readonly call_stops: {
+    readonly id: string;
+    readonly person_id: string;
+    readonly source: string;
+    readonly at: string;
+  };
+  readonly calls: {
+    readonly id: string;
+    readonly person_id: string;
+    readonly flow_run_id: string | null;
+    readonly flow_id: string;
+    readonly flow_step: string;
+    readonly flow_version: number;
+    readonly state: string;
+    readonly tries: number;
+    readonly tries_most: number;
+    readonly due_at: string;
+    readonly placed_at: string | null;
+    readonly ask_at: string | null;
+    readonly provider: string | null;
+    readonly provider_call_id: string | null;
+    readonly result: string | null;
+    readonly seconds: number | null;
+    readonly transcript: string | null;
+    readonly note: string | null;
+    readonly answers: string | null;
+    readonly created_at: string;
+    readonly ended_at: string | null;
+  };
   readonly campaign_links: {
     readonly id: string;
     readonly kind: string;
@@ -771,6 +800,7 @@ export interface Rows {
   readonly erasure_follow_ups: {
     readonly person_id: string;
     readonly erased_at: string;
+    readonly calls: string;
   };
   readonly events: {
     readonly id: string;
@@ -852,6 +882,9 @@ export interface Rows {
     readonly step_since: string | null;
     readonly step_left: string | null;
     readonly walked_version: number | null;
+    readonly on_version: number | null;
+    readonly on_step: string | null;
+    readonly on_left: string | null;
   };
   readonly flow_steps_done: {
     readonly run_id: string;
@@ -870,6 +903,8 @@ export interface Rows {
     readonly published_at: string | null;
     readonly published_by: string | null;
     readonly in_force_at: string | null;
+    readonly live_at: string | null;
+    readonly engine: number;
   };
   readonly flows: {
     readonly id: string;

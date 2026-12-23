@@ -4,6 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { ENGINE } from "../../../src/policy/flows.ts";
 import runbook from "../../../docs/runbook/tryon-and-whatsapp.md?raw";
 import { AFTER_DEMO, AFTER_FIT, FIT_NUDGES, INVITE } from "../../../src/domain/flows/after-visit.ts";
 import { CREDITS_ENDING } from "../../../src/domain/flows/credits-ending.ts";
@@ -200,8 +201,8 @@ describe("placing one from before", () => {
     await agreedToLaunches();
     expect(await place("two_days", true, later(NOW, 1))).toMatchObject([{ state: "placed" }]);
     expect(await place("few_hours", true, later(NOW, 2))).toMatchObject([{ state: "in_it" }]);
-    expect((await env.DB.prepare("SELECT walked_version, step FROM flow_runs").all()).results).toEqual([
-      { walked_version: 2, step: "two_days" },
+    expect((await env.DB.prepare("SELECT version, step FROM flow_runs").all()).results).toEqual([
+      { version: 2, step: "two_days" },
     ]);
     await passOf([AFTER_DEMO, FIT_NUDGES], EIGHT);
     await passOf([AFTER_DEMO, FIT_NUDGES], EIGHT);
@@ -287,10 +288,10 @@ describe("a rollback to the release before", () => {
     await beginsAt(came);
     await passOf([source], source === OWN_PATCH_NUDGE ? later(EIGHT, 3 * DAY_MS) : EIGHT);
     const { results } = await env.DB.prepare(
-      `SELECT r.version, r.walked_version, v.published_at IS NOT NULL AS is_read FROM flow_runs r
+      `SELECT r.version, r.on_version, v.in_force_at IS NOT NULL AS is_read FROM flow_runs r
        JOIN flow_versions v ON v.flow_id = r.flow_id AND v.version = r.version`,
     ).all();
-    expect(results).toEqual([{ version: 1, walked_version: 2, is_read: 1 }]);
+    expect(results).toEqual([{ version: 2, on_version: null, is_read: 1 }]);
   });
 
   it("goes on with a run where it was, and so does the release after it, each message once", async () => {
@@ -300,14 +301,14 @@ describe("a rollback to the release before", () => {
       await passOf([AFTER_DEMO, FIT_NUDGES], later(EIGHT, days * DAY_MS));
       return kinds();
     };
+    const engine = (of: number) =>
+      env.DB.prepare("UPDATE flow_versions SET engine = ?1 WHERE version = 2").bind(of).run();
+    await engine(ENGINE);
     expect(await evening(0)).toEqual(["consultation_follow_up"]);
-    // The release before reads neither the new versions nor the column that names one.
-    await env.DB.prepare("UPDATE flow_versions SET in_force_at = published_at").run();
-    const walked = await env.DB.prepare("SELECT walked_version FROM flow_runs").first("walked_version");
-    await env.DB.prepare("UPDATE flow_runs SET walked_version = NULL").run();
+    // Its own release published the version, and the one before it cannot run it.
+    await engine(ENGINE + 1);
     expect(await evening(2)).toEqual(["consultation_follow_up", "fit_nudge"]);
-    await env.DB.prepare("UPDATE flow_versions SET in_force_at = '2026-01-01T00:00:00.000Z'").run();
-    await env.DB.prepare("UPDATE flow_runs SET walked_version = ?1").bind(walked).run();
+    await engine(ENGINE);
     expect(await evening(3)).toEqual(["consultation_follow_up", "fit_nudge"]);
     expect(await evening(7)).toEqual(["consultation_follow_up", "fit_nudge", "fit_last_nudge"]);
   });

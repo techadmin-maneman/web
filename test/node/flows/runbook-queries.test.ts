@@ -1,10 +1,14 @@
-// The runbook's searches and mends of the flows' runs (docs/runbook/tryon-and-whatsapp.md), run as they are written there.
+// The runbook's searches and mends of the flows' runs (docs/runbook/tryon-and-whatsapp.md) and of the assistant's calls
+// (docs/runbook/calls.md), run as they are written there.
 
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
+import { MOST_TRIES } from "../../../src/policy/flows.ts";
 import { databaseThrough } from "../database/migrations.ts";
 
-const RUNBOOK = readFileSync("docs/runbook/tryon-and-whatsapp.md", "utf8").replaceAll("\r\n", "\n");
+const RUNBOOK = ["tryon-and-whatsapp", "calls"]
+  .map((page) => readFileSync(`docs/runbook/${page}.md`, "utf8").replaceAll("\r\n", "\n"))
+  .join(";");
 /** The one statement of the runbook that starts so. */
 function statement(start: string): string {
   const [found, ...others] = RUNBOOK.split(/;|```sql/)
@@ -115,5 +119,39 @@ describe("the runbook's rolling back", () => {
     expect(db.prepare("SELECT run_id FROM flow_steps_done").all()).toMatchObject([{ run_id: "r" }]);
     db.prepare(statement("UPDATE flow_runs SET person_id")).run();
     expect(db.prepare("SELECT person_id FROM flow_runs").all()).toMatchObject([{ person_id: "not_placed" }]);
+  });
+});
+
+describe("the runbook's calls", () => {
+  it("name each try an erased person was called on, as an erasure does, and nobody else's", () => {
+    const call = db.prepare(
+      `INSERT INTO calls (id, person_id, flow_id, flow_step, flow_version, state, tries, tries_most, provider,
+         provider_call_id, due_at, ended_at, result, created_at)
+       VALUES (?1, ?2, 'after', 'call', 1, 'ended', ?3, ?3, ?4, ?5, '2026-01-01', '2026-01-01', 'no_answer', '2026-01-01')`,
+    );
+    call.run("all", "placed", MOST_TRIES, "bolna", "theirs");
+    call.run("lost", "placed", 1, "bolna", null);
+    call.run("other", "not_placed", 2, "bolna", "another's");
+    db.exec("UPDATE people SET erased_at = '2026-01-02' WHERE id = 'placed'");
+    const named = db.prepare(statement("SELECT c.provider")).all();
+    const before = Array.from({ length: MOST_TRIES - 1 }, (_, at) => `all.${String(at + 1)}`);
+    expect(named.map((row) => String(row.call)).toSorted()).toEqual([...before, "lost.1", "theirs"].toSorted());
+  });
+
+  it("give a stop, run again, to whoever asked since, dated at their last", () => {
+    const says = db.prepare(
+      `INSERT INTO consents (id, person_id, purpose, notice_version, granted, created_at, source)
+       VALUES (?1, ?2, 'whatsapp_visits', 'v1', 0, ?3, ?4)`,
+    );
+    const stops = () => db.prepare("SELECT person_id, source, at FROM call_stops ORDER BY person_id").all();
+    says.run("one", "placed", "2026-01-01", "whatsapp_stop");
+    db.prepare(statement("INSERT INTO call_stops")).run();
+    says.run("two", "placed", "2026-01-05", "told_staff");
+    says.run("three", "not_placed", "2026-01-04", "whatsapp_stop");
+    db.prepare(statement("INSERT INTO call_stops")).run();
+    expect(stops()).toMatchObject([
+      { person_id: "not_placed", source: "whatsapp_stop", at: "2026-01-04" },
+      { person_id: "placed", source: "told_staff", at: "2026-01-05" },
+    ]);
   });
 });

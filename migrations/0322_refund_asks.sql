@@ -1,4 +1,4 @@
--- Migration number: 0320
+-- Migration number: 0322
 -- Each refund of a payment the console asked for, kept before Razorpay is asked (docs/decisions/0100-a-refund-is-made-once.md),
 -- so two sent from two drawers at the same moment are never both made.
 

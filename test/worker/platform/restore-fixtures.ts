@@ -88,6 +88,9 @@ export const ROWS_AT_T: readonly string[] = [
      VALUES ('fr1', 'after', 1, 'p1', 'appointment', 'a1', 'demo_done', '${AT}', '${AT}', 'two_days', '${AT}')`,
   `INSERT INTO flow_steps_done (run_id, step, kind, state, result, made_id, at)
      VALUES ('fr1', 'follow_up', 'message', 'done', 'sent', 'm1', '${AT}')`,
+  `INSERT INTO calls (id, person_id, flow_run_id, flow_id, flow_step, flow_version, state, tries, tries_most, due_at, result, seconds, created_at, ended_at)
+     VALUES ('ca1', 'p1', 'fr1', 'after', 'call', 1, 'ended', 1, 2, '${AT}', 'done', 48, '${AT}', '${AT}')`,
+  `INSERT INTO call_stops (id, person_id, source, at) VALUES ('cs1', 'p1', 'on_call', '${AT}')`,
   // The issue the client raised, which PostHog hears nothing of, as they turned measurement off.
   `INSERT INTO usage_events (id, event, subject_id, person_id, occurred_at, state, error, created_at)
      VALUES ('ue1', 'issue_raised', 'r1', 'p1', '${AT}', 'skipped', 'not_measured', '${AT}')`,

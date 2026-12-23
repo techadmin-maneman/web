@@ -22,6 +22,7 @@ const PEOPLES_RECORDS: readonly { readonly rows: string; readonly person: string
     "city_matters",
     "payments",
     "no_show_disputes",
+    "calls",
   ].map((table) => ({ rows: `${table} r`, person: "r.person_id" })),
   { rows: "referral_attributions r", person: "r.referred_person_id" },
   ...["dispatch_moves", "reschedule_requests", "no_show_cases"].map((table) => ({

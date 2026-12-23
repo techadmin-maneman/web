@@ -29,36 +29,40 @@ const flow = (...steps: FlowStep[]): FlowDefinition =>
   });
 
 /** A call to someone who left their number, which asks for a day, then a message to whoever could not be reached. */
-const WITH_A_CALL = flow(
-  {
-    id: "call",
-    kind: "call",
-    script: { en: "Hello, this is Mane Man.", hi: "नमस्ते, Mane Man से बात कर रहे हैं।" },
-    asks: [
-      { key: "wants_demo", name: "Wants a demo", type: "yes_no" },
-      { key: "day", name: "Day", type: "day" },
-      { key: "wears", name: "Wears now", type: "one_of", options: ["Nothing", "A hair patch"] },
-    ],
-    tries: 3,
-    hours: { from: 10, to: 19 },
-    longest: { days: 1 },
-    if_none: "sorry",
-    next: "answer",
-  },
-  {
-    id: "answer",
-    kind: "branch",
-    paths: [
-      { when: [{ step: "call", answer: "wants_demo", is: true }], next: "end" },
-      { when: [{ step: "call", answer: "wears", is: "A hair patch" }], next: "end" },
-      { when: [{ step: "call", answer: "day", known: true }], next: "end" },
-      { when: [{ step: "call", result: "no_answer" }], next: "sorry" },
-    ],
-    otherwise: "end",
-  },
-  message("sorry", "end"),
-  END,
-);
+const WITH_A_CALL: FlowDefinition = {
+  ...flow(
+    {
+      id: "call",
+      kind: "call",
+      script: { en: "Hello, this is Mane Man.", hi: "नमस्ते, Mane Man से बात कर रहे हैं।" },
+      asks: [
+        { key: "wants_demo", name: "Wants a demo", type: "yes_no" },
+        { key: "day", name: "Day", type: "day" },
+        { key: "wears", name: "Wears now", type: "one_of", options: ["Nothing", "A hair patch"] },
+      ],
+      tries: 3,
+      hours_apart: 2,
+      hours: { from: 10, to: 19 },
+      longest: { days: 1 },
+      if_none: "sorry",
+      next: "answer",
+    },
+    {
+      id: "answer",
+      kind: "branch",
+      paths: [
+        { when: [{ step: "call", answer: "wants_demo", is: true }], next: "end" },
+        { when: [{ step: "call", answer: "wears", is: "A hair patch" }], next: "end" },
+        { when: [{ step: "call", answer: "day", known: true }], next: "end" },
+        { when: [{ step: "call", result: "no_answer" }], next: "sorry" },
+      ],
+      otherwise: "end",
+    },
+    message("sorry", "end"),
+    END,
+  ),
+  falls: [],
+};
 
 describe("a flow's steps", () => {
   it("are whole when each leads on to an end", () => {
@@ -260,6 +264,10 @@ describe("a flow's waits", () => {
 });
 
 describe("a flow with a call", () => {
+  it("holds a place, or who left it by a fact would still be called", () => {
+    expect(problemsOf({ ...WITH_A_CALL, falls: undefined })).toContain("it calls, and does not say it holds a place");
+  });
+
   it("is whole, its branch reading the call's result and answers", () => {
     expect(problemsOf(WITH_A_CALL)).toEqual([]);
   });
@@ -273,12 +281,23 @@ describe("a flow with a call", () => {
     expect(problemsOf({ ...WITH_A_CALL, steps })).toEqual(["answer reads an answer wears cannot have"]);
   });
 
-  it("is not published while no release places calls", () => {
-    expect(publishProblems(WITH_A_CALL, {})).toEqual(["call is a call, which cannot run yet"]);
+  it("may be published", () => {
+    expect(publishProblems(WITH_A_CALL, {})).toEqual([]);
   });
 
   it("is not published while its locks cannot be read", () => {
     expect(publishProblems(flow(message("hello", "end"), END), null)).toEqual(["its locks cannot be read"]);
+  });
+
+  it.each([
+    [9, 21, true],
+    [8, 21, false],
+    [9, 22, false],
+    [0, 24, false],
+    [21, 21, false],
+  ])("calls from %d to %d: %s", (from, to, may) => {
+    const steps = WITH_A_CALL.steps.map((step) => (step.kind === "call" ? { ...step, hours: { from, to } } : step));
+    expect(FlowDefinition.safeParse({ ...WITH_A_CALL, steps }).success).toBe(may);
   });
 
   it("must say how long it waits for the result, and what follows without one", () => {

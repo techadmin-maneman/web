@@ -125,6 +125,8 @@ export const PROVIDER_VARS = {
   // Evolution's bridge, or the WhatsApp Business Platform through MSG91 once the business number's templates are
   // approved (docs/decisions/0114-whatsapp-business-platform-through-msg91.md).
   MESSAGING_PROVIDER: ["evolution", "msg91", "stub"],
+  // Whoever places the AI calls of a flow (docs/decisions/0441-calls-in-the-flows.md). "none" until they are switched on.
+  CALLING_PROVIDER: ["bolna", "stub", "none"],
   // Verifies the Cloudflare Access token on the ops surface.
   ACCESS_PROVIDER: ["cloudflare", "stub"],
   // Login codes by SMS need a template DLT has approved. Until it is, "none": the app offers WhatsApp only, and a

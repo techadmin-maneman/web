@@ -97,6 +97,12 @@ const HISTORY = [
      '${AGO}', 'done' FROM n`,
   `INSERT INTO flow_steps_done (run_id, step, kind, state, result, at)
    SELECT 'fr-' || i, 'reminder', 'message', 'done', 'sent', '${AGO}' FROM n`,
+  // A call each, long ended, and a STOP each (docs/decisions/0441-calls-in-the-flows.md).
+  `INSERT INTO calls (id, person_id, flow_run_id, flow_id, flow_step, flow_version, state, tries, tries_most, due_at,
+     result, seconds, created_at, ended_at)
+   SELECT 'ca-' || i, 'p-' || i, 'fr-' || i, 'day', 'call', 1, 'ended', 1, 1, '${AGO}', 'done', 48, '${AGO}', '${AGO}'
+   FROM n`,
+  `INSERT INTO call_stops (id, person_id, source, at) SELECT 'cs-' || i, 'p-' || i, 'whatsapp_stop', '${AGO}' FROM n`,
   // A payment link each sent on WhatsApp, long closed (docs/decisions/0300-payment-links-on-whatsapp.md).
   `INSERT INTO pay_links (id, person_id, subject_kind, subject_id, url, amount, what, open_until, made_at)
    SELECT 'pl-' || i, 'p-' || i, 'hold', 'h-' || i, 'https://rzp.io/rzp/x' || i, 200000, 'service visit',

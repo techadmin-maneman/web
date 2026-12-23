@@ -106,6 +106,87 @@ describe("GET /api/clients/{id}/timeline", () => {
     expect((await request(ops, `/api/clients/${PERSON}/timeline`)).status).toBe(404);
   });
 
+  it("tells what each of the assistant's calls came to, and what was said only on a route of its own", async () => {
+    const asks = [
+      { key: "demo", name: "Wants a demo", type: "yes_no" },
+      { key: "day", name: "Day that suits", type: "day" },
+      { key: "about", name: "Asked about", type: "one_of", options: ["Price", "Care"] },
+    ];
+    const steps = [
+      { id: "hello", kind: "message" },
+      { id: "first", kind: "call", asks },
+      { id: "second", kind: "call", asks: [] },
+    ];
+    await run(
+      `INSERT INTO flows (id, name, position, is_on, locked, step_locks) VALUES ('f-1', 'New lead', 90, 0, 0, '{}')`,
+    );
+    await writeRow("flow_versions", { flow_id: "f-1", version: 1, definition: JSON.stringify({ steps }) }, {});
+    const said = [
+      { who: "assistant", said: "Hello, am I speaking to Rohit?" },
+      { who: "person", said: "Yes." },
+    ];
+    const aCall = (id: string, change: Partial<RowOf<"calls">>) =>
+      writeRow(
+        "calls",
+        {
+          ...{ id, person_id: PERSON, flow_id: "f-1", flow_step: "first", flow_version: 1, provider: "ours" },
+          ...{ state: "ended", tries: 2, tries_most: 3, result: "done", seconds: 108 },
+          ...{ placed_at: "2026-09-02T04:42:00.000Z", due_at: "2026-09-02T04:42:00.000Z" },
+          ...{ created_at: "2026-09-02T04:42:00.000Z", ended_at: "2026-09-02T04:44:00.000Z", ...change },
+        },
+        {},
+      );
+    const words = { note: "Wants a demo.", answers: '{"demo":true,"day":"2026-09-26"}' };
+    await aCall("call-1", { ...words, transcript: JSON.stringify(said) });
+    // Due again: what the last try came to. One not placed yet has come to nothing, and says nothing.
+    const tried = { state: "due", result: "no_answer", seconds: 0, tries: 1 };
+    await aCall("call-2", { ...tried, flow_step: "second", placed_at: "2026-09-03T04:42:00.000Z" });
+    await aCall("call-3", { state: "due", result: null, ended_at: null, placed_at: null, tries: 0 });
+    // Placed, and no word of it since.
+    const noWord = { state: "placing", result: null, seconds: null, ended_at: null };
+    await aCall("call-4", { ...noWord, placed_at: "2026-09-04T04:42:00.000Z" });
+
+    const flow = { by: { side: "nobody", name: null }, kind: "call", flow: "New lead", tries_most: 3 };
+    const nothingFound = asks.map(({ name, type }) => ({ name, type, answer: null }));
+    expect(await of("call")).toEqual([
+      {
+        ...{ ...flow, id: "call-4", at: "2026-09-04T04:42:00.000Z", nth: 1, result: "not_confirmed" },
+        ...{ text: null, seconds: 0, tries: 2, found: nothingFound },
+      },
+      {
+        ...{ ...flow, id: "call-2", at: "2026-09-03T04:42:00.000Z", nth: 2, result: "no_answer" },
+        ...{ text: null, seconds: 0, tries: 1, found: [] },
+      },
+      {
+        ...{ ...flow, id: "call-1", at: "2026-09-02T04:42:00.000Z", nth: 1, result: "done" },
+        ...{ text: "Wants a demo.", seconds: 108, tries: 2 },
+        found: [
+          { name: "Wants a demo", type: "yes_no", answer: true },
+          { name: "Day that suits", type: "day", answer: "2026-09-26" },
+          { name: "Asked about", type: "one_of", answer: null },
+        ],
+      },
+    ]);
+    expect(JSON.stringify(await timeline())).not.toContain("speaking to Rohit");
+
+    // Its next try under way, the line still tells of the last; with no word of that one, of none but it.
+    const tryAgain = (at: string) =>
+      run(`UPDATE calls SET state = 'placing', tries = 2, note = 'Rang out', placed_at = '${at}' WHERE id = 'call-2'`);
+    const secondOf = async () => (await of("call")).find((line) => "id" in line && line.id === "call-2");
+    await tryAgain(new Date().toISOString());
+    expect(await secondOf()).toMatchObject({ at: "2026-09-02T04:44:00.000Z", result: "no_answer", tries: 1 });
+    await tryAgain("2026-09-05T04:42:00.000Z");
+    const lost = { at: "2026-09-05T04:42:00.000Z", result: "not_confirmed", tries: 2, text: null, seconds: 0 };
+    expect(await secondOf()).toMatchObject(lost);
+
+    const read = (call: string, who = PERSON) => request(ops, `/api/clients/${who}/calls/${call}/transcript`);
+    expect(await (await read("call-1")).json()).toEqual({ turns: said });
+    expect(await (await read("call-2")).json()).toEqual({ turns: [] });
+    await person(OTHER, "Vikram Sethi", "+919810000002");
+    expect((await read("call-1", OTHER)).status).toBe(404);
+    expect((await read("call-9")).status).toBe(404);
+  });
+
   it("keeps every follow-up set, with when each was for, once a later one has taken its place", async () => {
     await aContact("2026-09-01T05:00:00.000Z", new Date("2026-09-03T05:30:00.000Z"));
     await aContact("2026-09-03T06:00:00.000Z", new Date("2026-09-08T05:30:00.000Z"));
@@ -241,6 +322,27 @@ describe("GET /api/clients/{id}/timeline", () => {
       ["opened", "staff_task_customer_care", "Call about the lifted edge"],
       ["closed", "address_to_confirm", null],
       ["opened", "address_to_confirm", null],
+    ]);
+  });
+
+  it("shows the tasks a call of the assistant's left, opened and closed, and nobody else's", async () => {
+    await person(OTHER, "Kunal Shah", "+919810000002");
+    const aCall = (id: string, personId: string) =>
+      run(
+        `INSERT INTO calls (id, person_id, flow_id, flow_step, flow_version, state, tries_most, due_at, created_at)
+         VALUES (?1, ?2, 'credits', 'first', 1, 'due', 1, ?3, ?3)`,
+        ...[id, personId, "2026-09-01T05:00:00.000Z"],
+      );
+    await aCall("asked", PERSON);
+    await aCall("lost", PERSON);
+    await aCall("another", OTHER);
+    await span("s1", "asked_for_person", "asked", "2026-09-01T05:00:00.000Z", "2026-09-02T05:00:00.000Z");
+    await span("s2", "call_not_known", "lost", "2026-09-03T05:00:00.000Z", null);
+    await span("s3", "asked_for_person", "another", "2026-09-04T05:00:00.000Z", null);
+    expect((await of("task")).map(({ event, group }) => [event, group])).toEqual([
+      ["opened", "call_not_known"],
+      ["closed", "asked_for_person"],
+      ["opened", "asked_for_person"],
     ]);
   });
 

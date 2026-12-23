@@ -1,0 +1,90 @@
+// What an AI call can come to (docs/decisions/0441-calls-in-the-flows.md), in our own words whoever places it: its
+// results, the answers a step asked it to find out, and which calls are tried again.
+
+import { indiaDate } from "../lib/india-time.ts";
+import type { Ask } from "./flows.ts";
+
+export const CALL_RESULTS = [
+  "done",
+  "asked_for_person",
+  "asked_not_to_be_called",
+  "call_later",
+  "wrong_number",
+  "no_answer",
+  "busy",
+  "voicemail",
+  "failed",
+] as const;
+export type CallResult = (typeof CALL_RESULTS)[number];
+
+/** What the Timeline says a call came to: its result, or that nobody can say it was made. */
+export const TOLD_RESULTS = [...CALL_RESULTS, "not_confirmed"] as const;
+export type ToldResult = (typeof TOLD_RESULTS)[number];
+
+/** What only the talk itself can come to; the rest a provider tells by how the call ended. */
+export const SAID_RESULTS = [
+  "done",
+  "asked_for_person",
+  "asked_not_to_be_called",
+  "call_later",
+  "wrong_number",
+] as const satisfies readonly CallResult[];
+
+/** The results of a call that reached nobody. */
+const UNREACHED: ReadonlySet<CallResult> = new Set<CallResult>(["no_answer", "busy", "voicemail", "failed"]);
+
+/** Whether a call is tried again. One that failed after somebody spoke never is. */
+export const isTriedAgain = (
+  ended: { readonly result: CallResult; readonly seconds: number },
+  tries: { readonly made: number; readonly most: number },
+): boolean =>
+  UNREACHED.has(ended.result) && (ended.result !== "failed" || ended.seconds === 0) && tries.made < tries.most;
+
+const LONGEST_NOTE = 240;
+
+/** What the provider noted of a call, in a line or two: one that runs on ends after a whole word. Null for none. */
+export function keptNote(given: string | null): string | null {
+  const note = given?.trim() ?? "";
+  if (note.length <= LONGEST_NOTE) return note === "" ? null : note;
+  const cut = note.slice(0, LONGEST_NOTE - 1);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
+}
+
+export type Answer = boolean | number | string;
+export type Answers = Readonly<Record<string, Answer>>;
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const LONGEST_WORDS = 500;
+
+/** A day that exists. */
+function dayOf(given: string): string | null {
+  if (!DAY.test(given)) return null;
+  const at = new Date(`${given}T12:00:00+05:30`);
+  return !Number.isNaN(at.getTime()) && indiaDate(at) === given ? given : null;
+}
+
+/** What was given for one question, as its type has it; null where it does not fit, which is an answer not known. */
+function answerOf(ask: Ask, given: unknown): Answer | null {
+  switch (ask.type) {
+    case "yes_no":
+      return typeof given === "boolean" ? given : null;
+    case "number":
+      return typeof given === "number" && Number.isFinite(given) ? given : null;
+    case "day":
+      return typeof given === "string" ? dayOf(given) : null;
+    case "one_of":
+      return typeof given === "string" && ask.options.includes(given) ? given : null;
+    case "words":
+      return typeof given === "string" && given.trim() !== "" ? given.trim().slice(0, LONGEST_WORDS) : null;
+  }
+}
+
+/** The answers that fit what the step asked, by key. One missing, or of another type, is left out and never guessed. */
+export const answersOf = (asks: readonly Ask[], given: Readonly<Record<string, unknown>>): Answers =>
+  Object.fromEntries(
+    asks.flatMap((ask) => {
+      const answer = Object.hasOwn(given, ask.key) ? answerOf(ask, given[ask.key]) : null;
+      return answer === null ? [] : [[ask.key, answer] as const];
+    }),
+  );

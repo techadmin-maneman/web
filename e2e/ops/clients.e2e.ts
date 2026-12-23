@@ -91,6 +91,26 @@ const OPEN_FOR_ROHIT = {
   ],
 } satisfies OpsReply<"/api/tasks">;
 
+/** What a call from our assistant leaves Care, as the board answers it for Rohit. */
+const leftByACall = (group: "asked_for_person" | "call_not_known", id: string) => ({
+  group,
+  count: 1,
+  ...LISTED_WHOLE,
+  closable: false,
+  snoozable: true,
+  tasks: [
+    {
+      id,
+      person: { id: CLIENT.id, name: CLIENT.name, mobile: CLIENT.mobile },
+      facts: group === "asked_for_person" ? { group, note: "Wants to ask about the price." } : { group },
+      detail: null,
+      since: "2027-09-21T04:43:00.000Z",
+      due: "2027-09-23T04:43:00.000Z",
+      owner: null,
+    },
+  ],
+});
+
 // A client could be found only by their whole number, typed exactly.
 test("finds clients by part of a name, and sends it in the body, never in the URL", async ({ page }) => {
   await answer(page, {
@@ -300,6 +320,35 @@ test("lists what waits on Tasks for the client under the head, each with how lon
   ).toHaveAttribute("href", "/number-changes#change-94000000-0000-4000-8000-000000000009");
   expect(await axeViolations(page)).toEqual([]);
 });
+
+// Both tasks led to the Timeline, the page already shown, so a press did nothing.
+for (const width of [1440, 390]) {
+  test(`offers the call, and no link to the page already shown, on what our assistant’s calls leave, at ${String(width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.clock.setFixedTime(TASKS_READ_ON);
+    const groups = [
+      leftByACall("asked_for_person", "91000000-0000-4000-8000-000000000301"),
+      leftByACall("call_not_known", "91000000-0000-4000-8000-000000000302"),
+    ];
+    const board = { ...OPEN_FOR_ROHIT, overdue: 0, groups } satisfies OpsReply<"/api/tasks">;
+    await openClient(page, `/clients/${CLIENT.id}`, { "GET /api/tasks": json(board) });
+
+    const rows = openTasks(page).getByRole("listitem");
+    await expect(rows).toHaveCount(2);
+    for (const [nth, { group }] of groups.entries()) {
+      const row = rows.nth(nth);
+      await expect(row).toContainText(opsCopy.tasks.groups[group]);
+      await expect(row.getByRole("link")).toHaveCount(1);
+      await expect(row.getByRole("link", { name: `Call ${CLIENT.name} on ${MOBILE}` })).toHaveAttribute(
+        "href",
+        `tel:${CLIENT.mobile}`,
+      );
+    }
+    expect(await axeViolations(page)).toEqual([]);
+  });
+}
 
 // A panel said only that nothing was open.
 test("draws nothing under the head while nothing waits on Tasks for the client", async ({ page }) => {

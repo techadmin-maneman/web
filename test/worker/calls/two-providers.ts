@@ -1,0 +1,113 @@
+// The same calls on two providers: ours, answered here in its own words, and a made-up one with words of its own. What
+// a test asks of one it asks of the other, so nothing outside src/providers/calling/ can lean on whichever is in use.
+
+import { vi } from "vitest";
+import { createLogger } from "../../../src/log.ts";
+import type { CallResult } from "../../../src/policy/calls.ts";
+import { createBolnaCalling } from "../../../src/providers/calling/bolna.ts";
+import type { CallingProvider, CallNow, CallToPlace, Turn } from "../../../src/providers/calling/index.ts";
+
+/** How a call ended, as the test says it. */
+export interface Ending {
+  readonly result: CallResult;
+  readonly seconds?: number;
+  readonly said?: readonly Turn[];
+  readonly note?: string;
+  readonly answers?: Readonly<Record<string, unknown>>;
+}
+
+export interface Line {
+  readonly provider: CallingProvider;
+  /** Every call that was asked for, whatever was answered. */
+  readonly asked: Pick<CallToPlace, "reference" | "mobileE164" | "script" | "language">[];
+  /** What placing a call is answered with from now on: `lost` is placed, and the answer never comes. */
+  answers: "placed" | "refused" | "lost";
+  /** The provider's ID of the call with a reference. */
+  readonly idOf: (reference: string) => string;
+  readonly ends: (reference: string, ending: Ending) => void;
+  /** What the provider would post to us about it. */
+  readonly posts: (reference: string) => unknown;
+}
+
+const json = (body: unknown, status = 200) => Response.json(body, { status });
+
+const inItsWords = ({ result, seconds = 0, said = [], note, answers = {} }: Ending) => ({
+  status: { no_answer: "no-answer", busy: "busy", failed: "error" }[result as string] ?? "completed",
+  conversation_duration: seconds,
+  termination_reason: result === "voicemail" ? "voicemail_detected" : null,
+  transcript: said.map((turn) => `${turn.who === "person" ? "user" : "assistant"}: ${turn.said}`).join("\n"),
+  summary: note ?? null,
+  extracted_data: { result, answers },
+});
+
+function ours(): Line {
+  const held = new Map<string, Record<string, unknown>>();
+  const line: Omit<Line, "provider"> = {
+    asked: [],
+    answers: "placed",
+    idOf: (reference) => `exec-${reference}`,
+    ends: (reference, ending) =>
+      void held.set(`exec-${reference}`, { ...held.get(`exec-${reference}`), ...inItsWords(ending) }),
+    posts: (reference) => held.get(`exec-${reference}`),
+  };
+  const answer: typeof fetch = async (input, init) => {
+    const request = new Request(input, init);
+    const { pathname } = new URL(request.url);
+    if (pathname !== "/call")
+      return json(held.get(decodeURIComponent(pathname.replace("/executions/", ""))) ?? {}, 200);
+    const body = await request.json<{ recipient_phone_number: string; user_data: Record<string, string> }>();
+    const { reference = "", script = "", language } = body.user_data;
+    line.asked.push({
+      reference,
+      script,
+      mobileE164: body.recipient_phone_number,
+      language: language === "hi" ? "hi" : "en",
+    });
+    if (line.answers === "refused") return json({ message: "no" }, 400);
+    const id = line.idOf(reference);
+    held.set(id, { id, status: "queued", context_details: { recipient_data: { reference } } });
+    if (line.answers === "lost") throw new DOMException("late", "TimeoutError");
+    return json({ execution_id: id });
+  };
+  const settings = { apiKey: "a-key", agentId: "an-agent", fromNumber: null };
+  const provider = createBolnaCalling(settings, { fetch: vi.fn(answer), log: createLogger() });
+  return Object.assign(line, { provider });
+}
+
+function madeUp(): Line {
+  const held = new Map<string, { readonly reference: string; now: CallNow }>();
+  const line: Omit<Line, "provider"> = {
+    asked: [],
+    answers: "placed",
+    idOf: (reference) => `sparrow/${reference}`,
+    ends: (reference, { result, seconds = 0, said = [], note = null, answers = {} }) =>
+      void held.set(`sparrow/${reference}`, {
+        reference,
+        now: { state: "ended", reference, result, seconds, transcript: said, note, answers },
+      }),
+    posts: (reference) => ({ bird: `sparrow/${reference}`, ref: reference }),
+  };
+  const provider: CallingProvider = {
+    name: "sparrow",
+    place: ({ reference, mobileE164, script, language }) => {
+      line.asked.push({ reference, mobileE164, script, language });
+      if (line.answers === "refused") return Promise.resolve({ state: "refused", code: "NO" });
+      held.set(line.idOf(reference), { reference, now: { state: "under_way" } });
+      return Promise.resolve(
+        line.answers === "lost" ? { state: "unknown" } : { state: "placed", id: line.idOf(reference) },
+      );
+    },
+    stop: () => Promise.resolve(false),
+    read: (id) => Promise.resolve(held.get(id)?.now ?? { state: "unread" }),
+    newsOf: (body) => {
+      const { bird, ref } = body as { readonly bird?: string; readonly ref?: string };
+      return bird === undefined ? null : { id: bird, reference: ref ?? null };
+    },
+  };
+  return Object.assign(line, { provider });
+}
+
+export const LINES = [
+  ["ours", ours],
+  ["a made-up one", madeUp],
+] as const satisfies readonly (readonly [string, () => Line])[];

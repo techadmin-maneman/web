@@ -9,7 +9,7 @@ import { createLogger } from "../../log.ts";
 import { reminderHoursAt } from "../booking/allotment-lock.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { spanOf, type FlowToRun, type Pass, type Source } from "./pass.ts";
-import { entering } from "./runs.ts";
+import { entering, placeSet, stepOf } from "./runs.ts";
 import { TIMED_SOURCES } from "./sources.ts";
 import { figuresOf, loadFlows } from "./timed.ts";
 
@@ -145,8 +145,9 @@ async function place(
       .bind(flow.id, start.subject_id, start.counted_from, at, JSON.stringify(passed)),
     pass.db
       .prepare(
-        `UPDATE flow_runs SET step = ?5, step_since = ?4
-         WHERE ?5 IS NOT NULL AND flow_id = ?1 AND subject_id = ?2 AND counted_from = ?3 AND started_at = ?4 AND step IS NULL`,
+        `UPDATE flow_runs SET ${placeSet("?5", "NULL")}, step_since = ?4
+         WHERE ?5 IS NOT NULL AND flow_id = ?1 AND subject_id = ?2 AND counted_from = ?3 AND started_at = ?4
+           AND ${stepOf("flow_runs")} IS NULL`,
       )
       .bind(flow.id, start.subject_id, start.counted_from, at, standsAt),
   ]);
