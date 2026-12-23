@@ -131,7 +131,7 @@ describe("publishing a flow that holds one", () => {
   ) => {
     const whole: OwnMessage = { kind: "promotional", needsVisit: false, words: passed, ...own };
     const messages = new Map(own === null ? [] : [[ID, whole]]);
-    return wordProblems({ steps, starts: startedBy(events) }, { messages, calls });
+    return wordProblems({ steps, starts: startedBy(events) }, { messages, calls }).map(({ problem }) => problem);
   };
 
   it("takes one whose words are passed under its consent", () => {

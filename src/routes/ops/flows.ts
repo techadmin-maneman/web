@@ -90,6 +90,9 @@ const StepWordsSchema = z
 const StepMessageSchema = z
   .object({
     template: z.string().openapi({ description: "The message, as a step's `template` names it." }),
+    name: z.union([z.string(), z.null()]).openapi({
+      description: "What ops call one they wrote; null for one of the code's.",
+    }),
     approved: z.boolean().openapi({ description: "Whether WhatsApp has approved it; one it has not is not sent." }),
     consent: z.union([z.enum(MESSAGE_CONSENTS), z.null()]).openapi({
       description: "What the client must have said yes to for it to go; null where nothing is needed.",
@@ -138,6 +141,7 @@ const FaultSchema = z
     z.object({ check: z.literal("waits"), step: Named, before: Named }).strict(),
     z.object({ check: z.literal("nowhere"), of: z.enum(["step", "fall", "aside"]), id: Named }).strict(),
     z.object({ check: z.enum(["unreached", "launches", "approved"]), step: Named }).strict(),
+    z.object({ check: z.literal("words"), step: Named, problem: z.string() }).strict(),
     z.object({ check: z.literal("whole"), problem: z.string() }).strict(),
   ])
   .openapi("FlowFault");

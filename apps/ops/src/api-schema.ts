@@ -43387,6 +43387,8 @@ export interface components {
         FlowMessage: {
             /** @description The message, as a step's `template` names it. */
             template: string;
+            /** @description What ops call one they wrote; null for one of the code's. */
+            name: string | null;
             /** @description Whether WhatsApp has approved it; one it has not is not sent. */
             approved: boolean;
             /** @description What the client must have said yes to for it to go; null where nothing is needed. */
@@ -43463,6 +43465,11 @@ export interface components {
             /** @enum {string} */
             check: "unreached" | "launches" | "approved";
             step: string;
+        } | {
+            /** @enum {string} */
+            check: "words";
+            step: string;
+            problem: string;
         } | {
             /** @enum {string} */
             check: "whole";

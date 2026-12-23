@@ -76362,6 +76362,17 @@ Request body:
       "type": "string",
       "description": "The message, as a step's `template` names it."
     },
+    "name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What ops call one they wrote; null for one of the code's."
+    },
     "approved": {
       "type": "boolean",
       "description": "Whether WhatsApp has approved it; one it has not is not sent."
@@ -76413,6 +76424,7 @@ Request body:
   },
   "required": [
     "template",
+    "name",
     "approved",
     "consent",
     "en",
@@ -76813,6 +76825,29 @@ Request body:
       "required": [
         "check",
         "step"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "check": {
+          "type": "string",
+          "enum": [
+            "words"
+          ]
+        },
+        "step": {
+          "type": "string"
+        },
+        "problem": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "check",
+        "step",
+        "problem"
       ],
       "additionalProperties": false
     },

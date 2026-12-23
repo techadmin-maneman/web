@@ -279,6 +279,7 @@ function faultWords(flow: FlowRead, fault: PublishFault): string {
       return wrong.whole;
     case "unreached":
     case "approved":
+    case "words":
       return wrong[fault.check](named(flow, fault.step));
   }
 }
@@ -291,6 +292,7 @@ const CHECK_OF = {
   unreached: "leads",
   whole: "leads",
   approved: "approved",
+  words: "approved",
 } as const satisfies Record<PublishFault["check"], keyof typeof right>;
 
 export interface Check {

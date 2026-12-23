@@ -1,7 +1,7 @@
 // What publishing a flow asks of the words in it that ops wrote (src/policy/flow-words.ts), read: each message's as
 // WhatsApp has passed them, and each call's as they were approved.
 
-import { wordProblems, type OwnMessage } from "../../policy/flow-words.ts";
+import { wordProblems, type OwnMessage, type WordProblem } from "../../policy/flow-words.ts";
 import type { FlowDefinition } from "../../policy/flows.ts";
 import { isOwnMessage, OWN_DETAILS, type OwnMessageId } from "../../policy/own-messages.ts";
 import { needsVisit } from "../../policy/timed-messages.ts";
@@ -49,7 +49,11 @@ async function messageAsPublished(db: D1Database, id: OwnMessageId): Promise<Own
 }
 
 /** Why a flow may not be published for the words ops wrote in it; empty where it may. */
-export async function publishWordProblems(db: D1Database, flow: string, definition: FlowDefinition): Promise<string[]> {
+export async function publishWordProblems(
+  db: D1Database,
+  flow: string,
+  definition: FlowDefinition,
+): Promise<WordProblem[]> {
   const ids = new Set(definition.steps.flatMap((step) => (step.kind === "message" ? [step.template] : [])));
   const own = [...ids].filter(isOwnMessage);
   const [read, calls] = await Promise.all([

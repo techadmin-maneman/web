@@ -247,12 +247,11 @@ it("is not published with a message ops wrote whose words no one has approved, t
   )
     .bind(own)
     .run();
-  const { mark } = await read();
+  const { mark, draft_state } = await read();
+  const faults = [{ check: "words", step: "nudge", problem: expect.stringMatching(/^nudge /) as string }];
+  expect(draft_state).toMatchObject({ faults });
   const by = { id: "after", actor: { kind: "staff", id: "ops@example.com" }, now: NOW, requestId: "test" } as const;
-  const answer = await publishDraft(env.DB, { ...by, based_on: mark }, createLogger());
-  expect(answer).toMatchObject({ kind: "faults" });
-  const whole = "faults" in answer ? answer.faults.filter(({ check }) => check === "whole") : [];
-  expect(whole).toEqual([{ check: "whole", problem: expect.stringMatching(/^nudge /) as string }]);
+  expect(await publishDraft(env.DB, { ...by, based_on: mark }, createLogger())).toEqual({ kind: "faults", faults });
 });
 
 describe("a write another came before, between its reads and its own", () => {

@@ -193,6 +193,7 @@ export const editing = {
     fall: (on: string, change: string) => `On “${on}”, the fall-off “${change}” leads nowhere. Choose where they go.`,
     unreached: (step: string) => `Nothing leads to “${step}”. Remove it.`,
     approved: (message: string) => `WhatsApp hasn’t approved “${message}” yet.`,
+    words: (step: string) => `“${step}” has words that can’t go out. Change them, or switch it off.`,
     whole: "The flow doesn’t join up. Discard the changes and start again.",
   },
   publish: {

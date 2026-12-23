@@ -74,7 +74,8 @@ button to stop it, or say a detail there is nothing for. WhatsApp may file as pr
 - The calling provider is given the first name where a script says it, with the number ([erasure.md](../runbook/erasure.md)).
 - Consent is read just before a send is claimed, as for every message: a STOP in the moment between the two is not seen.
 - The bridge sends none of them, as it sends no words but the code's and the Words page's.
-- Whatever publishes a flow must ask `publishWordProblems` beside `publishProblems`. No route publishes one yet.
+- Whatever publishes a flow must ask `publishWordProblems` beside `publishProblems`, as `faultsNow` does for the one route
+  that does ([0444](0444-ops-change-the-flows.md)).
 - The API is `/api/flow-messages`, `/api/message-words` and `/api/flows/{flow}/calls/{step}/words`. The console has no
   screen for it yet.
 - One more read for every message a flow sends, and none for any other.

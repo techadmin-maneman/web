@@ -18,7 +18,8 @@ one, and a mistake must neither send anything nor lose anyone who is part-way.
 2. **Two people cannot write over each other.** Each write names the text it was made from (`based_on`, a hash) and lands
    only while that is still the text; if not, it is refused and the page shows the flow as it now is.
 3. **The server checks again as it publishes:** the waits are in order, launch messages go only to those who said yes, every
-   path and fall-off leads somewhere, and WhatsApp has approved every message. Nothing is published while one fails.
+   path and fall-off leads somewhere, WhatsApp has approved every message, and the words ops wrote in it may go out
+   ([0443](0443-messages-and-calls-ops-write.md)). Nothing is published while one fails.
 4. **What is locked ([0437](0437-locked-flows.md)) is held against the version in force,** at each change and again at
    publishing, and the way to a locked step is locked with it. A message that goes at once may be switched off, never
    delayed or led elsewhere.
@@ -39,7 +40,8 @@ one, and a mistake must neither send anything nor lose anyone who is part-way.
    the reports and tasks that read it, and migration 0327 puts the figure in force into Next service in its place.
 10. **Only what a flow can tell may be asked in it.** Conditions and fall-offs offer the facts its engine reads of the people
     in it (`src/policy/flow-answers.ts`), and the server refuses any other.
-11. **Growth at Manage changes the flows.** Clients & Care at Manage reads them and changes nothing.
+11. **Growth at Manage changes the flows.** Clients & Care at Manage reads them, with the messages and the words of the
+    calls ops write for them, and changes nothing. Clients & Care below that reads none of it.
 12. **No message goes at once after a wait in days.** Such a wait is over at midnight, and nothing holds a message back at
     night, so it goes from the reminder hour. The page makes it so in the same edit, and the server refuses any other. A
     wait with a time of day of its own would lift this; none has one yet.

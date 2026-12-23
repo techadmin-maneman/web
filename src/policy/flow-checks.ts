@@ -3,6 +3,7 @@
 // and every message approved.
 
 import { swappedWaits, type SettingLink } from "./flow-lengths.ts";
+import type { WordProblem } from "./flow-words.ts";
 import { fallsOf, followsOf, nowhereIn, publishProblems, unreachedIn } from "./flows.ts";
 import type { FlowDefinition, FlowStep, Nowhere, StepLocks } from "./flows.ts";
 
@@ -12,6 +13,8 @@ export type PublishFault =
   | { readonly check: "unreached"; readonly step: string }
   | { readonly check: "launches"; readonly step: string }
   | { readonly check: "approved"; readonly step: string }
+  /** The words ops wrote for a step may not go out as they stand (./flow-words.ts). */
+  | ({ readonly check: "words" } & WordProblem)
   /** Anything else that stops it being walked, for whoever mends it. */
   | { readonly check: "whole"; readonly problem: string };
 

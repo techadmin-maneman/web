@@ -14,7 +14,6 @@ import { auditStatementWhen, opsEntry, type AuditAction, type Written } from "..
 import { enterStarted, newlyStarted } from "./coming.ts";
 import { faultsNow, markOf } from "./draft-state.ts";
 import { settingValues } from "./flows.ts";
-import { publishWordProblems } from "./publish-words.ts";
 
 /** An edit of a flow, by the mark of the text it was made from. */
 interface Edit extends Written {
@@ -177,10 +176,8 @@ export async function publishDraft(
   if (definition === null) return { kind: "faults", faults: [{ check: "whole", problem: "it cannot be read" }] };
   const valueOf = await settingValues(db);
   const faults: PublishFault[] = [
-    ...(await faultsNow(db, definition, { locks, valueOf })),
-    ...[...refusedBy(edit.id, standing, definition), ...(await publishWordProblems(db, edit.id, definition))].map(
-      (problem) => ({ check: "whole" as const, problem }),
-    ),
+    ...(await faultsNow(db, edit.id, definition, { locks, valueOf })),
+    ...refusedBy(edit.id, standing, definition).map((problem) => ({ check: "whole" as const, problem })),
   ];
   if (faults.length > 0) return { kind: "faults", faults };
   const reads = { db, now: edit.now, log, valueOf };

@@ -294,4 +294,10 @@ describe("the checks before publishing", () => {
     expect(checks[0]?.words).toMatch(/^WhatsApp hasn’t approved “.+” yet\.$/);
     expect(checks[1]?.words).toMatch(/^“.+” leads nowhere\. Choose where they go\.$/);
   });
+
+  it("name a message ops wrote as they called it, where its words can’t go out", () => {
+    const messages = [{ template: message.kind === "message" ? message.template : "", name: "A last word" }];
+    const [first] = checksOf({ ...AFTER, messages }, [{ check: "words", step: message.id, problem: "" }]);
+    expect(first).toEqual({ isMet: false, words: expect.stringMatching(/^“A last word” has words/) as string });
+  });
 });
