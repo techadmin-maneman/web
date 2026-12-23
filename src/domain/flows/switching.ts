@@ -159,7 +159,6 @@ export async function switchFlow(
   for (const other of new Set(had.map((each) => each.flow))) await enterIfAble(reads, other);
   // Going off is what stops a flow that fails, so it does all the same.
   if (!on) await enterIfAble(reads, id);
-  else if (live !== null) await enterAll(reads, id, flow, live);
   const passed = on && live !== null ? await passedOver(reads, id, live) : [];
   const [done] = await db.batch(on ? [...turnOn(db, change, { beside, had }), ...passed] : turnOff(db, change));
   return { kind: done?.meta.changes === 1 ? "done" : "moved" };

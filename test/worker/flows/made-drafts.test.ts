@@ -5,11 +5,14 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AFTER_DEMO } from "../../../src/domain/flows/after-visit.ts";
+import { CREDITS_ENDING } from "../../../src/domain/flows/credits-ending.ts";
 import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
 import { OWN_PATCH_NUDGE } from "../../../src/domain/flows/own-patch.ts";
 import { passOf } from "../../../src/domain/flows/timed.ts";
+import { grantCredits } from "../../../src/domain/money/credits.ts";
 import type { App } from "../../../src/http/context.ts";
 import { createLogger } from "../../../src/log.ts";
+import { CREDIT_REMINDER_DAYS } from "../../../src/policy/credit-reminders.ts";
 import { ENGINE, type FlowDefinition } from "../../../src/policy/flows.ts";
 import { aConsent, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
@@ -397,6 +400,31 @@ describe("a flow switched off", () => {
     expect(await rows("SELECT flow_id AS flow, outcome FROM flow_runs ORDER BY flow_id")).toEqual([
       { flow: "day", outcome: "left" },
       { flow: "one", outcome: null },
+    ]);
+  });
+
+  it.each([
+    ["as they are", 0],
+    ["brought forward since", 5],
+  ])("keeps whoever's free visits it had ending, their reminder's days %s", async (_, sooner) => {
+    await run("UPDATE flows SET begins_at = ?1", later(-90 * 24 * 60).toISOString());
+    const ending = (who: string, days: number) =>
+      grantCredits(env.DB, {
+        ...{ personId: who, visits: 1, source: "ops", sourceId: who, now: later(-60 * 24 * 60) },
+        expiresAt: new Date(NOW.getTime() + (CREDIT_REMINDER_DAYS.first + days) * 86_400_000),
+      }).run();
+    await ending(ONE, 0);
+    await ending(TWO, 1);
+    await made("two", defined("credits_ending"));
+    expect(await write("two", "publish", { others: { credits: "off" } })).toEqual([200]);
+    await looks(new Date("2026-09-21T13:17:00.000Z"));
+    now = new Date("2026-09-21T14:00:00.000Z");
+    expect(await turn("credits", true, { others: { two: "off" } })).toEqual([200]);
+    const creditReminderDays = { ...CREDIT_REMINDER_DAYS, first: CREDIT_REMINDER_DAYS.first + sooner };
+    await serve([CREDITS_ENDING], new Date("2026-09-22T13:00:00.000Z"), { figures: { creditReminderDays } });
+    expect(await runs()).toEqual([
+      { flow: "credits", who: TWO },
+      { flow: "two", who: ONE },
     ]);
   });
 

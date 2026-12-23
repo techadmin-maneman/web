@@ -52,12 +52,16 @@ export interface HadBy {
 /** What a flow a release brought and one ops made may each know by a subject of its own: a person has one at a time. */
 const OF_A_PERSON = "('own_patch_marked', 'credits_ending')";
 
+/** What comes with a day that is worked out, so moves with ops' figures: when the other flow took them is what stands. */
+const BY_DAY = "('service_due', 'credits_ending')";
+
 /** Whether the start `s` came about while flow ?1 was off and is in another flow that had it then (./sharing.ts). */
 export const tookBesideSql = (s: string): string =>
   `EXISTS (SELECT 1 FROM flows me JOIN json_each(me.had_by) JOIN flow_runs o
      ON o.flow_id = json_each.value ->> '$.flow' AND o.person_id = ${s}.person_id
      WHERE me.id = ?1 AND json_each.value ->> '$.event' = ${s}.event
-       AND ${s}.came_at >= json_each.value ->> '$.from' AND ${s}.came_at < json_each.value ->> '$.to'
+       AND IIF(${s}.event IN ${BY_DAY}, o.started_at >= json_each.value ->> '$.from' AND o.started_at <= json_each.value ->> '$.to',
+         ${s}.came_at >= json_each.value ->> '$.from' AND ${s}.came_at < json_each.value ->> '$.to')
        AND (o.counted_from = ${s}.counted_from OR (json_each.value ->> '$.alike' = 0
          AND (o.subject_id = ${s}.subject_id OR ${s}.event IN ${OF_A_PERSON}))))`;
 
