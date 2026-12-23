@@ -2,14 +2,14 @@
 
 import type { Context } from "hono";
 import type { ApprovedButton, TemplateForm } from "../../config/approved-templates.ts";
-import { PUBLIC_ORIGIN } from "../../config/environments.ts";
 import { isKnownTemplate } from "../../config/message-templates.ts";
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
 import { listFlows } from "../../domain/flows/flows.ts";
 import { flowMessages, hidesALock, type SentBy } from "../../domain/messages/flow-messages.ts";
 import { ownMessage, type OwnMessageRow } from "../../domain/messages/own-messages.ts";
+import { bookingPageOf } from "../../domain/messages/own-words.ts";
 import { detailsOf } from "../../domain/messages/template-samples.ts";
-import { firstHindiOf, inParams, labelIsLocked, type WordingRefusal } from "../../domain/messages/wording-edits.ts";
+import { firstHindiOf, inParams, labelIsLocked } from "../../domain/messages/wording-edits.ts";
 import { reasonInWords } from "../../domain/messages/wording-reasons.ts";
 import { messageWords, neverReached, standingOf, type WordingText } from "../../domain/messages/wordings.ts";
 import type { AppEnv } from "../../http/context.ts";
@@ -23,9 +23,6 @@ import {
 } from "../../policy/own-messages.ts";
 
 type Ops = Context<AppEnv>;
-
-/** The address the words of ops' own messages are kept with, where they say the booking link. */
-export const bookingPageOf = (c: Ops): string => `${PUBLIC_ORIGIN[c.var.config.environment]}/book`;
 
 /** A message whose words the console reads and changes. */
 export interface Held {
@@ -55,10 +52,6 @@ export async function heldMessage(c: Ops, message: string): Promise<Held | null>
   };
 }
 
-/** The field a refusal names, "text.price" or "labels.length". */
-export const fieldOf = (why: WordingRefusal): string =>
-  why.startsWith("button_") ? why.replace("button_", "labels.") : `text.${why}`;
-
 const buttonsOf = ({ buttons }: TemplateForm) =>
   buttons.map((button: ApprovedButton) => ({
     kind: button.kind,
@@ -80,9 +73,10 @@ export async function asItStands(c: Ops, { message, own, locked }: Held) {
   const { going, goingApproved, goingRevision, before, next } = await messageWords(c.env.DB, message);
   // A copy of one of the app's says that one's details, and is read as that one is.
   const opsOwn = own?.copiedFrom === null ? own : null;
+  const bookingPage = bookingPageOf(c.var.config.environment);
   const wordsOf = (form: TemplateForm) => {
     const text = inParams(form);
-    return { text: opsOwn === null ? text : withoutBookingLink(text, bookingPageOf(c)), buttons: buttonsOf(form) };
+    return { text: opsOwn === null ? text : withoutBookingLink(text, bookingPage), buttons: buttonsOf(form) };
   };
   const newOf = (text: WordingText | undefined, language: ChatLanguage) =>
     text === undefined

@@ -2,8 +2,12 @@
 // to compare with, so its kind says how WhatsApp files them and whether they have the stop button.
 
 import { hindiButtons, STOP, type ApprovedButton, type TemplateForm } from "../../config/approved-templates.ts";
+import { PUBLIC_ORIGIN, type EnvironmentName } from "../../config/environments.ts";
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
 import { categoryOfOwn, OWN_DETAILS, type OwnMessageId, type OwnMessageKind } from "../../policy/own-messages.ts";
+
+/** The address the words of ops' own messages are kept with, where they say the booking link. */
+export const bookingPageOf = (environment: EnvironmentName): string => `${PUBLIC_ORIGIN[environment]}/book`;
 
 /** What a message ops wrote holds its words to. */
 export interface OwnWords {

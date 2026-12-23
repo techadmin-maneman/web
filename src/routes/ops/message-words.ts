@@ -6,7 +6,8 @@ import type { Context } from "hono";
 import { listFlows } from "../../domain/flows/flows.ts";
 import { flowMessages } from "../../domain/messages/flow-messages.ts";
 import { ownWordsOf } from "../../domain/messages/own-messages.ts";
-import { approveWording, setWording } from "../../domain/messages/wording-edits.ts";
+import { bookingPageOf } from "../../domain/messages/own-words.ts";
+import { approveWording, fieldOf, setWording } from "../../domain/messages/wording-edits.ts";
 import { WORDING_STANDINGS, wordingStandings } from "../../domain/messages/wordings.ts";
 import { AT_ONCE, submitApproved } from "../../domain/messages/wordings-at-whatsapp.ts";
 import { createCallBudget } from "../../lib/call-budget.ts";
@@ -17,7 +18,7 @@ import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
-import { asItStands, bookingPageOf, fieldOf, heldMessage } from "./message-words.read.ts";
+import { asItStands, heldMessage } from "./message-words.read.ts";
 
 const StandingSchema = z.union([z.enum(WORDING_STANDINGS), z.null()]).openapi({
   description:
@@ -325,7 +326,7 @@ export function registerOpsMessageWords(app: App): void {
     const held = await heldMessage(c, c.req.valid("param").message);
     if (held === null) return refuse(c, "not_found");
     if (held.locked) return refuse(c, "not_changeable");
-    const own = ownWordsOf(held.own, bookingPageOf(c));
+    const own = ownWordsOf(held.own, bookingPageOf(c.var.config.environment));
     const given = { ...held, own, ...c.req.valid("json") };
     const { outcome } = await setWording(c.env.DB, given, writtenBy(c));
     if (outcome === "conflict") return refuse(c, "superseded");
@@ -339,7 +340,7 @@ export function registerOpsMessageWords(app: App): void {
     const held = await heldMessage(c, c.req.valid("param").message);
     if (held === null) return refuse(c, "not_found");
     if (held.locked) return refuse(c, "not_changeable");
-    const own = ownWordsOf(held.own, bookingPageOf(c));
+    const own = ownWordsOf(held.own, bookingPageOf(c.var.config.environment));
     const given = { message: held.message, sentBy: held.sentBy, own, revision: c.req.valid("json").revision };
     const { outcome } = await approveWording(c.env.DB, given, writtenBy(c));
     if (outcome === "language_missing") return refuse(c, "invalid_request", ["hi"]);
@@ -367,7 +368,7 @@ export function registerOpsMessageWords(app: App): void {
     const held = await heldMessage(c, c.req.valid("param").message);
     if (held === null) return refuse(c, "not_found");
     if (held.locked) return refuse(c, "not_changeable");
-    const own = ownWordsOf(held.own, bookingPageOf(c));
+    const own = ownWordsOf(held.own, bookingPageOf(c.var.config.environment));
     const given = { message: held.message, sentBy: held.sentBy, own, revision: c.req.valid("json").revision };
     const { outcome } = await goBack(c.env.DB, given, writtenBy(c));
     if (outcome === "conflict") return refuse(c, "superseded");

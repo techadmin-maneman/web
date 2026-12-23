@@ -13,7 +13,8 @@ import {
   ownMessages,
   type OwnMessageRow,
 } from "../../domain/messages/own-messages.ts";
-import { ownLabels } from "../../domain/messages/own-words.ts";
+import { bookingPageOf, ownLabels } from "../../domain/messages/own-words.ts";
+import { fieldOf } from "../../domain/messages/wording-edits.ts";
 import { actorOf } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
@@ -22,7 +23,6 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { MESSAGE_PURPOSES } from "../../policy/consents.ts";
 import { isAboutVisit } from "../../policy/flow-words.ts";
 import { consentOfOwn, isOwnMessage, OWN_MESSAGE_KINDS, type OwnMessageId } from "../../policy/own-messages.ts";
-import { bookingPageOf, fieldOf } from "./message-words.read.ts";
 
 /** Marks nobody sees that turn the text after them round, so a name would read as another. */
 const TURNS_TEXT = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/;
@@ -247,7 +247,8 @@ export function registerOpsFlowMessages(app: App): void {
       aboutVisit: definition !== null && isAboutVisit(definition),
       words: { en: given("en", words.en), hi: words.hi === null ? null : given("hi", words.hi) },
     };
-    const added = await addOwnMessage(c.env.DB, message, bookingPageOf(c), writtenBy(c));
+    const bookingPage = bookingPageOf(c.var.config.environment);
+    const added = await addOwnMessage(c.env.DB, message, bookingPage, writtenBy(c));
     if (added.outcome === "refused") return refuse(c, "invalid_request", [`${added.language}.${fieldOf(added.why)}`]);
     return c.json(await written(c, added.id), 201);
   });

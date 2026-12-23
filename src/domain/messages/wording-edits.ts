@@ -39,6 +39,10 @@ type Refusal = WordRefusal | "link" | "language";
 /** What is wrong with a text, or, after "button_", with a button's label. */
 export type WordingRefusal = OwnWordRefusal | "button_locked" | "button_stop" | `button_${Refusal}`;
 
+/** The field a refusal names, "text.price" or "labels.length". */
+export const fieldOf = (why: WordingRefusal): string =>
+  why.startsWith("button_") ? why.replace("button_", "labels.") : `text.${why}`;
+
 /**
  * What every line is held to; no address, UPI ID or phone number typed in, as a link of ours is a button's, or a detail;
  * and that it is in its language.
