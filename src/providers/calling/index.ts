@@ -1,6 +1,7 @@
 // Whoever places our AI calls (docs/decisions/0441-calls-in-the-flows.md), behind one interface. A provider's own names,
 // statuses and IDs stay in its own file beside this one: everything else knows a call by our reference and our results.
 
+import type { CallingSettings } from "../../config/calling-settings.ts";
 import type { CallResult } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flows.ts";
 import type { VendorFetchDependencies } from "../vendor-fetch.ts";
@@ -50,20 +51,14 @@ export interface CallNews {
 }
 
 export interface CallingProvider {
+  /** As CALLING_PROVIDER names it: which of them holds a call placed before a change of provider. */
+  readonly name: string;
   place(call: CallToPlace): Promise<PlacedCall>;
   /** Stops one the provider has not dialled yet; whether it did. */
   stop(id: string): Promise<boolean>;
   read(id: string): Promise<CallNow>;
   /** What the provider posts to us; null for a body that names no call. */
   newsOf(body: unknown): CallNews | null;
-}
-
-export interface CallingSettings {
-  readonly apiKey: string;
-  /** The provider's agent our scripts are given to. */
-  readonly agentId: string;
-  /** The number calls come from; null for the provider's own. */
-  readonly fromNumber: string | null;
 }
 
 /** Whoever CALLING_PROVIDER names; null for "none", where no call is placed. */

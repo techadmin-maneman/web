@@ -3,10 +3,11 @@
 
 import { z } from "zod";
 
+import type { CallingSettings } from "../../config/calling-settings.ts";
 import { SAID_RESULTS, type CallResult } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flows.ts";
 import { vendorFetch, VendorUnreachable, type VendorCall, type VendorFetchDependencies } from "../vendor-fetch.ts";
-import type { CallingProvider, CallingSettings, CallNow, Turn } from "./index.ts";
+import type { CallingProvider, CallNow, Turn } from "./index.ts";
 
 const API = "https://api.bolna.ai";
 const TIMEOUT_MS = 10_000;
@@ -94,7 +95,10 @@ function callNow(call: Execution): CallNow {
   };
 }
 
-export function createBolnaCalling(settings: CallingSettings, deps: VendorFetchDependencies): CallingProvider {
+export function createBolnaCalling(
+  settings: Pick<CallingSettings, "apiKey" | "agentId" | "fromNumber">,
+  deps: VendorFetchDependencies,
+): CallingProvider {
   const ask = (step: string, path: string, body?: unknown) => {
     const call: VendorCall = { vendor: "calling", step, timeoutMs: TIMEOUT_MS };
     return vendorFetch(deps, call, `${API}${path}`, {
@@ -105,6 +109,7 @@ export function createBolnaCalling(settings: CallingSettings, deps: VendorFetchD
   const read = async (response: Response): Promise<unknown> => response.json().catch(() => null);
 
   return {
+    name: "bolna",
     place: async ({ reference, mobileE164, language, script, asks }) => {
       const response = await ask("place", "/call", {
         agent_id: settings.agentId,

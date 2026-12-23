@@ -88,6 +88,7 @@ function madeUp(): Line {
     posts: (reference) => ({ bird: `sparrow/${reference}`, ref: reference }),
   };
   const provider: CallingProvider = {
+    name: "sparrow",
     place: ({ reference, mobileE164, script, language }) => {
       line.asked.push({ reference, mobileE164, script, language });
       if (line.answers === "refused") return Promise.resolve({ state: "refused", code: "NO" });
