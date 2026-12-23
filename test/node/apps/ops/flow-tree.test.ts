@@ -5,6 +5,7 @@ import {
   allPaths,
   foldable,
   foldedAtFirst,
+  pathsAround,
   stepsIn,
   stopsHere,
   treeOf,
@@ -232,5 +233,25 @@ describe("the tree of a flow", () => {
     const flow = flowRead("recall");
     const steps = flow.definition.steps.map((step) => (step.kind === "message" ? { ...step, next: "gone" } : step));
     expect(lines(treeOf({ ...flow, definition: { ...flow.definition, steps } }).steps).at(-1)).toBe("Nowhere");
+  });
+});
+
+describe("the paths around a step", () => {
+  it.each(FLOWS.map((flow) => [flow.id, flow] as const))("opens the way to every step of %s", (_, flow) => {
+    const tree = treeOf(flow);
+    const paths = allPaths(tree);
+    for (const path of paths) {
+      for (const { id } of stepsIn(path.steps)) expect(pathsAround(tree, id)).toContain(path.id);
+    }
+    // A step on no path is hidden by none.
+    const [first] = flow.definition.steps;
+    expect(pathsAround(tree, first?.id ?? "")).toEqual([]);
+  });
+
+  it("does not count a path that only goes to the step", () => {
+    const jump = { kind: "jump", id: "later" } as const;
+    const path: Path = { id: "which:0", label: "Yes", to: "later", steps: [jump], falls: [] };
+    const step = { kind: "step", id: "which", step: { id: "which" }, paths: [path] } as unknown as TreeNode;
+    expect(pathsAround({ steps: [step], falls: [], asides: [] }, "later")).toEqual([]);
   });
 });
