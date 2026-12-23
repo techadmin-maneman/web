@@ -5,21 +5,20 @@ import { classes } from "@maneman/ui/classes";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Notice } from "@maneman/ui/Notice";
 import { ReadRow } from "@maneman/ui/RecordRows";
-import { TextButton } from "@maneman/ui/TextLink";
 import form from "@maneman/ui/forms.module.css";
 import type { FlowStep } from "@rules/policy/flows.ts";
 import type { ReactNode } from "react";
 import { drawers as copy } from "../content/flow-drawers.ts";
-import { CHANGES, EVENTS } from "../content/flows.ts";
-import { comingTo, endsIf, fallLine, fallTo, lockNote, pathLine, thenWords, watchedWords } from "./drawer-words.ts";
-import { dropOf, isLost, pathOf, placeOf, pathsOfStep, stepsIn, type Drop, type Path } from "./flow-tree.ts";
+import { EVENTS } from "../content/flows.ts";
+import { endsIf, lockNote, pathLine } from "./drawer-words.ts";
+import { dropOf, pathOf, pathsOfStep } from "./flow-tree.ts";
 import type { Chosen, FlowPage, FlowView } from "./flow-view.ts";
-import { useIsPhone } from "../lib/media.ts";
 import { AfterRow } from "./EditRows.tsx";
-import { RemoveStep, withoutStep } from "./RemoveStep.tsx";
+import { Remove, removing } from "./Remove.tsx";
 import { CallRows, MessageRows } from "./SaidRows.tsx";
 import { askWords, isByStart, nameWords, oftenWords, upper, whenWords, whoWords } from "./step-words.ts";
 import { WaitRows } from "./WaitRows.tsx";
+import { FallRows, PathRows } from "./WayRows.tsx";
 import styles from "./step-drawer.module.css";
 
 type Of<Kind extends FlowStep["kind"]> = Extract<FlowStep, { kind: Kind }>;
@@ -89,98 +88,6 @@ function BranchRows({ page, step }: { page: FlowPage; step: Of<"branch"> }) {
   );
 }
 
-/** A fall-off by its name, which opens it, and one line under it. */
-function FallLink({ page, drop: { fall }, children }: { page: FlowPage; drop: Drop; children: ReactNode }) {
-  return (
-    <>
-      <TextButton
-        compact
-        className={styles.link}
-        onClick={() => {
-          page.choose({ kind: "fall", id: fall.id });
-        }}
-      >
-        {CHANGES[fall.happens]}
-      </TextButton>
-      <span className={styles.sub}>{children}</span>
-    </>
-  );
-}
-
-function PathRows({ page, path }: { page: FlowPage; path: Path }) {
-  const { flow, tree } = page;
-  const steps = stepsIn(path.steps).length;
-  return (
-    <div className={form.record}>
-      {path.id.startsWith("aside:") ? (
-        <>
-          <ReadRow label={copy.name} value={path.label} />
-          {comingTo(tree, path).map((drop) => (
-            <ReadRow
-              key={drop.fall.id}
-              label={copy.comeFrom}
-              value={
-                <FallLink page={page} drop={drop}>
-                  {copy.atAnyStep}
-                </FallLink>
-              }
-            />
-          ))}
-        </>
-      ) : (
-        <ReadRow label={copy.if} value={path.label} />
-      )}
-      <ReadRow label={copy.steps} value={steps === 0 ? copy.none : copy.stepCount(steps)} />
-      <ReadRow label={copy.then} value={thenWords(flow, path)} />
-      {path.falls.length === 0 && <ReadRow label={copy.fallOffs} value={copy.none} />}
-      {path.falls.map((drop, at) => (
-        <ReadRow
-          key={drop.fall.id}
-          label={at === 0 ? copy.fallOffs : ""}
-          value={
-            <FallLink page={page} drop={drop}>
-              {fallLine(flow, drop)}
-            </FallLink>
-          }
-        />
-      ))}
-    </div>
-  );
-}
-
-/** On a phone, whose row for a fall-off only opens this, where they go is gone to from here. */
-function FallRows({ page, drop, path }: { page: FlowPage; drop: Drop; path: Path | null }) {
-  const { flow } = page;
-  const isPhone = useIsPhone();
-  const to = placeOf(flow, drop);
-  const words = isLost(flow, drop) ? <span className={styles.lost}>{fallTo(flow, drop)}</span> : fallTo(flow, drop);
-  return (
-    <div className={form.record}>
-      <ReadRow label={copy.whileOn} value={watchedWords(flow, path)} />
-      <ReadRow label={copy.if} value={CHANGES[drop.fall.happens]} />
-      <ReadRow
-        label={copy.theyGoTo}
-        value={
-          isPhone && to !== null ? (
-            <TextButton
-              compact
-              className={styles.link}
-              onClick={() => {
-                page.choose(null);
-                page.go(to);
-              }}
-            >
-              {words}
-            </TextButton>
-          ) : (
-            words
-          )
-        }
-      />
-    </div>
-  );
-}
-
 function StepRows({ page, step }: { page: FlowPage; step: Exclude<FlowStep, { kind: "end" }> }) {
   if (step.kind === "message") return <MessageRows page={page} step={step} />;
   if (step.kind === "call") return <CallRows page={page} step={step} />;
@@ -213,14 +120,12 @@ export function StepDrawer({ page, chosen }: { page: FlowPage; chosen: Chosen })
   const opened = openedOf(page, chosen);
   if (opened === null) return null;
   const { title, note = null, rows } = opened;
-  const without = chosen.kind === "step" ? withoutStep(page, chosen.id) : null;
+  const without = removing(page, chosen);
   return (
     <FormDrawer
       title={title}
       sub={page.flow.name}
-      foot={
-        chosen.kind === "step" && without !== null ? <RemoveStep page={page} id={chosen.id} now={without} /> : undefined
-      }
+      foot={without === null ? undefined : <Remove page={page} removing={without} />}
       onClose={() => {
         page.choose(null);
       }}

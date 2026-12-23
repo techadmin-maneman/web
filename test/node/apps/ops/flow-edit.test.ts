@@ -31,9 +31,10 @@ import {
   waitPast,
 } from "../../../../apps/ops/src/flows/flow-edit.ts";
 import { pathOf, treeOf } from "../../../../apps/ops/src/flows/flow-tree.ts";
+import { comesByFall, fallMoved, watchable } from "../../../../apps/ops/src/flows/flow-ways.ts";
 import type { FlowRead } from "../../../../apps/ops/src/flows/step-words.ts";
 import { flowChanges } from "../../../../src/policy/flow-diff.ts";
-import { editProblems } from "../../../../src/policy/flow-edits.ts";
+import { editProblems, textOf } from "../../../../src/policy/flow-edits.ts";
 import { FlowDefinition, nowhereIn, problemsOf, type FlowStep } from "../../../../src/policy/flows.ts";
 import { FLOW_READS, flowRead } from "./flow-reads.ts";
 
@@ -274,6 +275,27 @@ describe("a fall-off", () => {
     );
     expect(stepIn(whole(AFTER, elsewhere), ids.end)).toBeUndefined();
     expect(fallRemoved(elsewhere, "going_ahead.added_fall_1")).toEqual(AFTER.definition);
+  });
+
+  it("may watch another part of the flow, and goes where it did", () => {
+    expect(watchable(AFTER.definition)).toEqual(
+      expect.arrayContaining(["flow", "aside:lost_path", "going_ahead:0", "going_ahead:else"]),
+    );
+    const id = "may_follow.booked";
+    const now = whole(AFTER, fallMoved(AFTER.definition, id, "going_ahead:else"));
+    expect(stepIn(now, "may_follow")).not.toHaveProperty("else_falls");
+    expect(stepIn(now, "going_ahead")).toMatchObject({
+      else_falls: expect.arrayContaining([{ id, happens: "first_fit_booked", next: "two_days" }]) as unknown,
+    });
+    expect(textOf(fallMoved(AFTER.definition, id, "may_follow:else"))).toBe(textOf(AFTER.definition));
+  });
+
+  it("takes them back where they were only from a path a fall-off leads to", () => {
+    expect(comesByFall(AFTER.definition, "aside:lost_path")).toBe(true);
+    expect(comesByFall(AFTER.definition, "flow")).toBe(false);
+    const back = AFTER.definition.asides?.[0]?.falls.find((fall) => "back" in fall);
+    if (back === undefined) throw new Error("none goes back");
+    expect(fallMoved(AFTER.definition, back.id, "flow")).toBeNull();
   });
 
   it("takes with it a path aside that nothing else leads to", () => {

@@ -77,6 +77,7 @@ export const drawers = {
   fallOffs: "Fall-offs",
   fallOffCount: (many: number) => counted(many, "fall-off", "fall-offs"),
   name: "Name",
+  nameMissing: "Enter a name.",
   comeFrom: "They come from",
   atAnyStep: flowPage.atAnyStep,
 
@@ -108,6 +109,11 @@ export const editing = {
   remove: {
     step: "Remove step",
     asks: "Remove this step?",
+    path: "Remove path",
+    asksPath: "Remove this path?",
+    fall: "Remove fall-off",
+    asksFall: "Remove this fall-off?",
+    steps: (steps: number) => `${counted(steps, "step goes", "steps go")} with it. All stay live until you publish.`,
     keep: "Keep it",
     stillGet: "Clients still get it until you publish.",
     stillThere: "It stays live until you publish.",

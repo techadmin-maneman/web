@@ -3,6 +3,7 @@
 
 import { ChoiceRow, ReadRow } from "@maneman/ui/RecordRows";
 import type { FlowDefinition } from "@rules/policy/flows.ts";
+import type { ReactNode } from "react";
 import { drawers as copy } from "../content/flow-drawers.ts";
 import { afterWhat, placesIn } from "./drawer-words.ts";
 import { moved, switched } from "./flow-edit.ts";
@@ -18,12 +19,14 @@ export function PickRow(props: {
   /** The one that stands, by its key, and how it reads. */
   readonly value: string;
   readonly shown: string;
+  /** The same as it stands on the row, where that is more than its words. */
+  readonly read?: ReactNode;
   readonly picks: readonly Pick[];
 }) {
-  const { label, value, shown, picks } = props;
+  const { label, value, shown, read = shown, picks } = props;
   const { editing } = props.page;
   const others = editing === null ? [] : picks.filter(([key, , now]) => key !== value && editing.allows(now));
-  if (editing === null || others.length === 0) return <ReadRow label={label} value={shown} />;
+  if (editing === null || others.length === 0) return <ReadRow label={label} value={read} />;
   // The one that stands keeps its place among the rest, by the words it reads as.
   const offered = picks.filter((pick) => pick[0] === value || others.includes(pick));
   const choices = offered.map(([key, words]) => [key, key === value ? shown : words] as const);
@@ -32,6 +35,7 @@ export function PickRow(props: {
       label={label}
       mayChange
       value={value}
+      shown={read}
       choices={choices.some(([key]) => key === value) ? choices : [[value, shown], ...choices]}
       save={async (key) => {
         const now = others.find(([each]) => each === key)?.[2] ?? null;

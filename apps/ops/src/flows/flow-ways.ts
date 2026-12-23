@@ -188,6 +188,34 @@ export function openingAt(flow: FlowRead, place: string): Opening | null {
   return { now: follows, lead: (was, to) => leadWays(was, block.exits, to) };
 }
 
+/** What a fall-off can watch: the whole flow, a path aside or a branch's path; nothing where the flow has none at all. */
+export function watchable(flow: FlowDefinition): string[] {
+  if (flow.falls === undefined) return [];
+  const places: string[] = [];
+  withFalls(flow, (falls, at) => {
+    places.push(at);
+    return [...falls];
+  });
+  return places;
+}
+
+/** Whether a fall-off leads to a path, so that one of its own may take them back where they were. */
+export function comesByFall(flow: FlowDefinition, at: string): boolean {
+  const first = openingOfPath(flow, at)?.now;
+  return first !== undefined && fallsOf(flow).some((fall) => "next" in fall && fall.next === first);
+}
+
+/** A fall-off that watches another part of the flow, and leads where it did. */
+export function fallMoved(flow: FlowDefinition, id: string, to: string): FlowDefinition | null {
+  const its = fallsOf(flow).find((fall) => fall.id === id);
+  if (its === undefined || ("back" in its && !comesByFall(flow, to))) return null;
+  return withFalls(flow, (falls, at) =>
+    at === to
+      ? [...falls.filter((fall) => fall.id !== id), falls.find((fall) => fall.id === id) ?? its]
+      : falls.filter((fall) => fall.id !== id),
+  );
+}
+
 /** The steps someone can come to: from the start, by a fall-off of the whole flow, or by one of a branch they come to. */
 function comeTo(flow: FlowDefinition): ReadonlySet<string> {
   const steps = stepsById(flow);
