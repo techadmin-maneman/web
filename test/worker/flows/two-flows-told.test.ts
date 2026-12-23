@@ -41,6 +41,12 @@ const STEPS = {
     tell("thanks", "second_check_in_v3", "end"),
     END,
   ],
+  "a day before, and two hours before": [
+    ...before(1, "first_check_in_v1", "hours"),
+    wait("hours", { before: "visit", by: { hours: 2 } }, "soon"),
+    tell("soon", "second_check_in_v3", "end", "any_time"),
+    END,
+  ],
   "three days before": [...before(3, "first_check_in_v1"), END],
   "three hours after it was booked or moved": [
     wait("hours", { after: "trigger", by: { hours: 3 } }, "tell"),
@@ -173,7 +179,12 @@ const MOVES: readonly (readonly [string, readonly Told[], (told: Told) => { at: 
   ],
   [
     "moved on, once told of",
-    ["a day before", "a day before, and once after it", "a day before, in our reminder's words"],
+    [
+      "a day before",
+      "a day before, and once after it",
+      "a day before, and two hours before",
+      "a day before, in our reminder's words",
+    ],
     (told) => ({ at: reminds(told) + 30, to: START + 4 * DAY }),
   ],
   ["brought nearer, once told of", ["three days before"], (told) => ({ at: reminds(told) + 30, to: DAY + 2 * HOUR })],

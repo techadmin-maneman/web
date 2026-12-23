@@ -60,19 +60,22 @@ const BY_DAY = `(${WORKED_OUT.map((event) => `'${event}'`).join(", ")})`;
 /** The steps a step leads to, as the rows of `json_tree` over it. */
 const LEADS_ON = "next.key IN ('next', 'if_past', 'if_none', 'otherwise') AND next.type = 'text'";
 
-/** Whether the run `o`, on the version `fv`, is before a wait for the visit still, wherever that is moved. */
+/** Whether the step `w` is a wait of days before the visit: one of hours leads to no reminder (./once-an-evening.ts). */
+const DAYS_BEFORE = "(w.value ->> '$.until.before' = 'visit' AND w.value -> '$.until.by.days' IS NOT NULL)";
+
+/** Whether the run `o`, on the version `fv`, is before such a wait still, wherever the visit is moved. */
 const waitsForVisit = (o: string): string =>
   `(${o}.ended_at IS NULL AND EXISTS (WITH RECURSIVE ahead (id) AS (
       SELECT COALESCE(${stepOf(o)}, fv.definition ->> '$.steps[0].id')
       UNION SELECT next.atom FROM ahead JOIN json_each(fv.definition, '$.steps') stood ON stood.value ->> '$.id' = ahead.id
         JOIN json_tree(stood.value) next ON ${LEADS_ON})
     SELECT 1 FROM ahead JOIN json_each(fv.definition, '$.steps') w ON w.value ->> '$.id' = ahead.id
-    WHERE w.value ->> '$.until.before' = 'visit'))`;
+    WHERE ${DAYS_BEFORE}))`;
 
 /** Whether it has done what such a wait leads to at once since `since`, but for a message that never went. */
 const toldOfVisit = (o: string, since: string): string =>
   `EXISTS (WITH RECURSIVE led (id) AS (
-      SELECT w.value ->> '$.next' FROM json_each(fv.definition, '$.steps') w WHERE w.value ->> '$.until.before' = 'visit'
+      SELECT w.value ->> '$.next' FROM json_each(fv.definition, '$.steps') w WHERE ${DAYS_BEFORE}
       UNION SELECT next.atom FROM led JOIN json_each(fv.definition, '$.steps') went
           ON went.value ->> '$.id' = led.id AND went.value ->> '$.kind' <> 'wait'
         JOIN json_tree(went.value) next ON ${LEADS_ON})
