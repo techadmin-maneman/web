@@ -31,8 +31,9 @@ button to stop it, or say a detail there is nothing for. WhatsApp may file as pr
    visit, and the booking link. The link is kept as the address itself, as it is the same for everyone and WhatsApp
    refuses a text that ends on a detail, and nothing but punctuation may stand against it. A message whose words say a
    detail there is nothing for is not sent. The visit's day is asked of every flow that sends the message, as its words
-   are saved, approved or gone back to, and as a flow is published, when words still with WhatsApp count too. A flow a
-   cancelled visit starts is about that visit.
+   are saved, approved or gone back to, and as a flow is published. Publishing counts the words going out and any
+   approved since that WhatsApp may still pass, not those they replaced. A flow a cancelled visit starts is about that
+   visit.
 5. **One link button at most, to the booking page, with ops' own label.** The server adds the stop button to a
    promotional message, and a request never names it.
 6. **A message goes only from a flow.** Its row in `outbound_messages` has one kind for all of them, `flow_message`, and
@@ -41,8 +42,10 @@ button to stop it, or say a detail there is nothing for. WhatsApp may file as pr
    Nothing reads what its words say, so one of ops' own is held, as it is sent, to all that held its step
    (`src/domain/flows/still-goes.ts`): the engine reads its run again and asks whether it would do that step now, by its
    place, its waits, its checks and how late it may go. What it is about must still stand. A visit moved within its day is
-   judged by its new time, and one moved off it is not. Only the reminder hour is not asked again. So it can be held back
-   where the code's own message, which checks its words, still goes, as a thank-you three days late; never the other way.
+   judged by its new time, and one moved off it is not. A reminder of free visits running out is judged by the days ops
+   have set since. A message on a path aside does not go once something has come that takes the person back from there,
+   as a client no longer lost. Only the reminder hour is not asked again. So it can be held back where the code's own
+   message, which checks its words, still goes, as a thank-you three days late; never the other way.
 7. **A copy of one of the code's messages has words of its own and is otherwise that message:** its kind, its details, its
    consent, its stop link and what counts as sent once. Its kind cannot be changed. Where WhatsApp has passed the first's
    words in both languages, the copy goes in them at once, under the first's name there (`sent_as`). One written from a
