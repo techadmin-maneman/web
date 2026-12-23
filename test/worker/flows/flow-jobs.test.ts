@@ -8,7 +8,9 @@ import { DAY_BEFORE_REMINDER_HOUR } from "../../../src/policy/job-visibility.ts"
 import { sendDue } from "../../../src/scheduled/flow-jobs.ts";
 import { createLogger } from "../../../src/log.ts";
 import { aPerson, aVisit } from "../fixtures/index.ts";
+import { ENGINE } from "../../../src/policy/flows.ts";
 import { markDatabase, NOW } from "../basics.ts";
+import { added, passAll, promotional, standAll } from "../messages/own-message-fixtures.ts";
 import { FIGURES } from "./timed-pass.ts";
 
 /** Two hours past the evening's reminder hour, on the day of the fit. */
@@ -53,4 +55,38 @@ it("sends nothing of a flow that cannot be walked, tells ops, and closes the ale
   expect(await serve()).toBe(1);
   expect(resolveAlert).toHaveBeenCalledWith("flow_stopped:fit");
   expect(alertOnce).toHaveBeenCalledTimes(2);
+});
+
+it("tells ops where WhatsApp ends the words of a flow that is on, and closes the alert once new ones pass", async () => {
+  const id = await added(promotional());
+  await env.DB.prepare(
+    `INSERT INTO flow_versions (flow_id, version, live_at, engine, definition)
+     SELECT flow_id, version + 1, live_at, ?1, replace(definition, '"consultation_follow_up_v3"', ?2)
+     FROM flow_versions WHERE flow_id = 'after' ORDER BY version DESC LIMIT 1`,
+  )
+    .bind(ENGINE, `"${id}"`)
+    .run();
+  const alertOnce = vi.fn(() => Promise.resolve());
+  const resolveAlert = vi.fn(() => Promise.resolve());
+  const context = {
+    env,
+    log: createLogger(),
+    deps: { now: () => EVENING, alertOnce, resolveAlert },
+    inputs: () => Promise.resolve(FIGURES),
+  } as unknown as Parameters<typeof sendDue>[0];
+  const serve = () => sendDue(context, [AFTER_DEMO], { hours: DAY_BEFORE_REMINDER_HOUR, requestId: "test" });
+
+  await passAll(id);
+  await serve();
+  expect(alertOnce).not.toHaveBeenCalled();
+  await standAll(id, "refused");
+  await serve();
+  expect(alertOnce).toHaveBeenCalledExactlyOnceWith({
+    key: "flow_stopped:after",
+    message: expect.stringContaining('the words of "follow_up" are not passed by WhatsApp') as string,
+  });
+  await passAll(id);
+  resolveAlert.mockClear();
+  await serve();
+  expect(resolveAlert.mock.calls).toEqual([["flow_stopped:after"]]);
 });

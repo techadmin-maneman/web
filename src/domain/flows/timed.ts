@@ -1,6 +1,6 @@
 // The flows whose messages wait for a time, as a job runs them (docs/decisions/0439-the-flow-engine.md): each read with
 // the version in force and those its runs are still on, then served its pass (./pass.ts). One that cannot be walked sends
-// nothing and is answered, for ops to be told.
+// nothing and is answered, for ops to be told, as is a step whose words WhatsApp has not passed.
 
 import { storedJson } from "../../lib/stored-json.ts";
 import type { Rows } from "../../lib/rows.ts";
@@ -96,8 +96,19 @@ export async function loadFlows(db: D1Database, ids: readonly string[]): Promise
   );
   if (named.length === 0) return flows;
   const own = await ownSteps(db, [...new Set(named as OwnMessageId[])]);
-  return flows.map((each) => (each.flow === null ? each : { ...each, flow: withOwn(each.flow, own) }));
+  return flows.map((each) => {
+    if (each.flow === null) return each;
+    return { ...each, flow: withOwn(each.flow, own), problems: [...each.problems, ...heldWords(each.flow, own)] };
+  });
 }
+
+/** The steps in force whose message ops wrote waits for words, as where WhatsApp refused them since: the rest go on. */
+const heldWords = ({ version, versions }: FlowToRun, own: ReadonlyMap<string, OwnStep>): string[] =>
+  (versions.get(version)?.steps ?? []).flatMap((step) => {
+    if (!("template" in step) || step.off === true || !isOwnMessage(step.template ?? "")) return [];
+    const isHeld = own.get(step.template ?? "")?.hasWords !== true;
+    return isHeld ? [`the words of "${step.id}" are not passed by WhatsApp`] : [];
+  });
 
 /** A flow with what each of its steps sends that ops wrote; a step whose message is not there is left, and held. */
 const withOwn = (flow: FlowToRun, own: ReadonlyMap<string, OwnStep>): FlowToRun => ({
