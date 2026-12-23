@@ -43,10 +43,11 @@ promoted to by each.
    the other alone: a visit moved then starts the flow that is on, and whoever the one switched off still holds finishes
    what they are in. Where the flow that is on does not take that visit, having no such start or not being for them, one
    a release brought still does while it holds them, so that they are reminded.
-   A visit moved again stays with the flow of ops' own that holds it while that flow's wait before the visit is still to
-   come, though that one starts once a visit or is off by then, whichever flow is on. One past that wait, or whose waits
-   count from something else, says nothing of the new time, so the flow that is on takes the move; and so it does where
-   the other's run has ended, or its reminder of the new time was refused.
+   A visit moved again stays with the flow of ops' own that holds it while that flow's wait of days before the visit is
+   still to come, though that one starts once a visit or is off by then, whichever flow is on. One past that wait, though
+   a wait of hours before the visit is ahead, or whose waits count from something else, reminds of no new day, so the flow
+   that is on takes the move; and so it does where the other's run has ended without telling of the new time, or its
+   reminder of that was refused.
    A visit is reminded of once an evening: a message by a wait of days before the visit gives way to another flow's, but
    only to one that reaches the client, about the same visit on the same day. While the other is still queued it waits;
    once that has gone it is dropped; where that was refused or skipped it goes. One sent of the day the visit stood on
