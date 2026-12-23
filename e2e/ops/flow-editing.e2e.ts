@@ -491,3 +491,17 @@ test("offers no two places that read alike to a fall-off, new or there already",
     expect(await isCut(goes), value).toBe(false);
   }
 });
+
+test("offers a fall-off with steps of its own the flow's one end, once", async ({ page }) => {
+  const read = FlowDefinition.parse(OPEN.versions[0]?.definition);
+  const own = { at: "going_ahead:0", happens: "own_patch_unmarked", to: OWN } as const;
+  const definition = fallChanged(read, "going_ahead.unmarked", own, "added_end_1");
+  await open(page, { ...OPEN, versions: OPEN.versions.map((each) => ({ ...each, definition })) });
+  await at(page, "path:going_ahead:0").getByRole("button").first().click();
+  await drawerOf(page, drawers.titles.path).getByRole("button", { name: CHANGES.own_patch_unmarked }).click();
+  const drawer = drawerOf(page, drawers.titles.fall);
+  await button(drawer, `Change ${drawers.theyGoTo}`).click();
+  const ends = box(drawer, drawers.theyGoTo).locator("option", { hasText: new RegExp(`^${steps.ends.done}$`) });
+  await expect(ends).toHaveCount(1);
+  await expect(ends).toHaveAttribute("value", "end");
+});
