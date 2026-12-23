@@ -292,15 +292,21 @@ async function client(id: string, mobile: string, { given }: Step): Promise<stri
   return id;
 }
 
-/** Puts a message of ops' own in the place of the code's, in a new version of its flow. */
-async function putOwn({ flow, step, template, isPromotional }: Step): Promise<void> {
+/** A message ops wrote, its words passed by WhatsApp. */
+async function passed(isPromotional = false) {
   const words = {
     en: { text: "Hi {{1}}, a line from the team at Mane Man.", labels: [] },
     hi: { text: "नमस्ते {{1}}, मैन मैन की टीम से एक संदेश।", labels: [] },
   };
-  const id = await added(isPromotional === true ? promotional() : { ...promotional(), kind: "visit", words });
+  const id = await added(isPromotional ? promotional() : { ...promotional(), kind: "visit", words });
   await run("UPDATE message_wordings SET name = 'words_w1' WHERE message = ?1", id);
   await passAll(id);
+  return id;
+}
+
+/** Puts a message of ops' own in the place of the code's, in a new version of its flow. */
+async function putOwn({ flow, step, template, isPromotional }: Step): Promise<void> {
+  const id = await passed(isPromotional);
   await run(
     `INSERT INTO flow_versions (flow_id, version, live_at, engine, definition)
      SELECT flow_id, version + 1, live_at, ?1, replace(definition, ?3, ?4)
@@ -382,5 +388,49 @@ describe.each(STEPS.map((step) => [`${step.flow}: ${step.step}`, step] as const)
       answers.map((each) => each.goes),
       JSON.stringify(answers),
     ).toEqual(NAMED[goes]);
+  });
+});
+
+describe("ops' message on the path of a lost client", () => {
+  const LOST: Step = {
+    ...{ flow: "after", step: "lost_word", template: "", cases: [] },
+    source: { ...FIT_NUDGES, waits: [...FIT_NUDGES.waits, "lost_wait"] },
+    given: async (person) => {
+      await done("consultation", 2)(person);
+      await lost(person, after(-DAY));
+    },
+  };
+  /** The path's wait two days long, and the message after it. */
+  async function putOnLost(): Promise<void> {
+    const id = await passed();
+    const row = await env.DB.prepare(
+      "SELECT version, live_at, definition FROM flow_versions WHERE flow_id = 'after' ORDER BY version DESC LIMIT 1",
+    ).first<{ version: number; live_at: string; definition: string }>();
+    const definition = JSON.parse(row?.definition ?? "") as { steps: { id: string }[] };
+    const steps = [
+      ...definition.steps.filter((step) => step.id !== "lost_wait"),
+      { id: "lost_wait", kind: "wait", until: { after: "visit", by: { days: 2 } }, next: "lost_word" },
+      {
+        ...{ id: "lost_word", kind: "message", template: id },
+        ...{ goes: "from_reminder_hour", late: "same_day", next: "end" },
+      },
+    ];
+    await run(
+      "INSERT INTO flow_versions (flow_id, version, live_at, engine, definition) VALUES ('after', ?1, ?2, ?3, ?4)",
+      ...[(row?.version ?? 0) + 1, row?.live_at ?? "", ENGINE, JSON.stringify({ ...definition, steps })],
+    );
+  }
+  const putRight: Change = (person) =>
+    run("UPDATE visit_outcomes SET lost_reason = NULL WHERE appointment_id = ?1", `${person}-visit`);
+
+  it.each([
+    ["goes while they are lost", null, { goes: true, why: null }],
+    ["does not go once they are put right", putRight, { goes: false, why: "its step would not go now" }],
+  ] as const)("%s", async (_what, change, answer) => {
+    await putOnLost();
+    const person = await client("kabir", "+919810000002", LOST);
+    const message = await written(LOST);
+    await change?.(person, after(5 * MINUTE));
+    expect(await sent(message, new Date(after(10 * MINUTE)))).toEqual(answer);
   });
 });

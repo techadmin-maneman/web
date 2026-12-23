@@ -4,7 +4,7 @@
 // Its reminder hour alone is not asked again.
 
 import { createLogger } from "../../log.ts";
-import { holdsPlace, settle } from "../../policy/flow-place.ts";
+import { holdsPlace, isTakenBack, settle } from "../../policy/flow-place.ts";
 import { walk } from "../../policy/flow-walk.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { openRuns, type OpenRun } from "./open-runs.ts";
@@ -52,7 +52,11 @@ function wouldDo(
   const doneBefore = new Map([...run.now.done].filter(([id, { at }]) => id !== step && at <= written));
   const then = { ...run, now: { ...run.now, done: doneBefore } };
   const facts = nowOf(then, { flow: version, gone: source.gone, now: pass.now });
-  if (holdsPlace(version)) return settle(version, facts, { step, left: null }, pass).open?.step.id === step;
+  if (holdsPlace(version)) {
+    // The step a path aside goes back to is not known here: a run that ended has lost it.
+    if (isTakenBack(version, step, facts.facts)) return false;
+    return settle(version, facts, { step, left: null }, pass).open?.step.id === step;
+  }
   return walk(version, facts, pass, run.from).open.some((open) => open.step.id === step);
 }
 
