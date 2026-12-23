@@ -71,10 +71,11 @@ function isTooLarge(flow: FlowDefinition): boolean {
 }
 
 /** What no page could draw nor pass walk, so a draft may not hold it even unfinished. */
-function shapeProblems({ steps }: FlowDefinition): string[] {
+function shapeProblems({ steps, asides = [] }: FlowDefinition): string[] {
   const byId = new Map(steps.map((step) => [step.id, step]));
   return [
     ...(byId.size === steps.length ? [] : ["two steps have one ID"]),
+    ...(new Set(asides.map(({ id }) => id)).size === asides.length ? [] : ["two paths aside have one ID"]),
     ...steps.filter(({ id }) => reachedFrom(byId, id).has(id)).map(({ id }) => `${id} leads back to itself`),
   ];
 }
@@ -93,21 +94,31 @@ function endsAfter({ steps }: FlowDefinition, wait: Wait, inDays: Wait): boolean
 
 /**
  * The waits in days whose end, midnight, may be when a wait ends: its own where it has no time of day, or that of one
- * before it, as a wait whose time has come already is gone straight past.
+ * before it, as a wait whose time has come already is gone straight past. `known` holds each wait's once found, as many ways may lead to one.
  */
-function midnightsOf(flow: FlowDefinition, wait: Wait, seen: ReadonlySet<string> = new Set()): Wait[] {
-  if ("events" in wait.until || seen.has(wait.id)) return [];
-  if ("days" in wait.until.by && wait.until.at === undefined) return [wait];
-  const before = waitsBefore(flow, wait.id).flatMap((each) => midnightsOf(flow, each, new Set([...seen, wait.id])));
-  return before.filter((inDays) => !endsAfter(flow, wait, inDays));
+function midnightsOf(flow: FlowDefinition, wait: Wait, known: Map<string, readonly Wait[]>): readonly Wait[] {
+  const found = known.get(wait.id);
+  if (found !== undefined) return found;
+  // One that leads back to itself adds nothing, and is refused for that.
+  known.set(wait.id, []);
+  if ("events" in wait.until) return [];
+  const before =
+    "days" in wait.until.by && wait.until.at === undefined
+      ? [wait]
+      : [...new Set(waitsBefore(flow, wait.id).flatMap((each) => midnightsOf(flow, each, known)))];
+  const its = before.filter((inDays) => inDays === wait || !endsAfter(flow, wait, inDays));
+  known.set(wait.id, its);
+  return its;
 }
 
 /** The messages that would go at once as a wait in days with no time of day is over, which is as its day begins, at midnight. */
-const inTheNight = (flow: FlowDefinition): string[] =>
-  flow.steps.flatMap((step) => {
+function inTheNight(flow: FlowDefinition): string[] {
+  const known = new Map<string, readonly Wait[]>();
+  return flow.steps.flatMap((step) => {
     if (step.kind !== "message" || step.goes !== "any_time") return [];
-    return waitsBefore(flow, step.id).some((wait) => midnightsOf(flow, wait).length > 0) ? [step.id] : [];
+    return waitsBefore(flow, step.id).some((wait) => midnightsOf(flow, wait, known).length > 0) ? [step.id] : [];
   });
+}
 
 /** Those an edit leaves so; one the version in force already sent so stays. */
 function newInTheNight(was: FlowDefinition, now: FlowDefinition): string[] {
@@ -126,9 +137,10 @@ export function fromTheHour(was: FlowDefinition, now: FlowDefinition): FlowDefin
 }
 
 /**
- * The messages whose words name a time, "tomorrow", "today" or "soon", which their senders hold them to
- * (../domain/messages/visit-messages.ts): at another time they would be wrong, or not sent. Until ops can change words
- * with a wait, the waits before one and the hour it goes from stay as they are. This is the one place that says so.
+ * The messages whose words name a time, "tomorrow", "today", "soon" or "a few weeks on": at another they would be wrong,
+ * or not sent, as the senders hold those of a day to it (../domain/messages/visit-messages.ts, ../domain/visits/follow-ups.ts).
+ * Until ops can change words with a wait, the waits before one, the hour it goes from and how late it may go stay as
+ * they are. This is the one place that says so.
  */
 export const NAMES_A_TIME: ReadonlySet<string> = new Set([
   "visit_reminder_v1",
@@ -136,6 +148,7 @@ export const NAMES_A_TIME: ReadonlySet<string> = new Set([
   "own_patch_reminder_v1",
   "consultation_soon_v1",
   "own_patch_care_v1",
+  "second_check_in_v3",
 ]);
 
 type Message = Extract<FlowStep, { kind: "message" }>;
@@ -143,10 +156,10 @@ const namingATime = ({ steps }: FlowDefinition): Message[] =>
   steps.filter((step): step is Message => step.kind === "message" && NAMES_A_TIME.has(step.template));
 
 /**
- * When a message goes: its hour, the waits it is judged by, and any other on the way that counts from something else,
- * as nothing says which of those ends last.
+ * The waits that say when a message goes: those it is judged by, and any other on the way that counts from something
+ * else, as nothing says which of those ends last.
  */
-function goesBy(flow: FlowDefinition, message: Message): string {
+function heldBy(flow: FlowDefinition, message: Message): Wait[] {
   const byId = new Map(flow.steps.map((step) => [step.id, step]));
   const before = waitsBefore(flow, message.id);
   const countsOf = ({ until }: Wait) => {
@@ -158,10 +171,15 @@ function goesBy(flow: FlowDefinition, message: Message): string {
     (step): step is Wait =>
       step.kind === "wait" && reachedFrom(byId, step.id).has(message.id) && !from.has(countsOf(step)),
   );
-  const times = [...before, ...others].map(({ until }) =>
+  return [...before, ...others];
+}
+
+/** When a message goes: its hour, how late it still may, and those waits. */
+function goesBy(flow: FlowDefinition, message: Message): string {
+  const times = heldBy(flow, message).map(({ until }) =>
     textOf("events" in until ? until : { ...until, if_past: undefined }),
   );
-  return textOf([message.goes, [...new Set(times)].toSorted()]);
+  return textOf([message.goes, message.late, [...new Set(times)].toSorted()]);
 }
 
 /** The messages that name a time and would go at another. */
@@ -175,7 +193,7 @@ function retimed(was: FlowDefinition, now: FlowDefinition): string[] {
 
 /** Whether a wait is one a message that names a time goes by, for the page to say why it is fixed. */
 export const isHeldToWords = (flow: FlowDefinition, wait: string): boolean =>
-  namingATime(flow).some(({ id }) => waitsBefore(flow, id).some((each) => each.id === wait));
+  namingATime(flow).some((message) => heldBy(flow, message).some(({ id }) => id === wait));
 
 const untilsOf = ({ steps }: FlowDefinition): Wait["until"][] =>
   steps.flatMap((step) => (step.kind === "wait" ? [step.until] : []));

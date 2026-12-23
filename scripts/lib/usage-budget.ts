@@ -64,13 +64,14 @@ export const PHOTO_ALLOWANCE = {
  * (src/domain/messages/template-rows.ts), three rows in a daytime run and twenty-one in an evening one, read a few more;
  * and the timed flows (src/domain/flows/pass.ts), about 210 rows in an evening run, for each job its flows' steps and two
  * or three rows a statement that finds nobody, whatever the history, and two more for each version of a flow its runs
- * may still be on;
+ * may still be on; and the refunds the system owes, and those that have waited an hour
+ * (src/domain/money/refunds-owed.ts), fourteen;
  * and beside it, each job's own record, its lease taken and its outcome noted,
  * and the hour's look for a job missed: about four rows a job, whatever the history
- * (docs/decisions/0195-the-cron-a-job-at-a-time.md). An evening run over the test's history read 810 rows with 90 jobs
- * (23 December 2026), which leaves 21.
+ * (docs/decisions/0195-the-cron-a-job-at-a-time.md). An evening run over the test's history read 818 rows with 90 jobs
+ * (23 December 2026), which leaves ten.
  */
-export const cronRowsReadPerQuietRun = (jobs: number): number => 471 + 4 * jobs;
+export const cronRowsReadPerQuietRun = (jobs: number): number => 468 + 4 * jobs;
 /**
  * The most statements one minute's run may send D1, its own record's included: a fifth of the 1,000 an invocation may
  * send, so a job that loops over a table fails here before it fails in a run.

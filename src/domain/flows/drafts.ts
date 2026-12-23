@@ -12,7 +12,7 @@ import { flowChanges } from "../../policy/flow-diff.ts";
 import { editProblems, madeEditProblems, textOf } from "../../policy/flow-edits.ts";
 import { FlowDefinition, StepLocks } from "../../policy/flows.ts";
 import { auditStatementWhen, opsEntry, type AuditAction, type Written } from "../platform/audit.ts";
-import { enterNewlyStarted, enterStarted } from "./coming.ts";
+import { enterStarted, newlyStarted } from "./coming.ts";
 import { faultsNow, markOf } from "./draft-state.ts";
 import { settingValues } from "./flows.ts";
 import { publishedAs, putInForce } from "./publishing.ts";
@@ -83,7 +83,7 @@ async function standingOf(db: D1Database, { id, based_on }: Edit): Promise<Stand
 /** True right after a change that landed: another's, which left the rows as this one would have, writes no entry here. */
 const ITS_OWN = { sql: "changes() = 1", binds: [] };
 
-/** Writes one change with its entry, both or neither; false where another came first. */
+/** Writes one change with its entry, and what goes `also` with it, all or none; false where another came first. */
 async function wrote(
   db: D1Database,
   edit: Edit,
@@ -96,9 +96,10 @@ async function wrote(
     readonly action: AuditAction;
     readonly detail: Readonly<Record<string, string | number>>;
   },
+  also: readonly D1PreparedStatement[] = [],
 ): Promise<boolean> {
   const entry = opsEntry(edit, action, { kind: "flow", id: edit.id }, detail);
-  const [done] = await db.batch([change, auditStatementWhen(db, entry, edit.now, ITS_OWN)]);
+  const [done] = await db.batch([change, auditStatementWhen(db, entry, edit.now, ITS_OWN), ...also]);
   return done?.meta.changes === 1;
 }
 
@@ -200,14 +201,13 @@ export async function publishDraft(
   ];
   if (faults.length > 0) return { kind: "faults", faults };
   const [reads, was] = [{ db, now: edit.now, log, valueOf }, live === null ? null : { id: edit.id, ...live }];
-  const landed = await putInForce(db, {
+  return putInForce(db, {
     ...{ id: edit.id, actor: edit.actor, requestId: edit.requestId, now: edit.now, others: edit.others },
     ...{ draft: { ...draft, definition }, live, changes: changesOf(standing, definition) },
     before: async () => {
-      if (was !== null) await enterStarted(reads, was);
+      if (was === null) return [];
+      await enterStarted(reads, was);
+      return newlyStarted(reads, was, { id: edit.id, version: publishedAs(draft, live), definition });
     },
   });
-  if (landed.kind === "done" && was !== null)
-    await enterNewlyStarted(reads, was, { id: edit.id, version: publishedAs(draft, live), definition });
-  return landed;
 }

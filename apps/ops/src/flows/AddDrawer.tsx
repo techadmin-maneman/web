@@ -9,7 +9,7 @@ import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Notice } from "@maneman/ui/Notice";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import form from "@maneman/ui/forms.module.css";
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { drawers as copy, editing as words } from "../content/flow-drawers.ts";
 import { CHANGES } from "../content/flows.ts";
 import { AddBranch } from "./AddBranch.tsx";
@@ -223,7 +223,8 @@ function EndWhere({ to, place: first, onDone, onChosen }: FormProps & { onChosen
 const FORMS = { wait: AddWait, branch: AddBranch, fall: AddFall } as const;
 
 /** The flow ended at a place, asked once. What was refused is said on the page. */
-function EndHere({ to, adding, onDone }: Omit<FormProps, "place"> & { adding: Adding }) {
+function EndHere(props: Omit<FormProps, "place"> & { adding: Adding; chosen: FlowPage["chosen"] }) {
+  const { to, adding, chosen, onDone } = props;
   const { flow, editing } = to;
   const { place } = adding;
   const [asked, setAsked] = useState(true);
@@ -235,11 +236,22 @@ function EndHere({ to, adding, onDone }: Omit<FormProps, "place"> & { adding: Ad
     setAsked(true);
     setRefusal(null);
   }
+  // Gone on to something else, what was refused is said no more.
+  const [open, setOpen] = useState(chosen);
+  if (open !== chosen) {
+    setOpen(chosen);
+    if (chosen !== null) setRefusal(null);
+  }
+  // On a phone it is drawn above the list, and the button that adds is under it.
+  const said = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (refusal !== null) said.current?.scrollIntoView({ block: "center" });
+  }, [refusal]);
   const [, once] = useOneAtATime();
   const now = endingAt(to, place);
   if (refusal !== null) {
     return (
-      <div data-refusal="">
+      <div ref={said} data-refusal="">
         <Notice tone="bad">
           <span role="alert">{refusal}</span>
         </Notice>
@@ -262,7 +274,7 @@ function EndHere({ to, adding, onDone }: Omit<FormProps, "place"> & { adding: Ad
       title={words.end.asks}
       body={words.end.steps(gone)}
       yes={words.end.yes}
-      no={words.end.keep}
+      no={words.end.keep(gone)}
       onYes={() => {
         void end();
       }}
@@ -279,7 +291,8 @@ export function AddDrawer({ page, adding }: { page: FlowPage; adding: Adding }) 
     page.add(null);
   };
   const { kind, place } = adding;
-  if (kind === "end" && adding.isOpen !== true) return <EndHere to={to} adding={adding} onDone={onDone} />;
+  if (kind === "end" && adding.isOpen !== true)
+    return <EndHere to={to} adding={adding} chosen={page.chosen} onDone={onDone} />;
   const endAt = (at: string) => {
     page.add({ kind: "end", place: at });
   };

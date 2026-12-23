@@ -8,7 +8,7 @@ import type { Rows } from "../../lib/rows.ts";
 import type { Logger } from "../../log.ts";
 import { FlowDefinition } from "../../policy/flows.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
-import { enterStarted, type ComingReads } from "./coming.ts";
+import { enterStarted, newlyStarted, type ComingReads } from "./coming.ts";
 import { settingValues } from "./flows.ts";
 import { enterMadeFlow } from "./made-flows.ts";
 import { NO_PLACE, type HadBy } from "./runs.ts";
@@ -37,13 +37,16 @@ interface InForce {
   readonly definition: FlowDefinition;
 }
 
+/** The newest version of flow ?1 to come into force. */
+const NEWEST = `SELECT v.version, v.definition FROM flow_versions v WHERE v.flow_id = ?1 AND v.live_at IS NOT NULL`;
+/** The one in force as it last went off. */
+const WENT_OFF_WITH = `${NEWEST} AND v.live_at <= (SELECT MAX(a.at) FROM audit_log a
+  WHERE a.subject_kind = 'flow' AND a.subject_id = ?1 AND a.action = 'flow.off')`;
+
 /** The version in force; null where that cannot be read, as it serves none. */
-async function inForceOf(db: D1Database, id: string): Promise<InForce | null> {
+async function inForceOf(db: D1Database, id: string, sql = NEWEST): Promise<InForce | null> {
   const live = await db
-    .prepare(
-      `SELECT version, definition FROM flow_versions WHERE flow_id = ?1 AND live_at IS NOT NULL
-       ORDER BY version DESC LIMIT 1`,
-    )
+    .prepare(`${sql} ORDER BY v.version DESC LIMIT 1`)
     .bind(id)
     .first<Pick<Rows["flow_versions"], "version" | "definition">>();
   if (live === null) return null;
@@ -74,6 +77,12 @@ async function enterIfAble(reads: ComingReads, id: string): Promise<void> {
   } catch (error) {
     reads.log.error("flow_entry_failed", { flow: id, error });
   }
+}
+
+/** As a flow goes on, the writes that enter whom a version published while it was off would else pass over. */
+async function passedOver(reads: ComingReads, id: string, live: InForce): Promise<D1PreparedStatement[]> {
+  const was = await inForceOf(reads.db, id, WENT_OFF_WITH);
+  return was === null || was.version === live.version ? [] : newlyStarted(reads, { id, ...was }, { id, ...live });
 }
 
 function turnOff(db: D1Database, change: Switch): D1PreparedStatement[] {
@@ -151,6 +160,7 @@ export async function switchFlow(
   // Going off is what stops a flow that fails, so it does all the same.
   if (!on) await enterIfAble(reads, id);
   else if (live !== null) await enterAll(reads, id, flow, live);
-  const [done] = await db.batch(on ? turnOn(db, change, { beside, had }) : turnOff(db, change));
+  const passed = on && live !== null ? await passedOver(reads, id, live) : [];
+  const [done] = await db.batch(on ? [...turnOn(db, change, { beside, had }), ...passed] : turnOff(db, change));
   return { kind: done?.meta.changes === 1 ? "done" : "moved" };
 }

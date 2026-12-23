@@ -35,7 +35,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | A technician's alerts, the kinds they turned off, and the phones that take their pushes | `tech_alerts`, `tech_alert_kinds_off`, `push_subscriptions` | An alert written since is gone from the inbox, and one read since is new again; a kind turned off since is on, and a phone that allowed pushes since takes none | Nothing: the cron writes the day's alerts again as they fall due, a kind is turned off again in Alerts, and the phone subscribes again when the app next opens |
 | Number changes, deletion requests, grievances | `number_change_requests`, `people`, `deletion_requests`, `grievances` | A client's new number stops working; a request, or its answer, is lost | Deciding each again in the console |
 | Two records of one client merged | `second_numbers`, `people` | A second number added since is nobody's, and one taken off since signs its client in again. Where two records were merged since `<T>`, `people` cannot be left: the file fails, and changes nothing | The number from the client's page in the console. After a merge, carry `people` too, and put right what was damaged in it by hand |
-| Payments and refunds | `payments`, `refunds`, `refund_asks`, `razorpay_events`, `payment_links`, `advance_links`, `fit_approvals`, `changed_demos`, `appointment_add_ons`, `razorpay_settlements` | Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to, and an add-on booked or added since is gone from its visit; an advance link sent since has no row, so a payment on it is not netted off the fit | Adding the rows since `<T>`, checked against Razorpay's dashboard |
+| Payments and refunds | `payments`, `refunds`, `refund_asks`, `refunds_owed`, `razorpay_events`, `payment_links`, `advance_links`, `fit_approvals`, `changed_demos`, `appointment_add_ons`, `razorpay_settlements` | Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to, and an add-on booked or added since is gone from its visit; an advance link sent since has no row, so a payment on it is not netted off the fit; a refund the system came to owe since, and had not sent, is forgotten | Adding the rows since `<T>`, checked against Razorpay's dashboard |
 | Discount codes | `discount_codes`, `discount_code_uses` | A code made or switched off since goes back, and a use since is forgotten, so a single-use code works again | Making or switching off the code again in the console. `discount_code_uses` is only ever added to |
 | Bookings and moves | `appointments`, `slot_holds`, `slot_hold_add_ons`, `slot_claims`, `dispatch_moves`, `move_proposals`, `visit_changes`, `consultation_requests`, `first_fit_requests` | A visit booked, moved or cancelled since is lost, and its time can be booked again | The rows since `<T>`, before the switch is turned off |
 | Messages | `outbound_messages`, `flow_events`, `flow_runs`, `flow_steps_done`, `calls`, `call_stops`, `pay_links`, `cohort_sends`, `message_template_versions`, `message_template_texts` | The sweeper sends again what was sent since; a reminder or follow-up written since is written again; a payment link sent since opens the closed page until it is sent again; a cohort's member sent a template since may be sent it again; a template approved since waits again | The rows since `<T>`, before the switch is turned off |
@@ -226,8 +226,9 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [referral_attributions](#referral_attributions): A person who came through an invite, to the first invite they used, what became of its grant, and who attached it and why where ops did (ADR 0048, ADR 0089).
 - [referral_channels](#referral_channels): Partners who send us clients on their own code: the friend's reward and the partner's commission (ADR 0123).
 - [referral_codes](#referral_codes): A client's invite code, the version of their card, and how often the invite was opened (ADR 0048).
-- [refund_asks](#refund_asks): Each refund ops asked for, by its drawer's key, kept before Razorpay is asked (ADR 0100).
+- [refund_asks](#refund_asks): Each refund asked for, by its drawer's key or by what the system owes it for, kept before Razorpay is asked (ADR 0100).
 - [refunds](#refunds): The mirror of Razorpay's refunds, and where each stands in Books (ADR 0044).
+- [refunds_owed](#refunds_owed): What the system owes back for an add-on taken off, a cancelled fit's advance or a visit closed with its work not done, once each, until it is sent or left to Finance (ADR 0100).
 - [remedies](#remedies): Free service visits Customer Care gave a client, with why: given within the limit, or awaiting a manager (ADR 0143).
 - [reschedule_requests](#reschedule_requests): A technician's ask that ops move a visit, with why, open until ops settle it or the visit moves, closes or is called off (ADR 0249).
 - [retarget_signals](#retarget_signals): Each try-on whose look reached the person's WhatsApp, recorded once for Meta and GA4 to retarget, never as a lead, and each platform's send (ADR 0362).
@@ -554,7 +555,7 @@ Indexes:
 
 Each visit, mirrored from FSM or booked without it: when, with whom, of what type and in what state, and what we have learnt of each since, such as the window asked for and its invoice. `fsm_id` is FSM's ID for a visit FSM holds, otherwise the row's own (ADR 0032, ADR 0110).
 
-Made by `0011_fsm_mirror.sql`; changed by `0012_fsm_reconciliation.sql`, `0029_invoice_checks.sql`, `0030_invoice_issued.sql`, `0034_leave_and_asked_window.sql`, `0037_cron_indexes.sql`, `0041_vendor_correctness.sql`, `0044_hand_offs_and_messages.sql`, `0048_done_visits.sql`, `0050_services.sql`, `0053_balances_and_last_visits.sql`, `0056_task_owners.sql`, `0059_no_show_charges_and_disputes.sql`, `0060_flat_task_reads.sql`, `0061_one_visit.sql`, `0063_discount_codes.sql`, `0066_client_note_in_fsm.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0090_board_version.sql`, `0098_checkin_waivers.sql`, `0099_retention.sql`, `0104_fsm_columns_expand.sql`, `0158_visits_left_open.sql`, `0168_upkeep_out_of_triggers.sql`, `0169_visits_whole.sql`, `0173_fsm_columns_read_the_new.sql`, `0207_safety.sql`, `0208_kit_and_reschedule_requests.sql`, `0209_tech_alerts.sql`, `0215_made_to_order_asks.sql`, `0229_technician_draft.sql`, `0230_drafts_untold_and_chosen.sql`, `0284_leads_for_growth.sql`, `0317_flow_places.sql`, `0326_flow_starts.sql`.
+Made by `0011_fsm_mirror.sql`; changed by `0012_fsm_reconciliation.sql`, `0029_invoice_checks.sql`, `0030_invoice_issued.sql`, `0034_leave_and_asked_window.sql`, `0037_cron_indexes.sql`, `0041_vendor_correctness.sql`, `0044_hand_offs_and_messages.sql`, `0048_done_visits.sql`, `0050_services.sql`, `0053_balances_and_last_visits.sql`, `0056_task_owners.sql`, `0059_no_show_charges_and_disputes.sql`, `0060_flat_task_reads.sql`, `0061_one_visit.sql`, `0063_discount_codes.sql`, `0066_client_note_in_fsm.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0090_board_version.sql`, `0098_checkin_waivers.sql`, `0099_retention.sql`, `0104_fsm_columns_expand.sql`, `0158_visits_left_open.sql`, `0168_upkeep_out_of_triggers.sql`, `0169_visits_whole.sql`, `0173_fsm_columns_read_the_new.sql`, `0207_safety.sql`, `0208_kit_and_reschedule_requests.sql`, `0209_tech_alerts.sql`, `0215_made_to_order_asks.sql`, `0229_technician_draft.sql`, `0230_drafts_untold_and_chosen.sql`, `0284_leads_for_growth.sql`, `0317_flow_places.sql`, `0327_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -699,7 +700,7 @@ Indexes:
 
 Each AI call a flow makes: its tries, what it came to, what was said, the note and the answers asked for; no recording and no number (ADR 0441).
 
-Made by `0321_calls.sql`; changed by `0326_flow_starts.sql`.
+Made by `0321_calls.sql`; changed by `0327_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -948,7 +949,7 @@ Indexes:
 
 Each "I have arrived", passed or not, with the distance measured and the radius in force (ADR 0065); an erasure blanks where the phone was (ADR 0094).
 
-Made by `0026_field_operations.sql`; changed by `0035_checkin_times_and_distance.sql`, `0037_cron_indexes.sql`, `0057_consent_sources_and_checkin_coordinates.sql`, `0085_checkin_job_event.sql`, `0098_checkin_waivers.sql`, `0099_retention.sql`, `0326_flow_starts.sql`.
+Made by `0026_field_operations.sql`; changed by `0035_checkin_times_and_distance.sql`, `0037_cron_indexes.sql`, `0057_consent_sources_and_checkin_coordinates.sql`, `0085_checkin_job_event.sql`, `0098_checkin_waivers.sql`, `0099_retention.sql`, `0327_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1344,7 +1345,7 @@ Indexes:
 
 The Care inbox: one thread for each number that writes to our WhatsApp number, each account that writes to us on Instagram, and each client we have written to, with what Care's phones last rang for it (ADR 0129, ADR 0388, ADR 0414).
 
-Made by `0114_conversations.sql`; changed by `0115_chat_replies.sql`, `0124_care_numbers_indexes.sql`, `0179_chat_archives.sql`, `0264_whatsapp_menu.sql`, `0271_every_message_in_the_chat.sql`, `0274_leads_from_whatsapp.sql`, `0285_instagram.sql`, `0326_flow_starts.sql`.
+Made by `0114_conversations.sql`; changed by `0115_chat_replies.sql`, `0124_care_numbers_indexes.sql`, `0179_chat_archives.sql`, `0264_whatsapp_menu.sql`, `0271_every_message_in_the_chat.sql`, `0274_leads_from_whatsapp.sql`, `0285_instagram.sql`, `0327_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1586,7 +1587,7 @@ Made by `0068_cron_runs.sql`.
 
 The hair patch a person wears that we did not supply, a row each time it is recorded, the last standing: its brand, its type, the month it was fitted and the month it is due to be replaced, which Growth's call comes two weeks before, when another place last serviced it, where it was recorded, and that they asked not to be called (ADR 0407, ADR 0425).
 
-Made by `0282_current_patch.sql`; changed by `0288_other_current_patch.sql`, `0293_patch_brand.sql`, `0296_patch_answers.sql`, `0317_flow_places.sql`, `0326_flow_starts.sql`.
+Made by `0282_current_patch.sql`; changed by `0288_other_current_patch.sql`, `0293_patch_brand.sql`, `0296_patch_answers.sql`, `0317_flow_places.sql`, `0327_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1619,7 +1620,7 @@ Triggers: `flow_events_own_patch`, `flow_events_own_patch_changed`.
 
 Each hair system made for one client to their exact spec: the spec, supplier and price, its payment link and payment, and the order it was bought on (ADR 0174).
 
-Made by `0147_custom_orders.sql`; changed by `0149_custom_refunds.sql`, `0160_custom_order_money.sql`, `0299_custom_order_free_and_by_hand.sql`, `0310_custom_order_invoiced_fit.sql`, `0317_flow_places.sql`, `0326_flow_starts.sql`.
+Made by `0147_custom_orders.sql`; changed by `0149_custom_refunds.sql`, `0160_custom_order_money.sql`, `0299_custom_order_free_and_by_hand.sql`, `0310_custom_order_invoiced_fit.sql`, `0317_flow_places.sql`, `0327_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1791,7 +1792,7 @@ Indexes:
 
 Every move ops make on the dispatch board: from where to where, by whom, why, what FSM said, and whether the client was told (ADR 0069).
 
-Made by `0026_field_operations.sql`; changed by `0040_dispatch_claims.sql`, `0060_flat_task_reads.sql`, `0090_board_version.sql`, `0094_dispatch_move_blackout_reason.sql`, `0104_fsm_columns_expand.sql`, `0172_retention_reaches_every_table.sql`, `0173_fsm_columns_read_the_new.sql`, `0326_flow_starts.sql`.
+Made by `0026_field_operations.sql`; changed by `0040_dispatch_claims.sql`, `0060_flat_task_reads.sql`, `0090_board_version.sql`, `0094_dispatch_move_blackout_reason.sql`, `0104_fsm_columns_expand.sql`, `0172_retention_reaches_every_table.sql`, `0173_fsm_columns_read_the_new.sql`, `0327_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2025,7 +2026,7 @@ Indexes:
 
 Each step a run has done or waits on, once: what it came to, what it made, and when the run goes on without a result (ADR 0439).
 
-Made by `0316_flow_runs.sql`; changed by `0326_flow_starts.sql`.
+Made by `0316_flow_runs.sql`; changed by `0327_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2048,7 +2049,7 @@ Indexes:
 
 Each version of a flow: what starts it, whom it is for, when they leave it, and its steps; the newest that came into force is run, and one that has not is the draft (ADR 0436, ADR 0440).
 
-Made by `0314_flows.sql`; changed by `0317_flow_places.sql`, `0320_flow_engines.sql`, `0325_next_service_wait.sql`.
+Made by `0314_flows.sql`; changed by `0317_flow_places.sql`, `0320_flow_engines.sql`, `0326_next_service_wait.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2071,7 +2072,7 @@ Indexes:
 
 Each flow of messages to clients: whether it is on, and what of it is locked (ADR 0436, ADR 0437).
 
-Made by `0314_flows.sql`; changed by `0316_flow_runs.sql`, `0326_flow_starts.sql`.
+Made by `0314_flows.sql`; changed by `0316_flow_runs.sql`, `0327_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2827,7 +2828,7 @@ Indexes:
 
 A move to another day ops asked a client to confirm: where the visit would go, until when, and whether it was accepted, taken back or made moot (ADR 0115).
 
-Made by `0105_move_proposals.sql`; changed by `0189_proposal_starts_at.sql`, `0326_flow_starts.sql`.
+Made by `0105_move_proposals.sql`; changed by `0189_proposal_starts_at.sql`, `0327_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2857,7 +2858,7 @@ Indexes:
 
 The evidence a no-show is ruled on, the ruling, and what a charge cost the client (ADR 0065, ADR 0072, ADR 0096).
 
-Made by `0026_field_operations.sql`; changed by `0042_no_show_reasons.sql`, `0044_hand_offs_and_messages.sql`, `0054_policies_in_the_console.sql`, `0059_no_show_charges_and_disputes.sql`, `0065_dispute_window.sql`, `0172_retention_reaches_every_table.sql`, `0194_no_show_evidence.sql`, `0326_flow_starts.sql`.
+Made by `0026_field_operations.sql`; changed by `0042_no_show_reasons.sql`, `0044_hand_offs_and_messages.sql`, `0054_policies_in_the_console.sql`, `0059_no_show_charges_and_disputes.sql`, `0065_dispute_window.sql`, `0172_retention_reaches_every_table.sql`, `0194_no_show_evidence.sql`, `0327_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2897,7 +2898,7 @@ Indexes:
 
 A client's dispute of a no-show's charge, one a charge, and ops' ruling on it, refunded or upheld, with their reason (ADR 0096).
 
-Made by `0059_no_show_charges_and_disputes.sql`; changed by `0326_flow_starts.sql`.
+Made by `0059_no_show_charges_and_disputes.sql`; changed by `0327_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3195,7 +3196,7 @@ Indexes:
 
 Each payment link sent on WhatsApp, under the random token maneman.in/pay/<token> sends on to Razorpay by while it is open: the link, its amount, what it pays for and until when (ADR 0300).
 
-Made by `0233_pay_links.sql`; changed by `0304_advance_links.sql`, `0326_flow_starts.sql`.
+Made by `0233_pay_links.sql`; changed by `0304_advance_links.sql`, `0327_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3261,7 +3262,7 @@ Indexes:
 
 The mirror of Razorpay's payments, and where each stands in Books (ADR 0044).
 
-Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0020_visit_changes.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0096_payments_to_refund.sql`, `0099_retention.sql`, `0201_trigger_clocks.sql`, `0216_razorpay_settlements.sql`, `0279_two_records_one_client.sql`, `0300_books_refused.sql`, `0304_advance_links.sql`, `0309_books_set_against_nothing.sql`, `0311_books_settled_by_hand.sql`, `0326_flow_starts.sql`.
+Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0020_visit_changes.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0096_payments_to_refund.sql`, `0099_retention.sql`, `0201_trigger_clocks.sql`, `0216_razorpay_settlements.sql`, `0279_two_records_one_client.sql`, `0300_books_refused.sql`, `0304_advance_links.sql`, `0309_books_set_against_nothing.sql`, `0311_books_settled_by_hand.sql`, `0327_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3317,7 +3318,7 @@ Triggers: `people_client_by_payment`, `people_client_by_payment_given`.
 
 One row per person, keyed by mobile number. D1 owns the identity; the CRM's and Books' IDs are only references (ADR 0011, ADR 0110).
 
-Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0279_two_records_one_client.sql`, `0284_leads_for_growth.sql`, `0291_birth_year.sql`, `0301_client_service_interval.sql`, `0317_flow_places.sql`, `0326_flow_starts.sql`.
+Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0279_two_records_one_client.sql`, `0284_leads_for_growth.sql`, `0291_birth_year.sql`, `0301_client_service_interval.sql`, `0317_flow_places.sql`, `0327_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3834,7 +3835,7 @@ Indexes:
 
 Each lot recalled: why, who raised it and when, and when it was closed once dealt with (ADR 0187).
 
-Made by `0155_recalls.sql`; changed by `0326_flow_starts.sql`.
+Made by `0155_recalls.sql`; changed by `0327_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3909,7 +3910,7 @@ Indexes:
 
 A person who came through an invite, to the first invite they used, what became of its grant, and who attached it and why where ops did (ADR 0048, ADR 0089).
 
-Made by `0021_referrals.sql`; changed by `0037_cron_indexes.sql`, `0044_hand_offs_and_messages.sql`, `0051_invites_ops_attach.sql`, `0060_flat_task_reads.sql`, `0062_referral_reward_kept.sql`, `0073_invite_told_notice.sql`, `0326_flow_starts.sql`.
+Made by `0021_referrals.sql`; changed by `0037_cron_indexes.sql`, `0044_hand_offs_and_messages.sql`, `0051_invites_ops_attach.sql`, `0060_flat_task_reads.sql`, `0062_referral_reward_kept.sql`, `0073_invite_told_notice.sql`, `0327_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3998,7 +3999,7 @@ Indexes:
 
 ## refund_asks
 
-Each refund ops asked for, by its drawer's key, kept before Razorpay is asked (ADR 0100).
+Each refund asked for, by its drawer's key or by what the system owes it for, kept before Razorpay is asked (ADR 0100).
 
 Made by `0322_refund_asks.sql`.
 
@@ -4021,7 +4022,7 @@ Indexes:
 
 The mirror of Razorpay's refunds, and where each stands in Books (ADR 0044).
 
-Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0037_cron_indexes.sql`, `0096_payments_to_refund.sql`, `0309_books_set_against_nothing.sql`, `0315_refund_recorded_by_hand.sql`, `0318_refund_left_closed.sql`, `0319_refund_gave_back.sql`, `0326_flow_starts.sql`.
+Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0037_cron_indexes.sql`, `0096_payments_to_refund.sql`, `0309_books_set_against_nothing.sql`, `0315_refund_recorded_by_hand.sql`, `0318_refund_left_closed.sql`, `0319_refund_gave_back.sql`, `0327_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4048,6 +4049,28 @@ Indexes:
 - `refunds_failed`: on (`payment_id`), where `status = 'failed'`
 - `refunds_made`: on (`processed_at`), where `processed_at IS NOT NULL`
 - A `UNIQUE` constraint: unique on (`razorpay_refund_id`)
+
+## refunds_owed
+
+What the system owes back for an add-on taken off, a cancelled fit's advance or a visit closed with its work not done, once each, until it is sent or left to Finance (ADR 0100).
+
+Made by `0325_refunds_owed.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key | What it is for, once ever, so it is never owed twice. |
+| `kind` | TEXT | no |  |  |  |
+| `payment_id` | TEXT | no |  | → `payments.id` |  |
+| `appointment_id` | TEXT | no |  | → `appointments.id` |  |
+| `what` | TEXT | no |  |  | As ops are told of it, after its sum: "for head wash at visit …". |
+| `amount` | INTEGER | no |  |  | In paise; 0 where nothing was left of the payment. |
+| `created_at` | TEXT | no |  |  |  |
+| `settled_at` | TEXT | yes |  |  | When it was sent, or left to Finance; NULL while it is still to be asked for. |
+
+Indexes:
+
+- `refunds_owed_by_payment`: on (`payment_id`)
+- `refunds_owed_unsettled`: on (`created_at`), where `settled_at IS NULL`
 
 ## remedies
 
@@ -5276,7 +5299,7 @@ Triggers: `technician_leave_board_added`, `technician_leave_board_changed`.
 
 A technician's word to the client from the job card: on the way, at the gate, or running late, sent from our number (ADR 0145).
 
-Made by `0125_technician_updates.sql`; changed by `0326_flow_starts.sql`.
+Made by `0125_technician_updates.sql`; changed by `0327_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -5626,7 +5649,7 @@ Made by `0002_lead_path.sql`; changed by `0054_policies_in_the_console.sql`.
 
 Each move or cancel a client made, and each cancel ops made, with its notice and what it cost (ADR 0046).
 
-Made by `0020_visit_changes.sql`; changed by `0037_cron_indexes.sql`, `0082_ops_cancel_and_close.sql`, `0084_cancel_refund_settled.sql`, `0279_two_records_one_client.sql`, `0326_flow_starts.sql`.
+Made by `0020_visit_changes.sql`; changed by `0037_cron_indexes.sql`, `0082_ops_cancel_and_close.sql`, `0084_cancel_refund_settled.sql`, `0279_two_records_one_client.sql`, `0327_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -5778,7 +5801,7 @@ Indexes:
 
 Someone waiting for us to reach their pincode, or their city, and whether they were told it launched (ADR 0424).
 
-Made by `0021_referrals.sql`; changed by `0037_cron_indexes.sql`, `0292_waitlist_by_city.sql`, `0326_flow_starts.sql`.
+Made by `0021_referrals.sql`; changed by `0037_cron_indexes.sql`, `0292_waitlist_by_city.sql`, `0327_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |

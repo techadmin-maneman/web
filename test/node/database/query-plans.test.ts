@@ -25,7 +25,9 @@ import {
   ownUnpaid,
   paidNotBooked,
 } from "../../../src/domain/booking/hold-stages.ts";
+import { heardFailedSince, oweAdvances } from "../../../src/domain/money/advance-links.ts";
 import { fittedOn } from "../../../src/domain/money/custom-order-invoice.ts";
+import { owed, unsettled } from "../../../src/domain/money/refunds-owed.ts";
 import { attributionStatements } from "../../../src/domain/merging/merge-attribution.ts";
 import { endStatements, moveStatements, upkeepStatements } from "../../../src/domain/merging/merge-records.ts";
 import { placeSet, stepOf } from "../../../src/domain/flows/runs.ts";
@@ -346,6 +348,7 @@ const FRAGMENTS: Readonly<Record<string, (...names: never[]) => string>> = {
   graceEnds,
   hasHairQuestionsSql,
   hasNumberSql,
+  heardFailedSince,
   heldOnLink,
   idWithinReach,
   indiaDateSql,
@@ -356,6 +359,8 @@ const FRAGMENTS: Readonly<Record<string, (...names: never[]) => string>> = {
   notAClientSql,
   numbersOfSql,
   onlyWroteSql,
+  oweAdvances,
+  owed,
   ownUnpaid,
   paidAtVisit: STATUSES.paidAtVisit,
   paidNotBooked,
@@ -369,6 +374,7 @@ const FRAGMENTS: Readonly<Record<string, (...names: never[]) => string>> = {
   statusNotIn: STATUSES.statusNotIn,
   stepOf,
   tierOf,
+  unsettled,
   visitCity,
   visitOwnPayment: STATUSES.visitOwnPayment,
   waitsOnUs,

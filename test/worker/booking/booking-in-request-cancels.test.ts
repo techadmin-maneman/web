@@ -4,7 +4,9 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { creditBalance, grantCredits } from "../../../src/domain/money/credits.ts";
+import { oweLeftAdvances } from "../../../src/domain/money/advance-links.ts";
 import { settleOwedRefunds } from "../../../src/domain/money/cancel-refunds.ts";
+import { settleRefundsOwed } from "../../../src/domain/money/refunds-owed.ts";
 import { recordRefund } from "../../../src/domain/money/payments.ts";
 import {
   changeableVisit,
@@ -49,6 +51,7 @@ import {
   changes,
 } from "./booking-in-request-fixtures.ts";
 import { aCreditSpent, aHold, anAdvance } from "../fixtures/index.ts";
+import { deliverRazorpay } from "../helpers.ts";
 import { resolveAlertStatement } from "../../../src/domain/platform/alerts.ts";
 
 beforeEach(async () => {
@@ -224,9 +227,17 @@ describe("a visit cancelled, when something fails after it is cancelled", () => 
       .bind(VISIT)
       .first<{ refund_settled_at: string | null }>();
 
-  /** The cron's cancel_refunds pass, `minutes` after NOW. */
-  const refundPass = (deps: TestDependencies, minutes: number) =>
-    settleOwedRefunds(env.DB, { ...deps, budget: createCallBudget(40), log: createLogger() }, at(minutes * 60));
+  /** The cron's cancel_refunds pass, `minutes` after NOW: how many cancels' and advances' refunds it settled. */
+  const refundPass = async (deps: TestDependencies, minutes: number) => {
+    const asking = { ...deps, budget: createCallBudget(40), log: createLogger() };
+    const cancels = await settleOwedRefunds(env.DB, asking, at(minutes * 60));
+    await oweLeftAdvances(env.DB, at(minutes * 60));
+    return cancels + (await settleRefundsOwed(env.DB, asking, at(minutes * 60)));
+  };
+
+  const told = async () =>
+    (await env.DB.prepare("SELECT state, queued_at FROM outbound_messages WHERE kind = 'cancel_confirmation'").all())
+      .results;
 
   const queueThatRefuses = () => ({ ...fakeQueue(), send: () => Promise.reject(new Error("Queue send failed")) });
 
@@ -245,14 +256,17 @@ describe("a visit cancelled, when something fails after it is cancelled", () => 
     expect(await done.json()).toMatchObject({ cancelled: true, refund_pending: true, refund: 200000 });
     expect((await visitOf(VISIT))?.status).toBe("cancelled");
     expect((await messagesOf(PERSON)).results).toEqual([{ kind: "cancel_confirmation", subject_id: VISIT }]);
-    expect(payments.made.refunds).toEqual([{ paymentId: "pay_visit", amount: 200000 }]);
+    // The payment could not be claimed, so Razorpay was not asked.
+    expect(payments.made.refunds).toEqual([]);
     expect(await settled()).toEqual({ refund_settled_at: null });
+    // The message says the money went back, so it waits until it has.
+    expect(await told()).toEqual([{ state: "waiting", queued_at: NOW.toISOString() }]);
 
-    expect(await refundPass(deps, 5)).toBe(0);
-    expect(await refundPass(deps, 11)).toBe(1);
-    expect(payments.made.refunds).toHaveLength(1);
+    expect(await refundPass(deps, 5)).toBe(1);
+    expect(await told()).toEqual([{ state: "queued", queued_at: at(5 * 60).toISOString() }]);
+    expect(payments.made.refunds).toEqual([{ paymentId: "pay_visit", amount: 200000 }]);
     expect(deps.alerts).toEqual([]);
-    expect(await settled()).toEqual({ refund_settled_at: at(11 * 60).toISOString() });
+    expect(await settled()).toEqual({ refund_settled_at: at(5 * 60).toISOString() });
     expect(await refundPass(deps, 16)).toBe(0);
   });
 
@@ -262,7 +276,7 @@ describe("a visit cancelled, when something fails after it is cancelled", () => 
     const deps = fakeDependencies({ payments });
 
     expect((await cancelFree(deps, failingAfterTheFirstBatch(env.DB))).status).toBe(202);
-    expect(payments.made.refunds).toEqual([{ paymentId: "pay_visit", amount: 200000 }]);
+    expect(payments.made.refunds).toEqual([]);
 
     expect(await refundPass(deps, 11)).toBe(2);
     expect(payments.made.refunds).toEqual([
@@ -308,7 +322,7 @@ describe("a visit cancelled, when something fails after it is cancelled", () => 
     expect(deps.alerts).toEqual([]);
   });
 
-  it("an advance whose refund Razorpay refused is ops' while its alert is open, and asked again once ops resolve it", async () => {
+  it("an advance whose refund Razorpay refused is Finance's, and not asked again once they resolve its alert", async () => {
     const { payment } = await anAdvance({ person_id: PERSON, fit_id: VISIT, razorpay_payment_id: "pay_advance" });
     const stub = createStubPayments();
     let advanceAsks = 0;
@@ -335,13 +349,11 @@ describe("a visit cancelled, when something fails after it is cancelled", () => 
     expect(await refundPass(deps, 16)).toBe(0);
     expect(advanceAsks).toBe(1);
 
+    // They may have sent it by hand, so one asked now could be a second.
     refusing = false;
     await resolveAlertStatement(env.DB, key, at(17 * 60)).run();
-    expect(await refundPass(deps, 21)).toBe(1);
-    expect(advanceAsks).toBe(2);
-    expect(stub.made.refunds).toContainEqual({ paymentId: "pay_advance", amount: 600_000 });
-    expect(await refundPass(deps, 26)).toBe(0);
-    expect(advanceAsks).toBe(2);
+    expect(await refundPass(deps, 21)).toBe(0);
+    expect(advanceAsks).toBe(1);
   });
 
   describe("an advance whose refund ops sent before the cancel failed", () => {
@@ -398,6 +410,27 @@ describe("a visit cancelled, when something fails after it is cancelled", () => 
       expect(receipts).toEqual([]);
     });
 
+    it("is left to Finance too where it failed before the cancel and we heard of it after", async () => {
+      const { deps, receipts } = await failedOnce();
+      await env.DB.prepare("UPDATE refunds SET status = 'created' WHERE id = 'refund-1'").run();
+      expect((await cancelFree(deps)).status).toBe(200);
+
+      const seconds = (date: Date) => Math.floor(date.getTime() / 1000);
+      const failed = { id: "rfnd_first", payment_id: "pay_advance", amount: 600_000, status: "failed" };
+      const heard = { ...failed, entity: "refund", created_at: seconds(at(-60 * 60)) };
+      const event = { entity: "event", event: "refund.failed", contains: ["refund"], created_at: seconds(at(-60)) };
+      const told = await deliverRazorpay(
+        { ...event, payload: { refund: { entity: heard } } },
+        { deps: { ...deps, now: () => at(60) } },
+      );
+      expect(told.status).toBe(200);
+      expect(await env.DB.prepare("SELECT key FROM alerts WHERE resolved_at IS NULL").first("key")).toBe(
+        "refund_failed:rfnd_first",
+      );
+      await refundPass(deps, 16);
+      expect(receipts).toEqual([]);
+    });
+
     it("is sent once by the job where the cancel did not, however many of its runs meet", async () => {
       const { id, deps, receipts, advanceRefunds } = await failedOnce();
       expect((await cancelFree(deps, failingAfterTheFirstBatch(env.DB))).status).toBe(202);
@@ -416,10 +449,10 @@ describe("a visit cancelled, when something fails after it is cancelled", () => 
     const { payment } = await anAdvance({ person_id: PERSON, fit_id: VISIT, razorpay_payment_id: "pay_advance" });
     const id = payment.id ?? "";
     await env.DB.prepare(
-      `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, ended_at, nth)
-       VALUES ('drawer-1', ?1, 600000, 'p-' || ?1, ?2, ?2, 1)`,
+      `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, nth)
+       VALUES ('drawer-1', ?1, 600000, 'p-' || ?1, ?2, 1)`,
     )
-      .bind(id, NOW.toISOString())
+      .bind(id, at(-3 * 60).toISOString())
       .run();
     const stub = createStubPayments();
     const deps = fakeDependencies({
@@ -494,6 +527,9 @@ describe("the cron's cancel_refunds job", () => {
       ).bind(crypto.randomUUID(), VISIT, PERSON, THURSDAY_NOON, PAYMENT, NOW.toISOString()),
     ]);
 
+  const owedStill = () =>
+    env.DB.prepare("SELECT COUNT(*) AS n FROM visit_changes WHERE refund_settled_at IS NULL").first<number>("n");
+
   const job = CRON_JOBS.filter((each) => each.name === "cancel_refunds");
   const run = (deps: TestDependencies) =>
     runCronJobs(job, { env: { ...env, MESSAGE_QUEUE: messageQueue }, deps, config: LOCAL_CONFIG, log: createLogger() });
@@ -515,8 +551,40 @@ describe("the cron's cancel_refunds job", () => {
     expect(deps.alerts).toEqual([]);
   });
 
+  it("waits for a refund a drawer is sending of the same payment, then sends its own once that one is answered", async () => {
+    await stoppedAfterCancelling();
+    const drawers = (answer: "refused" | null) =>
+      env.DB.prepare(
+        `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, ended_at, answer, nth)
+         VALUES ('drawer', ?1, 50000, 'pp-drawer', ?2, IIF(?3 IS NULL, NULL, ?2), ?3, 1)
+         ON CONFLICT (drawer_key) DO UPDATE SET ended_at = excluded.ended_at, answer = excluded.answer`,
+      )
+        .bind(PAYMENT, at(11 * 60 - 5).toISOString(), answer)
+        .run();
+    const payments = createStubPayments();
+    const deps = fakeDependencies({ payments, now: () => at(11 * 60) });
+
+    await drawers(null);
+    await run(deps);
+    expect(payments.made.refunds).toEqual([]);
+    expect(await owedStill()).toBe(1);
+
+    await drawers("refused");
+    await run(deps);
+    expect(payments.made.refunds).toEqual([{ paymentId: "pay_visit", amount: 200000 }]);
+    expect(await owedStill()).toBe(0);
+    expect(deps.alerts).toEqual([]);
+  });
+
   it("tells ops to look in Razorpay before refunding by hand, since the refund it refuses may have been made", async () => {
     await stoppedAfterCancelling();
+    // The request asked for it and stopped before the answer.
+    await env.DB.prepare(
+      `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, nth)
+       VALUES ('c-' || ?1, ?2, 200000, 'c-' || ?1, ?3, 1)`,
+    )
+      .bind(VISIT, PAYMENT, NOW.toISOString())
+      .run();
     let asked = 0;
     const refusing: PaymentsProvider = {
       ...createStubPayments(),

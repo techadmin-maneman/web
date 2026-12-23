@@ -14,8 +14,8 @@ interface Publishing extends Written {
   readonly others: Others;
   /** How many changes it holds, for the log; null before the first publish. */
   readonly changes: number | null;
-  /** Done once nothing refuses it, before the version it takes over from does. */
-  readonly before: () => Promise<void>;
+  /** Done once nothing refuses it, before it takes over: what it answers is written with it, after it. */
+  readonly before: () => Promise<readonly D1PreparedStatement[]>;
 }
 
 /** The number a draft is published as: the highest is the one in force, and a release may have brought one since it was begun. */
@@ -48,7 +48,7 @@ export async function putInForce(db: D1Database, given: Publishing): Promise<Pub
   });
   const refused = choicesRefused(goesOn ? sharing : [], others);
   if (refused !== null) return refused;
-  await given.before();
+  const entries = await given.before();
   const at = now.toISOString();
   const version = publishedAs(draft, live);
   const landed = {
@@ -82,6 +82,7 @@ export async function putInForce(db: D1Database, given: Publishing): Promise<Pub
         ]
       : []),
     ...switchingOff(db, given, others, landed),
+    ...entries,
   ]);
   return { kind: done?.meta.changes === 1 ? "done" : "moved" };
 }

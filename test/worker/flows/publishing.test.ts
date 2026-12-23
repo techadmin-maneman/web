@@ -34,7 +34,7 @@ const run = (sql: string, ...values: unknown[]) =>
     .bind(...values)
     .run();
 /** Nothing to count, and nobody to enter first. */
-const PLAIN = { changes: null, before: () => Promise.resolve() };
+const PLAIN = { changes: null, before: () => Promise.resolve([]) };
 const looks = async (now = NOW) => {
   const pass = passOf({ db: env.DB, now, log: createLogger(), hours: 18, figures: FIGURES });
   return serveMadeFlows(env.DB, () => Promise.resolve(pass), await madeSources(env.DB));

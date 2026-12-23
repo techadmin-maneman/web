@@ -216,13 +216,15 @@ describe("a flow whose messages go however late", () => {
     await run("UPDATE flow_versions SET definition = ?2 WHERE flow_id = ?1", id, late);
   };
 
-  it("counts a service long due", async () => {
+  it.each([
+    ["counts a service long due", "2026-07-01T04:30:00.000Z", [1, { before_due: 1 }]],
+    ["leaves out one due before any run is kept for", "2026-01-05T04:30:00.000Z", [0, {}]],
+  ])("%s", async (_, start, expected) => {
     await howeverLate("next");
-    const start = "2026-01-05T04:30:00.000Z";
     const visit = { type: "service", status: "completed", window_start: start, synced_at: start };
     await aVisit({ person_id: PERSON, technician_id: "t1", ...visit });
     await run("UPDATE flows SET begins_at = '2026-01-01T00:00:00.000Z' WHERE id = 'next'");
-    expect(await counted("next")).toEqual([1, { before_due: 1 }]);
+    expect(await counted("next")).toEqual(expected);
   });
 
   it("leaves out a visit gone by that still stands as booked", async () => {

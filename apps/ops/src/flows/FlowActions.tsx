@@ -234,7 +234,7 @@ export function FlowActions({ flow, reread }: { flow: Flow; reread: () => Promis
           title={discard.asks(changes)}
           body={discard.body}
           yes={discard.button}
-          no={discard.keep}
+          no={discard.keep(changes)}
           onYes={() => {
             send(() => flowsApi.discard(flow.id, mark), discard.done);
           }}

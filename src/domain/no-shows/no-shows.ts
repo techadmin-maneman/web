@@ -419,14 +419,6 @@ export async function decideNoShow(
   if (open === null) return null;
   const at = input.now.toISOString();
   const ruled: RulingClaim = { table: "no_show_cases", id: input.caseId, rulingId: crypto.randomUUID() };
-  const message =
-    open.person_id === null
-      ? null
-      : rulingMessage(
-          db,
-          { personId: open.person_id, appointmentId: open.appointment_id, kind: "no_show_decided", now: input.now },
-          ruled,
-        );
   const charged = input.decision === "charged" ? await chargeOf(db, open, input.terms) : null;
   const waiver = input.decision === "waived" ? input.waiver : null;
   const givenBack = charged ?? (await waiverOf(db, open.appointment_id, input.waiver));
@@ -438,6 +430,11 @@ export async function decideNoShow(
           ruled,
         )
       : null;
+  const told = { appointmentId: open.appointment_id, now: input.now, refundOwed: owed !== null };
+  const message =
+    open.person_id === null
+      ? null
+      : rulingMessage(db, { ...told, personId: open.person_id, kind: "no_show_decided" }, ruled);
   const [ruling] = await db.batch([
     db
       .prepare(

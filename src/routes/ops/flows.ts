@@ -113,7 +113,7 @@ const Path = z.number().int();
 const ChangeSchema = z
   .union([
     z.object({ change: z.enum(STEP_CHANGES), step: Named }).strict(),
-    z.object({ change: z.literal("aside_named"), aside: Named }).strict(),
+    z.object({ change: z.enum(["aside_named", "aside_leads"]), aside: Named }).strict(),
     z
       .object({ change: z.literal("leads"), step: z.union([Named, z.null()]), path: z.union([Path, z.null()]) })
       .strict(),

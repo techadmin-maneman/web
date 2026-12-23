@@ -43,7 +43,7 @@ const queued = async () =>
   ).results;
 
 const compose = (kind: FollowUpKind, visitId: string) =>
-  composeFollowUp(env.DB, { kind, visitId, personId: PERSON, origin: ORIGIN });
+  composeFollowUp(env.DB, { kind, visitId, personId: PERSON, origin: ORIGIN }, NOW);
 
 beforeEach(async () => {
   await markDatabase();

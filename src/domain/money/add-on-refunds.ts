@@ -1,28 +1,18 @@
 // An add-on's money going back (docs/decisions/0431-add-ons.md): what its own link took, or its part of the visit's
-// payment, each under a receipt of its own, so a call made again gives nothing back twice
-// (docs/decisions/0100-a-refund-is-made-once.md); one Razorpay refuses, or will not say it made, is left to ops, told
-// once. Taken off by the technician (./add-on-taken-off.ts), or gone with a visit that couldn't be serviced.
+// payment, each owed once ever and sent from there (./refunds-owed.ts). Taken off by the technician
+// (./add-on-taken-off.ts), or gone with a visit that couldn't be serviced.
 
-import { rupees } from "@maneman/web-kit/money";
 import { paidForVisit, PAYMENT_HELD, PAYMENT_TAKEN, statusIn, visitOwnPayment } from "../../config/statuses.ts";
 import { STANDARD_TIER, type VisitType } from "../../config/visit-types.ts";
 import { amountOff, discounted } from "../../policy/discount-codes.ts";
 import { addOnsFallAway, addOnsFor } from "../booking/add-ons.ts";
 import { visitPriceOf } from "../booking/client-prices.ts";
 import { indiaDate } from "../../lib/india-time.ts";
-import { paymentsTab } from "../platform/alerts.ts";
 import { codeOnVisit, type VisitCode } from "./discount-code-uses.ts";
 import { cancelAtRazorpay, type ClosingDeps } from "./payment-link-close.ts";
 import type { Price } from "./price-book.ts";
-import { FAILED, GIVEN_BACK, mayBeMade } from "./refund-asks.ts";
-import { askRefund, refundLeftToOps, refundReceipt } from "./refunds.ts";
-
-/** A payment the client made, what is left of it in paise, and our ID for it; null for none taken. */
-export interface Taken {
-  readonly id: string;
-  readonly razorpayPaymentId: string;
-  readonly left: number;
-}
+import { GIVEN_BACK } from "./refund-asks.ts";
+import { owed } from "./refunds-owed.ts";
 
 /**
  * What an add-on booked with its visit was paid for, GST included: its price less the share a discount code in percent
@@ -216,78 +206,59 @@ function withinPayment(addOns: readonly PaidAddOn[], paid: number | null): PaidA
     .toReversed();
 }
 
-export const TAKEN_COLUMNS = `p.id, p.razorpay_payment_id AS razorpayPaymentId, p.amount - ${GIVEN_BACK} AS left`;
-
 /**
- * The payment that paid the add-on's own link, and how many of its refunds had failed. Null once one has failed since
- * the add-on came off its visit: Finance send that one.
+ * Owes, once ever, what an add-on booked with the visit and taken off it was paid for, at most what is left of the
+ * visit's own payment: never of an add-on's link, nor a late fee. Nothing while the add-on stands.
  */
-function paidByLink(
+export function owePartOfVisit(
   db: D1Database,
-  link: { readonly razorpayPaymentId: string; readonly appointmentId: string },
-): Promise<(Taken & { readonly failed: number }) | null> {
+  part: { readonly receipt: string; readonly appointmentId: string; readonly code: string; readonly amount: number },
+  at: string,
+): D1PreparedStatement {
   return db
     .prepare(
-      `SELECT ${TAKEN_COLUMNS}, ${FAILED} AS failed FROM payments p
-       WHERE p.razorpay_payment_id = ?1 AND ${statusIn("p.status", PAYMENT_TAKEN)}
-         AND NOT EXISTS (SELECT 1 FROM payment_links l
-           JOIN appointment_add_ons d ON d.appointment_id = l.add_on_appointment_id AND d.add_on = l.add_on
-           JOIN refunds r ON r.payment_id = p.id AND r.status = 'failed' AND r.updated_at >= d.removed_at
-           WHERE l.add_on_appointment_id = ?2 AND l.razorpay_payment_id = p.razorpay_payment_id)`,
+      owed(`SELECT ?2 AS id, 'add_on' AS kind, p.id AS payment_id, ?3 AS appointment_id,
+              'for ' || LOWER(o.name) || ' at visit ' || ?3 AS what, MIN(?5, p.amount - ${GIVEN_BACK}) AS amount
+            FROM payments p
+              JOIN appointment_add_ons d ON d.appointment_id = p.appointment_id AND d.add_on = ?4
+              JOIN add_ons o ON o.code = d.add_on
+            WHERE p.appointment_id = ?3 AND d.removed_at IS NOT NULL AND ${visitOwnPayment("p")}
+              AND ${statusIn("p.status", PAYMENT_TAKEN)}
+            ORDER BY p.created_at LIMIT 1`),
     )
-    .bind(link.razorpayPaymentId, link.appointmentId)
-    .first();
-}
-
-/** What to give back of a payment, and what to tell ops of it where Razorpay will not. */
-interface GivenBack {
-  readonly payment: Taken;
-  readonly amount: number;
-  readonly receipt: string;
-  readonly appointmentId: string;
-  readonly personId: string;
-  readonly what: string;
-}
-
-export async function giveBack(db: D1Database, deps: ClosingDeps, back: GivenBack, now: Date): Promise<void> {
-  const amount = Math.min(back.amount, back.payment.left);
-  if (amount <= 0) return;
-  const refund = { amount, receipt: back.receipt, notes: { appointment_id: back.appointmentId } };
-  const outcome = await askRefund(deps.payments, back.payment.razorpayPaymentId, refund, {
-    askedBefore: await mayBeMade(db, back.payment.id, back.receipt),
-    record: { db, now },
-  });
-  if (outcome.kind === "refunded") {
-    deps.log.info("add_on_refunded", { appointment_id: back.appointmentId, amount });
-    return;
-  }
-  await deps.alertOnce({
-    key: `add_on_refund:${back.receipt}`,
-    ...refundLeftToOps(outcome.kind, `${rupees(amount)} for ${back.what}`, back.payment.razorpayPaymentId, amount),
-    link: paymentsTab(back.personId),
-  });
+    .bind(at, part.receipt, part.appointmentId, part.code, part.amount);
 }
 
 /**
- * All that is left of the payment that paid an add-on's own link, under the receipt ops' own refund of all that is left
- * would have, so either is made once.
+ * Owes, once ever, all that is left of each payment that paid an add-on's own link, the `code` given or every one of the
+ * visit's, where the add-on is off it. Nothing where a refund of the payment has failed since it came off: Finance send
+ * that one.
  */
-export async function giveBackLink(
+export function oweLinksPaid(
   db: D1Database,
-  deps: ClosingDeps,
-  link: Omit<GivenBack, "payment" | "amount" | "receipt"> & { readonly razorpayPaymentId: string },
-  now: Date,
-): Promise<void> {
-  const payment = await paidByLink(db, link);
-  if (payment === null) return;
-  const receipt = refundReceipt({ kind: "payment", paymentId: payment.id, failed: payment.failed });
-  await giveBack(db, deps, { ...link, payment, amount: payment.left, receipt }, now);
+  link: { readonly appointmentId: string; readonly code: string | null },
+  at: string,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      owed(`SELECT 'al-' || p.id AS id, 'add_on_link' AS kind, p.id AS payment_id, ?2 AS appointment_id,
+              'for ' || LOWER(o.name) || ' at visit ' || ?2 AS what, p.amount - ${GIVEN_BACK} AS amount
+            FROM payment_links l
+              JOIN appointment_add_ons d ON d.appointment_id = l.add_on_appointment_id AND d.add_on = l.add_on
+              JOIN add_ons o ON o.code = l.add_on
+              JOIN payments p ON p.razorpay_payment_id = l.razorpay_payment_id
+            WHERE l.add_on_appointment_id = ?2 AND (?3 IS NULL OR l.add_on = ?3) AND l.paid_at IS NOT NULL
+              AND d.removed_at IS NOT NULL AND ${statusIn("p.status", PAYMENT_TAKEN)}
+              AND NOT EXISTS (SELECT 1 FROM refunds r
+                WHERE r.payment_id = p.id AND r.status = 'failed' AND r.updated_at >= d.removed_at)`),
+    )
+    .bind(at, link.appointmentId, link.code);
 }
 
 /**
  * Every add-on on a visit closed as one that couldn't be serviced falls away with it: links not yet paid close, at
- * Razorpay too, and each one paid goes back in full under its own payment's receipt. What was booked with the visit
- * goes back with the visit's own payment (./visit-given-back.ts).
+ * Razorpay too, and each one paid is owed back in full, for the close to send (./visit-given-back.ts). What was booked
+ * with the visit goes back with the visit's own payment.
  */
 export async function addOnsGoneWithVisit(
   db: D1Database,
@@ -306,25 +277,11 @@ export async function addOnsGoneWithVisit(
            (SELECT person_id FROM appointments WHERE id = add_on_appointment_id) AS person_id`,
       )
       .bind(appointmentId, at),
+    oweLinksPaid(db, { appointmentId, code: null }, at),
   ]);
   for (const link of closed?.results ?? []) {
     if (link.razorpay_link_id === null) continue;
     const closing = { appointmentId, personId: link.person_id, razorpayLinkId: link.razorpay_link_id };
     await cancelAtRazorpay(db, deps, closing, now);
-  }
-  const paid = await db
-    .prepare(
-      `SELECT l.razorpay_payment_id, a.person_id, o.name FROM payment_links l
-       JOIN appointments a ON a.id = l.add_on_appointment_id
-       JOIN add_ons o ON o.code = l.add_on
-       WHERE l.add_on_appointment_id = ?1 AND l.paid_at IS NOT NULL AND l.razorpay_payment_id IS NOT NULL
-       ORDER BY l.created_at`,
-    )
-    .bind(appointmentId)
-    .all<{ razorpay_payment_id: string; person_id: string; name: string }>();
-  for (const link of paid.results) {
-    const what = `${link.name.toLowerCase()} at visit ${appointmentId}`;
-    const back = { razorpayPaymentId: link.razorpay_payment_id, appointmentId, personId: link.person_id, what };
-    await giveBackLink(db, deps, back, now);
   }
 }

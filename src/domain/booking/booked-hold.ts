@@ -101,6 +101,11 @@ export interface CapturedPayment {
   paid_at: string;
 }
 
+/** A payment with something left to refund: `amount` is what is left. */
+export interface RefundablePayment extends CapturedPayment {
+  readonly id: string;
+}
+
 export async function capturedFor(db: D1Database, orderId: string | null): Promise<CapturedPayment | null> {
   if (orderId === null) return null;
   return db
@@ -116,16 +121,16 @@ export async function capturedFor(db: D1Database, orderId: string | null): Promi
  * What is left to give back of an order's payment: a captured one in full, or what a partial refund from Razorpay's
  * dashboard left of it. Null when nothing is.
  */
-export async function refundableFor(db: D1Database, orderId: string | null): Promise<CapturedPayment | null> {
+export async function refundableFor(db: D1Database, orderId: string | null): Promise<RefundablePayment | null> {
   if (orderId === null) return null;
   return db
     .prepare(
-      `SELECT razorpay_payment_id, amount - refunded_amount AS amount, created_at AS paid_at FROM payments
+      `SELECT id, razorpay_payment_id, amount - refunded_amount AS amount, created_at AS paid_at FROM payments
        WHERE razorpay_order_id = ?1 AND ${statusIn("status", PAYMENT_HELD)} AND amount > refunded_amount
        ORDER BY created_at LIMIT 1`,
     )
     .bind(orderId)
-    .first<CapturedPayment>();
+    .first<RefundablePayment>();
 }
 
 /** How a try to book a hold ended. */

@@ -6,6 +6,7 @@
 // the row carries that ID, so a ruling that loses a race to another member of staff's writes nothing, and the ruling
 // and all it writes happen in one batch, or none of them does.
 
+import { messageState } from "../messages/visit-messages.ts";
 import { restoreRedeemedIf } from "../money/credits.ts";
 import type { RulingClaim } from "../platform/audit.ts";
 
@@ -13,21 +14,31 @@ export type { RulingClaim };
 
 /**
  * A message about a ruling made once, to go in the ruling's batch: written only if it is this request's ruling, so
- * a ruling that lost a race to another member of staff's tells the client nothing.
+ * a ruling that lost a race to another member of staff's tells the client nothing. It waits where the ruling owes a
+ * refund (refundTold, src/domain/messages/visit-messages.ts).
  */
 export function rulingMessage(
   db: D1Database,
-  input: { personId: string; appointmentId: string; kind: "no_show_decided" | "no_show_dispute_ruled"; now: Date },
+  input: {
+    personId: string;
+    appointmentId: string;
+    kind: "no_show_decided" | "no_show_dispute_ruled";
+    now: Date;
+    refundOwed: boolean;
+  },
   ruled: RulingClaim,
 ): { id: string; statement: D1PreparedStatement } {
   const id = crypto.randomUUID();
   const statement = db
     .prepare(
       `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
-       SELECT ?1, ?2, ?3, ?4, 'appointment', ?5, 'queued', ?2
+       SELECT ?1, ?2, ?3, ?4, 'appointment', ?5, ?8, ?2
        WHERE EXISTS (SELECT 1 FROM ${ruled.table} WHERE id = ?6 AND ruling_id = ?7)`,
     )
-    .bind(id, input.now.toISOString(), input.personId, input.kind, input.appointmentId, ruled.id, ruled.rulingId);
+    .bind(
+      ...[id, input.now.toISOString(), input.personId, input.kind, input.appointmentId, ruled.id, ruled.rulingId],
+      messageState(input.refundOwed),
+    );
   return { id, statement };
 }
 

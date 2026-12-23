@@ -3,6 +3,7 @@
 // check-ins after a fit. When each is due is the flows' (src/domain/flows/after-visit.ts, own-patch.ts); it goes only
 // with the client's consent to WhatsApp about visits. A reply to a check-in reaches Customer Care's inbox as any does.
 
+import { indiaDate } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import type { MessageKind } from "../../config/message-kinds.ts";
 import { underVisitsConsent, type Composed } from "../messages/visit-message-text.ts";
@@ -24,15 +25,27 @@ export async function composeFollowUp(
     readonly personId: string;
     readonly origin: string;
   },
+  now: Date,
 ): Promise<Composed> {
   const person = await db
     .prepare("SELECT name FROM people WHERE id = ?1 AND erased_at IS NULL")
     .bind(message.personId)
     .first<{ name: string }>();
   if (person === null) return { skip: "the client is erased" };
+  if (message.kind === "own_patch_care" && !(await wasToday(db, message.visitId, now)))
+    return { skip: "the visit was on an earlier day" };
   const name = firstNameOf(person.name);
   const composed = composedOf(message, name);
   return "skip" in composed ? composed : underVisitsConsent(db, message.personId, composed);
+}
+
+/** Whether a visit is of today, in India: its thanks are for having us today. */
+async function wasToday(db: D1Database, visitId: string, now: Date): Promise<boolean> {
+  const start = await db
+    .prepare("SELECT window_start FROM appointments WHERE id = ?1")
+    .bind(visitId)
+    .first<string | null>("window_start");
+  return start !== null && indiaDate(new Date(start)) === indiaDate(now);
 }
 
 function composedOf(message: { readonly kind: FollowUpKind; readonly origin: string }, name: string): Composed {

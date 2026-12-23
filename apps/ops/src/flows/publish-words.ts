@@ -110,6 +110,10 @@ export function changeWords(was: FlowRead, now: FlowRead, change: FlowChange): s
         definition.asides?.find(({ id }) => id === change.aside)?.name ?? "";
       return copy.now(copy.path, nameIn(was), nameIn(now));
     }
+    case "aside_leads": {
+      const aside = now.definition.asides?.find(({ id }) => id === change.aside);
+      return copy.asideLeads(aside?.name ?? "", placeWords(now, aside?.next ?? ""));
+    }
     case "past": {
       const pastIn = (flow: FlowRead): string => {
         const step = stepIn(flow, change.step);

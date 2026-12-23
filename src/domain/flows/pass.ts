@@ -38,6 +38,9 @@ const ONE_A_PASS: ReadonlySet<MessageKind> = new Set<MessageKind>([
   "own_patch_nudge",
 ]);
 
+/** The messages about tomorrow's visit: one of them holds back any other that day, though a visit moved has another run. */
+const ONCE_A_VISIT_DAY: ReadonlySet<string> = new Set<MessageKind>(["visit_reminder"]);
+
 /** A version as it is run: one with fall-offs holds each run at a place, and any other is walked from its start. */
 type Version = Walkable & Partial<Pick<FlowDefinition, "falls" | "asides" | "starts" | "only_for">>;
 
@@ -102,6 +105,7 @@ function nowOf(
   const wroteToday = (step: string) => {
     const last = lastOf(step);
     if (last === null || indiaDate(last) !== indiaDate(now)) return false;
+    if (ONCE_A_VISIT_DAY.has(kinds.get(step) ?? "")) return true;
     return [...run.now.done].some(
       ([id, { at }]) => kinds.get(id) === kinds.get(step) && at.getTime() === last.getTime(),
     );
@@ -375,6 +379,19 @@ export function closingBefore(pass: Pass, flow: FlowToRun, source: Source): Date
   return new Date(Math.max(kept, Math.min(before.getTime(), now.getTime() - Math.max(0, ...longest) - moves)));
 }
 
+/** What a start's moment must be in to be entered: none a pass would close at once, so none goes months late. */
+export function enteredIn(pass: Pass, flow: FlowToRun, source: Source, { from, to }: Span): Span {
+  const closing = closingBefore(pass, flow, source)?.toISOString() ?? null;
+  return {
+    from:
+      [from, closing]
+        .flatMap((each) => each ?? [])
+        .toSorted()
+        .at(-1) ?? null,
+    to,
+  };
+}
+
 /** Whether anything a source serves may go now: the reminder hour has come in some city, or a step of it asks for none. */
 export function hasHourCome(pass: Pass, flow: FlowToRun | null, source: Source): boolean {
   const { city } = source.reads(pass, () => "NULL");
@@ -392,7 +409,10 @@ export async function serve(pass: Pass, flow: FlowToRun, source: Source): Promis
     return span === null ? [] : [{ wait, by, span }];
   });
   const reach = widest(served.flatMap(({ by, span }) => (by === "moment" ? span : [])));
-  if (reach !== null) await enterRuns(pass.db, flow, await source.starts(pass, reach, flow), pass.now);
+  if (reach !== null) {
+    const starts = await source.starts(pass, enteredIn(pass, flow, source, reach), flow);
+    await enterRuns(pass.db, flow, starts, pass.now);
+  }
   const written: string[] = [];
   const taking = new Taking();
   const { moment } = source.reads(pass, () => "NULL");

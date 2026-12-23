@@ -98,6 +98,7 @@ export const CUSTOMER_CARE_KINDS = [
 const FINANCE_KINDS = [
   "cancel_refund_failed",
   "no_show_refund_failed",
+  "refund_waiting",
   "no_show_credit_not_back",
   "credit_visit_without_credit",
   "hold_link_without_order",

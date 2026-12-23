@@ -2,7 +2,7 @@
 // the day the page says, once, whichever wait it follows. NOW is Monday 21 September 2026.
 
 import { env } from "cloudflare:workers";
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { AFTER_DEMO, FIT_NUDGES } from "../../../src/domain/flows/after-visit.ts";
 import { moveAll } from "../../../src/domain/flows/moving.ts";
 import { EVENING_BEFORE, TWO_HOURS_BEFORE } from "../../../src/domain/flows/visit-day.ts";
@@ -225,4 +225,42 @@ it("sends the evening reminder once a day, though ops moved one of its texts to 
     sent.push((await passOf([EVENING_BEFORE], new Date(evening(0).getTime() + quarter * 900_000))).length);
   expect(sent).toEqual([1, 0, 0]);
   expect(await env.DB.prepare("SELECT outcome FROM flow_runs").first("outcome")).toBe("done");
+});
+
+describe("a visit moved once it was reminded of, where ops took what asks that off the flow", () => {
+  const next = "2026-09-22T06:30:00.000Z";
+  const at = (hours: number) => new Date(evening(0).getTime() + hours * 3_600_000);
+  const moveTo = (start: string) => env.DB.prepare("UPDATE appointments SET window_start = ?1").bind(start).run();
+  beforeEach(async () => {
+    await opsPublish(
+      "day",
+      steps((step) =>
+        step.id === "which_reminder" && step.kind === "branch" ? { ...step, paths: step.paths.slice(1) } : step,
+      ),
+    );
+  });
+
+  it("to another hour of that day has no second reminder that evening", async () => {
+    await aVisit({ person_id: CLIENT, type: "service", window_start: next, technician_id: "t1" });
+    expect(await passOf([EVENING_BEFORE], at(0))).toHaveLength(1);
+    await moveTo("2026-09-22T09:30:00.000Z");
+    expect(await passOf([EVENING_BEFORE], at(1))).toEqual([]);
+    expect(await passOf([EVENING_BEFORE], at(1.25))).toEqual([]);
+  });
+
+  it("to another day is reminded of the evening before that one", async () => {
+    await aVisit({ person_id: CLIENT, type: "service", window_start: next, technician_id: "t1" });
+    expect(await passOf([EVENING_BEFORE], at(0))).toHaveLength(1);
+    await moveTo("2026-09-24T06:30:00.000Z");
+    expect(await passOf([EVENING_BEFORE], at(1))).toEqual([]);
+    expect(await passOf([EVENING_BEFORE], evening(2))).toHaveLength(1);
+  });
+
+  it("to later the same day is reminded of again two hours before, for a demo", async () => {
+    await aVisit({ person_id: CLIENT, type: "consultation", window_start: at(-2.5).toISOString() });
+    const soon = (hours: number) => passOf([TWO_HOURS_BEFORE], at(hours), { held: { awaiting: new Set() } });
+    expect(await soon(-4.5)).toHaveLength(1);
+    await moveTo(at(2).toISOString());
+    expect(await soon(0)).toHaveLength(1);
+  });
 });
