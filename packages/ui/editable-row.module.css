@@ -192,7 +192,7 @@
     }
   }
 
-  :is(.item, .stacked).editing .label {
+  :is(.item, .stacked, .wholeLine).editing .label {
     padding-block: 0 var(--sp-4);
   }
 

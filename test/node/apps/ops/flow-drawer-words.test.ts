@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import {
   afterWhat,
+  comesAfter,
   comingTo,
   endsIf,
   fallLine,
@@ -18,7 +19,7 @@ import {
   thenWords,
   watchedWords,
 } from "../../../../apps/ops/src/flows/drawer-words.ts";
-import { fallAdded, OWN, removed } from "../../../../apps/ops/src/flows/flow-edit.ts";
+import { branchAdded, fallAdded, ON, OWN, removed, waitAdded } from "../../../../apps/ops/src/flows/flow-edit.ts";
 import { placeWords } from "../../../../apps/ops/src/flows/step-words.ts";
 import { CHANGES } from "../../../../apps/ops/src/content/flows.ts";
 import { allPaths, dropOf, pathOf, pathsOfStep, treeOf } from "../../../../apps/ops/src/flows/flow-tree.ts";
@@ -161,11 +162,31 @@ describe("the drawers of a flow", () => {
   it("offer one end of each outcome, the one that is led to now where there is one", () => {
     const fall = { at: "flow", happens: "credits_given_back", to: OWN } as const;
     const twice = fallAdded(after.definition, fall, { fall: "added_fall_1", end: "added_end_1" });
-    const flow = { ...after, definition: twice };
-    const ends = (now?: string) => goals(flow, now).flatMap(({ id, kind }) => (kind === "end" ? [id] : []));
+    const ends = (now?: string) => goals(twice.steps, now).flatMap(({ id, kind }) => (kind === "end" ? [id] : []));
     expect(twice.steps.filter(({ kind }) => kind === "end")).toHaveLength(2);
     expect([ends(), ends("added_end_1"), ends("week")]).toEqual([["end"], ["added_end_1"], ["end"]]);
-    expect(goals(flow)).toHaveLength(twice.steps.length - 1);
+    expect(goals(twice.steps)).toHaveLength(twice.steps.length - 1);
+  });
+
+  it("offer the end ahead of a branch among a fall-off's own steps, which is not the flow's", () => {
+    const fall = { at: "flow", happens: "credits_given_back", to: OWN } as const;
+    const held = { ...after, definition: fallAdded(after.definition, fall, { fall: "own_fall", end: "own_end" }) };
+    const asked = { id: "branch_1", paths: [{ when: [{ fact: "fit_booked" as const }], to: ON }], otherwise: ON };
+    const definition = branchAdded(held, "fall:own_fall", asked);
+    if (definition === null) throw new Error("no such edit");
+    expect(laterThan({ ...after, definition }, "branch_1")).toEqual([["own_end", "End"]]);
+    expect(laterThan(after, "two_days").filter(([id]) => id === "end")).toHaveLength(1);
+  });
+
+  it("say the one step a step comes after by the name it is chosen by", () => {
+    const counted = { side: "after", moment: "visit" } as const;
+    const wait = waitAdded(after, "week_own", { id: "wait_1", counted, past: "on", unit: "days", many: 8 });
+    if (wait === null) throw new Error("no such edit");
+    const flow = { ...after, definition: wait };
+    expect(comesAfter(flow, "wait_1")).toBe("7 days after the demo, after They wear their own hair patch");
+    expect(comesAfter(flow, "wait_1")).toBe(new Map(placesIn(flow, treeOf(flow))).get("week_own"));
+    for (const id of ["few_hours", "still_going_ahead", "lost_wait"])
+      expect(comesAfter(after, id)).toBe(afterWhat(after, id));
   });
 
   it("name an end as an end, though a path aside has nothing before it", () => {

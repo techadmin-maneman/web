@@ -59,6 +59,23 @@ const isCut = (box: Locator): Promise<boolean> =>
     return width > drawn.clientWidth - 40;
   });
 
+/** What a closed box shows of each of its choices, in whole words: no two may read the same, though a long one is cut. */
+async function tellsApart(select: Locator): Promise<void> {
+  const shown = await select.evaluate((drawn: HTMLSelectElement) => {
+    const pen = document.createElement("canvas").getContext("2d");
+    if (pen === null) throw new Error("nothing to measure with");
+    pen.font = getComputedStyle(drawn).font;
+    const fits = (words: string) => pen.measureText(words).width <= drawn.clientWidth - 40;
+    return [...drawn.options].map(({ text }) => {
+      const words = text.split(" ");
+      while (words.length > 1 && !fits(words.join(" "))) words.pop();
+      return words.join(" ");
+    });
+  });
+  expect(shown.length).toBeGreaterThan(1);
+  expect(shown.filter((words, at) => shown.indexOf(words) !== at)).toEqual([]);
+}
+
 async function add(page: Page, kind: keyof typeof words.add.kinds): Promise<void> {
   const opener = page.getByRole("button", { name: new RegExp(`^(${words.add.here}: .+|${words.add.step})$`) }).first();
   await opener.click();
@@ -482,14 +499,7 @@ test("offers no two places that read alike to a fall-off, new or there already",
   const drawer = drawerOf(page, drawers.titles.fall);
   await button(drawer, `Change ${drawers.theyGoTo}`).click();
   expect(await readAlike(drawer)).toEqual([]);
-  // Chosen and not yet kept, each says all that tells it from the others.
-  const goes = box(drawer, drawers.theyGoTo);
-  for (const value of await goes
-    .locator("option")
-    .evaluateAll((all) => all.map((each) => each.getAttribute("value")))) {
-    await goes.selectOption(value);
-    expect(await isCut(goes), value ?? "").toBe(false);
-  }
+  await tellsApart(box(drawer, drawers.theyGoTo));
 });
 
 test("offers a fall-off with steps of its own the flow's one end, once", async ({ page }) => {
@@ -504,4 +514,50 @@ test("offers a fall-off with steps of its own the flow's one end, once", async (
   const ends = box(drawer, drawers.theyGoTo).locator("option", { hasText: new RegExp(`^${steps.ends.done}$`) });
   await expect(ends).toHaveCount(1);
   await expect(ends).toHaveAttribute("value", "end");
+});
+
+test("gives a row's long choices its whole line while it is changed, and leaves short ones beside the name", async ({
+  page,
+}) => {
+  await page.setViewportSize(LAPTOP);
+  await open(page, OPEN);
+  const changing = async (drawer: Locator, label: string) => {
+    await button(drawer, `Change ${label}`).click();
+    const select = box(drawer, label);
+    // The name's words, without the room its own padding gives beneath them.
+    const words = drawer.getByText(label, { exact: true });
+    const under = await words.evaluate((each) => parseFloat(getComputedStyle(each).paddingBottom));
+    const [name, held] = [await words.boundingBox(), await select.boundingBox()];
+    if (name === null || held === null) throw new Error(`no box for ${label}`);
+    return { select, below: Math.round(held.y - (name.y + name.height - under)), beside: Math.round(held.x - name.x) };
+  };
+  await at(page, "follow_up").click();
+  const message = drawerOf(page, "After the demo");
+  for (const label of [drawers.goes, drawers.howLate]) {
+    expect((await changing(message, label)).beside, label).toBeGreaterThan(100);
+    await page.keyboard.press("Escape");
+  }
+  const after = await changing(message, drawers.comesAfter);
+  // As far beneath its name as any field's box.
+  expect([after.beside, after.below]).toEqual([0, 8]);
+  await tellsApart(after.select);
+  await page.reload();
+  await at(page, "few_hours").click();
+  expect((await changing(drawerOf(page, drawers.titles.wait), drawers.ifPast)).beside).toBeGreaterThan(100);
+  await page.reload();
+  await button(page, flowPage.openAll).click();
+  await at(page, "path:may_follow:0").getByRole("button").first().click();
+  const path = drawerOf(page, drawers.titles.path);
+  const then = await changing(path, drawers.then);
+  expect(then.beside).toBe(0);
+  await tellsApart(then.select);
+  await page.reload();
+  await at(page, "path:going_ahead:0").getByRole("button").first().click();
+  await path.getByRole("button", { name: CHANGES.own_patch_unmarked }).click();
+  for (const label of [drawers.whileOn, drawers.theyGoTo]) {
+    const { select, beside } = await changing(drawerOf(page, drawers.titles.fall), label);
+    expect(beside, label).toBe(0);
+    await tellsApart(select);
+    await page.keyboard.press("Escape");
+  }
 });

@@ -47,6 +47,7 @@ function ThenRow({ page, path }: { page: FlowPage; path: Path }) {
     <PickRow
       page={page}
       label={copy.then}
+      wholeLine
       value={last === undefined || last.kind === "step" ? ON : last.id}
       shown={thenWords(flow, path)}
       picks={[
@@ -157,7 +158,7 @@ export function FallRows({ page, drop, path }: { page: FlowPage; drop: Drop; pat
   const goes: Pick[] = [
     ...(comesByFall(definition, at) ? [[BACK, copy.whereTheyWere, changed(fall.happens, BACK)] as const] : []),
     [OWN, copy.ownSteps, changed(fall.happens, OWN)],
-    ...goals(flow, drop.steps === null ? leadsTo(fall) : undefined).map(({ id }): Pick => [
+    ...goals(definition.steps, drop.steps === null ? leadsTo(fall) : undefined).map(({ id }): Pick => [
       id,
       goalWords(flow, id),
       changed(fall.happens, id),
@@ -165,10 +166,11 @@ export function FallRows({ page, drop, path }: { page: FlowPage; drop: Drop; pat
   ];
   return (
     <div className={form.record}>
-      <PickRow page={page} label={copy.whileOn} value={at} shown={watchedWords(flow, path)} picks={places} />
+      <PickRow page={page} label={copy.whileOn} wholeLine value={at} shown={watchedWords(flow, path)} picks={places} />
       <PickRow
         page={page}
         label={copy.if}
+        wholeLine
         value={fall.happens}
         shown={CHANGES[fall.happens]}
         picks={changesOf(flow.id).map((each) => [each, CHANGES[each], changed(each, leadsTo(fall))])}
@@ -176,6 +178,7 @@ export function FallRows({ page, drop, path }: { page: FlowPage; drop: Drop; pat
       <PickRow
         page={page}
         label={copy.theyGoTo}
+        wholeLine
         value={drop.steps === null ? leadsTo(fall) : OWN}
         shown={fallTo(flow, drop)}
         read={<FallToWords page={page} drop={drop} />}

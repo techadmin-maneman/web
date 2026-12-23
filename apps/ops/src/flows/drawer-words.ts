@@ -134,6 +134,7 @@ export function tellApart<Told extends readonly [step: string | null, words: str
     });
   const told = by(({ label }) => label);
   const isToldNow = isAlone(told);
+  if (told.every(([, words]) => isToldNow(words))) return told;
   const whole = by((path) => watchedWords(flow, path));
   return told.map((each, at) => (isToldNow(each[1]) ? each : (whole[at] ?? each)));
 }
@@ -147,6 +148,13 @@ export function placeCalled(flow: FlowRead, place: string): string | undefined {
   return places.get(place);
 }
 
+/** What a step comes after, as its row says it: where one step alone leads to it, by the name that is chosen by. */
+export function comesAfter(flow: FlowRead, id: string): string {
+  const [only, ...others] = flow.definition.steps.filter((step) => leadsTo(step).includes(id));
+  const isAlone = only !== undefined && others.length === 0;
+  return (isAlone ? placeCalled(flow, only.id) : undefined) ?? afterWhat(flow, id);
+}
+
 /** Where a way leads: by the path it is first on, or, where that or its own words are another's too, as a place is. */
 export function goalWords(flow: FlowRead, id: string): string {
   const words = placeWords(flow, id);
@@ -157,7 +165,7 @@ export function goalWords(flow: FlowRead, id: string): string {
 }
 
 /** The steps a way may lead to: of the ends of one outcome, which all do the same, the one it leads to now or the first. */
-export function goals({ definition: { steps } }: FlowRead, now?: string): FlowStep[] {
+export function goals(steps: readonly FlowStep[], now?: string): FlowStep[] {
   const ends = steps
     .filter((step) => step.kind === "end")
     .toSorted((a, b) => Number(b.id === now) - Number(a.id === now));
@@ -169,9 +177,9 @@ export function goals({ definition: { steps } }: FlowRead, now?: string): FlowSt
 /** The steps after one, each by its words: a flow never goes back. `now` is the one led to now. */
 export function laterThan(flow: FlowRead, from: string, now?: string): (readonly [step: string, words: string])[] {
   const later = reachedFrom(new Map(flow.definition.steps.map((step) => [step.id, step])), from);
-  return goals(flow, now)
-    .filter(({ id }) => later.has(id))
-    .map(({ id }) => [id, goalWords(flow, id)]);
+  // Those ahead first: among a fall-off's own steps the end ahead is its own, not the flow's.
+  const ahead = flow.definition.steps.filter(({ id }) => later.has(id));
+  return goals(ahead, now).map(({ id }) => [id, goalWords(flow, id)]);
 }
 
 /** How late a message may still go, as a row of its own. */
