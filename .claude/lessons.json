@@ -2725,18 +2725,6 @@
    "automate": "visual"
   },
   {
-   "id": "M299",
-   "class": "evidence",
-   "triggers": [
-    "ui"
-   ],
-   "check": "manual",
-   "text": "a picture that shows less than its list says: fullPage stops at the fold where the page scrolls inside itself, and larger text is drawn by zoom, not by the root's font size",
-   "source": "PR5-round1",
-   "added": "2026-12-20",
-   "why": "a picture's own fault: no test reads what a screenshot leaves out"
-  },
-  {
    "id": "M300",
    "class": "logic",
    "triggers": [
@@ -4796,6 +4784,63 @@
    "added": "2026-12-23",
    "ref": "test/worker/calls/placing-calls.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M448",
+   "class": "vendor",
+   "triggers": [
+    "vendor",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "A vendor's status we do not know was read as the end, so the thing could be done twice: an unknown status is no result, and a test gives the reader one that is made up.",
+   "source": "PR 36 round 2, logic",
+   "added": "2026-12-23",
+   "ref": "test/worker/calls/calling-providers.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M449",
+   "class": "privacy",
+   "triggers": [
+    "person",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "A rule that lets a later yes undo a STOP took a yes from a form anyone may fill in with somebody else's number: only a yes from a proved number undoes one, and a test tries each form that writes it.",
+   "source": "PR 36, found after round 2",
+   "added": "2026-12-23",
+   "ref": "test/worker/messages/call-stops.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M450",
+   "class": "data",
+   "triggers": [
+    "person",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "A new table of refusals started empty, so whoever had refused before the release would be reached after it: the migration writes a row for each, and its test seeds one from before.",
+   "source": "PR 36 round 2, security",
+   "added": "2026-12-23",
+   "ref": "test/node/database/migration-0321.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M451",
+   "class": "evidence",
+   "triggers": [
+    "ui"
+   ],
+   "check": "manual",
+   "text": "a picture that shows less than its list says: fullPage stops at the fold where the page scrolls inside itself; larger text is drawn by zoom, not by the root's font size; a focused line is scrolled into view; and a panel reads Couldn't load this because the local database is behind the branch's migrations (run db:local after one is edited or renumbered, and have the shoot script fail on a failed panel its state does not ask for)",
+   "source": "PR 36 round 2, ui FAIL",
+   "added": "2026-12-23",
+   "why": "the pictures and their scripts are not in the repo, so no committed test sees them",
+   "merged": [
+    "M299"
+   ]
   }
  ]
 }
