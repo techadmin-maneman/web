@@ -22,8 +22,7 @@ export const scriptFor = (script: string, firstName: string): string | null =>
 type Refusal = WordRefusal | "link";
 type AskRefusal = Refusal | "asked_twice" | "line_break";
 export type CallWordRefusal =
-  | { readonly at: "en" | "hi"; readonly why: Refusal | "language" }
-  | { readonly at: "asks"; readonly why: AskRefusal };
+  { readonly at: "en" | "hi"; readonly why: Refusal | "language" } | { readonly at: "asks"; readonly why: AskRefusal };
 
 /** Why a line is refused beside one with its details alone, and no address, UPI ID or phone number typed in. */
 function lineRefusal(text: string, details: string, longest: number): Refusal | null {
