@@ -275,7 +275,7 @@ test("leaves the other payments their room beside what was kept of one", async (
     return nth === 2
       ? {
           ...{ ...each, utr: null, status: "partially_refunded" as const, refunded_amount: 36_000 },
-          refunds: { given_back: 36_000, failed: 0, asked: 1 },
+          refunds: { given_back: 36_000, sent: 36_000, failed: 0, asked: 1 },
         }
       : { ...each, charge: kept };
   });
@@ -554,7 +554,10 @@ test("refunds an advance in full, with no amount to type", async ({ page }) => {
 // Another drawer's refund went first: nothing more is sent, and the list shows what is left now.
 test("refuses a refund where another was sent since its drawer opened, and shows the latest", async ({ page }) => {
   const [paid] = RECORD.payments;
-  const moved = { ...RECORD, payments: [{ ...paid, refunds: { given_back: 36_000, failed: 0, asked: 1 } }] };
+  const moved = {
+    ...RECORD,
+    payments: [{ ...paid, refunds: { given_back: 36_000, sent: 36_000, failed: 0, asked: 1 } }],
+  };
   const record = changedBy(RECORD, moved, fails(409, "terms_changed"));
   await openClient(page, `/clients/${CLIENT.id}/payments`, {
     [READ_RECORD]: record.read,
@@ -575,7 +578,7 @@ test("refuses a refund where another was sent since its drawer opened, and shows
 // Razorpay would not make it, so nothing more has gone back, but it was asked for: the next drawer says so.
 test("sends a refund again, once Razorpay would not make one, from a drawer opened since", async ({ page }) => {
   const [paid] = RECORD.payments;
-  const refunds = { given_back: 0, failed: 0, asked: 1 };
+  const refunds = { given_back: 0, sent: 0, failed: 0, asked: 1 };
   const moved = { ...RECORD, payments: [{ ...paid, refunds }] };
   const record = changedBy(RECORD, moved, fails(503, "unavailable"));
   const sent: { seen: object }[] = [];

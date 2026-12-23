@@ -21,7 +21,7 @@ export type PaymentRefund =
   | { readonly kind: "refunded"; readonly amount: number }
   | { readonly kind: "missing" }
   | { readonly kind: "nothing_left" }
-  /** Another drawer's was asked for, and Razorpay has not said whether it made it. */
+  /** Another was asked for and Razorpay has not said whether it made it, or was made though the sum reads the same. */
   | { readonly kind: "may_be_on_its_way" }
   /** Another refund was sent or failed since the drawer opened, or the drawer did not say what it saw. */
   | { readonly kind: "changed" }
@@ -63,21 +63,21 @@ export function capturedPayment(db: D1Database, paymentId: string): Promise<Paid
 /**
  * Why the drawer's refund is not asked for, as the lists it goes back to show it. All of the payment has gone back, or
  * this drawer's own press did it, its answer lost. The sum and the failures stand as it saw them, so what refused it is
- * its own ask for another sum, or another's that may be on its way. Else they have changed.
+ * its own ask for another sum, or another refund that is or may be on its way. Else they have changed.
  */
 async function whyRefused(
   db: D1Database,
   ask: Pick<RefundAsk, "paymentId" | "key" | "seen"> & { readonly amount: number | null },
 ): Promise<PaymentRefund> {
   const { seen, amount } = ask;
-  const [paid, own] = await Promise.all([capturedPayment(db, ask.paymentId), askedFrom(db, ask.paymentId, ask.key)]);
+  const [paid, own] = await Promise.all([capturedPayment(db, ask.paymentId), askedFrom(db, ask)]);
   if (paid === null) return { kind: "missing" };
   if (paid.refunded >= paid.amount) return { kind: "nothing_left" };
   if (paid.refunded === seen.given_back && paid.failed === seen.failed) {
     const another = own !== null && amount !== null && amount !== own.amount;
     return { kind: another ? "asked_another_sum" : "may_be_on_its_way" };
   }
-  const ownMade = own?.others === seen.asked && paid.refunded === seen.given_back + own.amount;
+  const ownMade = own?.another === 0 && paid.refunded === seen.given_back + own.amount;
   return { kind: ownMade ? "nothing_left" : "changed" };
 }
 
@@ -141,7 +141,10 @@ export async function refundPayment(
     return { kind: "nothing_left" };
   }
   if (outcome.kind === "unanswered") await keepUnanswered();
-  else await endRefundAsk(db, { key: drawer.key, at: written.now });
+  else {
+    const answer = outcome.kind === "refunded" ? "made" : "refused";
+    await endRefundAsk(db, { key: drawer.key, at: written.now, answer });
+  }
   if (outcome.kind !== "refunded") {
     await deps.alertOnce({
       key: paymentRefundAlert(outcome.kind, asked.paymentId, receipt),

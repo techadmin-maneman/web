@@ -31,7 +31,12 @@ export interface Refundable {
   readonly amount: number;
   readonly status: string;
   /** Where its refunds stand, a refund on its way among them: sent back with one asked, and refused if they moved on. */
-  readonly refunds: { readonly given_back: number; readonly failed: number; readonly asked: number };
+  readonly refunds: {
+    readonly given_back: number;
+    readonly sent: number;
+    readonly failed: number;
+    readonly asked: number;
+  };
 }
 
 /** Captured and not yet given back in full: the only payments a refund can be asked of. */
@@ -45,7 +50,10 @@ interface Asked {
 
 /** Whether the list has been read since, and counts the refund asked. */
 const counted = ({ refunds }: Refundable, { seen }: Asked) =>
-  refunds.given_back !== seen.given_back || refunds.failed !== seen.failed || refunds.asked !== seen.asked;
+  refunds.given_back !== seen.given_back ||
+  refunds.sent !== seen.sent ||
+  refunds.failed !== seen.failed ||
+  refunds.asked !== seen.asked;
 
 /**
  * inFull: an advance, which goes back only whole, so its drawer has no amount box. listed: the payment's own row says

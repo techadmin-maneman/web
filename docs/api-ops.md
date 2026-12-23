@@ -53275,6 +53275,11 @@ Request body:
       "minimum": 0,
       "description": "In paise: refunded, on its way back, or owed and not yet asked for."
     },
+    "sent": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "In paise: refunded or on its way back."
+    },
     "failed": {
       "type": "integer",
       "minimum": 0,
@@ -53283,11 +53288,12 @@ Request body:
     "asked": {
       "type": "integer",
       "minimum": 0,
-      "description": "How many drawers have asked for a refund of it."
+      "description": "How many times a drawer has asked for a refund of it."
     }
   },
   "required": [
     "given_back",
+    "sent",
     "failed",
     "asked"
   ],

@@ -30,7 +30,7 @@ const LEDGER = {
       status: "captured",
       amount: 3_200_000,
       refunded_amount: 0,
-      refunds: { given_back: 0, failed: 0, asked: 0 },
+      refunds: { given_back: 0, sent: 0, failed: 0, asked: 0 },
       created_at: "2026-09-20T05:00:00.000Z",
       captured_at: "2026-09-20T05:00:00.000Z",
       books: "refused" as const,
@@ -45,7 +45,7 @@ const LEDGER = {
       status: "partially_refunded",
       amount: 220_000,
       refunded_amount: 20_000,
-      refunds: { given_back: 20_000, failed: 0, asked: 0 },
+      refunds: { given_back: 20_000, sent: 20_000, failed: 0, asked: 0 },
       created_at: "2026-09-18T05:00:00.000Z",
       captured_at: "2026-09-18T05:00:00.000Z",
       books: "applied" as const,
@@ -214,8 +214,13 @@ test("adds up what was paid, less a payment that failed, and what the links woul
 // Finance own refunds but reach a client's page only with Customer Care's access: the refund is on the ledger's row.
 // Once sent, the row's status says it is on its way, and nothing beside it says so again.
 for (const { what, rupeesSent, sums, left } of [
-  { what: "what is left", rupeesSent: "2,000", sums: { given_back: 220_000, failed: 0, asked: 1 }, left: 0 },
-  { what: "a part", rupeesSent: "500", sums: { given_back: 70_000, failed: 0, asked: 1 }, left: 1 },
+  {
+    what: "what is left",
+    rupeesSent: "2,000",
+    sums: { given_back: 220_000, sent: 220_000, failed: 0, asked: 1 },
+    left: 0,
+  },
+  { what: "a part", rupeesSent: "500", sums: { given_back: 70_000, sent: 70_000, failed: 0, asked: 1 }, left: 1 },
 ] as const) {
   test(`refunds ${what} of a payment from its ledger row, with why, and says so once`, async ({ page }) => {
     const [first, paid] = LEDGER.payments;
@@ -251,7 +256,7 @@ for (const { what, rupeesSent, sums, left } of [
 // A filter by status keeps to it once the list is read again, so the row it no longer fits goes, and its new one finds it.
 test("moves a payment refunded under a status filter to the status it then has", async ({ page }) => {
   const [first, paid] = LEDGER.payments;
-  const sent = { ...paid, refunds: { given_back: 220_000, failed: 0, asked: 1 } };
+  const sent = { ...paid, refunds: { given_back: 220_000, sent: 220_000, failed: 0, asked: 1 } };
   const ledger = changedBy(LEDGER, { ...LEDGER, payments: [first, sent] }, json({ amount: 200_000 }));
   await answer(page, {
     "GET /api/payments/ledger": ledger.read,
@@ -276,8 +281,18 @@ test("moves a payment refunded under a status filter to the status it then has",
 
 // Another drawer's refund went first: nothing more is sent, and the row shows what is left now.
 for (const { code, what, sums, left } of [
-  { code: "terms_changed", what: "another was sent", sums: { given_back: 70_000, failed: 0, asked: 1 }, left: 1 },
-  { code: "refund_not_due", what: "all of it went back", sums: { given_back: 220_000, failed: 0, asked: 1 }, left: 0 },
+  {
+    code: "terms_changed",
+    what: "another was sent",
+    sums: { given_back: 70_000, sent: 70_000, failed: 0, asked: 1 },
+    left: 1,
+  },
+  {
+    code: "refund_not_due",
+    what: "all of it went back",
+    sums: { given_back: 220_000, sent: 220_000, failed: 0, asked: 1 },
+    left: 0,
+  },
 ] as const) {
   test(`refuses a refund where ${what} since its drawer opened, and shows the latest`, async ({ page }) => {
     const [first, paid] = LEDGER.payments;
@@ -310,10 +325,10 @@ test("says a refund is on its way, how much, and finds it by its state", async (
   const none = {
     ...first,
     ...{ id: "6a000000-0000-4000-8000-000000000003", reference: "MM-R-3", status: "failed", captured_at: null },
-    refunds: { given_back: 50_000, failed: 0, asked: 0 },
+    refunds: { given_back: 50_000, sent: 50_000, failed: 0, asked: 0 },
   };
-  const whole = { ...first, refunds: { given_back: 3_200_000, failed: 0, asked: 1 } };
-  const part = { ...paid, refunds: { given_back: 70_000, failed: 0, asked: 1 } };
+  const whole = { ...first, refunds: { given_back: 3_200_000, sent: 3_200_000, failed: 0, asked: 1 } };
+  const part = { ...paid, refunds: { given_back: 70_000, sent: 70_000, failed: 0, asked: 1 } };
   await answer(page, { "GET /api/payments/ledger": json({ ...LEDGER, payments: [none, whole, part] }) });
   await page.goto("/ledger");
   const payments = page.getByRole("region", { name: copy.payments.title, exact: true });

@@ -429,7 +429,7 @@ describe("an add-on taken off", () => {
     await theyAgree(DYE.code, DYE.price.amount);
     const { id = "" } = await linkPaid(DYE.code, DYE.price.amount);
     await env.DB.prepare(
-      `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, ended_at, unanswered)
+      `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, ended_at, nth)
        VALUES ('drawer-1', ?1, ?2, 'p-' || ?1, ?3, ?3, 1)`,
     )
       .bind(id, DYE.price.amount, NOW.toISOString())

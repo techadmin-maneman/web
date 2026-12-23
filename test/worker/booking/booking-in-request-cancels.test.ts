@@ -416,8 +416,8 @@ describe("a visit cancelled, when something fails after it is cancelled", () => 
     const { payment } = await anAdvance({ person_id: PERSON, fit_id: VISIT, razorpay_payment_id: "pay_advance" });
     const id = payment.id ?? "";
     await env.DB.prepare(
-      `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, ended_at)
-       VALUES ('drawer-1', ?1, 600000, 'p-' || ?1, ?2, ?2)`,
+      `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, ended_at, nth)
+       VALUES ('drawer-1', ?1, 600000, 'p-' || ?1, ?2, ?2, 1)`,
     )
       .bind(id, NOW.toISOString())
       .run();

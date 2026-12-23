@@ -37359,9 +37359,11 @@ export interface components {
         RefundsSoFar: {
             /** @description In paise: refunded, on its way back, or owed and not yet asked for. */
             given_back: number;
+            /** @description In paise: refunded or on its way back. */
+            sent: number;
             /** @description How many refunds of it Razorpay failed. */
             failed: number;
-            /** @description How many drawers have asked for a refund of it. */
+            /** @description How many times a drawer has asked for a refund of it. */
             asked: number;
         };
         PaymentEntry: {

@@ -210,8 +210,8 @@ export const ROWS_AT_T: readonly string[] = [
      VALUES ('pay1', 'p1', 'ap1', 'pay_1', 2500000, 'INR', 'captured', '${AT}', '${AT}', '${AT}')`,
   `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, created_at, updated_at)
      VALUES ('rf1', 'pay1', 'rfnd_1', 100000, 'processed', '${AT}', '${AT}')`,
-  `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, ended_at, unanswered)
-     VALUES ('dk1', 'pay1', 100000, 'pp-dk1', '${AT}', '${AT}', 0)`,
+  `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, ended_at, answer, nth)
+     VALUES ('dk1', 'pay1', 100000, 'pp-dk1', '${AT}', '${AT}', 'made', 1)`,
   `INSERT INTO razorpay_events (event_id, event, received_at) VALUES ('evt_1', 'payment.captured', '${AT}')`,
   `INSERT INTO razorpay_settlements (id, amount, fees, tax, settled_at, received_at) VALUES ('setl_1', 190000, 4720, 720, '${AT}', '${AT}')`,
   `INSERT INTO slot_holds (id, person_id, type, date, window_label, technician_id, start_unit, amount, amount_ex_gst,

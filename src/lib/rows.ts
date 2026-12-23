@@ -1850,7 +1850,8 @@ export interface Rows {
     readonly receipt: string;
     readonly asked_at: string;
     readonly ended_at: string | null;
-    readonly unanswered: number;
+    readonly answer: string | null;
+    readonly nth: number;
   };
   readonly refunds: {
     readonly id: string;

@@ -13,7 +13,9 @@ CREATE TABLE refund_asks (
   asked_at TEXT NOT NULL,
   -- When Razorpay answered; NULL while it is being asked, or where it gave no answer or the asking was cut off.
   ended_at TEXT,
-  -- 1 until Razorpay says it made the refund or would not: it may have made one it never answered.
-  unanswered INTEGER NOT NULL DEFAULT 1 CHECK (unanswered IN (0, 1))
+  -- What Razorpay said; NULL until it does, as it may have made one it never answered.
+  answer TEXT CHECK (answer IN ('made', 'refused')),
+  -- Which ask of the payment this is, counting from 1: a drawer pressed again asks anew.
+  nth INTEGER NOT NULL CHECK (nth > 0)
 );
 CREATE INDEX refund_asks_by_payment ON refund_asks (payment_id);

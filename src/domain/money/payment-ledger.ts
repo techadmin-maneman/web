@@ -161,7 +161,7 @@ export async function ledgerPayments(
       status: row.status,
       amount: row.amount,
       refunded_amount: row.refunded_amount,
-      refunds: { given_back: row.given_back, failed: row.failed, asked: row.asked },
+      refunds: { given_back: row.given_back, sent: row.sent, failed: row.failed, asked: row.asked },
       created_at: row.created_at,
       captured_at: row.captured_at,
       books,

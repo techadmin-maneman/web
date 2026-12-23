@@ -3,7 +3,10 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { refundAtOnce } from "../../../src/domain/money/cancel-refunds.ts";
 import { claimRefund, endRefundAsk, refundsSoFarOf } from "../../../src/domain/money/refund-asks.ts";
+import { settleNoShowRefund } from "../../../src/domain/no-shows/after-a-ruling.ts";
+import { createLogger } from "../../../src/log.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
 import { PaymentUnanswered } from "../../../src/providers/provider-error.ts";
 import { aHold, anAdvance, aTechnician, aVisit } from "../fixtures/index.ts";
@@ -412,7 +415,7 @@ describe("POST /api/payments/{id}/refund", () => {
     };
     expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: DRAWER, seen }))).toBe("unavailable");
     payments = working;
-    expect(since).toEqual({ given_back: 200_000, failed: 0, asked: 1 });
+    expect(since).toEqual({ given_back: 200_000, sent: 200_000, failed: 0, asked: 1 });
     expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: OTHER, seen }))).toBe("sent");
     // The one opened meanwhile saw the refused ask, and not the one made since.
     const last = { reason: "Goodwill", amount: 500_000, key: crypto.randomUUID(), seen: since };
@@ -436,6 +439,100 @@ describe("POST /api/payments/{id}/refund", () => {
       expect(await codeOf(await send(asked))).toBe("refund_not_due");
     }
     expect(payments.made.refunds).toEqual([]);
+  });
+
+  // The refused ask was seen; pressed again since, it may have been made, and the sum does not say so.
+  it("sends none from a drawer opened before one refused was asked for again and never answered", async () => {
+    const seen = await seenNow();
+    const working = payments;
+    const first = () => send({ reason: "Goodwill", amount: 500_000, key: DRAWER, seen }).then(codeOf);
+    payments = { ...working, refund: refusing };
+    expect(await first()).toBe("unavailable");
+    const opened = await seenNow();
+    payments = { ...working, refund: silent };
+    expect(await first()).toBe("unavailable");
+    payments = working;
+    await askedEarlier(2);
+    const asked = { reason: "Goodwill", amount: 400_000, key: OTHER, seen: opened };
+    expect(await codeOf(await send(asked))).toBe("refund_not_due");
+    expect(payments.made.refunds).toEqual([]);
+  });
+
+  const VISIT = "visit-owed";
+  const OWED = { appointmentId: VISIT, personId: PERSON, amount: 500_000 };
+
+  const refusingDeps = () => fakeDependencies({ payments: { ...payments, refund: refusing } });
+
+  /** Owed by a cancel or a ruling, and kept; what it gives has Razorpay refuse it. */
+  const owedBy = {
+    cancel: async () => {
+      await env.DB.prepare(
+        `INSERT INTO visit_changes (id, appointment_id, person_id, kind, notice, was_start, refund_amount, kept_amount,
+           payment_id, created_at)
+         VALUES ('change-owed', ?1, ?2, 'cancelled', 'late', ?3, 500_000, 0, ?4, ?3)`,
+      )
+        .bind(VISIT, PERSON, NOW.toISOString(), PAYMENT)
+        .run();
+      const owed = { ...OWED, changeId: "change-owed", cancelledBy: "ops" as const, razorpayPaymentId: "pay_twice" };
+      return () => refundAtOnce({ db: env.DB, deps: refusingDeps(), owed, now: NOW, log: createLogger() });
+    },
+    ruling: async () => {
+      await env.DB.batch([
+        env.DB.prepare("UPDATE payments SET appointment_id = ?2 WHERE id = ?1").bind(PAYMENT, VISIT),
+        env.DB.prepare(
+          `INSERT INTO no_show_refunds (id, appointment_id, why, amount, created_at)
+           VALUES ('nsr-owed', ?1, 'waived', 500_000, ?2)`,
+        ).bind(VISIT, NOW.toISOString()),
+      ]);
+      const owed = { ...OWED, id: "nsr-owed", why: "waived" as const, askedAt: null };
+      return () => settleNoShowRefund(env.DB, refusingDeps(), owed, NOW);
+    },
+  };
+
+  /** Written down as Razorpay's webhook would, whoever asked for it. */
+  const heardOf = (amount: number) =>
+    env.DB.prepare(
+      `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, created_at, updated_at)
+       VALUES ('rf-heard', ?1, 'rfnd_heard', ?2, 'created', ?3, ?3)`,
+    )
+      .bind(PAYMENT, amount, NOW.toISOString())
+      .run();
+
+  // What was owed drops out of the sum as Razorpay refuses it, and the refund made since brings the sum back.
+  it.each([
+    { owes: "cancel", made: "the console" },
+    { owes: "ruling", made: "the console" },
+    { owes: "cancel", made: "Razorpay's dashboard" },
+  ] as const)(
+    "refuses a drawer opened before a $owes's refund was refused and one of the same sum made from $made",
+    async (one) => {
+      await aVisit({ id: VISIT, person_id: PERSON, status: one.owes === "cancel" ? "cancelled" : "terminated" });
+      const refuseIt = await owedBy[one.owes]();
+      const seen = await seenNow();
+      expect(seen?.given_back).toBe(700_000);
+      await refuseIt();
+      expect((await seenNow())?.given_back).toBe(200_000);
+      if (one.made === "the console") {
+        expect(await codeOf(await refund("Goodwill", { amount: 500_000, key: DRAWER }))).toBe("sent");
+      } else await heardOf(500_000);
+      const before = payments.made.refunds.length;
+      expect((await seenNow())?.given_back).toBe(700_000);
+      const older = { reason: "Goodwill", amount: 500_000, key: OTHER, seen };
+      expect(await codeOf(await send(older))).toBe("refund_not_due");
+      expect(payments.made.refunds).toHaveLength(before);
+    },
+  );
+
+  it("tells a drawer its own refund went, its answer lost, though another's was refused before it", async () => {
+    const seen = await seenNow();
+    const working = payments;
+    payments = { ...working, refund: refusing };
+    expect(await codeOf(await refund("Goodwill", { amount: 400_000, key: OTHER }))).toBe("unavailable");
+    payments = { ...working, refund: silent };
+    const own = () => send({ reason: "Goodwill", amount: 500_000, key: DRAWER, seen }).then(codeOf);
+    expect(await own()).toBe("unavailable");
+    await heardOf(500_000);
+    expect(await own()).toBe("refund_not_due");
   });
 
   // A part has its own receipt from each drawer, so Razorpay would make both.
@@ -515,7 +612,7 @@ describe("POST /api/payments/{id}/refund", () => {
 
   // One made from Razorpay's dashboard, its webhook landing between the payment's read and the claim.
   it("claims nothing where another sum has gone back than the drawer saw", async () => {
-    const seen = { given_back: 100_000, failed: 0, asked: 0 };
+    const seen = { given_back: 100_000, sent: 200_000, failed: 0, asked: 0 };
     const ask = { paymentId: PAYMENT, key: DRAWER, amount: 500_000, receipt: `pp-${DRAWER}` };
     expect(await claimRefund(env.DB, { ...ask, seen }, NOW)).toBeNull();
     const now = { ...seen, given_back: 200_000 };
@@ -535,23 +632,24 @@ describe("POST /api/payments/{id}/refund", () => {
 
   // Pressed again while the first press still waits on Razorpay: the first's end is not the second's.
   it("holds the payment for a drawer's later press when its earlier one ends", async () => {
-    const seen = { given_back: 200_000, failed: 0, asked: 0 };
+    const seen = { given_back: 200_000, sent: 200_000, failed: 0, asked: 0 };
     const ask = { paymentId: PAYMENT, key: DRAWER, amount: 500_000, receipt: `pp-${DRAWER}`, seen };
     const later = new Date(NOW.getTime() + 5_000);
     expect(await claimRefund(env.DB, ask, NOW)).toEqual({ askedBefore: false });
     // Still being asked, the first may yet be made.
     expect(await claimRefund(env.DB, ask, later)).toEqual({ askedBefore: true });
-    await endRefundAsk(env.DB, { key: DRAWER, at: NOW });
-    const other = { ...ask, key: OTHER, receipt: `pp-${OTHER}`, seen: { ...seen, asked: 1 } };
+    await endRefundAsk(env.DB, { key: DRAWER, at: NOW, answer: "refused" });
+    const other = { ...ask, key: OTHER, receipt: `pp-${OTHER}`, seen: { ...seen, asked: 2 } };
     expect(await claimRefund(env.DB, other, later)).toBeNull();
-    await endRefundAsk(env.DB, { key: DRAWER, at: later });
+    await endRefundAsk(env.DB, { key: DRAWER, at: later, answer: "refused" });
     expect(await claimRefund(env.DB, other, later)).toEqual({ askedBefore: false });
   });
 
   it("holds the payment while another ask is out, and lets one cut off go after two minutes", async () => {
     const cutOff = (askedAt: Date) =>
       env.DB.prepare(
-        `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at) VALUES (?1, ?2, 100, 'pp-x', ?3)
+        `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, nth)
+         VALUES (?1, ?2, 100, 'pp-x', ?3, 1)
          ON CONFLICT DO UPDATE SET asked_at = excluded.asked_at`,
       )
         .bind(OTHER, PAYMENT, askedAt.toISOString())
@@ -577,7 +675,7 @@ describe("POST /api/payments/{id}/refund", () => {
         (await request(ops, path)).json<{ payments: { id: string; refunds?: object }[] }>(),
       ),
     );
-    const stand = { given_back: 700_000, failed: 0, asked: 1 };
+    const stand = { given_back: 700_000, sent: 700_000, failed: 0, asked: 1 };
     for (const list of [record, ledger]) {
       expect(list?.payments.find((each) => each.id === PAYMENT)?.refunds).toEqual(stand);
     }

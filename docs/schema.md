@@ -3926,7 +3926,8 @@ Made by `0322_refund_asks.sql`.
 | `receipt` | TEXT | no |  |  | What Razorpay knows the refund by: it makes one refund for each. |
 | `asked_at` | TEXT | no |  |  |  |
 | `ended_at` | TEXT | yes |  |  | When Razorpay answered; NULL while it is being asked, or where it gave no answer or the asking was cut off. |
-| `unanswered` | INTEGER | no | `1` |  | 1 until Razorpay says it made the refund or would not: it may have made one it never answered. |
+| `answer` | TEXT | yes |  |  | What Razorpay said; NULL until it does, as it may have made one it never answered. |
+| `nth` | INTEGER | no |  |  | Which ask of the payment this is, counting from 1: a drawer pressed again asks anew. |
 
 Indexes:
 

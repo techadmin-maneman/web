@@ -19,7 +19,7 @@ const PAYMENT = {
   id: "55555555-5555-4555-8555-000000000001",
   amount: 3_200_000,
   status: "partially_refunded",
-  refunds: { given_back: 200_000, failed: 0, asked: 1 },
+  refunds: { given_back: 200_000, sent: 200_000, failed: 0, asked: 1 },
 };
 
 /** Who is signed in: unknown, so every action is shown and the API refuses what it must. */
@@ -151,7 +151,7 @@ describe("refunding a payment from the console", () => {
     await press(copy.refundConfirm(rupees(50_000)));
     show({ ...PAYMENT.refunds });
     expect(page.textContent).toContain(line);
-    show({ given_back: 250_000, failed: 0, asked: 2 });
+    show({ given_back: 250_000, sent: 250_000, failed: 0, asked: 2 });
     expect(page.textContent.includes(line)).toBe(said);
     expect(button(copy.refundOpen) === undefined).toBe(said);
   });
