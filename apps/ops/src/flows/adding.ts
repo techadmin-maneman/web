@@ -40,7 +40,7 @@ export interface AddTo {
 /** What a new wait at a place may count from; of a path, by the messages on the way to its branch. */
 export function countsAt({ definition }: FlowRead, place: string): Counted[] {
   const [, step = place] = /^path:([^:]+):/.exec(place) ?? [];
-  return countedAt(definition, step);
+  return countedAt(definition, place, step);
 }
 
 /** Where someone may go whose time had come already: on, and elsewhere only where that is not what comes next anyway. */

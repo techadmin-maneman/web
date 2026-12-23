@@ -1,6 +1,8 @@
 // What an edit of a flow may not do (docs/decisions/0437-locked-flows.md): what starts it and whom it is for stay as they
 // are, a message is neither added nor given another text, and a locked step keeps what its lock names.
 
+import { momentless } from "./flow-moments.ts";
+import { isTimed } from "./flow-place.ts";
 import { reachedFrom, type FlowDefinition, type FlowStep, type StepLocks } from "./flows.ts";
 
 /** What a "place" lock leaves open: whether the step is on, and what follows it. */
@@ -61,6 +63,10 @@ function shapeProblems({ steps }: FlowDefinition): string[] {
   ];
 }
 
+/** The messages an edit leaves no wait before: nothing would send them. */
+const unsent = (was: FlowDefinition, now: FlowDefinition): FlowStep[] =>
+  now.steps.filter(({ kind, id }) => kind === "message" && isTimed(was, id) && !isTimed(now, id));
+
 /** Why an edit of a version may not be kept; empty where it may. Locks that cannot be read, null, let nothing be. */
 export function editProblems(was: FlowDefinition, now: FlowDefinition, locks: StepLocks | null): string[] {
   if (locks === null) return ["its locks cannot be read"];
@@ -71,6 +77,8 @@ export function editProblems(was: FlowDefinition, now: FlowDefinition, locks: St
     ...shapeProblems(now),
     ...asked.map((part) => `its ${part} may not be changed`),
     ...spoken.map(({ id }) => `${id} has words the flow did not have`),
+    ...unsent(was, now).map(({ id }) => `${id} has no wait before it`),
+    ...momentless(was, now).map((id) => `${id} counts from what not everyone there has`),
     ...lockedProblems(was, now, locks),
   ];
 }

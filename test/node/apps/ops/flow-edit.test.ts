@@ -56,6 +56,8 @@ function whole(flow: FlowRead, now: FlowDefinition | null): FlowDefinition {
   expect(editProblems(flow.definition, now, {})).toEqual([]);
   return now;
 }
+/** The refusals that keep a place, or Remove, off the page, rather than a fault of the edit's own. */
+const UNOFFERED = / has no wait before it$| counts from what not everyone there has$/;
 const days = (flow: FlowDefinition, id: string): unknown => {
   const step = stepIn(flow, id);
   return step?.kind === "wait" && "by" in step.until ? step.until.by : undefined;
@@ -111,6 +113,12 @@ describe("a wait", () => {
       { side: "after", moment: "visit" },
       { side: "after", moment: { step: "nudge" } },
     ]);
+    // No visit is known of someone marked as wearing another brand's, and every visit done of ours is.
+    expect(countedAt(OWN_PATCH.definition, "few_days")).toEqual([{ side: "after", moment: { step: "welcome" } }]);
+    expect(countedAt(OWN_PATCH.definition, "own_lost")).toEqual([{ side: "after", moment: { step: "welcome" } }]);
+    expect(countedAt(OWN_PATCH.definition, "few_hours")).toEqual([{ side: "after", moment: "visit" }]);
+    expect(countedAt(OWN_PATCH.definition, "path:what:0", "what")).toEqual([{ side: "after", moment: "visit" }]);
+    expect(countedAt(OWN_PATCH.definition, "path:what:else", "what")).toEqual([]);
     const now = whole(AFTER, waitFrom(AFTER.definition, "week", { side: "after", moment: { step: "nudge" } }));
     expect(stepIn(now, "week")).toMatchObject({ until: { after: { step: "nudge" }, by: { days: 7 } } });
     const skips = whole(AFTER, waitPast(AFTER.definition, "few_hours", "skip"));
@@ -166,12 +174,14 @@ describe("a step's place", () => {
     const now = whole(AFTER, moved(AFTER, "nudge", "few_hours"));
     expect([nextOf(now, "few_hours"), nextOf(now, "nudge")]).toEqual(["nudge", "may_follow"]);
     expect(stepIn(now, "going_ahead")).toMatchObject({ otherwise: "week" });
-    const branch = whole(AFTER, moved(AFTER, "may_follow", "start"));
+    const branch = moved(AFTER, "may_follow", "start") ?? AFTER.definition;
     expect([branch.steps[0]?.id, nextOf(branch, "follow_up"), nextOf(branch, "few_hours")]).toEqual([
       "may_follow",
       "few_hours",
       "two_days",
     ]);
+    // Nothing would send its message there, so the page does not offer it.
+    expect(editProblems(AFTER.definition, branch, {})).toEqual(["follow_up has no wait before it"]);
     expect(moved(AFTER, "still_going_ahead", "start")).toBeNull();
     expect(moved(AFTER, "may_follow", "follow_up")).toBeNull();
     expect(moved(AFTER, "nudge", "path:going_ahead:else")).toBeNull();
@@ -211,7 +221,8 @@ describe("a step's place", () => {
         for (const now of [removed(flow.definition, id), ...places.map((place) => moved(flow, id, place))]) {
           if (now === null) continue;
           const lost = nowhereIn(now).filter(({ of }) => of !== "fall");
-          expect([flow.id, id, lost, editProblems(flow.definition, now, {})]).toEqual([flow.id, id, [], []]);
+          const refused = editProblems(flow.definition, now, {}).filter((problem) => !UNOFFERED.test(problem));
+          expect([flow.id, id, lost, refused]).toEqual([flow.id, id, [], []]);
         }
       }
     }

@@ -3,6 +3,7 @@
 
 import { textOf } from "@rules/policy/flow-edits.ts";
 import { amountNow } from "@rules/policy/flow-lengths.ts";
+import { momentsAt } from "@rules/policy/flow-moments.ts";
 import {
   reachedFrom,
   type Fall,
@@ -162,10 +163,15 @@ export function waitFrom(flow: FlowDefinition, id: string, { side, moment }: Cou
 const timed = ({ side, moment }: Counted, by: Timed["by"]): Timed =>
   side === "before" ? { before: moment, by } : { after: moment, by };
 
-/** What a wait at a place may count from: what the flow's other waits do, and the last message on the way there. */
-export function countedAt({ steps }: FlowDefinition, place: string): Counted[] {
+/**
+ * What a wait at a place may count from: what the flow's other waits do, where everyone who comes there has it, and the
+ * last message on the way to `at`, the step it comes after.
+ */
+export function countedAt(flow: FlowDefinition, place: string, at = place): Counted[] {
+  const { steps } = flow;
+  const known = new Set(momentsAt(flow, place));
   const byId = new Map(steps.map((step) => [step.id, step]));
-  const before = steps.filter((step) => step.id === place || reachedFrom(byId, step.id).has(place));
+  const before = steps.filter((step) => step.id === at || reachedFrom(byId, step.id).has(at));
   const last = before.findLast((step) => step.kind === "message" || step.kind === "call");
   const found = new Map<string, Counted>();
   for (const step of steps) {
@@ -173,7 +179,8 @@ export function countedAt({ steps }: FlowDefinition, place: string): Counted[] {
     const { until } = step;
     const counted: Counted =
       "before" in until ? { side: "before", moment: until.before } : { side: "after", moment: until.after };
-    if (typeof counted.moment !== "object") found.set(`${counted.side} ${counted.moment}`, counted);
+    if (typeof counted.moment === "string" && known.has(counted.moment))
+      found.set(`${counted.side} ${counted.moment}`, counted);
   }
   return [...found.values(), ...(last === undefined ? [] : [{ side: "after" as const, moment: { step: last.id } }])];
 }

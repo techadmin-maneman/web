@@ -159,6 +159,15 @@ export function waitsBefore(flow: Pick<Walkable, "steps">, id: string): Wait[] {
   return leading.filter((wait, at) => leading.findIndex((each) => timeOf(each) === timeOf(wait)) === at);
 }
 
+function isAfterCall({ steps }: Pick<Walkable, "steps">, id: string): boolean {
+  const byId = new Map(steps.map((step) => [step.id, step]));
+  return steps.some((each) => "longest" in each && reachedFrom(byId, each.id).has(id));
+}
+
+/** Whether the engine sends a message, after a wait or a call; one after neither goes from the write it tells of alone. */
+export const isTimed = (flow: Pick<Walkable, "steps">, id: string): boolean =>
+  waitsBefore(flow, id).length > 0 || isAfterCall(flow, id);
+
 /** The step a wait counts from; null for one that counts from a time, or waits for an event. */
 export function countsFromStep({ until }: Wait): string | null {
   if ("events" in until) return null;
@@ -198,9 +207,7 @@ function judgedBy(flow: Placed, step: Action, run: RunNow, at: Clock): Wait | un
   if (last !== undefined) return last.wait;
   const before = lastCome(waitsBefore(flow, step.id), run, at);
   if (before !== undefined) return before;
-  const byId = new Map(steps.map((each) => [each.id, each]));
-  const isAfterCall = steps.some((each) => "longest" in each && reachedFrom(byId, each.id).has(step.id));
-  if (step.kind === "message" && !isAfterCall) return undefined;
+  if (step.kind === "message" && !isAfterCall(flow, step.id)) return undefined;
   const first = steps[0]?.id ?? step.id;
   return { ...atOnce("trigger", step.id), next: leadsAtOnce(flow, first, step.id) ? first : step.id };
 }

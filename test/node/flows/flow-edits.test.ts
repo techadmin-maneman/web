@@ -75,8 +75,43 @@ describe("an edit of a flow", () => {
     const locks: StepLocks = { booked: "place" };
     const asked = flow([branch("paid", "nudge"), ...branched.steps.slice(1)]);
     expect(editProblems(branched, asked, locks)).toEqual(["booked is locked and moved"]);
-    const added = flow([branch("demo", "day"), wait("day", 1, "nudge"), ...branched.steps.slice(1)]);
+    const day: FlowStep = { id: "day", kind: "wait", until: { after: "trigger", by: { days: 1 } }, next: "nudge" };
+    const added = flow([branch("demo", "day"), day, ...branched.steps.slice(1)]);
     expect(editProblems(branched, added, locks)).toEqual([]);
+  });
+
+  it("may not leave a message with no wait before it, where it had one", () => {
+    const without = flow([message("booked", "nudge"), nudge, arrived, end]);
+    expect(editProblems(was, without, {})).toEqual(["nudge has no wait before it", "arrived has no wait before it"]);
+    const other = flow([message("booked", "day"), wait("day", 1, "nudge"), nudge, arrived, end]);
+    expect(editProblems(was, other, {})).toEqual([]);
+  });
+
+  it("may not have a wait count from what only those another event started have", () => {
+    const starts: FlowDefinition["starts"] = [
+      { event: "own_patch_marked", often: "anew" },
+      { event: "own_patch_service_done", often: "anew" },
+    ];
+    const what: FlowStep = {
+      id: "what",
+      kind: "branch",
+      paths: [{ when: [{ event: "own_patch_service_done" }], next: "hours" }],
+      otherwise: "welcome",
+    };
+    const days = (until: Extract<FlowStep, { kind: "wait" }>["until"]): FlowStep[] => [
+      what,
+      message("welcome", "days"),
+      { id: "days", kind: "wait", until, next: "nudge" },
+      message("nudge", "end"),
+      wait("hours", 1, "care"),
+      message("care", "end"),
+      end,
+    ];
+    const own = flow(days({ after: { step: "welcome" }, by: { days: 2 } }), { starts });
+    expect(editProblems(own, flow(days({ after: "trigger", by: { days: 2 } }), { starts }), {})).toEqual([]);
+    expect(editProblems(own, flow(days({ after: "visit", by: { days: 2 } }), { starts }), {})).toEqual([
+      "days counts from what not everyone there has",
+    ]);
   });
 
   it("may not take a locked step out", () => {
