@@ -32,6 +32,29 @@ export const FLOW_TABLES: Readonly<Record<string, PersonalTable>> = {
       why: "Deleted with its steps, as nothing more is sent; the messages keep their kind and dates.",
     },
   },
+  calls: {
+    leftOut: [
+      "id",
+      "person_id",
+      "flow_run_id",
+      "flow_id",
+      "flow_step",
+      "flow_version",
+      "tries_most",
+      "due_at",
+      "ask_at",
+      "provider",
+      "provider_call_id",
+      "created_at",
+    ],
+    whyLeftOut: "Our and the provider's keys, and when each try was due and asked about; the export names the flow.",
+    erasure: { deletes: true, why: "Deleted, with what was said: no call is owed to an erased record." },
+  },
+  call_stops: {
+    leftOut: ["id", "person_id"],
+    whyLeftOut: "Our keys.",
+    erasure: { deletes: true, why: "Deleted: there is no number left to call." },
+  },
   outbound_messages: {
     leftOut: [
       "id",

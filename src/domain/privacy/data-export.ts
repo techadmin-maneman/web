@@ -202,6 +202,9 @@ export const EXPORT_QUERIES = {
     FROM flow_runs r JOIN flows f ON f.id = r.flow_id JOIN flow_steps_done s ON s.run_id = r.id
       LEFT JOIN outbound_messages m ON m.id = s.made_id
     WHERE r.person_id = ?1 AND (s.kind <> 'message' OR m.id IS NOT NULL) ORDER BY s.at, s.run_id, s.step`,
+  calls: `SELECT f.name, c.state, c.placed_at, c.ended_at, c.tries, c.seconds, c.result, c.note, c.answers, c.transcript
+    FROM calls c JOIN flows f ON f.id = c.flow_id WHERE c.person_id = ?1 ORDER BY c.created_at, c.id`,
+  call_stops: "SELECT source, at FROM call_stops WHERE person_id = ?1 ORDER BY at, id",
   grievances:
     "SELECT text, state, response, resolved_at, created_at FROM grievances WHERE person_id = ?1 ORDER BY created_at",
   number_changes: `SELECT new_mobile_e164, replaced_mobile_e164, state, old_verified_at, new_verified_at, decided_at, reason,

@@ -5,7 +5,9 @@ CREATE TABLE calls (
   -- The step's made_id. A try is known to the provider as this, a dot, and which try it is.
   id TEXT PRIMARY KEY,
   person_id TEXT NOT NULL REFERENCES people (id),
-  flow_run_id TEXT NOT NULL REFERENCES flow_runs (id),
+  -- NULL once the run is no longer kept, as a call is with its client's chat, for as long as they are ours.
+  flow_run_id TEXT REFERENCES flow_runs (id),
+  flow_id TEXT NOT NULL REFERENCES flows (id),
   flow_step TEXT NOT NULL,
   -- The version of the flow whose words it says.
   flow_version INTEGER NOT NULL,

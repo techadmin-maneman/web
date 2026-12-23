@@ -38,7 +38,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Payments and refunds | `payments`, `refunds`, `razorpay_events`, `payment_links`, `advance_links`, `fit_approvals`, `changed_demos`, `appointment_add_ons`, `razorpay_settlements` | Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to, and an add-on booked or added since is gone from its visit; an advance link sent since has no row, so a payment on it is not netted off the fit | Adding the rows since `<T>`, checked against Razorpay's dashboard |
 | Discount codes | `discount_codes`, `discount_code_uses` | A code made or switched off since goes back, and a use since is forgotten, so a single-use code works again | Making or switching off the code again in the console. `discount_code_uses` is only ever added to |
 | Bookings and moves | `appointments`, `slot_holds`, `slot_hold_add_ons`, `slot_claims`, `dispatch_moves`, `move_proposals`, `visit_changes`, `consultation_requests`, `first_fit_requests` | A visit booked, moved or cancelled since is lost, and its time can be booked again | The rows since `<T>`, before the switch is turned off |
-| Messages | `outbound_messages`, `flow_events`, `flow_runs`, `flow_steps_done`, `pay_links`, `cohort_sends`, `message_template_versions`, `message_template_texts` | The sweeper sends again what was sent since; a reminder or follow-up written since is written again; a payment link sent since opens the closed page until it is sent again; a cohort's member sent a template since may be sent it again; a template approved since waits again | The rows since `<T>`, before the switch is turned off |
+| Messages | `outbound_messages`, `flow_events`, `flow_runs`, `flow_steps_done`, `calls`, `call_stops`, `pay_links`, `cohort_sends`, `message_template_versions`, `message_template_texts` | The sweeper sends again what was sent since; a reminder or follow-up written since is written again; a payment link sent since opens the closed page until it is sent again; a cohort's member sent a template since may be sent it again; a template approved since waits again | The rows since `<T>`, before the switch is turned off |
 | The Care inbox | `conversations`, `chat_messages`, `chat_photos`, `instagram_reads`, `client_reports`, `client_report_photos`, `care_owners`, `lead_owners`, `lead_follow_ups`, `care_weekly_off`, `care_leave`, `care_names`, `city_matters`, `quick_replies`, `remedies`, `technician_updates` | A message written since, the client's or ours, is gone from its thread | The rows since `<T>`; WhatsApp's own copy shows what was said |
 | Technicians' steps, pieces and photographs | `job_events`, `checkins`, `visit_outcomes`, `consumables_used`, `consumable_shortfalls`, `no_show_cases`, `no_show_disputes`, `no_show_refunds`, `pieces`, `photos`, `photo_sets` | Steps, check-ins, outcomes, pieces fitted, no-shows, disputes and the refunds they owe since are lost; a photograph's file is kept with no row | The rows since `<T>` |
 | Hair profiles | `hair_profiles` | A profile recorded since is lost, and one an erasure blanked since is whole again | Adding the rows since `<T>`: they are only ever added. Erasing again blanks the rest |
@@ -83,8 +83,8 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [audience_members](#audience_members): Each client whose first fit was paid, once a list: added to Google's and Meta's lists of our clients, so our ads for a first fitting skip them, and taken off when they are erased, ask us to stop, or their first fit's payment is refunded in full (ADR 0355).
 - [audit_log](#audit_log): Every ops action that reads or changes a client's data, and who took it. An entry is never changed (ADR 0031).
 - [board_version](#board_version): One row: a number that triggers raise whenever a visit, a move, leave, a technician or the day's slot times change, so the open dispatch board reads itself again only then (ADR 0069).
-- [call_stops](#call_stops): 
-- [calls](#calls): 
+- [call_stops](#call_stops): Each time someone asked us not to call them, which stands until they agree anew to be contacted (ADR 0441).
+- [calls](#calls): Each AI call a flow makes: its tries, what it came to, what was said, the note and the answers asked for; no recording and no number (ADR 0441).
 - [campaign_links](#campaign_links): Growth's campaign links: a society activation's or an offer's short link, its tags, code and discount for the first fit, and when it was retired (ADR 0288).
 - [care_leave](#care_leave): Leave for a Care team member, from one date to another; their chats are covered meanwhile (ADR 0134).
 - [care_names](#care_names): The first name each Care team member is known by to clients, as their Support card shows it (ADR 0136).
@@ -672,7 +672,7 @@ Made by `0090_board_version.sql`.
 
 ## call_stops
 
-
+Each time someone asked us not to call them, which stands until they agree anew to be contacted (ADR 0441).
 
 Made by `0319_calls.sql`.
 
@@ -689,7 +689,7 @@ Indexes:
 
 ## calls
 
-
+Each AI call a flow makes: its tries, what it came to, what was said, the note and the answers asked for; no recording and no number (ADR 0441).
 
 Made by `0319_calls.sql`.
 
@@ -697,7 +697,8 @@ Made by `0319_calls.sql`.
 | --- | --- | --- | --- | --- | --- |
 | `id` | TEXT | no |  | primary key | The step's made_id. A try is known to the provider as this, a dot, and which try it is. |
 | `person_id` | TEXT | no |  | → `people.id` |  |
-| `flow_run_id` | TEXT | no |  | → `flow_runs.id` |  |
+| `flow_run_id` | TEXT | yes |  | → `flow_runs.id` | NULL once the run is no longer kept, as a call is with its client's chat, for as long as they are ours. |
+| `flow_id` | TEXT | no |  | → `flows.id` |  |
 | `flow_step` | TEXT | no |  |  |  |
 | `flow_version` | INTEGER | no |  |  | The version of the flow whose words it says. |
 | `state` | TEXT | no |  |  | due, or due again after a try nobody took; placing, claimed before the provider is asked; placed, until its result is read; ended; dropped, where it was never placed because it no longer could be. |

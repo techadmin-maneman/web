@@ -218,7 +218,8 @@ export interface Rows {
   readonly calls: {
     readonly id: string;
     readonly person_id: string;
-    readonly flow_run_id: string;
+    readonly flow_run_id: string | null;
+    readonly flow_id: string;
     readonly flow_step: string;
     readonly flow_version: number;
     readonly state: string;

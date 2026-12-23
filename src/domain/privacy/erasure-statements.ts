@@ -164,6 +164,9 @@ function careRecords(db: D1Database, personId: string, at: string): D1PreparedSt
     db.prepare("DELETE FROM cohort_sends WHERE person_id = ?1").bind(personId),
     // Nor does any flow of messages go on (docs/decisions/0439-the-flow-engine.md): each message lets go of its run first.
     letGoOfRuns(db, personId),
+    // The calls go with what was said on them (docs/decisions/0441-calls-in-the-flows.md).
+    db.prepare("DELETE FROM calls WHERE person_id = ?1").bind(personId),
+    db.prepare("DELETE FROM call_stops WHERE person_id = ?1").bind(personId),
     db
       .prepare("DELETE FROM flow_steps_done WHERE run_id IN (SELECT id FROM flow_runs WHERE person_id = ?1)")
       .bind(personId),
