@@ -54,6 +54,7 @@ import { CHECK_IN_DAYS } from "../../../src/policy/follow-ups.ts";
 import { DAY_BEFORE_REMINDER_HOUR } from "../../../src/policy/job-visibility.ts";
 import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
 import { OWN_PATCH_NUDGE_DAYS } from "../../../src/policy/own-patch.ts";
+import { PERSON_LIMITS } from "../../../src/policy/person-limits.ts";
 import { SOURCES } from "../flows/sources.ts";
 import { databaseThrough } from "./migrations.ts";
 
@@ -612,6 +613,7 @@ describe("a pass of the timed flows", () => {
         creditReminderDays: CREDIT_REMINDER_DAYS,
         nextVisitDays: NEXT_VISIT_DAYS,
         ownPatchNudgeDays: OWN_PATCH_NUDGE_DAYS,
+        personLimits: PERSON_LIMITS,
       };
       const { flows } = await serveTimed({ ...pass, db: recording(db, built), figures }, [source]);
       expect(flows).toMatchObject([{ id: source.flow, problems: [] }]);
