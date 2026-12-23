@@ -189,6 +189,7 @@ export async function decideDeletion(
     audit: options.audit,
     alongside: [decided, alertResolved],
     payments: options.payments,
+    calling: options.calling,
     alertOnce: options.alertOnce,
     requestId: options.requestId,
     now: options.now,

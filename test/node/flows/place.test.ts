@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import type { Answers } from "../../../src/policy/calls.ts";
 import { settle, type Place } from "../../../src/policy/flow-place.ts";
-import type { FlowFact, RunNow } from "../../../src/policy/flow-walk.ts";
+import { NOTHING_CAME, type FlowFact, type RunNow } from "../../../src/policy/flow-walk.ts";
 import { FlowDefinition, problemsOf } from "../../../src/policy/flows.ts";
 import { databaseThrough } from "../database/migrations.ts";
 
@@ -25,6 +26,7 @@ function look(place: Place, now: Date, facts: readonly FlowFact[] = ["agreed_to_
     facts: new Set(facts),
     done: new Map(done.map((step) => [step, { result: "sent", at: now }])),
     waiting: new Set(),
+    answers: new Map(),
     sentAt: () => null,
     gone: () => false,
   };
@@ -98,6 +100,137 @@ describe("a run at a place", () => {
     const lost = [AGREED, "demo_lost"] as const;
     expect(look(at("lost_wait", "nudge"), evening(3), lost)).toMatchObject({ step: "lost_wait", left: "nudge" });
     expect(look(at("lost_wait", "nudge"), evening(8), lost)).toMatchObject({ step: null, ended: "done" });
+  });
+});
+
+describe("a call at a place", () => {
+  const end = (id: string) => ({ id, kind: "end", outcome: "done" });
+  const says = (id: string, next: string, late: string | object = "any") => ({
+    id,
+    kind: "message",
+    template: "t_v1",
+    goes: "any_time",
+    late,
+    next,
+  });
+  const calls = (id: string, next: string, more: object = {}) => ({
+    id,
+    kind: "call",
+    script: { en: "Hello", hi: "" },
+    asks: [{ key: "city", name: "Their city", type: "one_of", options: ["Pune", "Agra"] }],
+    tries: 2,
+    hours_apart: 1,
+    hours: { from: 10, to: 19 },
+    longest: { days: 1 },
+    if_none: "none",
+    next,
+    ...more,
+  });
+  const LEAD = FlowDefinition.parse({
+    starts: [{ event: "number_left", often: "once_a_person" }],
+    only_for: [],
+    leaves: [],
+    falls: [{ id: "lost", happens: "demo_lost", next: "end" }],
+    steps: [
+      { id: "own", kind: "branch", paths: [{ when: [{ fact: "own_patch" }], next: "end" }], otherwise: "first" },
+      calls("first", "spoke"),
+      {
+        id: "spoke",
+        kind: "branch",
+        paths: [
+          { when: [{ step: "first", answer: "city", is: "Pune" }], next: "pune" },
+          { when: [{ step: "first", answer: "city", known: true }], next: "elsewhere" },
+        ],
+        otherwise: "second",
+      },
+      says("pune", "end", { hours: 1 }),
+      says("elsewhere", "end"),
+      calls("second", "after"),
+      says("after", "end", { hours: 1 }),
+      says("none", "end"),
+      end("end"),
+    ],
+  });
+  const CAME = new Date("2026-03-03T06:00:00.000Z");
+  const later = (minutes: number) => new Date(CAME.getTime() + minutes * 60_000);
+  interface Then {
+    readonly now?: Date;
+    readonly facts?: readonly FlowFact[];
+    readonly done?: Readonly<Record<string, readonly [string, Date]>>;
+    readonly waiting?: readonly string[];
+    readonly answers?: Answers;
+    readonly steps?: typeof LEAD.steps;
+  }
+  function stands(place: Place, then: Then = {}) {
+    const { now = CAME, facts = [], done = {}, waiting = [], answers, steps = LEAD.steps } = then;
+    const run: RunNow = {
+      event: "number_left",
+      moments: { trigger: CAME },
+      since: null,
+      facts: new Set(facts),
+      done: new Map(Object.entries(done).map(([step, [result, when]]) => [step, { result, at: when }])),
+      waiting: new Set(waiting),
+      answers: new Map(answers === undefined ? [] : [["first", answers]]),
+      sentAt: () => null,
+      gone: () => false,
+    };
+    const lead = { ...LEAD, steps, falls: LEAD.falls ?? [] };
+    const { step, open, ended } = settle(lead, run, place, { now, valueOf: () => null });
+    return { step, open: open === null ? null : [open.step.id, open.after], ended };
+  }
+  const SPOKE = { first: ["done", CAME] } as const;
+
+  it("goes at once with no wait before it, and is waited for once begun", () => {
+    expect(problemsOf(LEAD)).toEqual([]);
+    expect(stands(START)).toEqual({ step: "first", open: ["first", "first"], ended: null });
+    expect(stands(at("first"), { waiting: ["first"], now: later(600) })).toMatchObject({ step: "first", open: null });
+  });
+
+  it("asks the check before it again while it has not begun, and is left by a fall-off", () => {
+    expect(stands(at("first"), { facts: ["own_patch"] })).toMatchObject({ step: null, ended: "done" });
+    const lost = stands(at("first"), { facts: ["demo_lost"], waiting: ["first"] });
+    expect(lost).toMatchObject({ step: null, ended: "left" });
+  });
+
+  it("goes on by what was found out, and by the way for the rest where it was not", () => {
+    const heard = (answers?: Answers) => stands(at("first"), { done: SPOKE, answers });
+    expect(heard({ city: "Pune" })).toMatchObject({ step: "pune", open: ["pune", "pune"] });
+    expect(heard({ city: "Agra" })).toMatchObject({ step: "elsewhere" });
+    expect(heard({})).toMatchObject({ step: "second", open: ["second", "second"] });
+    expect(heard()).toMatchObject({ step: "second" });
+  });
+
+  it("asks what was found out again for one who stood at a message, and judges its lateness from the result", () => {
+    const stood = (now: Date, city = "Pune") => stands(at("pune"), { now, done: SPOKE, answers: { city } });
+    expect(stood(later(59))).toMatchObject({ step: "pune" });
+    expect(stood(later(61))).toMatchObject({ step: null, ended: "done" });
+    expect(stood(later(59), "Agra")).toMatchObject({ step: "elsewhere" });
+  });
+
+  it("judges what follows two calls by the later one", () => {
+    const both = { ...SPOKE, second: ["done", later(300)] } as const;
+    expect(stands(at("second"), { now: later(310), done: both })).toMatchObject({
+      step: "after",
+      open: ["after", "after"],
+    });
+    expect(stands(at("after"), { now: later(361), done: both })).toMatchObject({ step: null, ended: "done" });
+  });
+
+  it("goes by its other way where nothing came in its longest", () => {
+    const none = { first: [NOTHING_CAME, later(1440)] } as const;
+    expect(stands(at("first"), { now: later(1441), done: none })).toMatchObject({
+      step: "none",
+      open: ["none", "none"],
+    });
+  });
+
+  it("is passed by where it is off", () => {
+    const steps = LEAD.steps.map((step) => (step.id === "first" ? { ...step, off: true as const } : step));
+    expect(stands(START, { steps })).toMatchObject({ step: "none", open: ["none", "none"] });
+  });
+
+  it("goes at once where only a fall-off leads to it", () => {
+    expect(stands(at("second"))).toMatchObject({ step: "second", open: ["second", "second"] });
   });
 });
 

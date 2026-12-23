@@ -81,11 +81,11 @@ Every alert is sent from inside mm-api, so a cron that stops altogether, or an A
 
 ## A webhook refused
 
-`webhook_refused:razorpay`, `:msg91`, `:evolution` or `:frappe`: the provider's last three deliveries failed our
+`webhook_refused:razorpay`, `:msg91`, `:evolution`, `:frappe` or `:calls`: the provider's last three deliveries failed our
 signature or token check, so what it reports (payments, refunds, WhatsApp receipts and replies, staff and leave) is not
 reaching us. Most often a secret changed on one side: compare the provider's webhook secret with ours
-(`RAZORPAY_WEBHOOK_SECRET`, `MSG91_WEBHOOK_TOKEN`, `EVOLUTION_WEBHOOK_TOKEN`, `FRAPPE_WEBHOOK_SECRET`) and set them the
-same. Frappe HR's hourly pass reads what was missed. Someone posting to the webhook does it too;
+(`RAZORPAY_WEBHOOK_SECRET`, `MSG91_WEBHOOK_TOKEN`, `EVOLUTION_WEBHOOK_TOKEN`, `FRAPPE_WEBHOOK_SECRET`, `CALLING_WEBHOOK_TOKEN`) and
+set them the same. Frappe HR's hourly pass reads what was missed, and each call is read on a timer. Someone posting to the webhook does it too;
 the logs' `<hook>_hook_unauthorized` lines show when. The next delivery taken closes it. Razorpay's catch-up books the
 payments missed meanwhile.
 

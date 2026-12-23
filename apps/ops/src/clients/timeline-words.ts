@@ -20,7 +20,7 @@ import { staffName } from "../lib/who.ts";
 import { clientPath, type ClientTab } from "../route.ts";
 
 export type Line = components["schemas"]["TimelineLine"];
-type Of<Kind extends Line["kind"]> = Extract<Line, { kind: Kind }>;
+export type Of<Kind extends Line["kind"]> = Extract<Line, { kind: Kind }>;
 
 /** Whose page it is and when it is read, which the lines' words turn on. */
 export interface About {
@@ -47,7 +47,7 @@ interface Said {
 }
 
 /** "Sat 25 Sep", with its year where that is not this one. */
-const dayOf = (day: string, today: string): string =>
+export const dayOf = (day: string, today: string): string =>
   keptWhole(day.slice(0, 4) === today.slice(0, 4) ? shortDate(day) : `${shortDate(day)} ${day.slice(0, 4)}`);
 
 /** A day's heading: "Today", "Yesterday", or the day. */
@@ -57,7 +57,8 @@ export function headingOf(day: string, today: string): string {
 }
 
 const timeOf = (instant: string): string => keptWhole(indiaClock(instant));
-const momentOf = (instant: string, today: string): string => `${dayOf(indiaDate(instant), today)}, ${timeOf(instant)}`;
+export const momentOf = (instant: string, today: string): string =>
+  `${dayOf(indiaDate(instant), today)}, ${timeOf(instant)}`;
 
 /** A moment near today by its name: "today, 11 am". */
 function nearOf(instant: string, today: string): string {
@@ -94,8 +95,9 @@ const howWords = (how: NonNullable<Of<"task">["how"]>, reason: string | null): s
 function taskSaid(line: Of<"task">, { lines, today }: About): Said {
   const what = line.text ?? tasks.groups[line.group];
   const icon = ACTION_ICONS.squareCheck;
-  // One closed has left the Tasks page: it opens the tab it was about.
-  const closed = taskTabOf(line.group);
+  // One closed has left the Tasks page: it opens the tab it was about, unless that is this one.
+  const tab = taskTabOf(line.group);
+  const closed = tab === "timeline" ? null : tab;
   if (line.event === "closed") {
     const opened = copy.task.openedAt(momentOf(line.opened_at, today));
     // How it left, beside who cleared it: the system where an exit says nobody did; neither for one that left before.
@@ -149,6 +151,10 @@ function paymentSaid(line: Of<"payment">): Said {
   };
 }
 
+/** The call in a line or two; one that asked us to stop, in our own words. */
+export const noteOf = ({ result, text }: Of<"call">): string | null =>
+  result === "asked_not_to_be_called" ? copy.call.stopped : text;
+
 /** Given; withdrawn, where they had given it before; or never given. */
 function consentState(
   { granted, purpose, at }: Of<"consent">,
@@ -165,6 +171,10 @@ function saidOf(line: Line, about: About): Said {
     case "contact": {
       const what = copy.contact(leads.log.ways[line.way], leads.log.after[line.outcome]);
       return { icon: ACTION_ICONS.phoneOutgoing, what, text: line.text, opens: followUp };
+    }
+    case "call": {
+      const said = { what: copy.call.what(line.result, line.seconds), text: noteOf(line), beside: line.flow };
+      return { icon: ACTION_ICONS.phoneOutgoing, ...said, opens: null };
     }
     case "follow_up": {
       const due = line.due === null ? null : nearOf(line.due, about.today);
@@ -206,9 +216,12 @@ function saidOf(line: Line, about: About): Said {
   }
 }
 
+/** What they are called where a word is enough: their first name, where we have one. */
+export const shortOf = (called: string): string => (hasName(called) ? firstNameOf(called) : called);
+
 /** The client by their first name, staff and technicians by theirs; nothing for what nobody we can name did. */
 function byOf({ side, name }: Line["by"], called: string): string | undefined {
-  if (side === "client") return hasName(called) ? firstNameOf(called) : called;
+  if (side === "client") return shortOf(called);
   if (name === null) return undefined;
   return side === "staff" ? staffName(name) : name;
 }

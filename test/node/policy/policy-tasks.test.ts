@@ -79,6 +79,9 @@ describe("tasks", () => {
       lead_chat: 24,
       // A message WhatsApp refused: Care tell the client another way within the day (ADR 0276).
       message_undelivered: 24,
+      // Someone waiting on the person they asked our assistant for: the same day (ADR 0441).
+      asked_for_person: 4,
+      call_not_known: 24,
       // A client waiting on their city: within the day (ADR 0135).
       city_matter: 24,
       // A remedy awaiting a manager: within the day (ADR 0143).

@@ -139,6 +139,52 @@ export const LEAD_STORY: Timeline = {
   ],
 };
 
+const CALL = { kind: "call", by: NOBODY, flow: "New lead", nth: 1, tries: 2, tries_most: 3 } as const;
+
+/** What our assistant's calls came to: not confirmed, spoken to, asked for a person, asked to stop, nobody reached, and cut short. */
+export const CALLS_STORY = {
+  lines: [
+    {
+      ...{ ...CALL, id: "call-6", at: "2027-09-21T04:42:00.000Z", result: "not_confirmed", seconds: 0, text: null },
+      found: [{ name: "Wants a demo", type: "yes_no", answer: null }],
+    },
+    {
+      ...{ ...CALL, id: "call-1", at: "2027-09-20T04:42:00.000Z", result: "done", seconds: 108 },
+      text: "Wants a demo on Saturday morning. Works on weekdays.",
+      found: [
+        { name: "Wants a demo", type: "yes_no", answer: true },
+        { name: "Day that suits", type: "day", answer: "2027-09-25" },
+        { name: "Asked about", type: "one_of", answer: null },
+      ],
+    },
+    {
+      ...{ ...CALL, id: "call-2", at: "2027-09-19T04:42:00.000Z", result: "asked_for_person", seconds: 41 },
+      ...{ text: "Wants to ask someone about the price before a demo.", nth: 2 },
+      found: [{ name: "Wants a demo", type: "yes_no", answer: null }],
+    },
+    {
+      ...{ ...CALL, id: "call-3", at: "2027-09-18T04:42:00.000Z", result: "asked_not_to_be_called", seconds: 20 },
+      ...{ text: "The person asked not to be called.", found: [] },
+    },
+    {
+      ...{ ...CALL, id: "call-4", at: "2027-09-17T04:42:00.000Z", result: "no_answer", seconds: 0, text: null },
+      ...{ tries: 3, found: [] },
+    },
+    {
+      ...{ ...CALL, id: "call-5", at: "2027-09-16T04:42:00.000Z", result: "failed", seconds: 44, found: [] },
+      text: "They answered, and the line dropped as we asked about a demo.",
+    },
+  ],
+} satisfies Timeline;
+
+export const SAID_ON_A_CALL: OpsReply<"/api/clients/{id}/calls/{call_id}/transcript"> = {
+  turns: [
+    { who: "assistant", said: "Hello, am I speaking to Rohit?" },
+    { who: "person", said: "Yes, who is this?" },
+    { who: "assistant", said: "This is the assistant from Mane Man. You left us your number. Is now a good time?" },
+  ],
+};
+
 /** A story of `count` notes, one a day back from yesterday. */
 export const longStory = (count: number): Timeline => ({
   lines: Array.from({ length: count }, (_, nth) => ({
@@ -173,5 +219,25 @@ export const TASKS_CLOSED_STORY: Timeline = {
       ...{ by: NEHA, how: "closed", reason: "Wrong number" },
     },
     { ...TASK, id: "closed t-0", at: "2027-09-20T10:35:00.000Z", event: "closed", opened_at: SPAN },
+  ],
+};
+
+/** The tasks our assistant's calls left: one of each kind closed, and one still open. */
+export const CALL_TASKS_STORY: Timeline = {
+  lines: [
+    {
+      ...{ ...TASK, id: "opened a-3", at: "2027-09-22T03:45:00.000Z", event: "opened", group: "asked_for_person" },
+      opened_at: "2027-09-22T03:45:00.000Z",
+    },
+    {
+      ...{ ...TASK, id: "closed a-2", at: "2027-09-21T06:30:00.000Z", event: "closed", opened_at: SPAN },
+      ...{ by: NEHA, group: "call_not_known", how: "call_logged" },
+    },
+    {
+      ...{ ...TASK, id: "closed a-1", at: "2027-09-21T05:30:00.000Z", event: "closed", opened_at: SPAN },
+      ...{ by: FARAH, group: "asked_for_person", how: "call_logged" },
+    },
+    { ...TASK, id: "opened a-2", at: SPAN, event: "opened", group: "call_not_known", opened_at: SPAN },
+    { ...TASK, id: "opened a-1", at: SPAN, event: "opened", group: "asked_for_person", opened_at: SPAN },
   ],
 };

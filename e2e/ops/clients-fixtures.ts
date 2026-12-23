@@ -25,6 +25,8 @@ export const READ_RECORD = `GET ${RECORD_PATH}` as const satisfies Call;
 
 export const READ_TIMELINE = `GET ${RECORD_PATH}/timeline` as const satisfies Call;
 
+export const READ_TRANSCRIPT = `GET ${RECORD_PATH}/calls/{call_id}/transcript` as const satisfies Call;
+
 export const READ_PIECES = `GET ${RECORD_PATH}/pieces` as const satisfies Call;
 
 export const READ_PHOTOS = `GET ${RECORD_PATH}/photos` as const satisfies Call;

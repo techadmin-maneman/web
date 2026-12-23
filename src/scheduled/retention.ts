@@ -32,6 +32,7 @@ export async function retentionJob({ env, deps, log, inputs }: CronContext): Pro
         detail: { reason: "dormant" },
       },
       payments: deps.payments,
+      calling: deps.calling,
       alertOnce: deps.alertOnce,
       requestId: "retention",
       now,

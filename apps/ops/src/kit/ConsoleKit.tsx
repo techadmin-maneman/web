@@ -24,6 +24,7 @@ import { StatTile } from "@maneman/ui/StatTile";
 import { TabBar, TabBarItem } from "@maneman/ui/TabBar";
 import { columnWidth, RowOpener, rowRule, type RuleTone, Table } from "@maneman/ui/Table";
 import { TabButton, Tabs } from "@maneman/ui/Tabs";
+import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { TimelineDays, TimelineKinds } from "@maneman/ui/TimelineDays";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { typeLook } from "@maneman/ui/type";
@@ -330,6 +331,7 @@ function Navigation() {
 /** A log newest first, narrowed to a kind by the row above it. */
 function Log() {
   const [kind, setKind] = useState<(typeof words.logKinds)[number]["kind"]>("all");
+  const [open, setOpen] = useState<{ readonly what: string; readonly text: string } | null>(null);
   const days = words.logDays
     .map(({ heading, lines }) => ({
       key: heading,
@@ -340,7 +342,13 @@ function Log() {
           key: line.time,
           icon: line.kind === "visit" ? ACTION_ICONS.calendar : ACTION_ICONS.stickyNote,
           what: line.what,
-          to: "#kit",
+          ...("opens" in line
+            ? {
+                onOpen: () => {
+                  setOpen(line);
+                },
+              }
+            : { to: "#kit" }),
           by: line.by,
           time: line.time,
           tone: line.tone,
@@ -352,6 +360,16 @@ function Log() {
     <Panel titleId="kit-log" title={words.log}>
       <TimelineKinds label={words.logShow} kinds={words.logKinds} chosen={kind} onChoose={setKind} />
       <TimelineDays days={days} />
+      {open !== null && (
+        <FormDrawer
+          title={open.what}
+          onClose={() => {
+            setOpen(null);
+          }}
+        >
+          <p>{open.text}</p>
+        </FormDrawer>
+      )}
     </Panel>
   );
 }

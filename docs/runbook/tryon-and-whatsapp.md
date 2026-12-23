@@ -138,6 +138,9 @@ Search again, for each flow, and place who should be:
 
 ## Rolling back a release of the flows
 
+- **From the release where flows can call (ADR 0441) to the one before it.** Not once anyone has been called: that release
+  could then erase nobody who was ([Rolling back past the calls](calls.md#rolling-back-past-the-calls)). Before that, nothing
+  is to be done.
 - **From the release where clients move as things change (ADR 0440) to the one before it.** Messages need nothing done: that
   one goes on with every run by the version before, and nothing goes twice. While it is rolled back, an erasure leaves
   what the flows were told of that client. After each one:

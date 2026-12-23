@@ -201,6 +201,7 @@ export const TaskFactsSchema = z
         .nullable()
         .openapi({ description: "The CRM lead the client was, as kept; null where none was." }),
       person: z.string().openapi({ description: "The person's ID, which the CRM record carries as D1 Person ID." }),
+      calls: z.array(z.string()).openapi({ description: "Each call: its provider, and what that knows it by." }),
     }),
     facts("fit_unsigned", {
       kind,
@@ -210,6 +211,10 @@ export const TaskFactsSchema = z
         description: "What the client last said wasn't right before then; null where they never flagged.",
       }),
     }),
+    facts("asked_for_person", {
+      note: z.string().nullable().openapi({ description: "What the assistant noted of the call; null for none." }),
+    }),
+    facts("call_not_known", {}),
     facts("message_undelivered", {
       kind: z.string().openapi({ description: "The message's kind, as visit_cancelled or tryon_result." }),
       code: z.string().nullable().openapi({

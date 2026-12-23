@@ -11,6 +11,8 @@ import { phoneWords } from "../lib/phone.ts";
 
 const CALLS: ReadonlySet<Task["facts"]["group"]> = new Set([
   ...(["patch_ending", "patch_service_due", "lead_to_contact", "lead_follow_up"] as const),
+  // What our assistant's calls leave Care (docs/decisions/0441-calls-in-the-flows.md).
+  ...(["asked_for_person", "call_not_known"] as const),
 ]);
 
 /** Whose number to call; null for a task no call settles, and for one whose number is somebody else's now. */

@@ -3,6 +3,7 @@
 
 import { z } from "@hono/zod-openapi";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
+import { callTranscript } from "../../domain/timeline/call-lines.ts";
 import { LEAD_SOURCES, ORDER_EVENTS, STAGE_EVENTS, TIMELINE_SIDES, VISIT_EVENTS } from "../../domain/timeline/lines.ts";
 import { REFUND_REASONS } from "../../domain/money/custom-order-refunds.ts";
 import { timelineOf } from "../../domain/timeline/timeline.ts";
@@ -12,8 +13,10 @@ import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { clientInReach } from "../../http/staff-access.ts";
 import { groupsSeenOf } from "../../http/task-board.ts";
+import { TOLD_RESULTS } from "../../policy/calls.ts";
 import { CHANNEL_CODES } from "../../policy/channels.ts";
 import { CONSENT_PURPOSES, CONSENT_SOURCES } from "../../policy/consents.ts";
+import { ASK_TYPES } from "../../policy/flows.ts";
 import { CONTACT_OUTCOMES, CONTACT_WAYS } from "../../policy/leads.ts";
 import { TASK_EXIT_HOWS, TASK_GROUPS } from "../../policy/tasks.ts";
 
@@ -42,6 +45,30 @@ const TimelineLineSchema = z
         way: z.enum(CONTACT_WAYS),
         outcome: z.enum(CONTACT_OUTCOMES),
         text: words,
+      })
+      .strict(),
+    z
+      .object({
+        ...line,
+        kind: z.literal("call"),
+        flow: z.string().openapi({ description: "The name of the flow the assistant called for." }),
+        nth: z.number().int().openapi({ description: "Which of the flow's calls it was, from 1." }),
+        result: z.enum(TOLD_RESULTS),
+        text: words.openapi({ description: "The call in a line or two." }),
+        seconds: z.number().int().openapi({ description: "How long they spoke; 0 where nobody did." }),
+        tries: z.number().int(),
+        tries_most: z.number().int(),
+        found: z
+          .array(
+            z
+              .object({
+                name: z.string(),
+                type: z.enum(ASK_TYPES),
+                answer: z.union([z.boolean(), z.number(), z.string(), z.null()]),
+              })
+              .strict(),
+          )
+          .openapi({ description: "What the call was to find out, with each answer; null for one not known." }),
       })
       .strict(),
     z
@@ -173,7 +200,32 @@ const timelineRoute = opsRoute({
   },
 });
 
+const transcriptRoute = opsRoute({
+  method: "get",
+  path: "/api/clients/{id}/calls/{call_id}/transcript",
+  summary: "What was said on a call of the assistant's with the person, for those who may read their chats",
+  request: { params: z.object({ id: z.uuid(), call_id: z.string().min(1).max(64) }) },
+  responses: {
+    200: {
+      description: "Its turns, in order; none where nobody spoke",
+      ...json(
+        z
+          .object({ turns: z.array(z.object({ who: z.enum(["assistant", "person"]), said: z.string() }).strict()) })
+          .strict()
+          .openapi("CallTranscript"),
+      ),
+    },
+    404: errorResponse("not_found: no such call of theirs, or no such client within the caller's cities"),
+  },
+});
+
 export function registerOpsClientTimeline(app: App): void {
+  app.openapi(transcriptRoute, async (c) => {
+    const { id, call_id } = c.req.valid("param");
+    const turns = (await clientInReach(c, id)) === null ? null : await callTranscript(c.env.DB, id, call_id);
+    return turns === null ? refuse(c, "not_found") : c.json({ turns }, 200);
+  });
+
   app.openapi(timelineRoute, async (c) => {
     const { id } = c.req.valid("param");
     if ((await clientInReach(c, id)) === null) return refuse(c, "not_found");

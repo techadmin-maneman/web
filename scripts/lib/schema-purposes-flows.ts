@@ -10,4 +10,8 @@ export const FLOW_PURPOSES = {
     "What changed about a person that may move them in a flow, kept until their runs are looked at (ADR 0440).",
   flow_steps_done:
     "Each step a run has done or waits on, once: what it came to, what it made, and when the run goes on without a result (ADR 0439).",
+  calls:
+    "Each AI call a flow makes: its tries, what it came to, what was said, the note and the answers asked for; no recording and no number (ADR 0441).",
+  call_stops:
+    "Each time someone asked us not to call them, which stands until they agree anew to be contacted (ADR 0441).",
 } as const;
