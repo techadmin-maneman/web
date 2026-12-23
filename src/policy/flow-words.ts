@@ -1,7 +1,8 @@
 // What publishing a flow asks of the words in it that ops wrote: a message's passed by WhatsApp and going under the
 // consent its kind brings, a call's approved as they stand. And which release can run a version that holds them.
 
-import type { FlowDefinition, FlowStep } from "./flows.ts";
+import { saysFirstName } from "./call-words.ts";
+import type { CallWords, FLOW_EVENTS, FlowDefinition, FlowStep } from "./flows.ts";
 import { isOwnMessage, mayGoAs, type OwnMessageKind } from "./own-messages.ts";
 
 /** The words of a message ops wrote that would go out now. */
@@ -22,8 +23,29 @@ export interface OwnMessage {
 }
 
 export type CallStep = Extract<FlowStep, { kind: "call" }>;
-/** What of a call is approved: all that its person hears or is asked, and how often they are rung. */
-export type CallWords = Pick<CallStep, "script" | "asks" | "tries" | "hours_apart" | "longest">;
+
+/** What starts a flow about a visit, whose day its messages may say. `service_due` is about the visit before. */
+type FlowEvent = (typeof FLOW_EVENTS)[number];
+const ABOUT_A_VISIT: ReadonlySet<FlowEvent> = new Set<FlowEvent>([
+  "visit_booked",
+  "visit_moved",
+  "move_proposed",
+  "visit_cancelled",
+  "technician_on_the_way",
+  "technician_at_gate",
+  "technician_running_late",
+  "technician_arrived",
+  "client_not_home",
+  "no_show_ruled",
+  "dispute_ruled",
+  "demo_done",
+  "fit_done",
+  "service_done",
+  "own_patch_service_done",
+]);
+/** Whether a flow is about a visit however it starts. */
+export const isAboutVisit = ({ starts }: Pick<FlowDefinition, "starts">): boolean =>
+  starts.every(({ event }) => ABOUT_A_VISIT.has(event));
 
 /** What publishing reads of the words in a flow. */
 export interface FlowWords {
@@ -77,8 +99,13 @@ export const wordProblems = ({ steps }: Pick<FlowDefinition, "steps">, words: Fl
     return messageProblem(step.id, words.messages.get(step.template), words.aboutVisit) ?? [];
   });
 
-/** The first engine that can run a version: 3 where a message of it is one ops wrote, 2 where it calls, else 1. */
+/** Whether a step needs engine 3: a message ops wrote, or a call that says a first name, which engine 2 reads out as "{{1}}". */
+const isOfThree = (step: FlowStep): boolean =>
+  (step.kind === "message" && isOwnMessage(step.template)) ||
+  (step.kind === "call" && (saysFirstName(step.script.en) || saysFirstName(step.script.hi)));
+
+/** The first engine that can run a version: 2 where it calls, 3 where a step needs that, else 1. */
 export function engineFor({ steps }: Pick<FlowDefinition, "steps">): 1 | 2 | 3 {
-  if (steps.some((step) => step.kind === "message" && isOwnMessage(step.template))) return 3;
+  if (steps.some(isOfThree)) return 3;
   return steps.some(({ kind }) => kind === "call") ? 2 : 1;
 }

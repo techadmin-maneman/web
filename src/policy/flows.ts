@@ -253,6 +253,9 @@ const Call = z.strictObject({
   off: z.literal(true).optional(),
   next: Id,
 });
+/** What of a call is approved: all that its person hears or is asked, how often they are rung and how long it waits. */
+export const CallWords = Call.pick({ script: true, asks: true, tries: true, hours_apart: true, longest: true });
+export type CallWords = z.infer<typeof CallWords>;
 const Wait = z.strictObject({
   id: Id,
   kind: z.literal("wait"),
