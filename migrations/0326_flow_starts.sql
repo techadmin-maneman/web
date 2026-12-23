@@ -69,7 +69,7 @@ CREATE INDEX no_show_cases_by_ruling ON no_show_cases (decided_at) WHERE decided
 CREATE INDEX no_show_disputes_by_ruling ON no_show_disputes (ruled_at) WHERE ruled_at IS NOT NULL;
 CREATE INDEX pay_links_by_time ON pay_links (made_at);
 CREATE INDEX payments_by_time ON payments (MAX(created_at, captured_at));
-CREATE INDEX refunds_by_time ON refunds (created_at);
+CREATE INDEX refunds_made ON refunds (processed_at) WHERE processed_at IS NOT NULL;
 CREATE INDEX custom_orders_refunded ON custom_orders (refunded_at) WHERE refunded_at IS NOT NULL;
 -- When it was granted: updated_at is written again by a later booking. NULL for those before this, whom no flow takes.
 ALTER TABLE referral_attributions ADD COLUMN granted_at TEXT;

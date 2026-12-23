@@ -329,7 +329,9 @@ describe("a start by money", () => {
       const payment = await aPayment({ person_id, created_at: LONG_AGO, captured_at: LONG_AGO });
       await aRefund({ id, payment_id: payment.id ?? "", created_at: JUST_NOW, ...row });
     };
-    await back("asha", "sent", {});
+    // Asked for long before Razorpay says it was made, which is when it is.
+    await back("asha", "sent", { status: "processed", processed_at: JUST_NOW, created_at: LONG_AGO });
+    await back("asha", "asked-for", { status: "created" });
     await back("bina", "failed", { status: "failed" });
     // Dated today, as the day the money left, and typed in just now: one start, not two.
     await back("chetan", "by-hand", { razorpay_refund_id: "manual:1", created_at: ago(20) });
@@ -518,5 +520,13 @@ describe("a start that comes with a day", () => {
     expect(await takes("credits_ending", TWO_DAYS)).toEqual(["asha: a1"]);
     await spends("s2", "asha", "a1");
     expect(await takes("credits_ending", TWO_DAYS)).toEqual(["asha: a1"]);
+    // Nor does one given later that ends with them name it anew, once it is in the flow.
+    await writeRow(
+      "flow_runs",
+      { id: "run", flow_id: "made", version: 1, person_id: "asha", subject_kind: "credit_ledger", subject_id: "a1" },
+      { event: "credits_ending", counted_from: TOGETHER, moment_at: LONG_AGO, started_at: LONG_AGO },
+    );
+    await grant("a0", "asha", TOGETHER);
+    expect(await takes("credits_ending", TWO_DAYS)).toEqual([]);
   });
 });

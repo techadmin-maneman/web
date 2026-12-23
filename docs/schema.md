@@ -4043,8 +4043,8 @@ Indexes:
 
 - `refunds_books_unrecorded`: on (`created_at`), where `status = 'processed' AND books_refund_id IS NULL`
 - `refunds_by_payment`: on (`payment_id`)
-- `refunds_by_time`: on (`created_at`)
 - `refunds_failed`: on (`payment_id`), where `status = 'failed'`
+- `refunds_made`: on (`processed_at`), where `processed_at IS NOT NULL`
 - A `UNIQUE` constraint: unique on (`razorpay_refund_id`)
 
 ## remedies

@@ -171,14 +171,15 @@ export const RECORDS: Readonly<Record<Exclude<StartEvent, DayEvent>, readonly st
     }),
   ],
   nothing_to_pay: [ofVisit("a.nothing_owed_at", "appointments a", "1 = 1")],
-  // A refund typed in by hand is dated the day the money left, and its order when it was typed in.
+  // Once Razorpay says it was made: one asked for may yet fail. A refund typed in by hand is dated the day the money left,
+  // and its order when it was typed in.
   refund_made: [
     kept({
       person: "pay.person_id",
       about: ["refund", "b.id"],
-      came: "b.created_at",
+      came: "b.processed_at",
       from: "refunds b JOIN payments pay ON pay.id = b.payment_id",
-      where: `b.status <> 'failed' AND b.razorpay_refund_id NOT LIKE '${MANUAL_MARK}%'`,
+      where: `b.status = 'processed' AND b.razorpay_refund_id NOT LIKE '${MANUAL_MARK}%'`,
     }),
     kept({
       person: "k.person_id",
@@ -244,11 +245,13 @@ export const DAY_RECORDS: Readonly<Record<DayEvent, (pass: Pass) => Promise<stri
         AND a.window_start < ${daysFrom("?6", ahead - least + 1)} AND NOT ${bookedSinceSql("?6")})
       WHERE came_at >= ?5`;
   },
-  // Those that end on one day are one start, named by the first of them whether or not it is spent.
+  // Those that end on one day are one start, named by the first of them whether or not it is spent, or by whichever the
+  // flow knows them by: one given since, or merged in, may come before it.
   credits_ending: (pass) => {
     const ahead = pass.valueOf({ setting: "credit_reminder_days", key: "first" }) ?? 0;
     return Promise.resolve(`SELECT g.person_id, 'credit_ledger' AS subject_kind,
-        (SELECT MIN(also.id) FROM credit_ledger also
+        (SELECT COALESCE(MIN(had.subject_id), MIN(also.id)) FROM credit_ledger also
+          LEFT JOIN flow_runs had ON had.flow_id = ?1 AND had.subject_id = also.id
           WHERE also.person_id = g.person_id AND also.kind = 'grant' AND also.expires_at = g.expires_at) AS subject_id,
         g.expires_at AS counted_from, ${cameToEndAt(pass, nationalHour(pass))} AS came_at
       FROM credit_ledger g
