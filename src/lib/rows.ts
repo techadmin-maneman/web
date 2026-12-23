@@ -1225,6 +1225,7 @@ export interface Rows {
     readonly revision: string;
     readonly approved_by: string | null;
     readonly approved_at: string | null;
+    readonly went_out_at: string | null;
     readonly created_at: string;
   };
   readonly move_proposals: {

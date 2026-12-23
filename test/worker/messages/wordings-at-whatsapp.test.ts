@@ -12,7 +12,8 @@ import {
   submitApproved,
   type AtWhatsApp,
 } from "../../../src/domain/messages/wordings-at-whatsapp.ts";
-import { approveWording, inParams, messageWords, setWording } from "../../../src/domain/messages/wordings.ts";
+import { approveWording, inParams, setWording } from "../../../src/domain/messages/wording-edits.ts";
+import { messageWords } from "../../../src/domain/messages/wordings.ts";
 import { listUrl, SUBMIT_URL } from "../../../src/providers/messaging/msg91-templates.ts";
 import { captureLogs, fakeFetch, json, markDatabase, NOW } from "../basics.ts";
 import { log } from "./visit-messages-fixtures.ts";
@@ -175,6 +176,49 @@ describe("the words we approved", () => {
     expect(calls).toHaveLength(1);
     expect(await standing()).toEqual({ en: ["refused", "Body is too long"], hi: ["approved", null] });
   });
+
+  it.each([{ errors: { body: ["too long"] } }, { errors: '{"code":100}' }, {}])(
+    "keep no reason where MSG91 refuses them in no plain sentence, and log its answer: %j",
+    async (said) => {
+      await approved();
+      const logs = captureLogs();
+      msg91.submit = () => json({ hasError: true, ...said });
+      await submit();
+      expect((await standing()).en).toEqual(["refused", null]);
+      expect(logs.lines()).toContainEqual(expect.objectContaining({ event: "message_words_refused" }));
+    },
+  );
+});
+
+describe("words taken back, changed and approved again", () => {
+  it("are never sent under the name the first ones had", async () => {
+    await approved();
+    const { at, calls } = context();
+    const rename = () => env.DB.prepare("UPDATE message_wordings SET name = 'another_name'").run();
+    const db = new Proxy(env.DB, {
+      get(real, key) {
+        if (key !== "prepare") return real.batch.bind(real);
+        return (sql: string) => {
+          // Another's edit and approval, between this run's reading the words and its claim of them.
+          if (!sql.includes("SET status = 'asked'")) return real.prepare(sql);
+          return {
+            bind: (...values: unknown[]) => ({
+              run: async () => {
+                await rename();
+                return real
+                  .prepare(sql)
+                  .bind(...values)
+                  .run();
+              },
+            }),
+          };
+        };
+      },
+    });
+    expect(await submitApproved({ ...at, db })).toBe(0);
+    expect(calls).toEqual([]);
+    expect(await standing()).toEqual({ en: ["approved", null], hi: ["approved", null] });
+  });
 });
 
 describe("WhatsApp's answer", () => {
@@ -203,12 +247,42 @@ describe("WhatsApp's answer", () => {
   });
 
   it("changes nothing the second time, and nothing where it never comes", async () => {
-    expect(await read(24 * 60)).toBe(0);
+    expect(await read(23 * 60)).toBe(0);
     expect(await goesNew()).toBe(false);
     msg91.holds = bothAre("APPROVED");
-    expect(await read(24 * 60 + 15)).toBe(2);
-    expect(await read(24 * 60 + 30)).toBe(0);
+    expect(await read(23 * 60 + 15)).toBe(2);
+    expect(await read(23 * 60 + 30)).toBe(0);
     expect(await goesNew()).toBe(true);
+  });
+
+  it("is given up on a day after MSG91 took words it never lists, and not where it listed them once", async () => {
+    msg91.holds = { hi: { status: "PENDING" } };
+    await read(15);
+    msg91.holds = {};
+    expect(await read(24 * 60)).toBe(1);
+    expect(await standing()).toEqual({ en: ["refused", NOT_RECEIVED], hi: ["with_whatsapp", null] });
+  });
+
+  it("is still read for the other language once one is refused", async () => {
+    msg91.holds = { en: { status: "PENDING" }, hi: { status: "REJECTED" } };
+    await read(15);
+    msg91.holds = { en: { status: "REJECTED", reason: "SCAM" }, hi: { status: "REJECTED" } };
+    expect(await read(30)).toBe(1);
+    expect(await standing()).toEqual({ en: ["refused", "SCAM"], hi: ["refused", "REJECTED"] });
+  });
+
+  it("keeps when the new words first went out, and nothing where they never did", async () => {
+    const wentOut = async () => (await messageWords(env.DB, DEMO)).next?.wentOutAt;
+    msg91.holds = { en: { status: "APPROVED" }, hi: { status: "PENDING" } };
+    await read(15);
+    expect(await wentOut()).toBeNull();
+    msg91.holds = bothAre("APPROVED");
+    await read(30);
+    await read(45);
+    msg91.holds = bothAre("PAUSED");
+    await read(60);
+    expect(await goesNew()).toBe(false);
+    expect(await wentOut()).toBe(later(30).toISOString());
   });
 
   it("keeps the old words where one language is refused, with its reason", async () => {

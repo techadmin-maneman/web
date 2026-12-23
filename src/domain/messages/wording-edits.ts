@@ -1,0 +1,264 @@
+// The words ops give a flow's message, written (docs/decisions/0441-new-wording-goes-to-whatsapp.md): a version begun
+// from the words going out, checked, and approved once for both languages. Every write names the revision it was made
+// on, so of two people at once one is refused.
+
+import { hindiButtons, renumbered, type ApprovedButton, type TemplateForm } from "../../config/approved-templates.ts";
+import type { TemplateName } from "../../config/message-templates.ts";
+import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
+import { wordRefusal, type WordRefusal } from "../../policy/word-checks.ts";
+import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
+import { hasEnded, isDraft, isUnsent, messageWords, type Did, type Forms, type Wording } from "./wordings.ts";
+
+/** The longest a message may be, in characters. */
+export const LONGEST_MESSAGE = 550;
+/** The longest a button's label may be, as WhatsApp has it. */
+export const LONGEST_LABEL = 40;
+
+/** A text as ops write it: its variables by the message's own params, "{{5}}", as the code's texts have them. */
+export const inParams = ({ body, takes }: Pick<TemplateForm, "body" | "takes">): string =>
+  body.replace(/\{\{(\d+)\}\}/g, (_match, position: string) => `{{${String(takes[Number(position) - 1])}}}`);
+
+/** A stop button is the law's, and the chat reads a reply by its label. */
+export const labelIsLocked = ({ kind }: ApprovedButton): boolean => kind === "stop" || kind === "reply";
+const labelOf = (button: ApprovedButton): string => ("label" in button ? button.label : "");
+
+type WordingRefusal = WordRefusal | "button_locked" | "button_length";
+
+/** The buttons with the labels given them, in order; or why they may not have them. */
+function relabelled(buttons: readonly ApprovedButton[], labels: readonly string[]): ApprovedButton[] | WordingRefusal {
+  if (labels.length !== buttons.length) return "button_locked";
+  if (buttons.some((button, index) => labelIsLocked(button) && labels[index] !== labelOf(button)))
+    return "button_locked";
+  if (labels.some((label) => label.trim() === "" || label.length > LONGEST_LABEL)) return "button_length";
+  for (const [index, button] of buttons.entries()) {
+    const refused = labelIsLocked(button)
+      ? null
+      : wordRefusal(labels[index] ?? "", labelOf(button), "site", LONGEST_LABEL);
+    if (refused !== null) return refused;
+  }
+  return buttons.map((button, index) =>
+    "label" in button ? { ...button, label: labels[index] ?? button.label } : button,
+  );
+}
+
+export interface WordsGiven {
+  readonly message: TemplateName;
+  readonly language: ChatLanguage;
+  readonly text: string;
+  /** Every button's label in order, the locked ones as they are. */
+  readonly labels: readonly string[];
+  /** The revision of the words they were written over; null where there were none but those going out. */
+  readonly revision: string | null;
+}
+
+export type WordsSet = { readonly outcome: "set" | "conflict" | "with_whatsapp" | WordingRefusal };
+
+const saidBy = (form: TemplateForm | null): string =>
+  form === null ? "" : [inParams(form), ...form.buttons.map(labelOf)].join("\n");
+const sameWords = (one: TemplateForm | null, other: TemplateForm | null): boolean => saidBy(one) === saidBy(other);
+
+/** What a message's first Hindi text begins from: the English's picture and buttons, with their Hindi labels. */
+export const firstHindiOf = (english: TemplateForm | null): TemplateForm | null =>
+  english === null ? null : { ...english, language: "hi", buttons: hindiButtons(english.buttons) };
+
+/**
+ * Gives a message new words in one language: into the ones WhatsApp was not sent, which must then be approved again,
+ * else as the next version.
+ */
+export async function setWording(db: D1Database, given: WordsGiven, written: Written): Promise<WordsSet> {
+  const { message, language } = given;
+  const { going, next, newestVersion } = await messageWords(db, message);
+  if ((next?.revision ?? null) !== given.revision) return { outcome: "conflict" };
+  const ended = next !== null && hasEnded(next);
+  if (next !== null && !isUnsent(next) && !ended) return { outcome: "with_whatsapp" };
+  const from: Forms = next === null ? going : { en: next.texts.en?.form ?? null, hi: next.texts.hi?.form ?? null };
+  const base = from[language] ?? going[language] ?? firstHindiOf(going.en);
+  if (base === null) return { outcome: "conflict" };
+
+  const text = given.text.trim();
+  const refused = wordRefusal(text, inParams(going[language] ?? base), "message", LONGEST_MESSAGE);
+  if (refused !== null) return { outcome: refused };
+  const buttons = relabelled(base.buttons, given.labels);
+  if (typeof buttons === "string") return { outcome: buttons };
+  const form: TemplateForm = { ...base, language, ...renumbered(text), buttons };
+  const isSame = sameWords(from[language], form);
+  // Words that ended are never sent again as they were: the same ones begin a version, to be approved anew.
+  if (isSame && !ended) return { outcome: "set" };
+
+  const forms: Forms = { ...from, [language]: form };
+  const me: Did = { by: written.actor.id, at: written.now.toISOString() };
+  const setBy = (each: ChatLanguage): Did | null => {
+    if (sameWords(forms[each], going[each])) return null;
+    return each === language && !isSame ? me : (next?.texts[each]?.set ?? null);
+  };
+  const batch = { db, given, written, next, setBy, revision: crypto.randomUUID() };
+  if (sameWords(forms.en, going.en) && sameWords(forms.hi, going.hi)) {
+    // Back at the words going out: there are no new ones.
+    return next === null ? { outcome: "set" } : letGo({ ...batch, next });
+  }
+  return next !== null && !ended
+    ? intoDraft({ ...batch, next }, form)
+    : asNext(batch, { forms, version: newestVersion + 1 });
+}
+
+interface Batch {
+  readonly db: D1Database;
+  readonly given: Pick<WordsGiven, "message" | "language">;
+  readonly written: Written;
+  readonly next: Wording | null;
+  /** Who gave a language the words this write leaves it with. */
+  readonly setBy: (language: ChatLanguage) => Did | null;
+  /** The revision this write makes. */
+  readonly revision: string;
+}
+
+const textValues = ({ body, takes, buttons }: TemplateForm) => [body, JSON.stringify(takes), JSON.stringify(buttons)];
+
+/** The entry for a write that held: `condition`'s placeholder, ?10, is `bind`. */
+const audited = ({ db, given, written }: Batch, condition: string, bind: string): D1PreparedStatement =>
+  auditStatementWhen(
+    db,
+    opsEntry(written, "message_words.set", { kind: "message_words", id: given.message }, { language: given.language }),
+    written.now,
+    { sql: condition, binds: [bind] },
+  );
+const REVISED = "EXISTS (SELECT 1 FROM message_wordings WHERE revision = ?10)";
+const EMPTIED = `EXISTS (SELECT 1 FROM message_wordings w WHERE w.revision = ?10
+  AND NOT EXISTS (SELECT 1 FROM message_wording_texts t WHERE t.wording_id = w.id))`;
+
+/** In SQL, whether a language of a version, its ID given as SQL, stands at one of these. */
+const anyAt = (id: string, statuses: string): string =>
+  `EXISTS (SELECT 1 FROM message_wording_texts s WHERE s.wording_id = ${id} AND s.status IN (${statuses}))`;
+const SENT = "'asked', 'with_whatsapp', 'passed'";
+const ENDED = "'refused', 'promotional'";
+
+async function held(db: D1Database, statements: D1PreparedStatement[]): Promise<WordsSet> {
+  const [first] = await db.batch(statements);
+  return { outcome: first?.meta.changes === 0 ? "conflict" : "set" };
+}
+
+const intoDraft = (batch: Batch & { readonly next: Wording }, form: TemplateForm): Promise<WordsSet> => {
+  const { db, next, setBy, revision } = batch;
+  const set = setBy(form.language);
+  return held(db, [
+    db
+      .prepare(
+        `UPDATE message_wordings SET revision = ?1, name = NULL, approved_by = NULL, approved_at = NULL
+         WHERE id = ?2 AND revision = ?3 AND NOT ${anyAt("?2", `${SENT}, ${ENDED}`)}`,
+      )
+      .bind(revision, next.id, next.revision),
+    db
+      .prepare(
+        `UPDATE message_wording_texts SET status = 'draft'
+         WHERE wording_id = (SELECT id FROM message_wordings WHERE revision = ?1)`,
+      )
+      .bind(revision),
+    db
+      .prepare(
+        `INSERT INTO message_wording_texts (wording_id, language, body, takes, buttons, set_by, set_at, status)
+         SELECT w.id, ?2, ?3, ?4, ?5, ?6, ?7, 'draft' FROM message_wordings w WHERE w.revision = ?1
+         ON CONFLICT (wording_id, language) DO UPDATE SET body = excluded.body, takes = excluded.takes,
+           buttons = excluded.buttons, set_by = excluded.set_by, set_at = excluded.set_at`,
+      )
+      .bind(revision, form.language, ...textValues(form), set?.by ?? null, set?.at ?? null),
+    audited(batch, REVISED, revision),
+  ]);
+};
+
+/** The next version, of the words given in one language and, in the other, those before; none where someone was first. */
+function asNext(
+  batch: Batch,
+  { forms, version }: { readonly forms: Forms; readonly version: number },
+): Promise<WordsSet> {
+  const { db, given, written, setBy, revision } = batch;
+  const id = crypto.randomUUID();
+  const texts = [forms.en, forms.hi].filter((form) => form !== null);
+  const [form] = texts;
+  return held(db, [
+    db
+      .prepare(
+        `INSERT INTO message_wordings (id, message, version, category, image_header, revision, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ON CONFLICT (message, version) DO NOTHING`,
+      )
+      .bind(
+        id,
+        given.message,
+        version,
+        form?.category ?? "utility",
+        form?.imageHeader === true ? 1 : 0,
+        revision,
+        written.now.toISOString(),
+      ),
+    ...texts.map((each) => {
+      const set = setBy(each.language);
+      return db
+        .prepare(
+          `INSERT INTO message_wording_texts (wording_id, language, body, takes, buttons, set_by, set_at, status)
+           SELECT id, ?2, ?3, ?4, ?5, ?6, ?7, 'draft' FROM message_wordings WHERE revision = ?1`,
+        )
+        .bind(revision, each.language, ...textValues(each), set?.by ?? null, set?.at ?? null);
+    }),
+    audited(batch, REVISED, revision),
+  ]);
+}
+
+/** Lets new words go that WhatsApp does not have. */
+const letGo = (batch: Batch & { readonly next: Wording }): Promise<WordsSet> => {
+  const { db, next } = batch;
+  return held(db, [
+    db
+      .prepare(
+        `DELETE FROM message_wording_texts
+         WHERE wording_id = (SELECT id FROM message_wordings WHERE id = ?1 AND revision = ?2)
+           AND (NOT ${anyAt("?1", SENT)} OR ${anyAt("?1", ENDED)})`,
+      )
+      .bind(next.id, next.revision),
+    audited(batch, EMPTIED, next.revision),
+    db
+      .prepare(
+        `DELETE FROM message_wordings WHERE id = ?1 AND revision = ?2
+           AND NOT EXISTS (SELECT 1 FROM message_wording_texts t WHERE t.wording_id = ?1)`,
+      )
+      .bind(next.id, next.revision),
+  ]);
+};
+
+export type WordingApproved = { readonly outcome: "approved" | "conflict" | "nothing_new" | "language_missing" };
+
+/**
+ * Approves a message's new words, both languages at once, under a name of their own at WhatsApp. Its end is random:
+ * staging and production may share a number, and must not take each other's answers.
+ */
+export async function approveWording(
+  db: D1Database,
+  { message, revision }: { readonly message: TemplateName; readonly revision: string },
+  written: Written,
+): Promise<WordingApproved> {
+  const { next } = await messageWords(db, message);
+  if (next === null) return { outcome: "nothing_new" };
+  if (next.revision !== revision || !isDraft(next)) return { outcome: "conflict" };
+  if (next.texts.en === undefined || next.texts.hi === undefined) return { outcome: "language_missing" };
+  const name = `${message}_w${String(next.version)}_${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`;
+  const at = written.now.toISOString();
+  const [approved] = await db.batch([
+    db
+      .prepare(
+        `UPDATE message_wordings SET name = ?1, approved_by = ?2, approved_at = ?3, revision = ?4
+         WHERE id = ?5 AND revision = ?6 AND approved_at IS NULL`,
+      )
+      .bind(name, written.actor.id, at, crypto.randomUUID(), next.id, revision),
+    db
+      .prepare(
+        `UPDATE message_wording_texts SET status = 'approved'
+         WHERE wording_id = (SELECT id FROM message_wordings WHERE name = ?1)`,
+      )
+      .bind(name),
+    auditStatementWhen(
+      db,
+      opsEntry(written, "message_words.approve", { kind: "message_words", id: message }, { version: next.version }),
+      written.now,
+      { sql: "EXISTS (SELECT 1 FROM message_wordings WHERE name = ?10)", binds: [name] },
+    ),
+  ]);
+  return { outcome: approved?.meta.changes === 1 ? "approved" : "conflict" };
+}

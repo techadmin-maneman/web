@@ -8,7 +8,7 @@ import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
 import { FORM_COLUMNS, formOf, issueOf, numbersItsVariables } from "./template-form.ts";
 
 /** In SQL, whether WhatsApp has passed both languages of the version whose ID is `id`. */
-const passedSql = (id: string): string =>
+export const passedSql = (id: string): string =>
   `(SELECT COUNT(*) FROM message_wording_texts p WHERE p.wording_id = ${id} AND p.status = 'passed') = 2`;
 
 /** In SQL, whether a message, given as SQL, has new words going out. */

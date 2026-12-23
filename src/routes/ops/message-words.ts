@@ -15,8 +15,10 @@ import {
   labelIsLocked,
   LONGEST_LABEL,
   LONGEST_MESSAGE,
-  messageWords,
   setWording,
+} from "../../domain/messages/wording-edits.ts";
+import {
+  messageWords,
   standingBy,
   WORDING_STANDINGS,
   wordingStandings,

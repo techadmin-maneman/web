@@ -188,16 +188,19 @@ export const APPROVED_TEMPLATES: readonly ApprovedTemplate[] = (Object.keys(TEMP
   .filter((name) => !NOT_SUBMITTED.has(name))
   .map(approved);
 
-/** An English template's Hindi: the same but for its words. Empty for one with no Hindi text. */
-function inHindi(template: ApprovedTemplate): ApprovedTemplate[] {
-  const text = HINDI_TEXTS[template.name];
-  if (text === undefined) return [];
-  const buttons = template.buttons.map((button) => {
+/** An English template's buttons with their Hindi labels; one with none keeps its English. */
+export const hindiButtons = (buttons: readonly ApprovedButton[]): ApprovedButton[] =>
+  buttons.map((button) => {
     if (button.kind === "copy_code" || button.kind === "review") return button;
     const label = button.kind === "link" ? (HINDI_LINKS[button.label] ?? button.label) : HINDI_BUTTONS[button.kind];
     return { ...button, label };
   });
-  return [{ ...template, language: "hi", ...renumbered(text), buttons }];
+
+/** An English template's Hindi: the same but for its words. Empty for one with no Hindi text. */
+function inHindi(template: ApprovedTemplate): ApprovedTemplate[] {
+  const text = HINDI_TEXTS[template.name];
+  if (text === undefined) return [];
+  return [{ ...template, language: "hi", ...renumbered(text), buttons: hindiButtons(template.buttons) }];
 }
 
 /** Every template to submit for approval, by language. */

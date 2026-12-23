@@ -15,7 +15,9 @@ const TIMEOUT_MS = 15_000;
 
 /** `unknown` where no answer says whether MSG91 has it: it is looked for by its name, never sent again. */
 export type Submitted =
-  { readonly outcome: "taken" | "not_now" | "unknown" } | { readonly outcome: "refused"; readonly reason: string };
+  | { readonly outcome: "taken" | "not_now" | "unknown" }
+  /** `reason` is a sentence of its own to show, null where it gave none; `said`, its answer as it came, for the log. */
+  | { readonly outcome: "refused"; readonly reason: string | null; readonly said: string };
 
 /** A template in one language, as WhatsApp has it. */
 export interface HeldTemplate {
@@ -43,6 +45,10 @@ const Answer = z.looseObject({
   message: text,
 });
 
+/** A sentence as someone may read it: null for data, or nothing. */
+const plain = (said: unknown): string | null =>
+  typeof said === "string" && /^\p{L}.*\s/su.test(said) ? said.slice(0, 300) : null;
+
 const reasonOf = (from: z.infer<typeof Stands>) => from.rejected_reason ?? from.rejection_reason ?? from.reason ?? null;
 
 export function createMsg91Templates(settings: Msg91Settings, deps: VendorFetchDependencies) {
@@ -60,9 +66,8 @@ export function createMsg91Templates(settings: Msg91Settings, deps: VendorFetchD
       // Only a clear yes is one: any other answer is looked for in the list, as a lost one is.
       if (!isRefusal)
         return { outcome: answer.hasError === false || answer.status === "success" ? "taken" : "unknown" };
-      const said =
-        typeof answer.errors === "string" ? answer.errors : (answer.message ?? JSON.stringify(answer.errors ?? ""));
-      return { outcome: "refused", reason: said.slice(0, 300) };
+      const said = JSON.stringify({ errors: answer.errors, message: answer.message }).slice(0, 300);
+      return { outcome: "refused", reason: plain(answer.errors) ?? plain(answer.message), said };
     },
 
     /** Every template it holds, by language; null where it gave no list. */

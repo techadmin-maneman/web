@@ -13,6 +13,7 @@ import { createMsg91Templates, type HeldTemplate, type Submitted } from "../../p
 import { templatePayload } from "../../providers/messaging/template-payload.ts";
 import { FORM_COLUMNS, formOf } from "./template-form.ts";
 import { wordedSamplesOf } from "./template-samples.ts";
+import { passedSql } from "./wording-in-force.ts";
 import type { WordingStatus } from "./wordings.ts";
 
 export interface AtWhatsApp {
@@ -28,6 +29,8 @@ export interface AtWhatsApp {
 const AT_ONCE = 6;
 /** How long a template whose answer was lost may be missing from MSG91's list before it is taken as never received. */
 const LOST_AFTER_MS = 60 * 60 * 1000;
+/** How long one MSG91 took may never have been in its list before it is taken as never received. */
+const UNLISTED_AFTER_MS = 24 * 60 * 60 * 1000;
 /** The reason kept for one that never reached WhatsApp. */
 export const NOT_RECEIVED = "NOT_RECEIVED";
 
@@ -89,16 +92,20 @@ export async function submitApproved(context: AtWhatsApp): Promise<number> {
     const { wording_id: id, language, name } = row.data;
     const claimed = await db
       .prepare(
+        // By the name read with the words: an approval since taken back has words of its own, under another.
         `UPDATE message_wording_texts SET status = 'asked', asked_at = ?3
-         WHERE wording_id = ?1 AND language = ?2 AND status = 'approved'
+         WHERE wording_id = (SELECT id FROM message_wordings WHERE id = ?1 AND name = ?4)
+           AND language = ?2 AND status = 'approved'
            AND NOT EXISTS (SELECT 1 FROM message_wording_texts o
              WHERE o.wording_id = ?1 AND o.status IN ('refused', 'promotional'))`,
       )
-      .bind(id, language, now().toISOString())
+      .bind(id, language, now().toISOString(), name)
       .run();
     if (claimed.meta.changes === 0) continue;
     const answer = await templates.submit(submissionOf(row.data, context));
     log.info("message_words_submitted", { template: name, language, outcome: answer.outcome });
+    if (answer.outcome === "refused")
+      log.warn("message_words_refused", { template: name, language, said: answer.said });
     const next = after(answer);
     if (next === null) continue;
     await db
@@ -122,6 +129,7 @@ const Waiting = z.object({
   category: z.enum(["utility", "marketing"]),
   status: z.enum(["asked", "with_whatsapp", "passed"]),
   asked_at: z.string().nullable(),
+  read_at: z.string().nullable(),
 });
 type Waiting = z.infer<typeof Waiting>;
 
@@ -150,9 +158,12 @@ function standingOf(text: Waiting, held: HeldTemplate): Standing {
   return { status: text.status === "asked" ? "with_whatsapp" : text.status, reason: null };
 }
 
-/** Whether a template claimed an hour ago is nowhere: it never reached WhatsApp. */
-const isLost = ({ status, asked_at }: Waiting, readAt: Date): boolean =>
-  status === "asked" && asked_at !== null && Date.parse(asked_at) <= readAt.getTime() - LOST_AFTER_MS;
+/** Whether a template not in the list never reached WhatsApp: it has had its time there, and was never seen in it. */
+function isLost({ status, asked_at, read_at }: Waiting, readAt: Date): boolean {
+  if (status === "passed" || asked_at === null || read_at !== null) return false;
+  const waits = status === "asked" ? LOST_AFTER_MS : UNLISTED_AFTER_MS;
+  return Date.parse(asked_at) <= readAt.getTime() - waits;
+}
 
 /**
  * Reads where WhatsApp stands on the words it has, in one request, and none where it has none; says how many changed.
@@ -162,9 +173,10 @@ export async function readAnswers(context: AtWhatsApp): Promise<number> {
   const { db, msg91, now, log } = context;
   const { results } = await db
     .prepare(
-      `SELECT t.wording_id, t.language, t.status, t.asked_at, w.name, w.category
+      // Of a version one language of which ended, the other is still read until WhatsApp has answered it too.
+      `SELECT t.wording_id, t.language, t.status, t.asked_at, t.read_at, w.name, w.category
        FROM message_wording_texts t JOIN message_wordings w ON w.id = t.wording_id
-       WHERE t.status IN ('asked', 'with_whatsapp', 'passed') AND ${STILL_OPEN}`,
+       WHERE t.status IN ('asked', 'with_whatsapp') OR (t.status = 'passed' AND ${STILL_OPEN})`,
     )
     .all();
   if (results.length === 0) return 0;
@@ -181,15 +193,22 @@ export async function readAnswers(context: AtWhatsApp): Promise<number> {
   });
   if (answers.length === 0) return 0;
   // One that stands as it did is written too, so an older answer still on its way changes nothing.
-  await db
-    .prepare(
-      `UPDATE message_wording_texts SET status = a.value ->> '$.status', reason = a.value ->> '$.reason', read_at = ?2
-       FROM json_each(?1) a
-       WHERE wording_id = a.value ->> '$.id' AND language = a.value ->> '$.language'
-         AND message_wording_texts.status = a.value ->> '$.was' AND (read_at IS NULL OR read_at < ?2)`,
-    )
-    .bind(JSON.stringify(answers), readAt.toISOString())
-    .run();
+  await db.batch([
+    db
+      .prepare(
+        `UPDATE message_wording_texts SET status = a.value ->> '$.status', reason = a.value ->> '$.reason', read_at = ?2
+         FROM json_each(?1) a
+         WHERE wording_id = a.value ->> '$.id' AND language = a.value ->> '$.language'
+           AND message_wording_texts.status = a.value ->> '$.was' AND (read_at IS NULL OR read_at < ?2)`,
+      )
+      .bind(JSON.stringify(answers), readAt.toISOString()),
+    db
+      .prepare(
+        `UPDATE message_wordings SET went_out_at = ?2
+         WHERE id IN (SELECT value ->> '$.id' FROM json_each(?1)) AND went_out_at IS NULL AND ${passedSql("id")}`,
+      )
+      .bind(JSON.stringify(answers), readAt.toISOString()),
+  ]);
   const changed = answers.filter(({ status, was }) => status !== was);
   for (const { id, language, status, reason } of changed)
     log.info("message_words_answered", { wording: id, language, status, reason });

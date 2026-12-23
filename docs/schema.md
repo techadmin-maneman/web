@@ -2701,7 +2701,7 @@ Made by `0320_message_wordings.sql`.
 | `set_by` | TEXT | yes |  |  | Who gave these words, and when; NULL where they are the words before, carried over. |
 | `set_at` | TEXT | yes |  |  |  |
 | `status` | TEXT | no |  |  | 'draft'; 'approved' by us, to be sent; 'asked', sent with no answer yet; 'with_whatsapp'; 'passed'; 'refused'; 'promotional', filed as promotional where we asked for utility. Clients get them once both languages have passed. |
-| `reason` | TEXT | yes |  |  | Why WhatsApp refused them, as it says. |
+| `reason` | TEXT | yes |  |  | Why WhatsApp refused them, as it says; NULL where it gave no reason that reads as one. |
 | `asked_at` | TEXT | yes |  |  |  |
 | `read_at` | TEXT | yes |  |  | When WhatsApp's answer kept here was asked for: one asked for before it changes nothing. |
 
@@ -2722,6 +2722,7 @@ Made by `0320_message_wordings.sql`.
 | `revision` | TEXT | no |  |  | New at each edit, so an edit or an approval of words since changed is refused. |
 | `approved_by` | TEXT | yes |  |  |  |
 | `approved_at` | TEXT | yes |  |  |  |
+| `went_out_at` | TEXT | yes |  |  | When both languages had passed, so clients first got them; kept where WhatsApp has since taken one back. |
 | `created_at` | TEXT | no |  |  |  |
 
 Indexes:

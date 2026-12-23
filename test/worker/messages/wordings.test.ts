@@ -3,17 +3,12 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { SUBMITTED_TEMPLATES } from "../../../src/config/approved-templates.ts";
+import { hindiButtons, SUBMITTED_TEMPLATES } from "../../../src/config/approved-templates.ts";
+import { HINDI_BUTTONS } from "../../../src/config/hindi-templates.ts";
 import type { TemplateName } from "../../../src/config/message-templates.ts";
 import type { ChatLanguage } from "../../../src/config/whatsapp-menu.ts";
-import {
-  approveWording,
-  inParams,
-  messageWords,
-  setWording,
-  wordingsOf,
-  type WordsGiven,
-} from "../../../src/domain/messages/wordings.ts";
+import { approveWording, inParams, setWording, type WordsGiven } from "../../../src/domain/messages/wording-edits.ts";
+import { messageWords, wordingsOf } from "../../../src/domain/messages/wordings.ts";
 import { wordRefusal } from "../../../src/policy/word-checks.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
 
@@ -54,6 +49,18 @@ const audits = async (): Promise<string[]> =>
 
 const markText = (language: ChatLanguage, status: string) =>
   env.DB.prepare("UPDATE message_wording_texts SET status = ?1 WHERE language = ?2").bind(status, language).run();
+
+/** The database where the English is claimed for WhatsApp just before a write that changes the words. */
+const claimedMeanwhile = (): D1Database =>
+  new Proxy(env.DB, {
+    get(db, key) {
+      if (key === "prepare") return db.prepare.bind(db);
+      return async (statements: D1PreparedStatement[]) => {
+        if (statements.length > 2) await markText("en", "asked");
+        return db.batch(statements);
+      };
+    },
+  });
 
 describe("an edit", () => {
   it("begins the next version from the words going out, and leaves those going", async () => {
@@ -122,7 +129,7 @@ describe("an edit", () => {
   it("is refused while WhatsApp has the words, and begins the next version from them once it refuses", async () => {
     await edit(DEMO, "en");
     await approve(DEMO);
-    for (const status of ["approved", "asked", "with_whatsapp"]) {
+    for (const status of ["asked", "with_whatsapp"]) {
       await markText("en", status);
       expect(await edit(DEMO, "en")).toEqual({ outcome: "with_whatsapp" });
     }
@@ -132,6 +139,65 @@ describe("an edit", () => {
     expect([next?.version, last?.version]).toEqual([2, 1]);
     expect(next?.texts.en?.form.body).toContain("See you soon.\nSee you soon.");
     expect(next?.texts.en?.form.name).toBe(DEMO);
+  });
+
+  it("takes back an approval of words WhatsApp was never sent, and the next has a name of its own", async () => {
+    await edit(DEMO, "en");
+    await approve(DEMO);
+    const first = (await wordingsOf(env.DB, DEMO))[0]?.texts.en?.form.name;
+    expect(await edit(DEMO, "hi", {}, VIKRAM)).toEqual({ outcome: "set" });
+    const versions = await wordingsOf(env.DB, DEMO);
+    expect(versions).toHaveLength(1);
+    expect(versions[0]).toMatchObject({ approved: null, texts: { en: { status: "draft" }, hi: { status: "draft" } } });
+    expect(await approve(DEMO, VIKRAM)).toEqual({ outcome: "approved" });
+    const [again] = await wordingsOf(env.DB, DEMO);
+    expect(again?.approved).toEqual({ by: "vikram@team.test", at: NOW.toISOString() });
+    expect(again?.texts.en?.form.name).not.toBe(first);
+  });
+
+  it("loses to the words going to WhatsApp as it is written, and leaves them whole", async () => {
+    const before = await wordsIn(DEMO, "en");
+    await edit(DEMO, "en");
+    await approve(DEMO);
+    const words = await wordsIn(DEMO, "en");
+    const db = claimedMeanwhile();
+    const another = { ...words, text: `${words.text}\nBye.` };
+    expect(await setWording(db, another, VIKRAM)).toEqual({ outcome: "conflict" });
+    await markText("en", "approved");
+    expect(await setWording(db, { ...words, text: before.text }, VIKRAM)).toEqual({ outcome: "conflict" });
+    const [kept] = await wordingsOf(env.DB, DEMO);
+    expect(kept?.texts.en).toMatchObject({ status: "asked", set: { by: "asha@team.test" } });
+    expect(kept?.texts.hi?.status).toBe("approved");
+    expect(await audits()).toEqual(["message_words.set", "message_words.approve"]);
+  });
+
+  it("of the same words begins the next version where the last ended, by who first gave them", async () => {
+    await edit(DEMO, "en");
+    await approve(DEMO);
+    await markText("en", "refused");
+    const { text } = await wordsIn(DEMO, "en");
+    expect(await edit(DEMO, "en", { text }, VIKRAM)).toEqual({ outcome: "set" });
+    const [next] = await wordingsOf(env.DB, DEMO);
+    expect(next).toMatchObject({ version: 2, texts: { en: { status: "draft", set: { by: "asha@team.test" } } } });
+    expect(await approve(DEMO)).toEqual({ outcome: "approved" });
+  });
+
+  it("back to the words going out in one language says nobody gave that one", async () => {
+    const { text } = await wordsIn(DEMO, "en");
+    await edit(DEMO, "en");
+    await edit(DEMO, "hi");
+    await edit(DEMO, "en", { text }, VIKRAM);
+    const [draft] = await wordingsOf(env.DB, DEMO);
+    expect([draft?.texts.en?.set, draft?.texts.hi?.set?.by]).toEqual([null, "asha@team.test"]);
+  });
+
+  it("of a first Hindi text has the Hindi labels of the buttons nobody may change", async () => {
+    const { going } = await messageWords(env.DB, NUDGE);
+    expect(going.hi).toBeNull();
+    expect(await edit(NUDGE, "hi")).toEqual({ outcome: "button_locked" });
+    const labels = hindiButtons(going.en?.buttons ?? []).map((button) => ("label" in button ? button.label : ""));
+    expect(labels).toContain(HINDI_BUTTONS.stop);
+    expect(await edit(NUDGE, "hi", { labels })).toEqual({ outcome: "set" });
   });
 
   it("by two people at once is taken from one, first words and later ones", async () => {

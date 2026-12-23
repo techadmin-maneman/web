@@ -15,6 +15,8 @@ CREATE TABLE message_wordings (
   revision TEXT NOT NULL,
   approved_by TEXT,
   approved_at TEXT,
+  -- When both languages had passed, so clients first got them; kept where WhatsApp has since taken one back.
+  went_out_at TEXT,
   created_at TEXT NOT NULL,
   UNIQUE (message, version)
 );
@@ -34,7 +36,7 @@ CREATE TABLE message_wording_texts (
   -- 'draft'; 'approved' by us, to be sent; 'asked', sent with no answer yet; 'with_whatsapp'; 'passed'; 'refused';
   -- 'promotional', filed as promotional where we asked for utility. Clients get them once both languages have passed.
   status TEXT NOT NULL,
-  -- Why WhatsApp refused them, as it says.
+  -- Why WhatsApp refused them, as it says; NULL where it gave no reason that reads as one.
   reason TEXT,
   asked_at TEXT,
   -- When WhatsApp's answer kept here was asked for: one asked for before it changes nothing.
