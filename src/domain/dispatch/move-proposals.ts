@@ -7,6 +7,7 @@ import { HOUR_MS } from "../../lib/durations.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { queueMessage } from "../messages/queued-messages.ts";
 import { alertStatement } from "../clients/app-alerts.ts";
+import { waitEndsAt } from "../flows/wait-ends.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { agreedToVisitMessages, moveJob, planMove, type MoveInput } from "./dispatch.ts";
@@ -46,12 +47,17 @@ export async function proposeMove(
   if (move.date === indiaDate(new Date(job.window_start))) return { kind: "same_day" };
   const id = crypto.randomUUID();
   const at = now.toISOString();
-  // Open for ops' hours (src/policy/dispatch.ts), or until the visit's own start if that is sooner; a visit already
-  // missed is asked about until the new time instead, so its ask is not born closed.
-  const openFor = (await readOpsInputs(db, now)).moveProposalHours * HOUR_MS;
+  // Open for as long as the flow of moves waits for an answer, or until the visit's own start if that is sooner; a visit
+  // already missed is asked about until the new time instead, so its ask is not born closed. The setting's hours are what
+  // that wait links to until ops change it, and stand where the flow has no such wait.
+  const { moveProposalHours: hours } = await readOpsInputs(db, now);
+  const waited = await waitEndsAt(db, { flow: "moves", wait: "answer" }, now, ({ setting }) =>
+    setting === "move_proposal_hours" ? hours : null,
+  );
+  const openUntil = waited?.getTime() ?? now.getTime() + hours * HOUR_MS;
   const wasAt = Date.parse(job.window_start);
   const closesBy = wasAt > now.getTime() ? wasAt : move.start.getTime();
-  const expiresAt = new Date(Math.min(now.getTime() + openFor, closesBy)).toISOString();
+  const expiresAt = new Date(Math.min(openUntil, closesBy)).toISOString();
   const personId = job.person_id;
   const messageId = (await agreedToVisitMessages(db, job.id)) ? crypto.randomUUID() : null;
   await db.batch([

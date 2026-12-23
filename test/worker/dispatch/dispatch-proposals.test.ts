@@ -168,6 +168,27 @@ describe("a move to another day ops ask the client to confirm", () => {
     expect(proposal?.expires_at).toBe("2026-09-23T03:30:00.000Z");
   });
 
+  it("is open for the hours the flow of moves waits for an answer, as last published", async () => {
+    const waits = (table: string, hours: number) =>
+      env.DB.prepare(
+        `${table} replace(definition, '{"setting":"move_proposal_hours"}', '${String(hours)}') FROM flow_versions
+         WHERE flow_id = 'moves' AND version = 1`,
+      ).run();
+    const expires = async () => {
+      await propose(toSameerWednesdayMorning(A));
+      return env.DB.prepare("SELECT expires_at FROM move_proposals WHERE answered_at IS NULL").first("expires_at");
+    };
+    // The visit's own start is 21 hours away. A draft changes nothing.
+    await waits("INSERT INTO flow_versions (flow_id, version, definition) SELECT 'moves', 2,", 3);
+    expect(await expires()).toBe(TUESDAY["09:00"]);
+    await env.DB.prepare(
+      "UPDATE flow_versions SET in_force_at = ?1, published_at = ?1 WHERE flow_id = 'moves' AND version = 2",
+    )
+      .bind(NOW.toISOString())
+      .run();
+    expect(await expires()).toBe(new Date(NOW.getTime() + 3 * 3_600_000).toISOString());
+  });
+
   it("sends nothing to a client who has not agreed to WhatsApp about visits, and ops call them", async () => {
     await agreeToVisitMessages(false);
     const answer = await propose(toSameerWednesdayMorning(A));
