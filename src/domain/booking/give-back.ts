@@ -162,13 +162,21 @@ async function refundOnce({
     .bind(now.toISOString(), holdId)
     .first<string>("person_id");
   if (claimedFor === null) return { kind: "refunded_before", paymentId: payment.razorpay_payment_id };
-  const { outcome, ended } = await askedForHold(db, payments, { holdId, payment, reason }, now);
-  for (const statement of ended) await statement.run();
+  // Let go, so the refund can be asked for again: its receipt keeps Razorpay from making it twice.
+  const letGo = () => db.prepare("UPDATE slot_holds SET refunded_at = NULL WHERE id = ?1").bind(holdId).run();
+  let outcome: RefundOutcome;
+  try {
+    const asked = await askedForHold(db, payments, { holdId, payment, reason }, now);
+    for (const statement of asked.ended) await statement.run();
+    outcome = asked.outcome;
+  } catch (error) {
+    await letGo();
+    throw error;
+  }
   if (outcome.kind === "refunded") {
     return { kind: "refunded", paymentId: payment.razorpay_payment_id, amount: payment.amount };
   }
-  // Let go, so the refund can be asked for again: its receipt keeps Razorpay from making it twice.
-  await db.prepare("UPDATE slot_holds SET refunded_at = NULL WHERE id = ?1").bind(holdId).run();
+  await letGo();
   const refund = { id: payment.razorpay_payment_id, amount: payment.amount, personId: claimedFor };
   throw new RefundNotDone(outcome.kind, refund, outcome.error);
 }

@@ -249,4 +249,29 @@ describe("money owed back on a hold", () => {
     expect(await letGo()).toMatchObject({ kind: "refunded", paymentId: "pay_held" });
     expect(payments.made.refunds).toHaveLength(1);
   });
+
+  it("is not marked refunded where the database fails before Razorpay is asked, and is refunded when tried again", async () => {
+    await fittedClient();
+    const ordered = await heldAndOrdered();
+    await webhook("payment.captured", "evt_paid", payment("pay_lost", ordered, at(13 * 60)), fakeDependencies());
+    await env.DB.batch([
+      env.DB.prepare("UPDATE slot_holds SET state = 'held', refunded_at = NULL WHERE id = ?1").bind(ordered.holdId),
+      env.DB.prepare("DELETE FROM refund_asks"),
+      env.DB.prepare("DELETE FROM refunds"),
+    ]);
+    const payments = createStubPayments();
+    const letGo = () => giveBack({ db: env.DB, payments, now: NOW }, ordered.holdId, "test");
+    await env.DB.prepare(
+      `CREATE TRIGGER asking_fails BEFORE INSERT ON refund_asks BEGIN SELECT RAISE(ABORT, 'the database failed'); END`,
+    ).run();
+    try {
+      await expect(letGo()).rejects.toThrow("the database failed");
+    } finally {
+      await env.DB.prepare("DROP TRIGGER asking_fails").run();
+    }
+    expect(payments.made.refunds).toEqual([]);
+
+    expect(await letGo()).toMatchObject({ kind: "refunded", paymentId: "pay_lost" });
+    expect(payments.made.refunds).toHaveLength(1);
+  });
 });
