@@ -8,11 +8,19 @@ import type { ConsentSource } from "../../policy/consents.ts";
 /** The one form that asks for this yes and proves the number: on the site, anyone may type somebody else's. */
 const PROVED: ConsentSource = "whatsapp_booking";
 
-/** That the person whose ID `person` is has not asked us to stop calling, or has agreed since to be contacted. */
-export const mayBeCalledSql = (person: string): string => `NOT EXISTS (SELECT 1 FROM call_stops stopped
-  WHERE stopped.person_id = ${person} AND stopped.at >= COALESCE((SELECT MAX(agreed.created_at) FROM consents agreed
+/** When the person whose ID `person` is last agreed to be contacted, from a number proved theirs; '' for never. */
+const agreedAt = (person: string): string => `COALESCE((SELECT MAX(agreed.created_at) FROM consents agreed
     WHERE agreed.person_id = ${person} AND agreed.purpose = 'contact' AND agreed.granted = 1
-      AND agreed.source = '${PROVED}'), ''))`;
+      AND agreed.source = '${PROVED}'), '')`;
+
+/**
+ * That the person whose ID `person` is has not asked us to stop calling, or has agreed since to be contacted. Care's tick
+ * that they asked not to be called about their patch counts too, for as long as it stands.
+ */
+export const mayBeCalledSql = (person: string): string => `(NOT EXISTS (SELECT 1 FROM call_stops stopped
+  WHERE stopped.person_id = ${person} AND stopped.at >= ${agreedAt(person)})
+  AND NOT EXISTS (SELECT 1 FROM current_patches worn WHERE worn.person_id = ${person} AND worn.replaced_at IS NULL
+    AND worn.calls_stopped_at >= ${agreedAt(person)}))`;
 
 /** Records that they asked, for the batch that writes the rest of their STOP. */
 export const stopCalls = (

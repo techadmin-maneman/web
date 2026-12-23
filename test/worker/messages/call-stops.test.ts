@@ -79,6 +79,20 @@ describe("someone who asks us to stop", () => {
     },
   );
 
+  it("is not called while Care's tick, that they asked not to be called about their patch, stands", async () => {
+    await env.DB.prepare(
+      `INSERT INTO current_patches (id, person_id, kind, calls_stopped_at, recorded_at, replaced_at)
+       VALUES ('worn', ?1, 'other', ?2, ?2, NULL), ('before', ?1, 'other', ?3, ?3, ?2)`,
+    )
+      .bind(PERSON, NOW.toISOString(), "2026-09-01T06:00:00.000Z")
+      .run();
+    expect(await mayBeCalled()).toBe(false);
+    await agreesToContact("2026-10-06T06:00:00Z", "site_waitlist");
+    expect(await mayBeCalled()).toBe(false);
+    await env.DB.prepare("UPDATE current_patches SET calls_stopped_at = NULL WHERE id = 'worn'").run();
+    expect(await mayBeCalled()).toBe(true);
+  });
+
   it("may still be called after a stop link, which ends the messages it came with alone", async () => {
     await withdraw(env.DB, { ...said, purposes: ["whatsapp_visits"], source: "message_link", ipHash: null });
     expect(await mayBeCalled()).toBe(true);
