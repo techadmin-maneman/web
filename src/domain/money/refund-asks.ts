@@ -69,11 +69,11 @@ export interface RefundAsk {
 
 /**
  * The payment `p`'s refunds stand as the drawer saw them, its own ask apart. Of the asks after the ?6 it saw, one
- * Razorpay made is in what is sent, or failed since, and one it refused changed nothing: only one with no answer tells.
+ * it refused changed nothing: one made, or with no answer, refuses this one though the sums read the same.
  */
 const AS_SEEN = `${GIVEN_BACK} = ?3 AND ${ASKED_BACK} = ?4 AND ${FAILED} = ?5
   AND NOT EXISTS (SELECT 1 FROM refund_asks k
-                   WHERE k.payment_id = p.id AND k.drawer_key <> ?1 AND k.nth > ?6 AND k.answer IS NULL)`;
+                   WHERE k.payment_id = p.id AND k.drawer_key <> ?1 AND k.nth > ?6 AND k.answer IS NOT 'refused')`;
 
 /** Another drawer's ask holds the payment `p`: it is still being asked, was cut off, or was never answered. */
 const HELD = `EXISTS (SELECT 1 FROM refund_asks k WHERE k.payment_id = p.id AND k.drawer_key <> ?1
