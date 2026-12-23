@@ -45,7 +45,7 @@ export function offsetOf(
 
 const startOf = (day: string): number => indiaInstant(day, "00:00").getTime();
 /** The time of day a wait in days ends: the start of its day where it names none. */
-const timeOf = ({ until }: Wait): string =>
+export const timeOf = ({ until }: Wait): string =>
   "events" in until || until.at === undefined ? "00:00" : inDaytime(until.at);
 const iso = (ms: number): string => new Date(ms).toISOString();
 

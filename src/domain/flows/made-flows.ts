@@ -41,6 +41,7 @@ const sourceOf = (flow: string): Source => ({
   starts: () => ({ sql: "SELECT NULL AS person_id WHERE 0", values: [] }),
   reads,
   gone: "never",
+  followsVisits: true,
   closesBefore: () => null,
 });
 

@@ -13,6 +13,7 @@ import { createLogger } from "../../../src/log.ts";
 import { FlowDefinition } from "../../../src/policy/flows.ts";
 import { markDatabase } from "../basics.ts";
 import { aConsent, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { writeRow } from "../fixtures/rows.ts";
 import { request } from "../helpers.ts";
 import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 import { FIGURES, passOf as serve } from "./timed-pass.ts";
@@ -180,6 +181,26 @@ describe("two flows with one start", () => {
     await up("two", LEFT, NOW, { one: "off" });
     await looks(later(24 * 60 + 1));
     expect(await rows("SELECT flow_id AS flow, outcome FROM flow_runs")).toEqual([{ flow: "one", outcome: "done" }]);
+  });
+
+  it("has a visit moved since start the one that is on alone, and whoever the other holds finish there", async () => {
+    const both = defined(["visit_booked", "visit_moved"]);
+    const anew = { ...both, starts: both.starts.map(({ event }) => ({ event, often: "anew" as const })) };
+    await aTechnician({ id: "t1" });
+    const release = { booking: "on", day: "on", moves: "on" } as const;
+    await up("one", anew, later(-60), release);
+    const [was_start, now_start] = [later(5 * 24 * 60).toISOString(), later(6 * 24 * 60).toISOString()];
+    const visit = { id: "v", person_id: ONE, technician_id: "t1", window_start: was_start };
+    await aVisit({ ...visit, first_seen_at: later(-5).toISOString() });
+    await looks(later(-4));
+    await up("two", anew, NOW, { ...release, one: "off" });
+    const moved = { kind: "moved", notice: "free", was_start, now_start, created_at: later(1).toISOString() } as const;
+    await writeRow("visit_changes", { id: "c", appointment_id: "v", person_id: ONE, ...moved }, {});
+    await looks(later(2));
+    expect(await rows("SELECT flow_id AS flow, event, outcome FROM flow_runs ORDER BY flow_id")).toEqual([
+      { flow: "one", event: "visit_booked", outcome: null },
+      { flow: "two", event: "visit_moved", outcome: null },
+    ]);
   });
 
   it("does so for a flow a release brought, which takes them hours later", async () => {

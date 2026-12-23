@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { serveCalls } from "../../../src/domain/calls/placing-calls.ts";
 import { fileInbound } from "../../../src/domain/care/file-inbound.ts";
 import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
+import { moveTold } from "../../../src/domain/flows/moving.ts";
 import { switchFlow } from "../../../src/domain/flows/switching.ts";
 import { passOf } from "../../../src/domain/flows/timed.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
@@ -183,6 +184,65 @@ describe("ahead of a visit", () => {
     await change(`window_start = '${VISIT}', status = 'scheduled'`);
     await minute(2);
     expect(line.asked).toHaveLength(1);
+  });
+
+  describe("moved once its call is due", () => {
+    const DAY = 24 * 60;
+    const NEXT = "2026-10-13T09:30:00.000Z";
+    const moveTo = async (start: string, at: number) => {
+      await run("UPDATE appointments SET window_start = ?1", start);
+      await moveTold({ db: env.DB, now: after(at), log: createLogger() }, () => Promise.resolve(FIGURES));
+    };
+
+    it.each([
+      ["before its call was made", () => Promise.resolve(null)],
+      ["with its call waiting for its hour", () => calls(-120)],
+    ])("rings the day before its new date alone, moved %s", async (_, before) => {
+      await look(0);
+      await before();
+      await moveTo(NEXT, 1);
+      for (const at of [1, 12 * 60, DAY, 6 * DAY]) await minute(at);
+      expect(line.asked).toEqual([]);
+      await minute(7 * DAY);
+      await minute(7 * DAY + 1);
+      expect(line.asked).toHaveLength(1);
+      line.ends(line.asked[0]?.reference ?? "", { result: "done", seconds: 40 });
+      await minute(7 * DAY + 4);
+      expect(await ended()).toBe("done");
+    });
+
+    it("rings that day after all where it is moved back", async () => {
+      await look(0);
+      await moveTo(NEXT, 1);
+      await minute(1);
+      await moveTo(VISIT, 2);
+      await minute(2);
+      expect(line.asked).toHaveLength(1);
+    });
+
+    it("rings the day before its new date where it rang, was moved and is to be tried again", async () => {
+      await minute(0);
+      await run("UPDATE appointments SET window_start = ?1", NEXT);
+      await run("UPDATE flow_events SET looked_at = ?1", after(1).toISOString());
+      line.ends(line.asked[0]?.reference ?? "", { result: "no_answer" });
+      await minute(3);
+      await moveTold({ db: env.DB, now: after(4), log: createLogger() }, () => Promise.resolve(FIGURES));
+      for (const at of [4, 200, DAY]) await minute(at);
+      expect(line.asked).toHaveLength(1);
+      await minute(7 * DAY);
+      expect(line.asked).toHaveLength(2);
+    });
+
+    it("keeps its call for the day it was where it is moved to today, as it may be moved again", async () => {
+      await look(0);
+      await moveTo("2026-10-05T12:30:00.000Z", 1);
+      await minute(1);
+      expect(line.asked).toEqual([]);
+      expect(await theStep()).toEqual({ state: "waiting", result: null });
+      await moveTo(VISIT, 2);
+      await minute(2);
+      expect(line.asked).toHaveLength(1);
+    });
   });
 
   it("stops one that rings as it is moved", async () => {

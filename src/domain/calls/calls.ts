@@ -106,7 +106,7 @@ const missedTheirFillSql = (c: string, since: string, { limits }: Served, bind: 
 /**
  * That it may be placed at this time of India's day: nothing told of its person is yet to be looked at, no
  * other call of theirs is under way, none was answered with nobody able to tell what they said, the day has room for
- * another talk with them and another try nobody takes, and both its step's hours and those ops set have come and are not
+ * another talk with them and another try nobody takes, one with no word of it yet among those, and both its step's hours and those ops set have come and are not
  * over.
  */
 function mayGoNowSql(c: string, served: Served, bind: Bind): string {
@@ -122,7 +122,9 @@ function mayGoNowSql(c: string, served: Served, bind: Bind): string {
    AND NOT EXISTS (SELECT 1 FROM calls o WHERE o.person_id = ${c}.person_id AND o.id <> ${c}.id AND ${holdsNextSql("o")})
    AND (SELECT COUNT(*) FROM calls o WHERE o.person_id = ${c}.person_id AND ${talkedSql("o")}
      AND o.placed_at >= ${bind(midnight.toISOString())}) < ${bind(limits.talks)}
-   AND NOT ${missedTheirFillSql(c, indiaDate(now), served, bind)}
+   AND (SELECT COALESCE(SUM(IIF(o.missed_on = ${bind(indiaDate(now))}, o.missed, 0)
+       + (o.state IN ('placing', 'placed') AND o.placed_at >= ${bind(midnight.toISOString())})), 0)
+     FROM calls o WHERE o.person_id = ${c}.person_id) < ${bind(limits.unanswered)}
    AND ${minute} >= MAX(60 * (${stepSql(c)} ->> '$.hours.from'), ${bind(limits.opens)})
    AND ${minute} < MIN(60 * (${stepSql(c)} ->> '$.hours.to'), ${bind(limits.closes)})`;
 }
@@ -273,6 +275,15 @@ export function endTry(
       call.from === "placed" && isUnanswered(ended) ? 1 : 0,
     );
 }
+
+/** Tells the flows of someone in one, as the database does of a change (migrations/0317_flow_places.sql). */
+export const toldOf = (db: D1Database, personId: string, now: Date): D1PreparedStatement =>
+  db
+    .prepare(
+      `INSERT INTO flow_events (id, person_id, event, at) SELECT lower(hex(randomblob(16))), ?1, 'visit', ?2
+       WHERE EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = ?1 AND r.ended_at IS NULL)`,
+    )
+    .bind(personId, now.toISOString());
 
 /** The calls that may be placed now, the longest due first. */
 export async function callsToPlace(served: Served): Promise<Try[]> {

@@ -921,6 +921,7 @@ export interface Rows {
     readonly begins_at: string | null;
     readonly made_at: string | null;
     readonly takes_until: string | null;
+    readonly events_from: string | null;
   };
   readonly forecast_accuracy: {
     readonly run_id: string;

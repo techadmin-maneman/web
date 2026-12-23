@@ -54,7 +54,7 @@ it("sends nothing of a flow that cannot be walked, tells ops, and closes the ale
   await env.DB.prepare("UPDATE flow_versions SET live_at = ?1 WHERE flow_id = 'fit'").bind(NOW.toISOString()).run();
   await define(kept);
   expect(await serve()).toBe(1);
-  expect(resolveAlert).toHaveBeenCalledWith("flow_stopped:fit");
+  expect(resolveAlert).toHaveBeenCalledWith("flow_stopped:after", "flow_stopped:fit");
   expect(alertOnce).toHaveBeenCalledTimes(2);
 });
 
@@ -126,12 +126,39 @@ it("tells ops of a flow whose call the calling hours leave no time for, until th
     key: KEY,
     message: expect.stringContaining('"Ring new leads"') as string,
   });
-  expect(resolveAlert).not.toHaveBeenCalledWith(KEY);
+  const closed = () => resolveAlert.mock.calls.flat();
+  expect(closed()).not.toContain(KEY);
   await minuteWith(1139);
-  expect(resolveAlert).toHaveBeenCalledWith(KEY);
+  expect(closed()).toContain(KEY);
   resolveAlert.mockClear();
   await env.DB.prepare("UPDATE flows SET is_on = 0 WHERE id = 'ring'").run();
   await minuteWith(1140);
-  expect(resolveAlert).toHaveBeenCalledWith(KEY);
+  expect(closed()).toContain(KEY);
   expect(alertOnce).toHaveBeenCalledTimes(1);
+
+  // Off, or mended in a version since, it still has whoever began before.
+  const { id = "" } = await aPerson({ mobile_e164: "+919810000095" });
+  const within = (step: string) =>
+    env.DB.prepare(
+      `INSERT INTO flow_runs (id, flow_id, version, person_id, subject_kind, subject_id, event, counted_from, moment_at,
+         started_at, step) VALUES (?1, 'ring', 1, ?2, 'person', ?1, 'number_left', ?3, ?3, ?3, ?1)`,
+    )
+      .bind(step, id, at)
+      .run();
+  await within("thanks");
+  alertOnce.mockClear();
+  await minuteWith(1140);
+  expect(alertOnce).not.toHaveBeenCalled();
+  await within("first");
+  const told = { key: KEY, message: expect.stringMatching(/"Ring new leads".*1 in it/) as string };
+  await minuteWith(1140);
+  expect(alertOnce).toHaveBeenLastCalledWith(told);
+  await env.DB.prepare(
+    `INSERT INTO flow_versions (flow_id, version, live_at, published_at, engine, definition)
+     SELECT flow_id, 2, live_at, published_at, engine, replace(definition, '"to":19', '"to":20') FROM flow_versions WHERE flow_id = 'ring'`,
+  ).run();
+  await env.DB.prepare("UPDATE flows SET is_on = 1 WHERE id = 'ring'").run();
+  alertOnce.mockClear();
+  await minuteWith(1140);
+  expect(alertOnce).toHaveBeenLastCalledWith(told);
 });

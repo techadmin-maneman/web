@@ -5,13 +5,16 @@ CREATE INDEX flows_made ON flows (begins_at) WHERE made_at IS NOT NULL;
 -- When it was switched off with those in it left to finish: who started it before then is in it too, though the job that
 -- enters them comes later. NULL while it is on, and where those in it were stopped.
 ALTER TABLE flows ADD COLUMN takes_until TEXT;
+-- From when on an event starts it, as JSON by event, where another flow that starts from the same took whoever came by it
+-- while this one was off. NULL for none: begins_at holds for every event.
+ALTER TABLE flows ADD COLUMN events_from TEXT;
 
 -- What the calls still needed (docs/decisions/0441-calls-in-the-flows.md).
 
 -- The last moment the call of a step may be placed, such as the evening before the visit it is about; NULL for none.
 ALTER TABLE flow_steps_done ADD COLUMN place_by TEXT;
 -- The time of the visit that call is ahead of, as it was when the step began; NULL for none. While the visit is at another
--- time the call waits, so one moved and moved back keeps its call.
+-- time the call waits: one moved and moved back keeps its call, and one moved to a later day has it before that day.
 ALTER TABLE flow_steps_done ADD COLUMN ahead_of TEXT;
 
 -- When the number a call's last try rang stopped being its person's, so that a wrong number is not rung again and the

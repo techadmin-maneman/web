@@ -5,13 +5,12 @@
 import { mayCallNumber, type CallingSettings } from "../../config/calling-settings.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";
 import { standingRecord } from "../../lib/second-numbers.ts";
-import { answersOf, isTriedAgain, keptNote, type CallResult, type CallTimes } from "../../policy/calls.ts";
+import { answersOf, isTriedAgain, keptNote, type CallResult } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
-import { neverRungIn } from "../../policy/flow-daytime.ts";
 import type { FlowStep } from "../../policy/flows.ts";
 import type { CallingProvider } from "../../providers/calling/index.ts";
 import { goOn, letGo, type Pass, type Source } from "../flows/pass.ts";
-import { loadFlows, type Loaded, type TimedDone } from "../flows/timed.ts";
+import { loadFlows, type TimedDone } from "../flows/timed.ts";
 import { leadStopStatements } from "../leads/stopped.ts";
 import { readsHindi } from "../messages/message-language.ts";
 import { toldToStop } from "../messages/stop-messages.ts";
@@ -28,12 +27,14 @@ import {
   giveResults,
   makeCalls,
   referenceOf,
+  toldOf,
   type CallLimits,
   type Claimed,
   type PlacedCallRow,
   type Served,
   type Try,
 } from "./calls.ts";
+import { neverRung, type FlowHours } from "./calls-never-rung.ts";
 
 /** Who places the calls, null while nobody does, and the only numbers that may be called. */
 export interface Calling {
@@ -81,7 +82,9 @@ async function readBack(
           ...(await leadStopStatements(db, { personId, now })),
         ]
       : [];
-  await db.batch([ends, ...stops]);
+  // Rung about a visit moved meanwhile: that was looked at while it rang, so it is told of again, for the next try.
+  const tells = isAgain && call.goes_on === 0 ? [toldOf(db, personId, now)] : [];
+  await db.batch([ends, ...stops, ...tells]);
 }
 
 const REACHED_NOBODY = { result: "failed" as CallResult, seconds: 0, transcript: [], note: null, answers: {} };
@@ -124,14 +127,9 @@ async function each<Item>({ log }: Pass, items: readonly Item[], work: (item: It
 }
 
 interface CallsDone extends TimedDone {
-  /** Each flow with a call, and whether one it makes now can never go within the hours ops set. */
-  readonly hours: readonly { readonly id: string; readonly name: string; readonly neverMeet: boolean }[];
+  /** Each flow with a call, and whether the hours ops set leave it no time for one. */
+  readonly hours: readonly FlowHours[];
 }
-
-const hoursOf = ({ id, name, on, flow }: Loaded, times: CallTimes): CallsDone["hours"][number] => {
-  const inForce = flow?.versions.get(flow.version);
-  return { id, name, neverMeet: on && inForce !== undefined && neverRungIn(inForce, times).length > 0 };
-};
 
 /**
  * One minute's work, its pass made only where there is any. It answers the messages that follow a call, for the queue,
@@ -171,6 +169,6 @@ export async function serveCalls(
   return {
     messages,
     flows: flows.map(({ id, name, problems }) => ({ id, name, problems })),
-    hours: flows.map((flow) => hoursOf(flow, served.limits)),
+    hours: await neverRung(db, flows, { times: served.limits, valueOf: pass.valueOf }),
   };
 }

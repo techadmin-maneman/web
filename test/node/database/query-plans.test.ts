@@ -28,6 +28,7 @@ import {
 import { fittedOn } from "../../../src/domain/money/custom-order-invoice.ts";
 import { attributionStatements } from "../../../src/domain/merging/merge-attribution.ts";
 import { endStatements, moveStatements, upkeepStatements } from "../../../src/domain/merging/merge-records.ts";
+import { placeSet, stepOf } from "../../../src/domain/flows/runs.ts";
 import { serveTimed } from "../../../src/domain/flows/timed.ts";
 import { hasHairQuestionsSql } from "../../../src/domain/clients/hair-profiles.ts";
 import { notAClientSql, onlyWroteSql } from "../../../src/domain/clients/not-a-client.ts";
@@ -359,12 +360,14 @@ const FRAGMENTS: Readonly<Record<string, (...names: never[]) => string>> = {
   paidAtVisit: STATUSES.paidAtVisit,
   paidNotBooked,
   personOfNumberSql,
+  placeSet,
   priorityColumns,
   recordsOfSql,
   signInNumberSql,
   standingRecordSql,
   statusIn: STATUSES.statusIn,
   statusNotIn: STATUSES.statusNotIn,
+  stepOf,
   tierOf,
   visitCity,
   visitOwnPayment: STATUSES.visitOwnPayment,

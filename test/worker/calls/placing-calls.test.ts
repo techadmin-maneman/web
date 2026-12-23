@@ -503,6 +503,14 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
         expect(line.asked).toHaveLength(4);
       });
 
+      it("counts one whose provider has gone silent as nobody's until it says more", async () => {
+        await at(0, 1);
+        await at(70, 1);
+        expect(line.asked).toHaveLength(1);
+        await at(130, 2);
+        expect(line.asked).toHaveLength(2);
+      });
+
       it("comes to no answer where the wait for it is over first", async () => {
         const steps = FLOW.steps.map((step) => (step.id === "first" ? { ...step, longest: { hours: 3 } } : step));
         const text = JSON.stringify({ ...FLOW, steps });

@@ -252,7 +252,7 @@ describe("whom a flow is only for", () => {
     ] as const) {
       await visit(`v-${person}`, person, { type, status: "completed" });
       await aPayment({ ...paid, id: `old-${person}`, person_id: person, appointment_id: `v-${person}` });
-      await aRefund({ payment_id: `old-${person}`, created_at: JUST_NOW });
+      await aRefund({ payment_id: `old-${person}`, status: "processed", processed_at: JUST_NOW });
     }
     await aFlow("refund_made", ["a_service"]);
     await looks();

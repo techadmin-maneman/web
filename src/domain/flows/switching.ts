@@ -94,7 +94,7 @@ function turnOff(db: D1Database, change: Switch): D1PreparedStatement[] {
 function turnOn(
   db: D1Database,
   change: Switch,
-  { beside, from }: { readonly beside: string; readonly from: string | null },
+  { beside, from }: { readonly beside: string; readonly from: Awaited<ReturnType<typeof othersTookUntil>> },
 ): D1PreparedStatement[] {
   const { id, requestId, now } = change;
   const landed = {
@@ -106,10 +106,10 @@ function turnOn(
   return [
     db
       .prepare(
-        `UPDATE flows SET is_on = 1, takes_until = NULL, begins_at = MAX(begins_at, COALESCE(?2, begins_at))
+        `UPDATE flows SET is_on = 1, takes_until = NULL, events_from = json_patch(COALESCE(events_from, '{}'), ?2)
          WHERE id = ?1 AND is_on = 0 AND locked = 0 AND ${BESIDE} = ?3`,
       )
-      .bind(id, from, beside),
+      .bind(id, JSON.stringify(from), beside),
     auditStatementWhen(db, opsEntry(change, "flow.on", { kind: "flow", id }, {}), now, {
       sql: "changes() = 1",
       binds: [],
@@ -134,9 +134,9 @@ export async function switchFlow(
   const { sharing, beside } = await flowsSharing(db, id, { made, was: null, now: live?.definition ?? null });
   const refused = choicesRefused(on ? sharing : [], others);
   if (refused !== null) return refused;
-  // As it goes off nobody is entered after; as it goes on, those from before another took its start are its own.
+  // As it goes off nobody is entered after; as it goes on, those from before another took a start of its are its own.
   if (live !== null) await enterAll({ db, change, log }, flow, live);
-  const from = !on || live === null ? null : await othersTookUntil(db, id, { made, now: live.definition, at: now });
+  const from = !on || live === null ? {} : await othersTookUntil(db, id, { made, now: live.definition, at: now });
   const [done] = await db.batch(on ? turnOn(db, change, { beside, from }) : turnOff(db, change));
   return { kind: done?.meta.changes === 1 ? "done" : "moved" };
 }

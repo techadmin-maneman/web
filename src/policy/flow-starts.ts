@@ -3,7 +3,7 @@
 import type { FlowFact } from "./flow-walk.ts";
 import { FLOW_EVENTS, type FlowDefinition, type OnlyFor } from "./flows.ts";
 
-type FlowEvent = (typeof FLOW_EVENTS)[number];
+export type FlowEvent = (typeof FLOW_EVENTS)[number];
 
 /** A sign-in code and a request about someone's data have one answer each, and start nothing else. */
 const STARTS_NOTHING_ELSE = [

@@ -1,8 +1,9 @@
 // The last moment a call may be placed (docs/decisions/0441-calls-in-the-flows.md): one made ahead of a visit is never
-// made on the visit's day, nor after the visit.
+// made on the visit's day, nor after the visit. And the calls that leaves no moment for.
 
 import { addDays, indiaDate, indiaInstant } from "../lib/india-time.ts";
-import { cameAt, hadCome, type ValueOf } from "./flow-times.ts";
+import type { CallTimes } from "./calls.ts";
+import { cameAt, hadCome, offsetOf, timeOf, type ValueOf } from "./flow-times.ts";
 import { isWait, type Action, type RunNow, type Wait } from "./flow-walk.ts";
 import { followsOf, type FlowDefinition } from "./flows.ts";
 
@@ -27,6 +28,8 @@ function leadsTo({ steps }: Steps, from: string, id: string): boolean {
 }
 
 interface Ahead {
+  /** The wait whose time it follows. */
+  readonly wait: string;
   /** The last moment it may reach them. */
   readonly by: Date;
   /** The time of the visit it is ahead of; null where that is no visit. */
@@ -54,9 +57,32 @@ export function aheadOf(
     const wentPast = past !== undefined && since !== null && hadCome(wait, moment, since, valueOf);
     if (!leadsTo(flow, wentPast ? past : wait.next, id)) return [];
     const visit = before === "visit" ? moment : null;
-    if (wentPast || indiaDate(came) >= indiaDate(moment)) return came < moment ? [{ by: moment, visit }] : [];
+    const about = { wait: wait.id, visit };
+    if (wentPast || indiaDate(came) >= indiaDate(moment)) return came < moment ? [{ ...about, by: moment }] : [];
     const dayBefore = addDays(indiaDate(moment), -1);
-    return [{ by: indiaInstant(dayBefore, `${String(hours.to).padStart(2, "0")}:00`), visit }];
+    return [{ ...about, by: indiaInstant(dayBefore, `${String(hours.to).padStart(2, "0")}:00`) }];
   });
   return ahead.toSorted((a, b) => a.by.getTime() - b.by.getTime())[0] ?? null;
 }
+
+const minuteOf = (time: string): number => {
+  const [hours = 0, minutes = 0] = time.split(":").map(Number);
+  return 60 * hours + minutes;
+};
+
+/**
+ * The calls nobody is rung by, whenever their visit is: their own hours never meet those ops set, or a wait before one
+ * ends the day before what it is ahead of, once that day's hours are over.
+ */
+export const neverRungIn = (flow: Steps, { opens, closes }: CallTimes, valueOf: ValueOf): string[] =>
+  flow.steps.flatMap((step) => {
+    if (step.kind !== "call" || step.off === true) return [];
+    const from = Math.max(60 * step.hours.from, opens);
+    const to = Math.min(60 * step.hours.to, closes);
+    const endsTooLate = (wait: Wait): boolean => {
+      const offset = isForMoment(wait) && "before" in wait.until ? offsetOf(wait, valueOf) : null;
+      const isDayBefore = offset !== null && "days" in offset && offset.days === -1;
+      return isDayBefore && minuteOf(timeOf(wait)) >= to && leadsTo(flow, wait.next, step.id);
+    };
+    return from >= to || flow.steps.filter(isWait).some(endsTooLate) ? [step.id] : [];
+  });

@@ -225,6 +225,24 @@ describe("a flow switched on", () => {
     },
   );
 
+  it("takes whoever came meanwhile by a start the other does not have", async () => {
+    const BOTH = ["number_left", "messaged_us"].map((event) => ({ event, often: "every_time" }));
+    now = later(20);
+    await made("three", defined("number_left", { starts: BOTH }));
+    expect(await write("three", "publish", { others: { two: "on" } })).toEqual([200]);
+    now = later(30);
+    expect(await turn("three", false)).toEqual([200]);
+    await leadAt(ONE, later(31));
+    await aLead(TWO, { source: "whatsapp", created_at: later(32).toISOString() });
+    now = later(40);
+    expect(await turn("three", true, { others: { two: "on" } })).toEqual([200]);
+    await looks(later(41));
+    expect(await runs()).toEqual([
+      { flow: "three", who: TWO },
+      { flow: "two", who: ONE },
+    ]);
+  });
+
   it("is not done on a choice about a flow that is off by now", async () => {
     now = later(20);
     await turn("two", false);

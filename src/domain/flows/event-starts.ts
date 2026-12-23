@@ -7,7 +7,7 @@ import { isHeldSql } from "../clients/not-a-client.ts";
 import { DAY_EVENTS, DAY_RECORDS, RECORDS } from "./event-records.ts";
 import { onlyForSql, VISIT_JOIN } from "./made-facts.ts";
 import type { Pass } from "./pass.ts";
-import type { Starts } from "./runs.ts";
+import { beginsSql, type Starts } from "./runs.ts";
 
 const hadRun = (which: string, where = "1 = 1"): string =>
   `EXISTS (SELECT 1 FROM flow_runs h WHERE h.flow_id = ?1 AND h.${which} = r.${which} AND ${where})`;
@@ -20,7 +20,7 @@ async function recordsOf(event: string, pass: Pass, hourly: boolean): Promise<re
 }
 
 /** Since flow ?1 went on, and while its version ?2 was in force: whoever comes about under another is that one's. */
-const IN_ITS_TIME = `r.came_at >= (SELECT f.begins_at FROM flows f WHERE f.id = ?1)
+const IN_ITS_TIME = `r.came_at >= ${beginsSql("r.event")}
   AND r.came_at >= (SELECT v.live_at FROM flow_versions v WHERE v.flow_id = ?1 AND v.version = ?2)
   AND r.came_at < COALESCE((SELECT MIN(v.live_at) FROM flow_versions v WHERE v.flow_id = ?1 AND v.version > ?2 AND v.live_at IS NOT NULL), '9')`;
 

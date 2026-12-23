@@ -4,6 +4,7 @@
 
 import type { Logger } from "../../log.ts";
 import { holdsPlace } from "../../policy/flow-place.ts";
+import { followVisits } from "../calls/following-visits.ts";
 import { openRuns, type Which } from "./open-runs.ts";
 import { closingBefore, doOpen, type FlowToRun, type Pass, type Source } from "./pass.ts";
 import { madeSources } from "./made-flows.ts";
@@ -45,6 +46,7 @@ async function look(pass: Pass, flow: FlowToRun, sources: readonly Source[], whi
       return steps !== undefined && holdsPlace(steps);
     });
     await doOpen(pass, flow, { runs, gone: source.gone, serves: () => false });
+    if (source.followsVisits) await followVisits(pass, flow, runs);
   }
 }
 

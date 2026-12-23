@@ -2,7 +2,7 @@
 // force says of each other one whether it stays on, and one write does both, so nobody falls between them or into both.
 
 import { storedJson } from "../../lib/stored-json.ts";
-import { sharedStarts } from "../../policy/flow-starts.ts";
+import { sharedStarts, type FlowEvent } from "../../policy/flow-starts.ts";
 import { FlowDefinition } from "../../policy/flows.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
 
@@ -84,14 +84,14 @@ const LAST_OFF = `COALESCE((SELECT MAX(l.at) FROM audit_log l
   WHERE l.subject_kind = 'flow' AND l.subject_id = f.id AND l.action = 'flow.off'), '')`;
 
 /**
- * Until when the flows that share a start with one that is off took whoever came about since it went off: `at` while one
- * of them is on, else when the last of them went off. Null where none did.
+ * Until when other flows took whoever came about since one that is off went off, by each event that starts both: `at`
+ * while one of them is on, else when the last of them went off. None for an event no other had.
  */
 export async function othersTookUntil(
   db: D1Database,
   id: string,
   { made, now, at }: { readonly made: boolean; readonly now: FlowDefinition; readonly at: Date },
-): Promise<string | null> {
+): Promise<Readonly<Partial<Record<FlowEvent, string>>>> {
   const { results } = await db
     .prepare(
       `SELECT f.id, f.locked, f.made_at, f.is_on, ${LAST_OFF} AS off_at, MAX(v.version) AS version, v.definition
@@ -103,10 +103,10 @@ export async function othersTookUntil(
     .all<OtherFlow & { readonly is_on: number; readonly off_at: string }>();
   const until = results.flatMap((flow) => {
     const other = askedOf(made, flow);
-    if (other === null || sharedStarts(now, other).length === 0) return [];
-    return [flow.is_on === 1 ? at.toISOString() : flow.off_at];
+    const till = flow.is_on === 1 ? at.toISOString() : flow.off_at;
+    return other === null ? [] : sharedStarts(now, other).map((event) => [event, till] as const);
   });
-  return until.toSorted().at(-1) ?? null;
+  return Object.fromEntries(until.toSorted(([, one], [, other]) => (one < other ? -1 : 1)));
 }
 
 /** Why the choices made do not stand: a flow nothing was said of, or one named that shares no start now. */

@@ -39,13 +39,17 @@ export const placeSet = (step: string, left: string): string =>
 /** What an ended run's place is set to. */
 export const NO_PLACE = "step = NULL, step_left = NULL, on_step = NULL, on_left = NULL, step_since = NULL";
 
+/** From when on whoever comes by an event, an SQL text, starts flow ?1. */
+export const beginsSql = (event: string): string =>
+  `(SELECT MAX(f.begins_at, COALESCE(f.events_from ->> ('$.' || ${event}), '')) FROM flows f WHERE f.id = ?1)`;
+
 /** Whether the start `s` may be entered into flow ?1 now (`enterRuns`). */
 export const MAY_ENTER = `NOT EXISTS (SELECT 1 FROM flow_runs r WHERE r.flow_id = ?1 AND r.subject_id = s.subject_id
     AND r.counted_from = s.counted_from AND r.outcome IS NOT 'superseded')
   AND (EXISTS (SELECT 1 FROM flows f WHERE f.id = ?1 AND (f.is_on = 1 OR s.came_at < f.takes_until))
-    OR EXISTS (SELECT 1 FROM flow_runs still
+    OR EXISTS (SELECT 1 FROM flow_runs still JOIN flows f ON f.id = still.flow_id AND f.made_at IS NULL
       WHERE still.flow_id = ?1 AND still.subject_id = s.subject_id AND still.ended_at IS NULL))
-  AND (s.came_at >= (SELECT f.begins_at FROM flows f WHERE f.id = ?1)
+  AND (s.came_at >= ${beginsSql("s.event")}
     OR EXISTS (SELECT 1 FROM flow_runs had WHERE had.flow_id = ?1 AND had.subject_id = s.subject_id))`;
 
 /**
@@ -70,8 +74,10 @@ export const entering = (db: D1Database, flow: EnteredFlow, starts: Starts, now:
 
 /**
  * Enters a run for each start that has none, where it came about once the engine had the flow or the flow has had a run
- * about the same subject; into a flow that is off, only one that came about before it was, or whose run is still open, as a visit moved starts another. One about that subject that counts from another time is superseded; one superseded before is
- * opened again where its start stands once more, with the steps it had done.
+ * about the same subject; into a flow that is off, only one that came about before it was, or, in one a release brought,
+ * whose run is still open, as a visit moved starts another: in one ops made they finish what they are in, as the flow on
+ * in its place takes that start. One about that subject that counts from another time is superseded; one superseded before
+ * is opened again where its start stands once more, with the steps it had done.
  */
 export async function enterRuns(db: D1Database, flow: EnteredFlow, starts: Starts, now: Date): Promise<number> {
   const at = now.toISOString();

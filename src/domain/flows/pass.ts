@@ -67,6 +67,8 @@ export interface Source {
   readonly reads: (pass: Pass, bind: Bind) => RunReads;
   /** By how many days at most a run's moment may change once entered, where it may: open runs are then found by it as it stands now. */
   readonly momentMoves?: number;
+  /** Whether a run goes on about a visit that is moved, where in any other flow that enters another run. */
+  readonly followsVisits?: true;
   /**
    * Whether what went before a step's time settles it: `ever` where a message about the same goes once, `since` where
    * one before the step's time does not count, `never` where the step's own `unless` holds it instead.

@@ -145,6 +145,31 @@ describe("a draft", () => {
     );
     expect(publishFaults(flow([{ ...ring, off: true }, end]), against)).toEqual([]);
   });
+
+  // Never on the visit's own day, so the day before is the last it may go.
+  it.each([
+    ["the evening before, once its hours are over", { days: 1 }, "20:00", 1260, ["ring"]],
+    ["the evening before, as they end", { days: 1 }, "18:00", 1260, ["ring"]],
+    ["the evening before, within them", { days: 1 }, "17:59", 1260, []],
+    ["the evening before, once ops' hours are over", { days: 1 }, "17:00", 1020, ["ring"]],
+    ["two days before, however late", { days: 2 }, "20:00", 1260, []],
+    ["the day itself", { days: 0 }, "20:00", 1260, []],
+  ])("a call after a wait that ends %s", (_, by, at, closes, never) => {
+    const ring: FlowStep = {
+      ...{ id: "ring", kind: "call", script: { en: "Hello", hi: "" }, asks: [], tries: 1, hours_apart: 1 },
+      ...{ hours: { from: 9, to: 18 }, longest: { days: 1 }, if_none: "end", next: "end" },
+    };
+    const before: FlowStep = { id: "before", kind: "wait", until: { before: "visit", by, at }, next: "ring" };
+    const against = {
+      ...{ locks: {}, approved: new Set<string>(), launches: new Set<string>() },
+      valueOf: ({ setting, key }: { setting: string; key?: string | undefined }) =>
+        setting === "call_hours" ? (key === "opens" ? 540 : closes) : null,
+    };
+    const definition = flow([before, ring, end], { starts: [{ event: "visit_booked", often: "every_time" }] });
+    expect(publishFaults(definition, against)).toEqual(
+      never.map((id) => ({ check: "whole", problem: `${id} is never within the calling hours` })),
+    );
+  });
 });
 
 describe("the flows in force", () => {

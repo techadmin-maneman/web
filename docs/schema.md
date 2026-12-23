@@ -2038,7 +2038,7 @@ Made by `0316_flow_runs.sql`; changed by `0326_flow_starts.sql`.
 | `at` | TEXT | no |  |  |  |
 | `due_at` | TEXT | yes |  |  | For a step that waits, when the run goes on without a result. |
 | `place_by` | TEXT | yes |  |  | The last moment the call of a step may be placed, such as the evening before the visit it is about; NULL for none. |
-| `ahead_of` | TEXT | yes |  |  | The time of the visit that call is ahead of, as it was when the step began; NULL for none. While the visit is at another time the call waits, so one moved and moved back keeps its call. |
+| `ahead_of` | TEXT | yes |  |  | The time of the visit that call is ahead of, as it was when the step began; NULL for none. While the visit is at another time the call waits: one moved and moved back keeps its call, and one moved to a later day has it before that day. |
 
 Indexes:
 
@@ -2083,6 +2083,7 @@ Made by `0314_flows.sql`; changed by `0316_flow_runs.sql`, `0326_flow_starts.sql
 | `begins_at` | TEXT | yes |  |  | When the engine took the flow over. Only what is recorded from then on starts it; empty, nothing does. |
 | `made_at` | TEXT | yes |  |  | When ops made the flow; NULL for one a release brought, whose starts its own code reads. |
 | `takes_until` | TEXT | yes |  |  | When it was switched off with those in it left to finish: who started it before then is in it too, though the job that enters them comes later. NULL while it is on, and where those in it were stopped. |
+| `events_from` | TEXT | yes |  |  | From when on an event starts it, as JSON by event, where another flow that starts from the same took whoever came by it while this one was off. NULL for none: begins_at holds for every event. |
 
 Indexes:
 
