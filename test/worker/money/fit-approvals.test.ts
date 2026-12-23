@@ -549,6 +549,32 @@ describe("a visit that fitted nothing", () => {
     expect(tasks).toContainEqual(expect.objectContaining({ group: "payment_to_refund", facts: notFitted }));
   });
 
+  it("asks nobody to refund a payment whose refund waits, until it is left to Finance", async () => {
+    const { job, client, payments } = await visit();
+    await job.workTo("piece");
+    await ask(job, NATURAL.tier);
+    const checkout = await payNow(client);
+    await paid(checkout.order_id, checkout.amount);
+    // A drawer's refund of it is being asked for, whenever the close comes.
+    await env.DB.prepare(
+      `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, nth)
+       SELECT 'drawer', id, 10000, 'part-1', '2026-12-31T00:00:00.000Z', 1 FROM payments
+        WHERE razorpay_payment_id = 'pay_fit_1'`,
+    ).run();
+    await toThePiece(job, { declined: true });
+    await closeAsDone(job);
+    expect(payments.made.refunds).toEqual([]);
+    expect(await env.DB.prepare("SELECT kind, settled_at FROM refunds_owed").all()).toMatchObject({
+      results: [{ kind: "not_fitted", settled_at: null }],
+    });
+    const toRefund = async () =>
+      (await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS)).tasks.filter((task) => task.group === "payment_to_refund");
+    expect(await toRefund()).toEqual([]);
+
+    await env.DB.prepare("UPDATE refunds_owed SET settled_at = ?1").bind(NOW.toISOString()).run();
+    expect(await toRefund()).toHaveLength(1);
+  });
+
   it("lets an ask go unpaid when the client decides against the fit", async () => {
     const { job } = await visit();
     await job.workTo("piece");

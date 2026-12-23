@@ -257,7 +257,7 @@ export const leftClosedStatement = (db: D1Database, paymentId: string, closing: 
  * And a one visit's fit paid for in the app before it started, then booked for another day instead
  * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md): ops give it back, or keep it against that fit, which a
  * first fit they book for the client with no payment of its own takes off the board. Any refund asked takes it off
- * too; one that failed is the row above.
+ * too; one that failed is the row above, and one the system still owes goes by itself (./refunds-owed.ts).
  */
 const REFUND_OWED_NOT_FITTED = `SELECT 'payment_to_refund' AS "group", p.id AS id, pe.id AS person_id, pe.name AS person_name,
          'not_fitted ' || (p.amount - p.refunded_amount) || ' ' || p.razorpay_payment_id AS detail,
@@ -270,6 +270,7 @@ const REFUND_OWED_NOT_FITTED = `SELECT 'payment_to_refund' AS "group", p.id AS i
     JOIN people pe ON pe.id = p.person_id
    WHERE f.state = 'paid' AND a.one_visit = 'declined' AND p.status = 'captured' AND p.amount > p.refunded_amount
      AND NOT EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id)
+     AND NOT EXISTS (SELECT 1 FROM refunds_owed w WHERE w.payment_id = p.id AND w.settled_at IS NULL)
      AND NOT EXISTS (
        SELECT 1 FROM appointments later
         WHERE later.person_id = a.person_id AND later.type = 'first_fit' AND later.id <> a.id

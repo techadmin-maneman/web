@@ -5344,7 +5344,7 @@
    "text": "a new place where something owed is kept: every other job that tells staff to do that thing by hand reads it too, or they do it twice",
    "source": "PR-45-round-1",
    "added": "2026-12-23",
-   "ref": "test/worker/vendors/books-add-on-refunds.test.ts",
+   "ref": "test/worker/vendors/books-add-on-refunds.test.ts, test/worker/money/fit-approvals.test.ts",
    "automate": "test"
   },
   {
