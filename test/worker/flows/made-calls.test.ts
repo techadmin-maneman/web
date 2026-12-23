@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { serveCalls } from "../../../src/domain/calls/placing-calls.ts";
 import { fileInbound } from "../../../src/domain/care/file-inbound.ts";
 import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
+import { switchFlow } from "../../../src/domain/flows/switching.ts";
 import { passOf } from "../../../src/domain/flows/timed.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
@@ -87,6 +88,19 @@ it("rings them for one of two flows that begin a call at once", async () => {
   await minute(0);
   await minute(1);
   expect(line.asked).toHaveLength(1);
+});
+
+it.each([
+  ["rings whoever is left to finish", false, 1],
+  ["rings nobody who was stopped", true, 0],
+])("%s as their flow is switched off before the call", async (_, stop_them, rung) => {
+  await look(0);
+  const by = { actor: { kind: "staff", id: "ravi" }, requestId: "off", now: after(0.5) } as const;
+  const off = { id: "ring-new", on: false, stop_them, others: {} };
+  expect(await switchFlow(env.DB, { ...off, ...by }, createLogger())).toEqual({ kind: "done" });
+  await minute(1);
+  await minute(2);
+  expect(line.asked).toHaveLength(rung);
 });
 
 it.each([

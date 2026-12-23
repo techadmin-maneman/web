@@ -38,23 +38,38 @@ function definitionOf(text: string): FlowDefinition | null {
   }
 }
 
+interface OtherFlow {
+  readonly id: string;
+  readonly locked: number;
+  readonly made_at: string | null;
+  readonly definition: string;
+}
+
 /**
- * The flows on that share a start with `now` and did not with `was`, the version it takes over from where it is on. A
- * locked one is never switched off, so nothing is asked of it; one that cannot be read takes nobody. Two that a release
- * brought are meant to start from one thing, as a booking's message and the visit's own do.
+ * Another flow's version in force, where the two may be asked of each other. A locked one is never switched off, so
+ * nothing is asked of it; one that cannot be read takes nobody. Two that a release brought are meant to start from one
+ * thing, as a booking's message and the visit's own do.
+ */
+const askedOf = (made: boolean, { locked, made_at, definition }: OtherFlow): FlowDefinition | null =>
+  locked === 1 || (!made && made_at === null) ? null : definitionOf(definition);
+
+/**
+ * The flows on that share a start with `now` and did not with `was`, the version it takes over from where it is on; none
+ * where `now` cannot be read.
  */
 export async function flowsSharing(
   db: D1Database,
   id: string,
-  { made, was, now }: { readonly made: boolean; readonly was: FlowDefinition | null; readonly now: FlowDefinition },
+  {
+    made,
+    was,
+    now,
+  }: { readonly made: boolean; readonly was: FlowDefinition | null; readonly now: FlowDefinition | null },
 ): Promise<Beside> {
-  const { results } = await db
-    .prepare(ON_BESIDE)
-    .bind(id)
-    .all<{ id: string; locked: number; made_at: string | null; version: number; definition: string }>();
-  const sharing = results.filter(({ locked, made_at, definition }) => {
-    const other = locked === 1 || (!made && made_at === null) ? null : definitionOf(definition);
-    if (other === null) return false;
+  const { results } = await db.prepare(ON_BESIDE).bind(id).all<OtherFlow & { readonly version: number }>();
+  const sharing = results.filter((flow) => {
+    const other = askedOf(made, flow);
+    if (other === null || now === null) return false;
     const before = was === null ? [] : sharedStarts(was, other);
     return sharedStarts(now, other).some((event) => !before.includes(event));
   });
@@ -62,6 +77,36 @@ export async function flowsSharing(
     sharing: sharing.map((flow) => flow.id),
     beside: results.map((flow) => `${flow.id} ${String(flow.version)}`).join(","),
   };
+}
+
+/** When flow `f` last went off, by the activity log; empty where it never did. */
+const LAST_OFF = `COALESCE((SELECT MAX(l.at) FROM audit_log l
+  WHERE l.subject_kind = 'flow' AND l.subject_id = f.id AND l.action = 'flow.off'), '')`;
+
+/**
+ * Until when the flows that share a start with one that is off took whoever came about since it went off: `at` while one
+ * of them is on, else when the last of them went off. Null where none did.
+ */
+export async function othersTookUntil(
+  db: D1Database,
+  id: string,
+  { made, now, at }: { readonly made: boolean; readonly now: FlowDefinition; readonly at: Date },
+): Promise<string | null> {
+  const { results } = await db
+    .prepare(
+      `SELECT f.id, f.locked, f.made_at, f.is_on, ${LAST_OFF} AS off_at, MAX(v.version) AS version, v.definition
+       FROM flows f JOIN flow_versions v ON v.flow_id = f.id AND v.live_at IS NOT NULL
+       WHERE f.id <> ?1 AND (f.is_on = 1 OR ${LAST_OFF} > (SELECT ${LAST_OFF} FROM flows f WHERE f.id = ?1))
+       GROUP BY f.id`,
+    )
+    .bind(id)
+    .all<OtherFlow & { readonly is_on: number; readonly off_at: string }>();
+  const until = results.flatMap((flow) => {
+    const other = askedOf(made, flow);
+    if (other === null || sharedStarts(now, other).length === 0) return [];
+    return [flow.is_on === 1 ? at.toISOString() : flow.off_at];
+  });
+  return until.toSorted().at(-1) ?? null;
 }
 
 /** Why the choices made do not stand: a flow nothing was said of, or one named that shares no start now. */

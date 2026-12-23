@@ -141,10 +141,10 @@ function clientsIn({ id, made_at }: Pick<FlowRow, "id" | "made_at">, all: readon
 }
 
 /** Who has started a flow and has no run yet, by its version in force. */
-function comingOf(reads: ComingReads, { id, on, in_force }: Omit<Flow, "in_it">): Promise<Coming[]> {
+function comingOf(reads: ComingReads, { id, in_force }: Omit<Flow, "in_it">): Promise<Coming[]> {
   const definition = in_force?.definition ?? null;
   if (in_force === null || definition === null) return Promise.resolve([]);
-  return comingInto(reads, { id, on, version: in_force.version, definition });
+  return comingInto(reads, { id, version: in_force.version, definition });
 }
 
 /** Every flow in the list's order, with its version in force and its draft. */

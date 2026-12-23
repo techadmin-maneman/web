@@ -4,11 +4,19 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { AFTER_DEMO } from "../../../src/domain/flows/after-visit.ts";
+import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
+import { passOf } from "../../../src/domain/flows/timed.ts";
 import type { App } from "../../../src/http/context.ts";
+import { createLogger } from "../../../src/log.ts";
 import { ENGINE, type FlowDefinition } from "../../../src/policy/flows.ts";
+import { aConsent, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { post } from "../ops/staff-fixtures.ts";
+import { FIGURES, passOf as serve } from "./timed-pass.ts";
 
+const ONE = "11111111-1111-4111-8111-111111111111";
+const TWO = "22222222-2222-4222-8222-222222222222";
 let ops: App;
 let now = NOW;
 const later = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
@@ -18,7 +26,13 @@ const run = (sql: string, ...values: unknown[]) =>
     .bind(...values)
     .run();
 const rows = async (sql: string) => (await env.DB.prepare(sql).all()).results;
+const runs = () => rows("SELECT flow_id AS flow, person_id AS who FROM flow_runs ORDER BY flow_id, person_id");
 const flows = () => rows("SELECT id, is_on FROM flows WHERE made_at IS NOT NULL ORDER BY id");
+const looks = async (at: Date) => {
+  const pass = passOf({ db: env.DB, now: at, log: createLogger(), hours: 18, figures: FIGURES });
+  return serveMadeFlows(env.DB, () => Promise.resolve(pass), await madeSources(env.DB));
+};
+const leadAt = (who: string, at: Date) => aLead(who, { source: "form", created_at: at.toISOString() });
 
 const DAY = { id: "day", kind: "wait", until: { after: "trigger", by: { days: 1 } }, next: "end" } as const;
 const END = { id: "end", kind: "end", outcome: "done" } as const;
@@ -54,12 +68,18 @@ const answered = async (answer: Response): Promise<unknown[]> => {
 };
 const write = async (id: string, what: "draft" | "discard" | "publish", more: object = {}) =>
   answered(await post(ops, `/api/flows/${id}/${what}`, { based_on: (await read(id)).mark, ...more }));
+const turn = async (id: string, on: boolean, more: object = {}) =>
+  answered(await post(ops, `/api/flows/${id}/switch`, { on, stop_them: false, ...more }));
 
 beforeEach(async () => {
   captureLogs();
   now = NOW;
   await markDatabase();
   ops = appFor("local", { ...fakeDependencies(), now: () => now }, {}, "ops");
+  for (const id of [ONE, TWO]) {
+    await aPerson({ id });
+    await aConsent(id);
+  }
 });
 
 describe("the draft of a flow never published", () => {
@@ -157,5 +177,103 @@ describe("a flow ops made, once it is in force", () => {
       { id: "one", is_on: 0 },
       { id: "two", is_on: 1 },
     ]);
+  });
+});
+
+describe("a flow switched on", () => {
+  beforeEach(async () => {
+    await made("one");
+    expect(await write("one", "publish")).toEqual([200]);
+    await made("two");
+    now = later(10);
+    expect(await write("two", "publish", { others: { one: "off" } })).toEqual([200]);
+  });
+
+  it("is asked of the flow that shares its start, and one write turns the one on and the other off", async () => {
+    await leadAt(ONE, later(15));
+    now = later(20);
+    expect(await turn("one", true)).toEqual([409, "shares_start", "two"]);
+    expect(await flows()).toContainEqual({ id: "one", is_on: 0 });
+    expect(await turn("one", true, { others: { two: "off" } })).toEqual([200]);
+    expect(await flows()).toEqual([
+      { id: "one", is_on: 1 },
+      { id: "two", is_on: 0 },
+    ]);
+    await leadAt(TWO, later(21));
+    await looks(later(22));
+    expect(await runs()).toEqual([
+      { flow: "one", who: TWO },
+      { flow: "two", who: ONE },
+    ]);
+    expect(await rows("SELECT action, subject_id AS flow FROM audit_log WHERE subject_kind = 'flow'")).toHaveLength(5);
+  });
+
+  it.each([false, true])(
+    "takes nobody the other took meanwhile, though that is off by now (stopped: %s), and whoever neither took",
+    async (stop_them) => {
+      await leadAt(ONE, later(15));
+      now = later(20);
+      expect(await turn("two", false, { stop_them })).toEqual([200]);
+      await leadAt(TWO, later(21));
+      now = later(22);
+      expect(await turn("one", true)).toEqual([200]);
+      await looks(later(23));
+      expect(await runs()).toEqual([
+        { flow: "one", who: TWO },
+        { flow: "two", who: ONE },
+      ]);
+    },
+  );
+
+  it("is not done on a choice about a flow that is off by now", async () => {
+    now = later(20);
+    await turn("two", false);
+    expect(await turn("one", true, { others: { two: "off" } })).toEqual([409, "superseded"]);
+    expect(await flows()).toContainEqual({ id: "one", is_on: 0 });
+  });
+});
+
+describe("a flow switched off", () => {
+  it("has whoever started it just before in it, or stopped with the rest", async () => {
+    await made("one");
+    await made("two", defined("messaged_us"));
+    await write("one", "publish");
+    await write("two", "publish");
+    await leadAt(ONE, later(1));
+    await aLead(TWO, { source: "whatsapp", created_at: later(1).toISOString() });
+    now = later(2);
+    expect([await turn("one", false), await turn("two", false, { stop_them: true })]).toEqual([[200], [200]]);
+    now = later(3);
+    expect(await turn("two", true)).toEqual([200]);
+    await looks(later(4));
+    expect(await rows("SELECT flow_id AS flow, outcome FROM flow_runs ORDER BY flow_id")).toEqual([
+      { flow: "one", outcome: null },
+      { flow: "two", outcome: "left" },
+    ]);
+  });
+
+  it("is not switched before its first publish", async () => {
+    await made("one");
+    expect(await turn("one", true)).toEqual([409, "not_changeable"]);
+    expect(await flows()).toEqual([{ id: "one", is_on: 0 }]);
+  });
+
+  it("still counts whoever started it before another took its start, though they are entered later", async () => {
+    await aTechnician({ id: "t1" });
+    await run("UPDATE flows SET begins_at = ?1 WHERE id = 'after'", later(-600).toISOString());
+    const demo = (who: string, at: Date) =>
+      aVisit({
+        ...{ person_id: who, type: "consultation", status: "completed", technician_id: "t1" },
+        ...{ window_start: later(-120).toISOString(), synced_at: at.toISOString() },
+      });
+    await demo(ONE, later(-30));
+    await made("two", defined("demo_done"));
+    expect(await write("two", "publish", { others: { after: "off" } })).toEqual([200]);
+    await demo(TWO, later(5));
+    now = later(10);
+    const shown = await (await request(ops, "/api/flows/after")).json<{ flow: { in_it: number } }>();
+    expect(shown.flow.in_it).toBe(1);
+    await serve([AFTER_DEMO], later(8 * 60));
+    expect(await rows("SELECT person_id AS who FROM flow_runs WHERE flow_id = 'after'")).toEqual([{ who: ONE }]);
   });
 });

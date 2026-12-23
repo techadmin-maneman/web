@@ -7,7 +7,7 @@ import type { ValueOf } from "../../policy/flow-times.ts";
 import { DAY_BEFORE_REMINDER_HOUR } from "../../policy/job-visibility.ts";
 import { problemsOf, type FlowDefinition } from "../../policy/flows.ts";
 import { spanOf, type FlowToRun, type Pass, type Source } from "./pass.ts";
-import { enterRuns } from "./runs.ts";
+import { enterRuns, MAY_ENTER } from "./runs.ts";
 import { servedBy } from "./served.ts";
 import { TIMED_SOURCES } from "./sources.ts";
 
@@ -45,7 +45,7 @@ async function startsOf(pass: Pass, flow: FlowToRun, source: Source) {
   return { waits, starts: await source.starts(pass, { from, to }, flow) };
 }
 
-/** What a source will enter from now on. What has started and may be entered is asked as `entering` asks it (./runs.ts). */
+/** What a source will enter from now on. What may be entered is asked as the write asks it (./runs.ts). */
 async function comingFrom(pass: Pass, flow: FlowToRun, source: Source): Promise<Coming[]> {
   const found = await startsOf(pass, flow, source);
   if (found === null) return [];
@@ -53,11 +53,7 @@ async function comingFrom(pass: Pass, flow: FlowToRun, source: Source): Promise<
   const { results } = await pass.db
     .prepare(
       `SELECT s.person_id, s.subject_id, s.moment_at FROM (${starts.sql}) s
-       WHERE s.came_at <= ?2
-         AND NOT EXISTS (SELECT 1 FROM flow_runs r WHERE r.flow_id = ?1 AND r.subject_id = s.subject_id
-           AND r.counted_from = s.counted_from AND r.outcome IS NOT 'superseded')
-         AND (s.came_at >= (SELECT f.begins_at FROM flows f WHERE f.id = ?1)
-           OR EXISTS (SELECT 1 FROM flow_runs had WHERE had.flow_id = ?1 AND had.subject_id = s.subject_id))`,
+       WHERE s.came_at <= ?2 AND ${MAY_ENTER}`,
     )
     .bind(flow.id, pass.now.toISOString(), null, null, ...starts.values)
     .all<Start>();
@@ -85,12 +81,7 @@ const startedOn = (
 });
 
 /** Everyone who has started a flow and has no run of it yet, each start once, at the first of the waits it may stand at. */
-export async function comingInto(
-  reads: ComingReads,
-  { on, ...of }: OneVersion & { readonly on: boolean },
-): Promise<Coming[]> {
-  // The engine enters nobody it has no run of into a flow that is off.
-  if (!on) return [];
+export async function comingInto(reads: ComingReads, of: OneVersion): Promise<Coming[]> {
   const { pass, flow, sources } = startedOn(reads, of);
   const found = (await Promise.all(sources.map((source) => comingFrom(pass, flow, source)))).flat();
   const places = of.definition.steps.map((step) => step.id);

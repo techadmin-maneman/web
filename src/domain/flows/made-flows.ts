@@ -3,6 +3,7 @@
 // reads what was recorded lately, and of those in a flow only whom something may be done for now.
 
 import { cameIfBefore } from "../../policy/flow-times.ts";
+import { DAY_BEFORE_REMINDER_HOUR } from "../../policy/job-visibility.ts";
 import { isWait } from "../../policy/flow-walk.ts";
 import { clientCityOf } from "../clients/places.ts";
 import { startsFrom } from "./event-starts.ts";
@@ -64,19 +65,33 @@ function notYet(flow: FlowToRun, { now, valueOf }: Pass): NotYet[] {
   );
 }
 
-/** Enters who came about since `from`, each on the version in force as they did. */
+/** Enters who came about since `from`, each on the version in force as they did, and answers how many. */
 async function enterMade(
   pass: Pass,
   { flow, lives }: { readonly flow: FlowToRun; readonly lives: Loaded["lives"] },
   look: { readonly from: Date; readonly hourly: boolean },
-): Promise<void> {
+): Promise<number> {
+  let entered = 0;
   const inForceThen = lives.findIndex((each) => each.from <= look.from.toISOString());
   const since = inForceThen === -1 ? lives : lives.slice(0, inForceThen + 1);
   for (const { version } of since.toReversed()) {
     const { starts = [], only_for = [] } = flow.versions.get(version) ?? {};
     const started = await startsFrom({ starts, only_for }, pass, look);
-    if (started !== null) await enterRuns(pass.db, { ...flow, version }, started, pass.now);
+    if (started !== null) entered += await enterRuns(pass.db, { ...flow, version }, started, pass.now);
   }
+  return entered;
+}
+
+/** Enters everyone who has started a flow ops made, as it is about to be switched (./switching.ts). */
+export async function enterMadeFlow(reads: Pick<Pass, "db" | "now" | "log" | "valueOf">, id: string): Promise<void> {
+  const [found] = await loadFlows(reads.db, [id]);
+  const flow = found?.flow ?? null;
+  if (found === undefined || flow === null) return;
+  // No start asks the hour.
+  const pass: Pass = { ...reads, hours: DAY_BEFORE_REMINDER_HOUR, kinds: {} };
+  const from = new Date(reads.now.getTime() - LOOKS_FAR_BACK_MS);
+  let entered = 1;
+  while (entered > 0) entered = await enterMade(pass, { flow, lives: found.lives }, { from, hourly: true });
 }
 
 async function serveMade(pass: Pass, { flow, lives }: Loaded & { flow: FlowToRun }, source: Source): Promise<string[]> {

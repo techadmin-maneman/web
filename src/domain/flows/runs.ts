@@ -39,6 +39,15 @@ export const placeSet = (step: string, left: string): string =>
 /** What an ended run's place is set to. */
 export const NO_PLACE = "step = NULL, step_left = NULL, on_step = NULL, on_left = NULL, step_since = NULL";
 
+/** Whether the start `s` may be entered into flow ?1 now (`enterRuns`). */
+export const MAY_ENTER = `NOT EXISTS (SELECT 1 FROM flow_runs r WHERE r.flow_id = ?1 AND r.subject_id = s.subject_id
+    AND r.counted_from = s.counted_from AND r.outcome IS NOT 'superseded')
+  AND (EXISTS (SELECT 1 FROM flows f WHERE f.id = ?1 AND (f.is_on = 1 OR s.came_at < f.takes_until))
+    OR EXISTS (SELECT 1 FROM flow_runs still
+      WHERE still.flow_id = ?1 AND still.subject_id = s.subject_id AND still.ended_at IS NULL))
+  AND (s.came_at >= (SELECT f.begins_at FROM flows f WHERE f.id = ?1)
+    OR EXISTS (SELECT 1 FROM flow_runs had WHERE had.flow_id = ?1 AND had.subject_id = s.subject_id))`;
+
 /**
  * The write that enters the runs, answering what each is about and counts from (`enterRuns`). Where the release before
  * cannot read their version, `version` is the newest it can, so a rollback leaves no run it passes over.
@@ -51,13 +60,7 @@ export const entering = (db: D1Database, flow: EnteredFlow, starts: Starts, now:
        SELECT lower(hex(randomblob(16))), ?1, ${READABLE}, NULLIF(?2, ${READABLE}), s.person_id,
          s.subject_kind, s.subject_id, s.event, s.counted_from, s.moment_at, ?3
        FROM (${starts.sql}) s
-       WHERE NOT EXISTS (SELECT 1 FROM flow_runs r WHERE r.flow_id = ?1 AND r.subject_id = s.subject_id
-         AND r.counted_from = s.counted_from AND r.outcome IS NOT 'superseded')
-         AND (EXISTS (SELECT 1 FROM flows f WHERE f.id = ?1 AND (f.is_on = 1 OR s.came_at < f.takes_until))
-           OR EXISTS (SELECT 1 FROM flow_runs still
-             WHERE still.flow_id = ?1 AND still.subject_id = s.subject_id AND still.ended_at IS NULL))
-         AND (s.came_at >= (SELECT f.begins_at FROM flows f WHERE f.id = ?1)
-           OR EXISTS (SELECT 1 FROM flow_runs had WHERE had.flow_id = ?1 AND had.subject_id = s.subject_id))
+       WHERE ${MAY_ENTER}
        LIMIT ?4
        ON CONFLICT (flow_id, subject_id, counted_from) DO UPDATE SET ended_at = NULL, outcome = NULL
          WHERE flow_runs.outcome = 'superseded'

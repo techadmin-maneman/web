@@ -255,19 +255,16 @@ const discardRoute = opsRoute({
   responses: { ...answered, 404: errorResponse("not_found"), 409: errorResponse(`${MOVED}; ${LOCKED}`) },
 });
 
+const OtherFlows = z
+  .record(z.string(), z.enum(["on", "off"]))
+  .optional()
+  .openapi({ description: "Whether each other flow that starts from the same thing stays on, by its ID." });
+
 const PublishBody = {
   required: true,
   ...json(
     z
-      .object({
-        ...Edited,
-        others: z
-          .record(z.string(), z.enum(["on", "off"]))
-          .optional()
-          .openapi({
-            description: "Whether each other flow that starts from the same thing stays on, by its ID.",
-          }),
-      })
+      .object({ ...Edited, others: OtherFlows })
       .strict()
       .openapi("FlowPublish"),
   ),
@@ -296,13 +293,15 @@ const switchRoute = opsRoute({
     params,
     body: {
       required: true,
-      ...json(z.object({ on: z.boolean(), stop_them: z.boolean() }).strict().openapi("FlowSwitch")),
+      ...json(z.object({ on: z.boolean(), stop_them: z.boolean(), others: OtherFlows }).strict().openapi("FlowSwitch")),
     },
   },
   responses: {
     ...answered,
     404: errorResponse("not_found"),
-    409: errorResponse("superseded: it is so already; not_changeable: no one may change it"),
+    409: errorResponse(
+      "superseded: it is so already; not_changeable: no one may change it, or it was never published; shares_start: fields names the flows on that start from the same thing",
+    ),
   },
 });
 
@@ -401,8 +400,10 @@ export function registerOpsFlows(app: App): void {
   app.openapi(switchRoute, async (c) => {
     const { id } = c.req.valid("param");
     const by = { actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() };
-    const { kind } = await switchFlow(c.env.DB, { id, ...c.req.valid("json"), ...by });
-    if (kind !== "done") return refuse(c, REFUSALS[kind]);
+    const { others = {}, ...turned } = c.req.valid("json");
+    const switched = await switchFlow(c.env.DB, { id, ...turned, others, ...by }, c.var.log);
+    if (switched.kind === "unchosen") return refuse(c, "shares_start", [...switched.flows]);
+    if (switched.kind !== "done") return refuse(c, REFUSALS[switched.kind]);
     const body = await flowBody(c, id);
     return body === null ? refuse(c, "not_found") : c.json(body, 200);
   });
