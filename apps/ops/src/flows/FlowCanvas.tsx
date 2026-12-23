@@ -14,7 +14,7 @@ import { Column } from "./CanvasSteps.tsx";
 import { FlowMap } from "./FlowMap.tsx";
 import { Changed, FallRow, Lock, PathHead } from "./FlowParts.tsx";
 import { foldable } from "./flow-tree.ts";
-import type { FlowPage } from "./flow-view.ts";
+import type { FlowPage, FlowView } from "./flow-view.ts";
 import { startWords } from "./step-words.ts";
 import styles from "./flow-canvas.module.css";
 
@@ -110,6 +110,14 @@ function Key({ page }: { page: FlowPage }) {
   );
 }
 
+/** The canvas's look: less high for each thing over it. */
+const heightOf = (flow: FlowView) =>
+  classes(
+    styles.canvas,
+    flow.isOutOfOrder && styles.underNotice,
+    flow.versions.some((version) => version.published_at === null) && styles.underVersions,
+  );
+
 export function FlowCanvas({ page, foldAll }: { page: FlowPage; foldAll: (isShut: boolean) => void }) {
   const canvas = useRef<HTMLDivElement>(null);
   const tree = useRef<HTMLDivElement>(null);
@@ -133,7 +141,7 @@ export function FlowCanvas({ page, foldAll }: { page: FlowPage; foldAll: (isShut
     <div className={styles.frame}>
       <div
         ref={canvas}
-        className={classes(styles.canvas, flow.isOutOfOrder && styles.underNotice)}
+        className={heightOf(flow)}
         role="region"
         aria-label={copy.region(flow.name)}
         // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- a region that scrolls is scrolled by keys too

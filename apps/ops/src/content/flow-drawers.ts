@@ -127,6 +127,7 @@ export const editing = {
     is: "Choose what happens.",
     to: "Choose where they go.",
     here: "Add here",
+    at: (place: string) => `Add here: ${place}`,
     step: "Add step",
     kinds: { wait: "Wait", branch: "Branch", fall: "Fall-off", end: "End" },
     wait: "Add wait",

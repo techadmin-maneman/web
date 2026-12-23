@@ -25,6 +25,7 @@ import { viewOf, type Chosen, type Flow, type FlowPage, type FlowView, type Show
 import { flowsApi } from "./flows-api.ts";
 import { reachWords, waitWords } from "./step-words.ts";
 import { StepDrawer } from "./StepDrawer.tsx";
+import { placesIn } from "./drawer-words.ts";
 import { useEditing } from "./useEditing.ts";
 import styles from "./flow-screen.module.css";
 
@@ -88,8 +89,10 @@ function useFlowPage(flow: FlowView, editing: Editing | null) {
     step?.focus({ preventScroll: true });
   }, [gone]);
 
+  const places = useMemo(() => new Map(adds.size === 0 ? [] : placesIn(flow, tree)), [adds, flow, tree]);
   const page: FlowPage = {
     flow,
+    places,
     tree,
     editing,
     chosen,

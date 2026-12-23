@@ -97,6 +97,8 @@ export interface FlowPage {
   readonly choose: (chosen: Chosen | null) => void;
   /** What each place takes, by the place; empty where the page only reads. */
   readonly adds: ReadonlyMap<string, readonly AddKind[]>;
+  /** Each place in words. */
+  readonly places: ReadonlyMap<string, string>;
   readonly adding: Adding | null;
   /** Opens the drawer of what is to be added, in place of what is open; null closes it. */
   readonly add: (adding: Adding | null) => void;

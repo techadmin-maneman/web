@@ -46,7 +46,7 @@ const takes =
   };
 
 async function add(page: Page, kind: keyof typeof words.add.kinds): Promise<void> {
-  const opener = page.getByRole("button", { name: new RegExp(`^(${words.add.here}|${words.add.step})$`) }).first();
+  const opener = page.getByRole("button", { name: new RegExp(`^(${words.add.here}: .+|${words.add.step})$`) }).first();
   await opener.click();
   await button(opener.locator(".."), words.add.kinds[kind]).click();
 }
@@ -153,6 +153,21 @@ test("asks once before a flow nobody is in goes off, and before a draft is disca
   expect(server.sent).toEqual([{ based_on: "mark-2" }]);
 });
 
+test("fits the window under a draft, so that the canvas alone scrolls", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, drafted());
+  const over = await at(page, "follow_up").evaluate((step) => {
+    const canvas = step.closest("[role=region]");
+    const around: number[] = [];
+    for (let each = canvas?.parentElement ?? null; each !== null; each = each.parentElement)
+      if (each === document.documentElement || /auto|scroll/.test(getComputedStyle(each).overflowY))
+        around.push(each.scrollHeight - each.clientHeight);
+    return around;
+  });
+  expect(over.length).toBeGreaterThan(0);
+  expect(Math.max(...over)).toBeLessThanOrEqual(0);
+});
+
 test("gives the keyboard to the heading once a step is removed", async ({ page }) => {
   const was = drafted();
   const versions = was.versions.map((version) =>
@@ -199,7 +214,8 @@ test("adds a wait where it was asked for, and gives the keyboard back", async ({
   await button(drawer, words.add.wait).click();
   await expect(drawer).toHaveCount(0);
   await expect(page.getByText(flows.notPublished(1), { exact: true })).toBeVisible();
-  await expect(button(page, words.add.here).first()).toBeFocused();
+  // The plus that was pressed: the first there is.
+  await expect(page.getByRole("button", { name: `${words.add.here}: ` }).first()).toBeFocused();
   const [kept] = server.sent as { based_on: string; definition: Flow["versions"][number]["definition"] }[];
   expect(kept?.based_on).toBe("mark-1");
   const added = kept?.definition?.steps.find((step) => step.kind === "wait" && step.next === "few_hours");
@@ -277,7 +293,7 @@ test("says who changed the flow first where a row or an added step is refused, a
 
 test("only reads for a Care manager", async ({ page }) => {
   await open(page, drafted(), () => ({ "GET /api/whoami": holding("care_manager") }));
-  for (const name of [words.publish.button, words.discard.button, words.turn.off, words.add.here])
+  for (const name of [words.publish.button, words.discard.button, words.turn.off, words.add.at(drawers.theStart)])
     await expect(button(page, name)).toHaveCount(0);
   await at(page, "few_hours").click();
   const drawer = drawerOf(page, drawers.titles.wait);

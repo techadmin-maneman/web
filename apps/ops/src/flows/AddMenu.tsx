@@ -49,7 +49,9 @@ export function AddHere({ page, place }: { page: FlowPage; place: string }) {
   const kinds = page.adds.get(place);
   if (kinds === undefined) return null;
   const offers = kinds.map((kind) => ({ kind, place }));
-  return <Menu page={page} label={words.add.here} className={styles.here} offers={offers} />;
+  return (
+    <Menu page={page} label={words.add.at(page.places.get(place) ?? "")} className={styles.here} offers={offers} />
+  );
 }
 
 /** The kinds whose drawer asks where they go. */
