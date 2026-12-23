@@ -602,7 +602,14 @@ describe("the payment", () => {
         ...{ surface: "ops", action: "person.erase", requestId: "erase" },
         actor: { kind: "staff", id: "asha@maneman.test" },
       },
-      ...{ payments, alertOnce: fakeDependencies().alertOnce, requestId: "erase", now: NOW, log: createLogger() },
+      ...{
+        payments,
+        calling: null,
+        alertOnce: fakeDependencies().alertOnce,
+        requestId: "erase",
+        now: NOW,
+        log: createLogger(),
+      },
     });
 
   const agreedTo = async () => {

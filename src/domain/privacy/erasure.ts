@@ -30,6 +30,7 @@ import type { VisitType } from "../../config/visit-types.ts";
 import { failureReason, type Logger } from "../../log.ts";
 import { LIVE_VISIT_STATUSES } from "../../policy/account-deletion.ts";
 import { CUSTOMER_CARE_KINDS, deletionWaitingKey } from "../../policy/alerts.ts";
+import type { CallingProvider } from "../../providers/calling/index.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import type { AlertOnce } from "../platform/alerts.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
@@ -81,6 +82,8 @@ export interface EraseOptions {
   readonly alongside?: readonly D1PreparedStatement[];
   /** Cancels their payment links still open. */
   readonly payments: PaymentsProvider;
+  /** Stops a call of ours to them it has not dialled yet; null while nobody places calls. */
+  readonly calling: CallingProvider | null;
   readonly alertOnce: AlertOnce;
   readonly requestId: string;
   readonly now: Date;
@@ -215,6 +218,16 @@ async function cancelOpenLinks(linkIds: readonly string[], options: EraseOptions
   }
 }
 
+/** The IDs of the calls to them the provider still has. */
+async function openCallIds(db: D1Database, personId: string, provider: CallingProvider | null): Promise<string[]> {
+  if (provider === null) return [];
+  const { results } = await db
+    .prepare("SELECT provider_call_id AS id FROM calls WHERE person_id = ?1 AND state = 'placed' AND provider = ?2")
+    .bind(personId, provider.name)
+    .all<{ id: string }>();
+  return results.map(({ id }) => id);
+}
+
 /** Every booking of theirs not yet a visit is let go, its time freed, so that nothing books one for nobody. */
 function letGoOfBookings(db: D1Database, personId: string, at: string): D1PreparedStatement[] {
   return [
@@ -324,6 +337,7 @@ export async function eraseAndQueue(
   await moveLateRowsTo(env.DB, personId, now);
   // Read before the batch, which lets go of the bookings they belong to.
   const linkIds = await openLinkIds(env.DB, personId, now);
+  const callIds = await openCallIds(env.DB, personId, options.calling);
   const summary = await erasePerson({
     env,
     personId,
@@ -348,6 +362,7 @@ export async function eraseAndQueue(
   });
   await queueOutsideErasure(env, summary.personId, options);
   await cancelOpenLinks(linkIds, options);
+  await Promise.all(callIds.map((id) => options.calling?.stop(id)));
   return summary;
 }
 

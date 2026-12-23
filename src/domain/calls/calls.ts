@@ -238,14 +238,16 @@ export async function claimCall(
   return claim?.meta.changes === 1 ? (read?.results[0] ?? null) : null;
 }
 
-/** That the provider has it. Its news of the call may have said so first. */
-export const callPlaced = (db: D1Database, call: Try, providerCallId: string, now: Date) =>
-  db
+/** That the provider has it: its news may have said so first. False where they were erased meanwhile, and the call with them. */
+export async function callPlaced(db: D1Database, call: Try, providerCallId: string, now: Date): Promise<boolean> {
+  await db
     .prepare(
       `UPDATE calls SET state = 'placed', provider_call_id = ?3, ask_at = ?4 WHERE id = ?1 AND tries = ?2 AND state = 'placing'`,
     )
     .bind(call.id, call.tries, providerCallId, new Date(now.getTime() + ASK_AGAIN_MS).toISOString())
     .run();
+  return (await db.prepare("SELECT 1 FROM calls WHERE id = ?1").bind(call.id).first()) !== null;
+}
 
 const REFERENCE = /^(.+)\.(\d{1,2})$/;
 

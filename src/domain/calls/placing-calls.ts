@@ -95,7 +95,7 @@ async function place(served: Served, calling: Calling & { readonly provider: Cal
     script: script[language],
     asks,
   });
-  if (placed.state === "placed") await callPlaced(db, call, placed.id, now);
+  if (placed.state === "placed" && !(await callPlaced(db, call, placed.id, now))) await provider.stop(placed.id);
   if (placed.state === "unknown") log.error("call_not_known", { call: call.id });
   if (placed.state === "refused") {
     log.error("call_refused", { call: call.id, code: placed.code });

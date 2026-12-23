@@ -264,6 +264,7 @@ export function registerOpsErasure(app: App): void {
     const summary = await eraseAndQueue(c.env, id, {
       audit,
       payments: c.var.deps.payments,
+      calling: c.var.deps.calling,
       alertOnce: c.var.deps.alertOnce,
       requestId,
       now,

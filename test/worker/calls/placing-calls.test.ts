@@ -1,7 +1,7 @@
 // A flow's calls, placed and read back a minute at a time (src/domain/calls/placing-calls.ts), the same on two providers.
 
 import { env } from "cloudflare:workers";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { claimCall, newsOfCall } from "../../../src/domain/calls/calls.ts";
 import { serveCalls, type Calling } from "../../../src/domain/calls/placing-calls.ts";
 import { AFTER_DEMO } from "../../../src/domain/flows/after-visit.ts";
@@ -11,6 +11,7 @@ import { callStep, messageStep } from "../../../src/domain/flows/step-kinds.ts";
 import { EVENING_BEFORE } from "../../../src/domain/flows/visit-day.ts";
 import { readOpsInputs } from "../../../src/domain/platform/ops-settings.ts";
 import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
+import { erasePerson } from "../../../src/domain/privacy/erasure.ts";
 import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { createLogger } from "../../../src/log.ts";
 import { ENGINE, FlowDefinition, problemsOf } from "../../../src/policy/flows.ts";
@@ -232,6 +233,18 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     expect(line.asked).toEqual([]);
     await minute(-60);
     expect(line.asked).toHaveLength(1);
+  });
+
+  it("is stopped where they were erased while it was being placed", async () => {
+    const stop = vi.spyOn(line.provider, "stop");
+    const place = line.provider.place.bind(line.provider);
+    vi.spyOn(line.provider, "place").mockImplementation(async (call) => {
+      const placed = await place(call);
+      await erasePerson({ env, personId: PERSON, now: NOW, log: createLogger() });
+      return placed;
+    });
+    await minute(0);
+    expect(stop.mock.calls).toEqual([[line.idOf(line.asked[0]?.reference ?? "")]]);
   });
 
   it("stops our calls and messages once they ask on one", async () => {
