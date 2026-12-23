@@ -2,6 +2,8 @@
 // with the client or visit it touched named where its words leave the place, the file says the same, and the two lists
 // that narrow the log sort each change as its sentence says it (src/domain/ops/activity-areas.ts).
 
+import { globSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { ROUTE_NEEDS } from "@rules/policy/console-routes.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { listMonth, yearInIndia } from "@maneman/web-kit/dates";
@@ -18,6 +20,7 @@ import { csvRows, sentenceOf, sentenceText } from "../../../../apps/ops/src/acti
 import type { components } from "../../../../apps/ops/src/api-schema.ts";
 import { activity } from "../../../../apps/ops/src/content/activity.ts";
 import { clients } from "../../../../apps/ops/src/content/clients.ts";
+import { MESSAGES } from "../../../../apps/ops/src/content/flows.ts";
 import { settings } from "../../../../apps/ops/src/content/settings.ts";
 import { shell } from "../../../../apps/ops/src/content/shell.ts";
 import { alertTitle } from "../../../../apps/ops/src/lib/alert-title.ts";
@@ -29,6 +32,8 @@ import {
   REMEDY_PAST_LIMIT,
   SESSION_CALLS,
 } from "../../../../apps/ops/src/content/activity-sentences.ts";
+
+const ROOT = join(import.meta.dirname, "../../../..");
 
 type Entry = components["schemas"]["ActivityEntry"];
 
@@ -70,6 +75,32 @@ const ruled = <To>(rules: readonly (readonly [pattern: string, is: To])[], said:
     const inWords = pattern.replace(/[.?+^${}()|\\]/g, "\\$&").replaceAll("*", ".*");
     return new RegExp(`^${inWords}$`).test(said);
   })?.[1];
+
+describe("Activity's words for the records the log names", () => {
+  /** The kinds of record an entry written in the Worker's code gives by name. */
+  const kinds = new Set(
+    globSync("src/**/*.ts", { cwd: ROOT }).flatMap((file) =>
+      [
+        ...readFileSync(join(ROOT, file), "utf8").matchAll(
+          /(?:subject:\s*|Entry\(\s*[^;{}]*?,\s*"[a-z_.]+",\s*)\{\s*kind:\s*"([a-z_]+)"/g,
+        ),
+      ].map((match) => match[1] ?? ""),
+    ),
+  );
+
+  it("has a word for each kind", () => {
+    expect(kinds.size).toBeGreaterThan(40);
+    expect([...kinds].filter((kind) => !Object.hasOwn(activity.kinds, kind))).toEqual([]);
+  });
+
+  it("names a message given new words as the Flows page names it, else as the Words page does", () => {
+    const subject = { kind: "message_words", id: "fit_nudge_v1", label: "Messages, the nudge" };
+    const said = (detail: Entry["detail"]) =>
+      sentenceText(sentenceOf(entry({ action: "message_words.set", subject, detail })));
+    expect(said({ language: "en", flow: "after", step: "nudge" })).toContain(MESSAGES["after.nudge"]);
+    expect(said({ language: "en", flow: "after", step: "gone" })).toContain("Messages, the nudge");
+  });
+});
 
 describe("the lists that narrow the log", () => {
   const calls = Object.entries({ ...CONSOLE_CALLS, ...SESSION_CALLS })

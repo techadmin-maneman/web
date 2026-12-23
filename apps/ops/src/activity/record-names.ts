@@ -7,6 +7,7 @@ import { listMonth, yearInIndia } from "@maneman/web-kit/dates";
 import type { components } from "../api-schema.ts";
 import { activity } from "../content/activity.ts";
 import { clients } from "../content/clients.ts";
+import { MESSAGES } from "../content/flows.ts";
 import { settings } from "../content/settings.ts";
 import { spend } from "../content/spend.ts";
 import { targets } from "../content/targets.ts";
@@ -74,6 +75,8 @@ const KNOWN_BY: Readonly<Partial<Record<string, (touched: Touched) => string | n
   },
   blackout: daysClosed,
   consent: ({ detail }) => wordsFor(clients.consents.purposes, detail?.purpose),
+  message_words: ({ subject, detail }) =>
+    wordsFor(MESSAGES, `${textOf(detail?.flow) ?? ""}.${textOf(detail?.step) ?? ""}`) ?? subject?.label ?? null,
   spend: ({ subject, detail }) => wordsFor(spend.import.platforms, detail?.platform) ?? subject?.label ?? null,
   target: targetNamed,
   task: ({ detail }) => wordsFor(tasks.groups, detail?.group),
