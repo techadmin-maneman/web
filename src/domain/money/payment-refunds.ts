@@ -12,7 +12,7 @@ import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import { paymentsTab, type AlertOnce } from "../platform/alerts.ts";
 import { auditStatement } from "../platform/audit.ts";
 import type { Written } from "../platform/audit.ts";
-import { askRefund, refundLeftToOps, refundReceipt } from "./refunds.ts";
+import { askRefund, paymentRefundAlert, refundLeftToOps, refundReceipt } from "./refunds.ts";
 import { ASKED_BACK, askedFrom, claimRefund, endRefundAsk, GIVEN_BACK, type RefundsSoFar } from "./refund-asks.ts";
 import { paidOutsideRazorpay } from "../../policy/upi.ts";
 
@@ -99,26 +99,20 @@ export async function refundPayment(
   if (paid.refunded !== drawer.seen.given_back) return whyRefused(db, asked.paymentId, drawer, null);
   if (asked.part !== undefined && asked.part > left) return { kind: "more_than_left" };
   const amount = asked.part ?? left;
-  if (!(await claimRefund(db, { paymentId: asked.paymentId, ...drawer, amount }, written.now))) {
-    return whyRefused(db, asked.paymentId, drawer, amount);
-  }
+  // A part that is all that is left is the whole, so the same sum always has the same receipt.
+  const receipt = refundReceipt(
+    amount === left
+      ? { kind: "payment", paymentId: asked.paymentId, failed: drawer.seen.failed }
+      : { kind: "payment_part", key: drawer.key },
+  );
+  const claimed = await claimRefund(db, { paymentId: asked.paymentId, ...drawer, amount, receipt }, written.now);
+  if (claimed === null) return whyRefused(db, asked.paymentId, drawer, amount);
   const outcome = await askRefund(
     deps.payments,
     paid.razorpay_payment_id,
-    {
-      amount,
-      // A part that is all that is left is the whole, so the same sum always has the same receipt.
-      receipt: refundReceipt(
-        amount === left
-          ? { kind: "payment", paymentId: asked.paymentId, failed: drawer.seen.failed }
-          : { kind: "payment_part", key: drawer.key },
-      ),
-      notes: { payment_id: asked.paymentId, reason: asked.reason },
-    },
-    { record: { db, now: written.now } },
+    { amount, receipt, notes: { payment_id: asked.paymentId, reason: asked.reason } },
+    { askedBefore: claimed.askedBefore, record: { db, now: written.now } },
   );
-  // Never where the asking threw: a refund made and not written down holds the payment until its webhook is likely in.
-  await endRefundAsk(db, drawer.key, written.now);
   const entry = {
     surface: "ops" as const,
     actor: written.actor,
@@ -126,20 +120,24 @@ export async function refundPayment(
     requestId: written.requestId,
     detail: { payment: asked.paymentId, amount, reason: asked.reason },
   };
+  // Kept as it is asked: should Razorpay have made it, its webhook brings the refund, and no later press says why.
+  const keepUnanswered = () => auditStatement(db, { ...entry, action: "payment.refund_unanswered" }, written.now).run();
+  // Razorpay made it already, by an ask it gave no answer to, and its webhook has not landed. The ask is left open, as
+  // one is where the asking threw: the payment is held until the webhook is likely in, or another part could go too.
+  if (outcome.kind === "refunded" && outcome.refundId === null) {
+    await keepUnanswered();
+    return { kind: "nothing_left" };
+  }
+  await endRefundAsk(db, { key: drawer.key, at: written.now, answered: outcome.kind !== "unanswered" });
   if (outcome.kind !== "refunded") {
-    // Kept as it is asked: should Razorpay have made it, its webhook brings the refund, and no later press says why.
-    if (outcome.kind === "unanswered") {
-      await auditStatement(db, { ...entry, action: "payment.refund_unanswered" }, written.now).run();
-    }
+    if (outcome.kind === "unanswered") await keepUnanswered();
     await deps.alertOnce({
-      key: `payment_refund:${asked.paymentId}`,
+      key: paymentRefundAlert(outcome.kind, asked.paymentId, receipt),
       ...refundLeftToOps(outcome.kind, `${rupees(amount)} of a payment`, paid.razorpay_payment_id, amount),
       link: paymentsTab(paid.person_id),
     });
     return { kind: "left_to_ops" };
   }
-  // Razorpay answered the receipt with the refund it already made: a second press before its webhook landed.
-  if (outcome.refundId === null) return { kind: "nothing_left" };
   await auditStatement(db, { ...entry, action: "payment.refund" }, written.now).run();
   return { kind: "refunded", amount };
 }

@@ -53,42 +53,65 @@ export interface RefundAsk {
   readonly key: string;
   readonly seen: RefundsSoFar;
   readonly amount: number;
+  /** What Razorpay will know the refund by (refundReceipt, ./refunds.ts). */
+  readonly receipt: string;
 }
+
+/** The payment ?1's refund under the receipt ?2 was asked for before and Razorpay never said, so it may be made. */
+const ASKED_BEFORE = `SELECT EXISTS (SELECT 1 FROM refund_asks k
+  WHERE k.payment_id = ?1 AND k.receipt = ?2 AND k.unanswered = 1) AS asked_before`;
+
+/** Whether the refund under the receipt may have been made by an ask Razorpay never answered. */
+export const mayBeMade = async (db: D1Database, paymentId: string, receipt: string): Promise<boolean> =>
+  (await db.prepare(ASKED_BEFORE).bind(paymentId, receipt).first<number>("asked_before")) === 1;
 
 /**
  * Claims the payment for this ask, in one statement: only where its refunds stand as the drawer saw them, this drawer's
- * own earlier press of the same sum apart, and no other drawer's is being asked. False, with nothing written, where not:
- * another sum from the same drawer may go under another receipt, so Razorpay could make both.
+ * own earlier press of the same sum apart, and no other drawer's is being asked. Null, with nothing written, where not:
+ * another sum from the same drawer may go under another receipt, so Razorpay could make both. Where claimed, it says
+ * whether the refund was `askedBefore` with no answer, read with the claim, so two presses at once cannot both miss it.
  */
-export async function claimRefund(db: D1Database, ask: RefundAsk, now: Date): Promise<boolean> {
-  const { meta } = await db
+export async function claimRefund(
+  db: D1Database,
+  ask: RefundAsk,
+  now: Date,
+): Promise<{ readonly askedBefore: boolean } | null> {
+  const claim = db
     .prepare(
-      `INSERT INTO refund_asks (drawer_key, payment_id, amount, asked_at)
-       SELECT ?1, p.id, ?3, ?4 FROM payments p
+      `INSERT INTO refund_asks (drawer_key, payment_id, amount, asked_at, receipt)
+       SELECT ?1, p.id, ?3, ?4, ?9 FROM payments p
         WHERE p.id = ?2 AND ${GIVEN_BACK} = ?5 AND ${FAILED} = ?6
           AND (SELECT COUNT(*) FROM refund_asks k WHERE k.payment_id = p.id AND k.drawer_key <> ?1) = ?7
           AND NOT EXISTS (SELECT 1 FROM refund_asks k WHERE k.payment_id = p.id AND k.drawer_key <> ?1
                            AND k.ended_at IS NULL AND k.asked_at > ?8)
-       ON CONFLICT (drawer_key) DO UPDATE SET amount = excluded.amount, asked_at = excluded.asked_at, ended_at = NULL
+       ON CONFLICT (drawer_key) DO UPDATE SET asked_at = excluded.asked_at, receipt = excluded.receipt, ended_at = NULL,
+         unanswered = 1
         WHERE refund_asks.payment_id = excluded.payment_id AND refund_asks.amount = excluded.amount`,
     )
     .bind(
       ...[ask.key, ask.paymentId, ask.amount, now.toISOString()],
       ...[ask.seen.given_back, ask.seen.failed, ask.seen.asked],
       new Date(now.getTime() - HELD_FOR_MS).toISOString(),
-    )
-    .run();
-  return meta.changes > 0;
+      ask.receipt,
+    );
+  const [before, claimed] = await db.batch<{ asked_before: number }>([
+    db.prepare(ASKED_BEFORE).bind(ask.paymentId, ask.receipt),
+    claim,
+  ]);
+  return (claimed?.meta.changes ?? 0) > 0 ? { askedBefore: before?.results[0]?.asked_before === 1 } : null;
 }
 
 /**
  * Lets the payment go once Razorpay answered, or gave no answer: another refund of it may be asked for. Only the press
  * claimed at `at`: the same drawer's next one, still being asked, holds the payment until its own answer.
  */
-export async function endRefundAsk(db: D1Database, key: string, at: Date): Promise<void> {
+export async function endRefundAsk(
+  db: D1Database,
+  ask: { readonly key: string; readonly at: Date; readonly answered: boolean },
+): Promise<void> {
   await db
-    .prepare("UPDATE refund_asks SET ended_at = ?2 WHERE drawer_key = ?1 AND asked_at = ?2")
-    .bind(key, at.toISOString())
+    .prepare("UPDATE refund_asks SET ended_at = ?2, unanswered = ?3 WHERE drawer_key = ?1 AND asked_at = ?2")
+    .bind(ask.key, ask.at.toISOString(), ask.answered ? 0 : 1)
     .run();
 }
 

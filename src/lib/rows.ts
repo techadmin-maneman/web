@@ -1812,8 +1812,10 @@ export interface Rows {
     readonly drawer_key: string;
     readonly payment_id: string;
     readonly amount: number;
+    readonly receipt: string;
     readonly asked_at: string;
     readonly ended_at: string | null;
+    readonly unanswered: number;
   };
   readonly refunds: {
     readonly id: string;

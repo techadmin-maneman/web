@@ -343,6 +343,32 @@ describe("a visit cancelled, when something fails after it is cancelled", () => 
     expect(advanceAsks).toBe(2);
   });
 
+  // Ops asked for the whole advance before the cancel and Razorpay never said, so its refusal now may mean it was made.
+  it("an advance refused after ops' own ask had no answer is told as one to check, and is ops' while that is open", async () => {
+    const { payment } = await anAdvance({ person_id: PERSON, fit_id: VISIT, razorpay_payment_id: "pay_advance" });
+    const id = payment.id ?? "";
+    await env.DB.prepare(
+      `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, ended_at)
+       VALUES ('drawer-1', ?1, 600000, 'p-' || ?1, ?2, ?2)`,
+    )
+      .bind(id, NOW.toISOString())
+      .run();
+    const stub = createStubPayments();
+    const deps = fakeDependencies({
+      payments: {
+        ...stub,
+        refund: (paymentId, refund) =>
+          paymentId === "pay_advance"
+            ? Promise.reject(new Error("Razorpay 400 BAD_REQUEST_ERROR: fully refunded already"))
+            : stub.refund(paymentId, refund),
+      },
+    });
+    expect((await cancelFree(deps)).status).toBe(200);
+    const open = await env.DB.prepare("SELECT key, unanswered FROM alerts WHERE resolved_at IS NULL").all();
+    expect(open.results).toEqual([{ key: `payment_refund:${id}:p-${id}`, unanswered: 1 }]);
+    expect(await refundPass(deps, 11)).toBe(0);
+  });
+
   it("leaves the job a refund Razorpay did not answer when ops could not be told", async () => {
     const silent = () => Promise.reject(new PaymentUnanswered("refund", new Error("The operation timed out.")));
     const failing = fakeDependencies({

@@ -18,9 +18,9 @@ import { readOpsInputs } from "../platform/ops-settings.ts";
 import type { LinkDeps } from "./payment-links.ts";
 import type { Price } from "./price-lookup.ts";
 import { queuePayLink } from "./pay-links.ts";
-import { GIVEN_BACK } from "./refund-asks.ts";
+import { GIVEN_BACK, mayBeMade } from "./refund-asks.ts";
 import { priceAfterCode } from "./discount-code-uses.ts";
-import { ASKS, askRefund, refundLeftToOps, refundReceipt } from "./refunds.ts";
+import { ASKS, askRefund, paymentRefundAlert, refundLeftToOps, refundReceipt } from "./refunds.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";
 
 /** What sending an advance came to: sent for its amount, or why not. */
@@ -423,8 +423,8 @@ export async function advanceOfLink(db: D1Database, link: RazorpayPaymentLink): 
 
 /**
  * A cancelled fit's advance refunded in full, whatever the notice: each kept advance whose amount was taken off its
- * price. It goes under the payment's own receipt, as ops' refund of all that is left does, so either is made once; one
- * Razorpay does not make is left to ops, who are alerted. One a hold moving the fit is being paid net of waits: booked,
+ * price. It goes under the payment's own receipt, as ops' first refund of all that is left does, so either is made once;
+ * one Razorpay does not make is left to ops, who are alerted. One a hold moving the fit is being paid net of waits: booked,
  * it goes to the new fit; let go, the cron gives it back.
  */
 export async function refundAdvancesOfFit(
@@ -442,19 +442,20 @@ export async function refundAdvancesOfFit(
     .bind(fitId)
     .all<{ id: string; person_id: string; razorpay_payment_id: string; amount: number }>();
   for (const paid of results) {
+    const receipt = refundReceipt({ kind: "payment", paymentId: paid.id });
     const outcome = await askRefund(
       deps.payments,
       paid.razorpay_payment_id,
       {
         amount: paid.amount,
-        receipt: refundReceipt({ kind: "payment", paymentId: paid.id }),
+        receipt,
         notes: { payment_id: paid.id, reason: "fit cancelled" },
       },
-      { record: { db, now } },
+      { askedBefore: await mayBeMade(db, paid.id, receipt), record: { db, now } },
     );
     if (outcome.kind === "refunded") continue;
     await deps.alertOnce({
-      key: `payment_refund:${paid.id}`,
+      key: paymentRefundAlert(outcome.kind, paid.id, receipt),
       ...refundLeftToOps(outcome.kind, `${rupees(paid.amount)} of an advance`, paid.razorpay_payment_id, paid.amount),
       link: paymentsTab(paid.person_id),
     });
@@ -480,6 +481,8 @@ export async function refundLeftAdvances(
          AND EXISTS (SELECT 1 FROM visit_changes c
            WHERE c.appointment_id = f.id AND c.kind = 'cancelled' AND c.created_at <= ?1)
          AND NOT EXISTS (SELECT 1 FROM alerts WHERE key = 'payment_refund:' || p.id AND resolved_at IS NULL)
+         AND NOT EXISTS (SELECT 1 FROM alerts WHERE key >= 'payment_refund:' || p.id || ':'
+           AND key < 'payment_refund:' || p.id || ';' AND resolved_at IS NULL)
        LIMIT ?2`,
     )
     .bind(new Date(now.getTime() - 10 * 60_000).toISOString(), 10)

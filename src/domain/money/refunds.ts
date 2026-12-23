@@ -147,6 +147,13 @@ async function askRazorpay(
 }
 
 /**
+ * The alert of a payment's refund Razorpay did not make. One it never answered has an alert of its own, by its receipt:
+ * it may have been made, and a later refund of the same payment refused would otherwise be told in its place.
+ */
+export const paymentRefundAlert = (outcome: "refused" | "unanswered", paymentId: string, receipt: string): string =>
+  `payment_refund:${paymentId}${outcome === "unanswered" ? `:${receipt}` : ""}`;
+
+/**
  * What ops are told to do with a refund Razorpay did not make, or would not say it made, for the alert raised of it.
  * `what` is the amount and the visit, as "Rs. 500 for visit …".
  */

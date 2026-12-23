@@ -3858,8 +3858,10 @@ Made by `0320_refund_asks.sql`.
 | `drawer_key` | TEXT | no |  | primary key | The key the drawer made once, when it opened: the same drawer pressed again is the same ask. |
 | `payment_id` | TEXT | no |  | → `payments.id` |  |
 | `amount` | INTEGER | no |  |  | In paise. |
+| `receipt` | TEXT | no |  |  | What Razorpay knows the refund by: it makes one refund for each. |
 | `asked_at` | TEXT | no |  |  |  |
 | `ended_at` | TEXT | yes |  |  | When Razorpay answered, or gave none; NULL while it is being asked, or where the asking was cut off. |
+| `unanswered` | INTEGER | no | `1` |  | 1 until Razorpay says it made the refund or would not: it may have made one it never answered. |
 
 Indexes:
 
