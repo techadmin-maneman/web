@@ -9,18 +9,18 @@ import { listFlows } from "../../domain/flows/flows.ts";
 import { flowMessages, hidesALock, type SentBy } from "../../domain/messages/flow-messages.ts";
 import { ownMessage, type OwnMessageRow } from "../../domain/messages/own-messages.ts";
 import { detailsOf } from "../../domain/messages/template-samples.ts";
-import {
-  firstHindiOf,
-  inParams,
-  labelIsLocked,
-  LONGEST_LABEL,
-  LONGEST_MESSAGE,
-  type WordingRefusal,
-} from "../../domain/messages/wording-edits.ts";
+import { firstHindiOf, inParams, labelIsLocked, type WordingRefusal } from "../../domain/messages/wording-edits.ts";
 import { reasonInWords } from "../../domain/messages/wording-reasons.ts";
 import { messageWords, neverReached, standingOf, type WordingText } from "../../domain/messages/wordings.ts";
 import type { AppEnv } from "../../http/context.ts";
-import { isOwnMessage, OWN_DETAILS, withoutBookingLink, type WordedMessage } from "../../policy/own-messages.ts";
+import {
+  isOwnMessage,
+  LONGEST_LABEL,
+  LONGEST_MESSAGE,
+  OWN_DETAILS,
+  withoutBookingLink,
+  type WordedMessage,
+} from "../../policy/own-messages.ts";
 
 type Ops = Context<AppEnv>;
 

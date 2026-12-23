@@ -12,6 +12,8 @@ import {
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
 import {
   isOwnMessage,
+  LONGEST_LABEL,
+  LONGEST_MESSAGE,
   ownWordRefusal,
   withBookingLink,
   type OwnMessageId,
@@ -24,11 +26,6 @@ import type { SentBy } from "./flow-messages.ts";
 import { mayBeSaid, ownBase, type OwnWords } from "./own-words.ts";
 import { idsOf, letGo } from "./wordings-let-go.ts";
 import { hasEnded, isDraft, isUnsent, messageWords, type Did, type Forms, type Wording } from "./wordings.ts";
-
-/** The longest a message may be, in characters. */
-export const LONGEST_MESSAGE = 550;
-/** The longest a button's label may be, as WhatsApp has it. */
-export const LONGEST_LABEL = 40;
 
 /** A text as ops write it: its variables by the message's own params, "{{5}}", as the code's texts have them. */
 export const inParams = ({ body, takes }: Pick<TemplateForm, "body" | "takes">): string =>

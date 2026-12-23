@@ -29,6 +29,11 @@ export const categoryOfOwn = (kind: OwnMessageKind): OwnCategory => CATEGORIES[k
 /** Whether words filed as `category` may go as a message of this kind: promotional ones never under a visit's consent. */
 export const mayGoAs = (kind: OwnMessageKind, category: string): boolean => category === CATEGORIES[kind];
 
+/** The longest a message may be, in characters. */
+export const LONGEST_MESSAGE = 550;
+/** The longest a button's label may be, as WhatsApp has it. */
+export const LONGEST_LABEL = 40;
+
 const OWN_ID = /^own_[0-9a-f]{24}$/;
 export const isOwnMessage = (template: string): template is OwnMessageId => OWN_ID.test(template);
 export const newOwnMessageId = (): OwnMessageId => `own_${crypto.randomUUID().replaceAll("-", "").slice(0, 24)}`;
