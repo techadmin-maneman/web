@@ -98,6 +98,15 @@
   padding-top: var(--local-room);
 }
 
+/* On a phone the row is one button. */
+.fallWhole {
+  width: 100%;
+}
+
+.fallIf {
+  display: block;
+}
+
 .fallChosen {
   border-radius: var(--ui-radius-button);
   outline: var(--focus-width) solid var(--ui-accent);
@@ -116,13 +125,17 @@
   margin-top: var(--focus-offset-wide);
 }
 
-.fallLink {
-  margin-bottom: calc(-1 * var(--local-room));
-  padding-bottom: var(--local-room);
+.fallPlace {
   color: var(--ui-text);
 }
 
-.fallLink span {
+.fallLink {
+  display: block;
+  margin-bottom: calc(-1 * var(--local-room));
+  padding-bottom: var(--local-room);
+}
+
+.fallLink .fallPlace > span {
   text-decoration: underline;
   text-decoration-color: var(--ui-line-control);
   text-underline-offset: var(--focus-offset-wide);

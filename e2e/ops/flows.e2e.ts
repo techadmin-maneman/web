@@ -5,7 +5,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
-import { AFTER_THE_DEMO, ENDS, FLOWS, SWAPPED, withVersion } from "./fixtures/flows.ts";
+import { AFTER_THE_DEMO, ENDS, FLOWS, SWAPPED, WITH_WHATSAPP, withVersion } from "./fixtures/flows.ts";
 import { drawers } from "../../apps/ops/src/content/flow-drawers.ts";
 import { CHANGES, flowPage as copy, flows, OFTEN, PLACES, tree } from "../../apps/ops/src/content/flows.ts";
 import { states } from "../../packages/ui/words.ts";
@@ -150,6 +150,17 @@ for (const size of [{ width: 1440, height: 900 }, PHONE]) {
   });
 }
 
+for (const size of [{ width: 1440, height: 900 }, PHONE]) {
+  test(`tells on a folded path of a message with WhatsApp, at ${String(size.width)} px`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await open(page, { "GET /api/flows/{id}": json({ flow: WITH_WHATSAPP }) });
+    const card = at(page, "folded:going_ahead:else");
+    await expect(at(page, "follow_up")).toBeVisible();
+    if ((await card.count()) === 0) await button(page, copy.fold(ELSE)).click();
+    await expect(card).toContainText(`${flows.waiting(3)} · ${flows.withWhatsApp(1)}`);
+  });
+}
+
 test("goes where a fall-off leads, opening the folded path it is in", async ({ page }) => {
   await opened(page);
   await expect(at(page, "week_none")).toHaveCount(0);
@@ -251,8 +262,13 @@ test("lists a flow's steps on a phone, no wider than it, and rings the one gone 
   await expect(canvasOf(page)).toHaveCount(0);
   await expect(page.getByRole("button", { name: copy.openAll })).toHaveCount(0);
   await expect(at(page, "ring")).toContainText(copy.beingCalled(2));
-  const link = at(page, "path:going_ahead:0").getByRole("button", { name: NO_LAUNCHES });
-  await link.click();
+  // A fall-off's row is one button, a finger's height; where it goes is gone to from its drawer.
+  const row = at(page, "path:going_ahead:0").getByRole("button", { name: NO_LAUNCHES });
+  await expect(row).toContainText(copy.if("they stop wearing their own hair patch"));
+  expect((await boxOf(row)).height).toBeGreaterThanOrEqual(44);
+  await row.click();
+  await drawerOf(page, drawers.titles.fall).getByRole("button", { name: NO_LAUNCHES }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   const gone = at(page, "week_none");
   await expect(gone).toBeInViewport({ ratio: 1 });
   await expect(gone).toBeFocused();

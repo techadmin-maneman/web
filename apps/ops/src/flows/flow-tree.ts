@@ -210,6 +210,12 @@ export const pathOf = (tree: FlowTree, id: string): Path | undefined => allPaths
 export const pathsOfStep = (tree: FlowTree, id: string): Path[] =>
   allPaths(tree).filter((path) => path.id.startsWith(`${id}:`));
 
+/** The step a fall-off goes to; null where it has steps of its own, goes back or ends: many paths end, so an end is no one place. */
+export function placeOf({ definition }: FlowRead, { fall, steps }: Drop): string | null {
+  if (steps !== null || "back" in fall) return null;
+  return definition.steps.some(({ id, kind }) => id === fall.next && kind === "end") ? null : fall.next;
+}
+
 /** A fall-off, and the path it watches; null for one of the whole flow. */
 export function dropOf(tree: FlowTree, id: string): { readonly drop: Drop; readonly path: Path | null } | null {
   const ofFlow = tree.falls.find(({ fall }) => fall.id === id);

@@ -158,7 +158,7 @@ export function FlowRows({ page }: { page: FlowPage }) {
           <div className={styles.anyTime}>
             <span className={styles.anyHead}>{copy.atAnyStep}</span>
             {tree.falls.map((drop) => (
-              <FallRow key={drop.fall.id} page={page} drop={drop} />
+              <FallRow key={drop.fall.id} page={page} drop={drop} whole />
             ))}
             {tree.asides.map((path) => (
               <div key={path.id} className={styles.aside}>

@@ -23,8 +23,9 @@ import {
   thenWords,
   watchedWords,
 } from "./drawer-words.ts";
-import { dropOf, pathOf, pathsOfStep, stepsIn, type Drop, type Path } from "./flow-tree.ts";
+import { dropOf, pathOf, placeOf, pathsOfStep, stepsIn, type Drop, type Path } from "./flow-tree.ts";
 import type { Chosen, FlowPage, FlowView } from "./flow-view.ts";
+import { useIsPhone } from "../lib/media.ts";
 import { CallRows, MessageRows } from "./SaidRows.tsx";
 import { askWords, isByStart, nameWords, oftenWords, upper, waitWords, whenWords, whoWords } from "./step-words.ts";
 import styles from "./step-drawer.module.css";
@@ -165,12 +166,34 @@ function PathRows({ page, path }: { page: FlowPage; path: Path }) {
   );
 }
 
-function FallRows({ flow, drop, path }: { flow: FlowView; drop: Drop; path: Path | null }) {
+/** On a phone, whose row for a fall-off only opens this, where they go is gone to from here. */
+function FallRows({ page, drop, path }: { page: FlowPage; drop: Drop; path: Path | null }) {
+  const { flow } = page;
+  const isPhone = useIsPhone();
+  const to = placeOf(flow, drop);
+  const words = fallTo(flow, drop);
   return (
     <div className={form.record}>
       <ReadRow label={copy.whileOn} value={watchedWords(flow, path)} />
       <ReadRow label={copy.if} value={CHANGES[drop.fall.happens]} />
-      <ReadRow label={copy.theyGoTo} value={fallTo(flow, drop)} />
+      <ReadRow
+        label={copy.theyGoTo}
+        value={
+          isPhone && to !== null ? (
+            <TextButton
+              compact
+              onClick={() => {
+                page.choose(null);
+                page.go(to);
+              }}
+            >
+              {words}
+            </TextButton>
+          ) : (
+            words
+          )
+        }
+      />
     </div>
   );
 }
@@ -191,7 +214,7 @@ function openedOf(page: FlowPage, chosen: Chosen): { title: string; note?: strin
   }
   if (chosen.kind === "fall") {
     const found = dropOf(tree, chosen.id);
-    return found === null ? null : { title: copy.titles.fall, rows: <FallRows flow={flow} {...found} /> };
+    return found === null ? null : { title: copy.titles.fall, rows: <FallRows page={page} {...found} /> };
   }
   const step = flow.definition.steps.find(({ id }) => id === chosen.id);
   if (step === undefined || step.kind === "end") return null;

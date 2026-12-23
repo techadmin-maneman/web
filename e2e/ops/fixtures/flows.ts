@@ -158,6 +158,23 @@ export const ENDS = withVersion({
   definition: { ...DEFINITION, falls: [{ id: "lost", happens: "demo_lost", next: "end" }], asides: [] },
 });
 
+/** The same flow with the message of its folded path on, and waiting for WhatsApp. */
+export const WITH_WHATSAPP: Flow = {
+  ...withVersion({
+    definition: {
+      ...DEFINITION,
+      steps: DEFINITION.steps.map((step) => {
+        if (step.id !== "last_nudge" || step.kind !== "message") return step;
+        const { off: _, ...on } = step;
+        return on;
+      }),
+    },
+  }),
+  messages: AFTER_THE_DEMO.messages.map((said) =>
+    said.template === "fit_last_nudge_v1" ? { ...said, approved: false } : said,
+  ),
+};
+
 type Listed = OpsReply<"/api/flows">["flows"][number];
 
 const AFTER_LISTED: Listed = {
