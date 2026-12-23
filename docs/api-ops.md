@@ -21478,7 +21478,7 @@ Request body:
 }
 ```
 
-**409**: superseded: it is so already; not_changeable: no one may change it
+**409**: superseded: it is so already; not_changeable: no one may change it, or it was never published; shares_start: fields names the flows on that start from the same thing
 
 ```json
 {
@@ -21496,7 +21496,8 @@ Request body:
               "type": "string",
               "enum": [
                 "not_changeable",
-                "superseded"
+                "superseded",
+                "shares_start"
               ]
             }
           },
@@ -78987,6 +78988,17 @@ Request body:
     },
     "stop_them": {
       "type": "boolean"
+    },
+    "others": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "enum": [
+          "on",
+          "off"
+        ]
+      },
+      "description": "Whether each other flow that starts from the same thing stays on, by its ID."
     }
   },
   "required": [

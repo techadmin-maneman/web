@@ -16039,7 +16039,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description superseded: it is so already; not_changeable: no one may change it */
+                /** @description superseded: it is so already; not_changeable: no one may change it, or it was never published; shares_start: fields names the flows on that start from the same thing */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -16048,7 +16048,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "not_changeable" | "superseded";
+                                code: "not_changeable" | "superseded" | "shares_start";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -43292,6 +43292,10 @@ export interface components {
         FlowSwitch: {
             on: boolean;
             stop_them: boolean;
+            /** @description Whether each other flow that starts from the same thing stays on, by its ID. */
+            others?: {
+                [key: string]: "on" | "off";
+            };
         };
         Flows: {
             flows: components["schemas"]["FlowSummary"][];
