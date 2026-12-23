@@ -17,10 +17,12 @@ function Menu(props: {
   readonly label: string;
   readonly className: string | undefined;
   readonly offers: readonly Adding[];
+  readonly side?: "above";
 }) {
-  const { page, label, className, offers } = props;
+  const { page, label, className, offers, side = "below" } = props;
+  const plus = <Icon d={ACTION_ICONS.plus} size="xs" />;
   return (
-    <Popover label={label} className={className} align="start" button={<Icon d={ACTION_ICONS.plus} size="xs" />}>
+    <Popover label={label} className={className} align="start" side={side} button={plus}>
       {(close) =>
         offers.map((offer) => (
           <PopoverItem
@@ -62,7 +64,7 @@ export function AddStep({ page }: { page: FlowPage }) {
   if (offers.length === 0) return null;
   return (
     <div className={styles.foot}>
-      <Menu page={page} label={words.add.step} className={styles.step} offers={offers} />
+      <Menu page={page} label={words.add.step} className={styles.step} offers={offers} side="above" />
     </div>
   );
 }
