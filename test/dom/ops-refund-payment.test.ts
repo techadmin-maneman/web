@@ -91,7 +91,7 @@ afterEach(() => {
 
 async function openDrawer() {
   act(() => {
-    root.render(createElement(RefundPayment, { entry: PAYMENT }));
+    root.render(createElement(RefundPayment, { entry: PAYMENT, titleId: "payments" }));
   });
   await answered();
   await press(copy.refundOpen);
@@ -140,7 +140,7 @@ describe("refunding a payment from the console", () => {
     const line = copy.refundAsked(rupees(50_000));
     const show = (refunds: typeof PAYMENT.refunds) => {
       act(() => {
-        root.render(createElement(RefundPayment, { entry: { ...PAYMENT, refunds }, listed }));
+        root.render(createElement(RefundPayment, { entry: { ...PAYMENT, refunds }, titleId: "payments", listed }));
       });
     };
     show(PAYMENT.refunds);

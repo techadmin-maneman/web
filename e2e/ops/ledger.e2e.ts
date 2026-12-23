@@ -240,6 +240,7 @@ for (const { what, rupeesSent, sums, left } of [
     await expect(row).toContainText(`${copy.payments.refundProcessing}Rs. ${rupeesSent}`);
     await expect(row.getByRole("status")).toHaveCount(0);
     await expect(row.getByRole("button", { name: clients.payments.refundLabel("Rs. 1,500") })).toHaveCount(left);
+    await expect(payments.getByRole("heading", { name: copy.payments.title })).toBeFocused();
     const part = left === 0 ? {} : { amount };
     const reason = "Paid twice through the app";
     expect(sent).toEqual([{ reason, ...part, key: expect.any(String), seen: paid?.refunds }]);
@@ -271,6 +272,8 @@ for (const { code, what, sums, left } of [
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(row.getByRole("button", { name: clients.payments.refundLabel("Rs. 2,000") })).toHaveCount(0);
     await expect(row.getByRole("button", { name: clients.payments.refundLabel("Rs. 1,500") })).toHaveCount(left);
+    // The page is drawn again, so its own heading has the keyboard.
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   });
 }
 

@@ -547,6 +547,7 @@ test("refunds an advance in full, with no amount to type", async ({ page }) => {
   await drawer.getByRole("textbox", { name: copy.refundReason }).fill("Chose not to go ahead");
   await drawer.getByRole("button", { name: copy.refundConfirm("Rs. 9,000") }).click();
   await expect(payment.getByRole("status")).toHaveText(copy.refundAsked("Rs. 9,000"));
+  await expect(page.getByRole("heading", { name: copy.title, exact: true })).toBeFocused();
   expect(sent).toEqual([{ reason: "Chose not to go ahead", key: expect.any(String), seen: advance.refunds }]);
 });
 

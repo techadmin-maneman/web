@@ -15,7 +15,8 @@ import { dataChanged } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { focusIfLost } from "@maneman/ui/arrival";
 import form from "@maneman/ui/forms.module.css";
 import { clients } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
@@ -48,13 +49,18 @@ const counted = ({ refunds }: Refundable, { seen }: Asked) =>
 
 /**
  * inFull: an advance, which goes back only whole, so its drawer has no amount box. listed: the payment's own row says
- * a refund is on its way, so the line here goes once the list shows it.
+ * a refund is on its way, so the line here goes once the list shows it. titleId: the panel's heading.
  */
-export function RefundPayment(props: { entry: Refundable; inFull?: boolean; listed?: boolean }) {
-  const { entry, inFull = false, listed = false } = props;
+export function RefundPayment(props: { entry: Refundable; titleId: string; inFull?: boolean; listed?: boolean }) {
+  const { entry, titleId, inFull = false, listed = false } = props;
   const mayRefund = useAccess().mayCall("POST /api/payments/{id}/refund");
   const [open, setOpen] = useState(false);
   const [asked, setAsked] = useState<Asked | null>(null);
+  const pressed = useRef(false);
+  // The refund, or the reread, takes Refund with it: the focus lands on the panel's heading rather than on nothing.
+  useEffect(() => {
+    if (pressed.current && !open) focusIfLost(document.getElementById(titleId), { preventScroll: true });
+  }, [open, entry, titleId]);
   if (asked !== null && !(listed && counted(entry, asked))) {
     return (
       <span role="status" className={styles.closedLine}>
@@ -75,6 +81,7 @@ export function RefundPayment(props: { entry: Refundable; inFull?: boolean; list
         icon={ACTION_ICONS.banknoteArrowDown}
         aria-label={label}
         onClick={() => {
+          pressed.current = true;
           setOpen(true);
         }}
       >
