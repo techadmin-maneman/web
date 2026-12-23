@@ -1,0 +1,127 @@
+// The minute's work on the flows' calls (docs/decisions/0441-calls-in-the-flows.md): what the calls came to is read back,
+// what follows them goes on, and those due are placed. Each step is worked out from the rows, so what one minute left
+// half done the next makes good.
+
+import { mayCallNumber, type CallingSettings } from "../../config/calling-settings.ts";
+import { indiaHour } from "../../lib/india-time.ts";
+import { answersOf, isTriedAgain, type CallResult } from "../../policy/calls.ts";
+import type { Ask, FlowStep } from "../../policy/flows.ts";
+import type { CallingProvider } from "../../providers/calling/index.ts";
+import { goOn, letGo, type Pass, type Source } from "../flows/pass.ts";
+import { loadFlows } from "../flows/timed.ts";
+import { leadStopStatements } from "../leads/stopped.ts";
+import { readsHindi } from "../messages/message-language.ts";
+import { toldToStop } from "../messages/stop-messages.ts";
+import {
+  askAgain,
+  callPlaced,
+  callsToLookAt,
+  callsToPlace,
+  callsToRead,
+  claimCall,
+  dropCalls,
+  endTry,
+  giveResults,
+  makeCalls,
+  referenceOf,
+  type Claimed,
+  type PlacedCallRow,
+  type Try,
+} from "./calls.ts";
+
+/** Who places the calls, null while nobody does, and the only numbers that may be called. */
+export interface Calling {
+  readonly provider: CallingProvider | null;
+  readonly settings: Pick<CallingSettings, "allowlist"> | null;
+  readonly requestId: string;
+}
+
+type CallStep = Extract<FlowStep, { kind: "call" }>;
+
+async function readBack(pass: Pass, provider: CallingProvider, requestId: string, call: PlacedCallRow): Promise<void> {
+  const { db, now, log } = pass;
+  const found = await provider.read(call.provider_call_id);
+  const isOurs = found.state === "ended" && (found.reference === null || found.reference === referenceOf(call));
+  if (!isOurs) {
+    if (found.state === "ended") log.error("call_not_ours", { call: call.id });
+    if (found.state === "under_way" && call.may_go === 0) await provider.stop(call.provider_call_id);
+    await askAgain(db, call, now);
+    return;
+  }
+  const again = call.may_go === 1 && isTriedAgain(found, { made: call.tries, most: call.tries_most });
+  const answers = answersOf(JSON.parse(call.asks) as Ask[], found.answers);
+  const ends = endTry(db, { ...call, from: "placed" }, { ...found, answers, again }, now);
+  const { person_id: personId } = call;
+  const stops =
+    found.result === "asked_not_to_be_called"
+      ? [
+          ...toldToStop(db, { personId, source: "on_call", requestId, now }),
+          ...(await leadStopStatements(db, { personId, now })),
+        ]
+      : [];
+  await db.batch([ends, ...stops]);
+}
+
+/** The hour of the day in India. */
+const hourOf = (now: Date): number => Number(indiaHour(now).slice(-2));
+
+const REACHED_NOBODY = { result: "failed" as CallResult, seconds: 0, transcript: [], note: null, answers: {} };
+
+async function place({ db, now, log }: Pass, calling: Calling & { readonly provider: CallingProvider }, due: Try) {
+  const { provider, settings } = calling;
+  const hour = hourOf(now);
+  const call: Claimed | null = await claimCall(db, due, { provider: provider.name, hour, now });
+  if (call === null) return;
+  const { script, asks } = JSON.parse(call.step) as CallStep;
+  const theirs = (await readsHindi(db, call.person_id)) ? "hi" : "en";
+  const other = theirs === "hi" ? "en" : "hi";
+  const language = script[theirs].trim() === "" ? other : theirs;
+  const end = (again: boolean) => endTry(db, { ...call, from: "placing" }, { ...REACHED_NOBODY, again }, now).run();
+  if (script[language].trim() === "" || !mayCallNumber(settings, call.mobile_e164)) {
+    await end(false);
+    return;
+  }
+  const placed = await provider.place({
+    reference: referenceOf(call),
+    mobileE164: call.mobile_e164,
+    language,
+    script: script[language],
+    asks,
+  });
+  if (placed.state === "placed") await callPlaced(db, call, placed.id, now);
+  if (placed.state === "unknown") log.error("call_not_known", { call: call.id });
+  if (placed.state === "refused") {
+    log.error("call_refused", { call: call.id, code: placed.code });
+    await end(isTriedAgain(REACHED_NOBODY, { made: call.tries, most: call.tries_most }));
+  }
+}
+
+/** Does one thing for each, side by side: one that fails is logged, and holds up no other. */
+async function each<Item>({ log }: Pass, items: readonly Item[], work: (item: Item) => Promise<void>): Promise<void> {
+  for (const done of await Promise.allSettled(items.map(work)))
+    if (done.status === "rejected") log.error("call_failed", { error: done.reason });
+}
+
+/** One minute's work. It answers the messages that follow a call, for the queue. While nobody calls, a step waits its longest. */
+export async function serveCalls(pass: Pass, sources: readonly Source[], calling: Calling): Promise<string[]> {
+  const { db, now } = pass;
+  const { provider, requestId } = calling;
+  const { flows, open } = await callsToLookAt(db);
+  if (flows.length === 0 && !open) return [];
+  await letGo(pass);
+  if (provider !== null)
+    await each(pass, await callsToRead(db, provider.name, now), (call) => readBack(pass, provider, requestId, call));
+  await giveResults(db);
+  const messages: string[] = [];
+  for (const { id, flow } of await loadFlows(db, flows)) {
+    const own = sources.filter((source) => source.flow === id);
+    if (flow !== null) messages.push(...(await goOn(pass, flow, own)));
+  }
+  if (provider !== null) await makeCalls(db, now);
+  await dropCalls(db, now);
+  if (provider !== null) {
+    const due = await callsToPlace(db, hourOf(now), now);
+    await each(pass, due, (call) => place(pass, { ...calling, provider }, call));
+  }
+  return messages;
+}

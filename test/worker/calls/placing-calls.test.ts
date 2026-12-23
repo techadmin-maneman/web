@@ -1,0 +1,284 @@
+// A flow's calls, placed and read back a minute at a time (src/domain/calls/placing-calls.ts), the same on two providers.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { newsOfCall } from "../../../src/domain/calls/calls.ts";
+import { serveCalls } from "../../../src/domain/calls/placing-calls.ts";
+import type { Pass, Source } from "../../../src/domain/flows/pass.ts";
+import { callStep, messageStep } from "../../../src/domain/flows/step-kinds.ts";
+import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
+import { createLogger } from "../../../src/log.ts";
+import { ENGINE, FlowDefinition, problemsOf } from "../../../src/policy/flows.ts";
+import { captureLogs, markDatabase } from "../helpers.ts";
+import { insertPerson } from "../tryon-fixtures.ts";
+import { LINES, type Line } from "./two-providers.ts";
+
+const PERSON = "55555555-5555-4555-8555-5555555555c2";
+const MOBILE = "+919810000062";
+/** Half past eleven in the morning in India. */
+const NOW = new Date("2026-10-05T06:00:00Z");
+const after = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
+
+const FLOW = FlowDefinition.parse({
+  starts: [{ event: "number_left", often: "once_a_person" }],
+  only_for: [],
+  leaves: [],
+  falls: [{ id: "lost", happens: "demo_lost", next: "end" }],
+  steps: [
+    {
+      id: "first",
+      kind: "call",
+      script: { en: "Hello from Mane Man", hi: "" },
+      asks: [{ key: "bald", name: "Whether they wear a patch", type: "yes_no" }],
+      tries: 2,
+      hours: { from: 10, to: 19 },
+      longest: { days: 1 },
+      if_none: "quiet",
+      next: "wears",
+    },
+    {
+      id: "wears",
+      kind: "branch",
+      paths: [{ when: [{ step: "first", answer: "bald", is: true }], next: "thanks" }],
+      otherwise: "end",
+    },
+    ...(["thanks", "quiet"] as const).map((id) => ({
+      id,
+      kind: "message",
+      template: id === "thanks" ? "first_check_in_v1" : "second_check_in_v3",
+      goes: "any_time",
+      late: "any",
+      next: "end",
+    })),
+    { id: "end", kind: "end", outcome: "done" },
+  ],
+});
+const SOURCE: Source = {
+  flow: "credits",
+  waits: [],
+  starts: () => ({ sql: "", values: [] }),
+  reads: () => ({ stands: "1 = 1", city: null, moment: { name: "trigger" }, facts: {} }),
+  gone: "never",
+  closesBefore: () => null,
+};
+const passAt = (now: Date): Pass => ({
+  db: env.DB,
+  now,
+  log: createLogger(),
+  hours: 18,
+  valueOf: () => null,
+  kinds: { message: messageStep(env.DB, { awaiting: new Set() }), call: callStep },
+});
+
+const run = (sql: string, ...values: (string | number)[]) =>
+  env.DB.prepare(sql)
+    .bind(...values)
+    .run();
+const theCall = () => env.DB.prepare("SELECT state, tries, result, seconds, note, answers FROM calls").first();
+const theStep = () => env.DB.prepare("SELECT state, result FROM flow_steps_done WHERE step = 'first'").first();
+const idOfCall = async () => (await env.DB.prepare("SELECT id FROM calls").first<string>("id")) ?? "";
+const ended = async () => env.DB.prepare("SELECT outcome FROM flow_runs").first("outcome");
+
+beforeEach(async () => {
+  captureLogs();
+  await markDatabase();
+  await insertPerson(PERSON, MOBILE, "Karan Bhatia");
+  await run(
+    `INSERT INTO flow_versions (flow_id, version, live_at, engine, definition) VALUES ('credits', 3, ?1, ?2, ?3)`,
+    NOW.toISOString(),
+    ENGINE,
+    JSON.stringify(FLOW),
+  );
+  await run(
+    `INSERT INTO flow_runs (id, flow_id, version, on_version, person_id, subject_kind, subject_id, event, counted_from,
+       moment_at, started_at) VALUES ('run-1', 'credits', 2, 3, ?1, 'person', ?1, 'number_left', ?2, ?2, ?2)`,
+    PERSON,
+    after(-180).toISOString(),
+  );
+});
+
+describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) => {
+  let line: Line;
+  beforeEach(() => {
+    line = make();
+  });
+  const minute = (at: number, allowlist: readonly string[] = []) =>
+    serveCalls(passAt(after(at)), [SOURCE], { provider: line.provider, settings: { allowlist }, requestId: "calls" });
+  const reference = async (tries = 1) => `${await idOfCall()}.${String(tries)}`;
+
+  it("is placed once, read back, and followed by what they said", async () => {
+    expect(problemsOf(FLOW)).toEqual([]);
+    await minute(0);
+    await minute(1);
+    const asked = { reference: await reference(), mobileE164: MOBILE, language: "en", script: "Hello from Mane Man" };
+    expect(line.asked).toEqual([asked]);
+    line.ends(await reference(), { result: "done", seconds: 70, note: "Wears one.", answers: { bald: true, age: 40 } });
+    expect(await minute(3)).toHaveLength(1);
+    expect(await theCall()).toEqual({
+      state: "ended",
+      tries: 1,
+      result: "done",
+      seconds: 70,
+      note: "Wears one.",
+      answers: '{"bald":true}',
+    });
+    expect(await env.DB.prepare("SELECT kind FROM outbound_messages").first("kind")).toBe("first_check_in");
+    expect(await minute(4)).toEqual([]);
+    expect(await ended()).toBe("done");
+  });
+
+  it("is placed once by two jobs at one time", async () => {
+    await Promise.all([minute(0), minute(0)]);
+    await minute(1);
+    expect(line.asked).toHaveLength(1);
+  });
+
+  it("is tried again an hour after one nobody took, and no more than its tries", async () => {
+    await minute(0);
+    line.ends(await reference(), { result: "no_answer" });
+    await minute(3);
+    expect(await theCall()).toMatchObject({ state: "due", result: "no_answer" });
+    expect(await theStep()).toMatchObject({ state: "waiting" });
+    await minute(62);
+    expect(line.asked).toHaveLength(1);
+    await minute(63);
+    expect(line.asked.map((each) => each.reference)).toEqual([await reference(1), await reference(2)]);
+    line.ends(await reference(2), { result: "busy" });
+    await minute(66);
+    expect(await theCall()).toMatchObject({ state: "ended", tries: 2, result: "busy" });
+    expect(await theStep()).toEqual({ state: "done", result: "busy" });
+  });
+
+  it("is never placed again where the answer to placing it is lost, and its news finds it", async () => {
+    line.answers = "lost";
+    await minute(0);
+    await minute(120);
+    expect(line.asked).toHaveLength(1);
+    expect(await theCall()).toMatchObject({ state: "placing", tries: 1 });
+    line.ends(await reference(), { result: "done", seconds: 5 });
+    const news = line.provider.newsOf(line.posts(await reference()));
+    expect(news).not.toBeNull();
+    if (news === null) return;
+    expect(await newsOfCall(env.DB, line.provider.name, news, after(121))).toBe(true);
+    await minute(121);
+    expect(await theCall()).toMatchObject({ state: "ended", result: "done" });
+    expect(await newsOfCall(env.DB, line.provider.name, news, after(122))).toBe(false);
+  });
+
+  it("is read at once on its news, and by nothing for news of the try before or of another's call", async () => {
+    await minute(0);
+    line.ends(await reference(), { result: "no_answer" });
+    const news = { id: line.idOf(await reference()), reference: await reference() };
+    expect(await newsOfCall(env.DB, line.provider.name, news, after(1))).toBe(true);
+    await minute(1);
+    await minute(61);
+    expect(line.asked).toHaveLength(2);
+    expect(await newsOfCall(env.DB, line.provider.name, news, after(62))).toBe(false);
+    expect(await newsOfCall(env.DB, line.provider.name, { id: "x", reference: "x.1" }, after(62))).toBe(false);
+    expect(await newsOfCall(env.DB, "another", news, after(62))).toBe(false);
+    expect(await theCall()).toMatchObject({ state: "placed", tries: 2 });
+  });
+
+  it("goes on without a result that never comes, and one after it changes no step", async () => {
+    await minute(0);
+    expect(await minute(1440)).toHaveLength(1);
+    expect(await theStep()).toEqual({ state: "done", result: "nothing_came" });
+    line.ends(await reference(), { result: "done", seconds: 9, answers: { bald: true } });
+    await minute(1500);
+    expect(await minute(1561)).toEqual([]);
+    expect(await theCall()).toMatchObject({ state: "ended", result: "done" });
+    expect(await theStep()).toEqual({ state: "done", result: "nothing_came" });
+  });
+
+  it("is due again, then failed, where the provider refuses it", async () => {
+    line.answers = "refused";
+    await minute(0);
+    expect(await theCall()).toMatchObject({ state: "due", tries: 1, result: "failed" });
+    await minute(60);
+    expect(await theCall()).toMatchObject({ state: "ended", tries: 2, result: "failed" });
+  });
+
+  it("waits for its hours", async () => {
+    await minute(-120);
+    expect(await theCall()).toMatchObject({ state: "due", tries: 0 });
+    await minute(8 * 60);
+    expect(line.asked).toEqual([]);
+    await minute(-60);
+    expect(line.asked).toHaveLength(1);
+  });
+
+  it("stops our calls and messages once they ask on one", async () => {
+    await minute(0);
+    line.ends(await reference(), { result: "asked_not_to_be_called", seconds: 12 });
+    await minute(3);
+    expect(await env.DB.prepare("SELECT source FROM call_stops").first("source")).toBe("on_call");
+    const no = "SELECT COUNT(*) AS n FROM consents WHERE person_id = ?1 AND granted = 0 AND purpose LIKE 'whatsapp%'";
+    expect(await env.DB.prepare(no).bind(PERSON).first("n")).toBe(2);
+  });
+
+  describe("planned, and not placed yet", () => {
+    beforeEach(async () => {
+      await minute(-120);
+      expect(await theCall()).toMatchObject({ state: "due", tries: 0 });
+    });
+
+    it("is not placed after a STOP", async () => {
+      await env.DB.batch(toldToStop(env.DB, { personId: PERSON, requestId: "r", now: NOW, source: "on_call" }));
+      await minute(0);
+      expect(line.asked).toEqual([]);
+      expect(await theCall()).toMatchObject({ state: "dropped", tries: 0 });
+      await minute(1);
+      expect(await theStep()).toEqual({ state: "done", result: "failed" });
+    });
+
+    it("is not placed once they are erased, or the run has ended or stands elsewhere", async () => {
+      await run("UPDATE flow_runs SET on_step = 'quiet'");
+      await env.DB.prepare("UPDATE flows SET is_on = 0 WHERE id = 'credits'").run();
+      await minute(0);
+      expect(await theCall()).toMatchObject({ state: "dropped" });
+      await run("UPDATE calls SET state = 'due', ended_at = NULL");
+      await run("UPDATE flow_steps_done SET state = 'waiting', result = NULL");
+      await run("UPDATE flow_runs SET on_step = 'first'");
+      await run("UPDATE people SET erased_at = ?1 WHERE id = ?2", NOW.toISOString(), PERSON);
+      await minute(1);
+      expect(await theCall()).toMatchObject({ state: "dropped" });
+      expect(line.asked).toEqual([]);
+    });
+
+    it("waits while its flow is off, or something told of them is not looked at yet", async () => {
+      await run("UPDATE flows SET is_on = 0 WHERE id = 'credits'");
+      await minute(0);
+      await run("UPDATE flows SET is_on = 1 WHERE id = 'credits'");
+      await run(
+        "INSERT INTO flow_events (id, person_id, event, at) VALUES ('e', ?1, 'visit', ?2)",
+        PERSON,
+        NOW.toISOString(),
+      );
+      await minute(1);
+      expect(line.asked).toEqual([]);
+      await run("DELETE FROM flow_events");
+      await minute(2);
+      expect(line.asked).toHaveLength(1);
+    });
+
+    it("goes to the number they have by then", async () => {
+      await run("UPDATE people SET mobile_e164 = '+919810000063' WHERE id = ?1", PERSON);
+      await minute(0);
+      expect(line.asked).toMatchObject([{ mobileE164: "+919810000063" }]);
+    });
+
+    it("goes to no number a list leaves out", async () => {
+      await minute(0, ["+919810000069"]);
+      expect(line.asked).toEqual([]);
+      expect(await theCall()).toMatchObject({ state: "ended", result: "failed" });
+    });
+  });
+});
+
+it("makes no call while nobody places them, and the flow goes on by its longest", async () => {
+  const off = { provider: null, settings: null, requestId: "calls" };
+  await serveCalls(passAt(NOW), [SOURCE], off);
+  expect(await theCall()).toBeNull();
+  expect(await serveCalls(passAt(after(1440)), [SOURCE], off)).toHaveLength(1);
+  expect(await theStep()).toEqual({ state: "done", result: "nothing_came" });
+});
