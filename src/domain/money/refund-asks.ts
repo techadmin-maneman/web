@@ -205,6 +205,15 @@ export function endRefundAsk(
     .bind(ask.key, ask.at.toISOString(), ask.answer);
 }
 
+/** The ask of the payment under the receipt, with no answer till now, was made: Razorpay has told us of its refund. */
+export const askHeardOf = (db: D1Database, paymentId: string, receipt: string, at: string): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE refund_asks SET answer = 'made', ended_at = COALESCE(ended_at, ?3)
+       WHERE payment_id = ?1 AND receipt = ?2 AND answer IS NULL`,
+    )
+    .bind(paymentId, receipt, at);
+
 /**
  * What the drawer asked for already, in paise, and whether another drawer's ask since it opened may have been made (1);
  * null where it has asked for nothing of this payment.

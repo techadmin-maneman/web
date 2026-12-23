@@ -13,7 +13,8 @@ import { paymentsTab, type AlertOnce } from "../platform/alerts.ts";
 import { auditStatement } from "../platform/audit.ts";
 import type { Written } from "../platform/audit.ts";
 import { askRefund, paymentRefundAlert, refundLeftToOps, refundReceipt } from "./refunds.ts";
-import { ASKED_BACK, askedFrom, claimRefund, endRefundAsk, FAILED, GIVEN_BACK, REFUNDS_HELD } from "./refund-asks.ts";
+import { anotherUnanswered, ASKED_BACK, askedFrom, claimRefund, endRefundAsk } from "./refund-asks.ts";
+import { FAILED, GIVEN_BACK, REFUNDS_HELD } from "./refund-asks.ts";
 import type { RefundAsk, RefundsSoFar } from "./refund-asks.ts";
 import { paidOutsideRazorpay } from "../../policy/upi.ts";
 
@@ -148,9 +149,12 @@ export async function refundPayment(
     await endRefundAsk(db, { key: drawer.key, at: written.now, answer }).run();
   }
   if (outcome.kind !== "refunded") {
+    // Read as the answer comes: another ask may have gone unanswered meanwhile, and be why this one was refused.
+    const doubted = outcome.kind === "unanswered" || (await anotherUnanswered(db, paymentId, drawer.key));
+    const told = doubted ? "unanswered" : "refused";
     await deps.alertOnce({
-      key: paymentRefundAlert(outcome.kind, asked.paymentId, receipt),
-      ...refundLeftToOps(outcome.kind, `${rupees(amount)} of a payment`, paid.razorpay_payment_id, amount),
+      key: paymentRefundAlert(told, asked.paymentId, receipt),
+      ...refundLeftToOps(told, `${rupees(amount)} of a payment`, paid.razorpay_payment_id, amount),
       link: paymentsTab(paid.person_id),
     });
     return { kind: "left_to_ops" };
