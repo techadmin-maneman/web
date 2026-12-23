@@ -48,6 +48,14 @@ interface PlacedPerson {
   readonly coming: readonly Coming[];
 }
 
+/** The steps one leads to; of a wait, also the one gone to where its time had passed, or nothing came. */
+function nextsOf(step: Exclude<Walkable["steps"][number], { kind: "end" }>): string[] {
+  if (isBranch(step)) return [step.otherwise, ...step.paths.map(({ next }) => next)];
+  if (!isWait(step)) return [step.next];
+  const other = "events" in step.until ? step.until.if_none : step.until.if_past;
+  return typeof other === "string" ? [step.next, other] : [step.next];
+}
+
 /** Every step that can be reached from one, itself left out. */
 function reachedFrom(steps: Walkable["steps"], id: string): Set<string> {
   const found = new Set<string>();
@@ -55,8 +63,7 @@ function reachedFrom(steps: Walkable["steps"], id: string): Set<string> {
   for (const each of toRead) {
     const step = steps.find((one) => one.id === each);
     if (step === undefined || isEnd(step)) continue;
-    const nexts = isBranch(step) ? [step.otherwise, ...step.paths.map(({ next }) => next)] : [step.next];
-    for (const next of nexts.filter((one) => !found.has(one))) {
+    for (const next of nextsOf(step).filter((one) => !found.has(one))) {
       found.add(next);
       toRead.push(next);
     }
