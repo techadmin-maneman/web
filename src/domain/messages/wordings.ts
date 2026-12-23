@@ -172,6 +172,8 @@ export interface MessageWords {
   readonly passedRevision: string | null;
   /** The newest words not let go, while they are not the ones going out: ones that cannot be read never are. */
   readonly next: Wording | null;
+  /** The words going out, then each that did before them, down to the code's: going back brings the second. */
+  readonly history: readonly { readonly forms: Forms; readonly approved: Did | null }[];
   /** The last number a version was given, let go or not. */
   readonly newestVersion: number;
 }
@@ -180,15 +182,21 @@ export interface MessageWords {
 export async function messageWords(db: D1Database, message: TemplateName): Promise<MessageWords> {
   const [wordings, before] = await Promise.all([wordingsOf(db, message), templateBefore(db, message)]);
   const [newest] = wordings.filter(({ isLetGo }) => !isLetGo);
-  const newestPassed = wordings.find(({ isLetGo, isPassed }) => isPassed && !isLetGo);
+  const passed = wordings.filter(({ isLetGo, isPassed }) => isPassed && !isLetGo);
   // A send falls back past every version of ops' own, not to the one before, where it cannot read the newest.
-  const inForce = newestPassed?.isUnread === true ? undefined : newestPassed;
+  const firstUnread = passed.findIndex(({ isUnread }) => isUnread);
+  const readable = firstUnread === -1 ? passed : passed.slice(0, firstUnread);
+  const [inForce] = readable;
+  const formsOf = ({ texts }: Wording): Forms => ({ en: texts.en?.form ?? null, hi: texts.hi?.form ?? null });
   return {
-    going:
-      inForce === undefined ? before.forms : { en: inForce.texts.en?.form ?? null, hi: inForce.texts.hi?.form ?? null },
+    going: inForce === undefined ? before.forms : formsOf(inForce),
+    history: [
+      ...readable.map((wording) => ({ forms: formsOf(wording), approved: wording.approved })),
+      { forms: before.forms, approved: null },
+    ],
     goingApproved: inForce?.approved ?? null,
     goingRevision: inForce?.revision ?? null,
-    passedRevision: newestPassed?.revision ?? null,
+    passedRevision: passed[0]?.revision ?? null,
     next: newest === undefined || newest === inForce ? null : newest,
     newestVersion: wordings[0]?.version ?? 0,
   };

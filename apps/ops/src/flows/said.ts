@@ -46,6 +46,14 @@ export interface StepSaid {
   readonly rows?: (language: Language, version: Version, mayChange: boolean) => ReactNode;
 }
 
+/** Words a step has had, in one language. */
+export interface Past {
+  /** Null for the words the app came with, which nobody here approved. */
+  readonly approved: { readonly by: string; readonly at: string } | null;
+  /** The words as they are typed; null where they were not written in this language. */
+  readonly text: string | null;
+}
+
 const TYPED = /\{([^{}]+)\}/g;
 const MARK = /\{\{\d+\}\}/g;
 const nameOf = (typed: string): string => typed.trim().replace(/\s+/g, " ").replaceAll("'", "’").toLowerCase();

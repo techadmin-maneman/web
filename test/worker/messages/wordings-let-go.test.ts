@@ -208,6 +208,39 @@ describe("going back", () => {
     expect(await back()).toBe("conflict");
   });
 
+  it("brings the second of the words told as its history, each time", async () => {
+    const told = async () => (await now()).history.map(({ forms }) => forms.en?.body);
+    const first = await english();
+    expect(await told()).toEqual([first]);
+    await version("passed");
+    const second = await english();
+    await version("passed", "refused");
+    await version("passed");
+    const third = await english();
+    expect(await told()).toEqual([third, second, first]);
+    expect((await now()).history.map(({ approved }) => approved?.by ?? null)).toEqual([
+      "asha@team.test",
+      "asha@team.test",
+      null,
+    ]);
+    await back();
+    expect([await english(), await told()]).toEqual([second, [second, first]]);
+  });
+
+  it("tells of none past words that cannot be read, but the ones the app came with", async () => {
+    const first = await english();
+    await version("passed");
+    await version("passed");
+    await env.DB.prepare(
+      `UPDATE message_wording_texts SET takes = '[9'
+       WHERE wording_id = (SELECT id FROM message_wordings ORDER BY version LIMIT 1)`,
+    ).run();
+    const second = await english();
+    expect((await now()).history.map(({ forms }) => forms.en?.body)).toEqual([second, first]);
+    await back();
+    expect(await english()).toBe(first);
+  });
+
   it("is done once by two at once, and not from words others have since replaced", async () => {
     await version("passed");
     const second = await english();

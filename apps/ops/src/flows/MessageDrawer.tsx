@@ -1,5 +1,5 @@
 // A message's drawer: its words in English and Hindi, changed where they read, and at its foot approved in both at once,
-// or discarded (docs/decisions/0442-new-wording-goes-to-whatsapp.md). Its other rows are the flow's (./SaidRows.tsx).
+// or discarded (docs/decisions/0442-new-wording-goes-to-whatsapp.md); at its end the words it has had. Its other rows are the flow's (./SaidRows.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
@@ -19,7 +19,8 @@ import { drawers } from "../content/flow-drawers.ts";
 import { said as copy } from "../content/said.ts";
 import { Approval } from "./Approval.tsx";
 import type { Flow, FlowPage } from "./flow-view.ts";
-import { shownOf, standsIn, standsOf, wordsFrom, type MessageWords } from "./message-said.ts";
+import { backAsks, pastOf, shownOf, standsIn, standsOf, wordsFrom, type MessageWords } from "./message-said.ts";
+import { SaidHistory } from "./SaidHistory.tsx";
 import { ApprovedRow, SaidTop } from "./SaidTop.tsx";
 import { LANGUAGES, type Language, type StepSaid } from "./said.ts";
 import { useMessageWords } from "./useMessageWords.ts";
@@ -163,6 +164,22 @@ function Discard({ words, message }: { words: Words; message: MessageWords }) {
   );
 }
 
+/** The words it has had, in the language shown: the one chosen, or the one its drawer opened on. */
+function History(props: { words: Words; message: MessageWords; chosen: Language | null }) {
+  const { words, message, chosen } = props;
+  const { busy, goBack } = words;
+  const language = chosen ?? standsOf(message).opensOn ?? "en";
+  return (
+    <SaidHistory
+      past={pastOf(message, language)}
+      language={language}
+      asks={backAsks(message)}
+      busy={busy}
+      onBack={goBack === null ? null : () => void goBack(message)}
+    />
+  );
+}
+
 interface Props {
   readonly page: FlowPage;
   readonly said: Said;
@@ -178,6 +195,7 @@ interface Props {
 export function MessageDrawer({ page, said, title, above, rows, remove }: Props) {
   const words = useMessageWords(said.template, page.reread);
   const { loaded, words: message, approve, late, refusal } = words;
+  const [chosen, setChosen] = useState<Language | null>(null);
   if (message !== null && approve !== null && words.isApproving) {
     return (
       <Approval
@@ -232,8 +250,9 @@ export function MessageDrawer({ page, said, title, above, rows, remove }: Props)
       )}
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={words.retry} requestId={loaded.requestId} />}
-      {message !== null && <SaidTop said={saidOf(message, words.keep)} />}
+      {message !== null && <SaidTop said={saidOf(message, words.keep)} onLanguage={setChosen} />}
       {loaded.state !== "loading" && rows(message && <StandingRows message={message} passed={said} />)}
+      {message !== null && <History words={words} message={message} chosen={chosen} />}
     </FormDrawer>
   );
 }

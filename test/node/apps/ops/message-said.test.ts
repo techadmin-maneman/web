@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { said as copy } from "../../../../apps/ops/src/content/said.ts";
-import { shownOf, standsOf, type MessageWords } from "../../../../apps/ops/src/flows/message-said.ts";
+import { backAsks, pastOf, shownOf, standsOf, type MessageWords } from "../../../../apps/ops/src/flows/message-said.ts";
 
 const button = (label: string) => ({ kind: "stop" as const, label, locked: false });
 const words = (text: string, label = "Stop") => ({ text, buttons: [button(label)] });
@@ -15,7 +15,7 @@ const message = (next: MessageWords["new"]): MessageWords => ({
   ...{ message: "visit_reminder_v1", locked: false, standing: next === null ? null : "draft", submits: true },
   going: { en: words("Hi {{1}}."), hi: words("नमस्ते {{1}}।"), approved: null, revision: null },
   new: next,
-  ...{ hindi_buttons: null, revision: null, longest: { text: 550, label: 25 } },
+  ...{ history: [], hindi_buttons: null, revision: null, longest: { text: 550, label: 25 } },
   details: [{ number: 1, name: "first name", en: "Rohan", hi: "रोहन" }],
 });
 const changed = (en: ReturnType<typeof fresh> | null, hi: ReturnType<typeof fresh> | null) =>
@@ -49,6 +49,38 @@ describe("where a message's new words stand", () => {
     expect(says("refused", { hi: refused, went_out: "2026-12-20T05:30:00.000Z" })[1]).toBe(copy.notes.taken("Hindi"));
     expect(says("refused", { en: { ...en, status: "promotional" } })[2]).toBe("en");
     expect(says("not_received", { en: { ...en, status: "not_received" } })[1]).toBe(copy.notes.lost("English"));
+  });
+});
+
+describe("the words a message has had", () => {
+  const by = { by: "neha.kapoor@maneman.test", at: "2026-12-22T05:35:00.000Z" };
+  const had = (hi: ReturnType<typeof words> | null, label = "Stop"): MessageWords => ({
+    ...message(null),
+    history: [
+      { en: words("Hello {{1}}."), hi: words("नमस्कार {{1}}।"), approved: by },
+      { en: words("Hi {{1}}.", label), hi, approved: null },
+    ],
+  });
+
+  it("are told as they are typed, one not written as null", () => {
+    expect(pastOf(had(null), "en").map(({ text }) => text)).toEqual(["Hello {first name}.", "Hi {first name}."]);
+    expect(pastOf(had(null), "hi")[1]).toEqual({ approved: null, text: null });
+  });
+
+  it("tell a button's label where the versions differ in it", () => {
+    const told = pastOf(had(null, "Stop these"), "en").map(({ text }) => text);
+    expect(told).toEqual(["Hello {first name}.\nButton: Stop", "Hi {first name}.\nButton: Stop these"]);
+  });
+
+  it("are gone back to in the languages they had, any new ones on their way with them", () => {
+    const both = had(words("नमस्ते {{1}}।"));
+    const passed = "from the next message. WhatsApp has already passed them.";
+    expect(backAsks(both)).toBe(`In English and Hindi, ${passed}`);
+    expect(backAsks(had(null))).toBe(`In English alone, ${passed}`);
+    expect(backAsks({ ...both, standing: "draft" })).toBe(`In English and Hindi, ${passed}`);
+    expect(backAsks({ ...both, standing: "with_whatsapp" })).toBe(
+      `In English and Hindi, ${passed} The new words go too.`,
+    );
   });
 });
 

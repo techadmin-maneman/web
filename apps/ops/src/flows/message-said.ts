@@ -3,7 +3,7 @@
 
 import type { components } from "../api-schema.ts";
 import { said as copy } from "../content/said.ts";
-import type { Language, StepSaid } from "./said.ts";
+import { typedFrom, type Language, type Past, type StepSaid } from "./said.ts";
 
 /** As the API answers it. */
 export type MessageWords = components["schemas"]["MessageWords"];
@@ -64,16 +64,37 @@ export function standsOf(message: MessageWords): Pick<StepSaid, "note" | "opensO
   return { note: warning(en ? copy.notes.one(names[0], names[1]) : copy.notes.one(names[1], names[0])) };
 }
 
+const detailsIn = ({ details }: MessageWords): StepSaid["details"] =>
+  details.map(({ number, ...detail }) => ({ mark: `{{${String(number)}}}`, ...detail }));
+
 export function shownOf(message: MessageWords): Shown {
-  const { details, going, longest, new: next } = message;
+  const { going, longest, new: next } = message;
   return {
     look: "read",
-    details: details.map(({ number, ...detail }) => ({ mark: `{{${String(number)}}}`, ...detail })),
+    details: detailsIn(message),
     longest: longest.text,
     now: { en: textIn(going, "en"), hi: textIn(going, "hi") },
     next: next === null ? null : { en: textIn(next, "en"), hi: textIn(next, "hi") },
     changed: { en: changedIn(message, "en"), hi: changedIn(message, "hi") },
   };
+}
+
+/** The words going out and each before them, a button's label told too where the versions differ in it. */
+export function pastOf(message: MessageWords, language: Language): Past[] {
+  const details = detailsIn(message);
+  const labels = message.history.map((past) => past[language]?.buttons.map(({ label }) => label) ?? []);
+  const hasChanged = (label: string) => labels.some((each) => each.length > 0 && !each.includes(label));
+  return message.history.map(({ approved, [language]: words }) => {
+    if (words === null) return { approved, text: null };
+    const told = words.buttons.filter(({ label }) => hasChanged(label)).map(({ label }) => copy.history.button(label));
+    return { approved, text: [typedFrom(words.text, details), ...told].join("\n") };
+  });
+}
+
+/** What going back from the words going out asks: which languages come back, and whether newer words go with them. */
+export function backAsks({ history, standing }: MessageWords): string {
+  const isOnItsWay = standing === "approved" || standing === "with_whatsapp";
+  return copy.history.body((history[1]?.hi ?? null) !== null, isOnItsWay);
 }
 
 export const hasBoth = ({ new: next }: MessageWords): boolean =>

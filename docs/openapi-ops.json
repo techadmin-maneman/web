@@ -26859,6 +26859,66 @@
             ],
             "description": "The new words; a language that is null has none written, and they cannot be approved until it has. Null where there are none, or where `standing` is unreadable."
           },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "en": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/MessageWordsGoing"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "hi": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/MessageWordsGoing"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "approved": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "by": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "by",
+                        "at"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Who approved them, and when; null for the ones the app came with."
+                }
+              },
+              "required": [
+                "en",
+                "hi",
+                "approved"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The words in force, then each that went out before them, down to the ones the app came with. Going back brings the second."
+          },
           "hindi_buttons": {
             "anyOf": [
               {
@@ -26969,6 +27029,7 @@
           "standing",
           "going",
           "new",
+          "history",
           "hindi_buttons",
           "details",
           "revision",

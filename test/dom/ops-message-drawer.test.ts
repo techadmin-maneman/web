@@ -49,6 +49,7 @@ const live: MessageWords = {
     revision: GOING,
   },
   new: null,
+  history: [],
   hindi_buttons: null,
   details: [{ number: 1, name: "first name", en: "Rohan", hi: "रोहन" }],
   revision: null,
@@ -249,5 +250,47 @@ describe("a message's new words discarded", () => {
     await press(copy.discard.button);
     await press(copy.discard.button);
     expect(text()).toContain(copy.discard.late);
+  });
+});
+
+describe("a message's words left for the ones before", () => {
+  const [en, hi] = [live.going.en, live.going.hi];
+  const older = { en: words("Hello {{1}}, your demo is done.", "Open the app"), hi: words("डेमो हो गया।", "ऐप खोलें") };
+  const had: MessageWords = {
+    ...live,
+    history: [
+      { en, hi, approved: NEHA },
+      { ...older, approved: KARAN },
+      { ...older, approved: null },
+    ],
+  };
+  const use = () => [...document.querySelectorAll("button")].filter((each) => each.ariaLabel?.startsWith("Use the"));
+
+  it("only the ones just before, once asked, in the language the drawer shows", async () => {
+    await open(had);
+    expect(text()).toContain("Hello {first name}, your demo is done.");
+    expect(use()).toHaveLength(1);
+    await press("Hindi");
+    expect(text()).toContain("डेमो हो गया।");
+    write = takes({ ...live, going: { ...live.going, revision: null }, history: had.history.slice(2) });
+    await press(use()[0]?.ariaLabel ?? "");
+    expect(sent).toEqual([]);
+    await press(copy.history.yes);
+    expect(sent).toEqual([{ call: "POST /go-back", body: { revision: GOING } }]);
+    expect(text()).not.toContain(copy.history.title);
+  });
+
+  it("not once others go out, and says so", async () => {
+    await open(had);
+    write = () => refused("superseded", 409);
+    await press(use()[0]?.ariaLabel ?? "");
+    await press(copy.history.yes);
+    expect(text()).toContain(copy.discard.moved);
+  });
+
+  it("not where the message is locked, whose history only reads", async () => {
+    await open({ ...had, locked: true });
+    expect(text()).toContain(copy.history.title);
+    expect(use()).toHaveLength(0);
   });
 });

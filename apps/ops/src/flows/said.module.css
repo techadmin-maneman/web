@@ -89,6 +89,11 @@
   margin-top: var(--sp-12);
 }
 
+/* Who gave the words a step has had, and when: one width, so the words beside them start on one line. */
+.pastBy {
+  flex: 0 0 calc(var(--ops-column) + var(--sp-32));
+}
+
 .tag {
   color: var(--ui-text-muted);
   font-size: var(--fs-13);

@@ -102,7 +102,7 @@ function WordsBox(props: {
   );
 }
 
-export function SaidTop({ said }: { said: StepSaid }) {
+export function SaidTop({ said, onLanguage }: { said: StepSaid; onLanguage?: (language: Language) => void }) {
   const [asked, setAsked] = useState<Version>("new");
   const [language, setLanguage] = useState<Language>(said.opensOn ?? "en");
   const { keep, next, note, now } = said;
@@ -117,7 +117,15 @@ export function SaidTop({ said }: { said: StepSaid }) {
       {next !== null && !isFirst(said) && (
         <Segmented label={copy.version} options={VERSIONS} value={version} onChange={setAsked} />
       )}
-      <Segmented label={copy.language} options={LANGUAGES} value={language} onChange={setLanguage} />
+      <Segmented
+        label={copy.language}
+        options={LANGUAGES}
+        value={language}
+        onChange={(chosen) => {
+          setLanguage(chosen);
+          onLanguage?.(chosen);
+        }}
+      />
       <div className={form.record}>
         <EditableRow<string>
           // The first change makes the words new: their row stays the one it was made in.

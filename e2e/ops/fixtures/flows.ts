@@ -165,6 +165,7 @@ export function wordsAsked(address: string): { message: Words } {
       standing: null,
       going: { en: inLanguage(said?.en), hi: inLanguage(said?.hi), approved: null, revision: null },
       new: null,
+      history: [],
       hindi_buttons: null,
       details: [{ number: 1, name: "first name", en: "Rohit", hi: "Rohit" }],
       revision: null,

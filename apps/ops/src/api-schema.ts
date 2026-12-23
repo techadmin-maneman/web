@@ -43264,6 +43264,17 @@ export interface components {
                 /** @description When clients first got them, where WhatsApp has since taken them back; else null. */
                 went_out: string | null;
             } | null;
+            /** @description The words in force, then each that went out before them, down to the ones the app came with. Going back brings the second. */
+            history: {
+                en: components["schemas"]["MessageWordsGoing"] | null;
+                hi: components["schemas"]["MessageWordsGoing"] | null;
+                /** @description Who approved them, and when; null for the ones the app came with. */
+                approved: {
+                    by: string;
+                    /** Format: date-time */
+                    at: string;
+                } | null;
+            }[];
             /** @description The buttons a first Hindi text begins with; null where there is one. */
             hindi_buttons: {
                 /**

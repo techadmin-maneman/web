@@ -28,6 +28,7 @@ interface Message {
   locked: boolean;
   standing: string | null;
   going: { en: Words | null; hi: Words | null; approved: Did; revision: string | null };
+  history: { en: Words | null; hi: Words | null; approved: Did }[];
   new: { en: New | null; hi: New | null; approved: Did; went_out: string | null } | null;
   hindi_buttons: Words["buttons"] | null;
   details: { number: number; name: string; en: string; hi: string }[];
@@ -163,6 +164,7 @@ describe("one message", () => {
   });
 
   it("says who approved the new words, then the ones going out, and when new ones once went out", async () => {
+    const { going: before } = await read();
     await edit("en");
     expect((await read()).new).toMatchObject({ approved: null, went_out: null });
     await approve();
@@ -170,7 +172,12 @@ describe("one message", () => {
     expect(by?.at).toBe(NOW.toISOString());
     await mark("en", "passed");
     await mark("hi", "passed");
-    expect(await read()).toMatchObject({ new: null, going: { approved: by } });
+    const { going, history, new: next } = await read();
+    expect([next, going.approved]).toEqual([null, by]);
+    expect(history).toEqual([
+      { en: going.en, hi: going.hi, approved: by },
+      { en: before.en, hi: before.hi, approved: null },
+    ]);
     await env.DB.prepare("UPDATE message_wordings SET went_out_at = ?1").bind(NOW.toISOString()).run();
     await mark("hi", "refused", "PAUSED");
     expect(await read()).toMatchObject({ new: { went_out: NOW.toISOString() }, going: { approved: null } });

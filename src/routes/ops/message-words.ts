@@ -14,7 +14,7 @@ import {
   LONGEST_MESSAGE,
   setWording,
 } from "../../domain/messages/wording-edits.ts";
-import { messageWords, standingOf, wordingStandings } from "../../domain/messages/wordings.ts";
+import { messageWords, standingOf, wordingStandings, type Forms } from "../../domain/messages/wordings.ts";
 import { WORDING_STANDINGS } from "../../policy/wording-standings.ts";
 import { AT_ONCE, submitApproved } from "../../domain/messages/wordings-at-whatsapp.ts";
 import { createCallBudget } from "../../lib/call-budget.ts";
@@ -118,6 +118,13 @@ const MessageWordsSchema = z
         description:
           "The new words; a language that is null has none written, and they cannot be approved until it has. Null where " +
           "there are none, or where `standing` is unreadable.",
+      }),
+    history: z
+      .array(inBoth(GoingSchema, "Who approved them, and when; null for the ones the app came with.").strict())
+      .openapi({
+        description:
+          "The words in force, then each that went out before them, down to the ones the app came with. Going back " +
+          "brings the second.",
       }),
     hindi_buttons: z.union([ButtonsSchema, z.null()]).openapi({
       description: "The buttons a first Hindi text begins with; null where there is one.",
@@ -297,18 +304,18 @@ async function inFlows(c: Ops, message: string): Promise<Held | null> {
 }
 
 async function asItStands(c: Ops, { message, locked }: Held) {
-  const { going, goingApproved, goingRevision, next } = await messageWords(c.env.DB, message);
+  const { going, goingApproved, goingRevision, next, history } = await messageWords(c.env.DB, message);
+  const inEach = ({ en, hi }: Forms) => ({
+    en: en === null ? null : wordsOf(en),
+    hi: hi === null ? null : wordsOf(hi),
+  });
   const firstHindi = going.hi === null && next?.texts.hi === undefined ? firstHindiOf(going.en) : null;
   return {
     message,
     locked,
     standing: next === null ? null : standingOf(next),
-    going: {
-      en: going.en === null ? null : wordsOf(going.en),
-      hi: going.hi === null ? null : wordsOf(going.hi),
-      approved: goingApproved,
-      revision: goingRevision,
-    },
+    going: { ...inEach(going), approved: goingApproved, revision: goingRevision },
+    history: history.map(({ forms, approved }) => ({ ...inEach(forms), approved })),
     new:
       next === null || next.isUnread
         ? null

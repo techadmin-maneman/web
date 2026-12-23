@@ -56,6 +56,23 @@ export const said = {
     late: "WhatsApp passed these words first, so clients get them now. The words before are in History.",
     moved: "Someone changed these words first. These are the words now.",
   },
+  /** The words it has had, at the end of its drawer, and going back to the ones before. */
+  history: {
+    title: "History",
+    inCode: "In the code",
+    by: (who: string, day: string) => keptWhole(`${who}, ${day}`),
+    use: "Use",
+    useLabel: (by: string) => `Use the words of ${by}`,
+    /** A label the words' button had, under them where the versions differ in it. */
+    button: (label: string) => `Button: ${label}`,
+    asks: "Go back to the words before?",
+    body: (hasHindi: boolean, hasNewer: boolean) =>
+      `In English${hasHindi ? " and Hindi" : " alone"}, from the next message. WhatsApp has already passed them.${
+        hasNewer ? " The new words go too." : ""
+      }`,
+    yes: "Go back",
+    no: "Not now",
+  },
   errors: {
     empty: "Enter the words.",
     holes: "Keep each {…}, and add none.",
