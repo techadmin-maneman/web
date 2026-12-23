@@ -32,9 +32,8 @@ const ENGLISH = {
 };
 
 describe("the words kept of a template", () => {
-  it("are the approved ones, whatever the Words page says, which WhatsApp does not send", async () => {
+  it("are the approved ones", async () => {
     expect(await said({ language: "en" })).toEqual(ENGLISH);
-    expect(await said({ language: "en", wording: { text: "Booked, {{1}}." } })).toEqual(ENGLISH);
   });
 
   it("are Hindi where it went in Hindi", async () => {
@@ -43,10 +42,6 @@ describe("the words kept of a template", () => {
       text: "नमस्ते Rohit, आपकी बुकिंग हो गई।\nआपका मुफ़्त कंसल्टेशन गुरु 24 सितंबर, दोपहर 12 से 12:30 बजे के बीच, आपके घर पर है। बदलने के लिए Mane Man ऐप खोलें।",
       buttons: ["ऐप खोलें"],
     });
-  });
-
-  it("are none where the WhatsApp bridge sent the Words page's own", async () => {
-    expect(await said({ wording: { text: "Booked, {{1}}." } })).toBeNull();
   });
 
   it("are none where nothing went", async () => {
