@@ -71,10 +71,11 @@ function isTooLarge(flow: FlowDefinition): boolean {
 }
 
 /** What no page could draw nor pass walk, so a draft may not hold it even unfinished. */
-function shapeProblems({ steps }: FlowDefinition): string[] {
+function shapeProblems({ steps, asides = [] }: FlowDefinition): string[] {
   const byId = new Map(steps.map((step) => [step.id, step]));
   return [
     ...(byId.size === steps.length ? [] : ["two steps have one ID"]),
+    ...(new Set(asides.map(({ id }) => id)).size === asides.length ? [] : ["two paths aside have one ID"]),
     ...steps.filter(({ id }) => reachedFrom(byId, id).has(id)).map(({ id }) => `${id} leads back to itself`),
   ];
 }

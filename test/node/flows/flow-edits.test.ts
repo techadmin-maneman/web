@@ -354,6 +354,13 @@ describe("a message whose words name a time", () => {
     expect(isHeldToWords(flow([before(1, "which"), which, again, reminder, end]), "again")).toBe(true);
   });
 
+  it("may not have two paths aside of one ID, as the second would hide what the first changes", () => {
+    const aside = { id: "lost", name: "Lost", next: "end", falls: [] };
+    const twice = { ...reminded, asides: [aside, aside] };
+    expect(editProblems(reminded, twice, {})).toContain("two paths aside have one ID");
+    expect(editProblems(reminded, { ...reminded, asides: [aside] }, {})).not.toContain("two paths aside have one ID");
+  });
+
   it("is every timed one that says today, tomorrow, soon or weeks on", () => {
     const says = Object.keys(TIMED_KINDS).filter((name) =>
       /\b(today|tonight|tomorrow|soon|weeks on)\b/i.test(TEMPLATES[name as keyof typeof TIMED_KINDS]),

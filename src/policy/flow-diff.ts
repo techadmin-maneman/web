@@ -96,6 +96,13 @@ function waysOf(was: FlowDefinition, now: FlowDefinition, before: Read, after: R
   return changed;
 }
 
+/** Whether a step moved sends those it is past for elsewhere too: a way of its own it had not, or has no more, among them. */
+function isPastElsewhere(was: FlowStep, now: FlowStep, before: Read, after: Read): boolean {
+  const [[, from], [, to]] = [followsOf(was), followsOf(now)];
+  if (from === undefined || to === undefined) return from !== to;
+  return comesTo(before, from) !== comesTo(after, to);
+}
+
 /** The paths aside in both versions whose name is another. */
 function renamed({ asides: was = [] }: FlowDefinition, { asides: now = [] }: FlowDefinition): FlowChange[] {
   const names = new Map(was.map(({ id, name }) => [id, name]));
@@ -143,9 +150,15 @@ function watchedIn(
 
 /** What the draft's fall-offs watch: a path that asks something else now is still the one it was. */
 function watchedNow(now: FlowDefinition, before: Read, after: Read): Watched {
+  const paired = new Map(
+    now.steps.flatMap((branch) => {
+      const old = before.steps.get(branch.id);
+      const isBoth = branch.kind === "branch" && old?.kind === "branch";
+      return isBoth ? [[branch.id, pairsOf(old, branch, before, after).pairs] as const] : [];
+    }),
+  );
   return watchedIn(now, (branch, at) => {
-    const old = before.steps.get(branch.id);
-    const from = old?.kind === "branch" ? pairsOf(old, branch, before, after).pairs.get(at) : undefined;
+    const from = paired.get(branch.id)?.get(at);
     return from === undefined ? `added ${String(at)}` : String(from);
   });
 }
@@ -178,9 +191,8 @@ function fallChanges(was: FlowDefinition, now: FlowDefinition, before: Read, aft
       if (from === undefined) {
         return isTold(each.on, oldPaths, now, before.steps) ? [{ change: "fall_added", fall: id }] : [];
       }
-      const isElsewhere = from.on !== each.on && oldPaths.has(each.on) && newPaths.has(from.on);
-      const isTurned = from.on === each.on && from.first !== each.first;
-      const isSame = saysOf(before, from) === saysOf(after, each) && !isElsewhere && !isTurned;
+      const isWatching = from.on === each.on && from.first === each.first;
+      const isSame = saysOf(before, from) === saysOf(after, each) && isWatching;
       return isSame ? [] : [{ change: "fall_changed", fall: id }];
     }),
     ...[...old].flatMap(([id, each]): FlowChange[] =>
@@ -238,7 +250,11 @@ export function flowChanges(was: FlowDefinition, now: FlowDefinition): FlowChang
       const from = old.get(step.id);
       if (from?.kind !== step.kind) return [];
       const parts = partsOf(from, step).map((change): FlowChange => ({ change, step: step.id }));
-      const place = moved.includes(step.id) ? [{ change: "moved" as const, step: step.id }] : [];
+      const isMoved = moved.includes(step.id);
+      const place: FlowChange[] = [
+        ...(isMoved ? [{ change: "moved" as const, step: step.id }] : []),
+        ...(isMoved && isPastElsewhere(from, step, before, after) ? [{ change: "past" as const, step: step.id }] : []),
+      ];
       const paths = from.kind === "branch" && step.kind === "branch" ? branchChanges(from, step, before, after) : [];
       return [...parts, ...place, ...paths];
     }),
