@@ -204,6 +204,23 @@ export function allPaths({ steps, falls, asides }: FlowTree): Path[] {
   return [...within(steps), ...ofDrops(falls), ...asides.flatMap(withInner)];
 }
 
+export const pathOf = (tree: FlowTree, id: string): Path | undefined => allPaths(tree).find((path) => path.id === id);
+
+/** A step's ways out, each a path; none for a step that only goes on. */
+export const pathsOfStep = (tree: FlowTree, id: string): Path[] =>
+  allPaths(tree).filter((path) => path.id.startsWith(`${id}:`));
+
+/** A fall-off, and the path it watches; null for one of the whole flow. */
+export function dropOf(tree: FlowTree, id: string): { readonly drop: Drop; readonly path: Path | null } | null {
+  const ofFlow = tree.falls.find(({ fall }) => fall.id === id);
+  if (ofFlow !== undefined) return { drop: ofFlow, path: null };
+  for (const path of allPaths(tree)) {
+    const drop = path.falls.find(({ fall }) => fall.id === id);
+    if (drop !== undefined) return { drop, path };
+  }
+  return null;
+}
+
 /** The steps drawn in a run of nodes, those on their paths with them; an end or a step gone to is none. */
 export const stepsIn = (nodes: readonly TreeNode[]): WorkStep[] =>
   nodes.flatMap((node) =>

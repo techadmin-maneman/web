@@ -51,7 +51,8 @@ export interface FlowPage {
   readonly flow: FlowView;
   readonly tree: FlowTree;
   readonly chosen: Chosen | null;
-  readonly choose: (chosen: Chosen) => void;
+  /** Opens it; null closes what is open. */
+  readonly choose: (chosen: Chosen | null) => void;
   /** The paths folded, by id. */
   readonly folded: ReadonlySet<string>;
   readonly fold: (path: string) => void;

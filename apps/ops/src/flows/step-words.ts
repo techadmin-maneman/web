@@ -34,7 +34,8 @@ export interface FlowRead {
   readonly reminder_hour: number | null;
 }
 
-const upper = (words: string): string => words.replace(/^./, (first) => first.toUpperCase());
+/** For the start of a line. */
+export const upper = (words: string): string => words.replace(/^./, (first) => first.toUpperCase());
 /** For the middle of a line: "WhatsApp" and "UPI" keep their capitals. */
 export const lower = (words: string): string =>
   words.replace(/^(?!WhatsApp)[A-Z](?=[a-z’ ])/, (first) => first.toLowerCase());

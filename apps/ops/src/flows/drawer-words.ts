@@ -1,0 +1,127 @@
+// What the drawers of a flow's page say of a step, a path or a fall-off, put together from the flow and the page's words
+// (../content/flow-drawers.ts): why it is locked, what it comes after and where it leads.
+
+import type { Fall, FlowStep } from "@rules/policy/flows.ts";
+import { CHANGES } from "../content/flows.ts";
+import { drawers as copy } from "../content/flow-drawers.ts";
+import { otherWay, stepsIn, stopsHere, type Drop, type FlowTree, type Path } from "./flow-tree.ts";
+import { lockOf, type FlowView } from "./flow-view.ts";
+import { askWords, lateWords, lower, nameWords, placeWords, upper, waitWords, type FlowRead } from "./step-words.ts";
+
+type Of<Kind extends FlowStep["kind"]> = Extract<FlowStep, { kind: Kind }>;
+
+/** A step by its own name: a message's, a wait's length, a branch's question. */
+function stepName(flow: FlowRead, step: FlowStep): string {
+  if (step.kind === "wait") return waitWords(flow, step);
+  if (step.kind === "branch") return askWords(flow, step.id);
+  return step.kind === "end" ? placeWords(flow, step.id) : nameWords(flow, step);
+}
+
+/** Why a step may not be changed, or its time and place; null where it may. */
+export function lockNote(flow: FlowView, step: FlowStep): string | null {
+  if (flow.locked || flow.step_locks === null) return copy.locks.flow(flow.name);
+  const lock = lockOf(flow, step.id);
+  if (lock === null) return null;
+  if (lock === "place") return copy.locks.place;
+  if (step.kind !== "message") return copy.locks.others;
+  return flow.id === "day" && step.id === "arrived" ? copy.locks.arrived : copy.locks.money;
+}
+
+/** The one thing a step comes after: the step before it, else the path or the fall-off that leads to it. */
+export function afterWhat(flow: FlowRead, id: string): string {
+  const { steps, asides = [], falls = [] } = flow.definition;
+  if (steps[0]?.id === id) return copy.theStart;
+  const before =
+    steps.find((step) => step.kind !== "end" && step.kind !== "branch" && step.next === id) ??
+    steps.find(
+      (step) => step.kind === "branch" && (step.otherwise === id || step.paths.some(({ next }) => next === id)),
+    ) ??
+    steps.find((step) => otherWay(step) === id);
+  if (before !== undefined) return stepName(flow, before);
+  const aside = asides.find(({ next }) => next === id);
+  if (aside !== undefined) return aside.name;
+  const ofBranches = steps.flatMap((step) =>
+    step.kind === "branch" ? [...step.paths.flatMap((path) => path.falls ?? []), ...(step.else_falls ?? [])] : [],
+  );
+  const fall = [...falls, ...asides.flatMap((each) => each.falls), ...ofBranches].find(
+    (each) => "next" in each && each.next === id,
+  );
+  return fall === undefined ? copy.nothing : CHANGES[fall.happens];
+}
+
+/** How late a message may still go, as a row of its own. */
+export function howLate(flow: FlowRead, step: Of<"message">): string {
+  const late = lateWords(flow, step);
+  return late === null ? copy.whenever : upper(late.replace(/^or /, ""));
+}
+
+/** Where someone goes whose time had come already; null for a wait of no time. */
+export function ifPast(flow: FlowRead, step: Of<"wait">): string | null {
+  if ("events" in step.until) return null;
+  const other = otherWay(step);
+  if (other === null) return copy.goesStraightOn;
+  const to = flow.definition.steps.find(({ id }) => id === other);
+  if (to?.kind === "end") return copy.leaves;
+  return to?.kind === "wait" ? copy.skips : copy.goTo(placeWords(flow, other));
+}
+
+/** Where a path leads once its steps are done, for the middle of a line. */
+function onwards(flow: FlowRead, { steps }: Path): string {
+  const last = steps.at(-1);
+  if (last === undefined || !stopsHere(steps)) return copy.goesOn;
+  if (last.kind === "jump") return copy.goesTo(placeWords(flow, last.id));
+  if (last.kind === "step") return copy.splitsAgain;
+  const isDone = flow.definition.steps.some(
+    (step) => step.id === last.id && step.kind === "end" && step.outcome === "done",
+  );
+  return isDone ? copy.ends : lower(last.words);
+}
+
+/** A path in one line, under its condition: "1 step · 1 fall-off · goes on". */
+export function pathLine(flow: FlowRead, path: Path): string {
+  const steps = stepsIn(path.steps).length;
+  const parts = [
+    ...(steps === 0 ? [] : [copy.stepCount(steps)]),
+    ...(path.falls.length === 0 ? [] : [copy.fallOffCount(path.falls.length)]),
+  ];
+  return parts.length === 0 ? upper(onwards(flow, path)) : [...parts, onwards(flow, path)].join(" · ");
+}
+
+/** Where a path leads once its steps are done, as a row of its own: an end or a step by its name. */
+export function thenWords(flow: FlowRead, path: Path): string {
+  const last = path.steps.at(-1);
+  if (last?.kind === "end") return last.words;
+  return last?.kind === "jump" ? placeWords(flow, last.id) : upper(onwards(flow, path));
+}
+
+/** What a fall-off watches: the whole flow, a path aside, or a branch's path by its question. */
+export function watchedWords(flow: FlowRead, path: Path | null): string {
+  if (path === null) return copy.wholeFlow;
+  if (path.id.startsWith("aside:")) return path.label;
+  const step = flow.definition.steps.find(({ id }) => id === path.id.split(":")[0]);
+  return step === undefined ? path.label : `${stepName(flow, step)} ${path.label}`;
+}
+
+/** Where a fall-off leads, by the drawer that says it. */
+export function fallTo(flow: FlowRead, { fall, steps }: Drop): string {
+  if (steps !== null) return copy.ownSteps;
+  return "back" in fall ? copy.whereTheyWere : placeWords(flow, fall.next);
+}
+
+/** The same, under a fall-off's name in its path's drawer. */
+export function fallLine(flow: FlowRead, drop: Drop): string {
+  if (drop.steps !== null) return copy.ownSteps;
+  return "back" in drop.fall ? copy.goBack : copy.goTo(placeWords(flow, drop.fall.next));
+}
+
+/** What ends the flow wherever someone stands in it. */
+export function endsIf({ definition: { falls = [], steps } }: FlowRead): string {
+  const isEnd = (fall: Fall): boolean =>
+    "next" in fall && steps.some(({ id, kind }) => id === fall.next && kind === "end");
+  const said = falls.filter(isEnd).map(({ happens }) => CHANGES[happens]);
+  return said.map((words, at) => (at === 0 ? words : lower(words))).join(", or ") || copy.nothing;
+}
+
+/** The fall-offs that lead to a path aside. */
+export const comingTo = ({ falls }: FlowTree, path: Path): readonly Drop[] =>
+  falls.filter(({ fall }) => "next" in fall && fall.next === path.to);

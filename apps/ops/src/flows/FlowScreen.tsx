@@ -18,6 +18,7 @@ import { foldable, foldedAtFirst, pathsAround, treeOf } from "./flow-tree.ts";
 import { viewOf, type Chosen, type FlowPage, type FlowView } from "./flow-view.ts";
 import { flowsApi, type Flow } from "./flows-api.ts";
 import { reachWords } from "./step-words.ts";
+import { StepDrawer } from "./StepDrawer.tsx";
 import styles from "./flow-screen.module.css";
 
 const drawnAt = (step: string): HTMLElement | null =>
@@ -81,7 +82,13 @@ function useFlowPage(flow: FlowView) {
 
 function Steps({ flow }: { flow: FlowView }) {
   const { page, foldAll } = useFlowPage(flow);
-  return useIsPhone() ? <FlowRows page={page} /> : <FlowCanvas page={page} foldAll={foldAll} />;
+  const isPhone = useIsPhone();
+  return (
+    <>
+      {isPhone ? <FlowRows page={page} /> : <FlowCanvas page={page} foldAll={foldAll} />}
+      {page.chosen !== null && <StepDrawer page={page} chosen={page.chosen} />}
+    </>
+  );
 }
 
 function FlowRecord({ flow }: { flow: Flow }) {
