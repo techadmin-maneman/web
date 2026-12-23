@@ -66,6 +66,7 @@ function WordsBox(props: {
   const box = useRef<HTMLTextAreaElement>(null);
   const kept = keptFrom(typed, said.details);
   const left = said.longest - kept.length;
+  const missing = lacking(kept, writtenOver(said, language), said.details);
   const put = (name: string) => () => {
     const at = box.current?.selectionStart ?? typed.length;
     const words = `{${name}}`;
@@ -89,13 +90,15 @@ function WordsBox(props: {
         }}
       />
       <span className={styles.under}>
-        <span className={styles.adds}>
-          {lacking(kept, writtenOver(said, language), said.details).map(({ mark, name }) => (
-            <Button key={mark} variant="outline" size="small" onClick={put(name)}>
-              {copy.add(name)}
-            </Button>
-          ))}
-        </span>
+        {missing.length > 0 && (
+          <span className={styles.adds}>
+            {missing.map(({ mark, name }) => (
+              <Button key={mark} variant="outline" size="small" onClick={put(name)}>
+                {copy.add(name)}
+              </Button>
+            ))}
+          </span>
+        )}
         <span className={classes(styles.left, left < 0 && styles.over)}>{charactersLeft(left)}</span>
       </span>
     </span>
