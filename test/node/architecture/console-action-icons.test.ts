@@ -59,9 +59,10 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "care/ChatPhoto.tsx": 1,
   // The way to mark someone, which says what it does to whoever has not met it (docs/decisions/0425).
   "clients/CurrentPatch.tsx": 1,
-  // A flow's canvas drawn to fit and its paths opened, as approved; a fall-off's name, which opens it.
+  // A flow's canvas drawn to fit and its paths opened, as approved; a fall-off's name, which opens it, and
+  // where it leads, gone to from there on a phone.
   "flows/FlowCanvas.tsx": 2,
-  "flows/StepDrawer.tsx": 1,
+  "flows/StepDrawer.tsx": 2,
 };
 
 function filesUnder(directory: string): string[] {

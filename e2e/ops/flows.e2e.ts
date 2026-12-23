@@ -7,13 +7,15 @@ import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
 import { AFTER_THE_DEMO, ENDS, FLOWS, SWAPPED, WITH_WHATSAPP, withVersion } from "./fixtures/flows.ts";
 import { drawers } from "../../apps/ops/src/content/flow-drawers.ts";
-import { CHANGES, flowPage as copy, flows, OFTEN, PLACES, tree } from "../../apps/ops/src/content/flows.ts";
+import { CHANGES, flowPage as copy, flows, OFTEN, PLACES, steps, tree } from "../../apps/ops/src/content/flows.ts";
+import { shell } from "../../apps/ops/src/content.ts";
 import { states } from "../../packages/ui/words.ts";
 
 const ELSE = tree.everyoneElse;
 const DEMO = AFTER_THE_DEMO.name;
 const NO_LAUNCHES = PLACES["after.week_none"] ?? "";
 const OWN = PLACES["after.week_own"] ?? "";
+const LONG_NAME = shell.sections.referrals;
 const PHONE = { width: 390, height: 844 };
 
 const at = (page: Page, step: string) => page.locator(`[data-step="${step}"]`);
@@ -98,7 +100,7 @@ test("names the two waits a setting put out of order, and marks the one that com
 test("says a fall-off ends, with nowhere to press, where it leads to an end", async ({ page }) => {
   await open(page, { "GET /api/flows/{id}": json({ flow: ENDS }) });
   const any = at(page, "any");
-  await expect(any).toContainText("End");
+  await expect(any).toContainText(steps.ends.done);
   await expect(any.getByRole("button")).toHaveCount(1);
 });
 
@@ -293,8 +295,8 @@ test("lists a flow's steps on a phone, no wider than it, and rings the one gone 
 
 test("keeps a name's longest word whole on a phone at text a third larger", async ({ page }) => {
   await page.setViewportSize({ width: 300, height: 650 });
-  await open(page, { "GET /api/flows/{id}": json({ flow: { ...AFTER_THE_DEMO, name: "Referrals" } }) });
-  const title = page.getByRole("heading", { level: 1, name: "Referrals" });
+  await open(page, { "GET /api/flows/{id}": json({ flow: { ...AFTER_THE_DEMO, name: LONG_NAME } }) });
+  const title = page.getByRole("heading", { level: 1, name: LONG_NAME });
   const lines = await title.evaluate((drawn) => {
     const words = document.createRange();
     words.selectNodeContents(drawn);
