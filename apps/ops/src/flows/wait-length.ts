@@ -35,6 +35,13 @@ export function countsFrom(flow: FlowRead, step: Wait): { readonly all: readonly
   return at === -1 ? { all: [now, ...offered], at: 0 } : { all: offered, at };
 }
 
+/** How many as its box holds it; null for what is no whole number a wait may be. */
+export function manyIn(draft: string, least: number): number | null {
+  const typed = draft.trim();
+  const many = /^\d{1,3}$/.test(typed) ? Number(typed) : null;
+  return many === null || many < least || many > MOST ? null : many;
+}
+
 /** The flow with a wait as its boxes have it, or what is wrong with them. */
 export function lengthSet(
   flow: FlowRead,
@@ -42,10 +49,9 @@ export function lengthSet(
   step: Wait,
   draft: LengthDraft,
 ): FlowDefinition | string {
-  const typed = draft.many.trim();
-  const many = /^\d{1,3}$/.test(typed) ? Number(typed) : null;
   const least = "events" in step.until ? 1 : 0;
-  if (many === null || many < least || many > MOST) return words.length(least, MOST);
+  const many = manyIn(draft.many, least);
+  if (many === null) return words.length(least, MOST);
   const before = typedOf(flow, step);
   const isSame = before?.many === many && before.unit === draft.unit;
   // One left at the length it had keeps its link, so main reads it as before.

@@ -1,0 +1,109 @@
+// What a flow's page offers to add at each place (apps/ops/src/flows/adding.ts): only what the flow would take there.
+
+import { describe, expect, it } from "vitest";
+import {
+  addsAt,
+  addsIn,
+  changesAt,
+  countsAt,
+  endingAt,
+  goesAt,
+  leadsAt,
+  partsOpen,
+  pastsAt,
+  placesFor,
+  watchedAt,
+  type AddTo,
+} from "../../../../apps/ops/src/flows/adding.ts";
+import { editingOf } from "../../../../apps/ops/src/flows/editing.ts";
+import { BACK, fallAdded, OWN } from "../../../../apps/ops/src/flows/flow-edit.ts";
+import { treeOf } from "../../../../apps/ops/src/flows/flow-tree.ts";
+import type { FlowRead } from "../../../../apps/ops/src/flows/step-words.ts";
+import type { StepLocks } from "../../../../src/policy/flows.ts";
+import { FLOW_READS, flowRead } from "./flow-reads.ts";
+
+function addTo(flow: FlowRead, step_locks: StepLocks = {}): AddTo {
+  const { definition } = flow;
+  const version = { version: 1, definition, published_at: "2026-12-01T00:00:00Z", published_by: null };
+  const versions = [{ ...version, problems: [], swapped: [] }];
+  const send = () => Promise.resolve({ ok: true, body: null } as const);
+  const editing = editingOf({ mark: "m", locked: false, step_locks, version: 1, versions }, definition, send);
+  if (editing === null) throw new Error("nothing may be changed");
+  return { flow, tree: treeOf(flow), editing };
+}
+const AFTER = addTo(flowRead("after"));
+
+describe("what may be added at a place", () => {
+  it("is each kind on a path with steps, and no end where the flow ends there already", () => {
+    expect(addsAt(AFTER, "path:going_ahead:else")).toEqual(["wait", "branch", "fall", "end"]);
+    const last = AFTER.flow.definition.steps.findLast((step) => step.kind !== "end" && step.kind !== "branch");
+    if (last === undefined || !("next" in last)) throw new Error("no last step");
+    expect(addsAt(AFTER, last.id)).not.toContain("end");
+  });
+
+  it("is nothing at a place that is not there", () => {
+    expect(addsAt(AFTER, "path:nowhere:0")).toEqual([]);
+  });
+
+  it("is nothing in a flow whose messages go at once", () => {
+    for (const id of ["booking", "payments", "moves"]) expect([...addsIn(addTo(flowRead(id)))]).toEqual([]);
+  });
+
+  it("is nothing on the way to a locked step", () => {
+    const { steps } = AFTER.flow.definition;
+    const locked = steps.findLast((step) => step.kind === "message");
+    if (locked === undefined) throw new Error("no message");
+    const adds = addsIn(addTo(AFTER.flow, { [locked.id]: "place" }));
+    expect(adds.get("start") ?? []).not.toContain("wait");
+    expect(adds.get("start") ?? []).not.toContain("branch");
+  });
+
+  it("is taken by the flow wherever a menu offers it", () => {
+    for (const flow of FLOW_READS) {
+      const to = addTo(flow);
+      for (const [place, kinds] of addsIn(to)) {
+        if (kinds.includes("wait")) expect(countsAt(flow, place), `${flow.id} ${place}`).not.toEqual([]);
+        if (kinds.includes("end")) expect(endingAt(to, place), `${flow.id} ${place}`).not.toBeNull();
+        if (kinds.includes("fall")) expect(partsOpen(to), `${flow.id} ${place}`).toContain(watchedAt(to, place));
+      }
+      for (const [place] of placesFor(to, "wait")) expect(addsAt(to, place)).toContain("wait");
+    }
+  });
+});
+
+describe("a new wait or branch", () => {
+  it("goes on where it is past, and elsewhere only where that is not what comes next", () => {
+    const { steps } = AFTER.flow.definition;
+    const toWait = steps.find(
+      (step) => step.kind === "message" && steps.some(({ id, kind }) => id === step.next && kind === "wait"),
+    );
+    if (toWait !== undefined) expect(pastsAt(AFTER.flow, toWait.id)).not.toContain("skip");
+    expect(pastsAt(AFTER.flow, "start")[0]).toBe("on");
+    expect(pastsAt(AFTER.flow, "path:nowhere:0")).toEqual(["on"]);
+  });
+
+  it("leads only to steps after its place", () => {
+    const offered = leadsAt(AFTER.flow, "path:going_ahead:else").map(([id]) => id);
+    expect(offered).toContain("end");
+    expect(offered).not.toContain("going_ahead");
+  });
+});
+
+describe("a new fall-off", () => {
+  it("watches the nearest path around its place, else the whole flow", () => {
+    expect(watchedAt(AFTER, "path:going_ahead:0")).toBe("going_ahead:0");
+    expect(watchedAt(AFTER, "start")).toBe("flow");
+  });
+
+  it("offers no change that part watches already, and the way back only on a path fallen off to", () => {
+    const { flow } = AFTER;
+    const [first] = changesAt(flow, "going_ahead:else");
+    if (first === undefined) throw new Error("nothing to watch for");
+    const fall = { at: "going_ahead:else", happens: first, to: OWN };
+    const definition = fallAdded(flow.definition, fall, { fall: "added_fall_1", end: "added_end_1" });
+    expect(changesAt({ ...flow, definition }, "going_ahead:else")).not.toContain(first);
+    expect(changesAt({ ...flow, definition }, "going_ahead:0")).toEqual(changesAt(flow, "going_ahead:0"));
+    expect(goesAt(flow, "aside:lost_path")[0]).toBe(BACK);
+    expect(goesAt(flow, "flow")).not.toContain(BACK);
+  });
+});
