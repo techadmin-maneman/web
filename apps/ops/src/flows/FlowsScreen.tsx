@@ -9,11 +9,14 @@ import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { MUTED_ROW, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
+import { textLinkLook } from "@maneman/ui/TextLink";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { dotted } from "@maneman/web-kit/kept-whole";
 import { flows as copy, steps } from "../content/flows.ts";
+import { OpsLink } from "../frame/Shell.tsx";
 import { useIsPhone } from "../lib/media.ts";
+import { flowPath } from "../route.ts";
 import { flowsApi, type FlowSummary } from "./flows-api.ts";
 import styles from "./flows-screen.module.css";
 import { startsWords } from "./step-words.ts";
@@ -56,6 +59,7 @@ function FlowRows({ view }: { view: TableView<FlowSummary> }) {
           toDoOf(flow) === "" ? null : toDoOf(flow),
         ),
         end: <Status flow={flow} />,
+        to: flowPath(flow.id),
         rule: flow.problems.length > 0 ? "warning" : undefined,
       })}
     />
@@ -74,7 +78,11 @@ function FlowTable({ view }: { view: TableView<FlowSummary> }) {
         <tbody>
           {view.shown.map((flow) => (
             <tr key={flow.id} className={flow.on ? undefined : MUTED_ROW}>
-              <th scope="row">{flow.name}</th>
+              <th scope="row">
+                <OpsLink className={textLinkLook({ compact: true })} to={flowPath(flow.id)}>
+                  {flow.name}
+                </OpsLink>
+              </th>
               <td>{startsWords(flow)}</td>
               <td>{reachesOf(flow)}</td>
               <td>{flow.in_it ?? ""}</td>
