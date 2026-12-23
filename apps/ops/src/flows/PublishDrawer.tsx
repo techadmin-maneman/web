@@ -50,7 +50,11 @@ export function PublishDrawer({ state, live, draft, isMoved, busy, refusal, onPu
   );
   return (
     <FormDrawer title={copy.button} sub={draft.name} busy={busy} foot={foot} onClose={onClose}>
-      {isMoved && <Notice tone="warning">{movedWords(state)}</Notice>}
+      {isMoved && (
+        <Notice tone="warning">
+          <span role="alert">{movedWords(state)}</span>
+        </Notice>
+      )}
       <section className={form.group}>
         <h3 className={form.ruleTitle}>{copy.changes}</h3>
         <ul className={styles.changes}>

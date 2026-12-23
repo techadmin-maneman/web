@@ -154,6 +154,13 @@ function publishable(flow: Flow) {
   return { state, live, draft };
 }
 
+/** What came of a press, for a screen reader too. */
+const Said = ({ tone, children }: { tone: "bad" | "warning"; children: string }) => (
+  <Notice tone={tone}>
+    <span role="alert">{children}</span>
+  </Notice>
+);
+
 export function FlowActions({ flow, reread }: { flow: Flow; reread: () => Promise<void> }) {
   const may = useAccess().mayCall("POST /api/flows/{id}/switch");
   const ready = useMemo(() => publishable(flow), [flow]);
@@ -189,8 +196,8 @@ export function FlowActions({ flow, reread }: { flow: Flow; reread: () => Promis
           </Button>
         )}
       </PageActions>
-      {refusal !== null && !inDrawer && <Notice tone="bad">{refusal}</Notice>}
-      {isMoved && ready === null && <Notice tone="warning">{words.publish.gone}</Notice>}
+      {refusal !== null && !inDrawer && <Said tone="bad">{refusal}</Said>}
+      {isMoved && ready === null && <Said tone="warning">{words.publish.gone}</Said>}
       {published > 0 && <Toast key={published}>{words.publish.done}</Toast>}
       {asked === "publish" && ready !== null && mark !== null && (
         <PublishDrawer

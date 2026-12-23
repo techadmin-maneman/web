@@ -102,6 +102,11 @@ describe("a wait", () => {
     ]);
   });
 
+  it("takes them to none at all with it", () => {
+    const now = waitOf(CREDITS, CREDITS.definition, "last_days", { unit: "days", many: 0 });
+    for (const id of ["last_days", "last_used", "last_after"]) expect(days(now, id)).toEqual({ days: 0 });
+  });
+
   it("changes alone where it shared no setting", () => {
     const now = whole(AFTER, waitOf(AFTER, AFTER.definition, "week", { unit: "days", many: 6 }));
     expect(flowChanges(AFTER.definition, now)).toEqual([{ change: "until", step: "week" }]);

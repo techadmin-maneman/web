@@ -126,9 +126,10 @@ function Steps({ flow, editing }: { flow: FlowView; editing: Editing | null }) {
   const isPhone = useIsPhone();
   return (
     <>
+      {/* Before the steps, as what was refused of it is said there, in sight. */}
+      {page.adding !== null && <AddDrawer key={JSON.stringify(page.adding)} page={page} adding={page.adding} />}
       {isPhone ? <FlowRows page={page} /> : <FlowCanvas page={page} foldAll={foldAll} />}
       {page.chosen !== null && <StepDrawer key={JSON.stringify(page.chosen)} page={page} chosen={page.chosen} />}
-      {page.adding !== null && <AddDrawer key={JSON.stringify(page.adding)} page={page} adding={page.adding} />}
     </>
   );
 }

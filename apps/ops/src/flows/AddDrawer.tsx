@@ -201,7 +201,13 @@ function EndHere({ to, place, onDone }: FormProps) {
   const [refusal, setRefusal] = useState<string | null>(null);
   const [, once] = useOneAtATime();
   const now = endingAt(to, place);
-  if (refusal !== null) return <Notice tone="bad">{refusal}</Notice>;
+  if (refusal !== null) {
+    return (
+      <Notice tone="bad">
+        <span role="alert">{refusal}</span>
+      </Notice>
+    );
+  }
   if (!asked || now === null) return null;
   const left = new Set(now.steps.map(({ id }) => id));
   const gone = flow.definition.steps.filter(({ id, kind }) => kind !== "end" && !left.has(id)).length;
