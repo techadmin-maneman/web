@@ -11,6 +11,7 @@ import { loadFlows } from "../../../src/domain/flows/timed.ts";
 import { callStep, messageStep } from "../../../src/domain/flows/step-kinds.ts";
 import { EVENING_BEFORE } from "../../../src/domain/flows/visit-day.ts";
 import { readOpsInputs } from "../../../src/domain/platform/ops-settings.ts";
+import { mayBeCalledSql } from "../../../src/domain/messages/call-stops.ts";
 import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
 import { erasePerson } from "../../../src/domain/privacy/erasure.ts";
 import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
@@ -96,6 +97,7 @@ const run = (sql: string, ...values: (string | number)[]) =>
 const theCall = () => env.DB.prepare("SELECT state, tries, result, seconds, note, answers FROM calls").first();
 const theStep = () => env.DB.prepare("SELECT state, result FROM flow_steps_done WHERE step = 'first'").first();
 const idOfCall = async () => (await env.DB.prepare("SELECT id FROM calls").first<string>("id")) ?? "";
+const MAY_BE_CALLED = `SELECT ${mayBeCalledSql("?1")} AS may`;
 const ended = async () => env.DB.prepare("SELECT outcome FROM flow_runs").first("outcome");
 
 beforeEach(async () => {
@@ -482,6 +484,52 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
       await run("DELETE FROM flow_events");
       await minute(160);
       expect(line.asked).toHaveLength(2);
+    });
+
+    describe("where it reached a wrong number", () => {
+      const NEW = "+919810000067";
+      const wrong = async (at: number) => {
+        line.ends(line.asked.at(-1)?.reference ?? "", { result: "wrong_number", seconds: 8 });
+        await minute(at);
+      };
+      const looked = () => run("DELETE FROM flow_events");
+
+      it("is not placed, by this flow or a later one, until their number changes", async () => {
+        await minute(0);
+        await wrong(3);
+        await minute(70);
+        expect(line.asked).toHaveLength(1);
+        await run("UPDATE people SET mobile_e164 = ?2 WHERE id = ?1", PERSON, NEW);
+        await looked();
+        await run(
+          `INSERT INTO flow_runs (id, flow_id, version, on_version, person_id, subject_kind, subject_id, event,
+             counted_from, moment_at, started_at) SELECT 'run-3', flow_id, version, on_version, person_id, subject_kind,
+             'later', event, counted_from, moment_at, started_at FROM flow_runs WHERE id = 'run-1'`,
+        );
+        await minute(71);
+        expect(line.asked.map(({ mobileE164 }) => mobileE164)).toEqual([MOBILE, NEW]);
+        await wrong(74);
+        expect(await env.DB.prepare(MAY_BE_CALLED).bind(PERSON).first("may")).toBe(0);
+      });
+
+      it("is placed where their number changed while that one rang", async () => {
+        await minute(0);
+        await run("UPDATE people SET mobile_e164 = ?2 WHERE id = ?1", PERSON, NEW);
+        await looked();
+        await wrong(3);
+        await minute(4);
+        expect(line.asked.map(({ mobileE164 }) => mobileE164)).toEqual([MOBILE, NEW]);
+      });
+
+      it("is not held against the number of the record they are merged into", async () => {
+        const kept = "55555555-5555-4555-8555-5555555555c6";
+        await insertPerson(kept, NEW, "Karan Bhatia");
+        await minute(0);
+        await wrong(3);
+        expect(await env.DB.prepare(MAY_BE_CALLED).bind(PERSON).first("may")).toBe(0);
+        expect(await merge(kept, PERSON, after(4))).toBe("merged");
+        expect(await env.DB.prepare(MAY_BE_CALLED).bind(kept).first("may")).toBe(1);
+      });
     });
 
     it("waits an hour at most for one nobody can tell of", async () => {

@@ -691,7 +691,7 @@ Indexes:
 
 Each AI call a flow makes: its tries, what it came to, what was said, the note and the answers asked for; no recording and no number (ADR 0441).
 
-Made by `0321_calls.sql`.
+Made by `0321_calls.sql`; changed by `0322_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -716,6 +716,7 @@ Made by `0321_calls.sql`.
 | `answers` | TEXT | yes |  |  | What the step asked and they answered, as JSON by the question's key. One not here is not known. |
 | `created_at` | TEXT | no |  |  |  |
 | `ended_at` | TEXT | yes |  |  |  |
+| `number_left_at` | TEXT | yes |  |  | When the number a call's last try rang stopped being its person's, so that a wrong number is not rung again and the next one may be. Kept by the database, since a number changes in many places. NULL while the number is still theirs. |
 
 Indexes:
 
@@ -725,6 +726,8 @@ Indexes:
 - `calls_by_provider`: unique on (`provider`, `provider_call_id`), where `provider_call_id IS NOT NULL`
 - `calls_by_state`: on (`state`, `due_at`)
 - A `UNIQUE` constraint: unique on (`flow_run_id`, `flow_step`)
+
+Triggers: `calls_left_with_their_record`.
 
 ## campaign_links
 
@@ -3236,7 +3239,7 @@ Triggers: `people_client_by_payment`, `people_client_by_payment_given`.
 
 One row per person, keyed by mobile number. D1 owns the identity; the CRM's and Books' IDs are only references (ADR 0011, ADR 0110).
 
-Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0279_two_records_one_client.sql`, `0284_leads_for_growth.sql`, `0291_birth_year.sql`, `0301_client_service_interval.sql`, `0317_flow_places.sql`.
+Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0279_two_records_one_client.sql`, `0284_leads_for_growth.sql`, `0291_birth_year.sql`, `0301_client_service_interval.sql`, `0317_flow_places.sql`, `0322_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3290,7 +3293,7 @@ Indexes:
 - `people_own_service_days`: on (`service_every_days`), where `service_every_days IS NOT NULL`
 - A `UNIQUE` constraint: unique on (`mobile_e164`)
 
-Triggers: `conversations_linked_to_new_number`, `conversations_linked_to_new_person`, `flow_events_merged`, `people_made_with_no_second_number`, `people_merged_once`, `people_take_no_second_number`, `usage_keys_forget_when_erased`.
+Triggers: `calls_left_their_number`, `conversations_linked_to_new_number`, `conversations_linked_to_new_person`, `flow_events_merged`, `people_made_with_no_second_number`, `people_merged_once`, `people_take_no_second_number`, `usage_keys_forget_when_erased`.
 
 ## person_attribution
 

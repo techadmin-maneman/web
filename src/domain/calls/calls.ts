@@ -235,7 +235,8 @@ export async function claimCall(
   const [claim, read] = await db.batch<Claimed>([
     db
       .prepare(
-        `UPDATE calls SET state = 'placing', tries = tries + 1, placed_at = ?3, provider = ?4, provider_call_id = NULL
+        `UPDATE calls SET state = 'placing', tries = tries + 1, placed_at = ?3, provider = ?4, provider_call_id = NULL,
+           number_left_at = NULL
          WHERE id = ?1 AND tries = ?2 AND state = 'due' AND ${mayGoNowSql("calls", "?5", now, bind)}
            AND ${mayStillGoSql("calls", served, bind)}`,
       )
