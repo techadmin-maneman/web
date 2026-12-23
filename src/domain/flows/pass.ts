@@ -59,7 +59,7 @@ export interface Source {
   readonly flow: string;
   readonly waits: readonly string[];
   /** `reach` is what a moment must be in for a message of its waits to go now. */
-  readonly starts: (pass: Pass, reach: Span) => Starts | Promise<Starts>;
+  readonly starts: (pass: Pass, reach: Span, flow: FlowToRun) => Starts | Promise<Starts>;
   readonly reads: (pass: Pass, bind: Bind) => RunReads;
   /** By how many days at most a run's moment may change once entered, where it may: open runs are then found by it as it stands now. */
   readonly momentMoves?: number;
@@ -239,14 +239,16 @@ export function spanOf(flow: FlowToRun, wait: string, { now, valueOf }: Pass): S
   return widest(spans);
 }
 
+/** What is judged by a wait, in any version. */
+const doneAfter = (flow: FlowToRun, wait: string): Action[] =>
+  [...flow.versions.values()].flatMap(({ steps }) => {
+    const waited = steps.find((step) => step.id === wait);
+    return waited === undefined || !isWait(waited) ? [] : actionsAfter(steps, waited);
+  });
+
 /** The steps a run stands at with a wait come or still to come: the wait, and what is judged by it. */
 const standingAt = (flow: FlowToRun, wait: string): string[] => [
-  ...new Set(
-    [...flow.versions.values()].flatMap(({ steps }) => {
-      const waited = steps.find((step) => step.id === wait);
-      return waited === undefined || !isWait(waited) ? [] : [wait, ...actionsAfter(steps, waited).map(({ id }) => id)];
-    }),
-  ),
+  ...new Set([wait, ...doneAfter(flow, wait).map(({ id }) => id)]),
 ];
 
 /** The span that holds every one given; null for none. */
@@ -320,21 +322,24 @@ export function closingBefore(pass: Pass, flow: FlowToRun, source: Source): Date
   return new Date(Math.min(before.getTime(), now.getTime() - Math.max(0, ...longest) - moves));
 }
 
-/** Whether the reminder hour has come in any city, for a source that waits for it. */
-export function hasHourCome(pass: Pass, source: Source): boolean {
+/** Whether anything a source serves may go now: the reminder hour has come in some city, or a step of it asks for none. */
+export function hasHourCome(pass: Pass, flow: FlowToRun | null, source: Source): boolean {
   const { city } = source.reads(pass, () => "NULL");
-  return city === null || reminderHourCame(city, 1, pass.hours, pass.now) !== null;
+  if (reminderHourCame(city, 1, pass.hours, pass.now) !== null) return true;
+  // A call is placed in hours of its own (../calls/placing-calls.ts).
+  const asksNone = ({ kind, goes }: Action) => goes === "any_time" || kind === "call";
+  return flow !== null && servedBy(pass, flow, source).some(({ wait }) => doneAfter(flow, wait).some(asksNone));
 }
 
-/** One job's pass over a flow: the messages it wrote, for the queue. Before any city's hour has come it reads nothing. */
+/** One job's pass over a flow: the messages it wrote, for the queue. With nothing that may go yet it reads nothing. */
 export async function serve(pass: Pass, flow: FlowToRun, source: Source): Promise<string[]> {
-  if (!hasHourCome(pass, source)) return [];
+  if (!hasHourCome(pass, flow, source)) return [];
   const served = servedBy(pass, flow, source).flatMap(({ wait, by }) => {
     const span = spanOf(flow, wait, pass);
     return span === null ? [] : [{ wait, by, span }];
   });
   const reach = widest(served.flatMap(({ by, span }) => (by === "moment" ? span : [])));
-  if (reach !== null) await enterRuns(pass.db, flow, await source.starts(pass, reach), pass.now);
+  if (reach !== null) await enterRuns(pass.db, flow, await source.starts(pass, reach, flow), pass.now);
   const written: string[] = [];
   const taking = new Taking();
   const { moment } = source.reads(pass, () => "NULL");

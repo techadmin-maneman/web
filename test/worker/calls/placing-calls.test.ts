@@ -69,7 +69,7 @@ const SOURCE: Source = {
   flow: "credits",
   waits: [],
   starts: () => ({ sql: "", values: [] }),
-  reads: () => ({ stands: "1 = 1", city: null, moment: { name: "trigger" }, facts: {} }),
+  reads: () => ({ stands: "1 = 1", city: "NULL", moment: { name: "trigger" }, facts: {} }),
   gone: "never",
   closesBefore: () => null,
 };

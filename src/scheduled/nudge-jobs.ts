@@ -8,12 +8,11 @@ import { hoursOf } from "./allotment-jobs.ts";
 import type { CronContext, CronJob } from "./cron.ts";
 import { sendDue } from "./flow-jobs.ts";
 
-/** Each consultation's reminder, two hours before it, whatever the hour. */
-const consultationsSoonJob = async (context: CronContext): Promise<unknown> =>
-  sendDue(context, [TWO_HOURS_BEFORE], {
-    hours: (await context.inputs()).reminderHour,
-    requestId: "consultations-soon",
-  });
+/** Each consultation's reminder, two hours before it, whatever the hour unless ops set it to wait for the reminder's. */
+async function consultationsSoonJob(context: CronContext): Promise<void> {
+  const hours = await hoursOf(context.env.DB, (await context.inputs()).reminderHour);
+  await sendDue(context, [TWO_HOURS_BEFORE], { hours, requestId: "consultations-soon" });
+}
 
 /** The nudges to book a fit, review us and invite a friend, and to book a service of their own hair patch, from the reminder hour. */
 async function nudgesJob(context: CronContext): Promise<void> {

@@ -5,10 +5,10 @@ import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
 import { AFTER_DEMO, FIT_NUDGES } from "../../../src/domain/flows/after-visit.ts";
 import { moveAll } from "../../../src/domain/flows/moving.ts";
-import { EVENING_BEFORE } from "../../../src/domain/flows/visit-day.ts";
+import { EVENING_BEFORE, TWO_HOURS_BEFORE } from "../../../src/domain/flows/visit-day.ts";
 import { createLogger } from "../../../src/log.ts";
-import type { FlowDefinition, FlowStep } from "../../../src/policy/flows.ts";
-import { markDatabase } from "../basics.ts";
+import { ENGINE, FlowDefinition, type FlowStep } from "../../../src/policy/flows.ts";
+import { markDatabase, NOW } from "../basics.ts";
 import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { captureLogs } from "../helpers.ts";
 import { opsPublish } from "./edits.ts";
@@ -155,4 +155,59 @@ it("sends what follows a wait that counts from a message, by when that went", as
   }));
   await aDemo();
   expect(await sentBy(9)).toEqual(["0 consultation_follow_up", "2 fit_nudge", "6 fit_last_nudge"]);
+});
+
+/** Ten and a half hours before the reminder hour's pass: 8 in the morning. */
+const morning = (days: number) => new Date(evening(days).getTime() - 10 * 3_600_000);
+const goes = (id: string, when: "any_time" | "from_reminder_hour") =>
+  steps((step) => (step.id === id && step.kind === "message" ? { ...step, goes: when } : step));
+
+it("sends a message set to go at once before the reminder hour, and the one after it from that hour", async () => {
+  await opsPublish("after", goes("nudge", "any_time"));
+  await aDemo();
+  const sent = async (now: Date) =>
+    (await passOf([AFTER_DEMO, FIT_NUDGES], now, { held: { awaiting: new Set(), reviewLink: null } })).length;
+  expect(await sent(evening(0))).toBe(1);
+  expect([await sent(morning(2)), await sent(morning(7)), await sent(evening(7))]).toEqual([1, 0, 1]);
+});
+
+it("begins a call before the reminder hour, to be placed in hours of its own", async () => {
+  const call = {
+    id: "ring",
+    kind: "call",
+    script: { en: "Hello from Mane Man", hi: "" },
+    asks: [],
+    tries: 1,
+    hours_apart: 1,
+    hours: { from: 10, to: 12 },
+    longest: { days: 1 },
+    if_none: "going_ahead",
+    next: "going_ahead",
+  } as const;
+  // No call can be written on the page yet, so the version is.
+  const newest = "SELECT definition FROM flow_versions WHERE flow_id = 'after' ORDER BY version DESC LIMIT 1";
+  const was = FlowDefinition.parse(JSON.parse((await env.DB.prepare(newest).first<string>("definition")) ?? ""));
+  const ringing = steps(
+    (step) => (step.id === "two_days" && step.kind === "wait" ? { ...step, next: "ring" } : step),
+    [call],
+  )(was);
+  await env.DB.prepare(
+    "INSERT INTO flow_versions (flow_id, version, live_at, engine, definition) VALUES ('after', 99, ?1, ?2, ?3)",
+  )
+    .bind(NOW.toISOString(), ENGINE, JSON.stringify(ringing))
+    .run();
+  await aDemo();
+  await passOf([AFTER_DEMO, FIT_NUDGES], evening(0));
+  await passOf([AFTER_DEMO, FIT_NUDGES], morning(2));
+  expect(await env.DB.prepare("SELECT state FROM flow_steps_done WHERE step = 'ring'").first("state")).toBe("waiting");
+});
+
+it("holds the reminder two hours before a demo for the reminder hour of its city, where ops set it to wait", async () => {
+  await opsPublish("day", goes("soon", "from_reminder_hour"));
+  // At 7 in the evening.
+  await aVisit({ person_id: CLIENT, type: "consultation", window_start: "2026-09-21T13:30:00.000Z" });
+  const hours = { national: 20, cities: new Map([["Gurgaon", 18]]) };
+  const soon = (minutes: number) =>
+    passOf([TWO_HOURS_BEFORE], new Date(evening(0).getTime() + minutes * 60_000), { hours });
+  expect([await soon(-15), await soon(0)].map((sent) => sent.length)).toEqual([0, 1]);
 });

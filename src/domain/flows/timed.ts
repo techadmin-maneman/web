@@ -108,16 +108,19 @@ export function passOf({ figures, held, ...rest }: TimedPass): Pass {
   return { ...rest, valueOf: figuresOf(figures), kinds: { message: messageStep(rest.db, held), call: callStep } };
 }
 
-/** One job's pass over the flows its sources are of. Before any city's hour has come, nothing at all is read. */
+/** One job's pass over the flows its sources are of; none that waits for an hour not come in any city is answered. */
 export async function serveTimed(given: TimedPass, sources: readonly Source[]): Promise<TimedDone> {
   const pass = passOf(given);
-  const due = sources.filter((source) => hasHourCome(pass, source));
-  if (due.length === 0) return { messages: [], flows: [] };
-  const flows = await loadFlows(given.db, [...new Set(due.map(({ flow }) => flow))]);
+  const loadedOf = new Map(
+    (await loadFlows(given.db, [...new Set(sources.map(({ flow }) => flow))])).map((each) => [each.id, each]),
+  );
   const messages: string[] = [];
-  for (const source of due) {
-    const flow = flows.find(({ id }) => id === source.flow)?.flow ?? null;
-    if (flow !== null) messages.push(...(await serve(pass, flow, source)));
+  const looked = new Map<string, Loaded>();
+  for (const source of sources) {
+    const found = loadedOf.get(source.flow);
+    if (found === undefined || !hasHourCome(pass, found.flow, source)) continue;
+    looked.set(found.id, found);
+    if (found.flow !== null) messages.push(...(await serve(pass, found.flow, source)));
   }
-  return { messages, flows: flows.map(({ id, name, problems }) => ({ id, name, problems })) };
+  return { messages, flows: [...looked.values()].map(({ id, name, problems }) => ({ id, name, problems })) };
 }

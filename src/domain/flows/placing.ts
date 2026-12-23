@@ -110,7 +110,7 @@ async function nearestStarts(
 ): Promise<Map<string, Start>> {
   const from = (closingBefore(pass, flow, source) ?? pass.now).toISOString();
   const to = new Date(pass.now.getTime() + AHEAD_MS).toISOString();
-  const starts = await source.starts(pass, { from, to });
+  const starts = await source.starts(pass, { from, to }, flow);
   const { results } = await pass.db
     .prepare(
       `SELECT s.*, EXISTS (SELECT 1 FROM flow_runs r WHERE r.flow_id = ?2 AND r.subject_id = s.subject_id) AS has_run

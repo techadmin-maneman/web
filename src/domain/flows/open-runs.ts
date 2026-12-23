@@ -23,8 +23,8 @@ export interface RunReads {
   readonly joins?: string;
   /** Whether what started the run still stands: one that does not is left as it is, and may stand again. */
   readonly stands: string;
-  /** Whose reminder hour is asked; null where no message of it waits for one. */
-  readonly city: string | null;
+  /** Whose reminder hour is asked. */
+  readonly city: string;
   /** What its messages are about; the run's own subject without one. */
   readonly about?: string;
   /** The moment its waits count from, by name; the run's own without `sql`. */
@@ -182,7 +182,7 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
   const values: SqlValue[] = [];
   const bind: Bind = (value) => `?${String(values.push(value))}`;
   const reads = source.reads(pass, bind);
-  const came = reads.city === null ? null : reminderHourCame(reads.city, values.length + 1, pass.hours, pass.now);
+  const came = reminderHourCame(reads.city, values.length + 1, pass.hours, pass.now);
   values.push(...(came?.values ?? []));
   const { known, sent = "m.subject_id = r.subject_id" } = reads;
   const facts = Object.entries(reads.facts).map(([fact, sql]) => `, ${sql} AS is_${fact}`);

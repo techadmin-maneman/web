@@ -30,11 +30,12 @@ const bookedIn = (span: { readonly from: string; readonly to: string }, also = "
   values: [span.from, span.to],
 });
 
-const READS: Omit<RunReads, "city"> = {
+const READS: RunReads = {
   joins: "JOIN appointments a ON a.id = r.subject_id",
   // One called off is read too, so that its run is left.
   stands: `a.window_start = r.counted_from AND a.deleted_at IS NULL AND p.erased_at IS NULL
     AND (${STILL_BOOKED} OR a.status = 'cancelled')`,
+  city: "a.service_city",
   moment: { name: "visit" },
   since: "COALESCE(a.first_seen_at, a.synced_at)",
   facts: {
@@ -57,13 +58,13 @@ export const EVENING_BEFORE: Source = {
   ...DAY,
   waits: ["evening_before"],
   starts: ({ now }, { from, to }) => bookedIn({ from: from ?? now.toISOString(), to }),
-  reads: () => ({ ...READS, city: "a.service_city" }),
+  reads: () => READS,
 };
 
-/** Two hours before a demo, at any time of day. */
+/** Two hours before a demo. */
 export const TWO_HOURS_BEFORE: Source = {
   ...DAY,
   waits: ["two_hours_before"],
   starts: ({ now }, { from, to }) => bookedIn({ from: from ?? now.toISOString(), to }, A_DEMO),
-  reads: () => ({ ...READS, city: null }),
+  reads: () => READS,
 };

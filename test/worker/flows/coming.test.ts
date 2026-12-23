@@ -8,6 +8,7 @@ import { createLogger } from "../../../src/log.ts";
 import { flowInFull, listFlows } from "../../../src/domain/flows/flows.ts";
 import { markDatabase, NOW } from "../basics.ts";
 import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { opsPublish } from "./edits.ts";
 import { followUp, remindOfTomorrow } from "./timed-pass.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
@@ -25,6 +26,16 @@ const done = (type: string, start: string, person = PERSON) =>
   aVisit({ person_id: person, type, status: "completed", window_start: start, technician_id: "t1" });
 const booked = (type: string, start: string, person = PERSON) =>
   aVisit({ person_id: person, type, window_start: start });
+
+const give = (person: string, sourceId: string, expiresAt: string) =>
+  grantCredits(env.DB, {
+    personId: person,
+    visits: 1,
+    source: "ops",
+    sourceId,
+    now: new Date("2026-01-05T06:30:00Z"),
+    expiresAt: new Date(expiresAt),
+  }).run();
 
 /** Who is in a flow and at which steps; the list is held to the same number. */
 async function counted(id: string, now = NOW) {
@@ -69,17 +80,25 @@ describe("who has started a flow", () => {
   });
 
   it("is in it from the day free visits begin to run out, not from the day they are given", async () => {
-    const give = (person: string, sourceId: string, expiresAt: string) =>
-      grantCredits(env.DB, {
-        personId: person,
-        visits: 1,
-        source: "ops",
-        sourceId,
-        now: new Date("2026-01-05T06:30:00Z"),
-        expiresAt: new Date(expiresAt),
-      }).run();
     await give(PERSON, "o1", "2026-10-21T18:29:59.999Z");
     await give(OTHER, "o2", "2026-10-22T18:29:59.999Z");
+    expect(await counted("credits")).toEqual([1, { first_days: 1 }]);
+  });
+
+  it.each([
+    ["days", { days: 40 }, "2026-10-31T06:00:00.000Z", "2026-11-01T18:29:59.999Z"],
+    ["hours", { hours: 240 }, "2026-10-01T06:29:00.000Z", "2026-10-01T06:31:00.000Z"],
+  ])("is in it from the first wait as ops set it, in %s", async (_, by, come, toCome) => {
+    await opsPublish("credits", (flow) => ({
+      ...flow,
+      steps: flow.steps.map((step) =>
+        step.id === "first_days" && step.kind === "wait"
+          ? { ...step, until: { ...step.until, by } as typeof step.until }
+          : step,
+      ),
+    }));
+    await give(PERSON, "o1", come);
+    await give(OTHER, "o2", toCome);
     expect(await counted("credits")).toEqual([1, { first_days: 1 }]);
   });
 

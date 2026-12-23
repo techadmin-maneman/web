@@ -42,7 +42,7 @@ async function startsOf(pass: Pass, flow: FlowToRun, source: Source) {
   const froms = waits.flatMap((each) => each.from ?? []).toSorted();
   const from = froms.length < waits.length ? null : (froms[0] ?? null);
   const to = new Date(pass.now.getTime() + AHEAD_MS).toISOString();
-  return { waits, starts: await source.starts(pass, { from, to }) };
+  return { waits, starts: await source.starts(pass, { from, to }, flow) };
 }
 
 /** What a source will enter from now on. What has started and may be entered is asked as `entering` asks it (./runs.ts). */
