@@ -19,6 +19,8 @@ interface Summary {
   version: number | null;
   published_by: string | null;
   draft: number | null;
+  in_it: number | null;
+  calls: number;
 }
 
 interface Version {
@@ -29,11 +31,12 @@ interface Version {
   problems: string[];
 }
 
-interface Flow extends Omit<Summary, "starts" | "only_for" | "messages" | "draft" | "published_by"> {
+interface Flow extends Omit<Summary, "starts" | "only_for" | "messages" | "calls" | "draft" | "published_by"> {
   step_locks: Record<string, string> | null;
   versions: Version[];
   links: { setting: string; key?: string; value: number | null }[];
   reminder_hour: number | null;
+  waiting: Record<string, number>;
 }
 
 let ops: App;
@@ -175,6 +178,53 @@ describe("the flows", () => {
       versions: [],
       problems: ["it has no version"],
     });
+  });
+
+  it("counts the clients in a flow, each once, and where those on the version in force stand", async () => {
+    const at = NOW.toISOString();
+    for (const [id, mobile] of [
+      ["p-1", "+919810000001"],
+      ["p-2", "+919810000002"],
+      ["p-3", "+919810000003"],
+    ] as const) {
+      await run(
+        "INSERT INTO people (id, created_at, mobile_e164, name) VALUES (?1, ?2, ?3, 'Kabir Anand')",
+        id,
+        at,
+        mobile,
+      );
+    }
+    const runs = [
+      { id: "two-visits-1", who: "p-1", version: 2, step: "week", walked: null, ended: null },
+      { id: "two-visits-2", who: "p-1", version: 2, step: "week", walked: null, ended: null },
+      { id: "moved-on", who: "p-2", version: 1, step: "nudge", walked: 2, ended: null },
+      { id: "older", who: "p-3", version: 1, step: "week", walked: null, ended: null },
+      { id: "over", who: "p-2", version: 2, step: "week", walked: null, ended: at },
+    ];
+    for (const { id, who, version, step, walked, ended } of runs) {
+      await run(
+        `INSERT INTO flow_runs (id, flow_id, version, person_id, subject_kind, subject_id, event, counted_from, moment_at,
+           started_at, step, walked_version, ended_at, outcome)
+         VALUES (?1, 'after', ?2, ?3, 'appointment', ?1, 'demo_done', '', ?4, ?4, ?5, ?6, ?7, ?8)`,
+        id,
+        version,
+        who,
+        at,
+        step,
+        walked,
+        ended,
+        ended === null ? null : "done",
+      );
+    }
+    const counts = Object.fromEntries((await flows()).map(({ id, in_it, calls }) => [id, [in_it, calls]]));
+    // The second waits for nothing, so nobody stays in it to be counted.
+    expect([counts.after, counts.recall, counts.fit]).toEqual([
+      [3, 0],
+      [null, 0],
+      [0, 0],
+    ]);
+    expect(await flow("after")).toMatchObject({ in_it: 3, waiting: { week: 1, nudge: 1 } });
+    expect(await flow("recall")).toMatchObject({ in_it: null, waiting: {} });
   });
 
   it("refuses a flow there is not", async () => {

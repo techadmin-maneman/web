@@ -19,6 +19,9 @@ const flowFields = {
   on: z.boolean(),
   locked: z.boolean().openapi({ description: "Whether no one may change it (docs/decisions/0437-locked-flows.md)." }),
   problems: ProblemsSchema,
+  in_it: z.union([z.number().int(), z.null()]).openapi({
+    description: "How many clients are in it now; null for a flow nobody stays in, as it waits for nothing.",
+  }),
 };
 
 const publishedFields = {
@@ -36,6 +39,7 @@ const FlowSummarySchema = z
     }),
     only_for: FlowDefinition.shape.only_for,
     messages: z.array(z.string()).openapi({ description: "The message each step sends, in the order of the steps." }),
+    calls: z.number().int().openapi({ description: "How many of its steps call the client." }),
     version: z.union([z.number().int(), z.null()]).openapi({ description: "The version in force, if any." }),
     ...publishedFields,
     draft: z.union([z.number().int(), z.null()]).openapi({ description: "The draft's number; null without one." }),
@@ -78,6 +82,10 @@ const FlowSchema = z
     reminder_hour: z.union([z.number().int(), z.null()]).openapi({
       description: "The hour in India `from_reminder_hour` stands for now, but in a city with an hour of its own.",
     }),
+    waiting: z.record(z.string(), z.number().int()).openapi({
+      description:
+        "How many clients stand at each step of the version in force, by step; one still on another version is in none.",
+    }),
   })
   .strict()
   .openapi("Flow");
@@ -110,7 +118,7 @@ const flowRoute = opsRoute({
   },
 });
 
-function summaryOf({ id, name, on, locked, in_force, draft, problems }: Flow) {
+function summaryOf({ id, name, on, locked, in_force, draft, problems, in_it }: Flow) {
   const definition = (in_force ?? draft)?.definition ?? null;
   return {
     id,
@@ -118,9 +126,11 @@ function summaryOf({ id, name, on, locked, in_force, draft, problems }: Flow) {
     on,
     locked,
     problems,
+    in_it,
     starts: definition?.starts.map(({ event }) => event) ?? [],
     only_for: definition?.only_for ?? [],
     messages: definition?.steps.flatMap((step) => (step.kind === "message" ? [step.template] : [])) ?? [],
+    calls: definition?.steps.filter(({ kind }) => kind === "call").length ?? 0,
     version: in_force?.version ?? null,
     published_at: in_force?.published_at ?? null,
     published_by: in_force?.published_by ?? null,
@@ -137,11 +147,8 @@ export function registerOpsFlows(app: App): void {
   app.openapi(flowRoute, async (c) => {
     const flow = await flowInFull(c.env.DB, c.req.valid("param").id, c.var.log);
     if (flow === null) return refuse(c, "not_found");
-    const { id, name, on, locked, problems, step_locks, in_force, versions, links, reminder_hour } = flow;
+    const { in_force, draft: _, ...shown } = flow;
     const version = in_force?.version ?? null;
-    return c.json(
-      { flow: { id, name, on, locked, problems, step_locks, version, versions, links, reminder_hour } },
-      200,
-    );
+    return c.json({ flow: { ...shown, version } }, 200);
   });
 }

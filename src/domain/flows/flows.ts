@@ -34,6 +34,8 @@ export interface Flow {
   readonly draft: FlowVersion | null;
   /** What is wrong with the flow as it stands, its draft aside. */
   readonly problems: string[];
+  /** How many clients are in it now; null for a flow nobody stays in, as it waits for nothing. */
+  readonly in_it: number | null;
 }
 
 type FlowRow = Pick<Rows["flows"], "id" | "name" | "is_on" | "locked" | "step_locks"> & {
@@ -87,6 +89,7 @@ function versionOf(row: FlowRow, locks: StepLocks | null, valueOf: ValueOf, log:
 function flowOf(
   first: FlowRow,
   rows: readonly FlowRow[],
+  clients: number,
   valueOf: ValueOf,
   log: Logger,
 ): Flow & { readonly versions: FlowVersion[] } {
@@ -100,6 +103,7 @@ function flowOf(
   const draft = versions.find((each) => each.published_at === null) ?? null;
   // With nothing published, a draft that cannot be read is all there is to show of the flow.
   const told = inForce ?? (draft?.definition === null ? draft : null);
+  const waits = inForce?.definition?.steps.some(({ kind }) => kind === "wait") === true;
   return {
     id: first.id,
     name: first.name,
@@ -112,6 +116,7 @@ function flowOf(
       ...(locks === null ? ["its locks cannot be read"] : []),
       ...(versions.length === 0 ? ["it has no version"] : (told?.problems ?? [])),
     ],
+    in_it: waits || clients > 0 ? clients : null,
     versions,
   };
 }
@@ -125,10 +130,17 @@ export async function listFlows(db: D1Database, log: Logger): Promise<Flow[]> {
        ORDER BY f.position, f.id, v.version DESC`,
     )
     .all<FlowRow>();
-  const [{ results }, valueOf] = await Promise.all([rows, settingValues(db)]);
+  // One client can be in a flow twice, for two visits.
+  const open = db
+    .prepare(
+      "SELECT flow_id, COUNT(DISTINCT person_id) AS clients FROM flow_runs WHERE ended_at IS NULL GROUP BY flow_id",
+    )
+    .all<{ flow_id: string; clients: number }>();
+  const [{ results }, valueOf, inThem] = await Promise.all([rows, settingValues(db), open]);
+  const clientsIn = new Map(inThem.results.map(({ flow_id, clients }) => [flow_id, clients]));
   return [...Map.groupBy(results, (row) => row.id).values()].flatMap((rows) =>
     rows.slice(0, 1).map((first) => {
-      const { versions: _, ...flow } = flowOf(first, rows, valueOf, log);
+      const { versions: _, ...flow } = flowOf(first, rows, clientsIn.get(first.id) ?? 0, valueOf, log);
       return flow;
     }),
   );
@@ -150,7 +162,18 @@ export interface FlowInFull extends Flow {
   readonly links: LinkNow[];
   /** The hour in India a message that goes from the reminder hour waits for, where a city has none of its own. */
   readonly reminder_hour: number | null;
+  /** How many clients stand at each step of the version in force, by step; one still on another version is in none. */
+  readonly waiting: Readonly<Record<string, number>>;
 }
+
+interface OpenRun {
+  readonly person_id: string;
+  /** Null before its first pass. */
+  readonly step: string | null;
+  readonly version: number;
+}
+/** One client can be in a flow twice, for two visits. */
+const clientsOf = (runs: readonly OpenRun[]): number => new Set(runs.map(({ person_id }) => person_id)).size;
 
 /** One flow with every version it has had, and what the settings they link to stand at. */
 export async function flowInFull(db: D1Database, id: string, log: Logger): Promise<FlowInFull | null> {
@@ -161,9 +184,25 @@ export async function flowInFull(db: D1Database, id: string, log: Logger): Promi
     )
     .bind(id)
     .all<FlowRow>();
-  const [{ results }, valueOf] = await Promise.all([rows, settingValues(db)]);
+  const open = db
+    .prepare(
+      `SELECT person_id, step, COALESCE(walked_version, version) AS version FROM flow_runs
+       WHERE flow_id = ?1 AND ended_at IS NULL`,
+    )
+    .bind(id)
+    .all<OpenRun>();
+  const [{ results }, valueOf, runs] = await Promise.all([rows, settingValues(db), open]);
   const [first] = results;
   if (first === undefined) return null;
-  const flow = flowOf(first, results, valueOf, log);
-  return { ...flow, links: linksNow(flow.versions, valueOf), reminder_hour: valueOf({ setting: "reminder_hour" }) };
+  const flow = flowOf(first, results, clientsOf(runs.results), valueOf, log);
+  const here = runs.results.filter(({ version }) => version === flow.in_force?.version);
+  const byStep = Map.groupBy(here, ({ step }) => step);
+  return {
+    ...flow,
+    links: linksNow(flow.versions, valueOf),
+    reminder_hour: valueOf({ setting: "reminder_hour" }),
+    waiting: Object.fromEntries(
+      [...byStep].flatMap(([step, at]) => (step === null ? [] : [[step, clientsOf(at)] as const])),
+    ),
+  };
 }

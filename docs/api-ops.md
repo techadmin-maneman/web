@@ -70165,6 +70165,17 @@ Request body:
       },
       "description": "What is wrong with it, for whoever mends it; empty for one that can be walked from its start to an end."
     },
+    "in_it": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How many clients are in it now; null for a flow nobody stays in, as it waits for nothing."
+    },
     "starts": {
       "type": "array",
       "items": {
@@ -70282,6 +70293,10 @@ Request body:
       },
       "description": "The message each step sends, in the order of the steps."
     },
+    "calls": {
+      "type": "integer",
+      "description": "How many of its steps call the client."
+    },
     "version": {
       "anyOf": [
         {
@@ -70334,9 +70349,11 @@ Request body:
     "on",
     "locked",
     "problems",
+    "in_it",
     "starts",
     "only_for",
     "messages",
+    "calls",
     "version",
     "published_at",
     "published_by",
@@ -70388,6 +70405,17 @@ Request body:
         "type": "string"
       },
       "description": "What is wrong with it, for whoever mends it; empty for one that can be walked from its start to an end."
+    },
+    "in_it": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How many clients are in it now; null for a flow nobody stays in, as it waits for nothing."
     },
     "step_locks": {
       "anyOf": [
@@ -70466,6 +70494,13 @@ Request body:
         }
       ],
       "description": "The hour in India `from_reminder_hour` stands for now, but in a city with an hour of its own."
+    },
+    "waiting": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "description": "How many clients stand at each step of the version in force, by step; one still on another version is in none."
     }
   },
   "required": [
@@ -70474,11 +70509,13 @@ Request body:
     "on",
     "locked",
     "problems",
+    "in_it",
     "step_locks",
     "version",
     "versions",
     "links",
-    "reminder_hour"
+    "reminder_hour",
+    "waiting"
   ],
   "additionalProperties": false
 }

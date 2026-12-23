@@ -41031,11 +41031,15 @@ export interface components {
             locked: boolean;
             /** @description What is wrong with it, for whoever mends it; empty for one that can be walked from its start to an end. */
             problems: string[];
+            /** @description How many clients are in it now; null for a flow nobody stays in, as it waits for nothing. */
+            in_it: number | null;
             /** @description What starts the version in force, or the draft where none is published; so with the next two. */
             starts: ("number_left" | "messaged_us" | "tryon_done" | "area_not_served" | "area_opened" | "site_booking_answered" | "visit_booked" | "visit_moved" | "move_proposed" | "visit_cancelled" | "booking_given_back" | "technician_on_the_way" | "technician_at_gate" | "technician_running_late" | "technician_arrived" | "client_not_home" | "no_show_ruled" | "dispute_ruled" | "demo_done" | "fit_done" | "service_done" | "own_patch_service_done" | "service_due" | "payment_asked" | "payment_made" | "nothing_to_pay" | "refund_made" | "credits_ending" | "friend_fitted" | "referral_ruled" | "own_patch_marked" | "batch_recalled" | "code_asked" | "concern_raised" | "concern_answered" | "deletion_asked" | "deletion_ruled")[];
             only_for: ("agreed_to_launches" | "lets_us_tell_of_launches" | "agreed_to_visits" | "person_lost" | "on_order" | "own_patch" | "own_patch_welcomed" | "questions_left" | "review_asked" | "fit_booked" | "fit_was_booked" | "own_service_booked_or_done" | "visit_booked_or_own_service_done" | "asked_to_be_told" | "city_alone" | "told_of_opening" | "already_booked" | "books_in_app" | "address_not_served" | "address_on_account" | "demo" | "one_visit" | "demo_lost" | "pays_in_app" | "replacement" | "own_patch_service" | "second_service" | "visit_cancelled" | "missed_by_us" | "booked_since" | "service_overdue" | "paid" | "paid_by_credit" | "covered_by_code" | "pays_at_visit" | "charged" | "refunded" | "part_refunded" | "credit_back" | "credit_kept" | "credit_gone" | "was_a_move" | "advance" | "order_payment_recorded" | "upi_payment_recorded" | "visit_price_paid" | "order_refunded" | "visit_given_back" | "credits_used" | "referrer" | "referral_held" | "referral_refused" | "given_nothing" | "friend_given_nothing" | "both_given_the_same" | "deletion_refused")[];
             /** @description The message each step sends, in the order of the steps. */
             messages: string[];
+            /** @description How many of its steps call the client. */
+            calls: number;
             /** @description The version in force, if any. */
             version: number | null;
             /** @description Null for the draft. */
@@ -41056,6 +41060,8 @@ export interface components {
             locked: boolean;
             /** @description What is wrong with it, for whoever mends it; empty for one that can be walked from its start to an end. */
             problems: string[];
+            /** @description How many clients are in it now; null for a flow nobody stays in, as it waits for nothing. */
+            in_it: number | null;
             /** @description The steps no edit may change: all of one, or its place alone. Null where they cannot be read, so none may be. */
             step_locks: {
                 [key: string]: "all" | "place";
@@ -41073,6 +41079,10 @@ export interface components {
             }[];
             /** @description The hour in India `from_reminder_hour` stands for now, but in a city with an hour of its own. */
             reminder_hour: number | null;
+            /** @description How many clients stand at each step of the version in force, by step; one still on another version is in none. */
+            waiting: {
+                [key: string]: number;
+            };
         };
         FlowVersion: {
             version: number;
