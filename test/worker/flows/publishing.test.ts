@@ -8,6 +8,7 @@ import { listFlows } from "../../../src/domain/flows/flows.ts";
 import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
 import { deleteFlow, putInForce } from "../../../src/domain/flows/publishing.ts";
 import type { Others } from "../../../src/domain/flows/sharing.ts";
+import { switchFlow } from "../../../src/domain/flows/switching.ts";
 import { passOf } from "../../../src/domain/flows/timed.ts";
 import { EVENING_BEFORE } from "../../../src/domain/flows/visit-day.ts";
 import { createLogger } from "../../../src/log.ts";
@@ -245,6 +246,71 @@ describe("two flows with one start", () => {
       ).toEqual(took.map((flow) => ({ flow })));
     },
   );
+
+  describe("a visit moved twice, by whoever took its first move", () => {
+    const starts = (often: "every_time" | "once_a_subject") => ({
+      ...defined(["visit_moved"]),
+      starts: [{ event: "visit_moved" as const, often }],
+    });
+    const START = later(18 * 60).toISOString();
+    const moveTo = async (hours: number, minute: number) => {
+      const now_start = later(hours * 60).toISOString();
+      const at = later(minute).toISOString();
+      const moved = { kind: "moved", notice: "free", was_start: START, now_start, created_at: at } as const;
+      await writeRow("visit_changes", { id: `c-${String(minute)}`, appointment_id: "v", person_id: ONE, ...moved }, {});
+      await run("UPDATE appointments SET window_start = ?1 WHERE id = 'v'", now_start);
+      await looks(later(minute + 1));
+    };
+    const switched = (id: string, on: boolean, minute: number, others: Record<string, "on" | "off"> = {}) =>
+      switchFlow(
+        env.DB,
+        {
+          ...{ id, on, stop_them: false, others, now: later(minute) },
+          ...{ actor: { kind: "staff", id: "ravi" }, requestId: `switch-${String(minute)}` },
+        },
+        createLogger(),
+      );
+
+    beforeEach(async () => {
+      await run("UPDATE flows SET begins_at = ?1", later(-600).toISOString());
+      await aTechnician({ id: "t1" });
+      const visit = {
+        id: "v",
+        person_id: ONE,
+        technician_id: "t1",
+        type: "consultation",
+        window_start: START,
+      } as const;
+      await aVisit({ ...visit, first_seen_at: later(-300).toISOString() });
+    });
+
+    it.each([
+      ["which takes each visit once", "once_a_subject", false],
+      ["which is off by the second, its people left to finish", "every_time", true],
+    ] as const)("is left to a flow ops made, %s, by the Visit day it took over from", async (_, often, goesOff) => {
+      await serve([EVENING_BEFORE], later(-1), { hours: 17 });
+      expect(await published("two", starts(often), NOW, { moves: "on", day: "off" })).toEqual({ kind: "done" });
+      await moveTo(19, 1);
+      if (goesOff) expect(await switched("two", false, 5)).toEqual({ kind: "done" });
+      await moveTo(20, 10);
+      await serve([EVENING_BEFORE], later(30));
+      const open = "SELECT DISTINCT flow_id AS flow FROM flow_runs WHERE event = 'visit_moved'";
+      expect(await rows(open)).toEqual([{ flow: "two" }]);
+    });
+
+    it("is left to one ops made by another on again since", async () => {
+      expect(await published("one", starts("every_time"), later(-60), { moves: "on", day: "off" })).toEqual({
+        kind: "done",
+      });
+      const others = { moves: "on", one: "off" } as const;
+      expect(await published("two", starts("once_a_subject"), NOW, others)).toEqual({ kind: "done" });
+      await moveTo(19, 1);
+      await moveTo(20, 10);
+      expect(await switched("one", true, 15, { moves: "on", two: "off" })).toEqual({ kind: "done" });
+      await looks(later(16));
+      expect(await rows("SELECT flow_id AS flow FROM flow_runs")).toEqual([{ flow: "two" }]);
+    });
+  });
 
   it("does so for a flow a release brought, which takes them hours later", async () => {
     await aTechnician({ id: "t1" });
