@@ -9,7 +9,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { Fragment, useLayoutEffect, useRef } from "react";
 import { flowPage as copy, flows } from "../content/flows.ts";
 import { AddHere } from "./AddMenu.tsx";
-import { fallWords, Folded, Held, lineOf, Lock, PathHead, STEP_ICONS, StepBadge } from "./FlowParts.tsx";
+import { Changed, fallWords, Folded, Held, lineOf, Lock, PathHead, STEP_ICONS, StepBadge } from "./FlowParts.tsx";
 import { otherWay, stopsHere, type Drop, type Path, type TreeNode, type WorkStep } from "./flow-tree.ts";
 import { isChosen, isSwapped, type FlowPage } from "./flow-view.ts";
 import { askWords, betweenWords, nameWords, placeWords, waitWords } from "./step-words.ts";
@@ -26,6 +26,7 @@ function WaitPill({ page, step, hasPaths }: CardProps<"wait"> & { hasPaths: bool
         {otherWay(step) !== null && !hasPaths && <span className={styles.sub}>{copy.pastEnds}</span>}
         {isSwapped(page.flow, step.id) && <VisuallyHidden>{copy.isSwapped}</VisuallyHidden>}
       </span>
+      <Changed page={page} part={step.id} />
       <Lock page={page} step={step.id} />
     </>
   );
@@ -42,6 +43,7 @@ function CardBody({ page, step }: CardProps<"message" | "call" | "branch">) {
         <Icon d={STEP_ICONS[step.kind]} size="xs" />
         {copy.kinds[step.kind]}
         <span className={styles.badges}>
+          <Changed page={page} part={step.id} />
           <Lock page={page} step={step.id} />
           {step.kind !== "branch" && <StepBadge page={page} step={step} />}
         </span>

@@ -35,6 +35,12 @@ export function Lock({ page, step }: { page: FlowPage; step: string }) {
   );
 }
 
+/** The dot of what the draft changes: a step by its id, a path as `path:<id>`, a fall-off as `fall:<id>`. */
+export function Changed({ page, part }: { page: FlowPage; part: string }) {
+  if (!page.flow.changed.has(part)) return null;
+  return <span className={styles.changed} role="img" aria-label={copy.changed} title={copy.changed} />;
+}
+
 /** Whether a message that is on waits for WhatsApp to approve it. */
 const isWithWhatsApp = (page: FlowPage, step: FlowStep): boolean =>
   step.kind === "message" && step.off !== true && messageOf(page.flow, step)?.approved === false;
@@ -101,6 +107,7 @@ export function FallRow({ page, drop, whole = false }: { page: FlowPage; drop: D
           <span className={styles.fallIf}>{fallWords(drop.fall)}</span>
           <FallPlace page={page} drop={drop} />
         </span>
+        <Changed page={page} part={`fall:${id}`} />
       </Pressable>
     );
   }
@@ -122,6 +129,7 @@ export function FallRow({ page, drop, whole = false }: { page: FlowPage; drop: D
           </Pressable>
         )}
       </span>
+      <Changed page={page} part={`fall:${id}`} />
     </div>
   );
 }
@@ -143,6 +151,7 @@ export function PathHead({ page, path, bar = false }: { page: FlowPage; path: Pa
         >
           {path.label}
         </Pressable>
+        <Changed page={page} part={`path:${path.id}`} />
         {splits(path) && (
           <IconButton
             d={isShut ? ACTION_ICONS.chevronDown : ACTION_ICONS.chevronUp}

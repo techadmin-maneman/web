@@ -166,6 +166,20 @@ export const editing = {
     approved: (message: string) => `WhatsApp hasn’t approved “${message}” yet.`,
     whole: "The flow doesn’t join up. Discard the changes and start again.",
   },
+  publish: {
+    button: "Check and publish",
+    yes: "Publish",
+    changes: "Changes",
+    checks: "Checks",
+    finish: (clients: number) =>
+      clients === 1
+        ? "1 client, who finishes on the version they started"
+        : `${String(clients)} clients, who finish on the version they started`,
+    done: "Published. Clients who start now get this version.",
+    moved: "Someone changed this flow first. These are the changes and checks now.",
+    /** Published or discarded by someone else, so nothing is left to publish. */
+    gone: "Someone changed this flow first. This is the flow as it is now.",
+  },
   turn: {
     on: "Switch on",
     off: "Switch off",
@@ -211,6 +225,7 @@ export const editing = {
   errors: {
     superseded: "Someone changed this flow first. Reload to see it as it is now.",
     not_changeable: "This flow can’t be changed.",
+    not_ready: "A check isn’t met, so it wasn’t published.",
     invalid_request: "That part of the flow is locked.",
     unknown: "That didn’t save. Try again.",
   },

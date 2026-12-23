@@ -503,6 +503,7 @@ export const flowPage = {
   pastEnds: "Already past: ends",
   isSwapped: "Comes after the step below it",
   locked: "Locked",
+  changed: "Changed, not published",
   off: "Off",
   withWhatsApp: "With WhatsApp",
   inIt: (clients: number) => `· ${String(clients)} in it now`,

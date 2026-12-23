@@ -1,0 +1,34 @@
+/* The drawer that publishes a flow (PublishDrawer.tsx): what the draft changes, and each check with its mark. */
+
+.changes,
+.checks {
+  display: flex;
+  flex-direction: column;
+  margin: var(--sp-12) 0 0;
+}
+
+.changes {
+  gap: var(--sp-4);
+  padding-left: var(--sp-16);
+}
+
+.checks {
+  gap: var(--sp-8);
+  padding: 0;
+  list-style: none;
+}
+
+.check {
+  display: grid;
+  grid-template-columns: var(--sp-20) 1fr;
+  align-items: start;
+  gap: var(--sp-8);
+}
+
+.met {
+  color: var(--ui-accent);
+}
+
+.unmet {
+  color: var(--ui-error);
+}

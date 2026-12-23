@@ -26,3 +26,34 @@ it("draws the version in force where there is no draft, and the draft where noth
   expect(drawn(flowWith(2, [version(2, 2)]), "draft")).toBe(2);
   expect(drawn(flowWith(null, [version(3, 3)]), "live")).toBe(3);
 });
+
+const { steps } = definition;
+const branch = steps.find((step) => step.kind === "branch");
+
+it("marks each part the draft changes where it still stands, and nothing on the version in force", () => {
+  if (branch === undefined) throw new Error("After the demo has lost its branch");
+  const changes = [
+    { change: "off", step: "message_1" },
+    { change: "removed", step: "gone" },
+    { change: "leads", step: null, path: null },
+    { change: "leads", step: "wait_1", path: null },
+    { change: "leads", step: branch.id, path: null },
+    { change: "path_asks", step: branch.id, path: 1 },
+    { change: "path_removed", step: "branch_2", path: 0 },
+    { change: "fall_changed", fall: "fall_1" },
+    { change: "fall_removed", fall: "fall_2" },
+  ];
+  const flow = {
+    ...flowWith(2, [version(3, steps.length), version(2, 2)]),
+    draft_state: { changes },
+  } as unknown as Flow;
+  expect([...(viewOf(flow, "draft")?.changed ?? [])]).toEqual([
+    "message_1",
+    "wait_1",
+    `path:${branch.id}:else`,
+    `path:${branch.id}:1`,
+    "branch_2",
+    "fall:fall_1",
+  ]);
+  expect(viewOf(flow, "live")?.changed.size).toBe(0);
+});
