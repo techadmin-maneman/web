@@ -400,11 +400,5 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
     leftAtT: "Bookings and leads made since are lost here; the CRM has the leads",
     putBackBy: "The rows since `<T>`",
   },
-  {
-    what: "Technicians, and the old catalogue table",
-    tables: ["technicians", "technician_grades", "fsm_items"],
-    leftAtT: "A technician added or changed since, or a grade given them, goes back",
-    putBackBy: "The rows since `<T>`; ops can add one again on the Technicians page",
-  },
   ...MORE_GROUPS,
 ];
