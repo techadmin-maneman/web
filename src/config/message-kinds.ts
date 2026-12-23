@@ -68,5 +68,6 @@ export const MESSAGE_KINDS = [
   "own_patch_nudge",
   "own_patch_care",
   "cohort_message", // Growth's message to a PostHog cohort's members; its subject is the send (cohort_sends)
+  "flow_message", // one ops wrote themselves, which goes only in a flow (src/policy/own-messages.ts)
 ] as const;
 export type MessageKind = (typeof MESSAGE_KINDS)[number];

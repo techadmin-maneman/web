@@ -12,7 +12,7 @@ import { reminderHourCame } from "../cities/city-rules.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import type { Pass, Source } from "./pass.ts";
 import { leftOf, stepOf, versionOf } from "./runs.ts";
-import type { StepKind } from "./step-kinds.ts";
+import { onceBySql, type StepKind } from "./step-kinds.ts";
 
 /** Binds a value, and answers its placeholder. */
 export type Bind = (value: SqlValue) => string;
@@ -193,8 +193,9 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
          (SELECT json_group_object(c.flow_step, json(c.answers)) FROM calls c
            WHERE c.flow_run_id = r.id AND c.answers IS NOT NULL) AS answers,
          (SELECT json_group_array(e.id) FROM flow_events e WHERE e.person_id = r.person_id) AS told,
-         (SELECT json_group_object(each.kind, each.at) FROM (SELECT m.kind, MAX(m.created_at) AS at
-           FROM outbound_messages m WHERE ${sent} GROUP BY m.kind) each) AS sent,
+         (SELECT json_group_object(each.once, each.at) FROM (SELECT ${onceBySql("m")} AS once, MAX(m.created_at) AS at
+           FROM outbound_messages m WHERE (${sent}) AND (m.kind <> 'flow_message' OR EXISTS (
+             SELECT 1 FROM flow_runs o WHERE o.id = m.flow_run_id AND o.flow_id = r.flow_id)) GROUP BY once) each) AS sent,
          p.erased_at IS NOT NULL AS erased, ${hasNumberSql("p.mobile_e164")} AS has_number,
          ${askedNotSql("p.id")} AS asked_not, ${mayBeCalledSql("p.id")} AS may_be_called,
          ${latestConsentSql("p.id", "whatsapp_visits")} AS visits_agreed,

@@ -5,12 +5,26 @@ import type { MessageKind } from "../../config/message-kinds.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import { GOOGLE_REVIEW_LINK } from "../../config/reviews.ts";
 import type { Action } from "../../policy/flow-walk.ts";
+import { consentOfOwn } from "../../policy/own-messages.ts";
 import { isTimed, TIMED_KINDS, UNDER_LAUNCHES, type TimedTemplate } from "../../policy/timed-messages.ts";
 import { awaitingOf } from "../messages/template-rows.ts";
 
-/** The kind of message a step sends; null for one that sends none, or whose text is no timed one. */
-export const messageKindOf = (step: Pick<Action, "template">): MessageKind | null =>
-  isTimed(step.template) ? TIMED_KINDS[step.template] : null;
+/** The kind of message a step sends; null for one that sends none, or whose text is neither a timed one nor ops' own. */
+export function messageKindOf({ template, own }: Pick<Action, "template" | "own">): MessageKind | null {
+  if (own?.copiedFrom === null) return "flow_message";
+  const timed = own?.copiedFrom ?? template;
+  return isTimed(timed) ? TIMED_KINDS[timed] : null;
+}
+
+/** What a step's message is once by: its kind, but by its step for ops' own, whose messages are all of one kind. */
+export function onceBy(step: Pick<Action, "id" | "template" | "own">): string | null {
+  const kind = messageKindOf(step);
+  return kind === "flow_message" ? `${kind} ${step.id}` : kind;
+}
+
+/** That of a message `m` that went, in SQL, as `onceBy` has it. */
+export const onceBySql = (m: string): string =>
+  `IIF(${m}.kind = 'flow_message', ${m}.kind || ' ' || ${m}.flow_step, ${m}.kind)`;
 
 /** Whether and how a person can be reached now, asked before every step that reaches one. */
 interface Reach {
@@ -66,6 +80,13 @@ export interface Held {
   readonly reviewLink?: string | null;
 }
 
+/** Whether they agreed to a message: by its kind, or by what ops say theirs is, whose promotional ones stop at a STOP too. */
+function agreesTo(kind: MessageKind, own: Action["own"], reach: Reach): boolean {
+  if (own?.copiedFrom !== null) return UNDER_LAUNCHES.has(kind) ? reach.agreedToLaunches : reach.agreedToVisits;
+  if (consentOfOwn(own.kind) === "whatsapp_visits") return reach.agreedToVisits;
+  return reach.agreedToLaunches && !reach.askedNot;
+}
+
 /**
  * A message. Its row is written without consent or a number too, and the consumer skips it: the client's app is told by
  * that row, and what is once a client counts it. One who asked not to be contacted is still told of their visits; the
@@ -78,13 +99,17 @@ export function messageStep(db: D1Database, held: Held = {}): StepKind {
     (awaited ??= held.awaiting === undefined ? awaitingOf(db, HELD_FOR_APPROVAL) : Promise.resolve(held.awaiting));
   return {
     ask: async (step, reach) => {
-      const { template } = step;
-      if (!isTimed(template)) return "held";
+      const { own } = step;
+      const kind = messageKindOf(step);
+      if (kind === null || own?.hasWords === false) return "held";
       if (step.goes !== "any_time" && !reach.hourCame) return "held";
+      const template = own === undefined ? step.template : own.copiedFrom;
       if (template === "review_request_v1" && reviewLink === null) return "held";
-      if (isHeldForApproval(template) && (await awaiting()).has(template)) return "held";
-      const agreed = UNDER_LAUNCHES.has(TIMED_KINDS[template]) ? reach.agreedToLaunches : reach.agreedToVisits;
-      return agreed && reach.hasNumber && !reach.erased ? "goes" : "not";
+      // A copy has words of its own, so it waits for no approval of the first's.
+      if (own === undefined && isTimed(step.template) && isHeldForApproval(step.template)) {
+        if ((await awaiting()).has(step.template)) return "held";
+      }
+      return agreesTo(kind, own, reach) && reach.hasNumber && !reach.erased ? "goes" : "not";
     },
     start: (step, answer) => ({ result: answer === "goes" ? "sent" : "not_sent", message: messageKindOf(step) }),
   };

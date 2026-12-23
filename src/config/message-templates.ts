@@ -443,6 +443,7 @@ export const MESSAGE_CLASSES: Readonly<Record<MessageKind, MessageClass>> = {
   own_patch_nudge: "automatic", // scheduled
   own_patch_care: "automatic", // scheduled
   cohort_message: "automatic", // Growth's send to a cohort, not the client's own action
+  flow_message: "automatic", // a flow's, in its own time
 };
 
 /** A kind's class, defaulting to automatic for one this table does not name, so an unsure case is never open. */

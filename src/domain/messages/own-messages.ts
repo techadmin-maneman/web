@@ -17,7 +17,9 @@ import {
 import { isTimed, TIMED_KINDS, UNDER_LAUNCHES } from "../../policy/timed-messages.ts";
 import { auditStatementWhen, opsEntry, type AuditEntry, type Written } from "../platform/audit.ts";
 import { ownButtons, type OwnWords } from "./own-words.ts";
+import type { OwnStep } from "../../policy/flow-walk.ts";
 import { ownFormGiven, versionStatements, type WordingRefusal } from "./wording-edits.ts";
+import { hasWordsSql } from "./wording-in-force.ts";
 import { messageWords, type Did, type Forms } from "./wordings.ts";
 
 const Row = z.object({
@@ -48,6 +50,23 @@ export async function ownMessage(db: D1Database, id: OwnMessageId): Promise<OwnM
   if (read === null) return null;
   const { name, kind, about_visit, copied_from, revision } = Row.parse(read);
   return { id, name, kind, aboutVisit: about_visit === 1, copiedFrom: copied_from, revision };
+}
+
+/** Those of these messages ops wrote that are there, each as a flow's step sends it. */
+export async function ownSteps(db: D1Database, ids: readonly OwnMessageId[]): Promise<ReadonlyMap<string, OwnStep>> {
+  if (ids.length === 0) return new Map();
+  const { results } = await db
+    .prepare(
+      `SELECT m.id, m.kind, m.copied_from, ${hasWordsSql("m.id")} AS has_words FROM flow_messages m
+       WHERE m.id IN (SELECT value FROM json_each(?1))`,
+    )
+    .bind(JSON.stringify(ids))
+    .all<{ id: string; kind: OwnMessageKind; copied_from: string | null; has_words: number }>();
+  return new Map(
+    results.flatMap(({ id, kind, copied_from: from, has_words }) =>
+      from === null || isTimed(from) ? [[id, { kind, copiedFrom: from, hasWords: has_words === 1 }] as const] : [],
+    ),
+  );
 }
 
 /** What its words are held to; undefined for a copy of one of the code's, whose are held to the words before them. */

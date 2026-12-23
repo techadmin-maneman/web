@@ -292,6 +292,8 @@ async function contentOf(
       return composeTechnicianUpdate(db, row.subject_id, row.person_id, now);
     case "cohort_message":
       return composeCohortMessage(db, row.subject_id, row.person_id, { environment: config.environment });
+    case "flow_message":
+      return { skip: "no flow sends it" };
   }
 }
 

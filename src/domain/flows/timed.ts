@@ -5,7 +5,10 @@
 import { storedJson } from "../../lib/stored-json.ts";
 import type { Rows } from "../../lib/rows.ts";
 import type { ValueOf } from "../../policy/flow-times.ts";
+import type { OwnStep } from "../../policy/flow-walk.ts";
 import { ENGINE, FlowDefinition, problemsOf } from "../../policy/flows.ts";
+import { isOwnMessage, type OwnMessageId } from "../../policy/own-messages.ts";
+import { ownSteps } from "../messages/own-messages.ts";
 import type { OpsInputs } from "../platform/ops-settings.ts";
 import { hasHourCome, serve, type FlowToRun, type Pass, type Source } from "./pass.ts";
 import { callStep, messageStep, type Held } from "./step-kinds.ts";
@@ -85,8 +88,29 @@ export async function loadFlows(db: D1Database, ids: readonly string[]): Promise
     .bind(JSON.stringify(ids), ENGINE)
     .all<LoadedRow>();
   const rows = Map.groupBy(results, (row) => row.id);
-  return ids.map((id) => loaded(id, rows.get(id) ?? []));
+  const flows = ids.map((id) => loaded(id, rows.get(id) ?? []));
+  const named = flows.flatMap(({ flow }) =>
+    [...(flow?.versions.values() ?? [])].flatMap(({ steps }) =>
+      steps.flatMap((step) => ("template" in step && isOwnMessage(step.template ?? "") ? [step.template] : [])),
+    ),
+  );
+  if (named.length === 0) return flows;
+  const own = await ownSteps(db, [...new Set(named as OwnMessageId[])]);
+  return flows.map((each) => (each.flow === null ? each : { ...each, flow: withOwn(each.flow, own) }));
 }
+
+/** A flow with what each of its steps sends that ops wrote; a step whose message is not there is left, and held. */
+const withOwn = (flow: FlowToRun, own: ReadonlyMap<string, OwnStep>): FlowToRun => ({
+  ...flow,
+  versions: new Map(
+    [...flow.versions].map(([version, definition]) => {
+      const steps = definition.steps.map((step) =>
+        "template" in step ? { ...step, own: own.get(step.template ?? "") } : step,
+      );
+      return [version, { ...definition, steps }];
+    }),
+  ),
+});
 
 /** What a timed pass is given: the time, the hours and the figures ops set, and, for a test, what is held back. */
 export interface TimedPass extends Omit<Pass, "valueOf" | "kinds"> {
