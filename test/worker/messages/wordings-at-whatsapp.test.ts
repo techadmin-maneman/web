@@ -19,6 +19,7 @@ import { captureLogs, fakeFetch, json, markDatabase, NOW } from "../basics.ts";
 import { log } from "./visit-messages-fixtures.ts";
 
 const DEMO: TemplateName = "consultation_booked_v1";
+const AT = { flow: "booking", step: "demo_booked" };
 const NUMBER = "919800000000";
 const ASHA = { actor: { kind: "staff", id: "asha@team.test" } as const, requestId: "req-1", now: NOW };
 const MINUTE = 60_000;
@@ -69,10 +70,14 @@ async function approved(): Promise<void> {
     if (form === null) throw new Error("no words");
     const labels = form.buttons.map((button) => ("label" in button ? button.label : ""));
     const text = `${inParams(form)}\nSee you soon.`;
-    await setWording(env.DB, { message: DEMO, language, text, labels, revision: next?.revision ?? null }, ASHA);
+    await setWording(
+      env.DB,
+      { message: DEMO, language, text, labels, revision: next?.revision ?? null, sentBy: AT },
+      ASHA,
+    );
   }
   const { next } = await messageWords(env.DB, DEMO);
-  const outcome = await approveWording(env.DB, { message: DEMO, revision: next?.revision ?? "" }, ASHA);
+  const outcome = await approveWording(env.DB, { message: DEMO, revision: next?.revision ?? "", sentBy: AT }, ASHA);
   expect(outcome).toEqual({ outcome: "approved" });
 }
 
@@ -123,7 +128,7 @@ describe("the words we approved", () => {
     if (going.en === null) throw new Error("no words");
     const labels = going.en.buttons.map((button) => ("label" in button ? button.label : ""));
     const text = `${inParams(going.en)}\nSee you soon.`;
-    await setWording(env.DB, { message: DEMO, language: "en", text, labels, revision: null }, ASHA);
+    await setWording(env.DB, { message: DEMO, language: "en", text, labels, revision: null, sentBy: AT }, ASHA);
     expect(await submit()).toBe(0);
   });
 

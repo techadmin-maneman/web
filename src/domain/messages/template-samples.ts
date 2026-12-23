@@ -2,7 +2,7 @@
 // params in our order (src/config/message-templates.ts), which each approved template puts in its own. Every name and
 // number is made up.
 
-import { approvedTemplate, inForce } from "../../config/approved-templates.ts";
+import { approvedTemplate, inForce, type TemplateForm } from "../../config/approved-templates.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
 import { hindiParams, hindiVisitParams } from "../../policy/hindi-messages.ts";
@@ -21,8 +21,24 @@ const VISIT = [
   "Rs. 1,500",
 ] as const;
 
+/** What ops call each of a visit's params. */
+const VISIT_NAMES = [
+  "first name",
+  "visit",
+  "day",
+  "arrival time",
+  "technician",
+  "amount",
+  "reference",
+  "refunded to",
+  "minutes",
+  "amount back",
+] as const;
+
 /** A referral's params: first name, friend's name, visits, by when, the friend's. */
 const REFERRAL = ["Rohit", "Karan", "3 service visits", "31 Dec 2026", "3 service visits"] as const;
+
+const REFERRAL_NAMES = ["first name", "friend’s name", "visits", "use by", "friend’s visits"] as const;
 
 const withVisit = (changes: Record<number, string>): readonly string[] =>
   VISIT.map((value, index) => changes[index + 1] ?? value);
@@ -82,6 +98,40 @@ const SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
   own_patch_care_v1: ["Rohit", "https://maneman.in/guides/looking-after-a-hair-patch"],
 };
 
+const named = (changes: Record<number, string>): readonly string[] =>
+  VISIT_NAMES.map((name, index) => changes[index + 1] ?? name);
+const PAY_LINK_NAMES = ["first name", "amount", "what it pays for", "pay by", "link"] as const;
+const AREA_NAMES = ["first name", "area", "link"] as const;
+
+/** What ops call each param of a message whose are not a visit's; one with no more than a first name takes those. */
+const NAMES: Partial<Record<TemplateName, readonly string[]>> = {
+  login_code_v1: ["code"],
+  tryon_result_v1: ["first name", "link"],
+  tryon_result_v2: ["first name", "link"],
+  waitlist_listed_v1: AREA_NAMES,
+  waitlist_listed_alert_v1: AREA_NAMES,
+  launch_alert_v1: AREA_NAMES,
+  launch_alert_v2: AREA_NAMES,
+  address_not_served_v3: ["first name", "pincode"],
+  link_paid_v1: named({ 2: "hair patch" }),
+  fit_refunded_v1: named({ 2: "hair patch" }),
+  custom_order_paid_v1: named({ 2: "order number" }),
+  custom_order_refunded_v1: named({ 2: "order number" }),
+  payment_link_v1: PAY_LINK_NAMES,
+  advance_link_v1: PAY_LINK_NAMES,
+  move_proposed_v1: ["first name", "visit", "day", "new day", "arrival time", "technician"],
+  friend_fitted_v2: REFERRAL_NAMES,
+  friend_fitted_each_v1: REFERRAL_NAMES,
+  friend_fitted_yours_v1: REFERRAL_NAMES,
+  friend_fitted_thanks_v1: REFERRAL_NAMES,
+  friend_credited_v2: ["first name", "visits", "use by"],
+  referral_rejected_referrer_v1: REFERRAL_NAMES,
+  credits_expiring_v2: ["first name", "visits", "use by"],
+  deletion_rejected_v1: ["first name", "reason"],
+  fit_aftercare_v4: ["first name", "link"],
+  own_patch_care_v1: ["first name", "link"],
+};
+
 /** A visit's params in Hindi, which says one up to the consultation alone. */
 const HINDI_VISIT = hindiParams({
   params: withVisit({ 2: "demo" }),
@@ -119,4 +169,30 @@ export const samplesOf = (name: TemplateName, language: ChatLanguage): readonly 
 export function wordedSamplesOf(message: TemplateName, language: ChatLanguage): readonly string[] {
   const known = inForce(message);
   return samplesOf(known, approvedTemplate(known, language) === null ? "en" : language);
+}
+
+/** A detail a message's words say, by its number in them: what ops call it, and what it might say in each language. */
+export interface Detail {
+  readonly number: number;
+  readonly name: string;
+  readonly en: string;
+  readonly hi: string;
+}
+
+/** The details a message's texts say, in order. A login code's words are WhatsApp's, and name none. */
+export function detailsOf(
+  message: TemplateName,
+  texts: readonly (Pick<TemplateForm, "body" | "takes"> | null)[],
+): Detail[] {
+  const numbers = new Set(texts.flatMap((text) => (text === null || text.body === "" ? [] : text.takes)));
+  const names = NAMES[inForce(message)] ?? VISIT_NAMES;
+  const [en, hi] = [wordedSamplesOf(message, "en"), wordedSamplesOf(message, "hi")];
+  return [...numbers]
+    .sort((one, other) => one - other)
+    .map((number) => ({
+      number,
+      name: names[number - 1] ?? "",
+      en: en[number - 1] ?? "",
+      hi: hi[number - 1] ?? "",
+    }));
 }

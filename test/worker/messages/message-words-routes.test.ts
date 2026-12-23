@@ -4,6 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { HINDI_BUTTONS } from "../../../src/config/hindi-templates.ts";
 import type { App } from "../../../src/http/context.ts";
 import { SUBMIT_URL } from "../../../src/providers/messaging/msg91-templates.ts";
 import { fakeFetch, json, NOW } from "../basics.ts";
@@ -13,19 +14,22 @@ const DEMO = "consultation_booked_v1";
 
 interface Words {
   text: string;
-  buttons: { label: string; locked: boolean }[];
+  buttons: { kind: string; label: string; locked: boolean }[];
 }
 interface New extends Words {
   status: string;
   reason: string | null;
   set: { by: string; at: string } | null;
 }
+type Did = { by: string; at: string } | null;
 interface Message {
   message: string;
   locked: boolean;
   standing: string | null;
-  going: { en: Words | null; hi: Words | null };
-  new: { en: New | null; hi: New | null } | null;
+  going: { en: Words | null; hi: Words | null; approved: Did };
+  new: { en: New | null; hi: New | null; approved: Did; went_out: string | null } | null;
+  hindi_buttons: Words["buttons"] | null;
+  details: { number: number; name: string; en: string; hi: string }[];
   revision: string | null;
   submits: boolean;
 }
@@ -129,6 +133,48 @@ describe("one message", () => {
     expect((await read()).new?.hi?.reason).toBe("The body may not end in a variable");
   });
 
+  it("says a language never reached WhatsApp, and not that it was refused for a reason", async () => {
+    await edit("en");
+    await approve();
+    await mark("hi", "refused", "NOT_RECEIVED");
+    expect((await read()).new?.hi).toMatchObject({ status: "not_received", reason: null });
+  });
+
+  it("names each detail its words say, with what it might say in each language", async () => {
+    const { details, going } = await read();
+    expect(details.map(({ number, name }) => [number, name])).toEqual([
+      [1, "first name"],
+      [3, "day"],
+      [4, "arrival time"],
+    ]);
+    expect(details[1]).toMatchObject({ en: "Thu 24 Sep", hi: "गुरु 24 सितंबर" });
+    for (const { number } of details) expect(going.en?.text).toContain(`{{${String(number)}}}`);
+  });
+
+  it("says who approved the new words, then the ones going out, and when new ones once went out", async () => {
+    await edit("en");
+    expect((await read()).new).toMatchObject({ approved: null, went_out: null });
+    await approve();
+    const by = (await read()).new?.approved;
+    expect(by?.at).toBe(NOW.toISOString());
+    await mark("en", "passed");
+    await mark("hi", "passed");
+    expect(await read()).toMatchObject({ new: null, going: { approved: by } });
+    await env.DB.prepare("UPDATE message_wordings SET went_out_at = ?1").bind(NOW.toISOString()).run();
+    await mark("hi", "refused", "PAUSED");
+    expect(await read()).toMatchObject({ new: { went_out: NOW.toISOString() }, going: { approved: null } });
+  });
+
+  it("gives the buttons a first Hindi text has, their kinds and locked labels, until it has one", async () => {
+    expect((await read()).hindi_buttons).toBeNull();
+    const { going, hindi_buttons: buttons } = await read("fit_nudge_v1");
+    expect(going.hi).toBeNull();
+    expect(buttons?.map(({ kind, locked }) => [kind, locked])).toEqual(
+      going.en?.buttons.map(({ kind, locked }) => [kind, locked]),
+    );
+    expect(buttons?.find(({ kind }) => kind === "stop")?.label).toBe(HINDI_BUTTONS.stop);
+  });
+
   it("is told as with WhatsApp while a submission's answer is unknown", async () => {
     await edit("en");
     await approve();
@@ -159,6 +205,18 @@ describe("an edit", () => {
     await edit("en");
     await approve();
     expect(await errorOf(await edit("en"))).toEqual([409, "template_awaiting", undefined]);
+  });
+
+  it("and an approval keep in the log the flow and the step that send the message", async () => {
+    await edit("en");
+    await approve();
+    const { results } = await env.DB.prepare(
+      "SELECT detail FROM audit_log WHERE action LIKE 'message_words.%' ORDER BY rowid",
+    ).all<{ detail: string }>();
+    expect(results.map(({ detail }) => JSON.parse(detail) as object)).toEqual([
+      expect.objectContaining({ flow: "booking", step: "demo_booked", language: "en" }),
+      expect.objectContaining({ flow: "booking", step: "demo_booked", version: 1 }),
+    ]);
   });
 
   it("and an approval are refused in a locked flow, and leave nothing behind", async () => {

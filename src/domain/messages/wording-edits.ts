@@ -7,6 +7,7 @@ import type { TemplateName } from "../../config/message-templates.ts";
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
 import { wordRefusal, type WordRefusal } from "../../policy/word-checks.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
+import type { SentBy } from "./flow-messages.ts";
 import { hasEnded, isDraft, isUnsent, messageWords, type Did, type Forms, type Wording } from "./wordings.ts";
 
 /** The longest a message may be, in characters. */
@@ -49,6 +50,8 @@ export interface WordsGiven {
   readonly labels: readonly string[];
   /** The revision of the words they were written over; null where there were none but those going out. */
   readonly revision: string | null;
+  /** What sends it, for the log to name it by. */
+  readonly sentBy: SentBy;
 }
 
 export type WordsSet = { readonly outcome: "set" | "conflict" | "with_whatsapp" | WordingRefusal };
@@ -103,7 +106,7 @@ export async function setWording(db: D1Database, given: WordsGiven, written: Wri
 
 interface Batch {
   readonly db: D1Database;
-  readonly given: Pick<WordsGiven, "message" | "language">;
+  readonly given: Pick<WordsGiven, "message" | "language" | "sentBy">;
   readonly written: Written;
   readonly next: Wording | null;
   /** Who gave a language the words this write leaves it with. */
@@ -114,11 +117,21 @@ interface Batch {
 
 const textValues = ({ body, takes, buttons }: TemplateForm) => [body, JSON.stringify(takes), JSON.stringify(buttons)];
 
+const idsOf = ({ flow, step }: SentBy) => ({ flow, step });
+
 /** The entry for a write that held: `condition`'s placeholder, ?10, is `bind`. */
 const audited = ({ db, given, written }: Batch, condition: string, bind: string): D1PreparedStatement =>
   auditStatementWhen(
     db,
-    opsEntry(written, "message_words.set", { kind: "message_words", id: given.message }, { language: given.language }),
+    opsEntry(
+      written,
+      "message_words.set",
+      { kind: "message_words", id: given.message },
+      {
+        ...idsOf(given.sentBy),
+        language: given.language,
+      },
+    ),
     written.now,
     { sql: condition, binds: [bind] },
   );
@@ -231,7 +244,7 @@ export type WordingApproved = { readonly outcome: "approved" | "conflict" | "not
  */
 export async function approveWording(
   db: D1Database,
-  { message, revision }: { readonly message: TemplateName; readonly revision: string },
+  { message, revision, sentBy }: { readonly message: TemplateName; readonly revision: string; readonly sentBy: SentBy },
   written: Written,
 ): Promise<WordingApproved> {
   const { next } = await messageWords(db, message);
@@ -255,7 +268,15 @@ export async function approveWording(
       .bind(name),
     auditStatementWhen(
       db,
-      opsEntry(written, "message_words.approve", { kind: "message_words", id: message }, { version: next.version }),
+      opsEntry(
+        written,
+        "message_words.approve",
+        { kind: "message_words", id: message },
+        {
+          ...idsOf(sentBy),
+          version: next.version,
+        },
+      ),
       written.now,
       { sql: "EXISTS (SELECT 1 FROM message_wordings WHERE name = ?10)", binds: [name] },
     ),

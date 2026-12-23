@@ -4,6 +4,8 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { listFlows } from "../../../src/domain/flows/flows.ts";
 import { flowMessages } from "../../../src/domain/messages/flow-messages.ts";
+import { templateBefore } from "../../../src/domain/messages/template-rows.ts";
+import { detailsOf } from "../../../src/domain/messages/template-samples.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { log } from "./visit-messages-fixtures.ts";
 
@@ -26,11 +28,23 @@ async function anOpenOne() {
 
 describe("the messages ops may give new words", () => {
   it("are those the flows send, and no other", async () => {
-    const all: ReadonlyMap<string, { locked: boolean }> = await messages();
-    const { message } = await anOpenOne();
-    expect(all.get(message)).toEqual({ locked: false });
-    expect(all.get("login_code_v1")).toEqual({ locked: true });
+    const all: ReadonlyMap<string, object> = await messages();
+    const { message, flow, step } = await anOpenOne();
+    expect(all.get(message)).toEqual({ locked: false, flow, step });
+    expect(all.get("login_code_v1")).toMatchObject({ locked: true });
     expect(all.has("cohort_app_v1")).toBe(false);
+  });
+
+  it("have a name of its own and a sample in each language for every detail their words say", async () => {
+    for (const message of (await messages()).keys()) {
+      const { en, hi } = (await templateBefore(env.DB, message)).forms;
+      const details = detailsOf(message, [en, hi]);
+      expect([message, new Set(details.map(({ name }) => name)).size]).toEqual([message, details.length]);
+      expect([message, details.filter(({ name, en: said, hi: inHindi }) => !name || !said || !inHindi)]).toEqual([
+        message,
+        [],
+      ]);
+    }
   });
 
   it.each([
@@ -42,21 +56,21 @@ describe("the messages ops may give new words", () => {
     const statement = env.DB.prepare(lock);
     await (lock.includes("?2") ? statement.bind(flow, step) : statement.bind(flow)).run();
     const all: ReadonlyMap<string, { locked: boolean }> = await messages();
-    expect(all.get(message)).toEqual({ locked: true });
+    expect(all.get(message)).toMatchObject({ locked: true });
   });
 
   it("are all locked while a locked flow's steps cannot be read", async () => {
     const flows = await listFlows(env.DB, NOW, log);
     const { message } = await anOpenOne();
-    const unread = { locked: true, step_locks: {}, in_force: { definition: null }, draft: null };
-    expect(flowMessages([...flows, { ...unread, locked: false }]).get(message)).toEqual({ locked: false });
-    expect(flowMessages([...flows, unread]).get(message)).toEqual({ locked: true });
+    const unread = { id: "unread", locked: true, step_locks: {}, in_force: { definition: null }, draft: null };
+    expect(flowMessages([...flows, { ...unread, locked: false }]).get(message)).toMatchObject({ locked: false });
+    expect(flowMessages([...flows, unread]).get(message)).toMatchObject({ locked: true });
   });
 
   it("keep their words open where only the step's place is locked", async () => {
     const { flow, step, message } = await anOpenOne();
     await env.DB.prepare("UPDATE flows SET step_locks = json_object(?2, 'place') WHERE id = ?1").bind(flow, step).run();
     const all: ReadonlyMap<string, { locked: boolean }> = await messages();
-    expect(all.get(message)).toEqual({ locked: false });
+    expect(all.get(message)).toMatchObject({ locked: false });
   });
 });

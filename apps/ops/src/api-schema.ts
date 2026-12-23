@@ -41881,12 +41881,45 @@ export interface components {
             going: {
                 en: components["schemas"]["MessageWordsGoing"] | null;
                 hi: components["schemas"]["MessageWordsGoing"] | null;
+                /** @description Who approved them, and when; null where they are the ones the app came with. */
+                approved: {
+                    by: string;
+                    /** Format: date-time */
+                    at: string;
+                } | null;
             };
             /** @description The new words; a language that is null has none written, and they cannot be approved until it has. */
             new: {
                 en: components["schemas"]["MessageWordsNew"] | null;
                 hi: components["schemas"]["MessageWordsNew"] | null;
+                /** @description Who approved them, and when; null until someone does. */
+                approved: {
+                    by: string;
+                    /** Format: date-time */
+                    at: string;
+                } | null;
+                /** @description When clients first got them, where WhatsApp has since taken them back; else null. */
+                went_out: string | null;
             } | null;
+            /** @description The buttons a first Hindi text begins with; null where there is one. */
+            hindi_buttons: {
+                /**
+                 * @description What it does: opens a link of the message's own, stops our messages, opens the app or our Google reviews, sends its label as a reply, or copies the code.
+                 * @enum {string}
+                 */
+                kind: "link" | "stop" | "app" | "review" | "reply" | "copy_code";
+                /** @description Empty for a sign-in code's button, whose label is WhatsApp's. */
+                label: string;
+                /** @description Whether its label may not change. */
+                locked: boolean;
+            }[] | null;
+            /** @description Each detail its words say, by its number in them: what it is called, and what it might say in each language. */
+            details: {
+                number: number;
+                name: string;
+                en: string;
+                hi: string;
+            }[];
             /** @description The new words as they stand, which a change or an approval names; null where there are none. */
             revision: string | null;
             /** @description The longest a text and a button's label may be, in characters. */
@@ -41901,6 +41934,11 @@ export interface components {
             /** @description Its details by their number in the message, "{{5}}". Empty for a sign-in code, whose words are WhatsApp's. */
             text: string;
             buttons: {
+                /**
+                 * @description What it does: opens a link of the message's own, stops our messages, opens the app or our Google reviews, sends its label as a reply, or copies the code.
+                 * @enum {string}
+                 */
+                kind: "link" | "stop" | "app" | "review" | "reply" | "copy_code";
                 /** @description Empty for a sign-in code's button, whose label is WhatsApp's. */
                 label: string;
                 /** @description Whether its label may not change. */
@@ -41911,19 +41949,24 @@ export interface components {
             /** @description Its details by their number in the message, "{{5}}". Empty for a sign-in code, whose words are WhatsApp's. */
             text: string;
             buttons: {
+                /**
+                 * @description What it does: opens a link of the message's own, stops our messages, opens the app or our Google reviews, sends its label as a reply, or copies the code.
+                 * @enum {string}
+                 */
+                kind: "link" | "stop" | "app" | "review" | "reply" | "copy_code";
                 /** @description Empty for a sign-in code's button, whose label is WhatsApp's. */
                 label: string;
                 /** @description Whether its label may not change. */
                 locked: boolean;
             }[];
             /**
-             * @description approved: by us, and not sent to WhatsApp yet. promotional: WhatsApp files it as that, so it is not sent.
+             * @description approved: by us, and not sent to WhatsApp yet. not_received: it never reached WhatsApp, and saved and approved again it is sent anew. promotional: WhatsApp files it as that, so it is not sent.
              * @enum {string}
              */
-            status: "draft" | "approved" | "with_whatsapp" | "passed" | "refused" | "promotional";
+            status: "draft" | "approved" | "with_whatsapp" | "passed" | "refused" | "not_received" | "promotional";
             /** @description Why WhatsApp refused it, to follow "WhatsApp refused the Hindi:"; null where it gave no reason. */
             reason: string | null;
-            /** @description Who gave these words, and when; null where this language still has the words before. */
+            /** @description Who gave these words, and when; null where this language has the words going out. */
             set: {
                 by: string;
                 /** Format: date-time */

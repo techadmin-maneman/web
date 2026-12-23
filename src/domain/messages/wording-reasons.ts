@@ -2,10 +2,8 @@
 // (docs/decisions/0441-new-wording-goes-to-whatsapp.md). WhatsApp gives a code; MSG91, refusing first, a sentence.
 
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
-import { NOT_RECEIVED } from "./wordings-at-whatsapp.ts";
 
 const REASONS: Readonly<Partial<Record<string, string>>> = {
-  [NOT_RECEIVED]: "it didn’t reach WhatsApp",
   ABUSIVE_CONTENT: "it reads as abusive",
   ARCHIVED: "it was archived there",
   CATEGORY_NOT_AVAILABLE: "we can’t send this kind of message",

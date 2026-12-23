@@ -74179,11 +74179,37 @@ Request body:
               "type": "null"
             }
           ]
+        },
+        "approved": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "by": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "by",
+                "at"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who approved them, and when; null where they are the ones the app came with."
         }
       },
       "required": [
         "en",
-        "hi"
+        "hi",
+        "approved"
       ],
       "additionalProperties": false,
       "description": "What clients get now, in both languages until WhatsApp passes the new words in both."
@@ -74212,11 +74238,50 @@ Request body:
                   "type": "null"
                 }
               ]
+            },
+            "approved": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "by": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "by",
+                    "at"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Who approved them, and when; null until someone does."
+            },
+            "went_out": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "When clients first got them, where WhatsApp has since taken them back; else null."
             }
           },
           "required": [
             "en",
-            "hi"
+            "hi",
+            "approved",
+            "went_out"
           ],
           "additionalProperties": false
         },
@@ -74225,6 +74290,76 @@ Request body:
         }
       ],
       "description": "The new words; a language that is null has none written, and they cannot be approved until it has."
+    },
+    "hindi_buttons": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "link",
+                  "stop",
+                  "app",
+                  "review",
+                  "reply",
+                  "copy_code"
+                ],
+                "description": "What it does: opens a link of the message's own, stops our messages, opens the app or our Google reviews, sends its label as a reply, or copies the code."
+              },
+              "label": {
+                "type": "string",
+                "description": "Empty for a sign-in code's button, whose label is WhatsApp's."
+              },
+              "locked": {
+                "type": "boolean",
+                "description": "Whether its label may not change."
+              }
+            },
+            "required": [
+              "kind",
+              "label",
+              "locked"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The buttons a first Hindi text begins with; null where there is one."
+    },
+    "details": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "hi": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "name",
+          "en",
+          "hi"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Each detail its words say, by its number in them: what it is called, and what it might say in each language."
     },
     "revision": {
       "anyOf": [
@@ -74266,6 +74401,8 @@ Request body:
     "standing",
     "going",
     "new",
+    "hindi_buttons",
+    "details",
     "revision",
     "longest",
     "submits"
@@ -74289,6 +74426,18 @@ Request body:
       "items": {
         "type": "object",
         "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "link",
+              "stop",
+              "app",
+              "review",
+              "reply",
+              "copy_code"
+            ],
+            "description": "What it does: opens a link of the message's own, stops our messages, opens the app or our Google reviews, sends its label as a reply, or copies the code."
+          },
           "label": {
             "type": "string",
             "description": "Empty for a sign-in code's button, whose label is WhatsApp's."
@@ -74299,6 +74448,7 @@ Request body:
           }
         },
         "required": [
+          "kind",
           "label",
           "locked"
         ],
@@ -74329,6 +74479,18 @@ Request body:
       "items": {
         "type": "object",
         "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "link",
+              "stop",
+              "app",
+              "review",
+              "reply",
+              "copy_code"
+            ],
+            "description": "What it does: opens a link of the message's own, stops our messages, opens the app or our Google reviews, sends its label as a reply, or copies the code."
+          },
           "label": {
             "type": "string",
             "description": "Empty for a sign-in code's button, whose label is WhatsApp's."
@@ -74339,6 +74501,7 @@ Request body:
           }
         },
         "required": [
+          "kind",
           "label",
           "locked"
         ],
@@ -74353,9 +74516,10 @@ Request body:
         "with_whatsapp",
         "passed",
         "refused",
+        "not_received",
         "promotional"
       ],
-      "description": "approved: by us, and not sent to WhatsApp yet. promotional: WhatsApp files it as that, so it is not sent."
+      "description": "approved: by us, and not sent to WhatsApp yet. not_received: it never reached WhatsApp, and saved and approved again it is sent anew. promotional: WhatsApp files it as that, so it is not sent."
     },
     "reason": {
       "anyOf": [
@@ -74391,7 +74555,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "Who gave these words, and when; null where this language still has the words before."
+      "description": "Who gave these words, and when; null where this language has the words going out."
     }
   },
   "required": [
