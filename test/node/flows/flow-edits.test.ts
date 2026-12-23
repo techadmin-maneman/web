@@ -162,6 +162,10 @@ describe("an edit of a flow", () => {
       expect(editProblems(base, linked({ days }), {})).toEqual([`it links to ${days.setting}, which the flow did not`]);
     }
     expect(editProblems(base, linked({ days: 4 }), {})).toEqual([]);
+    const late = { ...nudge, late: { hours: { setting: "no_such_setting" } } } as FlowStep;
+    expect(editProblems(was, flow([booked, wait("two_days", 2, "nudge"), late, arrived, end]), {})).toEqual([
+      "it links to no_such_setting, which the flow did not",
+    ]);
   });
 
   it("may not grow past what any flow needs, in steps, in ways or in text", () => {
