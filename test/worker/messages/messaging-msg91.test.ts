@@ -157,6 +157,13 @@ describe("MSG91", () => {
       detail: "HTTP 200 Template not approved for ############",
       templateGone: "DELETED",
     });
+    // Its errors as an object: read for the template, and not put in the log.
+    expect(await send(() => json({ hasError: true, errors: { code: 132015, title: "Template is paused" } }))).toEqual({
+      ok: false,
+      transient: false,
+      detail: "HTTP 200",
+      templateGone: "PAUSED",
+    });
   });
 
   it("sends a Care reply in the team's own words, as MSG91's session message from the business number", async () => {

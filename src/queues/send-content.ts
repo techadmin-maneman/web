@@ -2,7 +2,7 @@
 // them; else as its template. What went is given back in words, for the client's chat to keep.
 
 import { approvedParams, approvedTemplate } from "../config/approved-templates.ts";
-import { isKnownTemplate, renderMessage } from "../config/message-templates.ts";
+import { renderMessage } from "../config/message-templates.ts";
 import type { Dependencies } from "../dependencies.ts";
 import { buttonWords } from "../domain/care/automatic-messages.ts";
 import type { SendResult } from "../providers/messaging/index.ts";
@@ -86,10 +86,9 @@ async function sendInChat(
   return refused ? null : result;
 }
 
-/** Ends ops' words where WhatsApp refused the message as it no longer has them; says whether it did. */
+/** Whether WhatsApp refused the message as it no longer has its words: those end, where ops gave them. */
 async function endedAsGone({ db, log }: Sending, { form }: Sendable, { result }: Handed): Promise<boolean> {
-  if (result.ok || result.templateGone === undefined) return false;
-  if (form === undefined || form === null || isKnownTemplate(form.name)) return false;
+  if (result.ok || result.templateGone === undefined || form === undefined || form === null) return false;
   await endWording(db, { name: form.name, language: form.language, reason: result.templateGone }, log);
   return true;
 }
