@@ -4,6 +4,7 @@
 import { answersOf } from "@rules/policy/flow-answers.ts";
 import type { FlowStep } from "@rules/policy/flows.ts";
 import type { When } from "./flow-edit.ts";
+import { whenWords, type FlowRead } from "./step-words.ts";
 
 type Branch = Extract<FlowStep, { kind: "branch" }>;
 export type Condition = When[number];
@@ -31,3 +32,7 @@ export function asksFor(flow: string, { paths }: Branch, at: number): Condition[
   const free = ASKED.filter((asked) => answers.includes("fact" in asked ? asked.fact : asked.not));
   return [...now, ...free.filter((asked) => !taken.has(keyOf(asked)))];
 }
+
+/** What may be asked, each by its key and its words. */
+export const askChoices = (flow: FlowRead, asks: readonly Condition[]) =>
+  asks.map((asked) => [keyOf(asked), whenWords(flow, [asked])] as const);

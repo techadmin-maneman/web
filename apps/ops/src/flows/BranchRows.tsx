@@ -20,7 +20,7 @@ import { EDITING } from "../content/common.ts";
 import { drawers as copy, editing as words } from "../content/flow-drawers.ts";
 import list from "../settings/list-editor.module.css";
 import { Moves } from "../settings/Moves.tsx";
-import { asksFor, keyOf, type Condition } from "./conditions.ts";
+import { askChoices, asksFor, keyOf, type Condition } from "./conditions.ts";
 import { laterThan, pathLine } from "./drawer-words.ts";
 import type { Editing } from "./editing.ts";
 import { AfterRow } from "./EditRows.tsx";
@@ -32,10 +32,6 @@ import { isByStart, upper, whenWords, type FlowRead } from "./step-words.ts";
 import styles from "./step-drawer.module.css";
 
 type Branch = Extract<FlowStep, { kind: "branch" }>;
-
-/** What may be asked, each by its key and its words. */
-const askChoices = (flow: FlowRead, asks: readonly Condition[]) =>
-  asks.map((asked) => [keyOf(asked), whenWords(flow, [asked])] as const);
 
 /** The boxes of a path's conditions, any of which takes someone down it; each by its key, empty until it is chosen. */
 function AskBoxes(props: {

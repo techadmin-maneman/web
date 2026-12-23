@@ -115,7 +115,12 @@ export const editing = {
     down: keptWhole(`Move down: ${what}`),
     remove: keptWhole(`Remove: ${what}`),
   }),
-  add: { condition: "Add condition", is: "Choose what happens." },
+  add: {
+    condition: "Add condition",
+    fall: "Add fall-off",
+    is: "Choose what happens.",
+    to: "Choose where they go.",
+  },
   remove: {
     step: "Remove step",
     asks: "Remove this step?",
