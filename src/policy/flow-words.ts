@@ -83,8 +83,9 @@ function messageProblem(id: string, message: OwnMessage | undefined, { starts }:
   const { kind, needsVisit, words } = message;
   // One start about a visit is enough: a person who came by another is written to from the visit they had. The code's
   // messages are written from no visit that was cancelled.
-  if (needsVisit && !starts.some(({ event }) => startsAboutVisit(event) && event !== "visit_cancelled")) {
-    return `${id} is written from a visit, and the flow starts from none`;
+  const visits = starts.filter(({ event }) => startsAboutVisit(event));
+  if (needsVisit && visits.every(({ event }) => event === "visit_cancelled")) {
+    return `${id} is written from a visit, and the flow starts from ${visits.length === 0 ? "none" : "cancelled ones alone"}`;
   }
   if (words === null) return `${id} has words WhatsApp has not passed in both languages`;
   if (!mayGoAs(kind, words.category)) return `${id} has words filed as ${words.category}, under too low a consent`;

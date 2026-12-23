@@ -91,6 +91,8 @@ describe("the words of one", () => {
     ["Hi {{1}}}, a word.", "holes"],
     ["Hi {{first_name}}, a word.", "holes"],
     ["Hi {{1\u200B}}, a word.", "holes"],
+    ["Hi {{1}}.\nMore on ｛｛3｝｝ today.", "holes"],
+    ["Hi {{1}}.\nMore on ｛first name｝ today.", "holes"],
     ["Hi {{1}}.\nMore on {{3}}ing.", "link_space"],
     ["Hi {{1}}.\nMore on {{3}}/free-now today.", "link_space"],
     ["Hi {{1}}.\nMore on {{3}}.html today.", "link_space"],
@@ -157,9 +159,11 @@ describe("publishing a flow that holds one", () => {
   it("refuses a copy written from its visit only where none of the flow's starts is about one", () => {
     const copy = { needsVisit: true };
     expect(problems([message(ID)], copy, { events: ["own_patch_marked", "own_patch_service_done"] })).toEqual([]);
-    const refused = [expect.stringContaining("is written from a visit")];
+    const refused = [expect.stringContaining("is written from a visit, and the flow starts from none")];
     expect(problems([message(ID)], copy, { events: ["own_patch_marked"] })).toEqual(refused);
-    expect(problems([message(ID)], copy, { events: ["visit_cancelled"] })).toEqual(refused);
+    expect(problems([message(ID)], copy, { events: ["visit_cancelled", "number_left"] })).toEqual([
+      expect.stringContaining("starts from cancelled ones alone"),
+    ]);
   });
 
   it("asks nothing of a step switched off", () => {

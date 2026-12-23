@@ -69,8 +69,8 @@ export function ownWordRefusal(
   }: { readonly language: "en" | "hi"; readonly aboutVisit: boolean; readonly longest: number },
 ): OwnWordRefusal | null {
   const known = new Set(Object.values(OWN_DETAILS).map((number) => `{{${String(number)}}}`));
-  // A brace left over is a detail typed wrong, which would go out as it was typed.
-  if (/[{}]/.test(text.replace(HOLES, (each) => (known.has(each) ? "" : each)))) return "holes";
+  // A brace left over, a full-width one too, is a detail typed wrong, which would go out as it was typed.
+  if (/[{}]/.test(text.replace(HOLES, (each) => (known.has(each) ? "" : each)).normalize("NFKC"))) return "holes";
   if (!aboutVisit && text.includes(hole("visit_day"))) return "visit_day";
   if (text.replace(LINK_ALONE, "").includes(hole("booking_link"))) return "link_space";
   if (text.length > longest) return "length";
