@@ -7,9 +7,9 @@ import { copyMessage } from "../../../src/domain/messages/own-messages.ts";
 import { grantCredits } from "../../../src/domain/money/credits.ts";
 import { ENGINE } from "../../../src/policy/flows.ts";
 import { markDatabase } from "../basics.ts";
-import { aPerson } from "../fixtures/index.ts";
-import { added, ASHA, passAll } from "../messages/own-message-fixtures.ts";
-import { remindOfCredits } from "./timed-pass.ts";
+import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { aboutTheirVisit, added, ASHA, passAll, promotional } from "../messages/own-message-fixtures.ts";
+import { followUp, remindOfCredits } from "./timed-pass.ts";
 
 const PERSON = "99999999-9999-4999-8999-999999999999";
 /** The last instant of 21 October 2026 in India, a month after the first reminder and a week after the last. */
@@ -18,14 +18,14 @@ const evening = (date: string) => new Date(`${date}T12:30:00.000Z`);
 const FIRST = evening("2026-09-21");
 const LAST = evening("2026-10-14");
 
-/** A third version of the credits flow, each of its messages `id`. */
-const sends = (id: string) =>
+/** A version of the flow after its newest, by its text `was` made to be `id`: each message of the credits flow's, unless said. */
+const sends = (id: string, { flow, was } = { flow: "credits", was: "credits_expiring_v2" }) =>
   env.DB.prepare(
     `INSERT INTO flow_versions (flow_id, version, live_at, engine, definition)
-     SELECT flow_id, 3, live_at, ?1, replace(definition, '"credits_expiring_v2"', ?2)
-     FROM flow_versions WHERE flow_id = 'credits' AND version = 2`,
+     SELECT flow_id, version + 1, live_at, ?1, replace(definition, ?2, ?3)
+     FROM flow_versions WHERE flow_id = ?4 ORDER BY version DESC LIMIT 1`,
   )
-    .bind(ENGINE, `"${id}"`)
+    .bind(ENGINE, `"${was}"`, `"${id}"`, flow)
     .run();
 const written = async () =>
   (await env.DB.prepare("SELECT kind, flow_step FROM outbound_messages ORDER BY created_at").all()).results;
@@ -79,5 +79,101 @@ describe("a step with a message ops wrote", () => {
   it("is held where the message is not there", async () => {
     await sends(`own_${"0".repeat(24)}`);
     expect(await remindOfCredits(FIRST)).toEqual([]);
+  });
+});
+
+describe("whom a step with a message of ops' own reaches", () => {
+  const agrees = (purpose: string) => aConsent(PERSON, { purpose, created_at: evening("2026-09-01").toISOString() });
+  const asksNot = async () => {
+    await env.DB.prepare(
+      "INSERT INTO person_attribution (person_id, lost_no_contact, updated_at) VALUES (?1, 1, '2026-09-01T06:30:00.000Z')",
+    )
+      .bind(PERSON)
+      .run();
+    await env.DB.prepare("UPDATE people SET contactable = 0 WHERE id = ?1").bind(PERSON).run();
+  };
+  const cameTo = async () => {
+    await remindOfCredits(FIRST);
+    return env.DB.prepare("SELECT result FROM flow_steps_done WHERE step = 'first'").first("result");
+  };
+
+  it.each([
+    ["a promotional one, to nobody who agreed to nothing", promotional, [], "not_sent"],
+    ["a promotional one, not by the consent to visits", promotional, ["whatsapp_visits"], "not_sent"],
+    ["a promotional one, by the consent to launches", promotional, ["whatsapp_launches"], "sent"],
+    ["one about a visit, not by the consent to launches", aboutTheirVisit, ["whatsapp_launches"], "not_sent"],
+    ["one about a visit, by the consent to visits", aboutTheirVisit, ["whatsapp_visits"], "sent"],
+  ] as const)("%s", async (_what, message, purposes, result) => {
+    for (const purpose of purposes) await agrees(purpose);
+    const id = await added(message());
+    await passAll(id);
+    await sends(id);
+    expect(await cameTo()).toBe(result);
+  });
+
+  it.each([
+    ["not by a promotional one", promotional, "not_sent"],
+    ["still by one about their visit", aboutTheirVisit, "sent"],
+  ] as const)("someone who asked not to be contacted, %s", async (_what, message, result) => {
+    await agrees("whatsapp_visits");
+    await agrees("whatsapp_launches");
+    await asksNot();
+    const id = await added(message());
+    await passAll(id);
+    await sends(id);
+    expect(await cameTo()).toBe(result);
+  });
+});
+
+describe("two messages of ops' own at once", () => {
+  const AFTER = { flow: "after", was: "consultation_follow_up_v3" };
+  /** 6 pm on the day of two demos, an hour apart. */
+  const EVENING = evening("2026-09-21");
+  const followUps = (hour = 0) =>
+    followUp(new Date(EVENING.getTime() + hour * 3_600_000), { first: 2, second: 21 }, 18);
+  const demoAt = (start: string) =>
+    aVisit({ person_id: PERSON, type: "consultation", status: "completed", window_start: start, technician_id: "t1" });
+
+  beforeEach(async () => {
+    await aTechnician({ id: "t1" });
+    for (const purpose of ["whatsapp_visits", "whatsapp_launches"]) await aConsent(PERSON, { purpose });
+  });
+
+  it.each([
+    ["a client is sent one promotional one a pass", promotional, [1, 1, 0]],
+    ["one about each visit goes in the same pass", aboutTheirVisit, [2, 0, 0]],
+  ] as const)("%s", async (_what, message, passes) => {
+    const id = await added(message());
+    await passAll(id);
+    await sends(id, AFTER);
+    await demoAt("2026-09-21T04:30:00.000Z");
+    await demoAt("2026-09-21T06:30:00.000Z");
+    const counts: number[] = [];
+    for (const hour of [0, 1, 2]) counts.push((await followUps(hour)).length);
+    expect(counts).toEqual(passes);
+  });
+
+  it.each([
+    ["of another flow has not gone for this one", "day", 1],
+    ["of an earlier run of this flow has", "after", 0],
+  ])("a step of the same ID %s", async (_what, flow, count) => {
+    const id = await added(aboutTheirVisit());
+    await passAll(id);
+    await sends(id, AFTER);
+    const { id: visit = "" } = await demoAt("2026-09-21T06:30:00.000Z");
+    const at = "2026-09-21T10:30:00.000Z";
+    await env.DB.prepare(
+      `INSERT INTO flow_runs (id, flow_id, version, person_id, subject_kind, subject_id, event, counted_from, moment_at,
+         started_at, ended_at, outcome) VALUES ('before', ?1, 1, ?2, 'appointment', ?3, 'visit_booked', ?4, ?4, ?4, ?4, 'done')`,
+    )
+      .bind(flow, PERSON, visit, at)
+      .run();
+    await env.DB.prepare(
+      `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at,
+         flow_run_id, flow_step) VALUES ('m1', ?1, ?2, 'flow_message', 'appointment', ?3, 'sent', ?1, 'before', 'follow_up')`,
+    )
+      .bind(at, PERSON, visit)
+      .run();
+    expect(await followUps()).toHaveLength(count);
   });
 });
