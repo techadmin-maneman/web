@@ -4879,6 +4879,61 @@
    "added": "2026-12-23",
    "ref": "test/worker/messages/message-words-routes.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M454",
+   "class": "logic",
+   "triggers": [
+    "write",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "going back to how it was: tried from every state it can start in (both parts changed, refused, a part that was never there), and it leaves nothing new and deletes nothing clients once got",
+   "source": "PR-41-round-2",
+   "added": "2026-12-23",
+   "ref": "test/worker/messages/wordings.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M455",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a check on typed prices and counts, tried in each way they are written: Rs with no dot, INR, rupees after the figure, /-, Hindi digits; and a web address typed in",
+   "source": "PR-41-round-2",
+   "added": "2026-12-23",
+   "ref": "test/node/policy/word-checks.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M456",
+   "class": "messaging",
+   "triggers": [
+    "vendor",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a vendor's state that changes nothing here because it is unknown or incomplete is logged with what was said, as it may hold something locked for good",
+   "source": "PR-41-round-2",
+   "added": "2026-12-23",
+   "ref": "test/worker/messages/wordings-at-whatsapp.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M457",
+   "class": "api",
+   "triggers": [
+    "api"
+   ],
+   "check": "automated",
+   "text": "a list and the one record it opens tell the same state by the same word",
+   "source": "PR-41-round-2",
+   "added": "2026-12-23",
+   "ref": "test/worker/messages/message-words-routes.test.ts",
+   "automate": "test"
   }
  ]
 }
