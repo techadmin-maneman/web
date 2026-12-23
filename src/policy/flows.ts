@@ -482,13 +482,12 @@ export interface Nowhere {
 
 /** The ways of a version that lead nowhere, as where the step they led to was taken out. */
 export function nowhereIn(flow: FlowDefinition): Nowhere[] {
-  const steps = byId(flow.steps);
   const ways: Nowhere[] = [
     ...flow.steps.flatMap((step) => followsOf(step).map((to) => ({ of: "step" as const, id: step.id, to }))),
     ...fallsOf(flow).flatMap((fall) => ("next" in fall ? [{ of: "fall" as const, id: fall.id, to: fall.next }] : [])),
     ...(flow.asides ?? []).map(({ id, next }) => ({ of: "aside" as const, id, to: next })),
   ];
-  return ways.filter(({ to }) => !steps.has(to));
+  return ways.filter(({ to }) => !flow.steps.some(({ id }) => id === to));
 }
 
 const nowhereWords = ({ of, id, to }: Nowhere): string =>
@@ -517,9 +516,7 @@ function otherProblemsOf(flow: FlowDefinition, locks: StepLocks = {}): string[] 
     ...(steps.size === list.length ? [] : ["two steps have one ID"]),
     ...list.flatMap((step) => [...stepProblems(steps, step), ...neverProblems(steps, starts, step)]),
     ...fallProblems(flow),
-    ...Object.keys(locks)
-      .filter((id) => !steps.has(id))
-      .map((id) => `${id} is locked and missing`),
+    ...Object.keys(locks).flatMap((id) => (steps.has(id) ? [] : [`${id} is locked and missing`])),
   ];
 }
 

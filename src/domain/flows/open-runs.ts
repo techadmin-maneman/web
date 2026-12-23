@@ -189,7 +189,7 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
   const each = source.reads(pass, bind);
   const isSending = which !== "every" && "sending" in which;
   const reads = isSending ? { ...each, ...each.asSent } : each;
-  const came = reads.city === null ? null : reminderHourCame(reads.city, values.length + 1, pass.hours, pass.now);
+  const came = reminderHourCame(reads.city, values.length + 1, pass.hours, pass.now);
   values.push(...(came?.values ?? []));
   const { known, sent = "m.subject_id = r.subject_id" } = reads;
   const sentBefore = isSending ? ` AND m.created_at < ${bind(which.writtenAt)}` : "";
