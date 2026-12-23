@@ -10,7 +10,7 @@ import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Notice } from "@maneman/ui/Notice";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import form from "@maneman/ui/forms.module.css";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { drawers, editing } from "../content/flow-drawers.ts";
 import { said } from "../content/said.ts";
 import { useAccess } from "../lib/access.ts";
@@ -36,13 +36,19 @@ interface Props {
 }
 
 /** Who changed the flow first and when, where the activity log tells. */
-const movedWords = ({ edited_by: who, edited_at: at }: Props["state"]): string =>
-  who === null || at === null ? copy.moved : copy.movedBy(staffName(whoWords(who)), at);
+function Moved({ state: { edited_by: who, edited_at: at } }: Pick<Props, "state">) {
+  return (
+    <Notice tone="warning">
+      <span role="alert">{who === null || at === null ? copy.moved : copy.movedBy(staffName(whoWords(who)), at)}</span>
+    </Notice>
+  );
+}
 
 export function PublishDrawer(props: Props) {
   const { state, live, draft, isMoved, busy, refusal, reread, onPublish, onClose } = props;
   const mayApprove = useAccess().mayCall("POST /api/message-words/{message}/approve");
   const [isApproving, setApproving] = useState(false);
+  const approver = useRef<HTMLButtonElement>(null);
   const toApprove = mayApprove ? stepsToApprove(draft, state.faults) : [];
   if (isApproving) {
     return (
@@ -52,6 +58,7 @@ export function PublishDrawer(props: Props) {
         reread={reread}
         onClose={() => {
           setApproving(false);
+          requestAnimationFrame(() => approver.current?.focus());
         }}
       />
     );
@@ -64,6 +71,7 @@ export function PublishDrawer(props: Props) {
     <>
       {toApprove.length > 0 && (
         <Button
+          ref={approver}
           variant="primary"
           size="small"
           disabled={busy}
@@ -85,11 +93,7 @@ export function PublishDrawer(props: Props) {
   );
   return (
     <FormDrawer title={copy.button} sub={draft.name} busy={busy} foot={foot} onClose={onClose}>
-      {isMoved && (
-        <Notice tone="warning">
-          <span role="alert">{movedWords(state)}</span>
-        </Notice>
-      )}
+      {isMoved && <Moved state={state} />}
       <section className={form.group}>
         <h3 className={form.ruleTitle}>{copy.changes}</h3>
         <ul className={styles.changes}>
