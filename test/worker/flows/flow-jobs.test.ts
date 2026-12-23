@@ -89,4 +89,27 @@ it("tells ops where WhatsApp ends the words of a flow that is on, and closes the
   resolveAlert.mockClear();
   await serve();
   expect(resolveAlert.mock.calls).toEqual([["flow_stopped:after"]]);
+
+  // Out of the version in force, the message still goes to whoever is in the one before.
+  await env.DB.prepare(
+    `INSERT INTO flow_versions (flow_id, version, live_at, engine, definition)
+     SELECT flow_id, version + 1, live_at, engine, replace(definition, ?1, '"consultation_follow_up_v3"')
+     FROM flow_versions WHERE flow_id = 'after' ORDER BY version DESC LIMIT 1`,
+  )
+    .bind(`"${id}"`)
+    .run();
+  await standAll(id, "refused");
+  resolveAlert.mockClear();
+  await serve();
+  expect(resolveAlert.mock.calls).toEqual([["flow_stopped:after"]]);
+  await aPerson({ id: "asha" });
+  await env.DB.prepare(
+    `INSERT INTO flow_runs (id, flow_id, version, person_id, subject_kind, subject_id, event, counted_from, moment_at, started_at)
+     SELECT 'run-1', 'after', MAX(version) - 1, 'asha', 'appointment', 'gone', 'demo_done', ?1, ?1, ?1
+     FROM flow_versions WHERE flow_id = 'after'`,
+  )
+    .bind(NOW.toISOString())
+    .run();
+  await serve();
+  expect(alertOnce).toHaveBeenCalledTimes(2);
 });

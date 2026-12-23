@@ -11,6 +11,7 @@ import { isOwnMessage, type OwnMessageId } from "../../policy/own-messages.ts";
 import { ownSteps } from "../messages/own-messages.ts";
 import type { OpsInputs } from "../platform/ops-settings.ts";
 import { hasHourCome, serve, type FlowToRun, type Pass, type Source } from "./pass.ts";
+import { versionOf } from "./runs.ts";
 import { callStep, messageStep, type Held } from "./step-kinds.ts";
 
 /** The settings a timed flow's lengths link to, as the job has them. */
@@ -96,19 +97,46 @@ export async function loadFlows(db: D1Database, ids: readonly string[]): Promise
   );
   if (named.length === 0) return flows;
   const own = await ownSteps(db, [...new Set(named as OwnMessageId[])]);
-  return flows.map((each) => {
-    if (each.flow === null) return each;
-    return { ...each, flow: withOwn(each.flow, own), problems: [...each.problems, ...heldWords(each.flow, own)] };
-  });
+  return Promise.all(
+    flows.map(async (each) => {
+      if (each.flow === null) return each;
+      const held = await heldWords(db, each.flow, own);
+      return { ...each, flow: withOwn(each.flow, own), problems: [...each.problems, ...held] };
+    }),
+  );
 }
 
-/** The steps in force whose message ops wrote waits for words, as where WhatsApp refused them since: the rest go on. */
-const heldWords = ({ version, versions }: FlowToRun, own: ReadonlyMap<string, OwnStep>): string[] =>
-  (versions.get(version)?.steps ?? []).flatMap((step) => {
-    if (!("template" in step) || step.off === true || !isOwnMessage(step.template ?? "")) return [];
-    const isHeld = own.get(step.template ?? "")?.hasWords !== true;
-    return isHeld ? [`the words of "${step.id}" are not passed by WhatsApp`] : [];
-  });
+/** The versions of a flow that someone is still in. */
+async function openVersions(db: D1Database, flow: string): Promise<ReadonlySet<number>> {
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT ${versionOf("r")} AS version FROM flow_runs r WHERE r.flow_id = ?1 AND r.ended_at IS NULL`,
+    )
+    .bind(flow)
+    .all<{ version: number }>();
+  return new Set(results.map(({ version }) => version));
+}
+
+/**
+ * The steps whose message ops wrote waits for words, as where WhatsApp refused them since, in the version in force and in
+ * one before that someone is still in: the rest go on.
+ */
+async function heldWords(
+  db: D1Database,
+  { id, version, versions }: FlowToRun,
+  own: ReadonlyMap<string, OwnStep>,
+): Promise<string[]> {
+  const held = [...versions].flatMap(([on, { steps }]) =>
+    steps.flatMap((step) => {
+      if (!("template" in step) || step.off === true || !isOwnMessage(step.template ?? "")) return [];
+      return own.get(step.template ?? "")?.hasWords === true ? [] : [{ on, step: step.id }];
+    }),
+  );
+  if (held.length === 0) return [];
+  const open = held.some(({ on }) => on !== version) ? await openVersions(db, id) : new Set<number>();
+  const steps = new Set(held.flatMap(({ on, step }) => (on === version || open.has(on) ? [step] : [])));
+  return [...steps].map((step) => `the words of "${step}" are not passed by WhatsApp`);
+}
 
 /** A flow with what each of its steps sends that ops wrote; a step whose message is not there is left, and held. */
 const withOwn = (flow: FlowToRun, own: ReadonlyMap<string, OwnStep>): FlowToRun => ({
