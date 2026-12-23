@@ -5,6 +5,7 @@ import type { FlowDefinition, FlowStep, Length } from "@rules/policy/flows.ts";
 import { dayClock } from "@maneman/web-kit/dates";
 import {
   ASKS,
+  ASKS_WITHIN,
   AWAITED,
   COUNTED_MESSAGE,
   COUNTED_VISIT,
@@ -130,11 +131,16 @@ export const isByStart = ({ definition }: FlowRead, step: FlowStep): boolean =>
   step.id === definition.steps[0]?.id &&
   step.paths.every(({ when }) => when.every((asked) => "event" in asked));
 
+const withinOf = ({ paths }: Of<"branch">): Length | undefined =>
+  paths.flatMap(({ when }) => when.flatMap((asked) => ("within" in asked ? [asked.within] : [])))[0];
+
 /** What a branch asks. */
 export function askWords(flow: FlowRead, id: string): string {
   const step = flow.definition.steps.find((each) => each.id === id);
   if (step !== undefined && isByStart(flow, step)) return copy.whatStarted;
-  return ASKS[`${flow.id}.${id}`] ?? copy.which;
+  const within = step?.kind === "branch" ? withinOf(step) : undefined;
+  const timed = within === undefined ? undefined : ASKS_WITHIN[`${flow.id}.${id}`]?.(lengthWords(flow, within));
+  return timed ?? ASKS[`${flow.id}.${id}`] ?? copy.which;
 }
 
 export function goesWords(flow: FlowRead, { goes }: Of<"message">): string {

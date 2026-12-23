@@ -8,11 +8,14 @@ import {
   oftenWords,
   placeWords,
   startWords,
+  startsWords,
   timeWords,
   waitWords,
   whenWords,
   whoWords,
 } from "../../../../apps/ops/src/flows/step-words.ts";
+import { drawers } from "../../../../apps/ops/src/content/flow-drawers.ts";
+import { flowPage, flows, steps } from "../../../../apps/ops/src/content/flows.ts";
 import { FLOW_READS as FLOWS, flowRead } from "./flow-reads.ts";
 
 function stepOf(name: string) {
@@ -79,6 +82,33 @@ describe("the Flows page's words for a step", () => {
         for (const { when } of step.paths) expect(whenWords(flow, when)).not.toMatch(/_|undefined|^: /);
       }
     }
+  });
+
+  it("asks how lately by the time that stands now, a setting's too", () => {
+    expect(askWords(flowRead("day"), "told_soon")).toBe("Told in the last 4 hours?");
+    expect(askWords(flowRead("day"), "in_time")).toBe("Told within 3 minutes?");
+  });
+
+  it("counts in the list's short line the starts it doesn't name", () => {
+    const more = (id: string) => Number(/ (\d+) more$/.exec(startsWords({ id, starts: [] }))?.[1]);
+    expect(more("payments") + 2).toBe(flowRead("payments").definition.starts.length);
+    expect(more("moves") + 3).toBe(flowRead("moves").definition.starts.length);
+  });
+
+  it("counts none, one and several", () => {
+    expect([0, 1, 2].map(flows.inItNow)).toEqual(["0 clients in it now", "1 client in it now", "2 clients in it now"]);
+    expect([0, 1, 2].map(drawers.clients)).toEqual(["0 clients", "1 client", "2 clients"]);
+    expect([steps.reaches(0, 0), steps.reaches(1, 0), steps.reaches(0, 1), steps.reaches(2, 2)]).toEqual([
+      "Nothing sent",
+      "1 message",
+      "1 call",
+      "2 messages, 2 calls",
+    ]);
+    expect([1, 3].map(flowPage.stepCount)).toEqual(["1 step", "3 steps"]);
+    expect([1, 3].map((many) => flowPage.tries(many, "10 am", "7 pm"))).toEqual([
+      "Up to 1 try, 10 am to 7 pm",
+      "Up to 3 tries, 10 am to 7 pm",
+    ]);
   });
 
   it("says once a visit of a start about a visit, and names what any other is about", () => {

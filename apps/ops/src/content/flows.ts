@@ -208,8 +208,6 @@ export const ASKS: Readonly<Record<string, string>> = {
   "site.why": "Why wasn’t it taken?",
   "day.which_reminder": "Which reminder?",
   "day.demo_soon": "Is it a demo?",
-  "day.told_soon": "Told in the last 4 hours?",
-  "day.in_time": "Told within 10 minutes?",
   "after.may_follow": "Fit booked already?",
   "after.going_ahead": "Nudge them?",
   "after.still_going_ahead": "Nudge them again?",
@@ -242,6 +240,12 @@ export const ASKS: Readonly<Record<string, string>> = {
   "own.may_welcome": "May we welcome them?",
   "own.welcomed": "Nudge them?",
   "account.ruled": "What was ruled?",
+};
+
+/** The same, of a branch that asks whether something was within a length of time. */
+export const ASKS_WITHIN: Readonly<Record<string, (length: string) => string>> = {
+  "day.told_soon": (length) => `Told in the last ${length}?`,
+  "day.in_time": (length) => `Told within ${length}?`,
 };
 
 /** What is left where no path of a branch is met; any other says "Everyone else", or "No" to a question of one path. */
