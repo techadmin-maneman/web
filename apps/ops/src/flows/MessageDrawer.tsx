@@ -220,7 +220,11 @@ function Foot(props: {
       )}
       {message !== null && <Discard words={words} message={message} />}
       {remove}
-      {sentTo !== null && <InlineMessage tone="saved">{copy.test.sent(sentTo)}</InlineMessage>}
+      {sentTo !== null && (
+        <InlineMessage tone="saved" inline>
+          {copy.test.sent(sentTo)}
+        </InlineMessage>
+      )}
       {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
     </>
   );

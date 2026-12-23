@@ -5,7 +5,7 @@ import type { Locator, Page, Route } from "@playwright/test";
 import { fallAdded, fallChanged, fallRemoved, OWN, removed } from "../../apps/ops/src/flows/flow-edit.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, fails, json, type Answers } from "./fixtures.ts";
+import { answer, empty, fails, json, type Answers } from "./fixtures.ts";
 import { drafted, OPEN, wordsAsked } from "./fixtures/flows.ts";
 import { holding } from "./fixtures/whoami.ts";
 import { expectSending, heldBack } from "./form-drawer.ts";
@@ -14,7 +14,7 @@ import { flowChanges } from "../../src/policy/flow-diff.ts";
 import { FlowDefinition } from "../../src/policy/flows.ts";
 import { flowPage, flows, steps } from "../../apps/ops/src/content/flows.ts";
 import { said } from "../../apps/ops/src/content/said.ts";
-import { DISMISS } from "../../packages/ui/words.ts";
+import { DISMISS, EDITING } from "../../packages/ui/words.ts";
 
 type Flow = typeof OPEN;
 
@@ -114,6 +114,34 @@ test("opens the words to approve from where the flow is published, and comes bac
   await expect(button(approval, said.approve.both)).toBeVisible();
   await button(approval, DISMISS.cancel).click();
   await expect(button(drawer, said.approve.title)).toBeVisible();
+});
+
+test("says who a test went to in the foot, which stays as tall as it was", async ({ page }) => {
+  await open(page, OPEN, () => ({
+    "GET /api/step-testers": json({ people: ["neha.kapoor@maneman.test"] }),
+    "POST /api/message-words/{message}/test": empty(),
+  }));
+  await at(page, "follow_up").click();
+  const opener = button(page, said.test.title);
+  const foot = opener.locator("..");
+  await expect(opener).toBeVisible();
+  const { height = 0 } = (await foot.boundingBox()) ?? {};
+  await opener.click();
+  const drawer = drawerOf(page, said.test.title);
+  await box(drawer, said.test.to).selectOption("neha.kapoor@maneman.test");
+  await button(drawer, said.test.send).click();
+  await expect(foot.getByText(said.test.sent("Neha Kapoor"))).toBeVisible();
+  expect((await foot.boundingBox())?.height).toBe(height);
+});
+
+test("counts what is left of the words at the box's start, where nothing is missing from it", async ({ page }) => {
+  await open(page, OPEN);
+  await at(page, "follow_up").click();
+  await page.getByRole("button", { name: `${EDITING.change} ${said.words}` }).click();
+  const words = page.getByRole("textbox", { name: said.words });
+  const count = page.getByText(/characters left$/);
+  await expect(count).toBeVisible();
+  expect((await count.boundingBox())?.x).toBe((await words.boundingBox())?.x);
 });
 
 test("warns on the wait that makes a message's words untrue, and on no other step", async ({ page }) => {
