@@ -33,7 +33,7 @@ import {
   markDatabase,
   request,
 } from "../helpers.ts";
-import { DAY_MS, AGO, IN_TWO_MONTHS, over, rowsReadBy } from "./cron-reads-fixtures.ts";
+import { aFlowThatCalls, DAY_MS, AGO, IN_TWO_MONTHS, over, rowsReadBy } from "./cron-reads-fixtures.ts";
 import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 
 const AGO_PLUS_HOUR = new Date(NOW.getTime() - 60 * DAY_MS + 60 * 60 * 1000).toISOString();
@@ -647,6 +647,7 @@ describe("each minute's run", () => {
     await history(1, 400);
     await rowsReadByOneRun(); // the day's once-only work: the reconciliation's pass, the utilisation
     await mergedToday();
+    await aFlowThatCalls(HOURS_AGO);
     const overBudget: string[] = [];
     for (let minute = 0; minute < 60; minute += 1) {
       const statements = await statementsAt(minute, LOCAL_CONFIG);

@@ -3,7 +3,9 @@
 
 import { env } from "cloudflare:workers";
 import { expect, vi } from "vitest";
+import { ENGINE } from "../../../src/policy/flows.ts";
 import { NOW, captureLogs, countRowsRead } from "../basics.ts";
+import { FLOW } from "../calls/someone-to-call.ts";
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -30,3 +32,16 @@ export async function rowsReadBy(call: () => Promise<Response>): Promise<number>
   expect(answer.status).toBe(200);
   return read;
 }
+
+/** A flow of ops' own that calls whoever leaves a number (docs/decisions/0441-calls-in-the-flows.md). */
+export const aFlowThatCalls = (since: string) =>
+  env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO flows (id, name, position, is_on, locked, step_locks, begins_at, made_at)
+       VALUES ('ring', 'Ring new leads', 90, 1, 0, '{}', ?1, ?1)`,
+    ).bind(since),
+    env.DB.prepare(
+      `INSERT INTO flow_versions (flow_id, version, live_at, published_at, engine, definition)
+       VALUES ('ring', 1, ?1, ?1, ?2, ?3)`,
+    ).bind(since, ENGINE, JSON.stringify(FLOW)),
+  ]);
