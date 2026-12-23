@@ -147,9 +147,7 @@ describe("GET /api/clients/{id}/timeline", () => {
     await aCall("call-4", { ...noWord, placed_at: "2026-09-04T04:42:00.000Z" });
 
     const flow = { by: { side: "nobody", name: null }, kind: "call", flow: "New lead", tries_most: 3 };
-    const nothingFound = ["Wants a demo", "Day that suits", "Asked about"].map((name) =>
-      expect.objectContaining({ name, answer: null }),
-    );
+    const nothingFound = asks.map(({ name, type }) => ({ name, type, answer: null }));
     expect(await of("call")).toEqual([
       {
         ...{ ...flow, id: "call-4", at: "2026-09-04T04:42:00.000Z", nth: 1, result: "not_confirmed" },

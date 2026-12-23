@@ -42852,7 +42852,7 @@ export interface components {
             lead: string | null;
             /** @description The person's ID, which the CRM record carries as D1 Person ID. */
             person: string;
-            /** @description Their calls, each its provider's name and what the provider knows it by; empty for none. */
+            /** @description Each call: its provider, and what that knows it by. */
             calls: string[];
         } | {
             /** @enum {string} */

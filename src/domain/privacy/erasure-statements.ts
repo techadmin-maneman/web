@@ -25,6 +25,12 @@ const THEIR_CALLS = `SELECT json_group_array(c.provider || ' ' ||
   FROM calls c JOIN json_each('${JSON.stringify(Array.from({ length: MOST_TRIES }, (_, at) => at + 1))}') t ON t.value <= c.tries
  WHERE c.person_id = ?1 AND c.provider IS NOT NULL`;
 
+/** What Care finish by hand, in the CRM and with the calls' provider: a task on the board names it until they close it. */
+const leftToCare = (db: D1Database, personId: string, at: string): D1PreparedStatement =>
+  db
+    .prepare(`INSERT OR IGNORE INTO erasure_follow_ups (person_id, erased_at, calls) VALUES (?1, ?2, (${THEIR_CALLS}))`)
+    .bind(personId, at);
+
 /**
  * Everything else the batch changes, in an order the foreign keys allow: what
  * points at a row is dealt with before the row is deleted.
@@ -54,12 +60,7 @@ export async function personalDataStatements(
   );
 
   return [
-    // What Care finish by hand, in the CRM and with the calls' provider, which a task on the board names until they close it.
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO erasure_follow_ups (person_id, erased_at, calls) VALUES (?1, ?2, (${THEIR_CALLS}))`,
-      )
-      .bind(personId, at),
+    leftToCare(db, personId, at),
     // Expired jobs stop any render storing its result; the files go after the batch.
     db
       .prepare(
