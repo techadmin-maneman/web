@@ -240,9 +240,9 @@ const Call = z.strictObject({
   tries: z.int().min(1).max(MOST_TRIES),
   /** How long after a try that reached nobody the next one is due. */
   hours_apart: z.int().min(1).max(72),
-  /** The hours of the day in India it may be placed between. */
+  /** The hours of the day in India it may be placed between: from 9 am to 9 pm at the widest. */
   hours: z
-    .strictObject({ from: z.int().min(0).max(23), to: z.int().min(1).max(24) })
+    .strictObject({ from: z.int().min(9), to: z.int().max(21) })
     .refine(({ from, to }) => from < to, "the hours end before they start"),
   /** The longest the flow waits for its result, and what follows without one. */
   longest: Length,

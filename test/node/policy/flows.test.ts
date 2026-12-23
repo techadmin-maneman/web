@@ -288,6 +288,17 @@ describe("a flow with a call", () => {
     expect(publishProblems(flow(message("hello", "end"), END), null)).toEqual(["its locks cannot be read"]);
   });
 
+  it.each([
+    [9, 21, true],
+    [8, 21, false],
+    [9, 22, false],
+    [0, 24, false],
+    [21, 21, false],
+  ])("calls from %d to %d: %s", (from, to, may) => {
+    const steps = WITH_A_CALL.steps.map((step) => (step.kind === "call" ? { ...step, hours: { from, to } } : step));
+    expect(FlowDefinition.safeParse({ ...WITH_A_CALL, steps }).success).toBe(may);
+  });
+
   it("must say how long it waits for the result, and what follows without one", () => {
     const steps = WITH_A_CALL.steps.map((step) => (step.kind === "call" ? { ...step, longest: undefined } : step));
     expect(FlowDefinition.safeParse({ ...WITH_A_CALL, steps }).success).toBe(false);
