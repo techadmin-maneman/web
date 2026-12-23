@@ -128,6 +128,9 @@ describe("a message given another kind", () => {
       NOW.toISOString(),
     );
     expect(await toVisit(id)).toBe("in_use");
+    // Off, its flow still sends it to whoever ops let finish.
+    await run("UPDATE flows SET is_on = 0 WHERE id = 'after'");
+    expect(await toVisit(id)).toBe("in_use");
     await run("UPDATE flow_runs SET ended_at = ?1, outcome = 'done'", NOW.toISOString());
     expect(await toVisit(id)).toBe("changed");
   });
