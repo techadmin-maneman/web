@@ -179,6 +179,7 @@ async function tellIfFailed(basis: EventBasis, razorpayRefundId: string): Promis
       refund: razorpayRefundId,
       payment: kept.paymentId,
       amount: kept.amount,
+      hasClient: kept.personId !== null,
     }),
     ...(kept.personId === null ? {} : { link: paymentsTab(kept.personId) }),
   });

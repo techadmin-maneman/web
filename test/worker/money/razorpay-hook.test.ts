@@ -336,7 +336,8 @@ describe("Razorpay's webhook: a refund that fails, and an order paid twice", () 
       (await env.DB.prepare("SELECT message FROM alerts ORDER BY key").all<{ message: string }>()).results.map(
         (alert) => alert.message,
       );
-    const failed = (refund: string, amount: number) => ALERT_WORDS.refund_failed({ refund, payment: "pay_1", amount });
+    const failed = (refund: string, amount: number) =>
+      ALERT_WORDS.refund_failed({ refund, payment: "pay_1", amount, hasClient: true });
 
     beforeEach(async () => {
       await person("+919810000001");
@@ -418,6 +419,18 @@ describe("Razorpay's webhook: a refund that fails, and an order paid twice", () 
       await deliver(refundAt("refund.failed", "rfnd_1", { made: before(200), said: before(200) }), "evt_3");
       expect(await toRefund()).toEqual(["refund_failed 500000 pay_1"]);
     });
+  });
+
+  it("sends ops to Razorpay, not to a task, where the payment has no client, as no task lists it", async () => {
+    await deliver(paymentEvent("payment.captured"), "evt_1");
+    await deliver(refundEvent("refund.failed", 500000), "evt_2");
+    expect(await toRefund()).toEqual([]);
+    expect((await env.DB.prepare("SELECT message, link FROM alerts").all()).results).toEqual([
+      {
+        message: ALERT_WORDS.refund_failed({ refund: "rfnd_1", payment: "pay_1", amount: 500000, hasClient: false }),
+        link: null,
+      },
+    ]);
   });
 
   it("keeps when a refund failed, whatever is heard of it after", async () => {

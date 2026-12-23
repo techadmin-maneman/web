@@ -4686,6 +4686,19 @@
    "added": "2026-12-23",
    "ref": "test/worker/money/razorpay-hook.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M440",
+   "class": "money",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "Words send ops to a task in a state where no task is listed (a payment with no client, a record still settling), so nothing is done: for each state that raises the alert, look that the task it names is there, else say where to go.",
+   "source": "PR 40 round 4, logic FAIL",
+   "added": "2026-12-23",
+   "ref": "test/worker/money/razorpay-hook.test.ts",
+   "automate": "test"
   }
  ]
 }
