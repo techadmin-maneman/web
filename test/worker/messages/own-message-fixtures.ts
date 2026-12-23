@@ -38,6 +38,18 @@ export async function added(message: NewMessage = promotional()): Promise<OwnMes
   return answer.id;
 }
 
+/** The database, with one write of someone else's between what is read of it and what is then written. */
+export const beatenBy = (write: () => Promise<unknown>): D1Database =>
+  new Proxy(env.DB, {
+    get(db, key) {
+      if (key !== "batch") return Reflect.get(db, key, db) as unknown;
+      return async (statements: D1PreparedStatement[]) => {
+        await write();
+        return db.batch(statements);
+      };
+    },
+  });
+
 /** Both languages of a message's words, in every version, as one of WhatsApp's answers. */
 export const standAll = (id: string, status: string) =>
   env.DB.prepare(

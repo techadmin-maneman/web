@@ -17,7 +17,7 @@ import { messageWords } from "../../../src/domain/messages/wordings.ts";
 import type { OwnMessageId } from "../../../src/policy/own-messages.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { aPerson } from "../fixtures/index.ts";
-import { aboutTheirVisit, added, ASHA, BOOK, passAll, promotional, STOP } from "./own-message-fixtures.ts";
+import { aboutTheirVisit, added, ASHA, beatenBy, BOOK, passAll, promotional, STOP } from "./own-message-fixtures.ts";
 
 const AT = { flow: "after", step: "thanks" };
 
@@ -147,17 +147,6 @@ describe("a message given another kind", () => {
 
   it("is refused where someone's change, new words or a flow comes between the look and the write", async () => {
     const id = await added();
-    /** The database, with one write of someone else's before the first of these. */
-    const beatenBy = (write: () => Promise<unknown>) =>
-      new Proxy(env.DB, {
-        get(db, key) {
-          if (key !== "batch") return Reflect.get(db, key, db) as unknown;
-          return async (statements: D1PreparedStatement[]) => {
-            await write();
-            return db.batch(statements);
-          };
-        },
-      });
     const now = async () => {
       const row = await ownMessage(env.DB, id);
       const words = await messageWords(env.DB, id);

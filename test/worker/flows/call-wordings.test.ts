@@ -11,7 +11,7 @@ import { messageWords } from "../../../src/domain/messages/wordings.ts";
 import { FlowDefinition, type CallWords } from "../../../src/policy/flows.ts";
 import type { OwnMessageId } from "../../../src/policy/own-messages.ts";
 import { captureLogs, markDatabase } from "../basics.ts";
-import { aboutTheirVisit, added, ASHA, passAll, promotional } from "../messages/own-message-fixtures.ts";
+import { aboutTheirVisit, added, ASHA, beatenBy, passAll, promotional } from "../messages/own-message-fixtures.ts";
 
 const FLOW = "after";
 const AT = { flow: FLOW, step: "ring" };
@@ -114,12 +114,35 @@ describe("the words of a call", () => {
     expect((await Promise.all([approve(next), approve(next)])).filter((each) => each === "approved")).toHaveLength(1);
     expect((await audited()).filter((action) => action === "call_words.approve")).toHaveLength(1);
   });
+
+  it("are refused, and logged for no one, where someone's change comes between the look and the write", async () => {
+    const written = (db: D1Database, words: CallWords, revision: string | null) =>
+      setCallWords(db, { ...AT, words, revision }, ASHA);
+    await set(WORDS, null);
+    const read = (await newest()) ?? "";
+    const other = beatenBy(() => set(saying("Hello, a word?"), read));
+    expect(await approveCallWords(other, { ...AT, revision: read }, ASHA)).toEqual({ outcome: "conflict" });
+    expect(await stands()).toMatchObject({ approved: null, draft: { words: { script: { en: "Hello, a word?" } } } });
+
+    const draft = await newest();
+    const approvedFirst = beatenBy(() => approve(draft ?? ""));
+    expect(await written(approvedFirst, saying("Too late."), draft)).toEqual({ outcome: "conflict" });
+    await set(saying("Two words?"), await newest());
+    const second = (await newest()) ?? "";
+    const backToFirst = beatenBy(() => approve(second));
+    expect(await written(backToFirst, saying("Hello, a word?"), second)).toEqual({ outcome: "conflict" });
+    expect(await stands()).toMatchObject({ approved: { words: { script: { en: "Two words?" } } }, draft: null });
+    expect(await audited()).toEqual([
+      ...["call_words.set", "call_words.set", "call_words.approve"],
+      ...["call_words.set", "call_words.approve"],
+    ]);
+  });
 });
 
 describe("publishing a flow", () => {
-  const flow = (steps: object[], event = "visit_booked") =>
+  const flow = (steps: object[], ...events: string[]) =>
     FlowDefinition.parse({
-      starts: [{ event, often: "every_time" }],
+      starts: (events.length === 0 ? ["visit_booked"] : events).map((event) => ({ event, often: "every_time" })),
       only_for: [],
       leaves: [],
       steps: [...steps, { id: "end", kind: "end", outcome: "done" }],
@@ -188,13 +211,17 @@ describe("publishing a flow", () => {
     expect(await problems(flow([note(unstopped)]))).toEqual([expect.stringContaining("no button to stop it")]);
   });
 
-  it("refuses the visit's day in a flow about none, which a copy's own second detail is not", async () => {
+  it("refuses the visit's day in a flow about none", async () => {
     const id = await added(aboutTheirVisit());
     await pass(id);
     expect(await problems(flow([note(id)]))).toEqual([]);
     expect(await problems(flow([note(id)], "number_left"))).toEqual([expect.stringContaining("about none")]);
-    const copy = await copied("next_visit_due_v1");
-    expect(await problems(flow([note(copy)], "service_due"))).toEqual([expect.stringContaining("not passed")]);
+  });
+
+  it("takes a copy's own second detail, which is not the visit's day", async () => {
+    const copy = await copied("visit_reminder_v1");
+    expect((await messageWords(env.DB, copy)).going.en?.takes).toContain(2);
+    expect(await problems(flow([note(copy)], "visit_booked", "number_left"))).toEqual([]);
   });
 
   it("refuses a copy of a visit's message in a flow that starts from none", async () => {
