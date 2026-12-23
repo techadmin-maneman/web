@@ -99,7 +99,7 @@ export function publishFaults(flow: FlowDefinition, against: CheckedAgainst): Pu
     ...whole.map((problem) => ({ check: "whole" as const, problem })),
     ...neverRungIn(flow, times, valueOf).map((id) => ({
       check: "whole" as const,
-      problem: `${id} is never within the calling hours`,
+      problem: `${id} is never within the call hours`,
     })),
   ];
 }

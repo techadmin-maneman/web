@@ -141,7 +141,7 @@ describe("a draft", () => {
         setting === "call_hours" ? (key === "opens" ? set.opens : set.closes) : null,
     };
     expect(publishFaults(flow([ring, end]), against)).toEqual(
-      never.map((id) => ({ check: "whole", problem: `${id} is never within the calling hours` })),
+      never.map((id) => ({ check: "whole", problem: `${id} is never within the call hours` })),
     );
     expect(publishFaults(flow([{ ...ring, off: true }, end]), against)).toEqual([]);
   });
@@ -167,7 +167,7 @@ describe("a draft", () => {
     };
     const definition = flow([before, ring, end], { starts: [{ event: "visit_booked", often: "every_time" }] });
     expect(publishFaults(definition, against)).toEqual(
-      never.map((id) => ({ check: "whole", problem: `${id} is never within the calling hours` })),
+      never.map((id) => ({ check: "whole", problem: `${id} is never within the call hours` })),
     );
   });
 });

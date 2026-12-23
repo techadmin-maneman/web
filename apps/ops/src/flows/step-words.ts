@@ -125,10 +125,10 @@ function conditionWords(flow: FlowRead, asked: Condition): string {
 }
 
 /** Several things as one line: "A fit is booked, they’re lost or a patch is on order". */
-export function eitherWords(all: readonly string[]): string {
+export function eitherWords(all: readonly string[], joined: "or" | "and" = "or"): string {
   const said = all.map((words, at) => (at === 0 ? upper : lower)(words));
   const last = said.pop() ?? "";
-  return said.length === 0 ? last : `${said.join(", ")} or ${last}`;
+  return said.length === 0 ? last : `${said.join(", ")} ${joined} ${last}`;
 }
 
 /** A path's conditions as one line. */
@@ -285,7 +285,7 @@ function audienceWords(only: FlowDefinition["only_for"][number]): string {
 export function whoWords(flow: FlowRead): string {
   const { only_for: only } = flow.definition;
   if (only.length === 0) return flowPage.everyone;
-  return onlyFor(flow)?.who ?? only.map(audienceWords).join(", ");
+  return onlyFor(flow)?.who ?? eitherWords(only.map(audienceWords), "and");
 }
 
 /** When a message goes and how late it still may, on its card; null for one that always goes at once. */

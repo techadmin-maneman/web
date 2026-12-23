@@ -146,7 +146,7 @@ describe("the Flows page's words for a step", () => {
     const flow = flowRead("after");
     const only_for = ["lead" as const, "own_patch" as const, { came_by: "link-one" }];
     expect(whoWords({ ...flow, definition: { ...flow.definition, only_for } })).toBe(
-      "Leads, They wear their own hair patch, Came by a campaign link",
+      "Leads, they wear their own hair patch and came by a campaign link",
     );
   });
 });
