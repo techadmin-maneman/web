@@ -5,7 +5,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { JOB_ID } from "./fixtures.ts";
+import { JOB_ID, todayInIndia } from "./fixtures.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { atTheDoor } from "./on-phone.ts";
 import { startedThrough } from "./steps-fixtures.ts";
@@ -166,7 +166,8 @@ test("an I'm safe that cannot go says to call ops, and forgets it for the next S
 });
 
 test("shares where the phone is every two minutes while a visit is under way", async ({ page }) => {
-  await page.clock.install();
+  // The phone counts the visit under way on the day it reads: started near midnight, its clock would leave that day.
+  await page.clock.install({ time: new Date(`${todayInIndia()}T04:05:00.000Z`) });
   const fake = await fakeTech(page);
   await atTheDoor(page);
   startedThrough(fake, "before_photos");

@@ -16,7 +16,8 @@ import { toE164 } from "../../lib/mobile.ts";
 import type { RazorpayPayment, RazorpayRefund } from "../../providers/payments/razorpay.ts";
 import { confirmPaidHold } from "../booking/bookings.ts";
 import { PAYMENT_TAKEN, statusIn } from "../../config/statuses.ts";
-import { STILL_TO_SEND } from "./payment-refunds.ts";
+import { LEFT_TO_TELL } from "./payment-refunds.ts";
+import { gaveBack } from "./refunds.ts";
 import { personOfNumber, standingRecord } from "../../lib/second-numbers.ts";
 
 type PaymentStatus = "authorized" | "captured" | "failed" | "refunded" | "partially_refunded";
@@ -340,8 +341,9 @@ export async function recordRefund(
   await db.batch([
     db
       .prepare(
-        `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, speed, created_at, processed_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+        `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, speed, created_at, processed_at,
+           updated_at, gave_back)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
          ON CONFLICT (razorpay_refund_id) DO UPDATE SET
            status = CASE WHEN refunds.status = 'processed' OR excluded.status = 'created' THEN refunds.status
                          ELSE excluded.status END,
@@ -360,6 +362,7 @@ export async function recordRefund(
         new Date(refund.created_at * 1000).toISOString(),
         status === "processed" ? at : null,
         status === "failed" ? failedAt(refund, eventAt, now) : at,
+        gaveBack(refund.receipt),
       ),
     db
       .prepare(
@@ -392,7 +395,7 @@ export async function recordRefund(
 interface KeptRefund {
   readonly status: "created" | "processed" | "failed";
   readonly amount: number;
-  /** What a failed one still has to send (STILL_TO_SEND, ./payment-refunds.ts). */
+  /** What its payment's failed refunds still have to send (LEFT_TO_TELL, ./payment-refunds.ts). */
   readonly stillToSend: number;
   readonly paymentId: string;
   readonly personId: string | null;
@@ -401,7 +404,7 @@ interface KeptRefund {
 export async function keptRefund(db: D1Database, razorpayRefundId: string): Promise<KeptRefund | null> {
   return db
     .prepare(
-      `SELECT r.status, r.amount, ${STILL_TO_SEND} AS stillToSend, p.razorpay_payment_id AS paymentId,
+      `SELECT r.status, r.amount, ${LEFT_TO_TELL} AS stillToSend, p.razorpay_payment_id AS paymentId,
          p.person_id AS personId
        FROM refunds r JOIN payments p ON p.id = r.payment_id WHERE r.razorpay_refund_id = ?1`,
     )

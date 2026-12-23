@@ -115,7 +115,7 @@
 }
 
 /* A task's drawer's foot: taking it, giving it or closing it; the step that settles it, right; and beneath, across the
-   drawer, the form one of them opens or why one was refused. */
+   drawer, why one was refused. */
 .foot {
   display: flex;
   flex: 1;

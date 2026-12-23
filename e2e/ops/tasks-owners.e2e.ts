@@ -13,7 +13,7 @@ import {
   LISTED_WHOLE,
 } from "./fixtures.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
-import { CLOSABLE, detail, keptBoard, NO_ALERTS, open, list, row, rows } from "./tasks-fixtures.ts";
+import { assigning, CLOSABLE, closing, detail, keptBoard, NO_ALERTS, open, list, row, rows } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { ALERT_WORDS } from "../../src/config/alert-words.ts";
 
@@ -79,13 +79,13 @@ test("gives a task to another member of staff who has signed in, and says so whe
   await answer(page, { "GET /api/tasks": board.read, "PUT /api/tasks/{group}/{id}/owner": board.owned });
   const deepak = await detail(page, "Deepak Rao");
   await deepak.getByRole("button", { name: "Assign… · Deepak Rao" }).click();
-  const whom = deepak.getByLabel("Assign to · Deepak Rao");
-  await expect(whom).toBeFocused();
+  const whom = assigning(page).getByLabel(opsCopy.tasks.owner.giveTo);
   // Staff by name, not by e-mail.
   await expect(whom.getByRole("option", { name: "Anil", exact: true })).toHaveCount(1);
   await whom.selectOption("anil@maneman.in");
   expect(await axeViolations(page)).toEqual([]);
-  await deepak.getByRole("button", { name: opsCopy.tasks.owner.save, exact: true }).click();
+  await assigning(page).getByRole("button", { name: opsCopy.tasks.owner.save, exact: true }).click();
+  await expect(assigning(page)).toHaveCount(0);
   await expect(deepak).toContainText("Anil");
   await expect(deepak.getByRole("button", { name: "Assign… · Deepak Rao" })).toBeFocused();
   await page.keyboard.press("Escape");
@@ -184,9 +184,8 @@ test("closes a visit left partly done with a reason, and it leaves the list", as
   });
   const manish = await detail(page, "Manish Tandon");
   await manish.getByRole("button", { name: "Close without follow-up · Manish Tandon" }).click();
-  const why = manish.getByLabel("Why no follow-up is needed · Manish Tandon");
-  await expect(why).toBeFocused();
-  const closeIt = manish.getByRole("button", { name: opsCopy.tasks.close.confirm });
+  const why = closing(page).getByLabel(opsCopy.tasks.close.label);
+  const closeIt = closing(page).getByRole("button", { name: opsCopy.tasks.close.confirm });
   await expect(closeIt).toBeDisabled();
   expect(await axeViolations(page)).toEqual([]);
 

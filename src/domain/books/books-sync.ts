@@ -43,7 +43,8 @@ import { claimsToCredit, creditClaim } from "./books-credits.ts";
 import { leaveLeftOff, ordersLeftOff } from "./books-custom-orders.ts";
 import { addVendor, billReceipt, receiptsToBill, vendorsToAdd, type BillAccounts } from "./books-bills.ts";
 import { CALLS_PER_KEPT, invoiceKept, keptMoney, keptSinceRefunded } from "./books-kept.ts";
-import { RECHECK_AFTER_MS } from "./vendor-pass.ts";
+import { tellOlderAddOnRefunds } from "../money/older-add-on-refunds.ts";
+import { PER_PASS, RECHECK_AFTER_MS } from "./vendor-pass.ts";
 import type { BooksSyncDeps, BooksSyncOptions, Pass } from "./books-pass.ts";
 import { customersToAdd, addCustomer, customersToUpdate, updateCustomer } from "./books-sync-customers.ts";
 import {
@@ -157,6 +158,7 @@ export async function syncBooks({
   }
   await tellPaymentsWithNoClient(pass);
   await tellRefundsWithNoClient(pass);
+  await tellOlderAddOnRefunds(db, PER_PASS);
   for (const payment of await paymentsToApply(pass)) {
     if (!budget.spend(CALLS_PER_APPLY)) return summary;
     if (await applyPayment(pass, payment)) summary.applied += 1;

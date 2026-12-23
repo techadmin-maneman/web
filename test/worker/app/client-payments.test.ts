@@ -3,6 +3,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
+import { paymentEntries } from "../../../src/domain/money/client-payments.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 
@@ -243,6 +244,37 @@ describe("GET /api/payments", () => {
     });
     await refund(second, PAY_OLD, "created", "2026-09-10T07:00:00.000Z", undefined, 1);
     expect(await own()).toMatchObject({ made_again: true });
+  });
+
+  it("shows a delayed refund for what is left of it, nothing once closed for less, and whole once all was sent", async () => {
+    await payment(PAY_OLD, P1, null, "2026-09-01T06:00:00.000Z");
+    const [part, rest] = ["55555555-5555-4555-8555-555555555556", "55555555-5555-4555-8555-555555555557"];
+    await refund(REFUND, PAY_OLD, "failed", "2026-09-10T06:00:00.000Z", undefined, 500000);
+    await refund(part, PAY_OLD, "processed", "2026-09-11T06:00:00.000Z", undefined, 300000);
+    const listed = async () =>
+      (await (await get("/api/payments")).json<{ entries: { id: string; kind: string; amount: number }[] }>()).entries
+        .filter((entry) => entry.kind === "refund")
+        .map((entry) => [entry.id, entry.amount]);
+    const own = () => get(`/api/payments/${REFUND}`);
+    const openOnPage = async () => (await (await get(`/api/payments/${PAY_OLD}`)).json<Page>()).open_refunds;
+
+    expect(await listed()).toEqual([
+      [part, 300000],
+      [REFUND, 200000],
+    ]);
+    expect(await (await own()).json()).toMatchObject({ amount: 200000, made_again: false });
+    expect(await openOnPage()).toMatchObject([{ id: REFUND, amount: 200000 }]);
+
+    await env.DB.prepare("UPDATE refunds SET left_closed = IIF(status = 'failed', 'failed', 'sent')").run();
+    expect(await listed()).toEqual([[part, 300000]]);
+    expect((await own()).status).toBe(404);
+    expect(await openOnPage()).toEqual([]);
+    const forOps = await paymentEntries(env.DB, P1, NOW, "ops");
+    expect(forOps.find((entry) => entry.id === REFUND)).toMatchObject({ amount: 500000 });
+
+    await env.DB.prepare("UPDATE refunds SET left_closed = NULL").run();
+    await refund(rest, PAY_OLD, "created", "2026-09-12T06:00:00.000Z", undefined, 200000);
+    expect(await (await own()).json()).toMatchObject({ amount: 500000, made_again: true });
   });
 
   it("never says more is delayed than is left of the payment", async () => {

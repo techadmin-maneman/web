@@ -147,6 +147,7 @@ describe("tasks", () => {
       "reschedule_request",
       "made_to_order_ask",
       "message_undelivered",
+      "payment_to_refund",
     ]);
     expect(TASK_GROUPS.filter(isClosable).sort()).toEqual([
       "at_risk_client",
@@ -160,6 +161,7 @@ describe("tasks", () => {
       "message_undelivered",
       "partial_visit",
       "patch_ending",
+      "payment_to_refund",
       "reschedule_request",
     ]);
   });

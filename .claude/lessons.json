@@ -43,6 +43,14 @@
    "paths": [
     "eslint.config.ts"
    ]
+  },
+  "india-day": {
+   "paths": [
+    "migrations/**"
+   ],
+   "diff": [
+    "clock\\.(install|fastForward|runFor)|date\\('now'"
+   ]
   }
  },
  "lessons": [
@@ -4612,6 +4620,84 @@
    "source": "CI on #1161",
    "added": "2026-12-23",
    "ref": "test/worker/platform/restore-carry.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M435",
+   "class": "midnight-in-india",
+   "triggers": [
+    "india-day"
+   ],
+   "check": "automated",
+   "text": "A test that crosses midnight in India: start a clock that is run on at a set time of the day, and compare a day a migration wrote with the moment it ran, never with today.",
+   "source": "PR 40",
+   "added": "2026-12-22",
+   "ref": "test/node/tooling/e2e-clock.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M436",
+   "class": "money",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "A sum worked out over all of a payment's refunds takes one that is a debt of its own (an add-on's, a dispute's) for another sent again, so what is still owed comes out short: try two debts of one payment, one failed and one sent, then both failed.",
+   "source": "PR 40 round 1, logic FAIL",
+   "added": "2026-12-23",
+   "ref": "test/worker/ops/refund-left-closing.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M437",
+   "class": "money",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "An action that gives up a client's money asks for less than sending it does, or its audit entry leaves out the sum: ask the same right on the server and in the console, and keep the sum.",
+   "source": "PR 40 round 1, security",
+   "added": "2026-12-23",
+   "ref": "test/worker/ops/refund-left-closing.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M438",
+   "class": "async",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "Two refusals share one line though the row went in one and stayed at another sum in the other: give each code's words a case whose next read answers as the server would.",
+   "source": "PR 40 round 1, ui FAIL",
+   "added": "2026-12-23",
+   "ref": "test/dom/ops-task-drawers.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M439",
+   "class": "money",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "An alert that stays up names a sum to send, which goes stale as others fail or are sent, so two read together ask for too much, or one is never raised: name what happened, leave the sum to the live task, and try two failures heard out of order with a refund between.",
+   "source": "PR 40 round 2, logic FAIL",
+   "added": "2026-12-23",
+   "ref": "test/worker/money/razorpay-hook.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M440",
+   "class": "money",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "Words send ops to a task in a state where no task is listed (a payment with no client, a record still settling), so nothing is done: for each state that raises the alert, look that the task it names is there, else say where to go.",
+   "source": "PR 40 round 4, logic FAIL",
+   "added": "2026-12-23",
+   "ref": "test/worker/money/razorpay-hook.test.ts",
    "automate": "test"
   }
  ]

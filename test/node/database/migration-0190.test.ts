@@ -7,8 +7,10 @@ import { apply, databaseBefore, migrationNamed } from "./migrations.ts";
 
 const THIS = migrationNamed("_packages.sql");
 
-/** India's date when the test runs, which the migration's prices start from. */
-const today = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+/** India's date when the migration ran, which its prices start from: the test may still be running past midnight. */
+const dayItRan = (db: ReturnType<typeof staging>) =>
+  db.prepare("SELECT date(updated_at, '+330 minutes') AS day FROM packages WHERE code = 'essential'").get()?.day ??
+  null;
 
 function staging() {
   const db = databaseBefore(THIS);
@@ -64,18 +66,19 @@ describe("migration 0190", () => {
   it("splits each total into its parts from today, so a first fit and a replacement cost what they did", () => {
     const db = staging();
     apply(db, THIS);
+    const from = dayItRan(db);
 
     const priced = db
       .prepare("SELECT item, tier, amount_ex_gst, valid_from FROM price_book WHERE valid_from = ?1 ORDER BY item")
-      .all(today());
+      .all(from);
     expect(priced).toEqual([
-      { item: "hair_system", tier: "hs_essential_8x10", amount_ex_gst: 2980000, valid_from: today() },
-      { item: "replacement", tier: "essential", amount_ex_gst: 1280000, valid_from: today() },
-      { item: "service", tier: "essential", amount_ex_gst: 220000, valid_from: today() },
+      { item: "hair_system", tier: "hs_essential_8x10", amount_ex_gst: 2980000, valid_from: from },
+      { item: "replacement", tier: "essential", amount_ex_gst: 1280000, valid_from: from },
+      { item: "service", tier: "essential", amount_ex_gst: 220000, valid_from: from },
     ]);
     // The standard package's prices stay as they were.
     expect(
-      db.prepare("SELECT COUNT(*) AS n FROM price_book WHERE tier = 'standard' AND valid_from = ?1").get(today()),
+      db.prepare("SELECT COUNT(*) AS n FROM price_book WHERE tier = 'standard' AND valid_from = ?1").get(from),
     ).toEqual({
       n: 0,
     });

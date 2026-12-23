@@ -20,7 +20,7 @@ import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { useEffect, useState } from "react";
 import { tasks } from "../content.ts";
 import { staffName } from "../lib/who.ts";
-import { closableAs, closeWords } from "./TaskActions.tsx";
+import { closableAs, closeWords } from "./task-closing.ts";
 import type { Acting } from "./TaskDetail.tsx";
 import { keyOf } from "./TaskTable.tsx";
 import type { Row } from "./task-views.ts";
@@ -39,9 +39,10 @@ type Answered = { readonly ok: true } | { readonly ok: false; readonly code: str
 
 /**
  * Groups whose row closes with more than a reason, or none, so never together: a guarantee claim asks whether the hair
- * system was at fault (docs/decisions/0273-why-a-hair-system-failed.md), and an erasure finished in the CRM closes with no words.
+ * system was at fault (docs/decisions/0273-why-a-hair-system-failed.md), an erasure finished in the CRM closes with no
+ * words, and a failed refund closes for its own sum left.
  */
-const CLOSED_ALONE: ReadonlySet<string> = new Set(["fit_guarantee_claim", "erasure_follow_up"]);
+const CLOSED_ALONE: ReadonlySet<string> = new Set(["fit_guarantee_claim", "erasure_follow_up", "payment_to_refund"]);
 
 /** Each chosen task changed in turn, and what each came to. */
 async function eachOf(chosen: readonly Chosen[], change: (one: Chosen) => Promise<Answered>): Promise<Answered[]> {
@@ -234,7 +235,7 @@ export function BulkActions({
     async ({ row, acting }: Chosen) => {
       const group = closableAs(row.group);
       if (group === null) return { ok: false, code: "invalid_request" } as const;
-      const answer = await tasksApi.closeTask(group, row.task.id, why);
+      const answer = await tasksApi.closeTask(group, row.task.id, { reason: why });
       if (!answer.ok) return answer;
       acting.onClosed();
       return { ok: true } as const;
