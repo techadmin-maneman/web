@@ -43,6 +43,8 @@ it("knows the messages one path has in another's place the evening before a visi
     .prepare("SELECT definition FROM flow_versions WHERE flow_id = 'day' ORDER BY version DESC LIMIT 1")
     .all();
   const day = FlowDefinition.parse(JSON.parse(String(row?.definition)));
+  // Asked of each run a pass reads, so worked out once a version.
+  expect(inPlaceOf(day)).toBe(inPlaceOf(day));
   const all = ["own_patch_reminder", "reminder_questions", "reminder"];
   const inPlace = (steps: readonly FlowStep[]) =>
     Object.fromEntries([...inPlaceOf({ ...day, steps })].map(([step, others]) => [step, others.toSorted()]));

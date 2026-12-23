@@ -132,18 +132,38 @@ export function tellApart<Told extends readonly [step: string | null, words: str
     const isStep = id !== null && kinds.has(id) && kinds.get(id) !== "end";
     if (!isStep || (times.get(words)?.length ?? 0) < 2) return [id, words];
     const path = firstOn.get(id);
-    return [id, copy.told(words, path === undefined || path === words ? afterWhat(flow, id) : path)];
+    return [id, copy.told(words, path === undefined || words.startsWith(path) ? afterWhat(flow, id) : path)];
   });
+}
+
+const GOALS = new WeakMap<FlowRead, ReadonlyMap<string | null, string>>();
+
+/** Where a way leads, those that read the same told apart: a path's first wait by how long it is, any other as above. */
+export function goalWords(flow: FlowRead, id: string): string {
+  let goals = GOALS.get(flow);
+  if (goals === undefined) {
+    const steps = flow.definition.steps.filter(({ kind }) => kind !== "end");
+    const said = steps.map((step) => [step, placeWords(flow, step.id), stepName(flow, step)] as const);
+    const isAlike = (words: string) => said.filter(([, each]) => each === words).length > 1;
+    goals = new Map(
+      tellApart(
+        flow,
+        said.map(([step, words, own]) => {
+          const isTold = step.kind === "wait" && own !== words && isAlike(words);
+          return [step.id, isTold ? `${words}, ${lower(own)}` : words] as const;
+        }),
+      ),
+    );
+    GOALS.set(flow, goals);
+  }
+  return goals.get(id) ?? placeWords(flow, id);
 }
 
 /** The steps after one, each by its words: a flow never goes back. */
 export function laterThan(flow: FlowRead, from: string): (readonly [step: string, words: string])[] {
   const { steps } = flow.definition;
   const later = reachedFrom(new Map(steps.map((step) => [step.id, step])), from);
-  return tellApart(
-    flow,
-    steps.filter(({ id }) => later.has(id)).map(({ id }) => [id, placeWords(flow, id)] as const),
-  );
+  return steps.filter(({ id }) => later.has(id)).map(({ id }) => [id, goalWords(flow, id)]);
 }
 
 /** How late a message may still go, as a row of its own. */
@@ -166,7 +186,7 @@ export function ifPast(flow: FlowRead, step: Of<"wait">): string | null {
 function onwards(flow: FlowRead, { steps }: Path): string {
   const last = steps.at(-1);
   if (last === undefined || !stopsHere(steps)) return copy.goesOn;
-  if (last.kind === "jump") return copy.goesTo(placeWords(flow, last.id));
+  if (last.kind === "jump") return copy.goesTo(goalWords(flow, last.id));
   if (last.kind === "step") return copy.splitsAgain;
   const isDone = flow.definition.steps.some(
     (step) => step.id === last.id && step.kind === "end" && step.outcome === "done",
@@ -188,7 +208,7 @@ export function pathLine(flow: FlowRead, path: Path): string {
 export function thenWords(flow: FlowRead, path: Path): string {
   const last = path.steps.at(-1);
   if (last?.kind === "end") return last.words;
-  return last?.kind === "jump" ? placeWords(flow, last.id) : upper(onwards(flow, path));
+  return last?.kind === "jump" ? goalWords(flow, last.id) : upper(onwards(flow, path));
 }
 
 /** What a fall-off watches: the whole flow, a path aside, or a branch's path by its question. */
@@ -202,13 +222,13 @@ export function watchedWords(flow: FlowRead, path: Path | null): string {
 /** Where a fall-off leads, by the drawer that says it. */
 export function fallTo(flow: FlowRead, { fall, steps }: Drop): string {
   if (steps !== null) return copy.ownSteps;
-  return "back" in fall ? copy.whereTheyWere : placeWords(flow, fall.next);
+  return "back" in fall ? copy.whereTheyWere : goalWords(flow, fall.next);
 }
 
 /** The same, under a fall-off's name in its path's drawer. */
 export function fallLine(flow: FlowRead, drop: Drop): string {
   if (drop.steps !== null) return copy.ownSteps;
-  return "back" in drop.fall ? copy.goBack : copy.goTo(placeWords(flow, drop.fall.next));
+  return "back" in drop.fall ? copy.goBack : copy.goTo(goalWords(flow, drop.fall.next));
 }
 
 /** What ends the flow wherever someone stands in it. */

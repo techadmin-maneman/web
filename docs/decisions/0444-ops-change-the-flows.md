@@ -36,7 +36,7 @@ one, and a mistake must neither send anything nor lose anyone who is part-way.
    whoever started meanwhile as well, for the messages still to come, and whom a version published while it was off would
    else pass over (point 15). None goes later than it may, nobody is entered whose run would be closed at once, and nobody
    stopped starts over. A message that goes at once is asked as it is sent. One ops wrote, queued before its flow went off,
-   goes to whoever finishes it and not to whoever was stopped.
+   goes unless ops stopped whoever was in it, by the activity log, though the flow is on again by then.
 9. **A wait is set in its flow and nowhere else.** The check-in days, the credit reminders, the hours to answer a move, the
    own patch nudge and the service reminder's days are gone from Settings; Find a setting leads to the step. The stored
    values stay, as the versions a release brought still link to them. "At risk after the due date" stays in Settings for

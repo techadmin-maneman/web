@@ -7,8 +7,10 @@ import {
   endsIf,
   fallLine,
   fallTo,
+  goalWords,
   howLate,
   ifPast,
+  laterThan,
   lockNote,
   pathLine,
   thenWords,
@@ -128,6 +130,25 @@ describe("the drawers of a flow", () => {
       "Goes back where they were",
     ]);
     expect(comingTo(tree, path("aside:lost_path")).map(({ fall }) => fall.id)).toEqual(["lost"]);
+  });
+
+  it("tell the steps a way may lead to apart, and say one the same once it is picked", () => {
+    const until = { after: "visit" as const, by: { days: 7 } };
+    const steps = after.definition.steps.map((step) =>
+      step.id === "day_own" && step.kind === "wait" ? { ...step, until } : step,
+    );
+    // Two that wait as long too, on paths of one name.
+    for (const flow of [...FLOW_READS, { ...after, definition: { ...after.definition, steps } }]) {
+      const goals = flow.definition.steps.flatMap((step) => (step.kind === "end" ? [] : [goalWords(flow, step.id)]));
+      expect(new Set(goals).size, `${flow.id}: ${goals.toSorted().join(" | ")}`).toBe(goals.length);
+      const drops = [...treeOf(flow).falls, ...allPaths(treeOf(flow)).flatMap(({ falls }) => falls)];
+      for (const each of drops) {
+        if (each.steps !== null || "back" in each.fall) continue;
+        expect(fallTo(flow, each), each.fall.id).toBe(goalWords(flow, each.fall.next));
+      }
+    }
+    expect(goalWords(after, "week_own")).toBe("They wear their own hair patch, 7 days after the demo");
+    for (const [id, words] of laterThan(after, "two_days")) expect(words).toBe(goalWords(after, id));
   });
 
   it("name only what ends the flow at any step", () => {

@@ -26,12 +26,19 @@ export function onceBy(step: Pick<Action, "id" | "template" | "own">): string | 
 export const onceBySql = (m: string): string =>
   `IIF(${m}.kind = 'flow_message', ${m}.kind || ' ' || ${m}.flow_step, ${m}.kind)`;
 
+/** Worked out once a version, as each run a pass reads asks it. */
+const IN_PLACE = new WeakMap<Walkable, ReadonlyMap<string, readonly string[]>>();
+
 /**
  * The messages that go the days before a visit, each by its step, with itself and those another path has in its place
  * after the same wait. One that goes before or after it on the same path is another message, not one in its place.
  */
-export function inPlaceOf({ steps }: Walkable): ReadonlyMap<string, readonly string[]> {
+export function inPlaceOf(version: Walkable): ReadonlyMap<string, readonly string[]> {
+  const kept = IN_PLACE.get(version);
+  if (kept !== undefined) return kept;
+  const { steps } = version;
   const found = new Map<string, readonly string[]>();
+  IN_PLACE.set(version, found);
   for (const wait of steps.filter(isWait)) {
     const { until } = wait;
     if (!("before" in until) || until.before !== "visit" || !("days" in until.by)) continue;

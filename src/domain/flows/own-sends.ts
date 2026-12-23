@@ -1,6 +1,7 @@
 // A queued message whose words ops wrote (src/policy/own-messages.ts), looked at again as it is sent: it goes only while
-// its flow sends it, or lets its client finish where that is off, and one of ops' own only to someone who agrees to its kind, while its step would still go
-// (./still-goes.ts). Its words are read, and held to its kind, where they are put to it (src/queues/send-content.ts).
+// its flow sends it and ops have not stopped whoever was in it since, and one of ops' own only to someone who agrees to
+// its kind, while its step would still go (./still-goes.ts). Its words are read, and held to its kind, where they are put
+// to it (src/queues/send-content.ts).
 
 import { shortDate } from "@maneman/web-kit/dates";
 import type { MessageKind } from "../../config/message-kinds.ts";
@@ -41,7 +42,7 @@ interface Queued {
 }
 
 interface StepRow {
-  /** Whether its flow is off and its run was left, as one is that ops stopped. */
+  /** Whether ops stopped whoever was in its flow once it was written, though the flow is on again. */
   readonly stopped: number;
   readonly flow_id: string;
   readonly event: FlowEvent;
@@ -54,18 +55,19 @@ interface StepRow {
 }
 
 /** The step a queued message is of, in the version its run is on now, with the message ops wrote that the step names. */
-const stepOfRun = (db: D1Database, runId: string, step: string | null): Promise<StepRow | null> =>
+const stepOfRun = (db: D1Database, runId: string, { flow_step, created_at }: Queued): Promise<StepRow | null> =>
   db
     .prepare(
-      `SELECT f.is_on = 0 AND r.outcome IS 'left' AS stopped, r.flow_id, r.event, r.subject_kind, r.subject_id, s.value ->> '$.template' AS template,
+      `SELECT EXISTS (SELECT 1 FROM audit_log a WHERE a.subject_kind = 'flow' AND a.subject_id = r.flow_id
+           AND a.action = 'flow.off' AND a.detail ->> '$.stopped' = 1 AND a.at >= ?3) AS stopped,
+         r.flow_id, r.event, r.subject_kind, r.subject_id, s.value ->> '$.template' AS template,
          s.value ->> '$.off' AS off, m.kind, m.copied_from
-       FROM flow_runs r JOIN flows f ON f.id = r.flow_id
-         JOIN flow_versions v ON v.flow_id = r.flow_id AND v.version = ${versionOf("r")}
+       FROM flow_runs r JOIN flow_versions v ON v.flow_id = r.flow_id AND v.version = ${versionOf("r")}
          LEFT JOIN json_each(v.definition, '$.steps') s ON s.value ->> '$.id' = ?2
          LEFT JOIN flow_messages m ON m.id = s.value ->> '$.template'
        WHERE r.id = ?1`,
     )
-    .bind(runId, step)
+    .bind(runId, flow_step, created_at)
     .first<StepRow>();
 
 /**
@@ -76,10 +78,10 @@ export async function ownSendOf(db: D1Database, queued: Queued, now: Date): Prom
   const isOwnKind = queued.kind === "flow_message";
   const { flow_run_id: runId } = queued;
   if (runId === null) return isOwnKind ? { skip: "no flow sends it" } : null;
-  const found = await stepOfRun(db, runId, queued.flow_step);
+  const found = await stepOfRun(db, runId, queued);
   const id = found?.template ?? "";
   if (found === null || !isOwnMessage(id)) return isOwnKind ? { skip: "its flow no longer sends it" } : null;
-  if (found.stopped === 1) return { skip: "its flow is off" };
+  if (found.stopped === 1) return { skip: "they were stopped with its flow" };
   if (found.off !== null) return { skip: "its step is off" };
   const { kind, copied_from: from } = found;
   if (kind === null || (from !== null && !isTimed(from))) return { skip: "the message is not there" };
