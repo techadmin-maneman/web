@@ -141,6 +141,39 @@ export const AFTER_THE_DEMO: Flow = {
   waiting: { few_hours: 1, ring: 2, week_none: 3 },
 };
 
+type Words = OpsReply<"/api/message-words/{message}">["message"];
+type Going = NonNullable<Words["going"]["en"]>;
+
+/** A message's words as its drawer reads them, by the address asked: those going out in the flow above, and no new ones. */
+export function wordsAsked(address: string): { message: Words } {
+  const message = decodeURIComponent(new URL(address).pathname.split("/").at(-1) ?? "");
+  const said = AFTER_THE_DEMO.messages.find(({ template }) => template === message);
+  const inLanguage = (words: Flow["messages"][number]["en"] | undefined): Going | null =>
+    words
+      ? {
+          text: words.body.replace("Rohit", "{{1}}"),
+          buttons: [
+            ...words.buttons.map((label) => ({ kind: "app" as const, label, locked: false })),
+            ...(words.stop === null ? [] : [{ kind: "stop" as const, label: words.stop, locked: true }]),
+          ],
+        }
+      : null;
+  return {
+    message: {
+      message,
+      locked: false,
+      standing: null,
+      going: { en: inLanguage(said?.en), hi: inLanguage(said?.hi), approved: null, revision: null },
+      new: null,
+      hindi_buttons: null,
+      details: [{ number: 1, name: "first name", en: "Rohit", hi: "Rohit" }],
+      revision: null,
+      longest: { text: 550, label: 25 },
+      submits: true,
+    },
+  };
+}
+
 /** The same flow with its version in force changed. */
 export const withVersion = (changed: Partial<Flow["versions"][number]>): Flow => ({
   ...AFTER_THE_DEMO,

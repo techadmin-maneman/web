@@ -31,6 +31,17 @@
   color: var(--ui-text-muted);
 }
 
+.withLock {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.lock {
+  display: inline-flex;
+  color: var(--ui-text-muted);
+}
+
 .box {
   display: flex;
   flex-direction: column;

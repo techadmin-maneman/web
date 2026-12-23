@@ -12,14 +12,13 @@ import { drawers as copy, editing as words } from "../content/flow-drawers.ts";
 import { howLate } from "./drawer-words.ts";
 import { AfterRow, PickRow, StatusRow, type Pick } from "./EditRows.tsx";
 import { latesOf, messageGoes, messageLate } from "./flow-edit.ts";
-import { messageOf, wordsOf, type Flow, type FlowPage } from "./flow-view.ts";
+import { messageOf, wordsOf, type FlowPage } from "./flow-view.ts";
 import { goesWords, hourWords } from "./step-words.ts";
 import styles from "./step-drawer.module.css";
 
 type Message = Extract<FlowStep, { kind: "message" }>;
 type Call = Extract<FlowStep, { kind: "call" }>;
 type Language = keyof typeof copy.languages;
-type Said = Flow["messages"][number];
 
 const LANGUAGES = [
   ["en", copy.languages.en],
@@ -35,41 +34,6 @@ function Spoken({ children }: { children: (language: Language) => ReactNode }) {
       {children(language)}
     </div>
   );
-}
-
-function MessageWords({ said, language }: { said: Said; language: Language }) {
-  const words = said[language];
-  return (
-    <div className={form.record}>
-      <ReadRow
-        item
-        label={copy.words}
-        value={
-          words === null ? (
-            <span className={styles.missing}>{copy.noHindi}</span>
-          ) : (
-            <div lang={language}>
-              <MessagePreview>{words.body}</MessagePreview>
-            </div>
-          )
-        }
-      />
-      {words?.buttons.map((button) => (
-        <ReadRow key={button} label={copy.button} value={<span lang={language}>{button}</span>} />
-      ))}
-      {typeof words?.stop === "string" && (
-        <ReadRow label={copy.stopButton} value={<span lang={language}>{words.stop}</span>} />
-      )}
-    </div>
-  );
-}
-
-/** Where a message's words stand with WhatsApp, in one language. */
-function Standing({ said, language }: { said: Said; language: Language }) {
-  const isPassed = language === "en" ? said.approved : said.hi_approved;
-  const isMissing = language === "hi" && said.hi === null;
-  if (isMissing) return <Badge tone="neutral">{copy.notWritten}</Badge>;
-  return isPassed ? <Badge tone="done">{copy.passed}</Badge> : <Badge tone="attention">{copy.waits}</Badge>;
 }
 
 /** When a message goes, and how late it still may. */
@@ -106,37 +70,39 @@ function TimeRows({ page, step }: { page: FlowPage; step: Message }) {
   );
 }
 
-export function MessageRows({ page, step }: { page: FlowPage; step: Message }) {
-  const { flow } = page;
-  const said = messageOf(flow, step);
-  const written = said?.en ? said : null;
+/** A message's rows but its words, around where those stand with WhatsApp (./MessageDrawer.tsx). */
+export function MessageRows({ page, step, stands }: { page: FlowPage; step: Message; stands: ReactNode }) {
+  const said = messageOf(page.flow, step);
+  return (
+    <div className={form.record}>
+      <TimeRows page={page} step={step} />
+      <AfterRow page={page} id={step.id} />
+      {said !== undefined && (
+        <ReadRow label={copy.consent} value={said.consent === null ? copy.noConsent : copy.consents[said.consent]} />
+      )}
+      {stands}
+      <StatusRow page={page} id={step.id} isOff={step.off === true} />
+    </div>
+  );
+}
+
+/** A sign-in code, whose words are WhatsApp's own, or a message no template is known for. */
+export function CodeRows({ page, step }: { page: FlowPage; step: Message }) {
+  const said = messageOf(page.flow, step);
+  if (said === undefined) return <MessageRows page={page} step={step} stands={null} />;
+  const standing = said.approved ? (
+    <Badge tone="done">{copy.passed}</Badge>
+  ) : (
+    <Badge tone="attention">{copy.waits}</Badge>
+  );
   return (
     <>
-      {written === null && said !== undefined && (
-        <div className={styles.said}>
-          <div className={form.record}>
-            <ReadRow item label={copy.words} value={<MessagePreview>{wordsOf(said)}</MessagePreview>} />
-          </div>
+      <div className={styles.said}>
+        <div className={form.record}>
+          <ReadRow item label={copy.words} value={<MessagePreview>{wordsOf(said)}</MessagePreview>} />
         </div>
-      )}
-      {written !== null && <Spoken>{(language) => <MessageWords said={written} language={language} />}</Spoken>}
-      <div className={form.record}>
-        <TimeRows page={page} step={step} />
-        <AfterRow page={page} id={step.id} />
-        {said !== undefined && (
-          <>
-            <ReadRow
-              label={copy.consent}
-              value={said.consent === null ? copy.noConsent : copy.consents[said.consent]}
-            />
-            <ReadRow label={copy.withWhatsApp.en} value={<Standing said={said} language="en" />} />
-            {written !== null && (
-              <ReadRow label={copy.withWhatsApp.hi} value={<Standing said={written} language="hi" />} />
-            )}
-          </>
-        )}
-        <StatusRow page={page} id={step.id} isOff={step.off === true} />
       </div>
+      <MessageRows page={page} step={step} stands={<ReadRow label={copy.withWhatsApp.en} value={standing} />} />
     </>
   );
 }

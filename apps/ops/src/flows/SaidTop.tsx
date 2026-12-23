@@ -109,7 +109,8 @@ export function SaidTop({ said }: { said: StepSaid }) {
   const version = next === null ? "now" : asked;
   const text = (next !== null && version === "new" ? next : now)[language];
   // The words going out are changed only where there are no new ones, which the first change begins.
-  const mayChange = keep !== null && (version === "new" || next === null);
+  const isOld = version === "now" && next !== null;
+  const mayChange = keep !== null && !isOld;
   return (
     <div className={styles.said}>
       {note !== null && <Notice tone={note.tone}>{note.words}</Notice>}
@@ -119,7 +120,8 @@ export function SaidTop({ said }: { said: StepSaid }) {
       <Segmented label={copy.language} options={LANGUAGES} value={language} onChange={setLanguage} />
       <div className={form.record}>
         <EditableRow<string>
-          key={`${version} ${language}`}
+          // The first change makes the words new: their row stays the one it was made in.
+          key={`${language} ${String(isOld)}`}
           item
           label={copy.words}
           words={EDITING}

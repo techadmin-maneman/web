@@ -95,6 +95,8 @@ export interface FlowPage {
   readonly tree: FlowTree;
   /** What may be changed; null where the page only reads. */
   readonly editing: Editing | null;
+  /** Reads the flow again, once something kept outside it, as a message's words, has changed. */
+  readonly reread: () => Promise<void>;
   readonly chosen: Chosen | null;
   /** Opens it; null closes what is open. */
   readonly choose: (chosen: Chosen | null) => void;

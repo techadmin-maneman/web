@@ -59,7 +59,7 @@ function stepLinked({ definition }: FlowView): string | null {
 }
 
 /** What of the flow is open, folded and gone to. */
-function useFlowPage(flow: FlowView, editing: Editing | null) {
+function useFlowPage(flow: FlowView, editing: Editing | null, reread: () => Promise<void>) {
   const tree = useMemo(() => treeOf(flow), [flow]);
   const [linked] = useState(() => stepLinked(flow));
   const [chosen, choose] = useState<Chosen | null>(linked === null ? null : { kind: "step", id: linked });
@@ -95,6 +95,7 @@ function useFlowPage(flow: FlowView, editing: Editing | null) {
     places,
     tree,
     editing,
+    reread,
     chosen,
     choose,
     adds,
@@ -124,8 +125,8 @@ function useFlowPage(flow: FlowView, editing: Editing | null) {
   return { page, foldAll };
 }
 
-function Steps({ flow, editing }: { flow: FlowView; editing: Editing | null }) {
-  const { page, foldAll } = useFlowPage(flow, editing);
+function Steps(props: { flow: FlowView; editing: Editing | null; reread: () => Promise<void> }) {
+  const { page, foldAll } = useFlowPage(props.flow, props.editing, props.reread);
   const isPhone = useIsPhone();
   return (
     <>
@@ -186,7 +187,7 @@ function FlowRecord({ flow, reread }: { flow: Flow; reread: () => Promise<void> 
       <FlowActions flow={flow} reread={reread} />
       {view.isOutOfOrder && <Notice tone="warning">{orderWords(view)}</Notice>}
       {hasDraft && <Segmented label={words.version} options={SHOWN} value={asked} onChange={setAsked} />}
-      <Steps flow={view} editing={editing} />
+      <Steps flow={view} editing={editing} reread={reread} />
     </div>
   );
 }

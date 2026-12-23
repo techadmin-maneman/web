@@ -5,7 +5,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
-import { AFTER_THE_DEMO, ENDS, FLOWS, SWAPPED, WITH_WHATSAPP, withVersion } from "./fixtures/flows.ts";
+import { AFTER_THE_DEMO, ENDS, FLOWS, SWAPPED, WITH_WHATSAPP, withVersion, wordsAsked } from "./fixtures/flows.ts";
 import { drawers } from "../../apps/ops/src/content/flow-drawers.ts";
 import { CHANGES, flowPage as copy, flows, OFTEN, PLACES, steps, tree } from "../../apps/ops/src/content/flows.ts";
 import { shell } from "../../apps/ops/src/content.ts";
@@ -26,7 +26,11 @@ const inDrawer = (drawer: Locator, words: string) => drawer.getByText(words, { e
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 async function open(page: Page, extra: Answers = {}): Promise<void> {
-  await answer(page, { "GET /api/flows/{id}": json({ flow: AFTER_THE_DEMO }), ...extra });
+  await answer(page, {
+    "GET /api/flows/{id}": json({ flow: AFTER_THE_DEMO }),
+    "GET /api/message-words/{message}": (route) => json(wordsAsked(route.request().url()))(route),
+    ...extra,
+  });
   await page.goto("/settings/flows/after");
 }
 async function opened(page: Page): Promise<void> {

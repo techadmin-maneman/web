@@ -14,10 +14,11 @@ import { EVENTS } from "../content/flows.ts";
 import { endsIf, lockNote, untrueNote } from "./drawer-words.ts";
 import { partsOpen } from "./adding.ts";
 import { dropOf, pathOf } from "./flow-tree.ts";
-import type { Chosen, FlowPage, FlowView } from "./flow-view.ts";
+import { messageOf, type Chosen, type FlowPage, type FlowView } from "./flow-view.ts";
 import { BranchRows } from "./BranchRows.tsx";
 import { Remove, removing } from "./Remove.tsx";
-import { CallRows, MessageRows } from "./SaidRows.tsx";
+import { MessageDrawer } from "./MessageDrawer.tsx";
+import { CallRows, CodeRows, MessageRows } from "./SaidRows.tsx";
 import { askWords, nameWords, oftenWords, upper, whoWords } from "./step-words.ts";
 import { WaitRows } from "./WaitRows.tsx";
 import { FallRows, PathRows } from "./WayRows.tsx";
@@ -37,7 +38,7 @@ function StartRows({ flow }: { flow: FlowView }) {
 }
 
 function StepRows({ page, step }: { page: FlowPage; step: Exclude<FlowStep, { kind: "end" }> }) {
-  if (step.kind === "message") return <MessageRows page={page} step={step} />;
+  if (step.kind === "message") return <CodeRows page={page} step={step} />;
   if (step.kind === "call") return <CallRows page={page} step={step} />;
   return step.kind === "wait" ? <WaitRows page={page} step={step} /> : <BranchRows page={page} step={step} />;
 }
@@ -99,19 +100,20 @@ function footOf(page: FlowPage, chosen: Chosen): ReactNode {
   );
 }
 
+/** The message pressed, where its words are ours to read and change; a sign-in code's are WhatsApp's. */
+function writtenAt({ flow }: FlowPage, chosen: Chosen) {
+  const step = chosen.kind === "step" ? flow.definition.steps.find(({ id }) => id === chosen.id) : undefined;
+  if (step?.kind !== "message") return null;
+  const said = messageOf(flow, step);
+  return said?.en ? { step, said } : null;
+}
+
 export function StepDrawer({ page, chosen }: { page: FlowPage; chosen: Chosen }) {
   const opened = openedOf(page, chosen);
   if (opened === null) return null;
   const { title, note = null, warning = null, rows } = opened;
-  return (
-    <FormDrawer
-      title={title}
-      sub={page.flow.name}
-      foot={footOf(page, chosen)}
-      onClose={() => {
-        page.choose(null);
-      }}
-    >
+  const above = (
+    <>
       {note !== null && (
         <div className={styles.note}>
           <Notice tone="info">{note}</Notice>
@@ -122,6 +124,32 @@ export function StepDrawer({ page, chosen }: { page: FlowPage; chosen: Chosen })
           <Notice tone="warning">{warning}</Notice>
         </div>
       )}
+    </>
+  );
+  const written = writtenAt(page, chosen);
+  if (written !== null) {
+    const { step, said } = written;
+    return (
+      <MessageDrawer
+        page={page}
+        said={said}
+        title={title}
+        above={above}
+        rows={(stands) => <MessageRows page={page} step={step} stands={stands} />}
+        remove={footOf(page, chosen)}
+      />
+    );
+  }
+  return (
+    <FormDrawer
+      title={title}
+      sub={page.flow.name}
+      foot={footOf(page, chosen)}
+      onClose={() => {
+        page.choose(null);
+      }}
+    >
+      {above}
       {rows}
     </FormDrawer>
   );

@@ -75,3 +75,29 @@ export function shownOf(message: MessageWords): Shown {
     changed: { en: changedIn(message, "en"), hi: changedIn(message, "hi") },
   };
 }
+
+export const hasBoth = ({ new: next }: MessageWords): boolean =>
+  (next?.en ?? null) !== null && (next?.hi ?? null) !== null;
+
+/** The last change made to the new words; null where they have none of their own. */
+export function lastSet({ new: next }: MessageWords) {
+  const sets = (["en", "hi"] as const).flatMap((language) => {
+    const set = next?.[language]?.set ?? null;
+    return set === null ? [] : [{ ...set, language }];
+  });
+  return sets.toSorted((one, other) => other.at.localeCompare(one.at))[0] ?? null;
+}
+
+/** Where a language's words stand with WhatsApp: the new ones, or those going out, which it may not have passed yet. */
+export function standsIn(message: MessageWords, language: Language, isPassed: boolean): keyof typeof copy.stands {
+  const { going, new: next } = message;
+  if (next !== null) return next[language]?.status ?? "missing";
+  if (going[language] === null) return "missing";
+  return isPassed ? "passed" : "with_whatsapp";
+}
+
+/** A language's words as a change of them begins: the new ones, else those going out. */
+export function wordsFrom({ going, new: next, hindi_buttons: first }: MessageWords, language: Language) {
+  const words = next?.[language] ?? going[language];
+  return { text: words?.text ?? "", buttons: words?.buttons ?? first ?? [] };
+}

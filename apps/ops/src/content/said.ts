@@ -2,6 +2,7 @@
 
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 
 /** One or several names in a sentence: "{first name}", "{day} and {visit}". */
 const listed = (names: readonly string[]): string =>
@@ -34,6 +35,49 @@ export const said = {
     taken: (language: string) => `WhatsApp took back the ${language}. Clients get the old words again.`,
     unread: "The new words can’t be read. Discard them to write others.",
   },
+  /** Where a language's words stand with WhatsApp, on its row. */
+  stands: {
+    draft: ["To approve", "attention"],
+    approved: ["Going to WhatsApp", "attention"],
+    with_whatsapp: ["With WhatsApp", "attention"],
+    passed: ["Passed", "done"],
+    refused: ["Refused", "error"],
+    not_received: ["Didn’t reach WhatsApp", "error"],
+    promotional: ["Called promotional", "error"],
+    missing: ["Not written", "neutral"],
+  },
+  stopKept: "Every promotional message keeps this",
+  discard: {
+    button: "Discard words",
+    asks: "Discard the new words?",
+    body: "In English and Hindi. Clients go on getting the old ones.",
+    bodyWith: "In English and Hindi. Clients go on getting the old ones, whatever WhatsApp says.",
+    keep: "Keep them",
+    late: "WhatsApp passed these words first, so clients get them now. The words before are in History.",
+    moved: "Someone changed these words first. These are the words now.",
+  },
+  errors: {
+    empty: "Enter the words.",
+    holes: "Keep each {…}, and add none.",
+    price: "Take the price out.",
+    visits: "Take the visit count out.",
+    placeholder: "No placeholder text.",
+    length: "Too long for WhatsApp.",
+    first_line: "The first line shows on a locked phone. Keep hair patches, fittings and visits out of it.",
+    hair_system: "Call it a hair patch.",
+    starts_on_detail: "Start on words, not a detail.",
+    ends_on_detail: "End on words, not a detail.",
+    link: "Take the link, number or address out.",
+    language: "Keep the English in English and the Hindi in Hindi.",
+    locked: "That button can’t be changed.",
+    superseded: "Someone changed these words first. Reload to see them as they are now.",
+    template_awaiting: "WhatsApp has these words now, so they can’t be changed.",
+    not_changeable: "These words can’t be changed.",
+    not_permitted: NOT_PERMITTED,
+    offline: OFFLINE,
+    unconfirmed: UNCONFIRMED,
+    unknown: FAILED,
+  },
   approve: {
     title: "Approve words",
     both: "Approve both",
@@ -51,4 +95,4 @@ export const said = {
     send: "Send test",
     sent: (who: string) => `Sent to ${who}.`,
   },
-};
+} as const;

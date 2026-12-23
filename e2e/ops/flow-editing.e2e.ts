@@ -6,7 +6,7 @@ import { fallAdded, fallChanged, fallRemoved, OWN, removed } from "../../apps/op
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
-import { drafted, OPEN } from "./fixtures/flows.ts";
+import { drafted, OPEN, wordsAsked } from "./fixtures/flows.ts";
 import { holding } from "./fixtures/whoami.ts";
 import { expectSending, heldBack } from "./form-drawer.ts";
 import { drawers, editing as words, supersededBy } from "../../apps/ops/src/content/flow-drawers.ts";
@@ -32,7 +32,11 @@ interface Server {
 
 async function open(page: Page, flow: Flow, extra: (server: Server) => Answers = () => ({})): Promise<Server> {
   const server: Server = { flow, sent: [] };
-  await answer(page, { "GET /api/flows/{id}": (route) => json({ flow: server.flow })(route), ...extra(server) });
+  await answer(page, {
+    "GET /api/flows/{id}": (route) => json({ flow: server.flow })(route),
+    "GET /api/message-words/{message}": (route) => json(wordsAsked(route.request().url()))(route),
+    ...extra(server),
+  });
   await page.goto("/settings/flows/after");
   await expect(at(page, "follow_up")).toBeVisible();
   return server;
