@@ -54,15 +54,15 @@ export function AddHere({ page, place }: { page: FlowPage; place: string }) {
   );
 }
 
-/** The kinds whose drawer asks where they go. */
-const PLACED = ["wait", "branch", "fall"] as const satisfies readonly AddKind[];
+const KINDS = ["wait", "branch", "fall", "end"] as const satisfies readonly AddKind[];
 
 /** On a phone: each at the last place that takes one, for its drawer to change. */
 export function AddStep({ page }: { page: FlowPage }) {
   const places = [...page.adds];
-  const offers = PLACED.flatMap((kind) => {
+  const offers = KINDS.flatMap((kind): Adding[] => {
     const last = places.findLast(([, kinds]) => kinds.includes(kind));
-    return last === undefined ? [] : [{ kind, place: last[0] }];
+    if (last === undefined) return [];
+    return [{ kind, place: last[0], ...(kind === "end" ? { isOpen: true } : {}) }];
   });
   if (offers.length === 0) return null;
   return (

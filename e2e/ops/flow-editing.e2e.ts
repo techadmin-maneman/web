@@ -241,17 +241,70 @@ for (const size of [LAPTOP, PHONE]) {
     const [asks, leads, cross] = [second, box(drawer, drawers.then).nth(1), button(drawer, words.removeAsk)];
     const middle = async (part: Locator) => {
       const found = await part.boundingBox();
-      return found === null ? null : Math.round(found.y + found.height / 2);
+      return found === null ? 0 : Math.round(found.y + found.height / 2);
     };
-    const line = await middle(leads);
-    expect(await middle(cross)).toBe(line);
-    if (size === LAPTOP) expect(await middle(asks)).toBe(line);
+    // The cross stands by the condition it takes off, and where that leads is beneath, each as wide as the form.
+    expect(await middle(cross)).toBe(await middle(asks));
+    expect(await middle(leads)).toBeGreaterThan(await middle(asks));
+    await second.selectOption({ label: "WhatsApp about launches not given" });
+    const cut = await asks.evaluate((drawn: HTMLSelectElement) => {
+      const probe = document.createElement("span");
+      probe.style.cssText = `position:absolute;white-space:nowrap;font:${getComputedStyle(drawn).font}`;
+      probe.textContent = drawn.selectedOptions[0]?.text ?? "";
+      drawn.after(probe);
+      const { width } = probe.getBoundingClientRect();
+      probe.remove();
+      return width > drawn.clientWidth - 40;
+    });
+    expect(cut).toBe(false);
     expect(await axeViolations(page)).toEqual([]);
     await cross.click();
     await expect(second).toHaveCount(0);
     await expect(drawer.getByRole("combobox").first()).toBeFocused();
   });
 }
+
+test("offers another condition before the first is chosen, and asks for the first left blank", async ({ page }) => {
+  const server = await open(page, OPEN);
+  await add(page, "branch");
+  const drawer = drawerOf(page, words.add.branch);
+  await button(drawer, words.add.condition).click();
+  await expect(box(drawer, drawers.orIf)).toBeFocused();
+  await button(drawer, words.add.branch).click();
+  await expect(box(drawer, drawers.if)).toHaveAttribute("aria-invalid", "true");
+  await expect(box(drawer, drawers.orIf)).not.toHaveAttribute("aria-invalid", "true");
+  expect(server.sent).toEqual([]);
+});
+
+test("says why a branch that nobody goes on from is not added", async ({ page }) => {
+  const server = await open(page, OPEN);
+  await add(page, "branch");
+  const drawer = drawerOf(page, words.add.branch);
+  await box(drawer, drawers.comesAfter).selectOption({ label: drawers.theStart });
+  await box(drawer, drawers.if).selectOption({ index: 1 });
+  const later = { label: "After the demo" };
+  await box(drawer, drawers.then).selectOption(later);
+  await box(drawer, words.add.otherwise).selectOption(later);
+  await button(drawer, words.add.branch).click();
+  await expect(drawer.getByText(words.add.skips)).toBeVisible();
+  expect(server.sent).toEqual([]);
+});
+
+test("ends the flow from a phone's one button, at the place chosen", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const server = await open(page, OPEN, (on) => ({ "POST /api/flows/{id}/draft": takes(on, drafted()) }));
+  await button(page, words.add.step).click();
+  await button(page, words.add.kinds.end).click();
+  const drawer = drawerOf(page, words.add.end);
+  await box(drawer, drawers.comesAfter).selectOption({ label: drawers.theStart });
+  await button(drawer, words.add.end).click();
+  await expect(drawer).toHaveCount(0);
+  expect(server.sent).toEqual([]);
+  await button(page, words.end.yes).click();
+  await expect(page.getByText(flows.notPublished(1), { exact: true })).toBeVisible();
+  const [kept] = server.sent as { definition: { steps: { kind: string }[] } }[];
+  expect(kept?.definition.steps[0]?.kind).toBe("end");
+});
 
 test("keeps the keyboard on a condition's boxes in its row, and as Add condition opens and closes", async ({
   page,

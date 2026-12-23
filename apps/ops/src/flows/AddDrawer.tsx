@@ -1,5 +1,5 @@
 // What is added to a flow, in the drawer at its page's right: a wait, a branch (./AddBranch.tsx) or a fall-off, each kept
-// in the flow's draft as it is added. An end asks for nothing but a yes.
+// in the flow's draft as it is added. An end asks for nothing but a yes, once its place is known.
 
 import { AddForm } from "@maneman/ui/AddForm";
 import { classes } from "@maneman/ui/classes";
@@ -15,7 +15,7 @@ import { CHANGES } from "../content/flows.ts";
 import { AddBranch } from "./AddBranch.tsx";
 import {
   changesAt,
-  countsAt,
+  countsOpen,
   endingAt,
   goesAt,
   partsOpen,
@@ -50,7 +50,7 @@ function AddWait({ to, place: first, onDone }: FormProps) {
   const [length, setLength] = useState<LengthDraft>({ many: "", unit: "days", from: "0" });
   const [past, setPast] = useState<IfPast>("on");
   const places = useMemo(() => placesFor(to, "wait"), [to]);
-  const counts = countsAt(flow, place);
+  const counts = useMemo(() => countsOpen(to, place), [to, place]);
   const pasts = pastsAt(flow, place);
   const many = manyIn(length.many, 0);
   const counted = counts[Number(length.from)];
@@ -63,10 +63,10 @@ function AddWait({ to, place: first, onDone }: FormProps) {
       title={words.add.wait}
       titledByPanel
       words={{ add: words.add.wait }}
-      errors={{ ...editing.errors, many: words.length(0, MOST) }}
+      errors={{ ...editing.errors, held: words.add.held, many: words.length(0, MOST) }}
       boxes={["many"]}
       missing={many === null ? "many" : null}
-      send={() => sendAdded(editing, added())}
+      send={() => sendAdded(editing, added(), "held")}
       onAdded={onDone}
       onCancel={onDone}
     >
@@ -164,7 +164,7 @@ function AddFall({ to, place, onDone }: FormProps) {
             />
           )}
         </Field>
-        <Field label={copy.if} className={form.field} box="is">
+        <Field label={copy.if} className={classes(form.field, form.wide)} box="is">
           {(control) => (
             <KeySelect
               control={control}
@@ -176,7 +176,7 @@ function AddFall({ to, place, onDone }: FormProps) {
             />
           )}
         </Field>
-        <Field label={copy.theyGoTo} className={form.field} box="to">
+        <Field label={copy.theyGoTo} className={classes(form.field, form.wide)} box="to">
           {(control) => (
             <KeySelect
               control={control}
@@ -187,6 +187,33 @@ function AddFall({ to, place, onDone }: FormProps) {
               }}
             />
           )}
+        </Field>
+      </div>
+    </AddForm>
+  );
+}
+
+/** Where the flow is to end, where the button pressed was none of its places. The yes is asked after. */
+function EndWhere({ to, place: first, onDone, onChosen }: FormProps & { onChosen: (place: string) => void }) {
+  const [place, setPlace] = useState(first);
+  const places = useMemo(() => placesFor(to, "end"), [to]);
+  return (
+    <AddForm
+      title={words.add.end}
+      titledByPanel
+      words={{ add: words.add.end }}
+      errors={to.editing.errors}
+      boxes={[]}
+      missing={null}
+      send={() => Promise.resolve({ ok: true, body: null })}
+      onAdded={() => {
+        onChosen(place);
+      }}
+      onCancel={onDone}
+    >
+      <div className={form.fields}>
+        <Field label={copy.comesAfter} className={classes(form.field, form.wide)}>
+          {(control) => <KeySelect control={control} value={place} choices={places} onChange={setPlace} />}
         </Field>
       </div>
     </AddForm>
@@ -249,11 +276,19 @@ export function AddDrawer({ page, adding }: { page: FlowPage; adding: Adding }) 
   const onDone = () => {
     page.add(null);
   };
-  if (adding.kind === "end") return <EndHere to={to} adding={adding} onDone={onDone} />;
-  const Form = FORMS[adding.kind];
+  const { kind, place } = adding;
+  if (kind === "end" && adding.isOpen !== true) return <EndHere to={to} adding={adding} onDone={onDone} />;
+  const endAt = (at: string) => {
+    page.add({ kind: "end", place: at });
+  };
+  const Form = kind === "end" ? null : FORMS[kind];
   return (
-    <FormDrawer title={words.add[adding.kind]} sub={flow.name} onClose={onDone}>
-      <Form to={to} place={adding.place} onDone={onDone} />
+    <FormDrawer title={words.add[kind]} sub={flow.name} onClose={onDone}>
+      {Form === null ? (
+        <EndWhere to={to} place={place} onDone={onDone} onChosen={endAt} />
+      ) : (
+        <Form to={to} place={place} onDone={onDone} />
+      )}
     </FormDrawer>
   );
 }

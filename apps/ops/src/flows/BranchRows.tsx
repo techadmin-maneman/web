@@ -156,7 +156,7 @@ function AddCondition(props: {
       onCancel={onDone}
     >
       <div className={form.fields}>
-        <Field label={copy.if} className={form.field} box="is">
+        <Field label={copy.if} className={classes(form.field, form.wide)} box="is">
           {(control) => (
             <KeySelect
               control={control}
@@ -168,7 +168,7 @@ function AddCondition(props: {
             />
           )}
         </Field>
-        <Field label={copy.then} className={form.field}>
+        <Field label={copy.then} className={classes(form.field, form.wide)}>
           {(control) => (
             <KeySelect
               control={control}
