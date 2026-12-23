@@ -4935,9 +4935,9 @@
    ],
    "check": "automated",
    "text": "A row's step or link that leads to the page it is already shown on does nothing when pressed: a list drawn on more than one page takes the way on that leads somewhere from there, and a test finds no link to the page itself.",
-   "source": "PR 36 round 2, ui FAIL",
+   "source": "PR 36 rounds 2 and 4, ui FAIL",
    "added": "2026-12-23",
-   "ref": "e2e/ops/clients.e2e.ts",
+   "ref": "e2e/ops/clients.e2e.ts, e2e/ops/client-timeline.e2e.ts",
    "automate": "test"
   },
   {
@@ -5024,6 +5024,34 @@
    "merged": [
     "M055"
    ]
+  },
+  {
+   "id": "M466",
+   "class": "logic",
+   "triggers": [
+    "data",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a date kept by one page as a flag (the first tick's date is kept, a merge takes the earliest) is not compared as a date by another: a tick given again, or two merged, then loses to a yes in between. Read it as its writers mean it, set or not, and test it with a later yes.",
+   "source": "PR 36 round 4, logic and security",
+   "added": "2026-12-23",
+   "ref": "test/worker/messages/call-stops.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M467",
+   "class": "docs",
+   "triggers": [
+    "docs",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a statement a runbook gives, or tells to run again, that was never run: an insert with a fixed key fails the second time, and a list of tries stopped short of the most there may be. Give the exact statement in the runbook and run it in the runbook's test, twice where it may be run twice.",
+   "source": "PR 36 round 4, logic",
+   "added": "2026-12-23",
+   "ref": "test/node/flows/runbook-queries.test.ts",
+   "automate": "test"
   }
  ]
 }
