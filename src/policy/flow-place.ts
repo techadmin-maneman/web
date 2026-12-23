@@ -17,6 +17,7 @@ import {
   type Clock,
   type RunNow,
   type Wait,
+  type Walkable,
 } from "./flow-walk.ts";
 import { fallsOf, followsOf, reachedFrom, type Fall, type FlowDefinition, type FlowStep } from "./flows.ts";
 
@@ -132,23 +133,57 @@ function passedOver(flow: Placed, step: string): string | null {
 type Act = "gone" | "open" | "stands" | "past";
 
 /** Whether a step leads to another with nothing to wait for between them: no wait, and no call but one switched off. */
-function leadsAtOnce({ steps }: Placed, from: string, to: string): boolean {
+function leadsAtOnce({ steps }: Pick<Walkable, "steps">, from: string, to: string): boolean {
   const ids = new Set([from]);
   for (const id of ids) {
     if (id === to) return true;
     const step = steps.find((each) => each.id === id);
     if (step === undefined || isWait(step) || isEnd(step) || ("longest" in step && step.off !== true)) continue;
-    for (const next of "longest" in step ? [step.if_none] : followsOf(step)) ids.add(next);
+    if (isBranch(step)) for (const next of [...step.paths.map((path) => path.next), step.otherwise]) ids.add(next);
+    else ids.add("longest" in step ? (step.if_none ?? step.next) : step.next);
   }
   return false;
 }
 
 /**
- * The wait a step that does something is judged by, its `next` where the checks since begin: none at all from the last
- * call whose result led to it, or the first wait in the list that leads to it, however they came to it. With neither, it
- * goes at once; but a message no call is before goes from the write it tells of, and has none.
+ * The waits that lead at once to a step that does something, in the list's order: of those that come at one time the
+ * first alone, and none that counts from the step itself, which waits for it to go again.
  */
-function judgedBy(flow: Placed, step: Action, run: RunNow): Wait | undefined {
+export function waitsBefore(flow: Pick<Walkable, "steps">, id: string): Wait[] {
+  const leading = flow.steps.filter(
+    (step): step is Wait => isWait(step) && countsFromStep(step) !== id && leadsAtOnce(flow, step.next, id),
+  );
+  const timeOf = ({ until }: Wait) => JSON.stringify("events" in until ? until : { ...until, if_past: undefined });
+  return leading.filter((wait, at) => leading.findIndex((each) => timeOf(each) === timeOf(wait)) === at);
+}
+
+/** The step a wait counts from; null for one that counts from a time, or waits for an event. */
+export function countsFromStep({ until }: Wait): string | null {
+  if ("events" in until) return null;
+  const from = "before" in until ? until.before : until.after;
+  return typeof from === "string" ? null : from.step;
+}
+
+/**
+ * Of the waits before a step, the one a run is judged by: where they come at different times the last to have come, as
+ * which one the run passed is not kept.
+ */
+function lastCome(waits: readonly Wait[], run: RunNow, at: Clock): Wait | undefined {
+  const came = waits.flatMap((wait) => {
+    const moment = momentOf(wait, run);
+    const time = moment === null ? null : cameAt(wait, moment, at.valueOf);
+    return time === null ? [] : [{ wait, time }];
+  });
+  const [last] = came.filter(({ time }) => time <= at.now).toSorted((a, b) => b.time.getTime() - a.time.getTime());
+  return last?.wait ?? came[0]?.wait ?? waits[0];
+}
+
+/**
+ * The wait a step that does something is judged by, its `next` where the checks since begin: none at all from the last
+ * call whose result led to it, or the wait before it, however they came to it (`lastCome`). With neither, it goes at
+ * once; but a message no call is before goes from the write it tells of, and has none.
+ */
+function judgedBy(flow: Placed, step: Action, run: RunNow, at: Clock): Wait | undefined {
   const { steps } = flow;
   const [last] = steps
     .flatMap((each) => {
@@ -159,7 +194,7 @@ function judgedBy(flow: Placed, step: Action, run: RunNow): Wait | undefined {
     })
     .toSorted((a, b) => b.at - a.at);
   if (last !== undefined) return last.wait;
-  const before = steps.find((each): each is Wait => isWait(each) && leadsAtOnce(flow, each.next, step.id));
+  const before = lastCome(waitsBefore(flow, step.id), run, at);
   if (before !== undefined) return before;
   const byId = new Map(steps.map((each) => [each.id, each]));
   const isAfterCall = steps.some((each) => "longest" in each && reachedFrom(byId, each.id).has(step.id));
@@ -173,7 +208,7 @@ function judgedBy(flow: Placed, step: Action, run: RunNow): Wait | undefined {
  * wait's time came is not sent, and stands while it may still be about something else.
  */
 function judge(flow: Placed, step: Action, run: RunNow, at: Clock): { readonly is: Act; readonly after: string } {
-  const wait = judgedBy(flow, step, run);
+  const wait = judgedBy(flow, step, run, at);
   if (wait === undefined) return { is: "past", after: step.id };
   const moment = momentOf(wait, run);
   if (moment === null) return { is: "stands", after: wait.id };
@@ -187,6 +222,13 @@ function judge(flow: Placed, step: Action, run: RunNow, at: Clock): { readonly i
   if (span.from !== null && instant < span.from) return { is: "past", after: wait.id };
   const isTooNew = "if_past" in wait.until && run.since !== null && hadCome(wait, moment, run.since, at.valueOf);
   return { is: instant < span.to && !isTooNew ? "open" : "stands", after: wait.id };
+}
+
+/** Where the checks since the wait begin; the step itself where its waits lead to different ones, as it is not known which. */
+function askedFrom(flow: Placed, step: Action, run: RunNow, at: Clock): string {
+  const nexts = new Set(waitsBefore(flow, step.id).map(({ next }) => next));
+  const wait = judgedBy(flow, step, run, at);
+  return wait === undefined || (nexts.size > 1 && nexts.has(wait.next)) ? step.id : wait.next;
 }
 
 /** The step after one done already; undefined for one not done. */
@@ -249,7 +291,7 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reac
     if (run.waiting.has(id)) return stop();
     if (id === toAskAgain) {
       toAskAgain = null;
-      id = judgedBy(flow, action, run)?.next ?? id;
+      id = askedFrom(flow, action, run, at);
       continue;
     }
     const { is, after } = judge(flow, action, run, at);

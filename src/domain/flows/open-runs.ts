@@ -128,13 +128,14 @@ export interface Later {
 
 /**
  * Which of a flow's open runs are read: those whose moment is in a span, every one but those at a later wait, one by its
- * ID, some people's, or those a result may move on: all but a run whose own step still waits, or that no result has
+ * ID, some people's, those that stand at some steps, or those a result may move on: all but a run whose own step still waits, or that no result has
  * moved and that stands at one of the waits given.
  */
 export type Which =
   | Span
   | { readonly run: string }
   | { readonly people: readonly string[] }
+  | { readonly standing: readonly string[] }
   | { readonly later: Later }
   | { readonly afterResults: readonly string[] }
   | "every";
@@ -154,6 +155,8 @@ function whichSql(which: Which, moment: string, bind: Bind): string {
   }
   if ("run" in which) return `r.id = ${bind(which.run)}`;
   if ("people" in which) return `r.person_id IN (SELECT value FROM json_each(${bind(JSON.stringify(which.people))}))`;
+  if ("standing" in which)
+    return `${stepOf("r")} IN (SELECT value FROM json_each(${bind(JSON.stringify(which.standing))}))`;
   const { from, to } = which;
   return `${from === null ? "" : `r.moment_at >= ${bind(from)} AND `}r.moment_at < ${bind(to)}`;
 }

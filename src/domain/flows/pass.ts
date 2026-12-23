@@ -19,6 +19,7 @@ import type { FlowDefinition, FlowStep } from "../../policy/flows.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
 import { openRuns, type Bind, type Later, type OpenRun, type RunReads } from "./open-runs.ts";
 import { closeRuns, enterRuns, letGoPastLongest, recordResult, writePass, type Starts, type Stood } from "./runs.ts";
+import { servedBy } from "./served.ts";
 import { messageKindOf, type StepKind } from "./step-kinds.ts";
 
 /** How many messages of a kind a pass writes, whichever waits they follow, well inside a cron run's 50 outside calls; one held back takes no place. */
@@ -53,7 +54,7 @@ export interface Pass {
   readonly kinds: Readonly<Partial<Record<string, StepKind>>>;
 }
 
-/** What a job runs of a flow: the waits it serves, and how its runs are entered and read. */
+/** What a job runs of a flow: the waits it serves, with those ops set near them (./served.ts), and how its runs are entered and read. */
 export interface Source {
   readonly flow: string;
   readonly waits: readonly string[];
@@ -232,6 +233,16 @@ export function spanOf(flow: FlowToRun, wait: string, { now, valueOf }: Pass): S
   return widest(spans);
 }
 
+/** The steps a run stands at with a wait come or still to come: the wait, and what is judged by it. */
+const standingAt = (flow: FlowToRun, wait: string): string[] => [
+  ...new Set(
+    [...flow.versions.values()].flatMap(({ steps }) => {
+      const waited = steps.find((step) => step.id === wait);
+      return waited === undefined || !isWait(waited) ? [] : [wait, ...actionsAfter(steps, waited).map(({ id }) => id)];
+    }),
+  ),
+];
+
 /** The span that holds every one given; null for none. */
 function widest(spans: readonly Span[]): Span | null {
   const froms = spans.flatMap(({ from }) => from ?? []).toSorted();
@@ -278,19 +289,20 @@ export function hasHourCome(pass: Pass, source: Source): boolean {
 /** One job's pass over a flow: the messages it wrote, for the queue. Before any city's hour has come it reads nothing. */
 export async function serve(pass: Pass, flow: FlowToRun, source: Source): Promise<string[]> {
   if (!hasHourCome(pass, source)) return [];
-  const served = source.waits.flatMap((wait) => {
+  const served = servedBy(pass, flow, source).flatMap(({ wait, by }) => {
     const span = spanOf(flow, wait, pass);
-    return span === null ? [] : [{ wait, span }];
+    return span === null ? [] : [{ wait, by, span }];
   });
-  const reach = widest(served.map(({ span }) => span));
+  const reach = widest(served.flatMap(({ by, span }) => (by === "moment" ? span : [])));
   if (reach !== null) await enterRuns(pass.db, flow, await source.starts(pass, reach), pass.now);
   const written: string[] = [];
   const taking = new Taking();
   const { moment } = source.reads(pass, () => "NULL");
-  for (const { wait, span } of served) {
+  for (const { wait, by, span } of served) {
     const later = laterThan(flow, wait, moment.name, pass);
     const moving = later === null ? "every" : { later };
-    const runs = await openRuns(pass, source, source.momentMoves === true ? moving : span);
+    const within = source.momentMoves === true ? moving : span;
+    const runs = await openRuns(pass, source, by === "moment" ? within : { standing: standingAt(flow, wait) });
     written.push(...(await doOpen(pass, flow, { runs, gone: source.gone, serves: (after) => after === wait, taking })));
   }
   const before = source.closesBefore(pass);
@@ -300,9 +312,13 @@ export async function serve(pass: Pass, flow: FlowToRun, source: Source): Promis
 
 /** Whether a step follows a result, or a wait that counts from one, rather than a wait some job serves by its time. */
 const followsResult =
-  (sources: readonly Source[]) =>
+  (served: readonly string[]) =>
   (after: string): boolean =>
-    !sources.some(({ waits }) => waits.includes(after));
+    !served.includes(after);
+
+/** The waits some job serves by their time. */
+const servedByAny = (pass: Pass, flow: FlowToRun, sources: readonly Source[]): string[] =>
+  sources.flatMap((source) => servedBy(pass, flow, source).map(({ wait }) => wait));
 
 /** Does what follows a result, reading the runs each way the flow's sources do: each way finds its own kind of run. */
 async function doFollowing(
@@ -313,9 +329,10 @@ async function doFollowing(
 ): Promise<string[]> {
   const written: string[] = [];
   const ways = new Map(sources.map((source) => [source.reads, source]));
+  const serves = followsResult(servedByAny(pass, flow, sources));
   for (const source of ways.values()) {
     const runs = await openRuns(pass, source, which);
-    written.push(...(await doOpen(pass, flow, { runs, gone: source.gone, serves: followsResult(sources) })));
+    written.push(...(await doOpen(pass, flow, { runs, gone: source.gone, serves })));
   }
   return written;
 }
@@ -343,5 +360,5 @@ export const letGo = ({ db, now }: Pass): Promise<string[]> => letGoPastLongest(
  */
 export async function goOn(pass: Pass, flow: FlowToRun, sources: readonly Source[]): Promise<string[]> {
   const waits = [...flow.versions.values()].some(({ steps }) => steps.some((step) => "longest" in step));
-  return waits ? doFollowing(pass, flow, sources, { afterResults: sources.flatMap((source) => source.waits) }) : [];
+  return waits ? doFollowing(pass, flow, sources, { afterResults: servedByAny(pass, flow, sources) }) : [];
 }

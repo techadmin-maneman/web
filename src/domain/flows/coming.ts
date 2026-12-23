@@ -7,6 +7,7 @@ import type { ValueOf } from "../../policy/flow-times.ts";
 import { DAY_BEFORE_REMINDER_HOUR } from "../../policy/job-visibility.ts";
 import { problemsOf, type FlowDefinition } from "../../policy/flows.ts";
 import { spanOf, type FlowToRun, type Pass, type Source } from "./pass.ts";
+import { servedBy } from "./served.ts";
 import { TIMED_SOURCES } from "./sources.ts";
 
 /** Past any visit booked, service due or credit's end. */
@@ -30,8 +31,9 @@ type Start = Omit<Coming, "step"> & { readonly moment_at: string };
 
 /** What a source will enter from now on. What has started and may be entered is asked as `entering` asks it (./runs.ts). */
 async function comingFrom(pass: Pass, flow: FlowToRun, source: Source): Promise<Coming[]> {
-  const waits = source.waits.flatMap((wait) => {
-    const span = spanOf(flow, wait, pass);
+  const waits = servedBy(pass, flow, source).flatMap(({ wait, by }) => {
+    // Nobody starts at a wait that counts from a step: the step is still to come.
+    const span = by === "moment" ? spanOf(flow, wait, pass) : null;
     return span === null ? [] : [{ wait, from: span.from }];
   });
   if (waits.length === 0) return [];
