@@ -31,18 +31,22 @@ and the other old.
    new name. So is one MSG91 took and has not listed once in a day. A refused key or a busy MSG91 gives the claim back,
    and the job tries again.
 4. **A job reads WhatsApp's answers every 15 minutes,** in one request, and only while a text waits or is in force.
-   An answer asked for before the one kept changes nothing; nor does a status we do not know, or a template missing
-   from the list.
+   An answer asked for before the one kept changes nothing; nor does a status we do not know, or a pass that does not
+   say how WhatsApp files the text, and both are logged (`message_words_unclear`); nor a template missing from the list.
 5. **The newest version with both languages passed is in force,** worked out at each read: so both change over
    together, and both go back together to the words before should WhatsApp pause, disable or re-file one.
 6. **A refusal, and words WhatsApp files as promotional where we asked for utility, end that version.** The old words
    go on, and the reason is kept; the other language's answer is still read. Words cannot be changed while WhatsApp has
    them; once refused, a save starts the next version from them, even of the same words. Words approved and sent in
    neither language may be changed, which takes the approval back: they are approved again, under another name.
-7. **What may be changed:** the words, held to the Words page's checks against the words going out, and the label of a
-   button that opens an address. The stop button and a reply button stay as they are: the law needs the one, and the
-   chat reads the other by its label. Only a message a flow sends has new words; a flow locked whole, and a step locked,
-   keep theirs (ADR 0437), in every flow that sends the same message.
+   A save that brings both languages back to the words going out, or takes out a first Hindi text and leaves the English
+   as it goes out, lets the new words go, and every version that ended with them. Nothing is deleted: the rows say what
+   clients once got, and no version's number is given twice.
+7. **What may be changed:** the words, held to the Words page's checks against the words going out, with no web or email
+   address typed in that those do not have, and the label of a button that opens an address, held to the same. The stop
+   button and a reply button stay as they are: the law needs the one, and the chat reads the other by its label. Only a
+   message a flow sends has new words; a flow locked whole, and a step locked, keep theirs (ADR 0437), in every flow
+   that sends the same message.
 8. **A send falls back as before.** Where the words cannot be read, ask for what the message does not have, or promote
    with no stop button, the message goes in the code's text and ops are told once.
 9. **Submitting is a setting of the environment,** `MESSAGE_WORDS_SUBMITTED`: on in production, off on staging, where an
@@ -56,6 +60,8 @@ and the other old.
   go out, and the old until then.
 - A Hindi text goes only where the message's details are said in Hindi, which is up to the demo; Hindi given to a later
   message is kept and passed, and not sent yet.
+- A passed text that later goes missing from MSG91's list stays in force: how MSG91 lists a deleted template is not
+  known until one is deleted there. It is settled with the console's screen.
 - One more statement in the read each message sent makes, in the same batch.
 - A job more in the cron, which asks MSG91 nothing while no message has new words.
 - Tests: `test/worker/messages/wordings.test.ts`, `test/worker/messages/wordings-at-whatsapp.test.ts`,

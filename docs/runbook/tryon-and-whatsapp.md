@@ -209,8 +209,10 @@ urgent.
 2. `with_whatsapp` for more than two days: find the template by its `name` in MSG91 (WhatsApp → Templates). Where it is
    still pending, ask MSG91's support. One never in MSG91's list is marked `NOT_RECEIVED` after a day. One that was in it
    and is there no more stays locked: tell whoever looks after the code.
-3. Workers Logs shows each step: `message_words_submitted`, `message_words_answered`, and `message_words_broken` for a row
-   that can't be read.
+3. Workers Logs shows each step: `message_words_submitted`, `message_words_answered`, `message_words_broken` for a row
+   that can't be read, and `message_words_unclear` for an answer the code can't place: a state it does not know, or a
+   pass that does not say how WhatsApp files the text. The words stay as they stood until it is clear: tell whoever looks
+   after the code.
 
 ## Instagram's messages are not read
 
