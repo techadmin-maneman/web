@@ -1,0 +1,65 @@
+# 0443. Ops write messages and calls of their own, and the server holds each to its consent
+
+- Status: accepted
+- Date: 2026-12-23
+- Topic: Messages and the CRM
+- Amends [0441](0441-calls-in-the-flows.md): an engine 3, for a version with a message ops wrote or a call that says a
+  first name, and calls of every version from engine 2 on are looked at
+- Amends [0442](0442-new-wording-goes-to-whatsapp.md): the words kept there may be those of a message the code has no
+  text for, which has none before them to go out in
+
+## Context
+
+A flow could send only the messages the code holds, and place a call only in the words of its version. Ops are to add
+both from the console. A message the code does not know could reach someone who never agreed to its kind, go out with no
+button to stop it, or say a detail there is nothing for. WhatsApp may file as promotional what ops called a visit's.
+
+## Decision
+
+1. **Ops choose what a message is, and never its consent.** `flow_messages` holds each one's name and its kind, about a
+   visit or promotional. One function gives the consent from the kind (`consentOfOwn`), and another WhatsApp's category
+   (`categoryOfOwn`). No column holds a consent, and a request that names one is refused.
+2. **The kind is asked at saving, at publishing and at sending.** Words are saved under their kind's category.
+   Publishing refuses words filed as another kind, or not passed by WhatsApp in both languages, and a promotional
+   message with no stop button. Sending asks all of it again, and the person's latest consent. So words WhatsApp files
+   as marketing never go under a visit's consent, whatever ops chose.
+3. **Its words are versions in `message_wordings`,** by its ID, and go to WhatsApp as any new words do (ADR 0442). It has
+   no others to fall back on, so with none passed it is not sent, and the only words it has cannot be given up. A change
+   of kind lets every version go, those going out too, and starts a draft of the newest: the category is the version's.
+4. **The words may say three details,** by fixed numbers: the first name, the visit's day where the flow is about a
+   visit, and the booking link. The link is kept as the address itself, as it is the same for everyone and WhatsApp
+   refuses a text that ends on a detail. A message whose words say a detail there is nothing for is not sent.
+5. **One link button at most, to the booking page, with ops' own label.** The server adds the stop button to a
+   promotional message, and a request never names it.
+6. **A message goes only from a flow.** Its row in `outbound_messages` has one kind for all of them, `flow_message`, and
+   names its run and step. The sender finds the message through those, so one whose flow or step is off, or no longer
+   sends it, is not sent. "Once" is told by the message, not by the kind they share. The app is told of none.
+7. **A copy of one of the code's messages has words of its own and is otherwise that message:** its kind, its details, its
+   consent, its stop link and what counts as sent once. Its kind cannot be changed. Where WhatsApp has passed the first's
+   words in both languages, the copy goes in them at once, under the first's name there (`sent_as`).
+8. **A call's words are versions too** (`call_wordings`), by flow and step: the script in both languages, what to find
+   out, the tries, the hours apart and the longest wait. One approval of ours covers them all, and no one else is asked.
+   Publishing refuses a call step that is not the approved version, word for word. The step keeps a copy, so what is
+   placed never depends on the table. A call whose script says a first name is not placed to someone with none.
+9. **A version with either needs engine 3** (`engineFor`): the release before cannot send a message ops wrote, and would
+   say "{{1}}" aloud. It passes over that version, as ADR 0441 has it.
+10. **Nothing goes to WhatsApp yet.** Submitting stays off until the console has the screens (ADR 0442, point 9).
+
+## Consequences
+
+- After a rollback the flow goes on in the newest version the older release can run. A message ops wrote that is already
+  queued makes that release's sender fail, and is not sent. **A call already waiting is placed, and says "{{1}}" as it
+  stands,** so each flow that holds one is switched off before such a rollback ([calls.md](../runbook/calls.md)). The
+  provider's setting would not do: it is part of a release, so the older one brings its own.
+- A copy whose run was let go of by a merge names no run, so it goes in the code's words.
+- Consent is read just before a send is claimed, as for every message: a STOP in the moment between the two is not seen.
+- The bridge sends none of them, as it sends no words but the code's and the Words page's.
+- Whatever publishes a flow must ask `publishWordProblems` beside `publishProblems`. No route publishes one yet.
+- The API is `/api/flow-messages`, `/api/message-words` and `/api/flows/{flow}/calls/{step}/words`. The console has no
+  screen for it yet.
+- One more read for every message a flow sends, and none for any other.
+- Tests: `test/node/policy/own-messages.test.ts`, `test/node/policy/call-words.test.ts`,
+  `test/worker/messages/own-messages.test.ts`, `test/worker/messages/own-messages-at-whatsapp.test.ts`,
+  `test/worker/messages/own-messages-routes.test.ts`, `test/worker/flows/own-sends.test.ts`,
+  `test/worker/flows/own-steps.test.ts`, `test/worker/flows/own-people.test.ts`,
+  `test/worker/calls/call-wordings.test.ts`, `test/worker/calls/placing-calls.test.ts`

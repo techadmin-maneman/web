@@ -55,6 +55,22 @@ Bolna's shared number may call only numbers verified by a code in its dashboard.
 
 Set `CALLING_PROVIDER` to `none` and release. Calls under way are not cut short, and their results are not read. Each becomes a **Call not confirmed** task for Care a day later. To stop one flow alone, switch that flow off.
 
+## Rolling back past the scripts that say a name
+
+A release from before migration 0325 places a call that is already waiting and says "{{1}}" where the first name belongs ([ADR 0443](../decisions/0443-messages-and-calls-ops-write.md)). `CALLING_PROVIDER` does not stop it: it is part of a release, so the older one brings its own. Before the rollback, switch off each flow this names, and on again only once the newer release is back:
+
+```sql
+SELECT DISTINCT v.flow_id
+FROM flow_versions v JOIN json_each(v.definition, '$.steps') s
+WHERE v.engine = 3 AND s.value ->> '$.kind' = 'call' AND instr(s.value ->> '$.script', '{{1}}') > 0;
+```
+
+```sql
+UPDATE flows SET is_on = 0 WHERE id = '<the flow>';
+```
+
+A flow that is off sends its messages no more either. Where production went back by itself, do this at once.
+
 ## Rolling back past the calls
 
 Once `calls` has a row, do not go back to a release from before that table (migration 0321). That release deletes a flow's runs and does not know that a call names one, so the database refuses. The night's clearing of old rows then fails whole, and so does the erasure of anyone who was called: they stay as they are, not erased. `SELECT COUNT(*) FROM calls;` says whether there is a row; there is none until a provider is switched on.
