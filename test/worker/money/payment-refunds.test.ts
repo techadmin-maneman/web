@@ -271,10 +271,10 @@ describe("POST /api/payments/{id}/refund", () => {
     ["never answered", () => new PaymentUnanswered("refund", new Error("The operation timed out."))],
   ])("sends one again after one Razorpay %s, only from a drawer opened since", async (_, failure) => {
     const seen = await seenNow();
-    const made = payments.refund;
-    payments.refund = () => Promise.reject(failure());
+    const working = payments;
+    payments = { ...working, refund: () => Promise.reject(failure()) };
     expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: DRAWER, seen }))).toBe("unavailable");
-    payments.refund = made;
+    payments = working;
     expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: OTHER, seen }))).toBe("terms_changed");
     expect(await codeOf(await refund("Goodwill", { amount: 500_000, key: crypto.randomUUID() }))).toBe("sent");
   });
@@ -282,10 +282,11 @@ describe("POST /api/payments/{id}/refund", () => {
   // The whole and a part go under different receipts, so Razorpay would not know the second for the first again.
   it("asks nothing for another sum from a drawer whose first press may have been made", async () => {
     const seen = await seenNow();
-    const made = payments.refund;
-    payments.refund = () => Promise.reject(new PaymentUnanswered("refund", new Error("The operation timed out.")));
+    const working = payments;
+    const silence = new PaymentUnanswered("refund", new Error("The operation timed out."));
+    payments = { ...working, refund: () => Promise.reject(silence) };
     expect(await codeOf(await send({ reason: "Goodwill", key: DRAWER, seen }))).toBe("unavailable");
-    payments.refund = made;
+    payments = working;
     expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: DRAWER, seen }))).toBe("terms_changed");
     expect(payments.made.refunds).toEqual([]);
     expect(await codeOf(await send({ reason: "Goodwill", key: DRAWER, seen }))).toBe("sent");

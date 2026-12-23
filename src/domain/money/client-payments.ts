@@ -293,10 +293,7 @@ export async function paymentEntries(db: D1Database, personId: string, now: Date
 
 /** The same list for ops, each payment with where its refunds stand, which the refund drawer sends back. */
 export async function opsPaymentEntries(db: D1Database, personId: string, now: Date) {
-  const [entries, soFar] = await Promise.all([
-    paymentEntries(db, personId, now, "ops"),
-    refundsSoFarOf(db, personId),
-  ]);
+  const [entries, soFar] = await Promise.all([paymentEntries(db, personId, now, "ops"), refundsSoFarOf(db, personId)]);
   return entries.map((entry) =>
     entry.kind === "refund"
       ? entry

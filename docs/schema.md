@@ -221,7 +221,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [referral_attributions](#referral_attributions): A person who came through an invite, to the first invite they used, what became of its grant, and who attached it and why where ops did (ADR 0048, ADR 0089).
 - [referral_channels](#referral_channels): Partners who send us clients on their own code: the friend's reward and the partner's commission (ADR 0123).
 - [referral_codes](#referral_codes): A client's invite code, the version of their card, and how often the invite was opened (ADR 0048).
-- [refund_asks](#refund_asks): Each refund of a payment ops asked for from the console, by its drawer's key, kept before Razorpay is asked, so two sent at the same moment are never both made (ADR 0100).
+- [refund_asks](#refund_asks): Each refund ops asked for, by its drawer's key, kept before Razorpay is asked (ADR 0100).
 - [refunds](#refunds): The mirror of Razorpay's refunds, and where each stands in Books (ADR 0044).
 - [remedies](#remedies): Free service visits Customer Care gave a client, with why: given within the limit, or awaiting a manager (ADR 0143).
 - [reschedule_requests](#reschedule_requests): A technician's ask that ops move a visit, with why, open until ops settle it or the visit moves, closes or is called off (ADR 0249).
@@ -3848,7 +3848,7 @@ Indexes:
 
 ## refund_asks
 
-Each refund of a payment ops asked for from the console, by its drawer's key, kept before Razorpay is asked, so two sent at the same moment are never both made (ADR 0100).
+Each refund ops asked for, by its drawer's key, kept before Razorpay is asked (ADR 0100).
 
 Made by `0320_refund_asks.sql`.
 
