@@ -11,7 +11,10 @@ import { goesWords, lower, placeWords, type FlowRead } from "./step-words.ts";
 
 const { changes: copy, faults: wrong, checks: right } = editing;
 
-type StepChange = Extract<FlowChange, { change: "until" | "goes" | "late" | "off" | "call" | "moved" }>;
+interface StepChange {
+  readonly change: "until" | "goes" | "late" | "off" | "moved";
+  readonly step: string;
+}
 
 const stepIn = ({ definition }: FlowRead, id: string): FlowStep | undefined =>
   definition.steps.find((step) => step.id === id);
@@ -91,7 +94,8 @@ export function changeWords(was: FlowRead, now: FlowRead, change: FlowChange): s
     case "off":
     case "moved": {
       const what = change.change === "until" ? drawers.titles.wait : named(now, change.step);
-      return copy.now(what, partWords(was, change), partWords(now, change));
+      const part = { change: change.change, step: change.step };
+      return copy.now(what, partWords(was, part), partWords(now, part));
     }
   }
 }

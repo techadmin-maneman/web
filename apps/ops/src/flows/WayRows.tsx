@@ -3,7 +3,7 @@
 import { ReadRow, TextRow } from "@maneman/ui/RecordRows";
 import { TextButton } from "@maneman/ui/TextLink";
 import form from "@maneman/ui/forms.module.css";
-import type { Fall, type FlowDefinition } from "@rules/policy/flows.ts";
+import type { Fall, FlowDefinition } from "@rules/policy/flows.ts";
 import { changesOf } from "@rules/policy/flow-answers.ts";
 import type { ReactNode } from "react";
 import { drawers as copy } from "../content/flow-drawers.ts";

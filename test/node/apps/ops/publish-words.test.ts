@@ -38,7 +38,7 @@ describe("a draft's changes in words", () => {
   });
 
   it("names each step added or removed by its kind", () => {
-    const counted = { side: "after", moment: "start" } as const;
+    const counted = { side: "after", moment: "trigger" } as const;
     const wait = waitAdded(AFTER, "start", { id: "wait_1", counted, past: "on", unit: "days", many: 4 });
     expect(said(wait)).toEqual([expect.stringMatching(/^Added: Wait, 4 days after /)]);
     const paths = [{ when: [{ fact: "fit_was_booked" } as const], to: ON }];
@@ -53,7 +53,7 @@ describe("a draft's changes in words", () => {
     expect(said(pathMoved(AFTER.definition, branch.id, 0, 1))).toEqual([
       expect.stringMatching(/^“.+”: its paths in a new order$/),
     ]);
-    const fall = { at: "flow", happens: "data_concern", to: message.id } as const;
+    const fall = { at: "flow", happens: "credits_given_back", to: message.id } as const;
     expect(fall.to).not.toBe(BACK);
     const falls = said(fallAdded(AFTER.definition, fall, { fall: "fall_9", end: "end_9" }));
     expect(falls).toEqual([expect.stringMatching(/^Added: Fall-off, \S/)]);

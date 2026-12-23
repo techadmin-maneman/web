@@ -144,7 +144,7 @@ function AddCondition(props: {
     <AddForm
       title={words.add.condition}
       words={{ add: words.add.condition }}
-      errors={{ ...words.errors, ...words.add }}
+      errors={{ ...words.errors, is: words.add.is }}
       boxes={["is"]}
       missing={asked === undefined ? "is" : null}
       send={() => editing.send(pathAdded(flow, step.id, { when: asked === undefined ? [] : [asked], to: typed.to }))}
