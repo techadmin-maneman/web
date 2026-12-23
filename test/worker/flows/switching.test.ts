@@ -3,7 +3,11 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
-import { AFTER_DEMO, FIT_NUDGES } from "../../../src/domain/flows/after-visit.ts";
+import { AFTER_DEMO, AFTER_FIT, FIT_NUDGES, INVITE } from "../../../src/domain/flows/after-visit.ts";
+import { CREDITS_ENDING } from "../../../src/domain/flows/credits-ending.ts";
+import { NEXT_SERVICE } from "../../../src/domain/flows/next-service.ts";
+import { OWN_PATCH_NUDGE } from "../../../src/domain/flows/own-patch.ts";
+import { grantCredits } from "../../../src/domain/money/credits.ts";
 import type { App } from "../../../src/http/context.ts";
 import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW } from "../helpers.ts";
@@ -110,6 +114,57 @@ it.each([
   });
   for (const [on, stop] of turns) expect(await switched(on, stop, "day")).toBe(200);
   expect(await remindOfTomorrow(evening(2))).toHaveLength(reminded);
+});
+
+const START = "2026-08-29T04:30:00.000Z";
+const visitDone =
+  (type: string, start = NOW.toISOString()) =>
+  () =>
+    aVisit({
+      person_id: PERSON,
+      technician_id: "t1",
+      type,
+      status: "completed",
+      window_start: start,
+      synced_at: start,
+    });
+const creditsGiven = () =>
+  grantCredits(env.DB, {
+    personId: PERSON,
+    visits: 1,
+    source: "ops",
+    sourceId: "o1",
+    now: new Date("2026-01-05T06:30:00Z"),
+    expiresAt: new Date("2026-10-21T18:29:59.999Z"),
+  }).run();
+const secondService = async () => {
+  await visitDone("service", START)();
+  await visitDone("service")();
+};
+/** The welcome is written as a client is marked as wearing a patch of their own. */
+const ownMarked = () =>
+  env.DB.prepare(
+    `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
+     VALUES ('welcome', ?1, ?2, 'own_patch_welcome', 'person', ?2, 'sent', ?1)`,
+  )
+    .bind(NOW.toISOString(), PERSON)
+    .run();
+
+it.each([
+  ["fit", visitDone("first_fit"), AFTER_FIT],
+  ["service", secondService, INVITE],
+  ["credits", creditsGiven, CREDITS_ENDING],
+  ["next", visitDone("service", START), NEXT_SERVICE],
+  ["own", ownMarked, OWN_PATCH_NUDGE],
+] as const)("keeps whoever has started %s and has no run yet, off, and off and on again", async (id, start, source) => {
+  await start();
+  await switched(false, false, id);
+  const open = async () =>
+    (await env.DB.prepare("SELECT outcome FROM flow_runs WHERE flow_id = ?1").bind(id).all()).results;
+  expect(await open()).toEqual([{ outcome: null }]);
+  await switched(true, false, id);
+  await passOf([source], evening());
+  expect(await open()).toHaveLength(1);
 });
 
 it("takes whoever started while it was off once it is on, for what is still to come", async () => {
