@@ -5,7 +5,7 @@ import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { said as copy } from "../content/said.ts";
 import { Approval } from "./Approval.tsx";
 import { isToApprove, type MessageWords } from "./message-said.ts";
@@ -43,6 +43,12 @@ export function ApproveAll({ name, steps: asked, reread, onClose }: Props) {
   const [refusal, setRefusal] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
   const open = (valueOfLoad(loaded) ?? []).filter(isToApprove);
+  const isNothingLeft = loaded.state === "loaded" && open.length === 0 && !busy;
+  // Somebody else approved or discarded them all: the flow is read again, and says what it now waits on.
+  useEffect(() => {
+    if (isNothingLeft) void reread().then(onClose);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the last of them goes
+  }, [isNothingLeft]);
 
   /** Reads them again, as someone changed one first: what is left to approve is then as it is now. */
   const readAgain = async (seen: MessageWords) => {
@@ -53,9 +59,9 @@ export function ApproveAll({ name, steps: asked, reread, onClose }: Props) {
     }
     answered(answer.body);
     const now = answer.body.find(({ message }) => message === seen.message) ?? null;
+    if (!answer.body.some(isToApprove)) return;
     await reread();
-    if (answer.body.some(isToApprove)) setMoved(movedWords(now, seen));
-    else onClose();
+    setMoved(movedWords(now, seen));
   };
   const approve = () =>
     void once(async () => {
@@ -75,10 +81,10 @@ export function ApproveAll({ name, steps: asked, reread, onClose }: Props) {
       onClose();
     });
 
-  if (loaded.state !== "loaded") {
+  if (loaded.state !== "loaded" || isNothingLeft) {
     return (
       <FormDrawer title={copy.approve.title} sub={name} onClose={onClose}>
-        {loaded.state === "loading" ? <PanelLoading /> : <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+        {loaded.state === "failed" ? <PanelFailed onRetry={retry} requestId={loaded.requestId} /> : <PanelLoading />}
       </FormDrawer>
     );
   }

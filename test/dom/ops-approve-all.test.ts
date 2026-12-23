@@ -72,11 +72,13 @@ beforeEach(async () => {
   page = document.createElement("div");
   document.body.append(page);
   root = createRoot(page);
-  await act(async () => {
+  await open();
+});
+const open = () =>
+  act(async () => {
     root.render(createElement(ApproveAll, { name: "After the demo", steps: STEPS, reread, onClose }));
     await answered();
   });
-});
 afterEach(() => {
   act(() => {
     root.unmount();
@@ -116,6 +118,16 @@ describe("a flow's new words approved together", () => {
     await press(copy.approve.both);
     expect(approved.at(-1)).toEqual(["first_nudge_v1", LATER]);
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("close at once where nothing is left to approve as they open", async () => {
+    kept = kept.map((each) => ({ ...each, standing: "with_whatsapp" }));
+    act(() => {
+      root.render(null);
+    });
+    await open();
+    expect([reread.mock.calls.length, onClose.mock.calls.length]).toEqual([1, 1]);
+    expect(text()).not.toContain(copy.approve.all);
   });
 
   it("close where somebody else approved them all first", async () => {
