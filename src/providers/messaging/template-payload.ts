@@ -1,6 +1,6 @@
 // A template as MSG91's API takes it for WhatsApp's approval (docs/decisions/0114-whatsapp-business-platform-through-msg91.md):
 // one the code holds, submitted by scripts/ops/whatsapp-templates.ts, and the new words ops give a message
-// (docs/decisions/0441-new-wording-goes-to-whatsapp.md).
+// (docs/decisions/0442-new-wording-goes-to-whatsapp.md).
 
 import { approvedParams, type ApprovedButton, type TemplateForm } from "../../config/approved-templates.ts";
 import { CLIENT_ORIGIN } from "../../config/environments.ts";

@@ -138,6 +138,9 @@ Search again, for each flow, and place who should be:
 
 ## Rolling back a release of the flows
 
+- **From the release where flows can call (ADR 0441) to the one before it.** Not once anyone has been called: that release
+  could then erase nobody who was ([Rolling back past the calls](calls.md#rolling-back-past-the-calls)). Before that, nothing
+  is to be done.
 - **From the release where clients move as things change (ADR 0440) to the one before it.** Messages need nothing done: that
   one goes on with every run by the version before, and nothing goes twice. While it is rolled back, an erasure leaves
   what the flows were told of that client. After each one:
@@ -193,13 +196,13 @@ missing tables.
 4. Close the alert on Tasks. It does not close by itself, and is raised again if a send meets the fault again.
 
 Where the alert names a message's new words, the fault is in `message_wordings` and `message_wording_texts` instead
-(docs/decisions/0441-new-wording-goes-to-whatsapp.md). See them as in step 1:
+(docs/decisions/0442-new-wording-goes-to-whatsapp.md). See them as in step 1:
 `W d1 execute maneman-<env> --env <env> --remote --command "SELECT w.version, w.name, t.* FROM message_wording_texts t JOIN message_wordings w ON w.id = t.wording_id WHERE w.message = '<message>' ORDER BY w.version DESC"`.
 
 ## New words stay with WhatsApp
 
 New words approved in the console go out once WhatsApp has passed both languages. Once sent, they can't be changed until
-it answers (docs/decisions/0441-new-wording-goes-to-whatsapp.md). Clients get the words before meanwhile, so nothing is
+it answers (docs/decisions/0442-new-wording-goes-to-whatsapp.md). Clients get the words before meanwhile, so nothing is
 urgent.
 
 1. See where each language stands, with the query above. `approved` is not sent yet: the `message_words` job sends it

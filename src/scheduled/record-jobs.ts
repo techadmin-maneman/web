@@ -26,5 +26,6 @@ async function mergedRowsJob({ env, deps, log }: CronContext): Promise<void> {
 export const RECORD_JOBS: readonly CronJob[] = [
   { name: "erased_files", needs: "nothing", every: 60, at: 59, run: erasedFilesJob },
   { name: "left_chat_photos", needs: "nothing", every: 60, at: 53, run: leftChatPhotosJob },
-  { name: "merged_rows", needs: "nothing", every: 60, at: 56, run: mergedRowsJob },
+  // The most statements of any job (CRON_STATEMENTS_PER_RUN), so in a minute with the fewest others.
+  { name: "merged_rows", needs: "nothing", every: 60, at: 15, run: mergedRowsJob },
 ];

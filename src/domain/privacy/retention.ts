@@ -162,6 +162,10 @@ export async function dropExpired(db: D1Database, now: Date): Promise<number> {
     expiredMessagesStatement(db, before(SENT_MESSAGE_MONTHS), PURGED_PER_RUN),
     // A message kept as evidence is left with no run.
     leaveRunsStatement(db, ENDED_RUNS, [before(SENT_MESSAGE_MONTHS), PURGED_PER_RUN]),
+    // So is a call, kept with its client's chat.
+    db
+      .prepare(`UPDATE calls SET flow_run_id = NULL WHERE flow_run_id IN (${ENDED_RUNS})`)
+      .bind(before(SENT_MESSAGE_MONTHS), PURGED_PER_RUN),
     db
       .prepare(`DELETE FROM flow_steps_done WHERE run_id IN (${ENDED_RUNS})`)
       .bind(before(SENT_MESSAGE_MONTHS), PURGED_PER_RUN),

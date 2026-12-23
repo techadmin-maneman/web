@@ -484,6 +484,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clients/{id}/calls/{call_id}/transcript": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What was said on a call of the assistant's with the person, for those who may read their chats */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    call_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Its turns, in order; none where nobody spoke */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CallTranscript"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such call of theirs, or no such client within the caller's cities */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clients/{id}/timeline": {
         parameters: {
             query?: never;
@@ -19656,7 +19749,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
+                    group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "asked_for_person" | "call_not_known" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
                     id: string;
                 };
                 cookie?: never;
@@ -19959,7 +20052,7 @@ export interface paths {
                     to?: string;
                     /** @description One city to narrow to, within those the caller's roles reach; every city they reach when left out. */
                     city?: string;
-                    group?: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
+                    group?: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "asked_for_person" | "call_not_known" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
                     how?: "closed" | "done" | "call_logged" | "chat_replied" | "wrote_back" | "visit_booked" | "visit_done" | "marked_lost" | "follow_up_moved" | "payment_recorded" | "lapsed" | "erased" | "other";
                     /** @description A member of staff's e-mail, or system for those nobody cleared. */
                     by?: string;
@@ -20040,7 +20133,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
+                    group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "asked_for_person" | "call_not_known" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
                     id: string;
                 };
                 cookie?: never;
@@ -20131,7 +20224,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
+                    group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "asked_for_person" | "call_not_known" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
                     id: string;
                 };
                 cookie?: never;
@@ -37822,6 +37915,13 @@ export interface components {
             /** @description Each finished visit sold for a price, with its invoice; the latest visit first. */
             invoices: components["schemas"]["ClientInvoice"][];
         };
+        CallTranscript: {
+            turns: {
+                /** @enum {string} */
+                who: "assistant" | "person";
+                said: string;
+            }[];
+        };
         ClientTimeline: {
             lines: components["schemas"]["TimelineLine"][];
         };
@@ -37843,6 +37943,38 @@ export interface components {
             /** @enum {string} */
             outcome: "spoke" | "later" | "no_answer" | "wrong" | "not_interested";
             text: string | null;
+        } | {
+            /** @description One line's alone, within its kind. */
+            id: string;
+            /** Format: date-time */
+            at: string;
+            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name. */
+            by: {
+                /** @enum {string} */
+                side: "client" | "staff" | "technician" | "nobody";
+                name: string | null;
+            };
+            /** @enum {string} */
+            kind: "call";
+            /** @description The name of the flow the assistant called for. */
+            flow: string;
+            /** @description Which of the flow's calls it was, from 1. */
+            nth: number;
+            /** @enum {string} */
+            result: "done" | "asked_for_person" | "asked_not_to_be_called" | "call_later" | "wrong_number" | "no_answer" | "busy" | "voicemail" | "failed" | "not_confirmed";
+            /** @description The call in a line or two. */
+            text: string | null;
+            /** @description How long they spoke; 0 where nobody did. */
+            seconds: number;
+            tries: number;
+            tries_most: number;
+            /** @description What the call was to find out, with each answer; null for one not known. */
+            found: {
+                name: string;
+                /** @enum {string} */
+                type: "yes_no" | "day" | "number" | "words" | "one_of";
+                answer: boolean | number | string | null;
+            }[];
         } | {
             /** @description One line's alone, within its kind. */
             id: string;
@@ -37915,7 +38047,7 @@ export interface components {
             /** @enum {string} */
             event: "opened" | "closed";
             /** @enum {string} */
-            group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
+            group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "asked_for_person" | "call_not_known" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
             /** @description The words of a task written by hand. */
             text: string | null;
             /** Format: date-time */
@@ -38029,7 +38161,7 @@ export interface components {
             /** @enum {string} */
             purpose: "photos_own_record" | "photos_referral_cards" | "photos_marketing" | "whatsapp_visits" | "whatsapp_launches";
             granted: boolean;
-            source: ("site_booking" | "site_waitlist" | "referral_landing" | "whatsapp_booking" | "whatsapp_try_on" | "try_on" | "app_booking" | "app_profile" | "app_share_sheet" | "technician" | "erasure" | "message_link" | "whatsapp_stop" | "told_staff") | null;
+            source: ("site_booking" | "site_waitlist" | "referral_landing" | "whatsapp_booking" | "whatsapp_try_on" | "try_on" | "app_booking" | "app_profile" | "app_share_sheet" | "technician" | "erasure" | "message_link" | "whatsapp_stop" | "on_call" | "told_staff") | null;
         } | {
             /** @description One line's alone, within its kind. */
             id: string;
@@ -38125,7 +38257,7 @@ export interface components {
                 /** @description When they last switched it. */
                 at: string | null;
                 /** @description Where they last switched it. null when never switched, or when no place was kept: given before this release reached the environment on a notice shown in more than one place, written by the Worker it replaced between its migration and its deploy, or switched from a copy of the app loaded before it, which names no screen. */
-                source: ("site_booking" | "site_waitlist" | "referral_landing" | "whatsapp_booking" | "whatsapp_try_on" | "try_on" | "app_booking" | "app_profile" | "app_share_sheet" | "technician" | "erasure" | "message_link" | "whatsapp_stop" | "told_staff") | null;
+                source: ("site_booking" | "site_waitlist" | "referral_landing" | "whatsapp_booking" | "whatsapp_try_on" | "try_on" | "app_booking" | "app_profile" | "app_share_sheet" | "technician" | "erasure" | "message_link" | "whatsapp_stop" | "on_call" | "told_staff") | null;
             }[];
             /** @description Their latest deletion request. A processed one leaves no client to read. */
             deletion: {
@@ -38888,7 +39020,7 @@ export interface components {
              */
             tasks: {
                 /** @enum {string} */
-                group: "recall_call" | "at_risk_client" | "fit_unsigned" | "low_rating" | "message_undelivered" | "visit_not_begun" | "late_for_next_visit";
+                group: "recall_call" | "at_risk_client" | "fit_unsigned" | "low_rating" | "message_undelivered" | "asked_for_person" | "call_not_known" | "visit_not_begun" | "late_for_next_visit";
                 id: string;
             }[];
         };
@@ -41602,6 +41734,7 @@ export interface components {
                     options: string[];
                 })[];
                 tries: number;
+                hours_apart: number;
                 hours: {
                     from: number;
                     to: number;
@@ -42845,7 +42978,7 @@ export interface components {
             snoozed: components["schemas"]["SnoozedTask"][];
             groups: {
                 /** @enum {string} */
-                group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
+                group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "asked_for_person" | "call_not_known" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
                 /** @description How many are waiting in the group in the caller's cities, all of them. */
                 count: number;
                 /** @description Of those, how many are past their day in India. */
@@ -42864,7 +42997,7 @@ export interface components {
         };
         SnoozedTask: {
             /** @enum {string} */
-            group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
+            group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "asked_for_person" | "call_not_known" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
             task: components["schemas"]["Task"];
             /**
              * Format: date-time
@@ -43246,6 +43379,8 @@ export interface components {
             lead: string | null;
             /** @description The person's ID, which the CRM record carries as D1 Person ID. */
             person: string;
+            /** @description Each call: its provider, and what that knows it by. */
+            calls: string[];
         } | {
             /** @enum {string} */
             group: "fit_unsigned";
@@ -43256,6 +43391,14 @@ export interface components {
             technician: string;
             /** @description What the client last said wasn't right before then; null where they never flagged. */
             flag: string | null;
+        } | {
+            /** @enum {string} */
+            group: "asked_for_person";
+            /** @description What the assistant noted of the call; null for none. */
+            note: string | null;
+        } | {
+            /** @enum {string} */
+            group: "call_not_known";
         } | {
             /** @enum {string} */
             group: "message_undelivered";
@@ -43420,14 +43563,14 @@ export interface components {
             /** @description More left in those days than are listed. */
             truncated: boolean;
             /** @description The groups tasks left from in those days, whatever else was asked. */
-            groups: ("untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin")[];
+            groups: ("untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "asked_for_person" | "call_not_known" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin")[];
             /** @description Who of staff cleared a task in those days. */
             staff: string[];
         };
         DoneTask: {
             id: string;
             /** @enum {string} */
-            group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
+            group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "asked_for_person" | "call_not_known" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
             /** @description The client it was about; null for a task about nobody, one erased since, or a custom order's to a login that may not see its client. */
             person: {
                 id: string;

@@ -1,0 +1,35 @@
+// Whether someone may be called (docs/decisions/0441-calls-in-the-flows.md). A STOP ends calls and messages alike, for a
+// lead and a client, on WhatsApp, to staff or on a call; it stands until they agree anew to be contacted, from a number
+// that is theirs for certain.
+
+import type { Rows } from "../../lib/rows.ts";
+import type { ConsentSource } from "../../policy/consents.ts";
+
+/** The one form that asks for this yes and proves the number: on the site, anyone may type somebody else's. */
+const PROVED: ConsentSource = "whatsapp_booking";
+
+/** When the person whose ID `person` is last agreed to be contacted, from a number proved theirs; '' for never. */
+const agreedAt = (person: string): string => `COALESCE((SELECT MAX(agreed.created_at) FROM consents agreed
+    WHERE agreed.person_id = ${person} AND agreed.purpose = 'contact' AND agreed.granted = 1
+      AND agreed.source = '${PROVED}'), '')`;
+
+/**
+ * That the person whose ID `person` is has not asked us to stop calling, or has agreed since to be contacted. Care's tick
+ * that they asked not to be called about their patch counts too, for as long as it stands, whatever they agreed to since.
+ */
+export const mayBeCalledSql = (person: string): string => `(NOT EXISTS (SELECT 1 FROM call_stops stopped
+  WHERE stopped.person_id = ${person} AND stopped.at >= ${agreedAt(person)})
+  AND NOT EXISTS (SELECT 1 FROM current_patches worn WHERE worn.person_id = ${person} AND worn.replaced_at IS NULL
+    AND worn.calls_stopped_at IS NOT NULL))`;
+
+/** Records that they asked, for the batch that writes the rest of their STOP. */
+export const stopCalls = (
+  db: D1Database,
+  stop: { readonly personId: string; readonly source: Rows["call_stops"]["source"]; readonly now: Date },
+): D1PreparedStatement =>
+  db
+    .prepare(
+      `INSERT INTO call_stops (id, person_id, source, at)
+       SELECT ?1, id, ?3, ?4 FROM people WHERE id = ?2 AND erased_at IS NULL`,
+    )
+    .bind(crypto.randomUUID(), stop.personId, stop.source, stop.now.toISOString());

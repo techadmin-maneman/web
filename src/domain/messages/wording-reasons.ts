@@ -1,5 +1,5 @@
 // Why WhatsApp will not send a message's new words, said as the console says it: "WhatsApp refused the Hindi: …"
-// (docs/decisions/0441-new-wording-goes-to-whatsapp.md). WhatsApp gives a code; MSG91, refusing first, a sentence.
+// (docs/decisions/0442-new-wording-goes-to-whatsapp.md). WhatsApp gives a code; MSG91, refusing first, a sentence.
 
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
 import { plain } from "../../providers/messaging/msg91-templates.ts";

@@ -10,7 +10,7 @@ import { MONEY_PARTS } from "./my-data-money.ts";
 import { ATTRIBUTION_PARTS, COOKIE_ANSWERS } from "./my-data-attribution.ts";
 import { CONCERNS_PART, REPORTS_PART } from "./my-data-reports.ts";
 import { RATINGS_PART, SIGN_OFFS_PART } from "./my-data-sign-offs.ts";
-import { CODE_WORDS, PURPOSE_WORDS, RUN_ENDS, STEP_RESULTS } from "./my-data-words.ts";
+import { CALL_ENDS, CALL_STATES, CODE_WORDS, PURPOSE_WORDS, RUN_ENDS, STEP_RESULTS } from "./my-data-words.ts";
 
 // No design draws the readable copy of a client's data; every word here is ours.
 export const MY_DATA = {
@@ -317,6 +317,25 @@ export const MY_DATA = {
         delivered_at: time("Delivered"),
         read_at: time("Read"),
       },
+    },
+    calls: {
+      title: "Calls our assistant made to you",
+      fields: {
+        name: text("About"),
+        state: named("Status", CALL_STATES),
+        placed_at: time("Called"),
+        ended_at: time("Ended"),
+        tries: text("Tries"),
+        seconds: text("Seconds spoken"),
+        result: named("How it ended", CALL_ENDS),
+        note: text("Our note"),
+        answers: text("What you told us"),
+        transcript: text("What was said"),
+      },
+    },
+    call_stops: {
+      title: "When you asked us not to call",
+      fields: { source: code("Where"), at: time("When") },
     },
     flow_runs: {
       title: "Our reminders and follow-ups to you",

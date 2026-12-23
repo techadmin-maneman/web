@@ -296,6 +296,50 @@ describe("validateStaticConfig: Frappe HR", () => {
   });
 });
 
+describe("validateStaticConfig: the calls of a flow", () => {
+  // Made up, and built here so no secret-shaped literal sits in the file.
+  const CALLING = {
+    CALLING_PROVIDER: "bolna",
+    CALLING_API_KEY: "k".repeat(15),
+    CALLING_AGENT_ID: "an-agent",
+    CALLING_WEBHOOK_TOKEN: "w".repeat(40),
+    CALLING_ALLOWLIST: "98100 00001",
+  };
+
+  it("reads who may be called on staging, and calls from the provider's own number without one of ours", () => {
+    expect(validateStaticConfig({ ...stagingBase, ...CALLING }).settings.calling).toEqual({
+      apiKey: "k".repeat(15),
+      agentId: "an-agent",
+      fromNumber: null,
+      webhookToken: "w".repeat(40),
+      allowlist: ["+919810000001"],
+    });
+  });
+
+  it("refuses staging without the staff numbers it may call, and a list of everyone", () => {
+    const unnamed = "CALLING_ALLOWLIST must name the staff numbers that staging may call";
+    expect(problemsOf({ ...stagingBase, ...CALLING, CALLING_ALLOWLIST: "" })).toEqual([unnamed]);
+    expect(problemsOf({ ...stagingBase, ...CALLING, CALLING_ALLOWLIST: "*" })).toEqual([
+      "CALLING_ALLOWLIST has an entry that is not an Indian mobile number",
+      unnamed,
+    ]);
+  });
+
+  it("needs the key and the agent, and a webhook secret long enough", () => {
+    const { CALLING_API_KEY: _key, CALLING_AGENT_ID: _agent, ...partial } = CALLING;
+    expect(problemsOf({ ...production, ...partial, CALLING_WEBHOOK_TOKEN: "short" })).toEqual([
+      "CALLING_API_KEY is not set",
+      "CALLING_AGENT_ID is not set",
+      "CALLING_WEBHOOK_TOKEN must be at least 32 characters",
+    ]);
+  });
+
+  it("holds nothing where nobody is called", () => {
+    expect(validateStaticConfig(production).settings.calling).toBeNull();
+    expect(validateStaticConfig({ ENVIRONMENT: "local", ...STUBS, ...SETTINGS }).settings.calling).toBeNull();
+  });
+});
+
 describe("validateStaticConfig: the local dev routes", () => {
   it("are switched on locally by DEV_ROUTES=on, and off without it", () => {
     const local = { ENVIRONMENT: "local", ...STUBS, ...SETTINGS };

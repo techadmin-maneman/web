@@ -31,7 +31,7 @@ export const AUDIT_ACTIONS = [
   // (docs/decisions/0126-the-words-page.md).
   "word.set",
   // A flow's message given new words, and those words approved, which sends them to WhatsApp
-  // (docs/decisions/0441-new-wording-goes-to-whatsapp.md).
+  // (docs/decisions/0442-new-wording-goes-to-whatsapp.md).
   "message_words.set",
   "message_words.approve",
   // A reply, a note or a chat closed in the Care inbox (docs/decisions/0130-replies-from-the-care-inbox.md).

@@ -1,5 +1,5 @@
 // The new words ops approved, taken to WhatsApp through MSG91, and its answers read back
-// (docs/decisions/0441-new-wording-goes-to-whatsapp.md). Each language is claimed before it is sent and sent once: one
+// (docs/decisions/0442-new-wording-goes-to-whatsapp.md). Each language is claimed before it is sent and sent once: one
 // whose answer is lost is found again by its name. The words before go out until both languages have passed
 // (./wordings.ts).
 

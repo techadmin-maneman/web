@@ -1,4 +1,4 @@
-# 0441. A message's new words go to WhatsApp, and the old ones out until it passes them
+# 0442. A message's new words go to WhatsApp, and the old ones out until it passes them
 
 - Status: accepted
 - Date: 2026-12-23

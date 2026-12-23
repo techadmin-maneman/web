@@ -2,7 +2,7 @@
 // its version in force, and that version's text in each language. A row missing or broken holds no message up: it goes
 // in the code's text (src/config/approved-templates.ts), and ops are told. A login code is never read here, so a fault
 // in the database stops no sign-in (src/providers/codes.ts). The new words ops gave a message go before them, once
-// WhatsApp has passed them in both languages (docs/decisions/0441-new-wording-goes-to-whatsapp.md).
+// WhatsApp has passed them in both languages (docs/decisions/0442-new-wording-goes-to-whatsapp.md).
 
 import { z } from "zod";
 import { ALERT_WORDS } from "../../config/alert-words.ts";

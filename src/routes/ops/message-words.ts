@@ -1,5 +1,5 @@
 // New words for the messages the flows send, behind Access (Growth;
-// docs/decisions/0441-new-wording-goes-to-whatsapp.md): given, approved, and where WhatsApp stands on them.
+// docs/decisions/0442-new-wording-goes-to-whatsapp.md): given, approved, and where WhatsApp stands on them.
 
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";

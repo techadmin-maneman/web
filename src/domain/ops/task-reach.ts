@@ -16,6 +16,8 @@ const TASK_RECORDS: Readonly<Record<TaskGroup, PlacedRecord>> = {
   unassigned_visit: "visit",
   unanswered_chat: "conversation",
   message_undelivered: "message",
+  asked_for_person: "call",
+  call_not_known: "call",
   erasure_follow_up: "client",
   city_matter: "city_matter",
   remedy_approval: "remedy",

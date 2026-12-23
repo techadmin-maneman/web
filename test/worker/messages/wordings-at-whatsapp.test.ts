@@ -1,4 +1,4 @@
-// New words taken to WhatsApp and its answers read back (docs/decisions/0441-new-wording-goes-to-whatsapp.md), with
+// New words taken to WhatsApp and its answers read back (docs/decisions/0442-new-wording-goes-to-whatsapp.md), with
 // MSG91 faked: the old words go until both languages pass, each language is sent once, and an answer twice, late, out
 // of order or never puts no words in front of a client that WhatsApp has not passed. All made up.
 

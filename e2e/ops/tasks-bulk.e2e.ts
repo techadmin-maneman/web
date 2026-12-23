@@ -67,6 +67,7 @@ const ERASURES: OpsReply<"/api/tasks"> = {
           group: "erasure_follow_up" as const,
           lead: null,
           person: `11000000-0000-4000-8000-00000000000${String(n)}`,
+          calls: [],
         },
         detail: null,
         since: "2027-09-21T06:00:00.000Z",

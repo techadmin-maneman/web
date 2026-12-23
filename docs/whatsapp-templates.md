@@ -27,7 +27,7 @@ those questions itself ([ADR 0395](decisions/0395-the-questions-once-booked.md))
 ## New words from the console
 
 New words that Growth give a flow's message are templates of their own, `<message>_w<version>_` and a random end, in no
-list here or in the code ([ADR 0441](decisions/0441-new-wording-goes-to-whatsapp.md)). The Worker submits them and reads
+list here or in the code ([ADR 0442](decisions/0442-new-wording-goes-to-whatsapp.md)). The Worker submits them and reads
 WhatsApp's answers. Never submit one by hand, or delete one that is in use: clients would go back to the words before.
 
 ## Its rows

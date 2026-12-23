@@ -6,6 +6,7 @@
 
 import { readAdSpendSettings, type AdSpendSettings } from "./ad-spend.ts";
 import { readInstagram, type InstagramSettings } from "./instagram.ts";
+import { readCalling, type CallingSettings } from "./calling-settings.ts";
 import { readConversions } from "./conversion-settings.ts";
 import { readFrappe, type FrappeSettings } from "./hr-settings.ts";
 import type { ConversionSettings } from "./conversions.ts";
@@ -262,6 +263,8 @@ export interface Settings {
   readonly razorpay: RazorpaySettings | null;
   /** Present when HR_PROVIDER is "frappe" (./hr-settings.ts). */
   readonly frappe: FrappeSettings | null;
+  /** Present when CALLING_PROVIDER names who places the calls of a flow (./calling-settings.ts). */
+  readonly calling: CallingSettings | null;
   /** Present when ACCESS_PROVIDER is "cloudflare". */
   readonly access: AccessSettings | null;
   /**
@@ -324,8 +327,8 @@ const readSwitches = (read: Reader) => ({
 });
 
 /**
- * What the Worker sends from the cron: the technicians' pushes, conversions to the ad platforms, leave to HR, and the
- * milestones to PostHog; and what it reads there, the ads' cost and Instagram's messages.
+ * What the Worker sends from the cron: the technicians' pushes, conversions to the ad platforms, leave to HR, the calls
+ * of a flow, and the milestones to PostHog; and what it reads there, the ads' cost and Instagram's messages.
  */
 const readSenders = (read: Reader, providers: ProvidersRead, environment: EnvironmentName | undefined) => ({
   push: readPush(read),
@@ -333,6 +336,7 @@ const readSenders = (read: Reader, providers: ProvidersRead, environment: Enviro
   adSpend: readAdSpendSettings(read, providers),
   instagram: readInstagram(read, environment),
   frappe: readFrappe(read, providers, environment),
+  calling: readCalling(read, providers, environment),
   usage: readUsageSettings(read, providers, environment),
 });
 

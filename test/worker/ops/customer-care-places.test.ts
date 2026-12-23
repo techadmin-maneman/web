@@ -6,6 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { captureLogs, fakeQueue, markDatabase, NOW, request } from "../helpers.ts";
+import { writeRow } from "../fixtures/rows.ts";
 import { insertJob } from "../tryon-fixtures.ts";
 import { enforce, listStaff, opsAs, person } from "./staff-fixtures.ts";
 
@@ -54,6 +55,8 @@ const post = (app: App, path: string, body: unknown = {}) =>
   request(app, path, { method: "POST", headers: ORIGIN, body: JSON.stringify(body) }, queues);
 
 const photoKey = (client: Client) => `visits/${client.visit}/after-front.jpg`;
+/** The ID of a call the assistant made to them. */
+const callOf = (client: Client) => `call-${client.id}`;
 
 /** The client, their address, a visit there with one photograph, and a grievance, number change and deletion open. */
 async function seed(client: Client): Promise<void> {
@@ -94,6 +97,14 @@ async function seed(client: Client): Promise<void> {
     db
       .prepare("INSERT INTO deletion_requests (id, person_id, created_at, state) VALUES (?1, ?2, ?3, 'requested')")
       .bind(client.deletion, client.id, AT),
+    db
+      .prepare(
+        `INSERT INTO calls (id, person_id, flow_id, flow_step, flow_version, provider, state, tries, tries_most, result,
+           seconds, transcript, placed_at, due_at, created_at, ended_at)
+         VALUES (?1, ?2, 'f-1', 'first', 1, 'ours', 'ended', 1, 3, 'done', 20, '[{"who":"person","said":"Yes."}]',
+           ?3, ?3, ?3, ?3)`,
+      )
+      .bind(callOf(client), client.id, AT),
   ];
   if (client.pincode !== null) {
     statements.push(
@@ -126,6 +137,8 @@ beforeEach(async () => {
       "INSERT INTO technicians (id, fsm_id, name, initials, active, updated_at) VALUES ('t1', 't1', 'Imran Qureshi', 'IQ', 1, ?1)",
     ).bind(AT),
   ]);
+  await writeRow("flows", { id: "f-1", name: "New lead", position: 90, is_on: 0, locked: 0, step_locks: "{}" }, {});
+  await writeRow("flow_versions", { flow_id: "f-1", version: 1, definition: '{"steps":[]}' }, {});
   for (const client of [IN_DELHI, IN_GURGAON, NOWHERE]) await seed(client);
 });
 
@@ -202,6 +215,7 @@ describe("a grant of Customer Care in one city", () => {
     ["a photograph", (client) => `/api/clients/${client.id}/photos/${client.photo}`],
     ["a try-on's photograph", (client) => `/api/clients/${client.id}/try-ons/${client.tryOn}/photo`],
     ["the consents", (client) => `/api/clients/${client.id}/consents`],
+    ["what was said on a call", (client) => `/api/clients/${client.id}/calls/${callOf(client)}/transcript`],
     ["the pieces", (client) => `/api/clients/${client.id}/pieces`],
     ["the hair profile", (client) => `/api/clients/${client.id}/hair-profile`],
     ["their use", (client) => `/api/clients/${client.id}/usage`],
@@ -315,6 +329,16 @@ describe("a grant of Customer Care in one city", () => {
 });
 
 describe("Customer Care's reach", () => {
+  it.each([
+    ["supply_chain", 403],
+    ["customer_care", 200],
+  ] as const)("is what reading the words of a call takes: %s, %i", async (department, status) => {
+    const staff = await staffWith(`${department}:view:national`);
+    const words = await get(staff, `/api/clients/${IN_DELHI.id}/calls/${callOf(IN_DELHI)}/transcript`);
+    expect(words.status).toBe(status);
+    expect((await words.text()).includes("Yes.")).toBe(status === 200);
+  });
+
   it("is each level's own: a national View reads everywhere while an Act in one city acts only there", async () => {
     const care = await staffWith("customer_care:view:national", "customer_care:act:city:Delhi");
 

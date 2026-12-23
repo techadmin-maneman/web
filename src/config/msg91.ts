@@ -19,7 +19,7 @@ export interface Msg91Settings {
   readonly forms?: WhatsappFormSettings | null;
   /**
    * Whether the new words ops give a message go to WhatsApp once approved with us
-   * (docs/decisions/0441-new-wording-goes-to-whatsapp.md); off, they are kept and wait.
+   * (docs/decisions/0442-new-wording-goes-to-whatsapp.md); off, they are kept and wait.
    */
   readonly submitsWords?: boolean;
 }

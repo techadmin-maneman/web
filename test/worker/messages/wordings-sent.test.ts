@@ -1,4 +1,4 @@
-// What a client is sent once ops have given a message new words (docs/decisions/0441-new-wording-goes-to-whatsapp.md):
+// What a client is sent once ops have given a message new words (docs/decisions/0442-new-wording-goes-to-whatsapp.md):
 // the old ones until WhatsApp has passed both languages, then the new under their own name; and the code's text, told of
 // once, where the new ones cannot go. NOW is Monday 21 September 2026, 12 noon in India. All made up.
 

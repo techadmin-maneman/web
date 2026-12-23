@@ -1,4 +1,4 @@
-// Which messages ops may give new words (docs/decisions/0441-new-wording-goes-to-whatsapp.md): those a flow sends, the
+// Which messages ops may give new words (docs/decisions/0442-new-wording-goes-to-whatsapp.md): those a flow sends, the
 // locked ones to read alone (docs/decisions/0437-locked-flows.md).
 
 import { isKnownTemplate, type TemplateName } from "../../config/message-templates.ts";

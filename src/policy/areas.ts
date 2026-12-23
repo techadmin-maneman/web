@@ -127,6 +127,8 @@ export const TASK_AREAS: Readonly<Record<TaskGroup, Area>> = {
   consumables_short: "supply_chain",
   fit_unsigned: "clients_care",
   message_undelivered: "clients_care",
+  asked_for_person: "clients_care",
+  call_not_known: "clients_care",
   erasure_follow_up: "clients_care",
   low_rating: "clients_care",
   fit_guarantee_claim: "clients_care",

@@ -2,6 +2,7 @@
 // board's other queues (src/domain/ops/tasks.ts), and kept once the reply clock has run out
 // (../leads/lead-tasks.ts' dueByTheClock).
 
+import { ASKED_FOR_PERSON, CALLS_NOT_KNOWN } from "../calls/call-tasks.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
 import { HEARD_FROM_QUEUE } from "../attribution/heard-from-task.ts";
@@ -24,17 +25,18 @@ const CHATS_WAITING = `SELECT 'unanswered_chat' AS "group", c.id AS id, c.person
 /**
  * An erasure Care finish by hand in the CRM: the record found by its lead ID, or by the person's ID where the lead
  * was never kept or has changed, deleted, then deleted again from the recycle bin, which keeps the old name and
- * number. From the erasure until Care close it.
+ * number. Any calls of theirs are named too, for their provider to delete its copy. From the erasure until Care close it.
  */
 const ERASURES_TO_FOLLOW_UP = `SELECT 'erasure_follow_up' AS "group", f.person_id AS id, f.person_id AS person_id,
-         pe.name AS person_name, pe.zoho_lead_id AS detail, json_object('lead', pe.zoho_lead_id, 'person', f.person_id) AS facts,
+         pe.name AS person_name, pe.zoho_lead_id AS detail, json_object('lead', pe.zoho_lead_id, 'person', f.person_id, 'calls', json(f.calls)) AS facts,
          f.erased_at AS since, NULL AS due_by, '' AS episode
     FROM erasure_follow_ups f JOIN people pe ON pe.id = f.person_id
    WHERE NOT EXISTS (SELECT 1 FROM task_closures c WHERE c.task_group = 'erasure_follow_up' AND c.subject_id = f.person_id)`;
 
 /**
  * The board's queues from Customer Care's work: a chat waiting on us, kept once its reply-by time passes; a message
- * WhatsApp refused, until Care have told the client another way (./undelivered-messages.ts); a matter sent to a
+ * WhatsApp refused, until Care have told the client another way (./undelivered-messages.ts); what the assistant's
+ * calls leave them (../calls/call-tasks.ts); a matter sent to a
  * city (./city-matters.ts); and a remedy awaiting a manager (./remedies.ts); and an erasure Care finish in the CRM;
  * and a client consulted whom nobody has asked how they heard of us (../attribution/heard-from-task.ts).
  */
@@ -45,6 +47,8 @@ export const CARE_QUEUES: readonly {
 }[] = [
   { group: "unanswered_chat", sql: CHATS_WAITING },
   { group: "message_undelivered", sql: MESSAGES_UNDELIVERED },
+  { group: "asked_for_person", sql: ASKED_FOR_PERSON },
+  { group: "call_not_known", sql: CALLS_NOT_KNOWN },
   { group: "city_matter", sql: CITY_MATTERS_OPEN },
   { group: "remedy_approval", sql: REMEDIES_AWAITING },
   { group: "erasure_follow_up", sql: ERASURES_TO_FOLLOW_UP },

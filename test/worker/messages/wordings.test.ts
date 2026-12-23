@@ -1,4 +1,4 @@
-// New words for a flow's message (docs/decisions/0441-new-wording-goes-to-whatsapp.md): each version begun from the
+// New words for a flow's message (docs/decisions/0442-new-wording-goes-to-whatsapp.md): each version begun from the
 // words going out, checked, approved once for both languages, and never changed by two people at once. All made up.
 
 import { env } from "cloudflare:workers";

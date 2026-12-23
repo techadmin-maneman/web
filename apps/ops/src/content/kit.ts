@@ -180,7 +180,15 @@ export const kit = {
       heading: "Today",
       lines: [
         { kind: "visit", what: "Service visit done", by: "Imran Qureshi", time: "10:34 am", tone: "done" },
-        { kind: "note", what: "Note", by: "Neha", text: "Prefers mornings.", time: "9:15 am", tone: "ours" },
+        {
+          kind: "note",
+          what: "Note",
+          by: "Neha",
+          text: "Prefers mornings.",
+          opens: true,
+          time: "9:15 am",
+          tone: "ours",
+        },
       ],
     },
     {

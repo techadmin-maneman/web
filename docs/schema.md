@@ -38,7 +38,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Payments and refunds | `payments`, `refunds`, `razorpay_events`, `payment_links`, `advance_links`, `fit_approvals`, `changed_demos`, `appointment_add_ons`, `razorpay_settlements` | Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to, and an add-on booked or added since is gone from its visit; an advance link sent since has no row, so a payment on it is not netted off the fit | Adding the rows since `<T>`, checked against Razorpay's dashboard |
 | Discount codes | `discount_codes`, `discount_code_uses` | A code made or switched off since goes back, and a use since is forgotten, so a single-use code works again | Making or switching off the code again in the console. `discount_code_uses` is only ever added to |
 | Bookings and moves | `appointments`, `slot_holds`, `slot_hold_add_ons`, `slot_claims`, `dispatch_moves`, `move_proposals`, `visit_changes`, `consultation_requests`, `first_fit_requests` | A visit booked, moved or cancelled since is lost, and its time can be booked again | The rows since `<T>`, before the switch is turned off |
-| Messages | `outbound_messages`, `flow_events`, `flow_runs`, `flow_steps_done`, `pay_links`, `cohort_sends`, `message_template_versions`, `message_template_texts` | The sweeper sends again what was sent since; a reminder or follow-up written since is written again; a payment link sent since opens the closed page until it is sent again; a cohort's member sent a template since may be sent it again; a template approved since waits again | The rows since `<T>`, before the switch is turned off |
+| Messages | `outbound_messages`, `flow_events`, `flow_runs`, `flow_steps_done`, `calls`, `call_stops`, `pay_links`, `cohort_sends`, `message_template_versions`, `message_template_texts` | The sweeper sends again what was sent since; a reminder or follow-up written since is written again; a payment link sent since opens the closed page until it is sent again; a cohort's member sent a template since may be sent it again; a template approved since waits again | The rows since `<T>`, before the switch is turned off |
 | The Care inbox | `conversations`, `chat_messages`, `chat_photos`, `instagram_reads`, `client_reports`, `client_report_photos`, `care_owners`, `lead_owners`, `lead_follow_ups`, `care_weekly_off`, `care_leave`, `care_names`, `city_matters`, `quick_replies`, `remedies`, `technician_updates` | A message written since, the client's or ours, is gone from its thread | The rows since `<T>`; WhatsApp's own copy shows what was said |
 | Technicians' steps, pieces and photographs | `job_events`, `checkins`, `visit_outcomes`, `consumables_used`, `consumable_shortfalls`, `no_show_cases`, `no_show_disputes`, `no_show_refunds`, `pieces`, `photos`, `photo_sets` | Steps, check-ins, outcomes, pieces fitted, no-shows, disputes and the refunds they owe since are lost; a photograph's file is kept with no row | The rows since `<T>` |
 | Hair profiles | `hair_profiles` | A profile recorded since is lost, and one an erasure blanked since is whole again | Adding the rows since `<T>`: they are only ever added. Erasing again blanks the rest |
@@ -84,6 +84,8 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [audience_members](#audience_members): Each client whose first fit was paid, once a list: added to Google's and Meta's lists of our clients, so our ads for a first fitting skip them, and taken off when they are erased, ask us to stop, or their first fit's payment is refunded in full (ADR 0355).
 - [audit_log](#audit_log): Every ops action that reads or changes a client's data, and who took it. An entry is never changed (ADR 0031).
 - [board_version](#board_version): One row: a number that triggers raise whenever a visit, a move, leave, a technician or the day's slot times change, so the open dispatch board reads itself again only then (ADR 0069).
+- [call_stops](#call_stops): Each time someone asked us not to call them, which stands until they agree anew to be contacted (ADR 0441).
+- [calls](#calls): Each AI call a flow makes: its tries, what it came to, what was said, the note and the answers asked for; no recording and no number (ADR 0441).
 - [campaign_links](#campaign_links): Growth's campaign links: a society activation's or an offer's short link, its tags, code and discount for the first fit, and when it was retired (ADR 0288).
 - [care_leave](#care_leave): Leave for a Care team member, from one date to another; their chats are covered meanwhile (ADR 0134).
 - [care_names](#care_names): The first name each Care team member is known by to clients, as their Support card shows it (ADR 0136).
@@ -176,8 +178,8 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [maintenance](#maintenance): One row while D1 is being restored: the cron and the queue consumers stand still until it is deleted (runbook, "Restoring D1").
 - [message_template_texts](#message_template_texts): Each version's text in English and in Hindi, as WhatsApp has it: its variables, its buttons, and whether WhatsApp has approved it (ADR 0435).
 - [message_template_versions](#message_template_versions): Each version of each WhatsApp template but the login code's: the message it is a version of, how WhatsApp files it, and whether a picture goes above it (ADR 0435).
-- [message_wording_texts](#message_wording_texts): Those words in English and in Hindi: who gave them, and where WhatsApp stands on them (ADR 0441).
-- [message_wordings](#message_wordings): Each set of new words ops give a WhatsApp message: its number, its name at WhatsApp, and who approved it and when (ADR 0441).
+- [message_wording_texts](#message_wording_texts): Those words in English and in Hindi: who gave them, and where WhatsApp stands on them (ADR 0442).
+- [message_wordings](#message_wordings): Each set of new words ops give a WhatsApp message: its number, its name at WhatsApp, and who approved it and when (ADR 0442).
 - [move_proposals](#move_proposals): A move to another day ops asked a client to confirm: where the visit would go, until when, and whether it was accepted, taken back or made moot (ADR 0115).
 - [no_show_cases](#no_show_cases): The evidence a no-show is ruled on, the ruling, and what a charge cost the client (ADR 0065, ADR 0072, ADR 0096).
 - [no_show_disputes](#no_show_disputes): A client's dispute of a no-show's charge, one a charge, and ops' ruling on it, refunded or upheld, with their reason (ADR 0096).
@@ -670,6 +672,62 @@ Made by `0090_board_version.sql`.
 | --- | --- | --- | --- | --- | --- |
 | `id` | INTEGER | no |  | primary key |  |
 | `version` | INTEGER | no |  |  |  |
+
+## call_stops
+
+Each time someone asked us not to call them, which stands until they agree anew to be contacted (ADR 0441).
+
+Made by `0321_calls.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `person_id` | TEXT | no |  | → `people.id` |  |
+| `source` | TEXT | no |  |  | A STOP on WhatsApp, what they told staff, or what they said on a call. |
+| `at` | TEXT | no |  |  |  |
+
+Indexes:
+
+- `call_stops_by_person`: on (`person_id`, `at`)
+
+## calls
+
+Each AI call a flow makes: its tries, what it came to, what was said, the note and the answers asked for; no recording and no number (ADR 0441).
+
+Made by `0321_calls.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key | The step's made_id. A try is known to the provider as this, a dot, and which try it is. |
+| `person_id` | TEXT | no |  | → `people.id` |  |
+| `flow_run_id` | TEXT | yes |  | → `flow_runs.id` | NULL once the run is no longer kept, as a call is with its client's chat, for as long as they are ours. |
+| `flow_id` | TEXT | no |  | → `flows.id` |  |
+| `flow_step` | TEXT | no |  |  |  |
+| `flow_version` | INTEGER | no |  |  | The version of the flow whose words it says. |
+| `state` | TEXT | no |  |  | due, or due again after a try nobody took; placing, claimed before the provider is asked; placed, until its result is read; ended; dropped, where it was never placed because it no longer could be. |
+| `tries` | INTEGER | no | `0` |  |  |
+| `tries_most` | INTEGER | no |  |  |  |
+| `due_at` | TEXT | no |  |  | When it may next be placed. |
+| `placed_at` | TEXT | yes |  |  | When the last try was claimed, and when the provider is next asked what became of it. |
+| `ask_at` | TEXT | yes |  |  |  |
+| `provider` | TEXT | yes |  |  |  |
+| `provider_call_id` | TEXT | yes |  |  |  |
+| `result` | TEXT | yes |  |  | What it came to; until the next try has come to something, what the last one did. |
+| `seconds` | INTEGER | yes |  |  | How long they spoke. |
+| `transcript` | TEXT | yes |  |  | What was said, as JSON: [{ who: assistant or person, said }]. |
+| `note` | TEXT | yes |  |  |  |
+| `answers` | TEXT | yes |  |  | What the step asked and they answered, as JSON by the question's key. One not here is not known. |
+| `created_at` | TEXT | no |  |  |  |
+| `ended_at` | TEXT | yes |  |  |  |
+
+Indexes:
+
+- `calls_answered_not_known`: on (`ended_at`), where `state = 'ended' AND result = 'failed' AND seconds > 0`
+- `calls_asked_for_person`: on (`ended_at`), where `state = 'ended' AND result = 'asked_for_person'`
+- `calls_by_person`: on (`person_id`)
+- `calls_by_provider`: unique on (`provider`, `provider_call_id`), where `provider_call_id IS NOT NULL`
+- `calls_by_state`: on (`state`, `due_at`)
+- A `UNIQUE` constraint: unique on (`flow_run_id`, `flow_step`)
 
 ## campaign_links
 
@@ -1770,12 +1828,13 @@ Made by `0231_drive_factors.sql`.
 
 Each erasure Care still finish by hand in the CRM, which the Tasks board lists until they close it (ADR 0066).
 
-Made by `0222_erasure_follow_ups.sql`.
+Made by `0222_erasure_follow_ups.sql`; changed by `0321_calls.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
 | `person_id` | TEXT | no |  | primary key; → `people.id` | The person erased, whose own row keeps only their ID and the day. |
 | `erased_at` | TEXT | no |  |  | When they were erased, which the task waits from. |
+| `calls` | TEXT | no | `'[]'` |  | The calls an erased person had, for Care to have the provider delete its copy of each: a JSON list, one a try, of the provider's name and its ID for the call, or our own reference where it gave none that is kept. |
 
 ## events
 
@@ -1915,7 +1974,7 @@ Indexes:
 
 Each person's way through a flow: what started it and what it is about, the instant its waits count from, the step it stands at and the one it left, and how it ended (ADR 0439, ADR 0440).
 
-Made by `0316_flow_runs.sql`; changed by `0317_flow_places.sql`.
+Made by `0316_flow_runs.sql`; changed by `0317_flow_places.sql`, `0320_flow_engines.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1935,6 +1994,9 @@ Made by `0316_flow_runs.sql`; changed by `0317_flow_places.sql`.
 | `step_since` | TEXT | yes |  |  | Since when it stands at its step, and the step a fall-off took it from, for the way back; NULL in a version that is walked from its start. |
 | `step_left` | TEXT | yes |  |  |  |
 | `walked_version` | INTEGER | yes |  |  | The version it is on, where the release before cannot read that one: `version` is then the newest it can, by which it goes on with the run after a rollback. NULL where the two are one. |
+| `on_version` | INTEGER | yes |  |  | The version a run is on and its place there, where the release before cannot run that version. version is then the newest it can, and step and step_left are NULL, so it goes on with the run from the first step, past what was done. NULL where the release before runs the same version. |
+| `on_step` | TEXT | yes |  |  |  |
+| `on_left` | TEXT | yes |  |  |  |
 
 Indexes:
 
@@ -1968,7 +2030,7 @@ Indexes:
 
 Each version of a flow: what starts it, whom it is for, when they leave it, and its steps; the newest that came into force is run, and one that has not is the draft (ADR 0436, ADR 0440).
 
-Made by `0314_flows.sql`; changed by `0317_flow_places.sql`.
+Made by `0314_flows.sql`; changed by `0317_flow_places.sql`, `0320_flow_engines.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1978,10 +2040,13 @@ Made by `0314_flows.sql`; changed by `0317_flow_places.sql`.
 | `published_at` | TEXT | yes |  |  | NULL for the draft; the newest published is in force. |
 | `published_by` | TEXT | yes |  |  | Who published it; NULL for one a release brought. |
 | `in_force_at` | TEXT | yes |  |  | When a version came into force; NULL for the draft, and the newest is in force. The release before this one reads published_at alone, so a version it cannot read has none, and it goes on with the version before. |
+| `live_at` | TEXT | yes |  |  | When a version came into force, whichever release can run it; NULL for the draft. The release before this one reads in_force_at, so that has a date only for a version it can run. |
+| `engine` | INTEGER | no | `1` |  | 1: messages, waits, checks and fall-offs. 2: calls as well. A release passes over a version past what it can do. |
 
 Indexes:
 
-- `flow_versions_one_draft`: unique on (`flow_id`), where `in_force_at IS NULL`
+- `flow_versions_by_engine`: on (`engine`, `flow_id`)
+- `flow_versions_one_draft`: unique on (`flow_id`), where `live_at IS NULL`
 
 ## flows
 
@@ -2687,9 +2752,9 @@ Indexes:
 
 ## message_wording_texts
 
-Those words in English and in Hindi: who gave them, and where WhatsApp stands on them (ADR 0441).
+Those words in English and in Hindi: who gave them, and where WhatsApp stands on them (ADR 0442).
 
-Made by `0320_message_wordings.sql`.
+Made by `0324_message_wordings.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2707,9 +2772,9 @@ Made by `0320_message_wordings.sql`.
 
 ## message_wordings
 
-Each set of new words ops give a WhatsApp message: its number, its name at WhatsApp, and who approved it and when (ADR 0441).
+Each set of new words ops give a WhatsApp message: its number, its name at WhatsApp, and who approved it and when (ADR 0442).
 
-Made by `0320_message_wordings.sql`.
+Made by `0324_message_wordings.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |

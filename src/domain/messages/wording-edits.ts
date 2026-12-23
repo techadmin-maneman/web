@@ -1,4 +1,4 @@
-// The words ops give a flow's message, written (docs/decisions/0441-new-wording-goes-to-whatsapp.md): a version begun
+// The words ops give a flow's message, written (docs/decisions/0442-new-wording-goes-to-whatsapp.md): a version begun
 // from the words going out, checked, and approved once for both languages. Every write names the revision it was made
 // on, so of two people at once one is refused.
 

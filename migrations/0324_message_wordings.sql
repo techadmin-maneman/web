@@ -1,4 +1,4 @@
--- The words ops give a message and WhatsApp's answer to them (docs/decisions/0441-new-wording-goes-to-whatsapp.md).
+-- The words ops give a message and WhatsApp's answer to them (docs/decisions/0442-new-wording-goes-to-whatsapp.md).
 -- In tables of their own: the release before this one faults on a template it does not know, and reads neither.
 
 CREATE TABLE message_wordings (

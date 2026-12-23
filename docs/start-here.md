@@ -220,7 +220,7 @@ Everything that has happened with a person, newest first, the first tab of their
 (docs/decisions/0422-one-profile-one-timeline.md).
 
 - **Database work** (`src/domain/timeline/`): `timeline` (every line, in order), `lines` (what each kind of line holds),
-  `lead-lines` (the follow-up and the chats), `visit-lines` (the visits, their money and custom orders), `task-people`
+  `lead-lines` (the follow-up and the chats), `call-lines` (the assistant's calls), `visit-lines` (the visits, their money and custom orders), `task-people`
   (whose each task is)
 - **Routes** (`src/routes/`): `ops/client-timeline`
 - **Tests:** `test/worker/ops/ops-client-timeline.test.ts`
@@ -285,7 +285,7 @@ Everyone who reached us and was never fitted, whom Growth follow up (docs/decisi
 
 ### Messages
 
-- **Database work** (`src/domain/messages/`): `queued-messages`, `visit-messages`, `visit-message-text`, `technician-updates` (a word from the job card), `move-proposal-text`, `message-language` (English or Hindi), `template-rows` (the WhatsApp template a message goes as), `template-samples` (what fills one where it is only shown, to staff or WhatsApp's reviewers), `stop-messages`, `inbound` (what any provider reports, in one shape),
+- **Database work** (`src/domain/messages/`): `queued-messages`, `visit-messages`, `visit-message-text`, `technician-updates` (a word from the job card), `move-proposal-text`, `message-language` (English or Hindi), `template-rows` (the WhatsApp template a message goes as), `template-samples` (what fills one where it is only shown, to staff or WhatsApp's reviewers), `stop-messages`, `call-stops` (who asked not to be called), `inbound` (what any provider reports, in one shape),
   `paced-line`, `refusal-rates` (a kind of WhatsApp refused too often)
 - **Rules** (`src/policy/`): `message-pacing`, `message-refusals`, `hindi-messages`
 - **Data** (`src/config/`): `message-templates`, `hindi-templates`, `message-kinds`
@@ -394,12 +394,21 @@ docs/tracking.md).
 
 ### The flows of messages
 
-- **Database work** (`src/domain/flows/`): `flows` (each flow with its versions, checked as it is read), `step-messages` (what each message of a flow says, for the console), `timed` (a job's pass over the timed flows), `pass` (one pass of a flow: who enters, who is walked, what goes), `runs` (the writes, each once), `placing` (people from before a flow began, put in it by hand), `coming` (who has started a flow and has no run yet, counted for the console), `moving` (clients moved as things change), `sources` (every timed flow's reads in one list),
+- **Database work** (`src/domain/flows/`): `flows` (each flow with its versions, checked as it is read), `step-messages` (what each message of a flow says, for the console), `timed` (a job's pass over the timed flows), `pass` (one pass of a flow: who enters, who is walked, what goes), `open-runs` (the runs a pass walks), `runs` (the writes, each once), `placing` (people from before a flow began, put in it by hand), `coming` (who has started a flow and has no run yet, counted for the console), `moving` (clients moved as things change), `sources` (every timed flow's reads in one list),
   `step-kinds` (what a step can do, and whether it may), and what each timed flow is entered from and reads: `visit-day`, `after-visit`, `own-patch`, `next-service`, `credits-ending`
 - **Rules** (`src/policy/`): `flows` (what a flow may hold, and what is wrong with one), `flow-walk` (what a run does next), `flow-place` (the same for a run that holds a place), `flow-changes` (what may move a client), `flow-lengths` (a wait's length, or its setting), `flow-times` (when a wait has come)
 - **Jobs** (`src/scheduled/`): `flow-jobs`, `nudge-jobs`
 - **Routes** (`src/routes/`): `ops/flows`
 - **Tests:** `test/worker/flows/`, `test/node/flows/`, `test/node/policy/flows.test.ts`
+
+### The flows' AI calls
+
+A flow's step that calls someone, whoever places it (docs/decisions/0441-calls-in-the-flows.md).
+
+- **Database work** (`src/domain/calls/`): `calls` (the writes), `placing-calls` (each minute's work: read back, then place), `call-tasks` (what the calls leave Care)
+- **Rules** (`src/policy/`): `calls` (what a call can come to, its answers, and which are tried again)
+- **Routes** (`src/routes/`): `hooks/calls`
+- **Tests:** `test/worker/calls/`, `test/node/policy/calls.test.ts`
 
 ### Ops' own work
 

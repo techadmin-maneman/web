@@ -218,7 +218,7 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   registerOpsMessageAlerts,
   registerOpsReferralChannels,
   registerOpsFlows,
-  // New words for the flows' messages (docs/decisions/0441-new-wording-goes-to-whatsapp.md).
+  // New words for the flows' messages (docs/decisions/0442-new-wording-goes-to-whatsapp.md).
   registerOpsMessageWords,
   registerOpsWords,
   registerOpsGrievances,

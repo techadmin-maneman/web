@@ -279,7 +279,7 @@ const ALLOWED = [
 const UNPLANNED = [
   // A flow's runs entered and read, over its source's own SQL: planned as a pass builds them, below.
   { file: "src/domain/flows/runs.ts", source: "FROM (${starts.sql}) s" },
-  { file: "src/domain/flows/pass.ts", source: "FROM flow_runs r JOIN people p ON p.id = r.person_id" },
+  { file: "src/domain/flows/open-runs.ts", source: "FROM flow_runs r JOIN people p ON p.id = r.person_id" },
   // The weekly backup reads every table whole, a page at a time, once a week in the hour from 3 am in India.
   { file: "src/domain/platform/backups.ts", source: "SELECT * FROM ${quoted(table.name)}" },
   { file: "src/domain/platform/backups.ts", source: "SELECT rowid AS backup_rowid, * FROM ${quoted(table.name)}" },

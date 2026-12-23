@@ -1,4 +1,4 @@
-// The words ops give a flow's message (docs/decisions/0441-new-wording-goes-to-whatsapp.md), read: a version at a time,
+// The words ops give a flow's message (docs/decisions/0442-new-wording-goes-to-whatsapp.md), read: a version at a time,
 // in English and in Hindi, and what clients get meanwhile. ./wording-edits.ts writes and approves them, and
 // ./wordings-at-whatsapp.ts takes them to WhatsApp from there.
 

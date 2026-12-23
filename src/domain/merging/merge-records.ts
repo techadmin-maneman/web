@@ -34,6 +34,8 @@ const MOVED = [
   "deletion_requests",
   "discount_code_uses",
   "flow_runs",
+  "calls",
+  "call_stops",
   "grievances",
   "hair_profiles",
   "handoff_notes",

@@ -70,7 +70,7 @@ export const ERROR_CODES = [
   "already_booked",
   // Moving or cancelling a visit (docs/decisions/0046-moving-and-cancelling.md): it has started, passed or gone;
   // or the 24 hours ran out between showing the terms and confirming them. And new words for a message in a locked flow
-  // (docs/decisions/0441-new-wording-goes-to-whatsapp.md).
+  // (docs/decisions/0442-new-wording-goes-to-whatsapp.md).
   "not_changeable",
   "terms_changed",
   // A referral card without the client's consent to photographs on referral cards (docs/decisions/0048-referrals.md).

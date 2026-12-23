@@ -1,4 +1,4 @@
-// Which messages ops may give new words (docs/decisions/0441-new-wording-goes-to-whatsapp.md), over the flows as they are.
+// Which messages ops may give new words (docs/decisions/0442-new-wording-goes-to-whatsapp.md), over the flows as they are.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";

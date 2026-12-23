@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0442. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0443. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -320,7 +320,8 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0437](0437-locked-flows.md) What of a flow is locked
 - [0439](0439-the-flow-engine.md) The engine that sends the timed flows
 - [0440](0440-flows-move-by-events.md) Clients move through a flow as things change
-- [0441](0441-new-wording-goes-to-whatsapp.md) A message's new words go to WhatsApp, and the old ones out until it passes them
+- [0441](0441-calls-in-the-flows.md) Calls in the flows, and versions a release cannot run
+- [0442](0442-new-wording-goes-to-whatsapp.md) A message's new words go to WhatsApp, and the old ones out until it passes them
 
 ### Referrals
 
@@ -601,9 +602,9 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0123](0123-partner-referral-channels.md) | Partner referral channels | 2026-10-11 | accepted |  |
 | [0124](0124-partner-statements.md) | Partners' monthly statements | 2026-10-11 | accepted |  |
 | [0125](0125-partner-discount-codes.md) | A partner's discount code | 2026-10-11 | accepted |  |
-| [0126](0126-the-words-page.md) | The Words page | 2026-10-11 | accepted | [0441](0441-new-wording-goes-to-whatsapp.md) |
+| [0126](0126-the-words-page.md) | The Words page | 2026-10-11 | accepted | [0442](0442-new-wording-goes-to-whatsapp.md) |
 | [0127](0127-publishing-the-words.md) | Publishing the site's words | 2026-10-11 | accepted |  |
-| [0128](0128-messages-with-the-words-set.md) | Messages in the words set | 2026-10-11 | accepted | [0435](0435-whatsapp-templates-in-the-database.md), [0441](0441-new-wording-goes-to-whatsapp.md) |
+| [0128](0128-messages-with-the-words-set.md) | Messages in the words set | 2026-10-11 | accepted | [0435](0435-whatsapp-templates-in-the-database.md), [0442](0442-new-wording-goes-to-whatsapp.md) |
 | [0129](0129-the-care-inbox.md) | The Care inbox | 2026-10-12 | accepted | [0207](0207-closed-chats-archived.md), [0381](0381-a-photo-sent-in-the-chat.md), [0388](0388-every-message-in-the-chat.md), [0414](0414-instagram-in-the-inbox.md) |
 | [0130](0130-replies-from-the-care-inbox.md) | Replies from the Care inbox | 2026-10-12 | accepted |  |
 | [0131](0131-care-people.md) | Each client's Care person | 2026-10-12 | accepted | [0413](0413-leads-for-growth.md) |
@@ -909,10 +910,11 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0432](0432-an-advance-on-the-fit.md) | An advance on the fit | 2026-12-21 | accepted, on the owner's approval of the drawn screens, 21 December 2026 |  |
 | [0433](0433-a-call-for-whoever-wrote-first.md) | Whoever wrote to us first is called, until they write back | 2026-12-21 | accepted, on the owner's approval of the tech plan for the week of 21 December 2026 and of the |  |
 | [0434](0434-task-exits.md) | Each task that leaves the board is recorded, with how and who | 2026-12-21 | accepted |  |
-| [0435](0435-whatsapp-templates-in-the-database.md) | WhatsApp's templates are rows, with the code's texts as the way back | 2026-12-22 | accepted | [0441](0441-new-wording-goes-to-whatsapp.md) |
+| [0435](0435-whatsapp-templates-in-the-database.md) | WhatsApp's templates are rows, with the code's texts as the way back | 2026-12-22 | accepted | [0442](0442-new-wording-goes-to-whatsapp.md) |
 | [0436](0436-flows-as-data.md) | The flows of messages are rows | 2026-12-22 | accepted | [0439](0439-the-flow-engine.md), [0440](0440-flows-move-by-events.md) |
 | [0437](0437-locked-flows.md) | What of a flow is locked | 2026-12-22 | accepted | [0439](0439-the-flow-engine.md) |
 | [0438](0438-the-buying-screens-by-what-waits.md) | Purchasing, Supply plan, Quality, Usage, Kit templates and Suppliers open on what waits | 2026-12-22 | accepted, on the owner's approval of the drawn screens, 21 December 2026 |  |
 | [0439](0439-the-flow-engine.md) | The engine that sends the timed flows | 2026-12-22 | accepted | [0440](0440-flows-move-by-events.md) |
-| [0440](0440-flows-move-by-events.md) | Clients move through a flow as things change | 2026-12-23 | accepted |  |
-| [0441](0441-new-wording-goes-to-whatsapp.md) | A message's new words go to WhatsApp, and the old ones out until it passes them | 2026-12-23 | accepted |  |
+| [0440](0440-flows-move-by-events.md) | Clients move through a flow as things change | 2026-12-23 | accepted | [0441](0441-calls-in-the-flows.md) |
+| [0441](0441-calls-in-the-flows.md) | Calls in the flows, and versions a release cannot run | 2026-12-23 | accepted |  |
+| [0442](0442-new-wording-goes-to-whatsapp.md) | A message's new words go to WhatsApp, and the old ones out until it passes them | 2026-12-23 | accepted |  |

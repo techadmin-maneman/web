@@ -13,7 +13,16 @@ import { dueRule } from "../lib/due.ts";
 import { Left } from "../lib/Left.tsx";
 import { decidedAt } from "../lib/task-links.ts";
 import { mayFollow } from "../route.ts";
-import { BookFromTask, DecideLink, ownedBy, TakeButton, subOf, without, type Acting } from "../tasks/index.ts";
+import {
+  BookFromTask,
+  CallClient,
+  DecideLink,
+  ownedBy,
+  TakeButton,
+  subOf,
+  without,
+  type Acting,
+} from "../tasks/index.ts";
 import styles from "./clients.module.css";
 import { clientsApi } from "./clients-api.ts";
 
@@ -29,13 +38,21 @@ type OnBoard = (now: Tasks) => Tasks;
 
 const keyOf = (open: Open): string => `${open.group}/${open.task.id}`;
 
-/** Take it, where nobody has, then the way to where it is decided, or the booking it waits for. */
+/** Settled by a call from this page, whose Timeline tells of the assistant's own: no way on leads anywhere else. */
+const calledFromHere = ({ facts }: Task): boolean =>
+  facts.group === "asked_for_person" || facts.group === "call_not_known";
+
+/** Take it, where nobody has, then the way to where it is decided, the call, or the booking it waits for. */
 function Steps({ open, name, acting }: { open: Open; name: string; acting: Acting }) {
   const { group, task } = open;
   return (
     <span className={styles.taskSteps}>
       <TakeButton group={group} task={task} subject={name} {...acting} />
-      <DecideLink group={group} task={task} subject={name} primary />
+      {calledFromHere(task) ? (
+        <CallClient task={task} subject={name} primary />
+      ) : (
+        <DecideLink group={group} task={task} subject={name} primary />
+      )}
       <BookFromTask task={task} subject={name} primary onBooked={acting.onClosed} />
     </span>
   );
@@ -51,6 +68,7 @@ function List({ board, onBoard, name }: { board: Tasks; onBoard: (change: OnBoar
   if (open.length === 0) return null;
   // A phone leaves a row's actions out: the row itself goes to where the task is decided.
   const placeOf = (each: Open): string | undefined => {
+    if (calledFromHere(each.task)) return undefined;
     const where = decidedAt(each.group, each.task);
     return where !== null && mayFollow(mayCall, where) ? where : undefined;
   };

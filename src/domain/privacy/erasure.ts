@@ -30,6 +30,7 @@ import type { VisitType } from "../../config/visit-types.ts";
 import { failureReason, type Logger } from "../../log.ts";
 import { LIVE_VISIT_STATUSES } from "../../policy/account-deletion.ts";
 import { CUSTOMER_CARE_KINDS, deletionWaitingKey } from "../../policy/alerts.ts";
+import type { CallingProvider } from "../../providers/calling/index.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import type { AlertOnce } from "../platform/alerts.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
@@ -51,6 +52,13 @@ export interface ErasureSummary {
   readonly visitPhotosDeleted: number;
   readonly sessionsEnded: number;
   readonly addressesRemoved: number;
+  /** The calls to them a provider still had. */
+  readonly openCalls: readonly OpenCall[];
+}
+
+interface OpenCall {
+  readonly provider: string;
+  readonly id: string;
 }
 
 export interface ErasureBlockers {
@@ -81,6 +89,8 @@ export interface EraseOptions {
   readonly alongside?: readonly D1PreparedStatement[];
   /** Cancels their payment links still open. */
   readonly payments: PaymentsProvider;
+  /** Stops a call of ours to them it has not dialled yet; null while nobody places calls. */
+  readonly calling: CallingProvider | null;
   readonly alertOnce: AlertOnce;
   readonly requestId: string;
   readonly now: Date;
@@ -264,12 +274,16 @@ export async function erasePerson({
   if (counts === null) return null;
 
   const at = now.toISOString();
-  const outcome = await db.batch([
+  const [cancelled, calls] = await db.batch([
     db
       .prepare(
         `UPDATE outbound_messages SET state = 'skipped', last_error = 'person erased'
          WHERE person_id = ?1 AND state IN ('waiting', 'queued') RETURNING id`,
       )
+      .bind(personId),
+    // In the batch that deletes them, so none is placed between the two.
+    db
+      .prepare("SELECT provider, provider_call_id AS id FROM calls WHERE person_id = ?1 AND state = 'placed'")
       .bind(personId),
     // That each message went stays, and its words go; so do those that told whoever invited them of them, by name.
     db
@@ -302,10 +316,11 @@ export async function erasePerson({
     erasedAt: at,
     photosDeleted: counts.photos,
     resultsDeleted: counts.results,
-    messagesCancelled: outcome[0]?.results.length ?? 0,
+    messagesCancelled: cancelled?.results.length ?? 0,
     visitPhotosDeleted: counts.visit_photos,
     sessionsEnded: counts.sessions,
     addressesRemoved: counts.addresses,
+    openCalls: (calls?.results ?? []) as OpenCall[],
   };
 }
 
@@ -348,6 +363,8 @@ export async function eraseAndQueue(
   });
   await queueOutsideErasure(env, summary.personId, options);
   await cancelOpenLinks(linkIds, options);
+  for (const { provider, id } of summary.openCalls)
+    if (provider === options.calling?.name) await options.calling.stop(id);
   return summary;
 }
 

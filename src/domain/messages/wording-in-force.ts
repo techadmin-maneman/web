@@ -1,4 +1,4 @@
-// The new words a message goes out in (docs/decisions/0441-new-wording-goes-to-whatsapp.md): its newest version WhatsApp
+// The new words a message goes out in (docs/decisions/0442-new-wording-goes-to-whatsapp.md): its newest version WhatsApp
 // has passed in both languages, read for each message sent (./template-rows.ts).
 
 import { z } from "zod";

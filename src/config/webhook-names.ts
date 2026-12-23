@@ -5,6 +5,7 @@ export const WEBHOOK_NAMES = {
   msg91: "MSG91 WhatsApp",
   evolution: "Evolution",
   frappe: "Frappe HR",
+  calls: "AI calls",
   whatsapp_forms: "WhatsApp forms",
 };
 

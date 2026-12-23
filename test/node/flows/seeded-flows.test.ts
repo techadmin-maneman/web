@@ -26,15 +26,15 @@ import { databaseThrough } from "../database/migrations.ts";
 const db = databaseThrough();
 const FLOWS = db
   .prepare(
-    `SELECT f.id, f.is_on, f.locked, f.step_locks, MAX(v.version), v.definition, v.in_force_at, v.published_by
-     FROM flows f JOIN flow_versions v ON v.flow_id = f.id WHERE v.in_force_at IS NOT NULL GROUP BY f.id ORDER BY f.position`,
+    `SELECT f.id, f.is_on, f.locked, f.step_locks, MAX(v.version), v.definition, v.live_at, v.published_by
+     FROM flows f JOIN flow_versions v ON v.flow_id = f.id WHERE v.live_at IS NOT NULL GROUP BY f.id ORDER BY f.position`,
   )
   .all()
   .map((row) => ({
     id: String(row.id),
     on: row.is_on === 1,
     locked: row.locked === 1,
-    published: row.in_force_at !== null && row.published_by === null,
+    published: row.live_at !== null && row.published_by === null,
     locks: StepLocks.parse(JSON.parse(String(row.step_locks))),
     definition: FlowDefinition.parse(JSON.parse(String(row.definition))),
   }));

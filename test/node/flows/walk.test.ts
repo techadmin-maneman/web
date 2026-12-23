@@ -21,6 +21,7 @@ const RUN: RunNow = {
   facts: new Set(),
   done: new Map(),
   waiting: new Set(),
+  answers: new Map(),
   sentAt: () => null,
   gone: () => false,
 };

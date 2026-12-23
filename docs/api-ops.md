@@ -576,6 +576,127 @@ The client's record: who they are, their address, their visits, their money, the
 }
 ```
 
+### GET /api/clients/{id}/calls/{call_id}/transcript
+
+What was said on a call of the assistant's with the person, for those who may read their chats
+
+**200**: Its turns, in order; none where nobody spoke
+
+```json
+{
+  "$ref": "#/components/schemas/CallTranscript"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such call of theirs, or no such client within the caller's cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/clients/{id}/timeline
 
 Everything that has happened with the person, newest first; of the tasks, those the caller's roles see
@@ -54417,6 +54538,43 @@ Request body:
 }
 ```
 
+### CallTranscript
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "turns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "who": {
+            "type": "string",
+            "enum": [
+              "assistant",
+              "person"
+            ]
+          },
+          "said": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "who",
+          "said"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "turns"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### ClientTimeline
 
 ```json
@@ -54526,6 +54684,158 @@ Request body:
         "way",
         "outcome",
         "text"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "One line's alone, within its kind."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "by": {
+          "type": "object",
+          "properties": {
+            "side": {
+              "type": "string",
+              "enum": [
+                "client",
+                "staff",
+                "technician",
+                "nobody"
+              ]
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "side",
+            "name"
+          ],
+          "additionalProperties": false,
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "call"
+          ]
+        },
+        "flow": {
+          "type": "string",
+          "description": "The name of the flow the assistant called for."
+        },
+        "nth": {
+          "type": "integer",
+          "description": "Which of the flow's calls it was, from 1."
+        },
+        "result": {
+          "type": "string",
+          "enum": [
+            "done",
+            "asked_for_person",
+            "asked_not_to_be_called",
+            "call_later",
+            "wrong_number",
+            "no_answer",
+            "busy",
+            "voicemail",
+            "failed",
+            "not_confirmed"
+          ]
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The call in a line or two."
+        },
+        "seconds": {
+          "type": "integer",
+          "description": "How long they spoke; 0 where nobody did."
+        },
+        "tries": {
+          "type": "integer"
+        },
+        "tries_most": {
+          "type": "integer"
+        },
+        "found": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "yes_no",
+                  "day",
+                  "number",
+                  "words",
+                  "one_of"
+                ]
+              },
+              "answer": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "type",
+              "answer"
+            ],
+            "additionalProperties": false
+          },
+          "description": "What the call was to find out, with each answer; null for one not known."
+        }
+      },
+      "required": [
+        "id",
+        "at",
+        "by",
+        "kind",
+        "flow",
+        "nth",
+        "result",
+        "text",
+        "seconds",
+        "tries",
+        "tries_most",
+        "found"
       ],
       "additionalProperties": false
     },
@@ -54897,6 +55207,8 @@ Request body:
             "recall_call",
             "unanswered_chat",
             "message_undelivered",
+            "asked_for_person",
+            "call_not_known",
             "city_matter",
             "remedy_approval",
             "leave_conflict",
@@ -55510,6 +55822,7 @@ Request body:
                 "erasure",
                 "message_link",
                 "whatsapp_stop",
+                "on_call",
                 "told_staff"
               ]
             },
@@ -55926,6 +56239,7 @@ Request body:
                   "erasure",
                   "message_link",
                   "whatsapp_stop",
+                  "on_call",
                   "told_staff"
                 ]
               },
@@ -59013,6 +59327,8 @@ Request body:
               "fit_unsigned",
               "low_rating",
               "message_undelivered",
+              "asked_for_person",
+              "call_not_known",
               "visit_not_begun",
               "late_for_next_visit"
             ]
@@ -72189,18 +72505,21 @@ Request body:
                 "minimum": 1,
                 "maximum": 10
               },
+              "hours_apart": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 72
+              },
               "hours": {
                 "type": "object",
                 "properties": {
                   "from": {
                     "type": "integer",
-                    "minimum": 0,
-                    "maximum": 23
+                    "minimum": 9
                   },
                   "to": {
                     "type": "integer",
-                    "minimum": 1,
-                    "maximum": 24
+                    "maximum": 21
                   }
                 },
                 "required": [
@@ -72354,6 +72673,7 @@ Request body:
               "script",
               "asks",
               "tries",
+              "hours_apart",
               "hours",
               "longest",
               "if_none",
@@ -78481,6 +78801,8 @@ Request body:
               "recall_call",
               "unanswered_chat",
               "message_undelivered",
+              "asked_for_person",
+              "call_not_known",
               "city_matter",
               "remedy_approval",
               "leave_conflict",
@@ -78606,6 +78928,8 @@ Request body:
         "recall_call",
         "unanswered_chat",
         "message_undelivered",
+        "asked_for_person",
+        "call_not_known",
         "city_matter",
         "remedy_approval",
         "leave_conflict",
@@ -80131,12 +80455,20 @@ Request body:
         "person": {
           "type": "string",
           "description": "The person's ID, which the CRM record carries as D1 Person ID."
+        },
+        "calls": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Each call: its provider, and what that knows it by."
         }
       },
       "required": [
         "group",
         "lead",
-        "person"
+        "person",
+        "calls"
       ],
       "additionalProperties": false
     },
@@ -80179,6 +80511,44 @@ Request body:
         "reason",
         "technician",
         "flag"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
+            "asked_for_person"
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What the assistant noted of the call; null for none."
+        }
+      },
+      "required": [
+        "group",
+        "note"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
+            "call_not_known"
+          ]
+        }
+      },
+      "required": [
+        "group"
       ],
       "additionalProperties": false
     },
@@ -80819,6 +81189,8 @@ Request body:
           "recall_call",
           "unanswered_chat",
           "message_undelivered",
+          "asked_for_person",
+          "call_not_known",
           "city_matter",
           "remedy_approval",
           "leave_conflict",
@@ -80907,6 +81279,8 @@ Request body:
         "recall_call",
         "unanswered_chat",
         "message_undelivered",
+        "asked_for_person",
+        "call_not_known",
         "city_matter",
         "remedy_approval",
         "leave_conflict",

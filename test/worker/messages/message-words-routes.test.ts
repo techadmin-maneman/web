@@ -1,5 +1,5 @@
 // The console's API for a message's new words (src/routes/ops/message-words.ts;
-// docs/decisions/0441-new-wording-goes-to-whatsapp.md), with MSG91 faked: what a reader is told in each state, and what
+// docs/decisions/0442-new-wording-goes-to-whatsapp.md), with MSG91 faked: what a reader is told in each state, and what
 // each refusal says. All made up.
 
 import { env } from "cloudflare:workers";

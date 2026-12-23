@@ -105,6 +105,7 @@ function sentBy(flow: FlowDefinition, client: Client, told: Told): Went {
     facts: client.facts(hour),
     done,
     waiting: new Set(),
+    answers: new Map(),
     sentAt: (step) => lastSent.get(kindOf(step) ?? "") ?? null,
     gone: (step, came) => {
       const last = lastSent.get(kindOf(step) ?? "");

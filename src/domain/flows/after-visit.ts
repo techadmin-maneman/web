@@ -11,7 +11,8 @@ import type { RunNow } from "../../policy/flow-walk.ts";
 import { onOrderSql } from "../visits/nudges.ts";
 import { wearsTheirOwnSql } from "../clients/own-patch-list.ts";
 import { ownPatchWelcomedSql } from "../visits/own-patch-messages.ts";
-import type { Pass, RunReads, Source } from "./pass.ts";
+import type { RunReads } from "./open-runs.ts";
+import type { Pass, Source } from "./pass.ts";
 import type { Starts } from "./runs.ts";
 
 /** Which visits a flow follows: `a` the visit, `p` its client. */

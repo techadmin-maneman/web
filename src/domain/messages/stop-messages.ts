@@ -10,6 +10,7 @@ import { firstNameOf } from "../../lib/names.ts";
 import { hasName } from "../../lib/person-name.ts";
 import { signToken, verifyToken, type SigningSecret } from "../../lib/signed-token.ts";
 import { isMessagePurpose, MESSAGE_PURPOSES, type ConsentSource, type MessagePurpose } from "../../policy/consents.ts";
+import { stopCalls } from "./call-stops.ts";
 import { auditStatementIfWritten, type AuditActor } from "../platform/audit.ts";
 import { recordConsent, WITHDRAWAL_NOTICE, type ConsentRule } from "../privacy/consents.ts";
 import { queueMessage } from "./queued-messages.ts";
@@ -56,7 +57,7 @@ export async function readStopToken(
 interface Withdrawal {
   readonly personId: string;
   readonly purposes: readonly MessagePurpose[];
-  readonly source: Extract<ConsentSource, "message_link" | "whatsapp_stop" | "told_staff">;
+  readonly source: Extract<ConsentSource, "message_link" | "whatsapp_stop" | "told_staff" | "on_call">;
   /** The member of staff they told; left out where they withdrew it themselves. */
   readonly staff?: AuditActor;
   readonly ipHash: string | null;
@@ -147,23 +148,29 @@ const noToUnanswered = (db: D1Database, stop: Withdrawal): Write[] =>
 export const stopBeforeKnown = (
   db: D1Database,
   stop: { readonly personId: string; readonly requestId: string; readonly sentAt: Date },
-): D1PreparedStatement[] =>
-  statementsOf(noToUnanswered(db, stopOf({ personId: stop.personId, requestId: stop.requestId, now: stop.sentAt })));
+): D1PreparedStatement[] => [
+  ...statementsOf(noToUnanswered(db, stopOf({ personId: stop.personId, requestId: stop.requestId, now: stop.sentAt }))),
+  stopCalls(db, { personId: stop.personId, source: "whatsapp_stop", now: stop.sentAt }),
+];
 
-/** A lead told staff not to contact them again: their no to each of our WhatsApp messages, for a batch of the caller's. */
-export function toldStaffToStop(
+/**
+ * Someone told staff, or said on a call, not to contact them again: their no to our calls and to each of our WhatsApp
+ * messages, for a batch of the caller's.
+ */
+export function toldToStop(
   db: D1Database,
-  told: { readonly personId: string; readonly staff: AuditActor; readonly requestId: string; readonly now: Date },
+  told: Pick<Withdrawal, "personId" | "requestId" | "now"> &
+    ({ readonly source: "told_staff"; readonly staff: AuditActor } | { readonly source: "on_call" }),
 ): D1PreparedStatement[] {
-  const no: Withdrawal = { ...told, purposes: MESSAGE_PURPOSES, source: "told_staff", ipHash: null };
+  const no: Withdrawal = { ...told, purposes: MESSAGE_PURPOSES, ipHash: null };
   const given = no.purposes.map((purpose) => withdrawalStatements(db, no, purpose));
-  return statementsOf([...given, ...noToUnanswered(db, no)]);
+  return [...statementsOf([...given, ...noToUnanswered(db, no)]), stopCalls(db, told)];
 }
 
 /**
  * A STOP reply from a number: withdraws what its person still gives, and queues the one answer saying so; and records
  * their no to each of our WhatsApp messages they had said nothing on, answered by nothing, so no one calls them on it
- * either (docs/posthog/PLAN.md, 3.4). `alsoStops` gives what else it stops, for the same batch: our calls, for a lead
+ * either (docs/posthog/PLAN.md, 3.4). The flows' calls stop with them. `alsoStops` gives what else does: staff's calls, for a lead
  * (../leads/stopped.ts). Returns the answer's ID, or null for a number that is no one's, an erased person, or nothing left
  * to withdraw.
  */
@@ -184,6 +191,7 @@ export async function stopByReply(
     await db.batch([
       ...statementsOf(withdrawals),
       ...statementsOf(noToUnanswered(db, stop)),
+      stopCalls(db, { personId, source: "whatsapp_stop", now: input.now }),
       ...(await alsoStops(personId)),
     ]),
   );

@@ -48,6 +48,7 @@ const HANDLED: Readonly<Record<string, string>> = {
   "dispatch_moves.message_id -> outbound_messages": "kept: not deleted while one names it",
   // An erasure's runs of a flow (src/domain/privacy/erasure-statements.ts).
   "flow_steps_done.run_id -> flow_runs": "deleted first, in the same batch",
+  "calls.flow_run_id -> flow_runs": "blanked first, in the same batch",
   "outbound_messages.flow_run_id -> flow_runs": "blanked first, in the same batch",
   "chat_messages.conversation_id -> conversations": "deleted first, in the same batch",
   "city_matters.conversation_id -> conversations": "kept: not deleted while one names it",

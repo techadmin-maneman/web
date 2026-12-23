@@ -345,6 +345,7 @@ function registerDeletionRequests(app: App): void {
         reason,
         audit: decisionAudit(c, "deletion.decide", { kind: "deletion", id }, decision),
         payments: c.var.deps.payments,
+        calling: c.var.deps.calling,
         alertOnce: c.var.deps.alertOnce,
         requestId: c.var.requestId,
         now,

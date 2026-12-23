@@ -1,5 +1,5 @@
 // The templates MSG91 holds for our number: one submitted for WhatsApp's approval, and where each stands
-// (docs/decisions/0441-new-wording-goes-to-whatsapp.md).
+// (docs/decisions/0442-new-wording-goes-to-whatsapp.md).
 //
 //   submit  POST https://control.msg91.com/api/v5/whatsapp/client-panel-template/          header `authkey`
 //   list    GET  https://control.msg91.com/api/v5/whatsapp/get-template-client/<number>    header `authkey`
