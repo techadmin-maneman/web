@@ -94,7 +94,7 @@ test("publishes nothing while a check is not met, and says which", async ({ page
   const drawer = drawerOf(page, words.publish.button);
   await expect(drawer).toContainText(words.faults.approved(OPEN.name));
   await expect(drawer).not.toContainText(words.checks.approved);
-  await expect(button(drawer, words.publish.yes)).toBeDisabled();
+  await expect(button(drawer, words.publish.yes)).toHaveCount(0);
 });
 
 test("warns on the wait that makes a message's words untrue, and on no other step", async ({ page }) => {
@@ -119,7 +119,7 @@ test("shows the changes and checks as they are now where someone changed the flo
     words.publish.movedBy("Neha", theirs.draft_state?.edited_at ?? ""),
   );
   await expect(drawer).toContainText(words.faults.approved(OPEN.name));
-  await expect(button(drawer, words.publish.yes)).toBeDisabled();
+  await expect(button(drawer, words.publish.yes)).toHaveCount(0);
 });
 
 test("says on the page that someone else published the draft, with no drawer left", async ({ page }) => {

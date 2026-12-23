@@ -41,9 +41,11 @@ export function PublishDrawer({ state, live, draft, isMoved, busy, refusal, onPu
   const changes = changesSaid(live, draft, state.changes);
   const foot = (
     <>
-      <Button variant="primary" size="small" busy={busy} disabled={!isReady} onClick={onPublish}>
-        {copy.yes}
-      </Button>
+      {isReady && (
+        <Button variant="primary" size="small" busy={busy} onClick={onPublish}>
+          {copy.yes}
+        </Button>
+      )}
       <CancelButton disabled={busy} onClick={onClose} />
       {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
     </>

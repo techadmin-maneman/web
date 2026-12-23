@@ -147,7 +147,14 @@ export const changesSaid = (was: FlowRead, now: FlowRead, changes: readonly Flow
 const pathAround = (flow: FlowRead, id: string) =>
   allPaths(treeOf(flow)).findLast((path) => stepsIn(path.steps).some((step) => step.id === id));
 
-function faultWords(flow: FlowRead, fault: PublishFault): string {
+/** Every message with words of ours to approve, by name: one approval takes them all, so one line tells of them. */
+const toApprove = (flow: FlowRead, faults: readonly PublishFault[]): string[] => [
+  ...new Set(
+    faults.flatMap((each) => (each.check === "words" && each.standing === "draft" ? [named(flow, each.step)] : [])),
+  ),
+];
+
+function faultWords(flow: FlowRead, fault: PublishFault, all: readonly PublishFault[]): string {
   switch (fault.check) {
     case "launches": {
       const path = pathAround(flow, fault.step);
@@ -167,6 +174,7 @@ function faultWords(flow: FlowRead, fault: PublishFault): string {
         : wrong.fall(watchedWords(flow, found.path), CHANGES[found.drop.fall.happens]);
     }
     case "words":
+      if (fault.standing === "draft") return wrong.words.draft(toApprove(flow, all));
       return wrong.words[fault.standing](named(flow, fault.step));
     case "untrue": {
       const message = named(flow, fault.step);
@@ -201,7 +209,7 @@ export interface Check {
 /** Every check in words: what is wrong first, then each that is met. */
 export function checksOf(flow: FlowRead, faults: readonly PublishFault[]): Check[] {
   const failed = new Set<string | null>(faults.map(({ check }) => CHECK_OF[check]));
-  const bad = [...new Set(faults.map((fault) => faultWords(flow, fault)))];
+  const bad = [...new Set(faults.map((fault) => faultWords(flow, fault, faults)))];
   const held = faults.flatMap((fault) => (fault.check === "words" ? [fault.standing] : []));
   const isWithWhatsApp = held.length > 0 && held.every((each) => each === "approved" || each === "with_whatsapp");
   return [

@@ -174,6 +174,14 @@ describe("the checks before publishing", () => {
     ]);
   });
 
+  it("say in one line whose words are ours to approve", () => {
+    const [first, second] = AFTER.definition.steps.filter(({ kind }) => kind === "message");
+    const draft = (step = "") => ({ check: "words", step, standing: "draft" }) as const;
+    const said = checksOf(AFTER, [draft(first?.id), draft(second?.id)]).filter(({ isMet }) => !isMet);
+    expect(said).toHaveLength(1);
+    expect(said[0]?.words).toMatch(/^“.+” and “.+” have words to approve\.$/);
+  });
+
   it("say which words a wait makes untrue", () => {
     const wait = AFTER.definition.steps.find(({ kind }) => kind === "wait")?.id ?? "";
     const said = (by: string | null) =>

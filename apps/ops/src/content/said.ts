@@ -5,7 +5,7 @@ import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 
 /** One or several names in a sentence: "{first name}", "{day} and {visit}". */
-const listed = (names: readonly string[]): string =>
+export const listed = (names: readonly string[]): string =>
   names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""}`;
 
 export const said = {

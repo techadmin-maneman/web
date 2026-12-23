@@ -3,6 +3,7 @@
 import { indiaClock } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { flowPage, tree } from "./flows.ts";
+import { listed } from "./said.ts";
 
 const counted = (many: number, one: string, several: string): string => `${String(many)} ${many === 1 ? one : several}`;
 /** Said of an edit refused, by the name of whoever's change came first. */
@@ -189,7 +190,8 @@ export const editing = {
     unreached: (step: string) => `Nothing leads to “${step}”. Remove it.`,
     approved: (message: string) => `WhatsApp hasn’t approved “${message}” yet.`,
     words: {
-      draft: (message: string) => `“${message}” has words to approve.`,
+      draft: (messages: readonly string[]) =>
+        `${listed(messages.map((each) => `“${each}”`))} ${messages.length === 1 ? "has" : "have"} words to approve.`,
       approved: (message: string) => `“${message}” is going to WhatsApp.`,
       with_whatsapp: (message: string) => `“${message}” is with WhatsApp.`,
       not_received: (message: string) => `The new words of “${message}” never reached WhatsApp. Approve them again.`,
