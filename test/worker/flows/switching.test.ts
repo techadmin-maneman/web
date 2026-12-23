@@ -1,5 +1,6 @@
 // A flow switched off and on from the console (src/domain/flows/switching.ts): who is in it is stopped only where ops say
-// so, what came about while it was off stays unsent once it is on again, and no one switches a locked flow.
+// so, whoever started while it was off is in it once it is on again, for what is still to come, and no one switches a
+// locked flow.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
@@ -12,6 +13,7 @@ import type { App } from "../../../src/http/context.ts";
 import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW } from "../helpers.ts";
 import { post } from "../ops/staff-fixtures.ts";
+import { opsPublish } from "./edits.ts";
 import { passOf, remindOfTomorrow } from "./timed-pass.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
@@ -179,6 +181,61 @@ it("takes whoever started while it was off once it is on, for what is still to c
   for (const table of ["outbound_messages", "flow_steps_done", "flow_runs"])
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   expect(await passOf([AFTER_DEMO, FIT_NUDGES], evening(20))).toHaveLength(0);
+});
+
+/** Free visits that end on 31 October: 40 days on, so they began to run out by a first wait of 45 days, not by 30. */
+const givenLater = () =>
+  grantCredits(env.DB, {
+    personId: PERSON,
+    visits: 1,
+    source: "ops",
+    sourceId: "o1",
+    now: new Date("2026-01-05T06:30:00Z"),
+    expiresAt: new Date("2026-10-31T06:00:00.000Z"),
+  }).run();
+const firstOf = (days: number, at: Date) =>
+  opsPublish(
+    "credits",
+    (flow) => ({
+      ...flow,
+      steps: flow.steps.map((step) =>
+        step.id === "first_days" && step.kind === "wait"
+          ? { ...step, until: { ...step.until, by: { days } } as typeof step.until }
+          : step,
+      ),
+    }),
+    at,
+  );
+
+it("takes whom a longer first wait published while it was off makes start before the flow began", async () => {
+  await env.DB.prepare("UPDATE flows SET begins_at = '2026-09-20T06:30:00.000Z'").run();
+  // The migrations bring their versions at the real clock's time, not the test's.
+  await env.DB.prepare("UPDATE flow_versions SET live_at = '2026-09-20T06:30:00.000Z'").run();
+  await givenLater();
+  await switched(false, false, "credits");
+  // Twice, so the version it went off with is not the one before the last.
+  await firstOf(44, new Date(NOW.getTime() + 60_000));
+  await firstOf(45, new Date(NOW.getTime() + 120_000));
+  expect(await runs()).toEqual([]);
+  await switched(true, false, "credits");
+  expect(await runs()).toEqual([null]);
+  expect(await passOf([CREDITS_ENDING], evening())).toHaveLength(1);
+  expect(await passOf([CREDITS_ENDING], evening())).toHaveLength(0);
+});
+
+it("takes nobody a message set to go however late would go to months late", async () => {
+  await env.DB.prepare("UPDATE flows SET begins_at = '2026-01-01T00:00:00.000Z'").run();
+  await opsPublish("after", (flow) => ({
+    ...flow,
+    steps: flow.steps.map((step) => (step.id === "follow_up" ? { ...step, late: "any" } : step)),
+  }));
+  await switched(false);
+  await demoAt(NOW.getTime() - 90 * 24 * HOUR);
+  await switched(true);
+  expect(await passOf([AFTER_DEMO], evening())).toHaveLength(0);
+  expect(await runs()).toEqual([]);
+  await demoAt(NOW.getTime() - 10 * 24 * HOUR);
+  expect(await passOf([AFTER_DEMO], evening())).toHaveLength(1);
 });
 
 it("is switched once, never where it is locked, and each is in the activity log", async () => {
