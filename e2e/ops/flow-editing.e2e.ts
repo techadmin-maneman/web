@@ -532,9 +532,8 @@ test("only reads for a Care manager", async ({ page }) => {
 });
 
 test("only reads a message's words, new and past, for a Care manager", async ({ page }) => {
-  const { going } = wordsAsked(FOLLOW_UP).message;
   const past = (text: string) => ({ en: { text, buttons: [] }, hi: null, approved: null });
-  const history = [past(going.en.text), past("Hi {{1}}, how was the demo?")];
+  const history = [past("Hi {{1}}, your demo is done."), past("Hi {{1}}, how was the demo?")];
   const server = { message: { ...rewritten(), history } };
   await open(page, OPEN, () => ({
     "GET /api/whoami": holding("care_manager"),
