@@ -8,14 +8,20 @@ import { needsVisit } from "../../policy/timed-messages.ts";
 import { approvedCallWords } from "./call-wordings.ts";
 import { ownMessage } from "../messages/own-messages.ts";
 import { hasStop } from "../messages/template-form.ts";
-import { wordedForms, wordsStatement } from "../messages/wording-in-force.ts";
+import { inForceSql, wordedForms, wordsStatement } from "../messages/wording-in-force.ts";
 
-/** Whether any words approved say the visit's day: those still with WhatsApp go out by themselves once it passes them. */
+/**
+ * Whether the words going out say the visit's day, or any approved since that WhatsApp may still pass: those go out by
+ * themselves once it does.
+ */
 const saysDay = async (db: D1Database, id: OwnMessageId): Promise<boolean> =>
   (await db
     .prepare(
       `SELECT 1 FROM message_wordings w JOIN message_wording_texts t ON t.wording_id = w.id, json_each(t.takes) takes
-       WHERE w.message = ?1 AND w.approved_at IS NOT NULL AND w.let_go_at IS NULL AND takes.value = ?2 LIMIT 1`,
+       WHERE w.message = ?1 AND w.approved_at IS NOT NULL AND w.let_go_at IS NULL AND takes.value = ?2
+         AND w.version >= COALESCE((SELECT f.version FROM message_wordings f WHERE f.id = ${inForceSql("?1")}), 0)
+         AND NOT EXISTS (SELECT 1 FROM message_wording_texts o
+           WHERE o.wording_id = w.id AND o.status IN ('refused', 'promotional')) LIMIT 1`,
     )
     .bind(id, OWN_DETAILS.visit_day)
     .first()) !== null;

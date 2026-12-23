@@ -170,6 +170,22 @@ describe("publishing a flow", () => {
     return copy.id;
   };
 
+  /** Words approved after a message's first, by where WhatsApp stands on each language. */
+  const since = (id: string, { said, takes, en, hi }: Record<"said" | "takes" | "en" | "hi", string>) => {
+    const columns = "category, image_header, revision, approved_by, approved_at, created_at";
+    return env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO message_wordings (id, message, version, name, ${columns})
+         SELECT 'since', message, version + 1, 'since_w2', ${columns} FROM message_wordings WHERE message = ?1`,
+      ).bind(id),
+      env.DB.prepare(
+        `INSERT INTO message_wording_texts (wording_id, language, body, takes, buttons, status)
+         SELECT 'since', t.language, ?2, ?3, t.buttons, CASE t.language WHEN 'en' THEN ?4 ELSE ?5 END
+         FROM message_wording_texts t JOIN message_wordings w ON w.id = t.wording_id WHERE w.message = ?1`,
+      ).bind(id, said, takes, en, hi),
+    ]);
+  };
+
   it("takes a call only in the words approved last, for its own step of its own flow", async () => {
     const refused = [expect.stringContaining("no one has approved")];
     await set(WORDS, null);
@@ -224,19 +240,26 @@ describe("publishing a flow", () => {
     const id = await added({ ...aboutTheirVisit(), words: { en: plain, hi: { text: HI, labels: [] } } });
     await pass(id);
     expect(await problems(flow([note(id)], "number_left"))).toEqual([]);
-    const columns = "category, image_header, revision, approved_by, approved_at, created_at";
-    await env.DB.batch([
-      env.DB.prepare(
-        `INSERT INTO message_wordings (id, message, version, name, ${columns})
-         SELECT 'since', message, version + 1, 'since_w2', ${columns} FROM message_wordings WHERE message = ?1`,
-      ).bind(id),
-      env.DB.prepare(
-        `INSERT INTO message_wording_texts (wording_id, language, body, takes, buttons, status)
-         SELECT 'since', t.language, t.body || ' {{2}}.', '[1,2]', t.buttons, 'with_whatsapp'
-         FROM message_wording_texts t JOIN message_wordings w ON w.id = t.wording_id WHERE w.message = ?1`,
-      ).bind(id),
-    ]);
+    await since(id, { said: "{{1}} {{2}}.", takes: "[1,2]", en: "with_whatsapp", hi: "with_whatsapp" });
     expect(await problems(flow([note(id)], "number_left"))).toEqual([expect.stringContaining("about none")]);
+  });
+
+  it.each([
+    ["words that said it, once newer ones that do not are passed", "passed", "passed"],
+    ["words that say it, approved since and refused by WhatsApp", "refused", "with_whatsapp"],
+  ])("does not count, in a flow about none, %s", async (what, en, hi) => {
+    const isBefore = what.startsWith("words that said");
+    const plain = { text: "Hi {{1}}, a line from the team at Mane Man.", labels: [] };
+    const words = isBefore ? {} : { words: { en: plain, hi: { text: HI, labels: [] } } };
+    const id = await added({ ...aboutTheirVisit(), ...words });
+    await pass(id);
+    await since(id, {
+      said: isBefore ? HI : HI.replace("{{1}}", "{{1}} {{2}}"),
+      takes: isBefore ? "[1]" : "[1,2]",
+      en,
+      hi,
+    });
+    expect(await problems(flow([note(id)], "number_left"))).toEqual([]);
   });
 
   it("takes a copy's own second detail, which is not the visit's day", async () => {
