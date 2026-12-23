@@ -263,7 +263,12 @@ for (const { code, what, sums, left } of [
 // A payment wholly on its way back read "Paid" with no Refund button, and nothing found it.
 test("says a refund is on its way, how much, and finds it by its state", async ({ page }) => {
   const [first, paid] = LEDGER.payments;
-  const none = { ...first, id: "6a000000-0000-4000-8000-000000000003", reference: "MM-R-3" };
+  // A try that took no money: what its visit owes back is another payment's.
+  const none = {
+    ...first,
+    ...{ id: "6a000000-0000-4000-8000-000000000003", reference: "MM-R-3", status: "failed", captured_at: null },
+    refunds: { given_back: 50_000, failed: 0, asked: 0 },
+  };
   const whole = { ...first, refunds: { given_back: 3_200_000, failed: 0, asked: 1 } };
   const part = { ...paid, refunds: { given_back: 70_000, failed: 0, asked: 1 } };
   await answer(page, { "GET /api/payments/ledger": json({ ...LEDGER, payments: [none, whole, part] }) });

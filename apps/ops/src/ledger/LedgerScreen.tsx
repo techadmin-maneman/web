@@ -60,8 +60,8 @@ const nameOf = (row: { person: { name: string } | null }) => row.person?.name ??
 const wordOf = (words: Readonly<Record<string, string | undefined>>, key: string | null) =>
   key === null ? GAP : (words[key] ?? key);
 
-/** How much of the payment is on its way back, in paise. */
-const onItsWay = (row: Payment) => row.refunds.given_back - row.refunded_amount;
+/** How much of the payment is on its way back, in paise: nothing of one that took no money, whatever its visit owes. */
+const onItsWay = (row: Payment) => (row.captured_at === null ? 0 : row.refunds.given_back - row.refunded_amount);
 
 /** A payment's cells, as the table shows them and the CSV keeps them. */
 const cellsOf = (row: Payment): string[] => [
