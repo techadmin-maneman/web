@@ -2048,7 +2048,7 @@ Indexes:
 
 Each version of a flow: what starts it, whom it is for, when they leave it, and its steps; the newest that came into force is run, and one that has not is the draft (ADR 0436, ADR 0440).
 
-Made by `0314_flows.sql`; changed by `0317_flow_places.sql`, `0320_flow_engines.sql`.
+Made by `0314_flows.sql`; changed by `0317_flow_places.sql`, `0320_flow_engines.sql`, `0325_next_service_wait.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2064,6 +2064,7 @@ Made by `0314_flows.sql`; changed by `0317_flow_places.sql`, `0320_flow_engines.
 Indexes:
 
 - `flow_versions_by_engine`: on (`engine`, `flow_id`)
+- `flow_versions_calling`: on (`flow_id`, `engine`), where `live_at IS NOT NULL AND instr(definition, '"kind":"call"') > 0`
 - `flow_versions_one_draft`: unique on (`flow_id`), where `live_at IS NULL`
 
 ## flows

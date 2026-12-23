@@ -13,7 +13,7 @@ import form from "@maneman/ui/forms.module.css";
 import { drawers, editing } from "../content/flow-drawers.ts";
 import { staffName, whoWords } from "../lib/who.ts";
 import type { Flow, FlowView } from "./flow-view.ts";
-import { changeWords, checksOf } from "./publish-words.ts";
+import { changesSaid, checksOf } from "./publish-words.ts";
 import styles from "./publish-drawer.module.css";
 
 const { publish: copy } = editing;
@@ -38,7 +38,7 @@ export function PublishDrawer({ state, live, draft, isMoved, busy, refusal, onPu
   const checks = checksOf(draft, state.faults);
   const isReady = checks.every(({ isMet }) => isMet);
   const inIt = draft.in_it ?? 0;
-  const changes = [...new Set(state.changes.map((change) => changeWords(live, draft, change)))];
+  const changes = changesSaid(live, draft, state.changes);
   const foot = (
     <>
       <Button variant="primary" size="small" busy={busy} disabled={!isReady} onClick={onPublish}>
@@ -50,12 +50,16 @@ export function PublishDrawer({ state, live, draft, isMoved, busy, refusal, onPu
   );
   return (
     <FormDrawer title={copy.button} sub={draft.name} busy={busy} foot={foot} onClose={onClose}>
-      {isMoved && <Notice tone="warning">{movedWords(state)}</Notice>}
+      {isMoved && (
+        <Notice tone="warning">
+          <span role="alert">{movedWords(state)}</span>
+        </Notice>
+      )}
       <section className={form.group}>
         <h3 className={form.ruleTitle}>{copy.changes}</h3>
         <ul className={styles.changes}>
-          {changes.map((words) => (
-            <li key={words}>{words}</li>
+          {changes.map((words, at) => (
+            <li key={`${String(at)} ${words}`}>{words}</li>
           ))}
         </ul>
       </section>

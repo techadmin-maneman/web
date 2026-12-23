@@ -18,6 +18,10 @@ interface Publishing extends Written {
   readonly before: () => Promise<void>;
 }
 
+/** The number a draft is published as: the highest is the one in force, and a release may have brought one since it was begun. */
+export const publishedAs = (draft: { readonly version: number }, live: { readonly version: number } | null): number =>
+  Math.max(draft.version, (live?.version ?? 0) + 1);
+
 type Published =
   | { readonly kind: "done" }
   /** Someone changed, published or switched something since. */
@@ -46,8 +50,7 @@ export async function putInForce(db: D1Database, given: Publishing): Promise<Pub
   if (refused !== null) return refused;
   await given.before();
   const at = now.toISOString();
-  // A release may have brought a version since the draft was begun: the highest is the one in force.
-  const version = Math.max(draft.version, (live?.version ?? 0) + 1);
+  const version = publishedAs(draft, live);
   const landed = {
     sql: (first: number) =>
       `EXISTS (SELECT 1 FROM flow_versions p WHERE p.flow_id = ?${String(first)}

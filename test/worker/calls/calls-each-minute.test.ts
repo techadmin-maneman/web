@@ -4,14 +4,16 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChatPress } from "../../../src/config/whatsapp-menu.ts";
+import { callsToLookAt } from "../../../src/domain/calls/calls.ts";
 import { fileInbound } from "../../../src/domain/care/file-inbound.ts";
 import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
 import { readOpsInputs } from "../../../src/domain/platform/ops-settings.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
+import { ENGINE } from "../../../src/policy/flows.ts";
 import type { CronContext } from "../../../src/scheduled/cron.ts";
 import { FLOW_JOBS } from "../../../src/scheduled/flow-jobs.ts";
-import { fakeDependencies, LOCAL_CONFIG } from "../basics.ts";
+import { countRowsRead, fakeDependencies, LOCAL_CONFIG } from "../basics.ts";
 import { aTechnician, aVisit } from "../fixtures/index.ts";
 import {
   PERSON,
@@ -29,6 +31,18 @@ import {
 import { LINES, type Line } from "./two-providers.ts";
 
 beforeEach(someoneToCall);
+
+it("opens none of the versions without a call to look for one, however many were published", async () => {
+  await run("DELETE FROM flow_versions WHERE version = 3");
+  await run(
+    `INSERT INTO flow_versions (flow_id, version, live_at, engine, definition)
+     SELECT 'after', 100 + n.value, v.live_at, ${String(ENGINE)}, v.definition
+     FROM flow_versions v, json_each('[1,2,3,4,5,6,7,8,9,10]') n WHERE v.flow_id = 'after' AND v.version = 2`,
+  );
+  const read = countRowsRead();
+  expect((await callsToLookAt(env.DB)).flows).toEqual([]);
+  expect(read()).toBeLessThan(5);
+});
 
 describe("the minute's jobs", () => {
   // Their run is of a flow a release has, after a demo done three hours ago.

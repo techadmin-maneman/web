@@ -1,5 +1,5 @@
 // What is added to a flow, in the drawer at its page's right: a wait, a branch (./AddBranch.tsx) or a fall-off, each kept
-// in the flow's draft as it is added. An end asks for nothing but a yes.
+// in the flow's draft as it is added. An end asks for nothing but a yes, once its place is known.
 
 import { AddForm } from "@maneman/ui/AddForm";
 import { classes } from "@maneman/ui/classes";
@@ -15,7 +15,7 @@ import { CHANGES } from "../content/flows.ts";
 import { AddBranch } from "./AddBranch.tsx";
 import {
   changesAt,
-  countsAt,
+  countsOpen,
   endingAt,
   goesAt,
   partsOpen,
@@ -26,13 +26,14 @@ import {
   type Adding,
   type AddTo,
 } from "./adding.ts";
-import { watchedWords } from "./drawer-words.ts";
+import { stepsGone, watchedWords } from "./drawer-words.ts";
 import { BACK, fallAdded, freshId, OWN, waitAdded, type IfPast } from "./flow-edit.ts";
 import { pathOf } from "./flow-tree.ts";
 import type { FlowPage } from "./flow-view.ts";
 import { KeySelect } from "./KeySelect.tsx";
 import { countedWords, placeWords } from "./step-words.ts";
 import { LengthBoxes } from "./WaitRows.tsx";
+import { focusHead } from "./focus-head.ts";
 import { manyIn, MOST, unitsWith, type LengthDraft } from "./wait-length.ts";
 
 interface FormProps {
@@ -49,7 +50,7 @@ function AddWait({ to, place: first, onDone }: FormProps) {
   const [length, setLength] = useState<LengthDraft>({ many: "", unit: "days", from: "0" });
   const [past, setPast] = useState<IfPast>("on");
   const places = useMemo(() => placesFor(to, "wait"), [to]);
-  const counts = countsAt(flow, place);
+  const counts = useMemo(() => countsOpen(to, place), [to, place]);
   const pasts = pastsAt(flow, place);
   const many = manyIn(length.many, 0);
   const counted = counts[Number(length.from)];
@@ -62,10 +63,10 @@ function AddWait({ to, place: first, onDone }: FormProps) {
       title={words.add.wait}
       titledByPanel
       words={{ add: words.add.wait }}
-      errors={{ ...editing.errors, many: words.length(0, MOST) }}
+      errors={{ ...editing.errors, held: words.add.held, many: words.length(0, MOST) }}
       boxes={["many"]}
       missing={many === null ? "many" : null}
-      send={() => sendAdded(editing, added())}
+      send={() => sendAdded(editing, added(), "held")}
       onAdded={onDone}
       onCancel={onDone}
     >
@@ -163,7 +164,7 @@ function AddFall({ to, place, onDone }: FormProps) {
             />
           )}
         </Field>
-        <Field label={copy.if} className={form.field} box="is">
+        <Field label={copy.if} className={classes(form.field, form.wide)} box="is">
           {(control) => (
             <KeySelect
               control={control}
@@ -175,7 +176,7 @@ function AddFall({ to, place, onDone }: FormProps) {
             />
           )}
         </Field>
-        <Field label={copy.theyGoTo} className={form.field} box="to">
+        <Field label={copy.theyGoTo} className={classes(form.field, form.wide)} box="to">
           {(control) => (
             <KeySelect
               control={control}
@@ -192,25 +193,69 @@ function AddFall({ to, place, onDone }: FormProps) {
   );
 }
 
+/** Where the flow is to end, where the button pressed was none of its places. The yes is asked after. */
+function EndWhere({ to, place: first, onDone, onChosen }: FormProps & { onChosen: (place: string) => void }) {
+  const [place, setPlace] = useState(first);
+  const places = useMemo(() => placesFor(to, "end"), [to]);
+  return (
+    <AddForm
+      title={words.add.end}
+      titledByPanel
+      words={{ add: words.add.end }}
+      errors={to.editing.errors}
+      boxes={[]}
+      missing={null}
+      send={() => Promise.resolve({ ok: true, body: null })}
+      onAdded={() => {
+        onChosen(place);
+      }}
+      onCancel={onDone}
+    >
+      <div className={form.fields}>
+        <Field label={copy.comesAfter} className={classes(form.field, form.wide)}>
+          {(control) => <KeySelect control={control} value={place} choices={places} onChange={setPlace} />}
+        </Field>
+      </div>
+    </AddForm>
+  );
+}
+
 const FORMS = { wait: AddWait, branch: AddBranch, fall: AddFall } as const;
 
 /** The flow ended at a place, asked once. What was refused is said on the page. */
-function EndHere({ to, place, onDone }: FormProps) {
+function EndHere({ to, adding, onDone }: Omit<FormProps, "place"> & { adding: Adding }) {
   const { flow, editing } = to;
+  const { place } = adding;
   const [asked, setAsked] = useState(true);
   const [refusal, setRefusal] = useState<string | null>(null);
+  const [pressed, setPressed] = useState(adding);
+  // Chosen again at the same place, after it was refused.
+  if (pressed !== adding) {
+    setPressed(adding);
+    setAsked(true);
+    setRefusal(null);
+  }
   const [, once] = useOneAtATime();
   const now = endingAt(to, place);
-  if (refusal !== null) return <Notice tone="bad">{refusal}</Notice>;
+  if (refusal !== null) {
+    return (
+      <div data-refusal="">
+        <Notice tone="bad">
+          <span role="alert">{refusal}</span>
+        </Notice>
+      </div>
+    );
+  }
   if (!asked || now === null) return null;
-  const left = new Set(now.steps.map(({ id }) => id));
-  const gone = flow.definition.steps.filter(({ id, kind }) => kind !== "end" && !left.has(id)).length;
+  const gone = stepsGone(flow.definition, now);
   const end = () =>
     once(async () => {
       setAsked(false);
       const why = await editing.keep(now);
       setRefusal(why);
-      if (why === null) onDone();
+      if (why !== null) return;
+      onDone();
+      focusHead();
     });
   return (
     <ConfirmSheet
@@ -233,11 +278,19 @@ export function AddDrawer({ page, adding }: { page: FlowPage; adding: Adding }) 
   const onDone = () => {
     page.add(null);
   };
-  if (adding.kind === "end") return <EndHere to={to} place={adding.place} onDone={onDone} />;
-  const Form = FORMS[adding.kind];
+  const { kind, place } = adding;
+  if (kind === "end" && adding.isOpen !== true) return <EndHere to={to} adding={adding} onDone={onDone} />;
+  const endAt = (at: string) => {
+    page.add({ kind: "end", place: at });
+  };
+  const Form = kind === "end" ? null : FORMS[kind];
   return (
-    <FormDrawer title={words.add[adding.kind]} sub={flow.name} onClose={onDone}>
-      <Form to={to} place={adding.place} onDone={onDone} />
+    <FormDrawer title={words.add[kind]} sub={flow.name} onClose={onDone}>
+      {Form === null ? (
+        <EndWhere to={to} place={place} onDone={onDone} onChosen={endAt} />
+      ) : (
+        <Form to={to} place={place} onDone={onDone} />
+      )}
     </FormDrawer>
   );
 }

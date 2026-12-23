@@ -18,15 +18,32 @@
 /* All the window leaves beneath the page's head, over the bar. */
 .canvas {
   --local-above: 302px; /* the page's head and the bar */
-  --local-above-notice: 368px; /* and the notice over them */
+  --local-notice: 66px; /* one line said over the canvas, with the room under it */
+  --local-choice: 50px; /* the choice of the draft or what is live, with its room */
+  --local-warned: 0;
+  --local-refused: 0;
+  --local-drafted: 0;
 
-  height: calc(100vh - var(--local-above));
+  height: calc(
+    100vh - var(--local-above) - var(--local-notice) * (var(--local-warned) + var(--local-refused)) -
+      var(--local-choice) * var(--local-drafted)
+  );
   min-height: calc(10 * var(--sp-48));
   overflow: auto;
 }
 
 .canvas.underNotice {
-  height: calc(100vh - var(--local-above-notice));
+  --local-warned: 1;
+}
+
+/* Under why an end was refused (./AddDrawer.tsx). */
+[data-refusal] + .frame .canvas {
+  --local-refused: 1;
+}
+
+/* Under the choice of the draft or what is live. */
+.canvas.underVersions {
+  --local-drafted: 1;
 }
 
 .tree {

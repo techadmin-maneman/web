@@ -1,7 +1,16 @@
 // What an edit of a flow may not do (src/policy/flow-edits.ts).
 
 import { describe, expect, it } from "vitest";
-import { editProblems, fromTheHour } from "../../../src/policy/flow-edits.ts";
+import { TEMPLATES } from "../../../src/config/message-templates.ts";
+import { TIMED_KINDS } from "../../../src/domain/flows/step-kinds.ts";
+import {
+  editProblems,
+  fromTheHour,
+  isHeldToWords,
+  madeEditProblems,
+  NAMES_A_TIME,
+} from "../../../src/policy/flow-edits.ts";
+import { swappedWaits } from "../../../src/policy/flow-lengths.ts";
 import type { FlowDefinition, FlowStep, StepLocks } from "../../../src/policy/flows.ts";
 
 const message = (id: string, next: string): Extract<FlowStep, { kind: "message" }> => ({
@@ -120,6 +129,111 @@ describe("an edit of a flow", () => {
     expect(fromTheHour(base, base)).toBe(base);
   });
 
+  it("may not have one go at once after a short wait that a wait in days outlasts", () => {
+    const after = (until: Extract<FlowStep, { kind: "wait" }>["until"]) =>
+      flow([
+        { ...message("booked", "two_days"), goes: "any_time" },
+        wait("two_days", 2, "short"),
+        { id: "short", kind: "wait", until, next: "nudge" },
+        { ...message("nudge", "end"), goes: "any_time" },
+        end,
+      ]);
+    const base = after({ after: "visit", by: { hours: 72 } });
+    const night = ["nudge goes at once after a wait in days"];
+    // Its time has come before the two days are over, so nobody waits for it; or from another time, so it may have.
+    expect(editProblems(base, after({ after: "visit", by: { hours: 3 } }), {})).toEqual(night);
+    expect(editProblems(flow([...base.steps]), after({ after: "service_due", by: { hours: 72 } }), {})).toContain(
+      night[0],
+    );
+    expect(editProblems(base, after({ after: { step: "booked" }, by: { hours: 3 } }), {})).toEqual(night);
+    expect(editProblems(base, base, {})).toEqual([]);
+  });
+
+  it("may have one go at once after a wait in days with a time of day, unless one before it outlasts that", () => {
+    const at = (days: number, until: string): FlowStep => ({
+      ...{ id: "morning", kind: "wait", next: "nudge" },
+      until: { after: "visit", by: { days }, at: until },
+    });
+    const goes = { ...message("nudge", "end"), goes: "any_time" as const };
+    expect(madeEditProblems(flow([at(1, "10:00"), goes, end]))).toEqual([]);
+    // Two days after the visit it is past 10 am the day after it, so nobody waits for that.
+    const night = ["nudge goes at once after a wait in days"];
+    expect(madeEditProblems(flow([wait("two_days", 2, "morning"), at(1, "10:00"), goes, end]))).toEqual(night);
+    expect(madeEditProblems(flow([wait("two_days", 2, "morning"), at(2, "10:00"), goes, end]))).toEqual([]);
+    // Nothing says whether 30 hours after a visit is before 10 am the day after it.
+    const hours: FlowStep = { id: "hours", kind: "wait", until: { after: "visit", by: { hours: 30 } }, next: "nudge" };
+    expect(
+      swappedWaits(flow([{ ...at(1, "10:00"), next: "hours" } as FlowStep, hours, goes, end]), () => null),
+    ).toEqual([]);
+  });
+
+  it("may link to no setting the flow did not, nor add to one it does", () => {
+    const linked = (by: object) =>
+      flow([
+        booked,
+        { ...wait("two_days", 2, "nudge"), until: { after: "visit", by } } as FlowStep,
+        nudge,
+        arrived,
+        end,
+      ]);
+    const first = { days: { setting: "check_in_days", key: "first" } };
+    const base = linked(first);
+    expect(editProblems(base, base, LOCKS)).toEqual([]);
+    for (const days of [
+      { setting: "po_second_approval_above_rupees" },
+      { ...first.days, key: "second" },
+      { ...first.days, plus: 1 },
+    ]) {
+      expect(editProblems(base, linked({ days }), {})).toEqual([`it links to ${days.setting}, which the flow did not`]);
+    }
+    expect(editProblems(base, linked({ days: 4 }), {})).toEqual([]);
+    const late = { ...nudge, late: { hours: { setting: "no_such_setting" } } } as FlowStep;
+    expect(editProblems(was, flow([booked, wait("two_days", 2, "nudge"), late, arrived, end]), {})).toEqual([
+      "it links to no_such_setting, which the flow did not",
+    ]);
+  });
+
+  it("may not grow past what any flow needs, in steps, in ways or in text", () => {
+    const when = [{ fact: "demo" as const }];
+    const branch = (paths: number): FlowStep => ({
+      id: "ask",
+      kind: "branch",
+      paths: Array.from({ length: paths }, () => ({ when, next: "end" })),
+      otherwise: "end",
+    });
+    const large = ["it is too large"];
+    const steps = Array.from({ length: 151 }, (_, at) => wait(`w${String(at)}`, 1, "end"));
+    expect(editProblems(was, flow([...was.steps, ...steps]), {})).toEqual(large);
+    expect(editProblems(was, flow([...was.steps, branch(201)]), {})).toEqual(large);
+    expect(editProblems(was, flow([...was.steps, branch(200)]), {})).toEqual([]);
+    const many = Array.from({ length: 4000 }, () => ({ fact: "demo" as const }));
+    const asksMuch: FlowStep = { id: "ask", kind: "branch", paths: [{ when: many, next: "end" }], otherwise: "end" };
+    expect(editProblems(was, flow([...was.steps, asksMuch]), {})).toEqual(large);
+    expect(madeEditProblems(flow([...was.steps, asksMuch]))).toEqual(large);
+  });
+
+  it("may not leave anyone waiting for good in a flow ops made, nor name a path past its box", () => {
+    const waits: FlowStep = {
+      id: "reply",
+      kind: "wait",
+      until: { events: ["visit_booked"], longest: null, if_none: null },
+      next: "end",
+    };
+    const asides = [{ id: "aside_1", name: "x".repeat(61), falls: [], next: "end" }];
+    expect(madeEditProblems({ ...flow([waits, end]), asides })).toEqual([
+      "aside_1 has too long a name",
+      "reply waits with no longest",
+    ]);
+  });
+
+  it("may not lead anyone to a locked step by a fall-off, nor take one that does away", () => {
+    const led = { ...was, falls: [{ id: "fall_1", happens: "demo_lost" as const, next: "arrived" }] };
+    expect(editProblems(was, led, LOCKS)).toEqual(["arrived is locked and moved"]);
+    expect(editProblems(led, was, LOCKS)).toEqual(["arrived is locked and moved"]);
+    const elsewhere = { ...was, falls: [{ id: "fall_1", happens: "demo_lost" as const, next: "end" }] };
+    expect(editProblems(was, elsewhere, LOCKS)).toEqual([]);
+  });
+
   it("may not have a wait count from what only those another event started have", () => {
     const starts: FlowDefinition["starts"] = [
       { event: "own_patch_marked", often: "anew" },
@@ -173,4 +287,83 @@ describe("an edit of a flow", () => {
     const turned = was.steps.map((step) => Object.fromEntries(Object.entries(step).toReversed()) as FlowStep);
     expect(editProblems(was, flow(turned), LOCKS)).toEqual([]);
   });
+});
+
+describe("a message whose words name a time", () => {
+  const names = (template: string, next: string) => ({ ...message("reminder", next), template }) as const;
+  const before = (days: number, next: string): FlowStep => ({
+    id: "evening",
+    kind: "wait",
+    until: { before: "visit", by: { days } },
+    next,
+  });
+  const reminded = flow([before(1, "reminder"), names("visit_reminder_v1", "end"), end]);
+  const refused = ["reminder names the time it goes, which may not change"];
+
+  it("keeps its wait and its hour, whichever way they would change", () => {
+    const waits: FlowStep = {
+      id: "hours",
+      kind: "wait",
+      until: { before: "visit", by: { hours: 5 } },
+      next: "reminder",
+    };
+    // From another time, so it may end after the evening before.
+    const booked: FlowStep = {
+      id: "since",
+      kind: "wait",
+      until: { after: "trigger", by: { days: 3 } },
+      next: "evening",
+    };
+    const [evening, reminder] = [before(1, "reminder"), names("visit_reminder_v1", "end")];
+    const changed: FlowStep[][] = [
+      [before(3, "reminder"), reminder, end],
+      [before(1, "hours"), waits, reminder, end],
+      [booked, evening, reminder, end],
+      [evening, { ...reminder, goes: "any_time" }, end],
+      // Switched off too: it would go so once it is on again.
+      [before(3, "reminder"), { ...reminder, off: true }, end],
+    ];
+    for (const steps of changed)
+      expect(editProblems(reminded, flow(steps), {})).toEqual(expect.arrayContaining(refused));
+    const other = flow([before(1, "reminder"), names("fit_nudge_v1", "end"), end]);
+    expect(editProblems(other, flow([before(3, "reminder"), names("fit_nudge_v1", "end"), end]), {})).toEqual([]);
+  });
+
+  it("may be switched off, moved by the same wait, and have steps before that wait or after it", () => {
+    const which: FlowStep = {
+      id: "which",
+      kind: "branch",
+      paths: [{ when: [{ fact: "demo" }], next: "end" }],
+      otherwise: "reminder",
+    };
+    const sooner = { ...before(5, "evening"), id: "sooner" };
+    const reminder = names("visit_reminder_v1", "end");
+    for (const steps of [
+      [before(1, "reminder"), { ...reminder, off: true as const }, end],
+      [before(1, "which"), which, reminder, end],
+      [sooner, before(1, "reminder"), reminder, end],
+      [before(1, "reminder"), { ...reminder, next: "later" }, { ...before(0, "end"), id: "later" }, end],
+    ])
+      expect(editProblems(reminded, flow(steps), {})).toEqual([]);
+    expect(isHeldToWords(reminded, "evening")).toBe(true);
+    expect(isHeldToWords(flow([sooner, ...reminded.steps]), "sooner")).toBe(false);
+  });
+
+  it("is every timed one that says today, tomorrow or soon", () => {
+    const says = Object.keys(TIMED_KINDS).filter((name) =>
+      /\b(today|tonight|tomorrow|soon)\b/i.test(TEMPLATES[name as keyof typeof TIMED_KINDS]),
+    );
+    expect(says.toSorted()).toEqual([...NAMES_A_TIME].toSorted());
+  });
+});
+
+it("may not wait with no longest where the version in force does not, nor give a path a name past its box", () => {
+  const until = { events: ["demo_done" as const], longest: null, if_none: null };
+  const waiting: FlowStep = { id: "ever", kind: "wait", until, next: "two_days" };
+  const steps: FlowStep[] = [{ ...booked, next: "ever" }, waiting, ...was.steps.slice(1)];
+  expect(editProblems(was, flow(steps), {})).toEqual(["ever waits with no longest"]);
+  expect(editProblems(flow(steps), flow(steps), {})).toEqual([]);
+  const aside = (name: string) => ({ ...was, asides: [{ id: "lost", name, next: "nudge", falls: [] }] });
+  expect(editProblems(was, aside("L".repeat(60)), {})).toEqual([]);
+  expect(editProblems(was, aside("L".repeat(61)), {})).toEqual(["lost has too long a name"]);
 });

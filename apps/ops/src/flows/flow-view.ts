@@ -15,10 +15,14 @@ type Message = Extract<FlowStep, { kind: "message" }>;
 export interface FlowView extends Omit<Flow, "links"> {
   readonly links: readonly { readonly setting: string; readonly key?: string; readonly value: number | null }[];
   readonly definition: FlowDefinition;
+  /** As a release last brought it. */
+  readonly brought?: FlowDefinition | undefined;
   /** Whether anything in the version drawn, or in what the list tells of, is out of order. */
   readonly isOutOfOrder: boolean;
   /** The waits of the version drawn that end after the one they should come before. */
   readonly swapped: Flow["versions"][number]["swapped"];
+  /** Whether a draft is drawn that changes anything, what it takes out included. */
+  readonly isChanged: boolean;
   /** What the draft drawn changes: a step by its id, a path as `path:<id>`, a fall-off as `fall:<id>`. */
   readonly changed: ReadonlySet<string>;
 }
@@ -29,6 +33,7 @@ type Change = NonNullable<Flow["draft_state"]>["changes"][number];
 
 /** Where a change shows; null for what is no longer there to mark, and for the start. */
 function changedAt({ steps }: FlowDefinition, change: Change): string | null {
+  if ("aside" in change) return `path:aside:${change.aside}`;
   if ("fall" in change) return change.change === "fall_removed" ? null : `fall:${change.fall}`;
   if (change.change === "removed" || change.step === null) return null;
   if (!("path" in change) || change.change === "path_removed") return change.step;
@@ -48,17 +53,17 @@ export function viewOf(flow: Flow, shown: Shown): FlowView | null {
     value,
     ...(key === undefined ? {} : { key }),
   }));
+  const changes = draft === undefined ? [] : (flow.draft_state?.changes ?? []);
+  const brought = flow.versions.find((each) => each.published_at !== null && each.published_by === null);
   return {
     ...flow,
     links,
     definition,
+    brought: brought?.definition ?? undefined,
     isOutOfOrder: version.problems.length > 0 || flow.problems.length > 0,
     swapped: version.swapped,
-    changed: new Set(
-      draft === undefined
-        ? []
-        : (flow.draft_state?.changes ?? []).map((change) => changedAt(definition, change)).filter((at) => at !== null),
-    ),
+    isChanged: changes.length > 0,
+    changed: new Set(changes.map((change) => changedAt(definition, change)).filter((at) => at !== null)),
   };
 }
 
@@ -92,6 +97,8 @@ export interface FlowPage {
   readonly choose: (chosen: Chosen | null) => void;
   /** What each place takes, by the place; empty where the page only reads. */
   readonly adds: ReadonlyMap<string, readonly AddKind[]>;
+  /** Each place in words. */
+  readonly places: ReadonlyMap<string, string>;
   readonly adding: Adding | null;
   /** Opens the drawer of what is to be added, in place of what is open; null closes it. */
   readonly add: (adding: Adding | null) => void;

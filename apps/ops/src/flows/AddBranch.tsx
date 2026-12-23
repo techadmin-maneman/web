@@ -26,6 +26,9 @@ interface Asked {
 }
 type Choices = readonly (readonly [key: string, words: string])[];
 
+/** A line of the form to itself, so that no condition is cut. */
+const LINE = classes(form.field, form.wide);
+
 const boxOf = (at: number): string => `is${String(at)}`;
 
 function PathBoxes(props: {
@@ -41,27 +44,15 @@ function PathBoxes(props: {
   const { at, asked, asks, leads, type, onRemove, holder } = props;
   return (
     <div className={classes(form.fields, form.wide, styles.asked)} ref={holder}>
-      <Field label={at === 0 ? copy.if : copy.orIf} className={form.field} box={boxOf(at)}>
-        {(control) => (
-          <KeySelect
-            control={control}
-            value={asked.is}
-            choices={asks}
-            onChange={(is) => {
-              type({ ...asked, is });
-            }}
-          />
-        )}
-      </Field>
-      <Field label={copy.then} className={form.field}>
+      <Field label={at === 0 ? copy.if : copy.orIf} className={LINE} box={boxOf(at)}>
         {(control) => (
           <span className={styles.pair}>
             <KeySelect
               control={control}
-              value={asked.to}
-              choices={leads}
-              onChange={(to) => {
-                type({ ...asked, to });
+              value={asked.is}
+              choices={asks}
+              onChange={(is) => {
+                type({ ...asked, is });
               }}
             />
             {onRemove !== null && (
@@ -79,11 +70,23 @@ function PathBoxes(props: {
           </span>
         )}
       </Field>
+      <Field label={copy.then} className={LINE}>
+        {(control) => (
+          <KeySelect
+            control={control}
+            value={asked.to}
+            choices={leads}
+            onChange={(to) => {
+              type({ ...asked, to });
+            }}
+          />
+        )}
+      </Field>
     </div>
   );
 }
 
-/** The paths in the order they are asked, and the button for another while one is left to ask and none is blank. */
+/** The paths in the order they are asked, and the button for another while one is left to ask. */
 function Paths(props: {
   readonly flow: FlowRead;
   readonly paths: readonly Asked[];
@@ -116,7 +119,7 @@ function Paths(props: {
           holder={at === paths.length - 1 ? last : null}
         />
       ))}
-      {paths.length < asks.length && !isAsked("") && (
+      {paths.length < asks.length && (
         <div>
           <Button
             variant="outline"
@@ -169,19 +172,23 @@ export function AddBranch({ to, place: first, onDone }: { to: AddTo; place: stri
       title={words.add.branch}
       titledByPanel
       words={{ add: words.add.branch }}
-      errors={{ ...editing.errors, ...Object.fromEntries(paths.map((_, at) => [boxOf(at), words.add.is])) }}
+      errors={{
+        ...editing.errors,
+        skips: words.add.skips,
+        ...Object.fromEntries(paths.map((_, at) => [boxOf(at), words.add.is])),
+      }}
       boxes={paths.map((_, at) => boxOf(at))}
       missing={blank === -1 ? null : boxOf(blank)}
-      send={() => sendAdded(editing, added())}
+      send={() => sendAdded(editing, added(), "skips")}
       onAdded={onDone}
       onCancel={onDone}
     >
       <div className={form.fields}>
-        <Field label={copy.comesAfter} className={classes(form.field, form.wide)}>
+        <Field label={copy.comesAfter} className={LINE}>
           {(control) => <KeySelect control={control} value={place} choices={places} onChange={goTo} />}
         </Field>
         <Paths flow={flow} paths={paths} leads={leads} setPaths={setPaths} />
-        <Field label={words.add.otherwise} className={form.field}>
+        <Field label={words.add.otherwise} className={LINE}>
           {(control) => <KeySelect control={control} value={otherwise} choices={leads} onChange={setOtherwise} />}
         </Field>
       </div>

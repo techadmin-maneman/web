@@ -14,6 +14,7 @@ import { switchFlow } from "../../domain/flows/switching.ts";
 import { changesIn, flowInFull, listFlows, type Flow } from "../../domain/flows/flows.ts";
 import { stepMessages } from "../../domain/flows/step-messages.ts";
 import { MESSAGE_CONSENTS } from "../../policy/consents.ts";
+import { STEP_CHANGES } from "../../policy/flow-diff.ts";
 import { FLOW_EVENTS, FlowDefinition, StepLocks } from "../../policy/flows.ts";
 
 const ProblemsSchema = z.array(z.string()).openapi({
@@ -111,12 +112,8 @@ const Named = z.string();
 const Path = z.number().int();
 const ChangeSchema = z
   .union([
-    z
-      .object({
-        change: z.enum(["added", "removed", "moved", "until", "goes", "late", "off", "call", "paths_order"]),
-        step: Named,
-      })
-      .strict(),
+    z.object({ change: z.enum(STEP_CHANGES), step: Named }).strict(),
+    z.object({ change: z.literal("aside_named"), aside: Named }).strict(),
     z
       .object({ change: z.literal("leads"), step: z.union([Named, z.null()]), path: z.union([Path, z.null()]) })
       .strict(),

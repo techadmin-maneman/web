@@ -29,7 +29,8 @@ function Menu(props: {
             key={offer.kind}
             onClick={() => {
               close();
-              page.add(offer);
+              // A new one each press, so that an end refused is asked again.
+              page.add({ ...offer });
             }}
           >
             <span className={styles.kind}>
@@ -48,18 +49,20 @@ export function AddHere({ page, place }: { page: FlowPage; place: string }) {
   const kinds = page.adds.get(place);
   if (kinds === undefined) return null;
   const offers = kinds.map((kind) => ({ kind, place }));
-  return <Menu page={page} label={words.add.here} className={styles.here} offers={offers} />;
+  return (
+    <Menu page={page} label={words.add.at(page.places.get(place) ?? "")} className={styles.here} offers={offers} />
+  );
 }
 
-/** The kinds whose drawer asks where they go. */
-const PLACED = ["wait", "branch", "fall"] as const satisfies readonly AddKind[];
+const KINDS = ["wait", "branch", "fall", "end"] as const satisfies readonly AddKind[];
 
 /** On a phone: each at the last place that takes one, for its drawer to change. */
 export function AddStep({ page }: { page: FlowPage }) {
   const places = [...page.adds];
-  const offers = PLACED.flatMap((kind) => {
+  const offers = KINDS.flatMap((kind): Adding[] => {
     const last = places.findLast(([, kinds]) => kinds.includes(kind));
-    return last === undefined ? [] : [{ kind, place: last[0] }];
+    if (last === undefined) return [];
+    return [{ kind, place: last[0], ...(kind === "end" ? { isOpen: true } : {}) }];
   });
   if (offers.length === 0) return null;
   return (

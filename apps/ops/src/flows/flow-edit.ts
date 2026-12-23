@@ -148,7 +148,9 @@ export function waitOf(flow: FlowRead, release: FlowDefinition, id: string, type
     if (further === null || before === null || now?.unit !== before.unit) return step;
     if (now.many !== before.many + further) return step;
     const many = typed.many + further * (typed.unit === "days" ? 1 : 24);
-    return longer(step, lengthIn({ unit: typed.unit, many: Math.max(1, many) }));
+    // None at all is a length a wait for a time may have, as its box allows.
+    const least = "events" in step.until ? 1 : 0;
+    return longer(step, lengthIn({ unit: typed.unit, many: Math.max(least, many) }));
   });
   return { ...flow.definition, steps };
 }

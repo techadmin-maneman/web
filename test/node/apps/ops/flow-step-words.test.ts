@@ -72,6 +72,16 @@ describe("the Flows page's words for a step", () => {
     expect(lineWords("Hi Rohan, your demo is done.\nPick a day.")).toBe("Your demo is done. Pick a day.");
   });
 
+  it("call a step that has gone nowhere, whatever its place was called", () => {
+    for (const flow of FLOWS)
+      for (const { id } of flow.definition.steps) {
+        const steps = flow.definition.steps.filter((step) => step.id !== id);
+        expect(placeWords({ ...flow, definition: { ...flow.definition, steps } }, id), `${flow.id} ${id}`).toBe(
+          "Nowhere",
+        );
+      }
+  });
+
   it("has words of its own for every wait, path and question", () => {
     for (const flow of FLOWS) {
       for (const step of flow.definition.steps) {

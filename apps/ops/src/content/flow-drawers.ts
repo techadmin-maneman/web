@@ -16,6 +16,7 @@ export const drawers = {
     arrived: "Locked: a no-show ruling relies on this message.",
     money: "Locked: it tells of money.",
     others: "Locked: a message that goes at once depends on it.",
+    words: "Locked: the message after it says when it goes.",
     place: "Goes the moment it happens, so its time and place are locked.",
   },
   comesAfter: "Comes after",
@@ -96,6 +97,8 @@ export const drawers = {
   onlyFor: "Only for",
   endsIf: "At any step, ends if",
   nothing: "Nothing",
+  /** One of several that read the same, by what it follows. */
+  told: (what: string, place: string) => `${what}, after ${place}`,
   inItNow: "In it now",
 };
 
@@ -123,11 +126,15 @@ export const editing = {
     fall: "Add fall-off",
     is: "Choose what happens.",
     to: "Choose where they go.",
+    held: "The message after it can’t go then. Choose another time.",
+    skips: "Everyone would skip what comes next. Choose “Goes on” for someone.",
     here: "Add here",
+    at: (place: string) => `Add here: ${place}`,
     step: "Add step",
     kinds: { wait: "Wait", branch: "Branch", fall: "Fall-off", end: "End" },
     wait: "Add wait",
     branch: "Add branch",
+    end: "Add end",
     otherwise: tree.everyoneElse,
   },
   changes: {
@@ -142,6 +149,12 @@ export const editing = {
     },
     now: (what: string, before: string, now: string) => `${what}: ${before}, now ${now}`,
     after: (place: string) => `after “${place}”`,
+    /** Which of a flow's waits one is, by the times they come at. */
+    nth: ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth"].map((nth) => `${nth} wait`),
+    fallTo: (change: string, before: string, now: string) => `Fall-off “${change}”: to “${before}”, now ${now}`,
+    to: (place: string) => `to “${place}”`,
+    path: "Path",
+    past: (wait: string) => `“${wait}”, if it’s already past`,
     call: (call: string) => `${call}: changed`,
     leads: (what: string, to: string) => `“${what}”: now goes to “${to}”`,
     starts: (first: string) => `Now starts with “${first}”`,
@@ -158,11 +171,12 @@ export const editing = {
     waits: "The waits are in order",
     launches: "Launch messages go only to those who said yes",
     leads: "Every path and fall-off leads somewhere",
-    approved: "WhatsApp has approved every message",
+    approved: "WhatsApp has approved every message in English",
   },
   faults: {
     waits: (wait: string, before: string) => `“${before}” comes before “${wait}”. Put the waits in order.`,
     launches: (message: string) => `“${message}” is about launches. Put it on a path of those who said yes.`,
+    launchesOn: (message: string, path: string) => `“${message}” is about launches. Take it off the path “${path}”.`,
     nowhere: (what: string) => `“${what}” leads nowhere. Choose where they go.`,
     fall: (on: string, change: string) => `On “${on}”, the fall-off “${change}” leads nowhere. Choose where they go.`,
     unreached: (step: string) => `Nothing leads to “${step}”. Remove it.`,
@@ -178,7 +192,7 @@ export const editing = {
       clients === 1
         ? "1 client, who finishes on the version they started"
         : `${String(clients)} clients, who finish on the version they started`,
-    done: "Published.",
+    done: "Published. Clients who start now get this version.",
     moved: "Someone changed this flow first. These are the changes and checks now.",
     movedBy: (who: string, at: string) =>
       `${who} changed this flow at ${indiaClock(at)}. These are the changes and checks now.`,
@@ -191,6 +205,7 @@ export const editing = {
     asks: "Switch this flow off?",
     body: "Its messages stop until it’s switched on again.",
     keep: "Keep it on",
+    done: { on: "Switched on.", off: "Switched off." },
     inIt: (clients: number) => (clients === 1 ? "The client in it now" : `The ${String(clients)} clients in it now`),
     choices: { finish: "Let them finish", stop: "Stop them too" },
   },
@@ -198,6 +213,7 @@ export const editing = {
     button: "Discard changes",
     asks: (changes: number) => `Discard ${counted(changes, "change", "changes")}?`,
     body: "The flow stays as it is live.",
+    done: "Changes discarded.",
     keep: "Keep them",
   },
   end: {

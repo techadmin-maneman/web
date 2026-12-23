@@ -4,10 +4,10 @@ import type { PublishFault } from "@rules/policy/flow-checks.ts";
 import type { FlowChange } from "@rules/policy/flow-diff.ts";
 import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
 import { drawers, editing } from "../content/flow-drawers.ts";
-import { CHANGES } from "../content/flows.ts";
-import { afterWhat, fallTo, howLate, stepName, watchedWords } from "./drawer-words.ts";
-import { dropOf, pathOf, treeOf } from "./flow-tree.ts";
-import { goesWords, lower, placeWords, type FlowRead } from "./step-words.ts";
+import { CHANGES, steps } from "../content/flows.ts";
+import { afterWhat, fallTo, howLate, ifPast, stepName, tellApart, watchedWords } from "./drawer-words.ts";
+import { allPaths, dropOf, pathOf, stepsIn, treeOf } from "./flow-tree.ts";
+import { goesWords, lower, placeWords, waitWords, type FlowRead } from "./step-words.ts";
 
 const { changes: copy, faults: wrong, checks: right } = editing;
 
@@ -55,6 +55,24 @@ function leadsWords(now: FlowRead, { step: id, path }: Extract<FlowChange, { cha
   return copy.leads(named(now, id), placeWords(now, step !== undefined && "next" in step ? step.next : ""));
 }
 
+/** A wait by its place among the flow's, those that come at one time as one; "Wait" where it has no other. */
+function whichWait(flow: FlowRead, id: string): string {
+  const times = [
+    ...new Set(flow.definition.steps.flatMap((step) => (step.kind === "wait" ? [waitWords(flow, step)] : []))),
+  ];
+  return (times.length > 1 ? copy.nth[times.indexOf(named(flow, id))] : undefined) ?? drawers.titles.wait;
+}
+
+/** Where a fall-off led and leads now, on the path it was on; null where it is on another, or waits for something else. */
+function fallMoved(was: FlowRead, now: FlowRead, id: string): string | null {
+  const [before, after] = [dropOf(treeOf(was), id), dropOf(treeOf(now), id)];
+  if (before === null || after === null) return null;
+  const { happens } = after.drop.fall;
+  if (before.path?.id !== after.path?.id || before.drop.fall.happens !== happens) return null;
+  const to = fallTo(now, after.drop);
+  return copy.fallTo(CHANGES[happens], fallTo(was, before.drop), to === steps.nowhere ? lower(to) : copy.to(to));
+}
+
 function fallWords(flow: FlowRead, { change, fall: id }: Extract<FlowChange, { fall: string }>): string {
   const found = dropOf(treeOf(flow), id);
   if (found === null) return "";
@@ -83,9 +101,23 @@ export function changeWords(was: FlowRead, now: FlowRead, change: FlowChange): s
       return copy.order(named(now, change.step));
     case "fall_removed":
       return fallWords(was, change);
-    case "fall_added":
     case "fall_changed":
+      return fallMoved(was, now, change.fall) ?? fallWords(now, change);
+    case "fall_added":
       return fallWords(now, change);
+    case "aside_named": {
+      const nameIn = ({ definition }: FlowRead): string =>
+        definition.asides?.find(({ id }) => id === change.aside)?.name ?? "";
+      return copy.now(copy.path, nameIn(was), nameIn(now));
+    }
+    case "past": {
+      const pastIn = (flow: FlowRead): string => {
+        const step = stepIn(flow, change.step);
+        return (step?.kind === "wait" ? ifPast(flow, step) : null) ?? drawers.goesStraightOn;
+      };
+      return copy.now(copy.past(named(now, change.step)), lower(pastIn(was)), lower(pastIn(now)));
+    }
+    case "unless":
     case "call":
       return copy.call(named(now, change.step));
     case "until":
@@ -93,15 +125,31 @@ export function changeWords(was: FlowRead, now: FlowRead, change: FlowChange): s
     case "late":
     case "off":
     case "moved": {
-      const what = change.change === "until" ? drawers.titles.wait : named(now, change.step);
+      const what = change.change === "until" ? whichWait(was, change.step) : named(now, change.step);
       const part = { change: change.change, step: change.step };
       return copy.now(what, partWords(was, part), partWords(now, part));
     }
   }
 }
 
+/** Every change of a draft, a line each, so there are as many as the page counts. */
+export const changesSaid = (was: FlowRead, now: FlowRead, changes: readonly FlowChange[]): string[] =>
+  tellApart(
+    now,
+    changes.map((change) => ["step" in change ? change.step : null, changeWords(was, now, change)] as const),
+  ).map(([, words]) => words);
+
+/** The innermost path a step is on; none for one before any branch. */
+const pathAround = (flow: FlowRead, id: string) =>
+  allPaths(treeOf(flow)).findLast((path) => stepsIn(path.steps).some((step) => step.id === id));
+
 function faultWords(flow: FlowRead, fault: PublishFault): string {
   switch (fault.check) {
+    case "launches": {
+      const path = pathAround(flow, fault.step);
+      const message = named(flow, fault.step);
+      return path === undefined ? wrong.launches(message) : wrong.launchesOn(message, path.label);
+    }
     case "waits":
       return wrong.waits(named(flow, fault.step), named(flow, fault.before));
     case "nowhere": {
@@ -116,7 +164,6 @@ function faultWords(flow: FlowRead, fault: PublishFault): string {
     }
     case "whole":
       return wrong.whole;
-    case "launches":
     case "unreached":
     case "approved":
       return wrong[fault.check](named(flow, fault.step));

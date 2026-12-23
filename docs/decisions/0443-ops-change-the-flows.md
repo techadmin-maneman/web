@@ -28,8 +28,10 @@ one, and a mistake must neither send anything nor lose anyone who is part-way.
 6. **What ops publish is of engine 3** ([0441](0441-calls-in-the-flows.md), point 1), so the release before passes over it.
 7. **A wait of any length, anywhere, is served.** The engine works out from the version which waits lead to a message, in
    place of a list kept with each sender, and a flow's runs close only after its last wait.
-8. **A flow switched off takes nobody new.** Whoever is in it finishes, or is stopped there and then where ops say so. On
-   again, it starts with what comes about from then. A message that goes at once is asked as it is sent.
+8. **A flow switched off takes nobody new.** Whoever is in it finishes, or is stopped there and then where ops say so, and
+   those whose first wait is still to come are in it too: each is entered just before it goes off. On again, it takes
+   whoever started meanwhile as well, for the messages still to come; none goes later than it may, and nobody stopped
+   starts over. A message that goes at once is asked as it is sent.
 9. **A wait is set in its flow and nowhere else.** The check-in days, the credit reminders, the hours to answer a move, the
    own patch nudge and the service reminder's days are gone from Settings; Find a setting leads to the step. The stored
    values stay, as the versions a release brought still link to them. "At risk after the due date" stays in Settings for
@@ -41,6 +43,14 @@ one, and a mistake must neither send anything nor lose anyone who is part-way.
     night, so it goes from the reminder hour. The page makes it so in the same edit, and the server refuses any other. A
     wait with a time of day of its own would lift this; none has one yet.
 
+13. **A message whose words name a time keeps its wait and its hour.** "See you tomorrow" three days ahead would be wrong,
+    and its sender would drop it. The rule is one list, `NAMES_A_TIME` in `src/policy/flow-edits.ts`, until words can be
+    changed with the wait.
+14. **A run sends one kind of message once a day,** however its steps are ordered.
+15. **A longer first wait takes in whoever it makes start before the flow began,** as it is published. No other publish does.
+16. **No run is held open past 24 months,** however long its waits.
+17. **The versions with a call have an index of their own,** as the look for calls is each minute and versions add up.
+
 ## Alternatives
 
 - **Moving whoever is part-way to the new version:** a wait made shorter would send at once to all who stand at it.
@@ -49,9 +59,11 @@ one, and a mistake must neither send anything nor lose anyone who is part-way.
 
 ## Consequences
 
-- After a rollback the release before sends by the newest version a release brought, so with the old waits and steps, and
-  sends nothing from a flow that is off, even to whoever was finishing it.
-- A step has no name of its own: a message's comes from the code, and an added wait or branch is called by what it does.
+- After a rollback the release before sends by the newest version a release brought, so with the old waits and steps. Of a
+  flow that is off it sends nothing timed, even to whoever was finishing it; but a message that goes at once goes again,
+  whether ops had switched off the message or its whole flow, as that release never asks.
+- A step has no name of its own: a message's comes from the code, and an added wait or branch is called by what it does,
+  as is a branch whose condition ops changed.
 - Steps cannot be added to a flow whose messages go at once: the engine holds nobody there.
 - Free visits still tells its runs apart by the stored setting, which nobody can change now, so a publish restarts nobody.
 - `edited_by` and `published_by` are the email signed in with.

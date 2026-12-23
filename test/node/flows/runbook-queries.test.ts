@@ -57,6 +57,28 @@ describe("the runbook's searches", () => {
     expect(db.prepare(statement("SELECT DISTINCT g.person_id")).all()).toMatchObject([{ person_id: "not_placed" }]);
   });
 
+  it("find who was part-way on a version ops published through a rollback, and has been written nothing since", () => {
+    db.prepare(
+      `INSERT INTO flow_versions (flow_id, version, live_at, published_at, published_by, engine, definition)
+       SELECT flow_id, 9, live_at, live_at, 'ops@example.com', 3, definition FROM flow_versions
+       WHERE flow_id IN ('after', 'fit') AND version = 2`,
+    ).run();
+    // Written to since, on a release's own version, and ended before the rollback: none of them is found.
+    runOf("lost", "after", "not_placed", "a");
+    runOf("written", "after", "placed", "b");
+    runOf("brought", "fit", "placed", "c");
+    runOf("ended", "fit", "placed", "d");
+    db.prepare("UPDATE flow_runs SET started_at = '2025-12-31T00:00:00.000Z'").run();
+    db.prepare("UPDATE flow_runs SET on_version = 9 WHERE id <> 'brought'").run();
+    db.prepare("UPDATE flow_runs SET ended_at = '2025-12-31T12:00:00.000Z', outcome = 'done' WHERE id = 'ended'").run();
+    db.prepare(
+      `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at, flow_run_id, flow_step)
+       VALUES ('m', '2026-01-04T00:00:00.000Z', 'placed', 'fit_nudge', 'appointment', 'b', 'queued', '2026-01-04', 'written', 'nudge')`,
+    ).run();
+    const found = db.prepare(statement("SELECT part_way.person_id")).all();
+    expect(found).toMatchObject([{ person_id: "not_placed", name: "After the demo" }]);
+  });
+
   it("leave out whoever has a run about the welcome to a patch of their own", () => {
     for (const person of ["placed", "not_placed"]) {
       db.prepare(

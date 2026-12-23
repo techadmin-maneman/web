@@ -44,6 +44,7 @@ export const CONTAINER = {
   chatWaiting: "(width < 30rem)",
   /** Under it a page's title at a phone's size breaks a long word, as "Technicians": a smaller title, then. */
   pageTitle: "(width < 8rem)",
+  pageTitleShort: "(width < 7rem)",
   /** Under it the door camera's frame no longer clears its prompt: in the middle of the room above it, then. */
   doorView: "(height < 21rem)",
   /** Under each, a client's tabs stand closer together again, to keep to one line beside the page's second column. */

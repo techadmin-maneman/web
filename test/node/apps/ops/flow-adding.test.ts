@@ -6,6 +6,7 @@ import {
   addsIn,
   changesAt,
   countsAt,
+  countsOpen,
   endingAt,
   goesAt,
   leadsAt,
@@ -57,6 +58,14 @@ describe("what may be added at a place", () => {
     const adds = addsIn(addTo(AFTER.flow, { [locked.id]: "place" }));
     expect(adds.get("start") ?? []).not.toContain("wait");
     expect(adds.get("start") ?? []).not.toContain("branch");
+  });
+
+  it("is no wait that a message whose words name its time would be moved by, at any length", () => {
+    const day = addTo(flowRead("day"));
+    expect(addsAt(day, "evening_before")).not.toContain("wait");
+    // After the evening's reminder, before the visit, and never from the reminder itself.
+    expect(countsAt(day.flow, "reminder")).toHaveLength(2);
+    expect(countsOpen(day, "reminder")).toEqual(countsAt(day.flow, "reminder").filter(({ side }) => side === "before"));
   });
 
   it("is taken by the flow wherever a menu offers it", () => {

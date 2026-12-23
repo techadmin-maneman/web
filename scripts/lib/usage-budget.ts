@@ -67,10 +67,10 @@ export const PHOTO_ALLOWANCE = {
  * may still be on;
  * and beside it, each job's own record, its lease taken and its outcome noted,
  * and the hour's look for a job missed: about four rows a job, whatever the history
- * (docs/decisions/0195-the-cron-a-job-at-a-time.md). An evening run over the test's history read 833 rows with 90 jobs
- * (23 December 2026), which leaves two.
+ * (docs/decisions/0195-the-cron-a-job-at-a-time.md). An evening run over the test's history read 810 rows with 90 jobs
+ * (23 December 2026), which leaves 21.
  */
-export const cronRowsReadPerQuietRun = (jobs: number): number => 475 + 4 * jobs;
+export const cronRowsReadPerQuietRun = (jobs: number): number => 471 + 4 * jobs;
 /**
  * The most statements one minute's run may send D1, its own record's included: a fifth of the 1,000 an invocation may
  * send, so a job that loops over a table fails here before it fails in a run.

@@ -25,6 +25,7 @@ import { viewOf, type Chosen, type Flow, type FlowPage, type FlowView, type Show
 import { flowsApi } from "./flows-api.ts";
 import { reachWords, waitWords } from "./step-words.ts";
 import { StepDrawer } from "./StepDrawer.tsx";
+import { placesIn } from "./drawer-words.ts";
 import { useEditing } from "./useEditing.ts";
 import styles from "./flow-screen.module.css";
 
@@ -88,8 +89,10 @@ function useFlowPage(flow: FlowView, editing: Editing | null) {
     step?.focus({ preventScroll: true });
   }, [gone]);
 
+  const places = useMemo(() => new Map(adds.size === 0 ? [] : placesIn(flow, tree)), [adds, flow, tree]);
   const page: FlowPage = {
     flow,
+    places,
     tree,
     editing,
     chosen,
@@ -126,9 +129,10 @@ function Steps({ flow, editing }: { flow: FlowView; editing: Editing | null }) {
   const isPhone = useIsPhone();
   return (
     <>
+      {/* Before the steps, as what was refused of it is said there, in sight. */}
+      {page.adding !== null && <AddDrawer key={JSON.stringify(page.adding)} page={page} adding={page.adding} />}
       {isPhone ? <FlowRows page={page} /> : <FlowCanvas page={page} foldAll={foldAll} />}
       {page.chosen !== null && <StepDrawer key={JSON.stringify(page.chosen)} page={page} chosen={page.chosen} />}
-      {page.adding !== null && <AddDrawer key={JSON.stringify(page.adding)} page={page} adding={page.adding} />}
     </>
   );
 }

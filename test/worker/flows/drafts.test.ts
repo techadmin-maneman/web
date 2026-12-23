@@ -278,4 +278,17 @@ describe("a write another came before, between its reads and its own", () => {
     expect(await rows()).toEqual(left);
     expect((await logged()).map(([action]) => action)).toEqual(["flow.draft"]);
   });
+
+  it("is in force once published, though a release brought a later version while it was a draft", async () => {
+    const flow = await read();
+    const live = definitionOf(flow);
+    await write("draft", flow.mark, waits(live, "two_days", 3));
+    await env.DB.prepare(FIRST.released).bind(NOW.toISOString(), "asha@example.com", text(4, live)).run();
+    expect(await publishDraft(env.DB, { ...edit, based_on: (await read()).mark, others: {} }, createLogger())).toEqual({
+      kind: "done",
+    });
+    const now = await read();
+    expect(now.version).toBe(100);
+    expect(definitionOf(now)).toEqual(waits(live, "two_days", 3));
+  });
 });

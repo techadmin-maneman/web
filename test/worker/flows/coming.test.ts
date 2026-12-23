@@ -10,7 +10,7 @@ import { ENGINE, FlowDefinition } from "../../../src/policy/flows.ts";
 import { markDatabase, NOW } from "../basics.ts";
 import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { opsPublish } from "./edits.ts";
-import { followUp, remindOfTomorrow } from "./timed-pass.ts";
+import { followUp, remindOfCredits, remindOfTomorrow } from "./timed-pass.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
@@ -88,9 +88,7 @@ describe("who has started a flow", () => {
     await opsPublish("day", (flow) => ({
       ...flow,
       steps: flow.steps.map((step) =>
-        step.id === "two_hours_before" && step.kind === "wait"
-          ? { ...step, until: { ...step.until, by: { minutes: 90 } } as typeof step.until }
-          : step,
+        step.id === "soon" && step.kind === "message" ? { ...step, off: true as const } : step,
       ),
     }));
     expect(await older()).toBe(1);
@@ -119,6 +117,21 @@ describe("who has started a flow", () => {
     await give(PERSON, "o1", come);
     await give(OTHER, "o2", toCome);
     expect(await counted("credits")).toEqual([1, { first_days: 1 }]);
+  });
+
+  it("is in it as a longer first wait is published, who would have come later by the one before", async () => {
+    // The flow began yesterday: by 45 days a visit that ends in 40 began to run out before that.
+    await run("UPDATE flows SET begins_at = '2026-09-20T06:30:00.000Z'");
+    await give(PERSON, "o1", "2026-10-31T06:00:00.000Z");
+    // One already past the first reminder before the flow began was told by the release before.
+    await give(OTHER, "o2", "2026-10-11T06:00:00.000Z");
+    const first = (step: FlowDefinition["steps"][number]) =>
+      step.id === "first_days" && step.kind === "wait"
+        ? { ...step, until: { ...step.until, by: { days: 45 } } as typeof step.until }
+        : step;
+    await opsPublish("credits", (flow) => ({ ...flow, steps: flow.steps.map(first) }));
+    expect((await counted("credits"))[0]).toBe(1);
+    expect([await remindOfCredits(EVENING), await remindOfCredits(EVENING)].map((sent) => sent.length)).toEqual([1, 0]);
   });
 
   it("is in it from the first day a service due may be reminded of, until one is booked", async () => {

@@ -7,6 +7,7 @@ import { classes } from "@maneman/ui/classes";
 import { Icon } from "@maneman/ui/Icon";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Pressable } from "@maneman/ui/Pressable";
+import { isHeldToWords } from "@rules/policy/flow-edits.ts";
 import type { Fall, FlowStep } from "@rules/policy/flows.ts";
 import { CHANGES, flowPage as copy, flows } from "../content/flows.ts";
 import { isLost, placeOf, splits, stepsIn, type Drop, type Path } from "./flow-tree.ts";
@@ -27,7 +28,8 @@ export const STEP_ICONS = {
 
 /** The lock of a step no one may change, where the flow is not locked whole: its head says that. */
 export function Lock({ page, step }: { page: FlowPage; step: string }) {
-  if (page.flow.locked || lockOf(page.flow, step) !== "all") return null;
+  const { flow } = page;
+  if (flow.locked || (lockOf(flow, step) !== "all" && !isHeldToWords(flow.definition, step))) return null;
   return (
     <span className={styles.lock} role="img" aria-label={copy.locked} title={copy.locked}>
       <Icon d={ACTION_ICONS.lock} size="xs" />
@@ -35,10 +37,13 @@ export function Lock({ page, step }: { page: FlowPage; step: string }) {
   );
 }
 
+export function ChangedDot() {
+  return <span className={styles.changed} role="img" aria-label={copy.changed} title={copy.changed} />;
+}
+
 /** The dot of what the draft changes: a step by its id, a path as `path:<id>`, a fall-off as `fall:<id>`. */
 export function Changed({ page, part }: { page: FlowPage; part: string }) {
-  if (!page.flow.changed.has(part)) return null;
-  return <span className={styles.changed} role="img" aria-label={copy.changed} title={copy.changed} />;
+  return page.flow.changed.has(part) ? <ChangedDot /> : null;
 }
 
 /** Whether a message that is on waits for WhatsApp to approve it. */
@@ -78,7 +83,11 @@ export function Held({ page, step, className }: { page: FlowPage; step: Reach; c
 /** Where a fall-off's people go, as it stands on its row. */
 function FallPlace({ page, drop }: { page: FlowPage; drop: Drop }) {
   const { fall, steps } = drop;
-  if (steps !== null) return <span className={styles.fallTo}>{copy.ofItsOwn(stepsIn(steps).length)}</span>;
+  if (steps !== null) {
+    const own = stepsIn(steps).length;
+    const ends = own === 0 && "next" in fall ? placeWords(page.flow, fall.next) : null;
+    return <span className={styles.fallTo}>{ends ?? copy.ofItsOwn(own)}</span>;
+  }
   if (isLost(page.flow, drop)) return <span className={classes(styles.fallTo, styles.lost)}>{copy.leadsNowhere}</span>;
   const isBack = "back" in fall;
   return (

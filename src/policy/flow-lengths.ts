@@ -45,36 +45,56 @@ export function amountNow(
 }
 
 /** Every setting a flow's lengths link to, in the order of its steps. */
-export const linksOf = ({ steps }: FlowDefinition): SettingLink[] =>
+export const linksOf = (flow: FlowDefinition): SettingLink[] => linkedIn(flow).map(({ plus: _, ...link }) => link);
+
+/** Each length of a flow that is a setting's, as it is written, with what is added to it. */
+export const linkedIn = ({ steps }: FlowDefinition): SettingAmount[] =>
   steps
     .flatMap(lengthsOf)
     .flatMap((length): (number | SettingAmount)[] => Object.values(length))
-    .flatMap((amount) => {
-      if (typeof amount === "number") return [];
-      const { plus: _, ...link } = amount;
-      return [link];
-    });
+    .flatMap((amount) => (typeof amount === "number" ? [] : [amount]));
 
 const minutesOf = (at: string): number => Number(at.slice(0, 2)) * 60 + Number(at.slice(3));
 
-/**
- * When a wait for a time ends: what it counts from, in days or in minutes, and how many minutes after that; null for any
- * other. One in days is taken from the start of its moment's day.
- */
+/** A length in minutes, a day as its 24 hours; null where it is a setting's that names none. */
+export function inMinutes(length: Length, valueOf: (link: SettingLink) => number | null): number | null {
+  const of = (amount: number | SettingAmount, each: number): number | null => {
+    const now = amountNow(amount, valueOf);
+    return now === null ? null : now * each;
+  };
+  if ("days" in length) return of(length.days, 1440);
+  return "hours" in length ? of(length.hours, 60) : of(length.minutes, 1);
+}
+
+/** When a wait for a time ends: what it counts from, and how many minutes after it; null for any other. */
 function timeOf(step: FlowStep, valueOf: (link: SettingLink) => number | null) {
   if (step.kind !== "wait" || "events" in step.until) return null;
   const { until } = step;
   const moment = "before" in until ? until.before : until.after;
-  const [by] = Object.entries(until.by);
-  if (by === undefined) return null;
-  const [unit, amount] = by;
-  const given = amountNow(amount, valueOf);
-  if (given === null) return null;
-  const from = typeof moment === "object" ? `step ${moment.step}` : moment;
-  const length = given * { days: 24 * 60, hours: 60, minutes: 1 }[unit as "days" | "hours" | "minutes"];
-  const time = unit === "days" && until.at !== undefined ? minutesOf(inDaytime(until.at)) : 0;
-  const at = ("before" in until ? -length : length) + time;
-  return { counts: `${unit === "days" ? "days" : "minutes"} from ${from}`, at };
+  const length = inMinutes(until.by, valueOf);
+  if (length === null) return null;
+  const isTimed = "days" in until.by && until.at !== undefined;
+  return {
+    counts: typeof moment === "object" ? `step ${moment.step}` : moment,
+    inDays: "days" in until.by,
+    isTimed,
+    at: ("before" in until ? -length : length) + (isTimed ? minutesOf(inDaytime(until.at ?? "")) : 0),
+  };
+}
+
+/**
+ * How many minutes after one wait another ends, a day as its 24 hours; null where nothing says: they count from two
+ * moments, or one ends at a time of day and the other hours after a moment whose own time nobody knows here.
+ */
+export function minutesAfter(
+  wait: FlowStep,
+  other: FlowStep,
+  valueOf: (link: SettingLink) => number | null,
+): number | null {
+  const [its, from] = [timeOf(wait, valueOf), timeOf(other, valueOf)];
+  if (its === null || its.counts !== from?.counts) return null;
+  if (its.inDays !== from.inDays && (its.isTimed || from.isTimed)) return null;
+  return its.at - from.at;
 }
 
 /** Two waits out of order, by their steps' IDs: `step` stands first in the flow, and ends after `before`. */
@@ -85,7 +105,7 @@ export interface Swapped {
 
 /**
  * The waits that end after one that follows them, with the settings as they stand: what is sent after the later one is
- * late from the start. Only waits from one moment are held against each other, and days never against hours or minutes.
+ * late from the start. Only waits from one moment are held against each other, a day as its 24 hours.
  */
 export function swappedWaits(
   { steps: list }: FlowDefinition,
@@ -93,13 +113,11 @@ export function swappedWaits(
 ): Swapped[] {
   const steps = new Map(list.map((step) => [step.id, step]));
   return list.flatMap((earlier) => {
-    const first = timeOf(earlier, valueOf);
-    if (first === null) return [];
+    if (earlier.kind !== "wait") return [];
     const after = reachedFrom(steps, earlier.id);
     return list.flatMap((later) => {
-      const then = after.has(later.id) ? timeOf(later, valueOf) : null;
-      const early = then !== null && then.counts === first.counts && then.at < first.at;
-      return early ? [{ step: earlier.id, before: later.id }] : [];
+      const minutes = after.has(later.id) ? minutesAfter(later, earlier, valueOf) : null;
+      return minutes !== null && minutes < 0 ? [{ step: earlier.id, before: later.id }] : [];
     });
   });
 }

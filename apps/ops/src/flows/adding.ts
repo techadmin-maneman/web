@@ -28,6 +28,8 @@ export type AddKind = "wait" | "branch" | "fall" | "end";
 export interface Adding {
   readonly kind: AddKind;
   readonly place: string;
+  /** An end whose place is still to be chosen, as on a phone, which has one button for the whole flow. */
+  readonly isOpen?: true;
 }
 
 /** What is asked of a flow to add to it. */
@@ -101,13 +103,20 @@ export function partsOpen({ flow, editing }: Omit<AddTo, "tree">): string[] {
   });
 }
 
-function withOne({ flow, editing }: Omit<AddTo, "tree">, kind: "wait" | "branch", place: string) {
-  const id = freshId(kind, editing.versions);
-  if (kind === "wait") {
-    const [counted] = countsAt(flow, place);
-    return counted === undefined ? null : waitAdded(flow, place, { id, counted, past: "on", unit: "days", many: 1 });
-  }
+/**
+ * What a new wait there may count from and be taken. Tried at two lengths: before a message whose words name its time,
+ * the one length that changes nothing would be taken alone.
+ */
+export function countsOpen({ flow, editing }: Omit<AddTo, "tree">, place: string): Counted[] {
+  const id = freshId("wait", editing.versions);
+  return countsAt(flow, place).filter((counted) =>
+    [1, 2].every((many) => editing.allows(waitAdded(flow, place, { id, counted, past: "on", unit: "days", many }))),
+  );
+}
+
+function withBranch({ flow, editing }: Omit<AddTo, "tree">, place: string): FlowDefinition | null {
   const [first] = asksOf(flow);
+  const id = freshId("branch", editing.versions);
   return first === undefined
     ? null
     : branchAdded(flow, place, { id, paths: [{ when: [first], to: ON }], otherwise: ON });
@@ -119,25 +128,27 @@ export function endingAt({ flow, editing }: Omit<AddTo, "tree">, place: string):
   return editing.allows(now) ? now : null;
 }
 
-/** Sends the flow with something added; one it would not take goes nowhere. */
-export const sendAdded = (editing: Editing, now: FlowDefinition | null): ReturnType<Editing["send"]> =>
-  editing.allows(now) ? editing.send(now) : Promise.resolve({ ok: false, code: "unknown" });
+/** Sends the flow with something added; one it would not take goes nowhere, for a reason the form has words for. */
+export const sendAdded = (
+  editing: Editing,
+  now: FlowDefinition | null,
+  why = "unknown",
+): ReturnType<Editing["send"]> => (editing.allows(now) ? editing.send(now) : Promise.resolve({ ok: false, code: why }));
 
 /** The kinds that may be added at a place. None in a flow whose messages go at once: nobody waits in it for the next. */
 export function addsAt(to: AddTo, place: string): AddKind[] {
   const { flow, editing } = to;
   if (answersOf(flow.id).length === 0 || openingAt(flow, place) === null) return [];
-  const takes = (kind: "wait" | "branch") => editing.allows(withOne(to, kind, place));
   return [
-    ...(takes("wait") ? (["wait"] as const) : []),
-    ...(takes("branch") ? (["branch"] as const) : []),
+    ...(countsOpen(to, place).length > 0 ? (["wait"] as const) : []),
+    ...(editing.allows(withBranch(to, place)) ? (["branch"] as const) : []),
     ...(partsOpen(to).includes(watchedAt(to, place)) ? (["fall"] as const) : []),
     ...(endingAt(to, place) === null ? [] : (["end"] as const)),
   ];
 }
 
-/** The places a wait or a branch may be put, each by its words. */
-export const placesFor = (to: AddTo, kind: "wait" | "branch"): (readonly [place: string, words: string])[] =>
+/** The places one of a kind may be put, each by its words. */
+export const placesFor = (to: AddTo, kind: Exclude<AddKind, "fall">): (readonly [place: string, words: string])[] =>
   placesIn(to.flow, to.tree).filter(([place]) => addsAt(to, place).includes(kind));
 
 /** Every place that takes something, with what it takes. */

@@ -101,6 +101,10 @@
   min-width: 0;
 }
 
+.fall > .changed {
+  flex: none;
+}
+
 /* Its two buttons stand a line apart: each reaches into the row's own room, so a finger has 24 px of either. */
 .fall > span > button:first-child {
   display: block;

@@ -3,6 +3,7 @@
 // writes (./runs.ts), so a pass may be made again, or by two at once.
 
 import type { MessageKind } from "../../config/message-kinds.ts";
+import { indiaDate } from "../../lib/india-time.ts";
 import type { Logger } from "../../log.ts";
 import { cameIfBefore, openSpan, overAt, type Span, type ValueOf } from "../../policy/flow-times.ts";
 import {
@@ -18,6 +19,7 @@ import { countsFromStep, holdsPlace, mayReturn, settle, type Place } from "../..
 import { aheadOf } from "../../policy/flow-place-by.ts";
 import type { FlowDefinition, FlowStep } from "../../policy/flows.ts";
 import { PERSON_LIMITS } from "../../policy/person-limits.ts";
+import { monthsBefore, SENT_MESSAGE_MONTHS } from "../../policy/retention.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
 import { openRuns, type Bind, type Later, type OpenRun, type RunReads } from "./open-runs.ts";
 import { closeRuns, enterRuns, letGoPastLongest, recordResult, writePass, type Starts } from "./runs.ts";
@@ -71,7 +73,8 @@ export interface Source {
   readonly followsVisits?: true;
   /**
    * Whether what went before a step's time settles it: `ever` where a message about the same goes once, `since` where
-   * one before the step's time does not count, `never` where the step's own `unless` holds it instead.
+   * one before the step's time does not count, `never` where the step's own `unless` holds it instead. One of the same
+   * run and day settles it whichever this is.
    */
   readonly gone: "ever" | "since" | "never";
   /** Runs whose moment is before this are closed, or earlier where ops made a wait longer (`closingBefore`); null where none is closed by its moment. */
@@ -95,6 +98,14 @@ function nowOf(
 ): RunNow {
   const kinds = new Map(flow.steps.map((step) => [step.id, messageKindOf(step as Action)]));
   const lastOf = (step: string) => run.lastSent.get(kinds.get(step) ?? "") ?? null;
+  // However ops order the steps, a run sends one kind once a day: another step of it wrote the last, today.
+  const wroteToday = (step: string) => {
+    const last = lastOf(step);
+    if (last === null || indiaDate(last) !== indiaDate(now)) return false;
+    return [...run.now.done].some(
+      ([id, { at }]) => kinds.get(id) === kinds.get(step) && at.getTime() === last.getTime(),
+    );
+  };
   const done = new Map(run.now.done);
   for (const [step, result] of also) done.set(step, { result, at: now });
   return {
@@ -103,7 +114,7 @@ function nowOf(
     sentAt: (step) => (wrote.has(kinds.get(step) ?? "") ? now : lastOf(step)),
     gone: (step, came) => {
       const last = lastOf(step);
-      return last !== null && (gone === "ever" || (gone === "since" && last >= came));
+      return last !== null && (gone === "ever" || (gone === "since" && last >= came) || wroteToday(step));
     },
   };
 }
@@ -335,6 +346,7 @@ const AFTER_CALL_MS = 2 * 86_400_000;
 /**
  * The moment a flow's runs are closed before: its source's, or earlier where a message of a version runs are on may still
  * go to one from before that. A wait that counts from a step adds its own length, as that step went after its own wait.
+ * No run is held open past the months a run ended is kept, however long the waits.
  */
 export function closingBefore(pass: Pass, flow: FlowToRun, source: Source): Date | null {
   const { now, valueOf } = pass;
@@ -359,7 +371,8 @@ export function closingBefore(pass: Pass, flow: FlowToRun, source: Source): Date
     return added.reduce((sum, ms) => sum + ms, first);
   });
   const moves = (source.momentMoves ?? 0) * 86_400_000;
-  return new Date(Math.min(before.getTime(), now.getTime() - Math.max(0, ...longest) - moves));
+  const kept = Date.parse(monthsBefore(now, SENT_MESSAGE_MONTHS));
+  return new Date(Math.max(kept, Math.min(before.getTime(), now.getTime() - Math.max(0, ...longest) - moves)));
 }
 
 /** Whether anything a source serves may go now: the reminder hour has come in some city, or a step of it asks for none. */

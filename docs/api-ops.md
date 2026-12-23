@@ -75877,8 +75877,10 @@ Request body:
             "removed",
             "moved",
             "until",
+            "past",
             "goes",
             "late",
+            "unless",
             "off",
             "call",
             "paths_order"
@@ -75891,6 +75893,25 @@ Request body:
       "required": [
         "change",
         "step"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "change": {
+          "type": "string",
+          "enum": [
+            "aside_named"
+          ]
+        },
+        "aside": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "change",
+        "aside"
       ],
       "additionalProperties": false
     },

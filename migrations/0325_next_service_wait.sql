@@ -10,3 +10,8 @@ SET definition = replace(
   CAST(COALESCE((SELECT json_extract(value, '$.at_risk_after_due') FROM ops_settings WHERE name = 'booking_days'), 7) AS TEXT)
 )
 WHERE flow_id = 'next';
+
+-- The versions with a call, so that the minute's look for calls opens no other, however many ops have published. A
+-- version is kept as JSON.stringify writes it, with no space after a name.
+CREATE INDEX flow_versions_calling ON flow_versions (flow_id, engine)
+  WHERE live_at IS NOT NULL AND instr(definition, '"kind":"call"') > 0;

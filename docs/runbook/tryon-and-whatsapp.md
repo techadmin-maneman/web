@@ -138,9 +138,28 @@ Search again, for each flow, and place who should be:
 
 ## Rolling back a release of the flows
 
-- **From the release where ops change the flows (ADR 0443) to the one before it.** Nothing is to be done, but tell ops: until
-  it is released again, each flow they published goes by the last version a release brought, with its old waits, steps and
-  words, and a flow that is off sends nothing to anyone. Whoever is part-way loses no place and gets nothing twice.
+- **From the release where ops change the flows (ADR 0443) to the one before it.** Nothing is to be done, but tell ops what
+  holds until it is released again:
+  - Each flow they published goes by the last version a release brought, with its old waits, steps and words. Whoever is
+    part-way loses no place and gets nothing twice.
+  - A flow that is off sends nothing timed. A message that goes at once, such as a booking's or the technician's on the way,
+    goes again even where ops switched it or its flow off: that release never asks. Nothing there switches one off.
+  - The waits are in Settings again. One changed there also moves, once the release is back, each wait still linked to it, and
+    none ops have set in its flow. So ask ops to leave them, and to look at the flows' waits afterwards if they did not.
+  - Rolled back for a day or more, a message whose wait ops moved can be lost: its new day came while the old waits were in
+    force, and it is late once the release is back. Afterwards find who was part-way on a version ops published and has been
+    written nothing by that flow since, with the times the rollback began and ended, and have Care look at each:
+
+  ```sql
+  SELECT part_way.person_id, f.name FROM flow_runs part_way JOIN flows f ON f.id = part_way.flow_id
+    JOIN flow_versions v ON v.flow_id = part_way.flow_id
+      AND v.version = COALESCE(part_way.on_version, part_way.walked_version, part_way.version)
+  WHERE v.published_by IS NOT NULL AND part_way.started_at < '2026-01-03T00:00:00.000Z'
+    AND COALESCE(part_way.ended_at, '9999') > '2026-01-01T00:00:00.000Z'
+    AND NOT EXISTS (SELECT 1 FROM outbound_messages m
+      WHERE m.flow_run_id = part_way.id AND m.created_at >= '2026-01-01T00:00:00.000Z');
+  ```
+
 - **From the release where flows can call (ADR 0441) to the one before it.** Not once anyone has been called: that release
   could then erase nobody who was ([Rolling back past the calls](calls.md#rolling-back-past-the-calls)). Before that, nothing
   is to be done.

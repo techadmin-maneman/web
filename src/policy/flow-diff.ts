@@ -7,11 +7,27 @@ import { followsOf, type Fall, type FlowDefinition, type FlowStep } from "./flow
 type Branch = Extract<FlowStep, { kind: "branch" }>;
 
 /** What of a step may be told apart: how long it waits, when it goes, until when it may, whether it is on; or a call's rest. */
-const PARTS = ["until", "goes", "late", "off", "call"] as const;
+const PARTS = ["until", "goes", "late", "unless", "off", "call"] as const;
 type Part = (typeof PARTS)[number];
+/** Every change told by its step's ID alone. */
+export const STEP_CHANGES = [
+  "added",
+  "removed",
+  "moved",
+  "until",
+  "past",
+  "goes",
+  "late",
+  "unless",
+  "off",
+  "call",
+  "paths_order",
+] as const satisfies readonly FlowChange["change"][];
 
 export type FlowChange =
-  | { readonly change: "added" | "removed" | "moved"; readonly step: string }
+  /** `past`: where someone goes whose time had come already, or for whom nothing came. */
+  | { readonly change: "added" | "removed" | "moved" | "past"; readonly step: string }
+  | { readonly change: "aside_named"; readonly aside: string }
   | { readonly change: Part; readonly step: string }
   /** What follows a step, or a branch's everyone else, `path` null; the start's own with no step. */
   | { readonly change: "leads"; readonly step: string | null; readonly path: number | null }
@@ -77,11 +93,23 @@ function waysOf(was: FlowDefinition, now: FlowDefinition, before: Read, after: R
         hold(step.id, at, old.paths[from]?.next, step.paths[at]?.next);
       hold(step.id, null, old.otherwise, step.otherwise);
     } else {
-      const ways = followsOf(old);
-      for (const [at, to] of followsOf(step).entries()) hold(step.id, null, ways[at], to);
+      const [[from, pastFrom], [to, pastTo]] = [followsOf(old), followsOf(step)];
+      hold(step.id, null, from, to);
+      // Without a way of its own someone goes on as all do.
+      const isOwn = pastFrom !== undefined || pastTo !== undefined;
+      if (isOwn && comesTo(before, pastFrom ?? from ?? "") !== comesTo(after, pastTo ?? to ?? ""))
+        changed.push({ change: "past", step: step.id });
     }
   }
   return changed;
+}
+
+/** The paths aside in both versions whose name is another. */
+function renamed({ asides: was = [] }: FlowDefinition, { asides: now = [] }: FlowDefinition): FlowChange[] {
+  const names = new Map(was.map(({ id, name }) => [id, name]));
+  return now
+    .filter(({ id, name }) => names.has(id) && names.get(id) !== name)
+    .map(({ id }) => ({ change: "aside_named", aside: id }));
 }
 
 /** The parts of a step that differ. */
@@ -200,6 +228,7 @@ export function flowChanges(was: FlowDefinition, now: FlowDefinition): FlowChang
       return [...parts, ...place, ...paths];
     }),
     ...ways,
+    ...renamed(was, now),
     ...fallChanges(was, now, before, after),
   ];
 }

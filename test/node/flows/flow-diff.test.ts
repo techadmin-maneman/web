@@ -69,6 +69,36 @@ describe("what a draft changes", () => {
     ]);
   });
 
+  it("is where a wait sends those it is past for, set, taken off or sent elsewhere", () => {
+    const past = (if_past?: string) =>
+      flow(
+        hello,
+        {
+          ...days,
+          until: { after: "visit", by: { days: 2 }, ...(if_past === undefined ? {} : { if_past }) },
+        } as FlowStep,
+        ask,
+        nudge,
+        week,
+        last,
+        end,
+      );
+    const told = [{ change: "past", step: "days" }];
+    expect(flowChanges(past(), past("week"))).toEqual(told);
+    expect(flowChanges(past("week"), past())).toEqual(told);
+    expect(flowChanges(past("week"), past("end"))).toEqual(told);
+    expect(flowChanges(past("week"), past("week"))).toEqual([]);
+    // To where all go is no change.
+    expect(flowChanges(past(), past("ask"))).toEqual([]);
+  });
+
+  it("is a path aside given another name, and what holds a message back", () => {
+    const aside = (name: string) => ({ ...was, asides: [{ id: "lost", name, next: "last", falls: [] }] });
+    expect(flowChanges(aside("Lost"), aside("Gone quiet"))).toEqual([{ change: "aside_named", aside: "lost" }]);
+    const held = flow(hello, days, ask, { ...nudge, unless: [{ fact: "fit_booked" }] }, week, last, end);
+    expect(flowChanges(was, held)).toEqual([{ change: "unless", step: "nudge" }]);
+  });
+
   it("is one step added, or one taken out, and not what then follows what", () => {
     const more = flow(message("hello", "pause"), wait("pause", 1, "days"), days, ask, nudge, week, last, end);
     expect(flowChanges(was, more)).toEqual([{ change: "added", step: "pause" }]);

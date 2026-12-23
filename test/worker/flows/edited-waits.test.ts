@@ -116,30 +116,21 @@ it.each([
   expect(await sentBy(9, 2 + from)).toEqual([`${String(6 + from)} fit_last_nudge`]);
 });
 
-it("reminds of a visit booked before a longer wait was published as was said then, and of one booked after by the new", async () => {
-  const booked = (window_start: string, first_seen_at: string) =>
-    aVisit({
-      person_id: CLIENT,
-      type: "service",
-      status: "scheduled",
-      window_start,
-      first_seen_at,
-      technician_id: "t1",
-    });
-  // Two days off as the wait becomes three days: by the new version its reminder's day has gone.
-  await booked("2026-09-23T06:30:00.000Z", "2026-09-20T06:30:00.000Z");
-  await opsPublish(
-    "day",
-    steps((step) =>
-      step.id === "evening_before" && step.kind === "wait"
-        ? { ...step, until: { before: "visit", by: { days: 3 } } }
-        : step,
-    ),
-  );
-  await booked("2026-09-26T06:30:00.000Z", evening(0).toISOString());
+it("writes to who had started before a longer first wait was published as was said then, and to one after by the new", async () => {
+  await aDemo();
+  await retimed({ few_hours: { after: "visit", by: { days: 1 } } });
+  const later = "2026-09-21T09:30:00.000Z";
+  await aVisit({
+    person_id: CLIENT,
+    type: "consultation",
+    status: "completed",
+    window_start: later,
+    synced_at: later,
+    technician_id: "t1",
+  });
   const sent: number[] = [];
-  for (const day of [0, 1, 2, 3, 4]) sent.push((await passOf([EVENING_BEFORE], evening(day))).length);
-  expect(sent).toEqual([0, 1, 1, 0, 0]);
+  for (const day of [0, 1, 2]) sent.push((await passOf([AFTER_DEMO], evening(day))).length);
+  expect(sent).toEqual([1, 1, 0]);
 });
 
 it("sends what follows a wait that counts from a message, by when that went", async () => {
@@ -174,6 +165,17 @@ it("sends a message set to go at once before the reminder hour, and the one afte
   expect([await sent(morning(2)), await sent(morning(7)), await sent(evening(7))]).toEqual([1, 0, 1]);
 });
 
+/** Puts in force what the page cannot make yet: a call, or another hour for a message whose words name a time. */
+async function brought(flow: string, change: (flow: FlowDefinition) => FlowDefinition): Promise<void> {
+  const newest = "SELECT definition FROM flow_versions WHERE flow_id = ?1 ORDER BY version DESC LIMIT 1";
+  const text = await env.DB.prepare(newest).bind(flow).first<string>("definition");
+  await env.DB.prepare(
+    "INSERT INTO flow_versions (flow_id, version, live_at, engine, definition) VALUES (?1, 99, ?2, ?3, ?4)",
+  )
+    .bind(flow, NOW.toISOString(), ENGINE, JSON.stringify(change(FlowDefinition.parse(JSON.parse(text ?? "")))))
+    .run();
+}
+
 it("begins a call before the reminder hour, to be placed in hours of its own", async () => {
   const call: FlowStep = {
     id: "ring",
@@ -187,30 +189,40 @@ it("begins a call before the reminder hour, to be placed in hours of its own", a
     if_none: "going_ahead",
     next: "going_ahead",
   };
-  // No call can be written on the page yet, so the version is.
-  const newest = "SELECT definition FROM flow_versions WHERE flow_id = 'after' ORDER BY version DESC LIMIT 1";
-  const was = FlowDefinition.parse(JSON.parse((await env.DB.prepare(newest).first<string>("definition")) ?? ""));
-  const ringing = steps(
-    (step) => (step.id === "two_days" && step.kind === "wait" ? { ...step, next: "ring" } : step),
-    [call],
-  )(was);
-  await env.DB.prepare(
-    "INSERT INTO flow_versions (flow_id, version, live_at, engine, definition) VALUES ('after', 99, ?1, ?2, ?3)",
-  )
-    .bind(NOW.toISOString(), ENGINE, JSON.stringify(ringing))
-    .run();
+  await brought(
+    "after",
+    steps((step) => (step.id === "two_days" && step.kind === "wait" ? { ...step, next: "ring" } : step), [call]),
+  );
   await aDemo();
   await passOf([AFTER_DEMO, FIT_NUDGES], evening(0));
   await passOf([AFTER_DEMO, FIT_NUDGES], morning(2));
   expect(await env.DB.prepare("SELECT state FROM flow_steps_done WHERE step = 'ring'").first("state")).toBe("waiting");
 });
 
-it("holds the reminder two hours before a demo for the reminder hour of its city, where ops set it to wait", async () => {
-  await opsPublish("day", goes("soon", "from_reminder_hour"));
+it("holds the reminder two hours before a demo for the reminder hour of its city, where it is set to wait", async () => {
+  await brought("day", goes("soon", "from_reminder_hour"));
   // At 7 in the evening.
   await aVisit({ person_id: CLIENT, type: "consultation", window_start: "2026-09-21T13:30:00.000Z" });
   const hours = { national: 20, cities: new Map([["Gurgaon", 18]]) };
   const soon = (minutes: number) =>
     passOf([TWO_HOURS_BEFORE], new Date(evening(0).getTime() + minutes * 60_000), { hours });
   expect([await soon(-15), await soon(0)].map((sent) => sent.length)).toEqual([0, 1]);
+});
+
+it("sends the evening reminder once a day, though ops moved one of its texts to follow another", async () => {
+  // Someone with questions left gets the one that asks them, and comes to the plain one the same evening.
+  await opsPublish("day", (flow) => ({
+    ...flow,
+    steps: flow.steps.map((step): FlowStep => {
+      if (step.kind === "branch" && step.id === "which_reminder") return { ...step, otherwise: "demo_soon" };
+      if (step.kind === "branch" && step.id === "demo_soon") return { ...step, otherwise: "reminder" };
+      return step.id === "reminder" && step.kind === "message" ? { ...step, next: "end" } : step;
+    }),
+  }));
+  await aVisit({ person_id: CLIENT, type: "service", window_start: "2026-09-22T06:30:00.000Z", technician_id: "t1" });
+  const sent: number[] = [];
+  for (const quarter of [0, 1, 2])
+    sent.push((await passOf([EVENING_BEFORE], new Date(evening(0).getTime() + quarter * 900_000))).length);
+  expect(sent).toEqual([1, 0, 0]);
+  expect(await env.DB.prepare("SELECT outcome FROM flow_runs").first("outcome")).toBe("done");
 });

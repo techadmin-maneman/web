@@ -3,7 +3,7 @@
 
 import type { Fall, FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
 import { EVENTS, OTHERWISE, steps as copy, tree as words } from "../content/flows.ts";
-import { eitherWords, isByStart, whenWords, type FlowRead } from "./step-words.ts";
+import { asksAsBrought, eitherWords, isByStart, whenWords, type FlowRead } from "./step-words.ts";
 
 type EndStep = Extract<FlowStep, { kind: "end" }>;
 export type WorkStep = Exclude<FlowStep, EndStep>;
@@ -59,14 +59,17 @@ function branchWays(flow: FlowRead, step: BranchStep): Way[] {
     path.when.flatMap((each) => ("event" in each ? [each.event] : []));
   const left = starts.filter(({ event }) => !step.paths.some((path) => asked(path).includes(event)));
   const [only] = step.paths;
+  const isBrought = asksAsBrought(flow, step);
   const isYesOrNo =
+    isBrought &&
     step.paths.length === 1 &&
     only?.when.length === 1 &&
     only.falls === undefined &&
     step.else_falls === undefined &&
     OTHERWISE[`${flow.id}.${step.id}`] === undefined;
   const unasked = byStart ? eitherWords(left.map(({ event }) => EVENTS[event])) : words.everyoneElse;
-  const otherwise = OTHERWISE[`${flow.id}.${step.id}`] ?? (isYesOrNo && !byStart ? words.no : unasked);
+  const named = isBrought ? OTHERWISE[`${flow.id}.${step.id}`] : undefined;
+  const otherwise = named ?? (isYesOrNo && !byStart ? words.no : unasked);
   const ways = [
     ...step.paths.map((path, at) => ({
       key: String(at),

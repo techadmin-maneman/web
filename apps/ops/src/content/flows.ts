@@ -445,6 +445,7 @@ export const steps = {
   thatDay: "that day only",
   orWithin: (length: string) => `or within ${length}`,
   which: "Which?",
+  asked: (condition: string) => `${condition}?`,
   whatStarted: "What started it?",
   unnamed: { message: "WhatsApp message", call: "Call" },
   nowhere: "Nowhere",

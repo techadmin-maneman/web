@@ -2,7 +2,8 @@
 // the version in force, so the length is set in the flow and nowhere else (docs/decisions/0436-flows-as-data.md).
 
 import { storedJson } from "../../lib/stored-json.ts";
-import { cameAt, type ValueOf } from "../../policy/flow-times.ts";
+import { inMinutes } from "../../policy/flow-lengths.ts";
+import type { ValueOf } from "../../policy/flow-times.ts";
 import { ENGINE, FlowDefinition, type FlowStep } from "../../policy/flows.ts";
 
 function stepsOf(text: string): readonly FlowStep[] {
@@ -33,5 +34,7 @@ export async function waitEndsAt(
   if (text === null) return null;
   const step = stepsOf(text).find(({ id }) => id === wait);
   if (step?.kind !== "wait" || !("events" in step.until) || step.until.longest === null) return null;
-  return cameAt({ ...step, until: { after: "trigger", by: step.until.longest } }, from, valueOf);
+  // Someone asked in the evening has a day to answer, not until midnight.
+  const minutes = inMinutes(step.until.longest, valueOf);
+  return minutes === null ? null : new Date(from.getTime() + minutes * 60_000);
 }

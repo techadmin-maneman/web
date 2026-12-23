@@ -12,10 +12,10 @@ import { flowChanges } from "../../policy/flow-diff.ts";
 import { editProblems, madeEditProblems, textOf } from "../../policy/flow-edits.ts";
 import { FlowDefinition, StepLocks } from "../../policy/flows.ts";
 import { auditStatementWhen, opsEntry, type AuditAction, type Written } from "../platform/audit.ts";
-import { enterStarted } from "./coming.ts";
+import { enterNewlyStarted, enterStarted } from "./coming.ts";
 import { faultsNow, markOf } from "./draft-state.ts";
 import { settingValues } from "./flows.ts";
-import { putInForce } from "./publishing.ts";
+import { publishedAs, putInForce } from "./publishing.ts";
 import type { Others, Unchosen } from "./sharing.ts";
 
 /** An edit of a flow, by the mark of the text it was made from. */
@@ -199,11 +199,15 @@ export async function publishDraft(
     ...refusedBy(edit.id, standing, definition).map((problem) => ({ check: "whole" as const, problem })),
   ];
   if (faults.length > 0) return { kind: "faults", faults };
-  return putInForce(db, {
+  const [reads, was] = [{ db, now: edit.now, log, valueOf }, live === null ? null : { id: edit.id, ...live }];
+  const landed = await putInForce(db, {
     ...{ id: edit.id, actor: edit.actor, requestId: edit.requestId, now: edit.now, others: edit.others },
     ...{ draft: { ...draft, definition }, live, changes: changesOf(standing, definition) },
     before: async () => {
-      if (live !== null) await enterStarted({ db, now: edit.now, log, valueOf }, { id: edit.id, ...live });
+      if (was !== null) await enterStarted(reads, was);
     },
   });
+  if (landed.kind === "done" && was !== null)
+    await enterNewlyStarted(reads, was, { id: edit.id, version: publishedAs(draft, live), definition });
+  return landed;
 }

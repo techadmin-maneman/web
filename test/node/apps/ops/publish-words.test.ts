@@ -7,16 +7,21 @@ import {
   fallAdded,
   messageGoes,
   ON,
+  pathAdded,
   pathMoved,
   removed,
   switched,
   waitAdded,
 } from "../../../../apps/ops/src/flows/flow-edit.ts";
-import { changeWords, checksOf, readAs } from "../../../../apps/ops/src/flows/publish-words.ts";
+import { laterThan, stepsGone } from "../../../../apps/ops/src/flows/drawer-words.ts";
+import { changesSaid, changeWords, checksOf, readAs } from "../../../../apps/ops/src/flows/publish-words.ts";
+import { pathsOfStep, treeOf } from "../../../../apps/ops/src/flows/flow-tree.ts";
+import { askWords } from "../../../../apps/ops/src/flows/step-words.ts";
 import { flowChanges } from "../../../../src/policy/flow-diff.ts";
-import type { FlowDefinition } from "../../../../src/policy/flows.ts";
+import type { FlowDefinition, FlowStep } from "../../../../src/policy/flows.ts";
 import { flowRead } from "./flow-reads.ts";
 
+type Condition = Extract<FlowStep, { kind: "branch" }>["paths"][number]["when"][number];
 const AFTER = flowRead("after");
 const steps = AFTER.definition.steps;
 const message = steps.find((step) => step.kind === "message" && step.goes !== "any_time");
@@ -37,13 +42,26 @@ describe("a draft's changes in words", () => {
     ]);
   });
 
+  it("says where a wait now sends those it is past for, and a path's new name", () => {
+    const steps = AFTER.definition.steps.map((step) =>
+      step.id === "two_days" && step.kind === "wait" && "by" in step.until
+        ? { ...step, until: { ...step.until, if_past: "week" } }
+        : step,
+    );
+    expect(said({ ...AFTER.definition, steps })).toEqual([
+      expect.stringMatching(/^“.+”, if it’s already past: goes straight on, now \S/),
+    ]);
+    const asides = AFTER.definition.asides?.map((aside) => ({ ...aside, name: "Gone quiet" })) ?? [];
+    expect(said({ ...AFTER.definition, asides })).toEqual(["Path: Lost, now Gone quiet"]);
+  });
+
   it("names each step added or removed by its kind", () => {
     const counted = { side: "after", moment: "trigger" } as const;
     const wait = waitAdded(AFTER, "start", { id: "wait_1", counted, past: "on", unit: "days", many: 4 });
     expect(said(wait)).toEqual([expect.stringMatching(/^Added: Wait, 4 days after /)]);
     const paths = [{ when: [{ fact: "fit_was_booked" } as const], to: ON }];
     const parted = branchAdded(AFTER, "start", { id: "branch_1", paths, otherwise: ON });
-    expect(said(parted)).toContainEqual(expect.stringMatching(/^Added: “.+”, with 2 paths$/));
+    expect(said(parted)).toContainEqual("Added: “A fit was booked?”, with 2 paths");
     expect(said(removed(AFTER.definition, message.id))).toContainEqual(
       expect.stringMatching(/^Removed: WhatsApp message, /),
     );
@@ -60,11 +78,89 @@ describe("a draft's changes in words", () => {
   });
 });
 
+describe("a draft's changes beside each other", () => {
+  const lines = (now: FlowDefinition) => changesSaid(AFTER, readAs(AFTER, now), flowChanges(AFTER.definition, now));
+
+  it("say which wait changed, and one line for each, told apart by the path it is on", () => {
+    const longer = (ids: readonly string[], days: number) => ({
+      ...AFTER.definition,
+      steps: steps.map((step) =>
+        ids.includes(step.id) && step.kind === "wait"
+          ? { ...step, until: { after: "visit" as const, by: { days } } }
+          : step,
+      ),
+    });
+    expect(lines(longer(["two_days"], 3))).toEqual(["Second wait: 2 days after the demo, now 3 days after the demo"]);
+    const week = lines(longer(["week", "week_own", "week_booked"], 6));
+    expect(week).toHaveLength(3);
+    expect(new Set(week).size).toBe(3);
+    expect(week.every((line) => line.startsWith("Third wait: 7 days after the demo, now 6 days"))).toBe(true);
+  });
+
+  it("say where a fall-off led and that it leads nowhere now", () => {
+    const without = removed(AFTER.definition, "two_days");
+    expect(lines(without)).toContainEqual(expect.stringMatching(/^Fall-off “.+”: to “.+”, now nowhere$/));
+  });
+
+  it("count no end among the steps that go", () => {
+    const without = AFTER.definition.steps.filter(({ id }) => !["week_none", "end"].includes(id));
+    expect(stepsGone(AFTER.definition, { ...AFTER.definition, steps: without })).toBe(1);
+  });
+
+  it("tell places that read the same apart", () => {
+    const later = laterThan(AFTER, "two_days").map(([, words]) => words);
+    expect(new Set(later.filter((words) => !words.startsWith("End"))).size).toBe(
+      later.filter((words) => !words.startsWith("End")).length,
+    );
+  });
+});
+
+describe("a branch's names", () => {
+  const named = (definition: FlowDefinition, id: string) => {
+    const flow = readAs(AFTER, definition);
+    return [askWords(flow, id), ...pathsOfStep(treeOf(flow), id).map(({ label }) => label)];
+  };
+  const asks = (id: string, when: Condition[]) => ({
+    ...AFTER.definition,
+    steps: steps.map((step) =>
+      step.id === id && step.kind === "branch"
+        ? { ...step, paths: step.paths.map((path, at) => (at === 0 ? { ...path, when } : path)) }
+        : step,
+    ),
+  });
+
+  it("are the page's own as a release brought it, and stay so with a path more", () => {
+    const [own, ...paths] = named(AFTER.definition, "going_ahead");
+    expect([own, paths.at(-1)]).toEqual(["Nudge them?", "Everyone else"]);
+    const more = pathAdded(AFTER, "going_ahead", { when: [{ fact: "review_asked" }], to: ON });
+    expect(named(more, "going_ahead")[0]).toBe("Nudge them?");
+  });
+
+  it("are its conditions once ops add it or change what it asks", () => {
+    const paths = [{ when: [{ fact: "fit_was_booked" } as const], to: ON }];
+    const parted = branchAdded(AFTER, "start", { id: "branch_1", paths, otherwise: ON });
+    if (parted === null) throw new Error("no such edit");
+    expect(named(parted, "branch_1")).toEqual(["A fit was booked?", "A fit was booked", "Everyone else"]);
+    expect(named(asks("may_follow", [{ fact: "review_asked" }]), "may_follow")).toEqual([
+      "Review asked before?",
+      "Review asked before",
+      "Everyone else",
+    ]);
+  });
+});
+
 describe("the checks before publishing", () => {
   it("are all met where nothing is wrong", () => {
     const checks = checksOf(AFTER, []);
     expect(checks).toHaveLength(4);
     expect(checks.every(({ isMet }) => isMet)).toBe(true);
+  });
+
+  it("say which path to take a message about launches off", () => {
+    const [, launches] = checksOf(AFTER, [{ check: "launches", step: "nudge" }])
+      .filter(({ isMet }) => !isMet)
+      .concat(checksOf(AFTER, [{ check: "launches", step: "follow_up" }]).filter(({ isMet }) => !isMet));
+    expect(launches?.words).toMatch(/^“.+” is about launches\. Take it off the path “.+”\.$/);
   });
 
   it("say first what is wrong, in place of the check it fails", () => {
