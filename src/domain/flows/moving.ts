@@ -4,7 +4,7 @@
 
 import type { Logger } from "../../log.ts";
 import { holdsPlace } from "../../policy/flow-place.ts";
-import { followVisits } from "../calls/following-visits.ts";
+import { followVisits } from "./following-visits.ts";
 import { openRuns, type Which } from "./open-runs.ts";
 import { closingBefore, doOpen, type FlowToRun, type Pass, type Source } from "./pass.ts";
 import { madeSources } from "./made-flows.ts";

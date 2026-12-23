@@ -4,9 +4,9 @@
 
 import { aheadOf } from "../../policy/flow-place-by.ts";
 import { holdsPlace } from "../../policy/flow-place.ts";
-import type { OpenRun } from "../flows/open-runs.ts";
-import type { FlowToRun, Pass } from "../flows/pass.ts";
-import { placeSet, stepOf } from "../flows/runs.ts";
+import type { OpenRun } from "./open-runs.ts";
+import type { FlowToRun, Pass } from "./pass.ts";
+import { placeSet, stepOf } from "./runs.ts";
 
 /** The run and the step of each one given. */
 const GIVEN = "SELECT g.value ->> '$.run', g.value ->> '$.step' FROM json_each(?1) g";

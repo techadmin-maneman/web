@@ -394,7 +394,7 @@ docs/tracking.md).
 
 ### The flows of messages
 
-- **Database work** (`src/domain/flows/`): `flows` (each flow with its versions, checked as it is read), `step-messages` (what each message of a flow says, for the console), `timed` (a job's pass over the timed flows), `pass` (one pass of a flow: who enters, who is walked, what goes), `open-runs` (the runs a pass walks), `runs` (the writes, each once), `placing` (people from before a flow began, put in it by hand), `coming` (who has started a flow and has no run yet, counted for the console), `moving` (clients moved as things change), `sources` (every timed flow's reads in one list),
+- **Database work** (`src/domain/flows/`): `flows` (each flow with its versions, checked as it is read), `step-messages` (what each message of a flow says, for the console), `timed` (a job's pass over the timed flows), `pass` (one pass of a flow: who enters, who is walked, what goes), `open-runs` (the runs a pass walks), `runs` (the writes, each once), `placing` (people from before a flow began, put in it by hand), `coming` (who has started a flow and has no run yet, counted for the console), `moving` (clients moved as things change), `following-visits` (a call whose visit is moved), `sources` (every timed flow's reads in one list),
   `drafts` (a flow's draft kept, discarded and published), `draft-state` (what a draft changes, and what stops it), `switching` (a flow switched off and on), `switched-off` (whether a message that goes at once is off), `served` (the waits each job serves), `first-wait` (when someone starts a flow that begins ahead of its moment), `wait-ends` (when a wait for an event is over),
   `step-kinds` (what a step can do, and whether it may), and what each timed flow is entered from and reads: `visit-day`, `after-visit`, `own-patch`, `next-service`, `credits-ending`;
   for a flow ops made: `made-flows` (as it runs, each minute), `event-starts` (who starts it), `event-records` (the record each start is read from), `made-facts` (what it may ask of them), `publishing` (put in force, or deleted), `sharing` (the flows that start from the same thing)
@@ -407,7 +407,7 @@ docs/tracking.md).
 
 A flow's step that calls someone, whoever places it (docs/decisions/0441-calls-in-the-flows.md).
 
-- **Database work** (`src/domain/calls/`): `calls` (the writes), `placing-calls` (each minute's work: read back, then place), `call-tasks` (what the calls leave Care), `following-visits` (a call whose visit is moved), `calls-never-rung` (the flows whose call the hours leave no time for)
+- **Database work** (`src/domain/calls/`): `calls` (the writes), `placing-calls` (each minute's work: read back, then place), `call-tasks` (what the calls leave Care), `calls-never-rung` (the flows whose call the hours leave no time for)
 - **Rules** (`src/policy/`): `calls` (what a call can come to, its answers, and which are tried again)
 - **Routes** (`src/routes/`): `hooks/calls`
 - **Tests:** `test/worker/calls/`, `test/node/policy/calls.test.ts`

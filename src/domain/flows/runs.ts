@@ -100,7 +100,7 @@ export async function enterRuns(db: D1Database, flow: EnteredFlow, starts: Start
 }
 
 /** Where a run that holds a place stood as it was read, and what was told of its client and not looked at by then. */
-export interface Stood {
+interface Stood {
   readonly step: string | null;
   readonly told: readonly string[];
 }

@@ -36,7 +36,7 @@ export function changesOf(flow: string): readonly FlowChange[] {
 }
 
 /** The same of a flow ops made, which asks `MADE_FLOW_FACTS`. */
-export const MADE_FLOW_CHANGES: readonly FlowChange[] = toldBy(MADE_FLOW_FACTS);
+const MADE_FLOW_CHANGES: readonly FlowChange[] = toldBy(MADE_FLOW_FACTS);
 
 function conditionsOf(step: FlowStep) {
   if (step.kind === "branch") return step.paths.flatMap(({ when }) => when);
