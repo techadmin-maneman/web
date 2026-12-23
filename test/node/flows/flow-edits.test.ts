@@ -307,6 +307,7 @@ describe("a message whose words name a time", () => {
       [before(1, "hours"), waits, reminder, end],
       [booked, evening, reminder, end],
       [evening, { ...reminder, goes: "any_time" }, end],
+      [evening, { ...reminder, late: "same_day" }, end],
       // Switched off too: it would go so once it is on again.
       [before(3, "reminder"), { ...reminder, off: true }, end],
     ];
@@ -336,9 +337,26 @@ describe("a message whose words name a time", () => {
     expect(isHeldToWords(flow([sooner, ...reminded.steps]), "sooner")).toBe(false);
   });
 
-  it("is every timed one that says today, tomorrow or soon", () => {
+  it("holds the wait that counts from the message itself, as for one sent again to a visit moved", () => {
+    const again: FlowStep = {
+      id: "again",
+      kind: "wait",
+      until: { after: { step: "reminder" }, by: { hours: 4 } },
+      next: "reminder",
+    };
+    const which: FlowStep = {
+      id: "which",
+      kind: "branch",
+      paths: [{ when: [{ fact: "demo" }], next: "again" }],
+      otherwise: "reminder",
+    };
+    const reminder = names("visit_reminder_v1", "end");
+    expect(isHeldToWords(flow([before(1, "which"), which, again, reminder, end]), "again")).toBe(true);
+  });
+
+  it("is every timed one that says today, tomorrow, soon or weeks on", () => {
     const says = Object.keys(TIMED_KINDS).filter((name) =>
-      /\b(today|tonight|tomorrow|soon)\b/i.test(TEMPLATES[name as keyof typeof TIMED_KINDS]),
+      /\b(today|tonight|tomorrow|soon|weeks on)\b/i.test(TEMPLATES[name as keyof typeof TIMED_KINDS]),
     );
     expect(says.toSorted()).toEqual([...NAMES_A_TIME].toSorted());
   });

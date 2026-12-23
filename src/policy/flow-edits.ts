@@ -140,9 +140,10 @@ export function fromTheHour(was: FlowDefinition, now: FlowDefinition): FlowDefin
 }
 
 /**
- * The messages whose words name a time, "tomorrow", "today" or "soon", which their senders hold them to
- * (../domain/messages/visit-messages.ts): at another time they would be wrong, or not sent. Until ops can change words
- * with a wait, the waits before one and the hour it goes from stay as they are. This is the one place that says so.
+ * The messages whose words name a time, "tomorrow", "today", "soon" or "a few weeks on": at another they would be wrong,
+ * or not sent, as the senders hold those of a day to it (../domain/messages/visit-messages.ts, ../domain/visits/follow-ups.ts).
+ * Until ops can change words with a wait, the waits before one, the hour it goes from and how late it may go stay as
+ * they are. This is the one place that says so.
  */
 export const NAMES_A_TIME: ReadonlySet<string> = new Set([
   "visit_reminder_v1",
@@ -150,6 +151,7 @@ export const NAMES_A_TIME: ReadonlySet<string> = new Set([
   "own_patch_reminder_v1",
   "consultation_soon_v1",
   "own_patch_care_v1",
+  "second_check_in_v3",
 ]);
 
 type Message = Extract<FlowStep, { kind: "message" }>;
@@ -157,10 +159,10 @@ const namingATime = ({ steps }: FlowDefinition): Message[] =>
   steps.filter((step): step is Message => step.kind === "message" && NAMES_A_TIME.has(step.template));
 
 /**
- * When a message goes: its hour, the waits it is judged by, and any other on the way that counts from something else,
- * as nothing says which of those ends last.
+ * The waits that say when a message goes: those it is judged by, and any other on the way that counts from something
+ * else, as nothing says which of those ends last.
  */
-function goesBy(flow: FlowDefinition, message: Message): string {
+function heldBy(flow: FlowDefinition, message: Message): Wait[] {
   const byId = new Map(flow.steps.map((step) => [step.id, step]));
   const before = waitsBefore(flow, message.id);
   const countsOf = ({ until }: Wait) => {
@@ -172,10 +174,15 @@ function goesBy(flow: FlowDefinition, message: Message): string {
     (step): step is Wait =>
       step.kind === "wait" && reachedFrom(byId, step.id).has(message.id) && !from.has(countsOf(step)),
   );
-  const times = [...before, ...others].map(({ until }) =>
+  return [...before, ...others];
+}
+
+/** When a message goes: its hour, how late it still may, and those waits. */
+function goesBy(flow: FlowDefinition, message: Message): string {
+  const times = heldBy(flow, message).map(({ until }) =>
     textOf("events" in until ? until : { ...until, if_past: undefined }),
   );
-  return textOf([message.goes, [...new Set(times)].toSorted()]);
+  return textOf([message.goes, message.late, [...new Set(times)].toSorted()]);
 }
 
 /** The messages that name a time and would go at another. */
@@ -189,7 +196,7 @@ function retimed(was: FlowDefinition, now: FlowDefinition): string[] {
 
 /** Whether a wait is one a message that names a time goes by, for the page to say why it is fixed. */
 export const isHeldToWords = (flow: FlowDefinition, wait: string): boolean =>
-  namingATime(flow).some(({ id }) => waitsBefore(flow, id).some((each) => each.id === wait));
+  namingATime(flow).some((message) => heldBy(flow, message).some(({ id }) => id === wait));
 
 const untilsOf = ({ steps }: FlowDefinition): Wait["until"][] =>
   steps.flatMap((step) => (step.kind === "wait" ? [step.until] : []));
