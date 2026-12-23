@@ -28,8 +28,10 @@ one, and a mistake must neither send anything nor lose anyone who is part-way.
 6. **What ops publish is of engine 3** ([0441](0441-calls-in-the-flows.md), point 1), so the release before passes over it.
 7. **A wait of any length, anywhere, is served.** The engine works out from the version which waits lead to a message, in
    place of a list kept with each sender, and a flow's runs close only after its last wait.
-8. **A flow switched off takes nobody new.** Whoever is in it finishes, or is stopped there and then where ops say so. On
-   again, it starts with what comes about from then. A message that goes at once is asked as it is sent.
+8. **A flow switched off takes nobody new.** Whoever is in it finishes, or is stopped there and then where ops say so, and
+   those whose first wait is still to come are in it too: each is entered just before it goes off. On again, it takes
+   whoever started meanwhile as well, for the messages still to come; none goes later than it may, and nobody stopped
+   starts over. A message that goes at once is asked as it is sent.
 9. **A wait is set in its flow and nowhere else.** The check-in days, the credit reminders, the hours to answer a move, the
    own patch nudge and the service reminder's days are gone from Settings; Find a setting leads to the step. The stored
    values stay, as the versions a release brought still link to them. "At risk after the due date" stays in Settings for
@@ -49,8 +51,9 @@ one, and a mistake must neither send anything nor lose anyone who is part-way.
 
 ## Consequences
 
-- After a rollback the release before sends by the newest version a release brought, so with the old waits and steps, and
-  sends nothing from a flow that is off, even to whoever was finishing it.
+- After a rollback the release before sends by the newest version a release brought, so with the old waits and steps. Of a
+  flow that is off it sends nothing timed, even to whoever was finishing it; but a message that goes at once goes again,
+  whether ops had switched off the message or its whole flow, as that release never asks.
 - A step has no name of its own: a message's comes from the code, and an added wait or branch is called by what it does.
 - Steps cannot be added to a flow whose messages go at once: the engine holds nobody there.
 - Free visits still tells its runs apart by the stored setting, which nobody can change now, so a publish restarts nobody.

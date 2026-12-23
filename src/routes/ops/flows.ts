@@ -366,7 +366,7 @@ export function registerOpsFlows(app: App): void {
   app.openapi(switchRoute, async (c) => {
     const { id } = c.req.valid("param");
     const by = { actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() };
-    const { kind } = await switchFlow(c.env.DB, { id, ...c.req.valid("json"), ...by });
+    const { kind } = await switchFlow(c.env.DB, { id, ...c.req.valid("json"), ...by }, c.var.log);
     if (kind !== "done") return refuse(c, REFUSALS[kind]);
     const body = await flowBody(c, id);
     return body === null ? refuse(c, "not_found") : c.json(body, 200);

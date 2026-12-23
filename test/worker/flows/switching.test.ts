@@ -88,22 +88,42 @@ it("still reminds of a visit moved while it was off, and of none booked then", a
   // Those stopped are the ones still in it, and a visit of theirs moved then starts nothing.
   await switched(true, false, "day");
   await switched(false, true, "day");
-  expect(await runs()).toEqual(["superseded", "left"]);
+  // The one booked while it was off is in it since it was on.
+  expect(await runs()).toEqual(["superseded", "left", "left"]);
   await env.DB.prepare("UPDATE appointments SET window_start = ?2 WHERE id = ?1").bind(id, visit(4)).run();
   expect(await remindOfTomorrow(evening(3))).toHaveLength(0);
-  expect(await runs()).toEqual(["superseded", "left"]);
+  expect(await runs()).toEqual(["superseded", "left", "left"]);
 });
 
-it("takes nobody whose start came about while it was off", async () => {
+it.each([
+  ["lets them finish", [[false]], 1],
+  ["stops them too", [[false, true]], 0],
+  ["is on again, those it stopped stopped", [[false, true], [true]], 0],
+  ["is on again, those it let finish in it", [[false], [true]], 1],
+] as const)("counts those with their first wait still to come as in it: it %s", async (_, turns, reminded) => {
+  // Booked three days ahead, so in no run before the evening before.
+  await aVisit({
+    person_id: PERSON,
+    technician_id: "t1",
+    type: "consultation",
+    window_start: new Date(Date.parse("2026-09-24T06:30:00Z")).toISOString(),
+  });
+  for (const [on, stop] of turns) expect(await switched(on, stop, "day")).toBe(200);
+  expect(await remindOfTomorrow(evening(2))).toHaveLength(reminded);
+});
+
+it("takes whoever started while it was off once it is on, for what is still to come", async () => {
   await switched(false);
   await demoAt(NOW.getTime() - 6 * HOUR);
   await passOf([AFTER_DEMO], evening());
-  await switched(true);
-  await passOf([AFTER_DEMO], evening());
   expect(await runs()).toEqual([]);
-  await demoAt(NOW.getTime() + 1 * HOUR);
-  await passOf([AFTER_DEMO], evening(1));
+  await switched(true);
+  expect(await passOf([AFTER_DEMO], evening())).toHaveLength(1);
   expect(await runs()).toEqual([null]);
+  // One long done is past anything the flow would send it.
+  for (const table of ["outbound_messages", "flow_steps_done", "flow_runs"])
+    await env.DB.prepare(`DELETE FROM ${table}`).run();
+  expect(await passOf([AFTER_DEMO, FIT_NUDGES], evening(20))).toHaveLength(0);
 });
 
 it("is switched once, never where it is locked, and each is in the activity log", async () => {
