@@ -8,6 +8,7 @@ import { RESULT_TEMPLATE, sendsToApp, TEMPLATES, type TemplateName } from "./mes
 import { QUESTIONS_WORDS } from "./questions-form.ts";
 import { NEXT_VERSION } from "./template-versions.ts";
 import type { ChatLanguage } from "./whatsapp-menu.ts";
+import type { WordedMessage } from "../policy/own-messages.ts";
 
 export { AWAITING_APPROVAL, inForce, NEXT_VERSION } from "./template-versions.ts";
 
@@ -209,8 +210,8 @@ export const SUBMITTED_TEMPLATES: Readonly<Record<ChatLanguage, readonly Approve
   hi: APPROVED_TEMPLATES.flatMap(inHindi),
 };
 
-/** The approved form of a template in a language; null for one never submitted in it. */
-export function approvedTemplate(name: TemplateName, language: ChatLanguage = "en"): ApprovedTemplate | null {
+/** The approved form of a template in a language; null for one never submitted in it, and for a message ops wrote. */
+export function approvedTemplate(name: WordedMessage, language: ChatLanguage = "en"): ApprovedTemplate | null {
   return SUBMITTED_TEMPLATES[language].find((template) => template.name === name) ?? null;
 }
 

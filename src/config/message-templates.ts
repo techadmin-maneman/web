@@ -3,6 +3,7 @@
 
 import { MESSAGE_KINDS, type MessageKind } from "./message-kinds.ts";
 import type { MessagePurpose } from "../policy/consents.ts";
+import type { WordedMessage } from "../policy/own-messages.ts";
 import { isOneOf } from "../lib/one-of.ts";
 
 export const TEMPLATES = {
@@ -302,9 +303,10 @@ export interface Wording {
   readonly stop?: string;
 }
 
-/** The text with its params filled in, or null for an unknown template or a missing param. */
-export function renderMessage(name: TemplateName, params: readonly string[], wording?: string): string | null {
-  const template: string = wording ?? TEMPLATES[name];
+/** The text with its params filled in, or null for one the code has no text of or a missing param. */
+export function renderMessage(name: WordedMessage, params: readonly string[], wording?: string): string | null {
+  const template = wording ?? (isKnownTemplate(name) ? TEMPLATES[name] : null);
+  if (template === null) return null;
 
   const positions = [...template.matchAll(PARAM)].map((match) => Number(match[1]));
   if (positions.some((position) => params[position - 1] === undefined)) return null;
@@ -314,8 +316,8 @@ export function renderMessage(name: TemplateName, params: readonly string[], wor
 const PARAM = /\{\{(\d+)\}\}/g;
 
 /** Whether a message sends the client to the app, "the Mane Man app" or "in the app", and so ends with its address. */
-export const sendsToApp = (name: TemplateName): boolean =>
-  name !== "app_link_v1" && /\bthe (?:Mane Man )?app\b/.test(TEMPLATES[name]);
+export const sendsToApp = (name: WordedMessage): boolean =>
+  isKnownTemplate(name) && name !== "app_link_v1" && /\bthe (?:Mane Man )?app\b/.test(TEMPLATES[name]);
 
 /** What a message's text may end with, and the words set for it: the app's address, and the link that stops it. */
 export interface TextExtras {
@@ -329,7 +331,7 @@ export interface TextExtras {
  * it where the message carries a stop link.
  */
 export function renderWithStopLink(
-  name: TemplateName,
+  name: WordedMessage,
   params: readonly string[],
   { stopLink, appLink, wording = {} }: TextExtras = {},
 ): string | null {

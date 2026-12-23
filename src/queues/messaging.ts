@@ -12,17 +12,8 @@
 // open, and fails it if it is still unsent a day on (src/scheduled/unsent-messages.ts).
 
 import { CLIENT_ORIGIN, PUBLIC_ORIGIN } from "../config/environments.ts";
-import {
-  messageClass,
-  sendsToApp,
-  stopLinkPurpose,
-  type TemplateName,
-  type Wording,
-} from "../config/message-templates.ts";
+import { messageClass, sendsToApp, stopLinkPurpose } from "../config/message-templates.ts";
 import { messageWording } from "../domain/words/message-wording.ts";
-import type { ChatLanguage } from "../config/whatsapp-menu.ts";
-import type { HindiParams } from "../policy/hindi-messages.ts";
-import type { ImageType } from "../lib/image-bytes.ts";
 import { MAX_SEND_ATTEMPTS } from "../config/pipeline.ts";
 import { type MessagingSettings } from "../config/settings.ts";
 import type { Dependencies } from "../dependencies.ts";
@@ -52,17 +43,18 @@ import { composeVisitMessage, paidInApp } from "../domain/messages/visit-message
 import { composeTechnicianUpdate } from "../domain/messages/technician-updates.ts";
 import { alertFailed } from "./message-failed.ts";
 import { resultContent } from "./result-message.ts";
-import { inItsTemplate, sendInItsWords, type Said } from "./send-content.ts";
+import { inItsTemplate, sendInItsWords, type Content, type Said } from "./send-content.ts";
 import { messageInChat } from "../domain/care/automatic-messages.ts";
 import { chatLeavesNumber } from "../domain/care/chat-opened.ts";
 import { composeMoveProposed } from "../domain/messages/move-proposal-text.ts";
-import type { ButtonsMessage } from "../providers/messaging/index.ts";
 import { takesPaymentsOnline } from "../providers/payments/index.ts";
 import { scrubString, type Logger } from "../log.ts";
 import { MINUTE_MS } from "../lib/durations.ts";
 import { isOneOf } from "../lib/one-of.ts";
 import { MessagingMessageSchema } from "../config/pipeline.ts";
 import { runConsumer, type Settle } from "./consumer.ts";
+import { composeOwnMessage, ownSendOf, type OwnSend } from "../domain/flows/own-sends.ts";
+import { consentOfOwn } from "../policy/own-messages.ts";
 import { composeRecallNotice } from "../domain/inventory/recall-notice.ts";
 import { composeFollowUp } from "../domain/visits/follow-ups.ts";
 import { composeNudge } from "../domain/visits/nudges.ts";
@@ -72,7 +64,6 @@ import { composeUpiReceived } from "../domain/money/upi-payments.ts";
 import { composeCustomOrderPaid } from "../domain/money/custom-order-payments.ts";
 import { composeCustomOrderRefunded } from "../domain/money/custom-order-refunds.ts";
 import { composePaymentLink } from "../domain/money/pay-links.ts";
-import type { TemplateForm } from "../config/approved-templates.ts";
 
 const RETRY_DELAY_SECONDS = 30;
 /** A send claimed longer ago than this is taken to have died, and may be claimed again. */
@@ -151,6 +142,9 @@ interface MessageRow {
   kind: MessageKind;
   subject_id: string;
   person_id: string;
+  /** The flow's run that sends it, and its step; null for one no flow does. */
+  flow_run_id: string | null;
+  flow_step: string | null;
   /** What it went as, where it was sent before; null for one never sent. */
   template_version: string | null;
   mobile_e164: string;
@@ -159,31 +153,6 @@ interface MessageRow {
   test_record: number;
   erased_at: string | null;
 }
-
-/**
- * What to send: a template, its params, for the try-on result its image's link, made fresh for each try, and for a
- * reminder or alert the link that stops them.
- */
-export interface Sendable {
-  readonly template: TemplateName;
-  readonly params: string[];
-  /** What its params say in Hindi, on a message that may go in it (docs/decisions/0377-messages-in-hindi.md). */
-  readonly hindi?: HindiParams;
-  readonly language?: ChatLanguage;
-  /** The template's approved form in that language (src/domain/messages/template-rows.ts); null for one never submitted. */
-  readonly form?: TemplateForm | null;
-  readonly media?: { readonly url: () => Promise<string>; readonly type: ImageType };
-  /**
-   * The same news as a message with buttons, its image above them, to someone who wrote to us today; the template goes
-   * in its place where the provider sends none, or WhatsApp refuses it.
-   */
-  readonly inChat?: Pick<ButtonsMessage, "text" | "buttons">;
-  readonly stopLink?: string | undefined;
-  /** The words the Words page set for the text and its stop line (docs/decisions/0128-messages-with-the-words-set.md). */
-  readonly wording?: Wording;
-}
-
-export type Content = Sendable | { readonly skip: string };
 
 const isVisitKind = (kind: string): kind is VisitMessageKind => isOneOf(VISIT_MESSAGE_KINDS, kind);
 
@@ -224,9 +193,9 @@ async function contentOf(
   db: D1Database,
   config: StaticConfig,
   row: MessageRow,
-  at: { readonly now: Date; readonly paysInApp: boolean },
+  at: { readonly now: Date; readonly paysInApp: boolean; readonly own: OwnSend | null },
 ): Promise<Content> {
-  const { now } = at;
+  const { now, own } = at;
   const origin = PUBLIC_ORIGIN[config.environment];
   if (isVisitKind(row.kind)) return visitContent(db, row.kind, row, at);
   if (isSiteNoticeKind(row.kind)) return composeSiteNotice(db, { kind: row.kind, personId: row.person_id }, now);
@@ -293,16 +262,41 @@ async function contentOf(
     case "cohort_message":
       return composeCohortMessage(db, row.subject_id, row.person_id, { environment: config.environment });
     case "flow_message":
-      return { skip: "no flow sends it" };
+      if (own === null) return { skip: "no flow sends it" };
+      return composeOwnMessage(db, own, { personId: row.person_id, origin });
   }
 }
 
-/** The link a reminder or the launch alert ends with, which stops them; none on any other kind. */
-async function stopLinkOf(config: StaticConfig, row: MessageRow, now: Date): Promise<string | undefined> {
-  const purpose = stopLinkPurpose(row.kind);
+/**
+ * The link a reminder or the launch alert ends with, which stops them, and a promotional message of ops' own; none on
+ * any other.
+ */
+async function stopLinkOf(
+  config: StaticConfig,
+  row: MessageRow,
+  own: OwnSend | null,
+  now: Date,
+): Promise<string | undefined> {
+  const isOpsOwn = row.kind === "flow_message" && own?.kind === "promotional";
+  const purpose = isOpsOwn ? consentOfOwn(own.kind) : stopLinkPurpose(row.kind);
   if (purpose === null) return undefined;
   const origin = PUBLIC_ORIGIN[config.environment];
   return stopLink(origin, config.settings.tryon.linkSigningKey, { personId: row.person_id, purpose }, now);
+}
+
+/** A message with the link that stops it, and the one of ops' it goes in the words of; or why it is not sent. */
+async function composedOf(
+  db: D1Database,
+  config: StaticConfig,
+  row: MessageRow,
+  at: { readonly now: Date; readonly paysInApp: boolean },
+): Promise<Content> {
+  const own = await ownSendOf(db, row);
+  if (own !== null && "skip" in own) return own;
+  const says = await contentOf(db, config, row, { ...at, own });
+  if ("skip" in says) return says;
+  const stopLink = await stopLinkOf(config, row, own, at.now);
+  return { ...says, stopLink, ...(own === null ? {} : { own }) };
 }
 
 /**
@@ -388,10 +382,8 @@ export async function sendMessage({
   if (!messaging.enabled) return skip("messaging is off");
   if (messageHeldBack(messaging, row)) return skip("number not on the allowlist");
   const paysInApp = config.settings.payBeforeFit && takesPaymentsOnline(deps.payments);
-  const says = await contentOf(db, config, row, { now, paysInApp });
-  if ("skip" in says) return skip(says.skip);
-  const stopLink = await stopLinkOf(config, row, now);
-  const composed = { ...says, stopLink };
+  const composed = await composedOf(db, config, row, { now, paysInApp });
+  if ("skip" in composed) return skip(composed.skip);
   const sending = { db, deps, log, messaging };
   const content = await inItsTemplate(sending, row.person_id, composed);
   if ("skip" in content) return skip(content.skip);
@@ -399,7 +391,7 @@ export async function sendMessage({
   const claim = await claimSend(db, messageId, now);
   if (claim === null) return {};
 
-  const wording = await messageWording(db, content.template, stopLink !== undefined);
+  const wording = await messageWording(db, content.template, composed.stopLink !== undefined);
   const to = { personId: row.person_id, mobileE164: row.mobile_e164 };
   const { result, said, templateVersion } = await sendInItsWords(sending, to, composed, {
     ...content,
@@ -445,8 +437,8 @@ export async function sendMessage({
 function messageRowOf(db: D1Database, messageId: string): Promise<MessageRow | null> {
   return db
     .prepare(
-      `SELECT m.state, m.attempts, m.created_at, m.kind, m.subject_id, m.person_id, m.template_version, p.mobile_e164,
-         p.name, p.test_record, p.erased_at
+      `SELECT m.state, m.attempts, m.created_at, m.kind, m.subject_id, m.person_id, m.flow_run_id, m.flow_step,
+         m.template_version, p.mobile_e164, p.name, p.test_record, p.erased_at
        FROM outbound_messages m JOIN people p ON p.id = m.person_id
        WHERE m.id = ?1`,
     )
