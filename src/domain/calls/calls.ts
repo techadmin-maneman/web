@@ -2,6 +2,7 @@
 // at once, and does nothing the second time: each asks the state it changes from, and the try it is about.
 
 import { askedNotSql } from "../../lib/asked-not.ts";
+import { DAY_MS } from "../../lib/durations.ts";
 import { indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { hasNumberSql } from "../../lib/mobile.ts";
 import type { Rows } from "../../lib/rows.ts";
@@ -20,6 +21,8 @@ const PER_MINUTE = 10;
 /** How soon a call not over is asked after again, and for how long before it is asked only each hour. */
 const ASK_AGAIN_MS = 2 * 60_000;
 const ASKED_OFTEN_MS = 60 * 60_000;
+/** How long after it was placed a call is asked about at all: from then only its provider's news has it read. */
+const ASKED_FOR_MS = 3 * DAY_MS;
 /** How long a call that is not known to be over keeps the same person's next one waiting. */
 const HOLDS_NEXT_MS = 60 * 60_000;
 
@@ -184,8 +187,9 @@ export async function callsToRead(served: Served, provider: string): Promise<Pla
 }
 
 export const askAgain = (db: D1Database, call: Try & { readonly placed_at: string }, now: Date) => {
-  const isNew = now.getTime() - new Date(call.placed_at).getTime() < ASKED_OFTEN_MS;
-  const at = new Date(now.getTime() + (isNew ? ASK_AGAIN_MS : ASKED_OFTEN_MS)).toISOString();
+  const age = now.getTime() - new Date(call.placed_at).getTime();
+  const next = new Date(now.getTime() + (age < ASKED_OFTEN_MS ? ASK_AGAIN_MS : ASKED_OFTEN_MS)).toISOString();
+  const at = age < ASKED_FOR_MS ? next : null;
   return db
     .prepare("UPDATE calls SET ask_at = ?3 WHERE id = ?1 AND tries = ?2 AND state = 'placed'")
     .bind(call.id, call.tries, at)

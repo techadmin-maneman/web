@@ -187,6 +187,23 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     expect(await theCall()).toMatchObject({ state: "placed", tries: 2 });
   });
 
+  it("is asked after no more once it is three days old, and is still read on its news", async () => {
+    const DAY = 1440;
+    const askAt = () => env.DB.prepare("SELECT ask_at FROM calls").first("ask_at");
+    await minute(0);
+    await minute(2 * DAY);
+    expect(await askAt()).toBe(after(2 * DAY + 60).toISOString());
+    await minute(3 * DAY);
+    expect(await askAt()).toBeNull();
+    line.ends(await reference(), { result: "done", seconds: 9 });
+    await minute(4 * DAY);
+    expect(await theCall()).toMatchObject({ state: "placed" });
+    const news = { id: line.idOf(await reference()), reference: await reference() };
+    expect(await newsOfCall(env.DB, line.provider.name, news, after(4 * DAY + 1))).toBe(true);
+    await minute(4 * DAY + 1);
+    expect(await theCall()).toMatchObject({ state: "ended", result: "done" });
+  });
+
   it("takes no result that is another call's", async () => {
     await minute(0);
     const other = { reference: "other.1", mobileE164: MOBILE, language: "en", script: "Hello", asks: [] } as const;
