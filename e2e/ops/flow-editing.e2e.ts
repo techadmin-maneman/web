@@ -2,6 +2,7 @@
 // switched off and on, and what is added to it. Every flow, person and count is made up.
 
 import type { Locator, Page, Route } from "@playwright/test";
+import { removed } from "../../apps/ops/src/flows/flow-edit.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
@@ -66,6 +67,7 @@ test("publishes a draft whose checks are met, and shows it as it is live", async
   await expect(page.getByText(flows.notPublished(1), { exact: true })).toHaveCount(0);
   await expect(button(page, words.publish.button)).toHaveCount(0);
   await expect(page.getByText("6 clients in it now, 5 on an older version", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   expect(server.sent).toEqual([{ based_on: "mark-2" }]);
 });
 
@@ -146,7 +148,43 @@ test("asks once before a flow nobody is in goes off, and before a draft is disca
   await expect(page.getByText(words.discard.asks(1))).toBeVisible();
   await button(page.getByRole("alertdialog").or(page.getByRole("dialog")), words.discard.button).click();
   await expect(button(page, words.discard.button)).toHaveCount(0);
+  await expect(page.getByText(words.discard.done)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   expect(server.sent).toEqual([{ based_on: "mark-2" }]);
+});
+
+test("gives the keyboard to the heading once a step is removed", async ({ page }) => {
+  const was = drafted();
+  const versions = was.versions.map((version) =>
+    version.published_at === null && version.definition !== null
+      ? { ...version, definition: removed(version.definition, "follow_up") }
+      : version,
+  );
+  const without: Flow = { ...was, versions };
+  await open(page, OPEN, (on) => ({ "POST /api/flows/{id}/draft": takes(on, without) }));
+  await at(page, "follow_up").click();
+  await button(page, words.remove.step).click();
+  await button(
+    page.getByRole("alertdialog").or(page.getByRole("dialog", { name: words.remove.asks })),
+    words.remove.step,
+  ).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+});
+
+test("says aloud that an end was refused, and asks again where it is chosen again", async ({ page }) => {
+  const server = await open(page, OPEN, (on) => ({
+    "POST /api/flows/{id}/draft": takes(on, OPEN, "not_changeable"),
+  }));
+  const end = async () => {
+    await add(page, "end");
+    await button(page, words.end.yes).click();
+  };
+  await end();
+  await expect(page.getByRole("alert").filter({ hasText: words.errors.not_changeable })).toBeInViewport();
+  await end();
+  await expect(page.getByRole("alert").filter({ hasText: words.errors.not_changeable })).toBeInViewport();
+  expect(server.sent).toHaveLength(2);
 });
 
 test("adds a wait where it was asked for, and gives the keyboard back", async ({ page }) => {

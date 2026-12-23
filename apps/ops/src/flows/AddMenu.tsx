@@ -29,7 +29,8 @@ function Menu(props: {
             key={offer.kind}
             onClick={() => {
               close();
-              page.add(offer);
+              // A new one each press, so that an end refused is asked again.
+              page.add({ ...offer });
             }}
           >
             <span className={styles.kind}>
