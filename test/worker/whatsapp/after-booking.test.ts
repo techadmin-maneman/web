@@ -149,6 +149,15 @@ describe("the building, asked for in the chat", () => {
     ]);
   });
 
+  it("is not asked for again, nor the questions, where the confirmation goes a second time", async () => {
+    await wrote();
+    await book();
+    await confirm();
+    await env.DB.prepare("UPDATE outbound_messages SET state = 'queued', sending_at = NULL").run();
+    await confirm();
+    expect(sent).toEqual([CONFIRMED, ASKED, QUESTIONS, CONFIRMED]);
+  });
+
   it.each([
     ["no pin", null, 0],
     ["a rough pin", 28.4, 1],

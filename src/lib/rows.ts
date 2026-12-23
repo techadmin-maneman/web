@@ -1249,6 +1249,7 @@ export interface Rows {
     readonly reason: string | null;
     readonly asked_at: string | null;
     readonly read_at: string | null;
+    readonly missing_at: string | null;
   };
   readonly message_wordings: {
     readonly id: string;

@@ -155,6 +155,7 @@ describe("MSG91", () => {
       ok: false,
       transient: false,
       detail: "HTTP 200 Template not approved for ############",
+      templateGone: "DELETED",
     });
   });
 

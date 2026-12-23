@@ -6,6 +6,7 @@ import { type TemplateName, type Wording } from "../../config/message-templates.
 import type { TemplateForm } from "../../config/approved-templates.ts";
 import type { ImageType } from "../../lib/image-bytes.ts";
 import type { Logger } from "../../log.ts";
+import type { TemplateGone } from "../../policy/message-refusals.ts";
 import { createEvolutionMessaging } from "./evolution.ts";
 import { createMsg91Messaging } from "./msg91.ts";
 import { createStubMessaging } from "./stub.ts";
@@ -25,6 +26,8 @@ export type SendResult =
       readonly bridgeDown?: boolean;
       /** No answer came in time, so it may have gone: nothing else is sent in its place. */
       readonly unconfirmed?: boolean;
+      /** WhatsApp no longer sends the template it was to go as, and how; left out for any other refusal. */
+      readonly templateGone?: TemplateGone;
       /** The provider's status and code. Never the number or the message. */
       readonly detail: string;
     };

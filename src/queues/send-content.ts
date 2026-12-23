@@ -2,13 +2,14 @@
 // them; else as its template. What went is given back in words, for the client's chat to keep.
 
 import { approvedParams, approvedTemplate } from "../config/approved-templates.ts";
-import { renderMessage } from "../config/message-templates.ts";
+import { isKnownTemplate, renderMessage } from "../config/message-templates.ts";
 import type { Dependencies } from "../dependencies.ts";
 import { buttonWords } from "../domain/care/automatic-messages.ts";
 import type { SendResult } from "../providers/messaging/index.ts";
 import type { MessagingSettings } from "../config/settings.ts";
 import { inTheirLanguage } from "../domain/messages/message-language.ts";
 import { templateToSend } from "../domain/messages/template-rows.ts";
+import { endWording } from "../domain/messages/wording-gone.ts";
 import type { Logger } from "../log.ts";
 import type { Content, Sendable } from "./messaging.ts";
 
@@ -26,21 +27,19 @@ interface Handed {
   readonly templateVersion: string | null;
 }
 
+interface Sending {
+  readonly db: D1Database;
+  readonly deps: Dependencies;
+  readonly log: Logger;
+  readonly messaging: MessagingSettings;
+}
+
 /**
  * A message through MSG91 in the words ops gave it, else its template's version in force, and its reader's language;
  * skipped while WhatsApp has approved neither. The bridge sends plain text of the Words page's or the code's, in
  * English alone, so it waits for no approval and takes no new words.
  */
-export async function inItsTemplate(
-  context: {
-    readonly db: D1Database;
-    readonly deps: Dependencies;
-    readonly log: Logger;
-    readonly messaging: MessagingSettings;
-  },
-  personId: string,
-  message: Sendable,
-): Promise<Content> {
+export async function inItsTemplate(context: Sending, personId: string, message: Sendable): Promise<Content> {
   const { db, deps, log, messaging } = context;
   const { name, approved, forms, worded } = await templateToSend(
     { db, alertOnce: deps.alertOnce, log },
@@ -85,6 +84,36 @@ async function sendInChat(
   const result = await deps.messaging.buttons(to, { ...inChat, ...(picture === undefined ? {} : { picture }) });
   const refused = !result.ok && !result.transient && result.bridgeDown !== true && result.unconfirmed !== true;
   return refused ? null : result;
+}
+
+/** Ends ops' words where WhatsApp refused the message as it no longer has them; says whether it did. */
+async function endedAsGone({ db, log }: Sending, { form }: Sendable, { result }: Handed): Promise<boolean> {
+  if (result.ok || result.templateGone === undefined) return false;
+  if (form === undefined || form === null || isKnownTemplate(form.name)) return false;
+  await endWording(db, { name: form.name, language: form.language, reason: result.templateGone }, log);
+  return true;
+}
+
+/**
+ * Sends the message, and once more where WhatsApp no longer has the words ops gave it: those end, and it goes in the
+ * ones before, `composed` afresh in them. `content` is the message in its template, as the first try sends it.
+ */
+export async function sendInItsWords(
+  context: Sending,
+  { personId, mobileE164 }: { readonly personId: string; readonly mobileE164: string },
+  composed: Sendable,
+  content: Sendable,
+): Promise<Handed> {
+  const { deps } = context;
+  const first = await sendContent(deps, mobileE164, content);
+  if (!(await endedAsGone(context, content, first))) return first;
+  const before = await inItsTemplate(context, personId, composed);
+  if ("skip" in before || before.form?.name === content.form?.name) return first;
+  // WhatsApp refused the message with buttons before it was asked for the template.
+  const { inChat: _refused, ...again } = { ...content, ...before };
+  const second = await sendContent(deps, mobileE164, again);
+  await endedAsGone(context, again, second);
+  return second;
 }
 
 /** Sends the message. A throw, minting the image's link or sending, is a failure worth trying again. */

@@ -13,43 +13,13 @@ import { sendMessage } from "../../../src/queues/messaging.ts";
 import { captureLogs, fakeDependencies, fakeFetch, json, markDatabase, NOW } from "../basics.ts";
 import { aChat, aConsent, aPerson, aTechnician, aVisit, markTemplate } from "../fixtures/index.ts";
 import { config, log, PERSON, THURSDAY_NOON, VISIT } from "./visit-messages-fixtures.ts";
+import { words } from "./wording-fixtures.ts";
 
 const DEMO: TemplateName = "consultation_booked_v1";
 const COHORT: TemplateName = "cohort_app_v1";
 const MOBILE = "+919810000001";
 const MSG91 = { authKey: "key", integratedNumber: "919800000000", webhookToken: null };
 const STOP = '[{"kind":"stop","label":"Stop messages"}]';
-
-interface Words {
-  readonly message?: TemplateName;
-  readonly version?: number;
-  readonly en?: string;
-  readonly hi?: string;
-  readonly category?: string;
-  readonly buttons?: string;
-  readonly takes?: string;
-}
-
-/** A version of a message's new words, each language where WhatsApp has it; its name is the message's and the version. */
-async function words(given: Words = {}): Promise<string> {
-  const { message = DEMO, version = 1, en = "passed", hi = "passed", category = "utility" } = given;
-  const { buttons = "[]", takes = "[1]" } = given;
-  const name = `${message}_w${String(version)}_abc`;
-  const text = (language: string, body: string, status: string) =>
-    env.DB.prepare(
-      `INSERT INTO message_wording_texts (wording_id, language, body, takes, buttons, status)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6)`,
-    ).bind(name, language, body, takes, buttons, status);
-  await env.DB.batch([
-    env.DB.prepare(
-      `INSERT INTO message_wordings (id, message, version, name, category, image_header, revision, created_at)
-       VALUES (?1, ?2, ?3, ?1, ?4, 0, ?1, ?5)`,
-    ).bind(name, message, version, category, NOW.toISOString()),
-    text("en", `New ${String(version)}, {{1}}.`, en),
-    text("hi", `नया ${String(version)}, {{1}}.`, hi),
-  ]);
-  return name;
-}
 
 beforeEach(async () => {
   await markDatabase();

@@ -26,6 +26,7 @@ import {
   type TemplateForm,
 } from "../../config/approved-templates.ts";
 import type { Msg91Settings } from "../../config/msg91.ts";
+import { templateGoneIn } from "../../policy/message-refusals.ts";
 import type { ButtonsMessage, Connection, MessagingProvider, OutboundMessage, SendResult } from "./index.ts";
 import { readPhotoAt } from "../photo-read.ts";
 import { vendorFetch, VendorUnreachable, type VendorFetchDependencies } from "../vendor-fetch.ts";
@@ -207,7 +208,9 @@ async function resultOf(response: Response | VendorUnreachable): Promise<SendRes
 function refusal(status: number, reply: unknown): SendResult {
   const detail = `HTTP ${String(status)} ${errorCodeIn(reply)}`.trim();
   if (status === 401 || status === 403) return { ok: false, transient: false, bridgeDown: true, detail };
-  return { ok: false, transient: status === 429 || status >= 500, detail };
+  if (status === 429 || status >= 500) return { ok: false, transient: true, detail };
+  const templateGone = templateGoneIn(saidIn(reply));
+  return { ok: false, transient: false, detail, ...(templateGone === null ? {} : { templateGone }) };
 }
 
 /** MSG91 answers HTTP 200 with `hasError` or `status: "fail"` when it refuses a send. */
@@ -227,6 +230,12 @@ function jsonOf(reply: string): unknown {
 
 const requestIdOf = (reply: unknown): string | null =>
   RequestId.safeParse(reply).data?.request_id ?? MessageId.safeParse(reply).data?.data.message_uuid ?? null;
+
+/** All a refusal says, to be read and never logged: it may echo the recipient. */
+function saidIn(reply: unknown): string {
+  const { message = "", errors = "" } = Refused.safeParse(reply).data ?? {};
+  return `${message} ${typeof errors === "string" ? errors : JSON.stringify(errors)}`;
+}
 
 /** A short code for the log; numbers are masked, since a refusal may echo the recipient. */
 function errorCodeIn(reply: unknown): string {

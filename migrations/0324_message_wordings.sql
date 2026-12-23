@@ -43,5 +43,7 @@ CREATE TABLE message_wording_texts (
   asked_at TEXT,
   -- When WhatsApp's answer kept here was asked for: one asked for before it changes nothing.
   read_at TEXT,
+  -- Since when they are missing from WhatsApp's list, having been in it; NULL again once they are listed.
+  missing_at TEXT,
   PRIMARY KEY (wording_id, language)
 );

@@ -2769,6 +2769,7 @@ Made by `0324_message_wordings.sql`.
 | `reason` | TEXT | yes |  |  | Why WhatsApp refused them, as it says; NULL where it gave no reason that reads as one. |
 | `asked_at` | TEXT | yes |  |  |  |
 | `read_at` | TEXT | yes |  |  | When WhatsApp's answer kept here was asked for: one asked for before it changes nothing. |
+| `missing_at` | TEXT | yes |  |  | Since when they are missing from WhatsApp's list, having been in it; NULL again once they are listed. |
 
 ## message_wordings
 

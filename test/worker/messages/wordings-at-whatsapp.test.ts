@@ -12,7 +12,7 @@ import { messageWords, NOT_RECEIVED } from "../../../src/domain/messages/wording
 import { listUrl, SUBMIT_URL } from "../../../src/providers/messaging/msg91-templates.ts";
 import { captureLogs, fakeFetch, json, markDatabase, NOW } from "../basics.ts";
 import { log } from "./visit-messages-fixtures.ts";
-import { changed, ENDING } from "./wording-fixtures.ts";
+import { changed, ENDING, words } from "./wording-fixtures.ts";
 
 const DEMO: TemplateName = "consultation_booked_v1";
 const AT = { flow: "booking", step: "demo_booked" };
@@ -45,7 +45,9 @@ beforeEach(async () => {
 });
 
 const nameNow = async (): Promise<string> =>
-  (await env.DB.prepare("SELECT name FROM message_wordings ORDER BY version DESC").first<string>("name")) ?? "";
+  (await env.DB.prepare("SELECT name FROM message_wordings WHERE message = ?1 ORDER BY version DESC")
+    .bind(DEMO)
+    .first<string>("name")) ?? "";
 
 /** MSG91 as `msg91` has it, each call's words kept. */
 function context(changes: Partial<AtWhatsApp> = {}, submitsWords = true) {
@@ -353,6 +355,39 @@ describe("WhatsApp's answer", () => {
     msg91.holds = {};
     expect(await read(45)).toBe(0);
     expect(await goesNew()).toBe(true);
+  });
+
+  it("ends words it lists no more for a day as ones deleted there, and brings both old ones back", async () => {
+    msg91.holds = bothAre("APPROVED");
+    await read(15);
+    msg91.holds = {};
+    expect([await read(30), await read(15 + 24 * 60)]).toEqual([0, 0]);
+    expect(await goesNew()).toBe(true);
+    expect(await read(30 + 24 * 60)).toBe(2);
+    expect(await standing()).toEqual({ en: ["refused", "DELETED"], hi: ["refused", "DELETED"] });
+    expect(await goesNew()).toBe(false);
+  });
+
+  it("counts that day afresh once it lists them again", async () => {
+    msg91.holds = bothAre("APPROVED");
+    await read(15);
+    msg91.holds = {};
+    await read(30);
+    msg91.holds = bothAre("APPROVED");
+    await read(600);
+    msg91.holds = {};
+    await read(615);
+    expect(await read(30 + 24 * 60)).toBe(0);
+    expect(await goesNew()).toBe(true);
+  });
+
+  it("is read for the rest where one row cannot be, and that one logged", async () => {
+    const broken = await words({ message: "cohort_app_v1", en: "with_whatsapp", hi: "with_whatsapp" });
+    await env.DB.prepare("UPDATE message_wordings SET name = NULL WHERE id = ?1").bind(broken).run();
+    msg91.holds = bothAre("APPROVED");
+    expect(await read(15)).toBe(2);
+    expect(await goesNew()).toBe(true);
+    expect(logs.lines().filter(({ event }) => event === "message_words_broken")).toHaveLength(2);
   });
 
   it("is asked for only while WhatsApp has words of ours", async () => {
