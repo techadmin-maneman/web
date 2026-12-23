@@ -137,7 +137,7 @@ export async function refundCustomOrder(
     }
     await deps.alertOnce({
       key: `custom_order_refund:${asked.orderId}`,
-      message: refundLeftToOps(outcome.kind, `custom order ${number}`, paymentId, order.amount),
+      ...refundLeftToOps(outcome.kind, `custom order ${number}`, paymentId, order.amount),
       link: paymentsTab(order.person_id),
     });
     return { kind: "left_to_ops" };

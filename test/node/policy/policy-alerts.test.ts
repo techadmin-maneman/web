@@ -9,12 +9,24 @@ import {
   crmErasureKey,
   crmLeadKey,
   deletionWaitingKey,
+  isUrgent,
   markDoneLevel,
   maySendAgain,
   messageFailedKey,
   retellAfterHours,
 } from "../../../src/policy/alerts.ts";
 import { markDoneNeed } from "../../../src/policy/console-routes.ts";
+
+const REFUNDS_NOT_MADE = [
+  "refund_failed",
+  "hold_refund_failed",
+  "cancel_refund_failed",
+  "no_show_refund_failed",
+  "payment_refund",
+  "custom_order_refund",
+  "add_on_refund",
+  "fit_refund",
+];
 
 describe("an alert's key", () => {
   it("names its kind up to the first colon, and what it is about after it", () => {
@@ -33,7 +45,7 @@ describe("the department that acts on an alert", () => {
   });
 
   it("gives refunds, invoices and Books to Finance, and stock to Operations", () => {
-    expect(alertDepartment("cancel_refund_failed")).toBe("finance");
+    for (const kind of REFUNDS_NOT_MADE) expect(alertDepartment(kind)).toBe("finance");
     expect(alertDepartment("invoice_draft")).toBe("finance");
     expect(alertDepartment("books_refund_refused")).toBe("finance");
     expect(alertDepartment("razorpay_refund_unheard")).toBe("finance");
@@ -49,6 +61,13 @@ describe("the department that acts on an alert", () => {
     expect(alertDepartment("cron_job")).toBe("admin");
     expect(alertDepartment("whatsapp_bridge")).toBe("admin");
     expect(alertDepartment("constructor")).toBe("admin");
+  });
+});
+
+describe("the alerts that go to the urgent space too", () => {
+  it("hold every kind for a refund not made", () => {
+    for (const kind of REFUNDS_NOT_MADE) expect(isUrgent(`${kind}:1`)).toBe(true);
+    expect(isUrgent("invoice_draft:1")).toBe(false);
   });
 });
 

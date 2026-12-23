@@ -11,7 +11,7 @@ import { acceptOwnPatch } from "../../../src/domain/clients/own-patch.ts";
 import { takeOffAddOn } from "../../../src/domain/money/add-on-taken-off.ts";
 import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { createLogger } from "../../../src/log.ts";
-import { ProviderError } from "../../../src/providers/provider-error.ts";
+import { PaymentUnanswered, ProviderError } from "../../../src/providers/provider-error.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
 import { aHold, aPayment } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
@@ -132,6 +132,30 @@ describe("an add-on taken off", () => {
     expect((await takeOff(DYE.code)).status).toBe(204);
     expect(payments.made.refunds).toEqual([{ paymentId: paid.razorpay_payment_id, amount: DYE.price.amount }]);
     expect(payments.made.cancelledLinks).toEqual([]);
+  });
+
+  // Razorpay takes a receipt once, a refund it took and failed later included.
+  it("goes back under a new receipt where ops' refund of it failed before, once, and is Finance's if that fails", async () => {
+    await theVisit(DYE.code);
+    await theyAgree(DYE.code, DYE.price.amount);
+    const { id = "", razorpay_payment_id: paymentId = "" } = await linkPaid(DYE.code, DYE.price.amount);
+    const refund = { paymentId, amount: DYE.price.amount };
+    await payments.refund(paymentId, { amount: refund.amount, notes: {}, receipt: `p-${id}` });
+    await env.DB.prepare(
+      `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, created_at, updated_at)
+       VALUES ('refund-1', ?1, 'rfnd_first', ?2, 'failed', ?3, ?3)`,
+    )
+      .bind(id, refund.amount, new Date(NOW.getTime() - 60 * 60_000).toISOString())
+      .run();
+
+    expect((await Promise.all([takeOff(DYE.code), takeOff(DYE.code)])).map(({ status }) => status)).toEqual([204, 204]);
+    expect(payments.made.refunds).toEqual([refund, refund]);
+
+    await env.DB.prepare("UPDATE refunds SET status = 'failed', updated_at = ?1 WHERE id <> 'refund-1'")
+      .bind(NOW.toISOString())
+      .run();
+    expect((await takeOff(DYE.code)).status).toBe(204);
+    expect(payments.made.refunds).toHaveLength(2);
   });
 
   it("taken off by a tap that stopped before its money went back gives it back when tapped again", async () => {
@@ -375,6 +399,44 @@ describe("an add-on taken off", () => {
     expect(await removedAt(DYE.code)).toBe(NOW.toISOString());
     expect(job.deps.alerts).toHaveLength(1);
     expect(job.deps.alerts[0]).toContain("dye at visit");
+  });
+
+  const openAlerts = async () =>
+    (await env.DB.prepare("SELECT key, unanswered, count FROM alerts WHERE resolved_at IS NULL").all()).results;
+
+  // Razorpay may refuse a payment already refunded before it reads the receipt.
+  it("stays one to check where a tap made again is refused after one with no answer", async () => {
+    await theVisit(DYE.code);
+    await theyAgree(DYE.code, DYE.price.amount);
+    const { id = "" } = await linkPaid(DYE.code, DYE.price.amount);
+    const refund = vi.spyOn(payments, "refund");
+    refund.mockRejectedValue(new PaymentUnanswered("refund", new Error("The operation timed out.")));
+    expect((await takeOff(DYE.code)).status).toBe(204);
+    refund.mockRejectedValue(new ProviderError(400, "BAD_REQUEST_ERROR", "fully refunded already"));
+    expect((await takeOff(DYE.code)).status).toBe(204);
+    const key = `add_on_refund:p-${id}`;
+    expect(await openAlerts()).toEqual([{ key, unanswered: 1, count: 2 }]);
+
+    // Ops looked and closed it, so a refusal since is one, however often it is said.
+    await env.DB.prepare("UPDATE alerts SET resolved_at = ?1").bind(NOW.toISOString()).run();
+    expect((await takeOff(DYE.code)).status).toBe(204);
+    expect((await takeOff(DYE.code)).status).toBe(204);
+    expect(await openAlerts()).toEqual([{ key, unanswered: 0, count: 2 }]);
+  });
+
+  it("is one to check where ops' own refund of it had no answer and this one is refused", async () => {
+    await theVisit(DYE.code);
+    await theyAgree(DYE.code, DYE.price.amount);
+    const { id = "" } = await linkPaid(DYE.code, DYE.price.amount);
+    await env.DB.prepare(
+      `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, ended_at, nth)
+       VALUES ('drawer-1', ?1, ?2, 'p-' || ?1, ?3, ?3, 1)`,
+    )
+      .bind(id, DYE.price.amount, NOW.toISOString())
+      .run();
+    vi.spyOn(payments, "refund").mockRejectedValue(new ProviderError(400, "BAD_REQUEST_ERROR", "refunded already"));
+    expect((await takeOff(DYE.code)).status).toBe(204);
+    expect(await openAlerts()).toEqual([{ key: `add_on_refund:p-${id}`, unanswered: 1, count: 1 }]);
   });
 });
 

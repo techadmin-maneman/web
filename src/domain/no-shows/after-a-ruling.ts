@@ -122,7 +122,7 @@ async function refundLeft(
   const what = `${rupees(asked.amount)} for visit ${owed.appointmentId}, a no-show ${owed.why}`;
   await alertOnce({
     key: `no_show_refund_failed:${owed.why}:${owed.appointmentId}`,
-    message: refundLeftToOps(asked.outcome, what, asked.paymentId, asked.amount),
+    ...refundLeftToOps(asked.outcome, what, asked.paymentId, asked.amount),
     link: owed.personId === null ? "/payments" : paymentsTab(owed.personId),
   });
 }

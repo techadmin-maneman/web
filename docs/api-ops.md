@@ -28119,7 +28119,7 @@ Request body:
 }
 ```
 
-**409**: refund_not_due: the payment is refunded already, or its refund is on its way; paid_by_upi: it was paid by UPI to the bank, which is how ops refund it; payment_held: an advance a fit is being booked net of, at Checkout or by a booking link, until that fit is booked or its hold lets go
+**409**: refund_not_due: the payment is refunded already, or a refund of it is or may be on its way; paid_by_upi: it was paid by UPI to the bank, which is how ops refund it; payment_held: an advance a fit is being booked net of, at Checkout or by a booking link, until that fit is booked or its hold lets go; terms_changed: another refund of it was sent or failed since the drawer opened; refund_asked: the drawer asked for another sum before, which Razorpay may have made
 
 ```json
 {
@@ -28137,7 +28137,9 @@ Request body:
               "type": "string",
               "enum": [
                 "payment_held",
+                "terms_changed",
                 "refund_not_due",
+                "refund_asked",
                 "paid_by_upi"
               ]
             }
@@ -50619,6 +50621,7 @@ Request body:
             "return_settled",
             "out_of_warranty",
             "refund_not_due",
+            "refund_asked",
             "paid_by_upi",
             "not_due",
             "already_paid",
@@ -51565,7 +51568,7 @@ Request body:
       "items": {
         "oneOf": [
           {
-            "$ref": "#/components/schemas/PaymentEntry"
+            "$ref": "#/components/schemas/OpsPaymentEntry"
           },
           {
             "$ref": "#/components/schemas/RefundEntry"
@@ -51574,7 +51577,7 @@ Request body:
         "discriminator": {
           "propertyName": "kind",
           "mapping": {
-            "payment": "#/components/schemas/PaymentEntry",
+            "payment": "#/components/schemas/OpsPaymentEntry",
             "refund": "#/components/schemas/RefundEntry"
           }
         }
@@ -53671,6 +53674,469 @@ Request body:
 }
 ```
 
+### OpsPaymentEntry
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "payment"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "India's calendar date it was made."
+    },
+    "amount": {
+      "type": "integer",
+      "description": "In paise, GST included: the main figure."
+    },
+    "amount_ex_gst": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "In paise, before GST; null for an advance, and where no rate is known for it."
+    },
+    "gst_percent": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The GST rate the amount includes, a custom order's its fit's; null as amount_ex_gst is."
+    },
+    "visit": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "date": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "consultation",
+                    "first_fit",
+                    "service",
+                    "replacement"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "date",
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The visit it paid for, when known."
+    },
+    "booking": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "consultation",
+                "first_fit",
+                "service",
+                "replacement"
+              ]
+            },
+            "date": {
+              "type": "string",
+              "format": "date",
+              "description": "India's day the visit was held for."
+            },
+            "under_way": {
+              "type": "boolean",
+              "description": "Still being booked; false once refunded or let go."
+            }
+          },
+          "required": [
+            "type",
+            "date",
+            "under_way"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What it paid for while there is no visit yet: the booking its hold was making."
+    },
+    "custom_order": {
+      "type": "boolean",
+      "description": "It paid for a hair patch made to order."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "authorized",
+        "captured",
+        "refunded",
+        "partially_refunded"
+      ]
+    },
+    "method": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "upi, card, netbanking and so on."
+    },
+    "reference": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Ours, e.g. MM-7KQ3-9F2D, once captured."
+    },
+    "refunded_amount": {
+      "type": "integer",
+      "description": "In paise: refunds Razorpay has processed."
+    },
+    "utr": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Paid by UPI at the visit: the bank's reference ops recorded it under. Null for any other payment."
+    },
+    "purpose": {
+      "type": "string",
+      "enum": [
+        "visit",
+        "late_fee",
+        "advance"
+      ],
+      "description": "What it paid for: the visit, a late fee, or an advance on the fit."
+    },
+    "hair_system": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "An advance's: the hair system it is towards, by its name now. Null on any other."
+    },
+    "charge": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "change": {
+              "type": "string",
+              "enum": [
+                "cancelled",
+                "moved"
+              ]
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "When the client cancelled or moved the visit."
+            },
+            "visit_started_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "When the visit was to start."
+            },
+            "amount": {
+              "type": "integer",
+              "description": "In paise: what was kept."
+            }
+          },
+          "required": [
+            "change",
+            "at",
+            "visit_started_at",
+            "amount"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Kept under the 24-hour rule, with its evidence: \"cancelled 9:14 am, visit was 10 am\"."
+    },
+    "no_show": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/NoShowNote"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The visit it paid for was one the client was not home for: how long we waited, and what ops ruled."
+    },
+    "discount_code": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "amount_off": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "In paise before GST; null where the visit's price was not yet known."
+            },
+            "took_off": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "In paise, off the price the client was shown, GST included, as the pay step showed it; null where the visit's price was not yet known."
+            }
+          },
+          "required": [
+            "code",
+            "amount_off",
+            "took_off"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The discount code the visit was paid with; null for none, and on a late fee."
+    },
+    "refunds": {
+      "$ref": "#/components/schemas/RefundsSoFar"
+    }
+  },
+  "required": [
+    "kind",
+    "id",
+    "date",
+    "amount",
+    "amount_ex_gst",
+    "gst_percent",
+    "visit",
+    "booking",
+    "custom_order",
+    "status",
+    "method",
+    "reference",
+    "refunded_amount",
+    "utr",
+    "purpose",
+    "hair_system",
+    "charge",
+    "no_show",
+    "discount_code",
+    "refunds"
+  ],
+  "additionalProperties": false
+}
+```
+
+### NoShowNote
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "decision": {
+      "type": "string",
+      "enum": [
+        "undecided",
+        "charged",
+        "waived"
+      ],
+      "description": "What ops ruled: undecided while they look at the evidence, charged, or waived."
+    },
+    "waited_minutes": {
+      "type": "integer",
+      "description": "How long the technician waited at the door."
+    },
+    "charge": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kept": {
+              "type": "integer",
+              "description": "In paise: what the charge kept of the visit's payment."
+            },
+            "credit_spent": {
+              "type": "boolean",
+              "description": "Whether the charge spent the credit the visit used."
+            }
+          },
+          "required": [
+            "kept",
+            "credit_spent"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the charge took, as the booking was sold to cost a no-show (ADR 0096). Null unless charged, and on a charge ruled before charges were recorded."
+    },
+    "dispute": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "open",
+            "refunded",
+            "upheld"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The client's dispute of the charge: open while ops look, then refunded or upheld; null when none was raised."
+    },
+    "disputable": {
+      "type": "boolean",
+      "description": "Whether the client may dispute the charge now: one that took something, not disputed yet."
+    },
+    "dispute_closed_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When the days to dispute the charge ran out, once they have, for a charge that took something and was never disputed; null otherwise."
+    },
+    "dispute_until": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The last moment the charge may be disputed, by the dispute window ops set, while `disputable`; null otherwise."
+    }
+  },
+  "required": [
+    "decision",
+    "waited_minutes",
+    "charge",
+    "dispute",
+    "disputable",
+    "dispute_closed_at",
+    "dispute_until"
+  ],
+  "additionalProperties": false
+}
+```
+
+### RefundsSoFar
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "given_back": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "In paise: refunded, on its way back, or owed and not yet asked for."
+    },
+    "sent": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "In paise: refunded or on its way back."
+    },
+    "failed": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many refunds of it Razorpay failed."
+    },
+    "asked": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many times a drawer has asked for a refund of it."
+    }
+  },
+  "required": [
+    "given_back",
+    "sent",
+    "failed",
+    "asked"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### PaymentEntry
 
 ```json
@@ -53985,109 +54451,6 @@ Request body:
     "charge",
     "no_show",
     "discount_code"
-  ],
-  "additionalProperties": false
-}
-```
-
-### NoShowNote
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "decision": {
-      "type": "string",
-      "enum": [
-        "undecided",
-        "charged",
-        "waived"
-      ],
-      "description": "What ops ruled: undecided while they look at the evidence, charged, or waived."
-    },
-    "waited_minutes": {
-      "type": "integer",
-      "description": "How long the technician waited at the door."
-    },
-    "charge": {
-      "anyOf": [
-        {
-          "type": "object",
-          "properties": {
-            "kept": {
-              "type": "integer",
-              "description": "In paise: what the charge kept of the visit's payment."
-            },
-            "credit_spent": {
-              "type": "boolean",
-              "description": "Whether the charge spent the credit the visit used."
-            }
-          },
-          "required": [
-            "kept",
-            "credit_spent"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "What the charge took, as the booking was sold to cost a no-show (ADR 0096). Null unless charged, and on a charge ruled before charges were recorded."
-    },
-    "dispute": {
-      "anyOf": [
-        {
-          "type": "string",
-          "enum": [
-            "open",
-            "refunded",
-            "upheld"
-          ]
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "The client's dispute of the charge: open while ops look, then refunded or upheld; null when none was raised."
-    },
-    "disputable": {
-      "type": "boolean",
-      "description": "Whether the client may dispute the charge now: one that took something, not disputed yet."
-    },
-    "dispute_closed_at": {
-      "anyOf": [
-        {
-          "type": "string",
-          "format": "date-time"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "When the days to dispute the charge ran out, once they have, for a charge that took something and was never disputed; null otherwise."
-    },
-    "dispute_until": {
-      "anyOf": [
-        {
-          "type": "string",
-          "format": "date-time"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "The last moment the charge may be disputed, by the dispute window ops set, while `disputable`; null otherwise."
-    }
-  },
-  "required": [
-    "decision",
-    "waited_minutes",
-    "charge",
-    "dispute",
-    "disputable",
-    "dispute_closed_at",
-    "dispute_until"
   ],
   "additionalProperties": false
 }
@@ -54826,7 +55189,7 @@ Request body:
       "items": {
         "oneOf": [
           {
-            "$ref": "#/components/schemas/PaymentEntry"
+            "$ref": "#/components/schemas/OpsPaymentEntry"
           },
           {
             "$ref": "#/components/schemas/RefundEntry"
@@ -54835,7 +55198,7 @@ Request body:
         "discriminator": {
           "propertyName": "kind",
           "mapping": {
-            "payment": "#/components/schemas/PaymentEntry",
+            "payment": "#/components/schemas/OpsPaymentEntry",
             "refund": "#/components/schemas/RefundEntry"
           }
         }
@@ -59827,6 +60190,7 @@ Request body:
             "return_settled",
             "out_of_warranty",
             "refund_not_due",
+            "refund_asked",
             "paid_by_upi",
             "not_due",
             "already_paid",
@@ -81991,6 +82355,10 @@ Request body:
     "send_again": {
       "type": "boolean",
       "description": "Its work can be sent again from here: a message, a lead to the CRM, or an erasure there."
+    },
+    "unanswered": {
+      "type": "boolean",
+      "description": "About a refund Razorpay gave no answer to, so it may have been made: look there before refunding."
     }
   },
   "required": [
@@ -82002,7 +82370,8 @@ Request body:
     "count",
     "told_at",
     "last_seen_at",
-    "send_again"
+    "send_again",
+    "unanswered"
   ],
   "additionalProperties": false
 }
@@ -82131,6 +82500,9 @@ Request body:
       "type": "integer",
       "description": "In paise. What has gone back of it."
     },
+    "refunds": {
+      "$ref": "#/components/schemas/RefundsSoFar"
+    },
     "created_at": {
       "type": "string",
       "format": "date-time"
@@ -82181,6 +82553,7 @@ Request body:
     "status",
     "amount",
     "refunded_amount",
+    "refunds",
     "created_at",
     "captured_at",
     "books",
@@ -82497,7 +82870,17 @@ Request body:
     "key": {
       "type": "string",
       "format": "uuid",
-      "description": "With an amount: the key the console's drawer made once, when it opened. A part refund pressed again from the same drawer shares it, so Razorpay makes it once."
+      "description": "The key the console's drawer made once, when it opened. A refund pressed again from the same drawer shares it, so it is one refund, made once."
+    },
+    "seen": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/RefundsSoFar"
+        },
+        {
+          "description": "The payment's refunds as its list gave them when the drawer opened. Refused with terms_changed where they stand otherwise now, and where this or the key is left out."
+        }
+      ]
     }
   },
   "required": [

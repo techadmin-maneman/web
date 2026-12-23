@@ -26,6 +26,7 @@ import { clientOf } from "../../http/client-session.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { clientRoute } from "../../http/session-routes.ts";
+import { RefundsSoFarSchema } from "../schemas/refunds-so-far.ts";
 import { NoShowNoteSchema } from "../schemas/visits.ts";
 
 const VisitRefSchema = z
@@ -138,7 +139,13 @@ const RefundEntrySchema = z
   .strict()
   .openapi("RefundEntry");
 
-export const EntrySchema = z.discriminatedUnion("kind", [PaymentEntrySchema, RefundEntrySchema]);
+const EntrySchema = z.discriminatedUnion("kind", [PaymentEntrySchema, RefundEntrySchema]);
+
+/** The same as ops read it: a payment with where its refunds stand, which the refund drawer sends back. */
+export const OpsEntrySchema = z.discriminatedUnion("kind", [
+  PaymentEntrySchema.extend({ refunds: RefundsSoFarSchema }).openapi("OpsPaymentEntry"),
+  RefundEntrySchema,
+]);
 
 /** What happened to the client's service-visit credits, entry by entry, as the ledger keeps them. */
 const CreditLineSchema = z

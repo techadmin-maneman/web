@@ -132,7 +132,7 @@ describe("the open alerts on Tasks", () => {
       "custom_order_payment_stranded:p": ALERT_WORDS.custom_order_payment_stranded({ ...paid, order }),
       "custom_order_po_not_drafted:o": ALERT_WORDS.custom_order_po_not_drafted({ order }),
       "custom_order_link_not_cancelled:o": ALERT_WORDS.custom_order_link_not_cancelled({ order, link: "plink-1" }),
-      "custom_order_refund:o": refundLeftToOps("refused", `custom order ${order}`, paid.payment, paid.amount),
+      "custom_order_refund:o": refundLeftToOps("refused", `custom order ${order}`, paid.payment, paid.amount).message,
       "books_unapplied:p": ALERT_WORDS.books_order_left_off({ ...paid, order, invoice: "inv-1", books: "bp-1" }),
       "razorpay_payment_unheard:p": ALERT_WORDS.razorpay_payment_unheard({
         ...paid,

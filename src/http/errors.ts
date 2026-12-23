@@ -229,6 +229,9 @@ export const ERROR_CODES = [
   "out_of_warranty",
   // A custom order's refund asked for a reason that does not hold (docs/decisions/0176-custom-order-refunds.md).
   "refund_not_due",
+  // Another sum asked for from a console drawer whose first may have been made
+  // (docs/decisions/0100-a-refund-is-made-once.md).
+  "refund_asked",
   // A payment made by UPI at the visit, to the bank, which no refund through Razorpay reaches (docs/decisions/0209).
   "paid_by_upi",
   // A UPI payment recorded for a visit not paid at the visit, one already paid, or under a UTR already recorded
@@ -409,6 +412,7 @@ export const ERROR_STATUS = {
   return_settled: 409,
   out_of_warranty: 409,
   refund_not_due: 409,
+  refund_asked: 409,
   paid_by_upi: 409,
   not_due: 409,
   already_paid: 409,

@@ -126,6 +126,7 @@ export interface Rows {
     readonly resolved_at: string | null;
     readonly told_at: string | null;
     readonly last_told_at: string | null;
+    readonly unanswered: number;
   };
   readonly appointment_add_ons: {
     readonly appointment_id: string;
@@ -1869,6 +1870,16 @@ export interface Rows {
     readonly created_at: string;
     readonly updated_at: string;
     readonly opens: number;
+  };
+  readonly refund_asks: {
+    readonly drawer_key: string;
+    readonly payment_id: string;
+    readonly amount: number;
+    readonly receipt: string;
+    readonly asked_at: string;
+    readonly ended_at: string | null;
+    readonly answer: string | null;
+    readonly nth: number;
   };
   readonly refunds: {
     readonly id: string;
