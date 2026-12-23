@@ -33,7 +33,7 @@ export interface StepSaid {
   readonly now: InBoth<string | null>;
   /** The new words, a language carried over included; null where there are none. */
   readonly next: InBoth<string | null> | null;
-  /** The languages the new words change, a button or an answer included. */
+  /** The languages the new words change, a button included. */
   readonly changed: InBoth<boolean>;
   /** What stands in place of a Hindi that is not written. */
   readonly noHindi: string;
@@ -42,8 +42,10 @@ export interface StepSaid {
   readonly opensOn?: Language;
   /** Keeps new words in a language: null once kept, else why not. Null where they may not be changed. */
   readonly keep: ((language: Language, text: string) => Promise<string | null>) | null;
-  /** The rows beneath the words, as a button or what a call finds out; they only read in the approval. */
+  /** The rows beneath the words, as a button; they only read in the approval. */
   readonly rows?: (language: Language, version: Version, mayChange: boolean) => ReactNode;
+  /** What both languages share and the new words change, after them in the approval. */
+  readonly shared?: ReactNode;
 }
 
 /** Words a step has had, in one language. */

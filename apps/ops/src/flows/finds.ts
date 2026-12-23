@@ -2,6 +2,7 @@
 // choices with commas between.
 
 import type { Ask } from "@rules/policy/flows.ts";
+import { callSaid as copy } from "../content/call-said.ts";
 
 export interface AskTyped {
   readonly name: string;
@@ -23,6 +24,10 @@ const choicesOf = (typed: string): string[] =>
     .split(",")
     .map((choice) => choice.trim())
     .filter((choice) => choice !== "");
+
+/** What an answer may be, in words: its type, or the choices of a list. */
+export const saysType = (ask: Ask): string =>
+  ask.type === "one_of" ? ask.options.join(", ") : (copy.finds.types.find(([type]) => type === ask.type)?.[1] ?? "");
 
 /** The box that keeps an answer from being kept; null where none does. */
 export function missingIn({ name, type, choices }: AskTyped): "name" | "choices" | null {

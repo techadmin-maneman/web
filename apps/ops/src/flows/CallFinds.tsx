@@ -18,7 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { callSaid as copy } from "../content/call-said.ts";
 import { EDITING } from "../content/common.ts";
 import list from "../lib/moves.module.css";
-import { askOf, keyFor, missingIn, NEW_ASK, typedOf, type AskTyped } from "./finds.ts";
+import { askOf, keyFor, missingIn, NEW_ASK, saysType, typedOf, type AskTyped } from "./finds.ts";
 import { KeySelect } from "./KeySelect.tsx";
 import styles from "./step-drawer.module.css";
 
@@ -27,9 +27,6 @@ type Call = Extract<FlowStep, { kind: "call" }>;
 export type Keep<Part> = (part: Part) => Promise<{ readonly ok: true } | ({ readonly ok: false } & Failure)>;
 
 const TYPES = new Map<string, Ask["type"]>(copy.finds.types.map(([type]) => [type, type]));
-
-const saysType = (ask: Ask): string =>
-  ask.type === "one_of" ? ask.options.join(", ") : (copy.finds.types.find(([type]) => type === ask.type)?.[1] ?? "");
 
 /** One answer's boxes in its row: its name and its type, and beneath them the choices of a list. */
 function AskBoxes(props: { control: FieldControl; typed: AskTyped; type: (next: AskTyped) => void }) {

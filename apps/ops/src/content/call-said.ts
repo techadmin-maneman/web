@@ -5,8 +5,25 @@ import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 
 export const callSaid = {
   off: "Calls are off, so nobody is called.",
+  /** Where a call's new words stand, at the top of its drawer. */
+  notes: {
+    draft: "Clients hear the old words until these are approved and the flow is published.",
+    approved: "Clients hear the old words until the flow is published.",
+    /** For a call nobody has had yet. */
+    first: "Nobody hears these until they are approved and the flow is published.",
+    firstApproved: "Nobody hears these until the flow is published.",
+  },
+  discard: {
+    body: "In English and Hindi. Clients go on hearing the old ones.",
+    late: "These words were published first, so clients hear them now. The words before are in History.",
+  },
+  back: (hasNewer: boolean) =>
+    `In English and Hindi, once the flow is published. They are approved already.${
+      hasNewer ? " The new words go too." : ""
+    }`,
   finds: {
     title: "To find out",
+    nothing: "Nothing",
     answer: (place: number) => `Answer ${String(place)}`,
     name: "Answer",
     type: "Type",
@@ -31,6 +48,23 @@ export const callSaid = {
     value: (tries: number, apart: number) =>
       tries === 1 ? "1 at most" : `${String(tries)} at most, ${String(apart)} ${apart === 1 ? "hour" : "hours"} apart`,
   },
+  /** A test of the words on one of the team, by their first name. */
+  test: {
+    calling: (who: string) => `Calling ${who}. Pick up to hear it.`,
+    again: "Send again",
+    errors: (who: string) => ({
+      to: "They have no mobile now. Choose someone else.",
+      number_in_use: "That’s a client’s mobile now. Choose someone else.",
+      superseded: "These words have changed. Close this and read them again.",
+      not_ready: `${who}’s mobile isn’t on the list for test calls.`,
+      unavailable: "Calls aren’t switched on yet.",
+      not_changeable: "These words can’t be changed.",
+      not_permitted: NOT_PERMITTED,
+      offline: OFFLINE,
+      unconfirmed: UNCONFIRMED,
+      unknown: FAILED,
+    }),
+  },
   errors: {
     name: "Name the answer.",
     choices: "Give two choices or more, with commas between.",
@@ -46,6 +80,8 @@ export const callSaid = {
     line_break: "Keep it on one line.",
     asked_twice: "This call already finds that out.",
     too_many: "That’s more than one call can find out.",
+    hi: "Write the Hindi before these can be approved.",
+    flow: "The flow asks after an answer these don’t find out. Change the flow first.",
     superseded: "Someone changed these words first. Reload to see them as they are now.",
     not_changeable: "These words can’t be changed.",
     not_permitted: NOT_PERMITTED,

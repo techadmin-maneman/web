@@ -105,6 +105,7 @@ export function Approval({ name, steps, moved, busy, refusal, onApprove, onClose
         <div key={id} className={styles.step}>
           {steps.length > 1 && <StepName name={step} said={said} />}
           <InBoth said={said} />
+          {said.shared}
         </div>
       ))}
     </FormDrawer>
