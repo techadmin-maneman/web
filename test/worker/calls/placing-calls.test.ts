@@ -10,6 +10,7 @@ import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
 import { createLogger } from "../../../src/log.ts";
 import { ENGINE, FlowDefinition, problemsOf } from "../../../src/policy/flows.ts";
 import { captureLogs, markDatabase } from "../helpers.ts";
+import { merge } from "../merging/merged.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 import { LINES, type Line } from "./two-providers.ts";
 
@@ -276,6 +277,20 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
       await run("UPDATE people SET mobile_e164 = '+919810000063' WHERE id = ?1", PERSON);
       await minute(0);
       expect(line.asked).toMatchObject([{ mobileE164: "+919810000063" }]);
+    });
+
+    it("goes once, to the record they were merged into", async () => {
+      const kept = "55555555-5555-4555-8555-5555555555c4";
+      await insertPerson(kept, "+919810000065", "Karan Bhatia");
+      expect(await merge(kept, PERSON, after(-1))).toBe("merged");
+      await minute(0);
+      expect(line.asked).toEqual([]);
+      // The merge has been looked at.
+      await run("DELETE FROM flow_events");
+      await minute(1);
+      await minute(2);
+      expect(line.asked).toMatchObject([{ mobileE164: "+919810000065" }]);
+      expect(await env.DB.prepare("SELECT person_id FROM calls").first("person_id")).toBe(kept);
     });
 
     it("goes to no number a list leaves out", async () => {
