@@ -223,4 +223,30 @@ describe("money owed back on a hold", () => {
     });
     expect(payments.made.refunds).toEqual([{ paymentId: "pay_part", amount: 150000 }]);
   });
+
+  it("tells ops to check, and keeps the hold, while a drawer's refund of its payment is being sent, then refunds it", async () => {
+    await fittedClient();
+    const ordered = await heldAndOrdered();
+    await webhook("payment.captured", "evt_paid", payment("pay_held", ordered, at(13 * 60)), fakeDependencies());
+    // Paid late, it was given back as it landed: as though that had never been asked for, and a drawer now asks.
+    await env.DB.batch([
+      env.DB.prepare("UPDATE slot_holds SET state = 'held', refunded_at = NULL WHERE id = ?1").bind(ordered.holdId),
+      env.DB.prepare("DELETE FROM refund_asks"),
+      env.DB.prepare("DELETE FROM refunds"),
+      env.DB.prepare(
+        `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, nth)
+         SELECT 'drawer', id, 50000, 'part-1', ?1, 1 FROM payments WHERE razorpay_payment_id = 'pay_held'`,
+      ).bind(NOW.toISOString()),
+    ]);
+    const payments = createStubPayments();
+    const letGo = () => giveBack({ db: env.DB, payments, now: NOW }, ordered.holdId, "test");
+
+    await expect(letGo()).rejects.toMatchObject({ outcome: "unanswered", paymentId: "pay_held" });
+    expect(payments.made.refunds).toEqual([]);
+    expect(await holdRow(ordered.holdId)).toMatchObject({ state: "held" });
+
+    await env.DB.prepare("UPDATE refund_asks SET ended_at = asked_at, answer = 'refused'").run();
+    expect(await letGo()).toMatchObject({ kind: "refunded", paymentId: "pay_held" });
+    expect(payments.made.refunds).toHaveLength(1);
+  });
 });
