@@ -65,6 +65,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Leave kept in step with Frappe HR | `hr_leave_links`, `hr_sync_marks` | Leave linked to Frappe since is unlinked, and the hourly pass reads Frappe's changes again from where it was | Nothing by hand: the next passes link each leave again to the application Frappe already holds for its days |
 | Pay sent to Frappe HR's payroll | `hr_payroll_sends`, `hr_reimbursements`, `hr_payroll_postings` | A month sent since shows on Technician pay as not sent, and an expense report paid since may go in a later month | Sending the month again from Technician pay, which replaces what Frappe holds for it |
 | The database's identity, and the restore's own switch | `deployment_identity`, `maintenance` | The identity is the same at every minute. Going back undoes the switch, so the steps turn it on again | Nothing |
+| The words ops gave the messages | `message_wordings`, `message_wording_texts` | Words given a message since are lost, and one WhatsApp passed since goes in the words before; one sent to WhatsApp since is known by a name we no longer hold | Giving the words and approving them again, which sends them to WhatsApp under a new name |
 
 ## Tables
 
@@ -175,6 +176,8 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [maintenance](#maintenance): One row while D1 is being restored: the cron and the queue consumers stand still until it is deleted (runbook, "Restoring D1").
 - [message_template_texts](#message_template_texts): Each version's text in English and in Hindi, as WhatsApp has it: its variables, its buttons, and whether WhatsApp has approved it (ADR 0435).
 - [message_template_versions](#message_template_versions): Each version of each WhatsApp template but the login code's: the message it is a version of, how WhatsApp files it, and whether a picture goes above it (ADR 0435).
+- [message_wording_texts](#message_wording_texts): Those words in English and in Hindi: who gave them, and where WhatsApp stands on them (ADR 0441).
+- [message_wordings](#message_wordings): Each set of new words ops give a WhatsApp message: its number, its name at WhatsApp, and who approved it and when (ADR 0441).
 - [move_proposals](#move_proposals): A move to another day ops asked a client to confirm: where the visit would go, until when, and whether it was accepted, taken back or made moot (ADR 0115).
 - [no_show_cases](#no_show_cases): The evidence a no-show is ruled on, the ruling, and what a charge cost the client (ADR 0065, ADR 0072, ADR 0096).
 - [no_show_disputes](#no_show_disputes): A client's dispute of a no-show's charge, one a charge, and ops' ruling on it, refunded or upheld, with their reason (ADR 0096).
@@ -2680,6 +2683,50 @@ Made by `0313_message_templates.sql`.
 
 Indexes:
 
+- A `UNIQUE` constraint: unique on (`message`, `version`)
+
+## message_wording_texts
+
+Those words in English and in Hindi: who gave them, and where WhatsApp stands on them (ADR 0441).
+
+Made by `0320_message_wordings.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `wording_id` | TEXT | no |  | primary key; → `message_wordings.id` |  |
+| `language` | TEXT | no |  | primary key |  |
+| `body` | TEXT | no |  |  | As WhatsApp takes it, its variables numbered from 1. |
+| `takes` | TEXT | no |  |  | For each variable in turn, the message's param it takes (JSON). |
+| `buttons` | TEXT | no |  |  | Its buttons in order (JSON). |
+| `set_by` | TEXT | yes |  |  | Who gave these words, and when; NULL where they are the words before, carried over. |
+| `set_at` | TEXT | yes |  |  |  |
+| `status` | TEXT | no |  |  | 'draft'; 'approved' by us, to be sent; 'asked', sent with no answer yet; 'with_whatsapp'; 'passed'; 'refused'; 'promotional', filed as promotional where we asked for utility. Clients get them once both languages have passed. |
+| `reason` | TEXT | yes |  |  | Why WhatsApp refused them, as it says. |
+| `asked_at` | TEXT | yes |  |  |  |
+| `read_at` | TEXT | yes |  |  | When WhatsApp's answer kept here was asked for: one asked for before it changes nothing. |
+
+## message_wordings
+
+Each set of new words ops give a WhatsApp message: its number, its name at WhatsApp, and who approved it and when (ADR 0441).
+
+Made by `0320_message_wordings.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `message` | TEXT | no |  |  | The message they are words of, as message_template_versions.message. |
+| `version` | INTEGER | no |  |  |  |
+| `name` | TEXT | yes |  |  | What WhatsApp knows them by: NULL until we approve them, and kept before they are sent. |
+| `category` | TEXT | no |  |  | How we ask WhatsApp to file them, the same in both languages. |
+| `image_header` | INTEGER | no |  |  |  |
+| `revision` | TEXT | no |  |  | New at each edit, so an edit or an approval of words since changed is refused. |
+| `approved_by` | TEXT | yes |  |  |  |
+| `approved_at` | TEXT | yes |  |  |  |
+| `created_at` | TEXT | no |  |  |  |
+
+Indexes:
+
+- A `UNIQUE` constraint: unique on (`name`)
 - A `UNIQUE` constraint: unique on (`message`, `version`)
 
 ## move_proposals

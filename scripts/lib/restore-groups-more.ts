@@ -104,4 +104,11 @@ export const MORE_GROUPS: readonly RestoreGroup[] = [
     leftAtT: "The identity is the same at every minute. Going back undoes the switch, so the steps turn it on again",
     putBackBy: "Nothing",
   },
+  {
+    what: "The words ops gave the messages",
+    tables: ["message_wordings", "message_wording_texts"],
+    leftAtT:
+      "Words given a message since are lost, and one WhatsApp passed since goes in the words before; one sent to WhatsApp since is known by a name we no longer hold",
+    putBackBy: "Giving the words and approving them again, which sends them to WhatsApp under a new name",
+  },
 ];

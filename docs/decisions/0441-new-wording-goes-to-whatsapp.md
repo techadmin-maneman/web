@@ -1,0 +1,58 @@
+# 0441. A message's new words go to WhatsApp, and the old ones out until it passes them
+
+- Status: accepted
+- Date: 2026-12-23
+- Topic: Messages and the CRM
+- Amends [0126](0126-the-words-page.md): a WhatsApp message a flow sends gets its new words here, in English and in
+  Hindi, and not from the Words page
+- Amends [0128](0128-messages-with-the-words-set.md): new words reach clients through MSG91 once WhatsApp has passed
+  them, where they never did
+- Amends [0435](0435-whatsapp-templates-in-the-database.md): a send reads the words ops gave and WhatsApp passed before
+  the template's rows, and a promotional text with no stop button is refused by its own category
+
+## Context
+
+Growth are to change what the flows' messages say, in both languages, without a release. MSG91 sends only templates
+WhatsApp has approved, by name, and an approval takes minutes or days, may be refused, may file a message as
+promotional, and may be taken back later. A client must never get words WhatsApp has not passed, nor one language new
+and the other old.
+
+## Decision
+
+1. **New words are a version of their own.** `message_wordings` holds a message's new words, numbered, and
+   `message_wording_texts` each language of them, with who gave it and where WhatsApp stands on it. They begin as the
+   words going out. An edit names the revision it was made on, so one made on words since changed is refused.
+2. **One approval of ours covers both languages.** A message with no Hindi cannot be approved, and nothing goes to
+   WhatsApp before the approval. The approval gives the version a name of its own at WhatsApp, `<message>_w<version>_`
+   and a random end, kept before anything is sent: staging and production may share a number, and a name that could be
+   guessed might find the other's template and take its answer.
+3. **Each language is submitted once.** It is claimed first. Where MSG91's answer is lost it is not sent again: the
+   check finds it by its name, and one not found within an hour is told as refused, to be approved again under a new
+   name. A refused key or a busy MSG91 gives the claim back, and the job tries again.
+4. **A job reads WhatsApp's answers every 15 minutes,** in one request, and only while a version waits or is in force.
+   An answer asked for before the one kept changes nothing; nor does a status we do not know, or a template missing
+   from the list.
+5. **The newest version with both languages passed is in force,** worked out at each read: so both change over
+   together, and both go back together to the words before should WhatsApp pause, disable or re-file one.
+6. **A refusal, and words WhatsApp files as promotional where we asked for utility, end that version.** The old words
+   go on, and the reason is kept. Words cannot be changed while WhatsApp has them; once refused, an edit starts the next
+   version from them.
+7. **What may be changed:** the words, held to the Words page's checks against the words going out, and the label of a
+   button that opens an address. The stop button and a reply button stay as they are: the law needs the one, and the
+   chat reads the other by its label. A flow locked whole, and a step locked, keep their words (ADR 0437).
+8. **A send falls back as before.** Where the words cannot be read, ask for what the message does not have, or promote
+   with no stop button, the message goes in the code's text and ops are told once.
+9. **Submitting is a setting of the environment,** `MESSAGE_WORDS_SUBMITTED`: on in production, off on staging, where an
+   approval is kept and nothing is sent to WhatsApp. Reading the answers does not depend on it.
+10. **The words are in tables of their own,** which the release before this one does not read: after going back to it,
+    messages go in the words it knows.
+
+## Consequences
+
+- The console has no screen for this yet; its API is `/api/message-words`.
+- A Hindi text goes only where the message's details are said in Hindi, which is up to the demo; Hindi given to a later
+  message is kept and passed, and not sent yet.
+- One more statement in the read each message sent makes, in the same batch.
+- A job more in the cron, which asks MSG91 nothing while no message has new words.
+- Tests: `test/worker/messages/message-words.test.ts`, `test/worker/messages/words-at-whatsapp.test.ts`,
+  `test/worker/messages/words-sent.test.ts`.

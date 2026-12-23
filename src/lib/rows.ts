@@ -1202,6 +1202,31 @@ export interface Rows {
     readonly category: string;
     readonly image_header: number;
   };
+  readonly message_wording_texts: {
+    readonly wording_id: string;
+    readonly language: string;
+    readonly body: string;
+    readonly takes: string;
+    readonly buttons: string;
+    readonly set_by: string | null;
+    readonly set_at: string | null;
+    readonly status: string;
+    readonly reason: string | null;
+    readonly asked_at: string | null;
+    readonly read_at: string | null;
+  };
+  readonly message_wordings: {
+    readonly id: string;
+    readonly message: string;
+    readonly version: number;
+    readonly name: string | null;
+    readonly category: string;
+    readonly image_header: number;
+    readonly revision: string;
+    readonly approved_by: string | null;
+    readonly approved_at: string | null;
+    readonly created_at: string;
+  };
   readonly move_proposals: {
     readonly id: string;
     readonly appointment_id: string;
