@@ -17,6 +17,8 @@ describe("a template submitted", () => {
     ["not_now", () => json({ hasError: true }, 429)],
     ["unknown", () => json({ hasError: true }, 502)],
     ["unknown", () => new Response("<html>")],
+    ["unknown", () => json({})],
+    ["unknown", () => json({ type: "error" })],
     [
       "unknown",
       () => {

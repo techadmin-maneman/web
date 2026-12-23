@@ -29,7 +29,7 @@ interface Msg91 {
   submit: () => Response;
   /** Where each language stands in its list; a language left out is not in it. */
   holds: Partial<Record<ChatLanguage, Stands>>;
-  category: string;
+  category: string | null;
 }
 
 let msg91: Msg91;
@@ -48,7 +48,10 @@ function context(changes: Partial<AtWhatsApp> = {}, submitsWords = true) {
     [SUBMIT_URL]: () => msg91.submit(),
     [listUrl(NUMBER)]: async () => {
       const languages = Object.entries(msg91.holds).map(([language, stands]) => ({ language, ...stands }));
-      return json({ hasError: false, data: [{ name: await nameNow(), category: msg91.category, languages }] });
+      return json({
+        hasError: false,
+        data: [{ name: await nameNow(), category: msg91.category ?? undefined, languages }],
+      });
     },
   });
   const settings = { authKey: "key", integratedNumber: NUMBER, webhookToken: null, submitsWords };
@@ -185,6 +188,16 @@ describe("WhatsApp's answer", () => {
     await read(15);
     expect(await goesNew()).toBe(false);
     msg91.holds = bothAre("APPROVED");
+    await read(30);
+    expect(await goesNew()).toBe(true);
+  });
+
+  it("keeps the old words while it does not say how it files the new ones", async () => {
+    msg91.category = null;
+    msg91.holds = bothAre("APPROVED");
+    await read();
+    expect(await goesNew()).toBe(false);
+    msg91.category = "UTILITY";
     await read(30);
     expect(await goesNew()).toBe(true);
   });

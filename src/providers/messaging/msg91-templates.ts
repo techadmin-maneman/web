@@ -56,7 +56,10 @@ export function createMsg91Templates(settings: Msg91Settings, deps: VendorFetchD
       if ([401, 403, 429].includes(response.status)) return { outcome: "not_now" };
       const answer = Answer.safeParse(await response.json().catch(() => null)).data;
       if (answer === undefined) return { outcome: "unknown" };
-      if (response.ok && answer.hasError !== true && answer.status !== "fail") return { outcome: "taken" };
+      const isRefusal = !response.ok || answer.hasError === true || answer.status === "fail";
+      // Only a clear yes is one: any other answer is looked for in the list, as a lost one is.
+      if (!isRefusal)
+        return { outcome: answer.hasError === false || answer.status === "success" ? "taken" : "unknown" };
       const said =
         typeof answer.errors === "string" ? answer.errors : (answer.message ?? JSON.stringify(answer.errors ?? ""));
       return { outcome: "refused", reason: said.slice(0, 300) };

@@ -144,7 +144,9 @@ function standingOf(text: Waiting, held: HeldTemplate): Standing {
     const why = held.status === "REJECTED" && reason !== "" && reason !== "NONE" ? held.reason : held.status;
     return { status: "refused", reason: why };
   }
-  if (held.status === "APPROVED") return { status: "passed", reason: null };
+  // Passed only once it says how it files it: with no category it could be a promotional one.
+  if (held.status === "APPROVED" && (held.category !== null || text.category === "marketing"))
+    return { status: "passed", reason: null };
   return { status: text.status === "asked" ? "with_whatsapp" : text.status, reason: null };
 }
 
