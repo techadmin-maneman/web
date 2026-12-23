@@ -18,6 +18,7 @@ import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
 import { useEffect, useRef, useState } from "react";
 import { EDITING } from "../content/common.ts";
 import { drawers as copy, editing as words } from "../content/flow-drawers.ts";
+import { useIsPhone } from "../lib/media.ts";
 import { Moves } from "../lib/Moves.tsx";
 import list from "../lib/moves.module.css";
 import { askChoices, asksFor, keyOf, type Condition } from "./conditions.ts";
@@ -42,6 +43,7 @@ function AskBoxes(props: {
   readonly type: (next: readonly string[]) => void;
   readonly asks: readonly Condition[];
 }) {
+  const isPhone = useIsPhone();
   const { flow, control, draft, type, asks } = props;
   const last = useAddedBox<HTMLSpanElement>(draft.length);
   return (
@@ -75,7 +77,7 @@ function AskBoxes(props: {
       ))}
       {draft.length < asks.length && !draft.includes("") && (
         <TextButton
-          compact
+          compact={!isPhone}
           onClick={() => {
             type([...draft, ""]);
           }}

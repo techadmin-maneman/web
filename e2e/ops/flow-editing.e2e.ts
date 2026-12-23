@@ -271,6 +271,19 @@ test("keeps the keyboard on a condition's boxes in its row, and as Add condition
   await expect(box(drawer, drawers.orIf)).toBeFocused();
 });
 
+test("gives Or another a finger's height on a phone", async ({ page }) => {
+  await open(page, OPEN);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await at(page, "going_ahead").click();
+  const drawer = page.getByRole("dialog");
+  await drawer
+    .getByRole("button", { name: /^(Edit|Change)/ })
+    .first()
+    .click();
+  const { height = 0 } = (await button(drawer, words.orAnother).boundingBox()) ?? {};
+  expect(height).toBeGreaterThanOrEqual(44);
+});
+
 test("says who changed the flow first where a row or an added step is refused, and keeps what was typed", async ({
   page,
 }) => {
