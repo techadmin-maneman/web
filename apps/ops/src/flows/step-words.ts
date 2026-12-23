@@ -160,7 +160,7 @@ function nearestWait(
       way === "before"
         ? steps.filter((step) => leads(step).includes(at))
         : steps.filter((step) => here !== undefined && leads(here).includes(step.id));
-    const wait = beside.find((step) => step.kind === "wait" && counts(step));
+    const wait = beside.find((step): step is Of<"wait"> => step.kind === "wait" && counts(step));
     if (wait !== undefined) return wait;
     for (const step of beside) if (!seen.has(step.id)) left.push(step.id);
     for (const step of beside) seen.add(step.id);
