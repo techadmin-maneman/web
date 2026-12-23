@@ -3,6 +3,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
+import { ENGINE } from "../../../src/policy/flows.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { captureLogs, fakeDependencies, LOCAL_CONFIG, markDatabase, NOW } from "../basics.ts";
 import { log, message } from "../messages/messaging-fixtures.ts";
@@ -48,6 +49,12 @@ it("is left unsent once its step is off in the version in force", async () => {
 
 it("goes while its step is off in a draft alone", async () => {
   await stepOff(null);
+  expect(await sentNow()).toMatchObject({ state: "sent" });
+});
+
+it("goes while its step is off in a version of a later release alone", async () => {
+  await stepOff(NOW.toISOString());
+  await run("UPDATE flow_versions SET engine = ?1 WHERE flow_id = 'tryon' AND version = 2", ENGINE + 1);
   expect(await sentNow()).toMatchObject({ state: "sent" });
 });
 

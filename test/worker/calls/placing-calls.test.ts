@@ -2,7 +2,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { claimCall, newsOfCall } from "../../../src/domain/calls/calls.ts";
+import { callsToLookAt, claimCall, newsOfCall } from "../../../src/domain/calls/calls.ts";
 import { serveCalls, type Calling } from "../../../src/domain/calls/placing-calls.ts";
 import { AFTER_DEMO } from "../../../src/domain/flows/after-visit.ts";
 import { openRuns } from "../../../src/domain/flows/open-runs.ts";
@@ -491,6 +491,24 @@ it("is given to its person in words", async () => {
   expect(calls).toMatchObject([
     { answers: "Whether they wear a patch: Yes", transcript: "Assistant: Do you wear a patch?\nYou: I do." },
   ]);
+});
+
+it.each([
+  ["where its live version calls", "UPDATE flow_versions SET engine = engine", ["credits"]],
+  [
+    "not where only a later release's version calls",
+    `UPDATE flow_versions SET engine = ${String(ENGINE + 1)} WHERE version = 3`,
+    [],
+  ],
+  ["not where only its draft calls", "UPDATE flow_versions SET live_at = NULL WHERE version = 3", []],
+  [
+    "not where its version sends messages alone",
+    'UPDATE flow_versions SET definition = replace(definition, \'"kind":"call"\', \'"kind":"message"\') WHERE version = 3',
+    [],
+  ],
+])("looks at a flow each minute, %s", async (_, change, flows) => {
+  await run(change);
+  expect((await callsToLookAt(env.DB)).flows).toEqual(flows);
 });
 
 it("reads each minute only the runs a result may move on", async () => {
