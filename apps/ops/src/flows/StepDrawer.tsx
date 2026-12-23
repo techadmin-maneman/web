@@ -16,7 +16,7 @@ import { dropOf, pathOf, placeOf, pathsOfStep, stepsIn, type Drop, type Path } f
 import type { Chosen, FlowPage, FlowView } from "./flow-view.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { AfterRow } from "./EditRows.tsx";
-import { RemoveStep } from "./RemoveStep.tsx";
+import { RemoveStep, withoutStep } from "./RemoveStep.tsx";
 import { CallRows, MessageRows } from "./SaidRows.tsx";
 import { askWords, isByStart, nameWords, oftenWords, upper, whenWords, whoWords } from "./step-words.ts";
 import { WaitRows } from "./WaitRows.tsx";
@@ -213,10 +213,14 @@ export function StepDrawer({ page, chosen }: { page: FlowPage; chosen: Chosen })
   const opened = openedOf(page, chosen);
   if (opened === null) return null;
   const { title, note = null, rows } = opened;
+  const without = chosen.kind === "step" ? withoutStep(page, chosen.id) : null;
   return (
     <FormDrawer
       title={title}
       sub={page.flow.name}
+      foot={
+        chosen.kind === "step" && without !== null ? <RemoveStep page={page} id={chosen.id} now={without} /> : undefined
+      }
       onClose={() => {
         page.choose(null);
       }}
@@ -227,7 +231,6 @@ export function StepDrawer({ page, chosen }: { page: FlowPage; chosen: Chosen })
         </div>
       )}
       {rows}
-      {chosen.kind === "step" && <RemoveStep page={page} id={chosen.id} />}
     </FormDrawer>
   );
 }
