@@ -13,6 +13,9 @@ describe("a changed line of the site", () => {
   it("types no price and no reward, which the price book and the console set", () => {
     expect(wordRefusal("From Rs. 30,000.", "From {firstFit}.", "site")).toBe("holes");
     expect(wordRefusal("{firstFit}, or Rs. 2,000 off.", "{firstFit}.", "site")).toBe("price");
+    for (const price of ["Rs 2,000", "rs. 2,000", "INR 2,000", "2,000 rupees", "2000 Rs", "2000/-"])
+      expect([price, wordRefusal(`Now ${price} off.`, "Now less.", "site")]).toEqual([price, "price"]);
+    expect(wordRefusal("Within 2 hours 30.", "In 2 hours or so.", "site")).toBeNull();
     expect(wordRefusal("You get 3 service visits.", "Visits that land when you are fitted.", "site")).toBe("visits");
   });
 

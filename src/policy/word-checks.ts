@@ -11,15 +11,15 @@ export type WordRefusal =
 const HOLE = /\{\{\d+\}\}|\{[a-zA-Z]+\}/g;
 
 /**
- * "Rs." or a rupee sign before a digit, or a sum in Hindi: a price written into a sentence, where the price book fills a
- * hole.
+ * A sum in rupees, in English or in Hindi, its figures in either: a price written into a sentence, where the price book
+ * fills a hole.
  */
 const TYPED_PRICE =
-  /(?:Rs\.|\u20B9|(?<![\u0900-\u097F])(?:रु\.?|रुपये|रुपए))\s?\d|\d\s?(?:रु(?![\u0900-\u097F])|रुपये|रुपए)/;
+  /(?:\b(?:Rs\.?|INR)|\u20B9|(?<![\u0900-\u097F])(?:रु\.?|रुपये|रुपए))\s?[\d०-९]|[\d०-९]\s?(?:(?:Rs|INR|rupees?)\b|\/-|रु(?![\u0900-\u097F])|रुपये|रुपए)/i;
 
 /** A count of visits a referral earns, in figures or in words, which what ops set builds. */
 const TYPED_VISITS =
-  /\d+ (?:सर्विस )?विज\u093C?िट|\b\d+ (?:service )?visits?\b|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) (?:service )?visits? (?:free|lands?|do(?:es)? not apply)\b/i;
+  /[\d०-९]+ (?:सर्विस )?विज\u093C?िट|\b\d+ (?:service )?visits?\b|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) (?:service )?visits? (?:free|lands?|do(?:es)? not apply)\b/i;
 
 const PLACEHOLDER = /\bplaceholder\b|\blorem\b|\bTODO\b|\bTBD\b/i;
 
@@ -28,9 +28,21 @@ export const isPlaceholder = (text: string): boolean => PLACEHOLDER.test(text);
 
 /**
  * What a message's first line may not name: the lock screen shows it to anyone near the phone. "Fit" in Hindi is written
- * with its dot (U+093C) and without.
+ * with its dot (U+093C) and without; a dispatch is no patch, and "विगत", the past, no wig.
  */
-const SAYS_THE_VISIT = /hair|fit|बाल|हेयर|फ\u093C?िट/i;
+const SAYS_THE_VISIT = /hair|fit|\bpatch|\bwig|बाल|हेयर|फ\u093C?िट|पैच|(?<![\u0900-\u097F])विग(?!त)/i;
+
+/** A web or an email address, which WhatsApp makes a link of. "6 p.m." and "e.g." are none. */
+const ADDRESS = /(?:https?:\/\/|www\.)\S+|[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?![a-z0-9])\S*/gi;
+
+const addressesOf = (text: string): string[] =>
+  [...text.matchAll(ADDRESS)].map(([address]) => address.toLowerCase().replace(/[^\p{L}\p{N}]+$/u, ""));
+
+/** Whether a text has an address its wording before did not. */
+export function addsAddress(text: string, wording: string): boolean {
+  const before = new Set(addressesOf(wording));
+  return addressesOf(text).some((address) => !before.has(address));
+}
 
 const holesOf = (text: string): string[] => [...text.matchAll(HOLE)].map((match) => match[0]).sort();
 
