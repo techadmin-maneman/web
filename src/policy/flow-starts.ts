@@ -25,9 +25,11 @@ const ONE_OF: readonly (readonly OnlyFor[])[] = [
   ["demo", "a_fit", "a_service"],
 ];
 
-/** Whether one person may be who two flows are both for. */
+/** Whether one person may be who two flows are both for. They count on one campaign link at most (ADR 0421). */
 export function mayBothTake(one: readonly OnlyFor[], other: readonly OnlyFor[]): boolean {
   const all = [...one, ...other];
+  const links = new Set(all.flatMap((each) => (typeof each === "string" ? [] : each.came_by)));
+  if (links.size > 1) return false;
   return ONE_OF.every((group) => new Set(all.filter((each) => group.includes(each))).size <= 1);
 }
 

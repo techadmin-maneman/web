@@ -39,4 +39,9 @@ describe("two flows with one start", () => {
     expect(mayBothTake(["a_fit"], ["a_service"])).toBe(false);
     expect(mayBothTake(["a_fit"], ["lead"])).toBe(true);
   });
+
+  it("take nobody in common by two campaign links, as a person counts on one", () => {
+    expect(mayBothTake([{ came_by: "link-one" }], [{ came_by: "link-two" }])).toBe(false);
+    expect(mayBothTake([{ came_by: "link-one" }], [{ came_by: "link-one" }, "lead"])).toBe(true);
+  });
 });
