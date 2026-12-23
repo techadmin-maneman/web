@@ -4,7 +4,7 @@
 
 import type { MessageKind } from "../../config/message-kinds.ts";
 import type { Logger } from "../../log.ts";
-import { cameAt, cameIfBefore, openSpan, type Span, type ValueOf } from "../../policy/flow-times.ts";
+import { cameIfBefore, openSpan, overAt, type Span, type ValueOf } from "../../policy/flow-times.ts";
 import {
   actionsAfter,
   isWait,
@@ -212,11 +212,8 @@ export async function doOpen(
 }
 
 /** When a run goes on without a step's result. */
-function dueAt(step: Action, { now, valueOf }: Pass): string {
-  const longest = step.longest ?? { days: 1 };
-  const until = { after: "trigger" as const, by: longest };
-  return (cameAt({ id: step.id, kind: "wait", until, next: step.id }, now, valueOf) ?? now).toISOString();
-}
+const dueAt = (step: Action, { now, valueOf }: Pass): string =>
+  overAt(step.longest ?? { days: 1 }, now, valueOf).toISOString();
 
 /** The widest span a wait's steps may go in, over the versions runs are on, each step then held to its own by the walk. */
 export function spanOf(flow: FlowToRun, wait: string, { now, valueOf }: Pass): Span | null {

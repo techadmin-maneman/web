@@ -78,6 +78,13 @@ export function openSpan(
   }
 }
 
+/** When a length from `now` is over, each day of it 24 hours; `now` itself where its setting names no number. */
+export function overAt(length: Length, now: Date, valueOf: ValueOf): Date {
+  const size = sizeOf(length, valueOf);
+  if (size === null) return now;
+  return new Date(now.getTime() + ("days" in size ? size.days * DAY_MS : size.ms));
+}
+
 /** When a wait's time comes, for its moment: the start of its day where it is in days. Null as above. */
 export function cameAt(wait: Wait, moment: Date, valueOf: ValueOf): Date | null {
   const offset = offsetOf(wait, valueOf);
