@@ -383,6 +383,15 @@ docs/tracking.md).
   lays them over the copy; `.github/workflows/site-words.yml` rebuilds staging's site after a publish
 - **Tests:** `test/worker/words/words.test.ts`, `test/node/words/`, `test/node/policy/word-checks.test.ts`
 
+### New words for the flows' messages
+
+- **Database work** (`src/domain/messages/`): `flow-messages` (which messages may have new words), `wordings` (given, changed and approved), `wordings-at-whatsapp` (sent to WhatsApp, and its answers read), `wording-in-force` (the words a send uses), `wording-reasons` (a refusal in words), `template-form` (a text's columns, checked)
+- **Rules** (`src/policy/`): `word-checks`, `template-samples` (the made-up details WhatsApp's reviewers are shown)
+- **Provider** (`src/providers/messaging/`): `msg91-templates`, `template-payload`
+- **Routes** (`src/routes/`): `ops/message-words`
+- **Jobs** (`src/scheduled/`): `flow-jobs`
+- **Tests:** `test/worker/messages/wordings.test.ts`, `test/worker/messages/wordings-at-whatsapp.test.ts`, `test/worker/messages/wordings-sent.test.ts`, `test/worker/messages/message-words-routes.test.ts`
+
 ### The flows of messages
 
 - **Database work** (`src/domain/flows/`): `flows` (each flow with its versions, checked as it is read), `timed` (a job's pass over the timed flows), `pass` (one pass of a flow: who enters, who is walked, what goes), `runs` (the writes, each once), `placing` (people from before a flow began, put in it by hand), `moving` (clients moved as things change), `sources` (every timed flow's reads in one list),

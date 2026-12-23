@@ -39,7 +39,8 @@ and the other old.
    version from them.
 7. **What may be changed:** the words, held to the Words page's checks against the words going out, and the label of a
    button that opens an address. The stop button and a reply button stay as they are: the law needs the one, and the
-   chat reads the other by its label. A flow locked whole, and a step locked, keep their words (ADR 0437).
+   chat reads the other by its label. Only a message a flow sends has new words; a flow locked whole, and a step locked,
+   keep theirs (ADR 0437), in every flow that sends the same message.
 8. **A send falls back as before.** Where the words cannot be read, ask for what the message does not have, or promote
    with no stop button, the message goes in the code's text and ops are told once.
 9. **Submitting is a setting of the environment,** `MESSAGE_WORDS_SUBMITTED`: on in production, off on staging, where an
@@ -55,4 +56,6 @@ and the other old.
 - One more statement in the read each message sent makes, in the same batch.
 - A job more in the cron, which asks MSG91 nothing while no message has new words.
 - Tests: `test/worker/messages/wordings.test.ts`, `test/worker/messages/wordings-at-whatsapp.test.ts`,
-  `test/worker/messages/wordings-sent.test.ts`, `test/worker/messages/template-payload.test.ts`.
+  `test/worker/messages/wordings-sent.test.ts`, `test/worker/messages/template-payload.test.ts`,
+  `test/worker/messages/msg91-templates.test.ts`, `test/worker/messages/flow-messages.test.ts`,
+  `test/worker/messages/message-words-routes.test.ts`.

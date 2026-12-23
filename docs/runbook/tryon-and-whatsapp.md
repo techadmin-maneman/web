@@ -192,6 +192,24 @@ missing tables.
    the migrations did not run.
 4. Close the alert on Tasks. It does not close by itself, and is raised again if a send meets the fault again.
 
+Where the alert names a message's new words, the fault is in `message_wordings` and `message_wording_texts` instead
+(docs/decisions/0441-new-wording-goes-to-whatsapp.md). See them as in step 1:
+`W d1 execute maneman-<env> --env <env> --remote --command "SELECT w.version, w.name, t.* FROM message_wording_texts t JOIN message_wordings w ON w.id = t.wording_id WHERE w.message = '<message>' ORDER BY w.version DESC"`.
+
+## New words stay with WhatsApp
+
+New words approved in the console go out once WhatsApp has passed both languages, and can't be changed until it answers
+(docs/decisions/0441-new-wording-goes-to-whatsapp.md). Clients get the words before meanwhile, so nothing is urgent.
+
+1. See where each language stands, with the query above. `approved` is not sent yet: the `message_words` job sends it
+   within 15 minutes, unless `MESSAGE_WORDS_SUBMITTED` is `"false"` there or MSG91 refuses our key. `asked` is sent with no
+   answer heard: within an hour the job finds it by its name, or tells it as refused.
+2. `with_whatsapp` for more than two days: find the template by its `name` in MSG91 (WhatsApp → Templates). Where it is
+   still pending, ask MSG91's support. Where it is not there at all, the words stay locked: tell whoever looks after the
+   code.
+3. Workers Logs shows each step: `message_words_submitted`, `message_words_answered`, and `message_words_broken` for a row
+   that can't be read.
+
 ## Instagram's messages are not read
 
 The cron reads maneman.official's messages each minute (docs/decisions/0414-instagram-in-the-inbox.md). When ten reads in

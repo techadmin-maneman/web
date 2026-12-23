@@ -24,6 +24,12 @@ those questions itself ([ADR 0395](decisions/0395-the-questions-once-booked.md))
    next pass. The four nudges too: the launch alert's consent covers
    them ([ADR 0359](decisions/0359-reminder-and-nudges.md)).
 
+## New words from the console
+
+New words that Growth give a flow's message are templates of their own, `<message>_w<version>_` and a random end, in no
+list here or in the code ([ADR 0441](decisions/0441-new-wording-goes-to-whatsapp.md)). The Worker submits them and reads
+WhatsApp's answers. Never submit one by hand, or delete one that is in use: clients would go back to the words before.
+
 ## Its rows
 
 A send reads its template from the database, not from the code ([ADR 0435](decisions/0435-whatsapp-templates-in-the-database.md)).
