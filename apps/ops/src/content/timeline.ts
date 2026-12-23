@@ -4,6 +4,23 @@
 
 import { quantity } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+import type { CallResult } from "@rules/policy/calls.ts";
+
+/** What a call of the assistant's came to. */
+const RESULTS: Readonly<Record<CallResult, string>> = {
+  done: "Spoke to them",
+  asked_for_person: "Asked for a person",
+  asked_not_to_be_called: "Asked not to be called",
+  call_later: "Asked to be called later",
+  wrong_number: "Wrong number",
+  no_answer: "No answer",
+  busy: "Busy",
+  voicemail: "Went to voicemail",
+  failed: "Couldn’t connect",
+};
+
+/** Which of its flow's calls one was. */
+const NTH = ["First call", "Second call", "Third call", "Fourth call", "Fifth call"];
 
 const CHAT = { whatsapp: "Chat on WhatsApp", instagram: "Chat on Instagram" };
 
@@ -30,6 +47,27 @@ export const timeline = {
   /** A day within a line: "Follow-up set for today, 11 am". */
   inLine: { yesterday: "yesterday", today: "today", tomorrow: "tomorrow" },
   contact: (way: string, outcome: string) => `${way}, ${outcome}`,
+  /** A call the assistant made, and the drawer it opens. */
+  call: {
+    what: (result: CallResult) =>
+      `Assistant’s call, ${RESULTS[result].charAt(0).toLowerCase()}${RESULTS[result].slice(1)}`,
+    title: "Call by the assistant",
+    rows: { result: "Result", flow: "Flow", when: "When", length: "Length", tries: "Tries", note: "Note" },
+    results: RESULTS,
+    step: (flow: string, nth: number) => `${flow}, ${NTH[nth - 1] ?? `Call ${String(nth)}`}`,
+    length: (seconds: number) => {
+      const minutes = Math.floor(seconds / 60);
+      const rest = seconds % 60;
+      if (minutes === 0) return keptWhole(`${String(rest)} sec`);
+      return keptWhole(rest === 0 ? `${String(minutes)} min` : `${String(minutes)} min ${String(rest)} sec`);
+    },
+    tries: (tries: number, most: number) => keptWhole(`${String(tries)} of ${String(most)}`),
+    stopped: "Asked us not to call again. Calls and messages have stopped.",
+    found: "What we found out",
+    answers: { yes: "Yes", no: "No", notKnown: "Not known" },
+    transcript: "Transcript",
+    assistant: "Assistant",
+  },
   followUp: (when: string | null) => (when === null ? "Follow-up set" : keptWhole(`Follow-up set for ${when}`)),
   stages: {
     fitted: "Now a client, fitted",

@@ -48,7 +48,7 @@ export type TimelineLine =
       readonly seconds: number;
       readonly tries: number;
       readonly tries_most: number;
-      readonly found: readonly {
+      readonly found: {
         readonly name: string;
         readonly type: Ask["type"];
         /** Null where it is not known. */

@@ -39,6 +39,9 @@ export const clientsApi = {
   removeSecondNumber: (id: string, mobile: string) =>
     client.post("/api/clients/{id}/second-number/release", { path: { id }, body: { mobile } }),
   timeline: (id: string) => client.get("/api/clients/{id}/timeline", { path: { id } }),
+  /** What was said on a call of the assistant's with them. */
+  callTranscript: (id: string, call_id: string) =>
+    client.get("/api/clients/{id}/calls/{call_id}/transcript", { path: { id, call_id } }),
   attribution: (id: string) => client.get("/api/clients/{id}/attribution", { path: { id } }),
   usage: (id: string) => client.get("/api/clients/{id}/usage", { path: { id } }),
   setHeardFrom: (id: string, body: HeardFromAnswer) =>

@@ -8,6 +8,7 @@
 //       tone: "done" }] }]} />
 
 import type { ReactNode } from "react";
+import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import { Link } from "./router.tsx";
 import type { TimelineTone } from "./Timeline.tsx";
@@ -22,6 +23,8 @@ export interface TimelineLine {
   readonly what: string;
   /** Its record's path, which the whole line opens. */
   readonly to?: string | undefined;
+  /** In place of a path, opens its record over the page, in a drawer. */
+  readonly onOpen?: (() => void) | undefined;
   readonly by?: string | undefined;
   readonly text?: ReactNode;
   readonly time: string;
@@ -36,6 +39,35 @@ export interface TimelineDay {
 
 const TONE = { theirs: undefined, ours: styles.ours, done: styles.done } as const;
 
+/** What happened and whose it was; a button holds both, so the words run on together as a link's do. */
+function What({ line }: { readonly line: TimelineLine }) {
+  const by = line.by !== undefined && <span className={styles.by}>{`\u00a0· ${line.by}`}</span>;
+  if (line.onOpen !== undefined)
+    return (
+      <button
+        type="button"
+        className={classes(styles.link, styles.opener)}
+        aria-haspopup="dialog"
+        onClick={line.onOpen}
+      >
+        <span className={styles.named}>{line.what}</span>
+        {by}
+      </button>
+    );
+  return (
+    <>
+      {line.to === undefined ? (
+        line.what
+      ) : (
+        <Link className={classes(styles.link, styles.named)} to={line.to}>
+          {line.what}
+        </Link>
+      )}
+      {by}
+    </>
+  );
+}
+
 function Days({ days }: { readonly days: readonly TimelineDay[] }) {
   return days.map((day) => (
     <section key={day.key}>
@@ -48,14 +80,7 @@ function Days({ days }: { readonly days: readonly TimelineDay[] }) {
             </span>
             <div>
               <p className={styles.what}>
-                {line.to === undefined ? (
-                  line.what
-                ) : (
-                  <Link className={styles.link} to={line.to}>
-                    {line.what}
-                  </Link>
-                )}
-                {line.by !== undefined && <span className={styles.by}>{`\u00a0· ${line.by}`}</span>}
+                <What line={line} />
               </p>
               {line.text !== undefined && <p className={styles.text}>{line.text}</p>}
             </div>
