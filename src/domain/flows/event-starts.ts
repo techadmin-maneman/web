@@ -7,10 +7,14 @@ import { isHeldSql } from "../clients/not-a-client.ts";
 import { DAY_EVENTS, DAY_RECORDS, RECORDS } from "./event-records.ts";
 import { onlyForSql, VISIT_JOIN } from "./made-facts.ts";
 import type { Pass } from "./pass.ts";
-import { beginsSql, type Starts } from "./runs.ts";
+import { tookBesideSql, type Starts } from "./runs.ts";
 
 const hadRun = (which: string, where = "1 = 1"): string =>
   `EXISTS (SELECT 1 FROM flow_runs h WHERE h.flow_id = ?1 AND h.${which} = r.${which} AND ${where})`;
+
+/** Which start `r` is of those of one person or subject, by any event: of two at one moment, one taken every time is first. */
+const nthOf = (whose: string): string =>
+  `ROW_NUMBER() OVER (PARTITION BY ${whose} ORDER BY r.came_at, r.often LIKE 'once%', r.subject_id)`;
 
 /** The records of one event; none for what starts no flow, or for what comes with a day at a look that is not the hour's. */
 async function recordsOf(event: string, pass: Pass, hourly: boolean): Promise<readonly string[]> {
@@ -19,8 +23,8 @@ async function recordsOf(event: string, pass: Pass, hourly: boolean): Promise<re
   return (RECORDS as Readonly<Partial<Record<string, readonly string[]>>>)[event] ?? [];
 }
 
-/** Since flow ?1 went on, and while its version ?2 was in force: whoever comes about under another is that one's. */
-const IN_ITS_TIME = `r.came_at >= ${beginsSql("r.event")}
+/** While version ?2 of flow ?1 was in force, and in no flow that took them in its place: whoever comes under another is that one's. */
+const IN_ITS_TIME = `NOT ${tookBesideSql("r")}
   AND r.came_at >= (SELECT v.live_at FROM flow_versions v WHERE v.flow_id = ?1 AND v.version = ?2)
   AND r.came_at < COALESCE((SELECT MIN(v.live_at) FROM flow_versions v WHERE v.flow_id = ?1 AND v.version > ?2 AND v.live_at IS NOT NULL), '9')`;
 
@@ -49,9 +53,9 @@ export async function startsFrom(
     OR (h.event IN (${anew.map((event) => `'${event}'`).join(", ")}) AND h.moment_at > r.came_at))`;
   return {
     sql: `SELECT n.person_id, n.subject_kind, n.subject_id, n.event, n.counted_from, n.moment_at, n.came_at
-      FROM (SELECT r.*, ROW_NUMBER() OVER (PARTITION BY CASE r.often WHEN 'once_a_person' THEN 'person ' || r.person_id
-          WHEN 'once_a_subject' THEN 'subject ' || r.subject_id
-          ELSE r.event || ' ' || r.subject_id || ' ' || r.counted_from END ORDER BY r.came_at, r.subject_id) AS nth,
+      FROM (SELECT r.*, CASE r.often WHEN 'once_a_person' THEN ${nthOf("r.person_id")}
+          WHEN 'once_a_subject' THEN ${nthOf("r.subject_id")}
+          ELSE ${nthOf("r.event, r.subject_id, r.counted_from")} END AS nth,
           MAX(IIF(r.often = 'anew', r.came_at, '')) OVER (PARTITION BY r.subject_id) AS last_anew
         FROM (${read.join(" UNION ALL ")}) r JOIN people p ON p.id = r.person_id ${VISIT_JOIN}
         WHERE ${isHeldSql("p")} AND ${IN_ITS_TIME} AND r.came_at <= ?6 AND ${forThem}

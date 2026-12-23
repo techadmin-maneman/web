@@ -45,12 +45,18 @@ const sourceOf = (flow: string): Source => ({
   closesBefore: () => null,
 });
 
-/** Every flow ops made and published. Without one, this is all a minute reads. */
+/**
+ * Every flow ops made and published. Without one, this is all a minute reads. One others took starts from comes after
+ * them, so that whoever is told of late is in theirs before it looks.
+ */
 export async function madeSources(db: D1Database): Promise<Source[]> {
   const { results } = await db
-    .prepare("SELECT id FROM flows WHERE made_at IS NOT NULL AND begins_at IS NOT NULL")
-    .all<{ id: string }>();
-  return results.map(({ id }) => sourceOf(id));
+    .prepare(
+      `SELECT id, COALESCE(had_by ->> '$[#-1].to', '') AS had_until FROM flows
+       WHERE made_at IS NOT NULL AND begins_at IS NOT NULL`,
+    )
+    .all<{ id: string; had_until: string }>();
+  return results.toSorted((one, other) => (one.had_until < other.had_until ? -1 : 1)).map(({ id }) => sourceOf(id));
 }
 
 /** The waits of every version whose time cannot have come, by what each counts from. */

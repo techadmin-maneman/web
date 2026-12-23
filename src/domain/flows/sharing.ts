@@ -1,10 +1,12 @@
 // The flows that start from the same thing as another (docs/decisions/0436-flows-as-data.md): whoever puts the second in
-// force says of each other one whether it stays on, and one write does both, so nobody falls between them or into both.
+// force says of each other one whether it stays on, and one write does both, from the moment it was asked for: nobody
+// falls between them, and only someone a pass enters in the moment before the write lands may be in both.
 
 import { storedJson } from "../../lib/stored-json.ts";
-import { sharedStarts, type FlowEvent } from "../../policy/flow-starts.ts";
+import { sharedStarts } from "../../policy/flow-starts.ts";
 import { FlowDefinition } from "../../policy/flows.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
+import type { HadBy } from "./runs.ts";
 
 /** What ops say of each other flow with a start of this one's, by its ID. */
 export type Others = Readonly<Record<string, "on" | "off">>;
@@ -79,34 +81,75 @@ export async function flowsSharing(
   };
 }
 
-/** When flow `f` last went off, by the activity log; empty where it never did. */
-const LAST_OFF = `COALESCE((SELECT MAX(l.at) FROM audit_log l
-  WHERE l.subject_kind = 'flow' AND l.subject_id = f.id AND l.action = 'flow.off'), '')`;
+interface Switched {
+  readonly flow: string;
+  readonly action: "flow.on" | "flow.off";
+  readonly at: string;
+}
+interface Span {
+  readonly from: string;
+  readonly to: string;
+}
+
+const inBoth = (one: Span, other: Span): Span => ({
+  from: one.from > other.from ? one.from : other.from,
+  to: one.to < other.to ? one.to : other.to,
+});
+
+/** When a flow was on, up to `at`: from its first publish, and between the times the activity log has it switched. */
+function timesOn(
+  { is_on, begins_at }: { readonly is_on: number; readonly begins_at: string },
+  switched: readonly Switched[],
+  at: string,
+): Span[] {
+  const [first] = switched;
+  const wasOn = first === undefined ? is_on === 1 : first.action === "flow.off";
+  const turns = [...(wasOn ? [{ action: "flow.on", at: begins_at }] : []), ...switched];
+  return turns.flatMap((turn, index) =>
+    turn.action === "flow.on" ? [{ from: turn.at, to: turns[index + 1]?.at ?? at }] : [],
+  );
+}
 
 /**
- * Until when other flows took whoever came about since one that is off went off, by each event that starts both: `at`
- * while one of them is on, else when the last of them went off. None for an event no other had.
+ * When other flows had which starts since one that is off went off, up to `at`, by each version they had in force: what
+ * they took then is theirs (`flows.had_by`), whether or not this one still has that start.
  */
-export async function othersTookUntil(
+export async function hadByOthers(
   db: D1Database,
   id: string,
-  { made, now, at }: { readonly made: boolean; readonly now: FlowDefinition; readonly at: Date },
-): Promise<Readonly<Partial<Record<FlowEvent, string>>>> {
-  const { results } = await db
-    .prepare(
-      `SELECT f.id, f.locked, f.made_at, f.is_on, ${LAST_OFF} AS off_at, MAX(v.version) AS version, v.definition
-       FROM flows f JOIN flow_versions v ON v.flow_id = f.id AND v.live_at IS NOT NULL
-       WHERE f.id <> ?1 AND (f.is_on = 1 OR ${LAST_OFF} > (SELECT ${LAST_OFF} FROM flows f WHERE f.id = ?1))
-       GROUP BY f.id`,
-    )
-    .bind(id)
-    .all<OtherFlow & { readonly is_on: number; readonly off_at: string }>();
-  const until = results.flatMap((flow) => {
-    const other = askedOf(made, flow);
-    const till = flow.is_on === 1 ? at.toISOString() : flow.off_at;
-    return other === null ? [] : sharedStarts(now, other).map((event) => [event, till] as const);
+  { made, at }: { readonly made: boolean; readonly at: Date },
+): Promise<HadBy[]> {
+  const now = at.toISOString();
+  const [versions, log] = await Promise.all([
+    db
+      .prepare(
+        `SELECT f.id, f.locked, f.made_at, f.is_on, f.begins_at, v.definition,
+           IIF(LAG(v.version) OVER (PARTITION BY f.id ORDER BY v.version) IS NULL, f.begins_at, v.live_at) AS since,
+           COALESCE(LEAD(v.live_at) OVER (PARTITION BY f.id ORDER BY v.version), ?2) AS until
+         FROM flows f JOIN flow_versions v ON v.flow_id = f.id AND v.live_at IS NOT NULL
+         WHERE f.id <> ?1 AND f.begins_at IS NOT NULL ORDER BY f.id, v.version`,
+      )
+      .bind(id, now)
+      .all<OtherFlow & Readonly<{ is_on: number; begins_at: string; since: string; until: string }>>(),
+    db
+      .prepare(
+        `SELECT subject_id AS flow, action, at FROM audit_log
+         WHERE subject_kind = 'flow' AND action IN ('flow.on', 'flow.off') ORDER BY at, rowid`,
+      )
+      .all<Switched>(),
+  ]);
+  const switched = Map.groupBy(log.results, ({ flow }) => flow);
+  const wentOff = switched.get(id)?.findLast(({ action }) => action === "flow.off")?.at ?? "";
+  const had = versions.results.flatMap((version) => {
+    const starts = askedOf(made, version)?.starts ?? [];
+    const inForce = inBoth({ from: version.since, to: version.until }, { from: wentOff, to: now });
+    const spans = timesOn(version, switched.get(version.id) ?? [], now)
+      .map((on) => inBoth(on, inForce))
+      .filter(({ from, to }) => from < to);
+    const alike = made && version.made_at !== null;
+    return spans.flatMap((span) => starts.map(({ event }) => ({ flow: version.id, event, ...span, alike })));
   });
-  return Object.fromEntries(until.toSorted(([, one], [, other]) => (one < other ? -1 : 1)));
+  return had.toSorted((one, other) => (one.to < other.to ? -1 : 1));
 }
 
 /** Why the choices made do not stand: a flow nothing was said of, or one named that shares no start now. */

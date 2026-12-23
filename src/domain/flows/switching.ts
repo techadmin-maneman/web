@@ -8,15 +8,15 @@ import type { Rows } from "../../lib/rows.ts";
 import type { Logger } from "../../log.ts";
 import { FlowDefinition } from "../../policy/flows.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
-import { enterStarted } from "./coming.ts";
+import { enterStarted, type ComingReads } from "./coming.ts";
 import { settingValues } from "./flows.ts";
 import { enterMadeFlow } from "./made-flows.ts";
-import { NO_PLACE } from "./runs.ts";
+import { NO_PLACE, type HadBy } from "./runs.ts";
 import {
   BESIDE,
   choicesRefused,
   flowsSharing,
-  othersTookUntil,
+  hadByOthers,
   switchingOff,
   type Others,
   type Unchosen,
@@ -57,14 +57,23 @@ async function inForceOf(db: D1Database, id: string): Promise<InForce | null> {
   }
 }
 
-/** Enters everyone who has started the flow and is in no run of it yet. */
-async function enterAll(
-  { db, change: { id, now }, log }: { readonly db: D1Database; readonly change: Switch; readonly log: Logger },
-  flow: Flow,
-  live: InForce,
-): Promise<void> {
-  const reads = { db, now, log, valueOf: await settingValues(db) };
+/** A flow, null for none of that ID. */
+const flowOf = (db: D1Database, id: string): Promise<Flow | null> =>
+  db.prepare("SELECT locked, made_at, begins_at FROM flows WHERE id = ?1").bind(id).first<Flow>();
+
+/** Enters everyone who has started flow `id` and is in no run of it yet. */
+async function enterAll(reads: ComingReads, id: string, flow: Flow, live: InForce): Promise<void> {
   await (flow.made_at === null ? enterStarted(reads, { id, ...live }) : enterMadeFlow(reads, id));
+}
+
+/** The same, for a flow that must not hold up the switch: what it cannot do now, its jobs do, if they can. */
+async function enterIfAble(reads: ComingReads, id: string): Promise<void> {
+  try {
+    const [flow, live] = [await flowOf(reads.db, id), await inForceOf(reads.db, id)];
+    if (flow !== null && live !== null) await enterAll(reads, id, flow, live);
+  } catch (error) {
+    reads.log.error("flow_entry_failed", { flow: id, error });
+  }
 }
 
 function turnOff(db: D1Database, change: Switch): D1PreparedStatement[] {
@@ -94,7 +103,7 @@ function turnOff(db: D1Database, change: Switch): D1PreparedStatement[] {
 function turnOn(
   db: D1Database,
   change: Switch,
-  { beside, from }: { readonly beside: string; readonly from: Awaited<ReturnType<typeof othersTookUntil>> },
+  { beside, had }: { readonly beside: string; readonly had: readonly HadBy[] },
 ): D1PreparedStatement[] {
   const { id, requestId, now } = change;
   const landed = {
@@ -106,10 +115,11 @@ function turnOn(
   return [
     db
       .prepare(
-        `UPDATE flows SET is_on = 1, takes_until = NULL, events_from = json_patch(COALESCE(events_from, '{}'), ?2)
+        `UPDATE flows SET is_on = 1, takes_until = NULL, had_by = (SELECT json_group_array(json(h.value)) FROM (
+           SELECT value FROM json_each(had_by) UNION ALL SELECT value FROM json_each(?2)) h)
          WHERE id = ?1 AND is_on = 0 AND locked = 0 AND ${BESIDE} = ?3`,
       )
-      .bind(id, JSON.stringify(from), beside),
+      .bind(id, JSON.stringify(had), beside),
     auditStatementWhen(db, opsEntry(change, "flow.on", { kind: "flow", id }, {}), now, {
       sql: "changes() = 1",
       binds: [],
@@ -125,7 +135,7 @@ export async function switchFlow(
   log: Logger,
 ): Promise<{ readonly kind: "done" | "gone" | "locked" | "moved" } | Unchosen> {
   const { id, on, others, now } = change;
-  const flow = await db.prepare("SELECT locked, made_at, begins_at FROM flows WHERE id = ?1").bind(id).first<Flow>();
+  const flow = await flowOf(db, id);
   if (flow === null) return { kind: "gone" };
   // One never published has nothing to serve: its first publish is what switches it on (./publishing.ts).
   if (flow.locked === 1 || flow.begins_at === null) return { kind: "locked" };
@@ -134,15 +144,13 @@ export async function switchFlow(
   const { sharing, beside } = await flowsSharing(db, id, { made, was: null, now: live?.definition ?? null });
   const refused = choicesRefused(on ? sharing : [], others);
   if (refused !== null) return refused;
-  // As it goes off nobody is entered after; as it goes on, those from before another took a start of its are its own.
-  try {
-    if (live !== null) await enterAll({ db, change, log }, flow, live);
-  } catch (error) {
-    // Going off is what stops a flow that fails, so it does all the same; its jobs enter those from before, if they can.
-    if (on) throw error;
-    log.error("flow_entry_failed", { flow: id, error });
-  }
-  const from = !on || live === null ? {} : await othersTookUntil(db, id, { made, now: live.definition, at: now });
-  const [done] = await db.batch(on ? turnOn(db, change, { beside, from }) : turnOff(db, change));
+  const reads = { db, now, log, valueOf: await settingValues(db) };
+  const had = on ? await hadByOthers(db, id, { made, at: now }) : [];
+  // Whoever others took meanwhile is known by being in them, which a flow a release brought has them only hours later.
+  for (const other of new Set(had.map((each) => each.flow))) await enterIfAble(reads, other);
+  // Going off is what stops a flow that fails, so it does all the same.
+  if (!on) await enterIfAble(reads, id);
+  else if (live !== null) await enterAll(reads, id, flow, live);
+  const [done] = await db.batch(on ? turnOn(db, change, { beside, had }) : turnOff(db, change));
   return { kind: done?.meta.changes === 1 ? "done" : "moved" };
 }

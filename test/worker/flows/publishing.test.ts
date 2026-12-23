@@ -9,6 +9,7 @@ import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flow
 import { deleteFlow, putInForce } from "../../../src/domain/flows/publishing.ts";
 import type { Others } from "../../../src/domain/flows/sharing.ts";
 import { passOf } from "../../../src/domain/flows/timed.ts";
+import { EVENING_BEFORE } from "../../../src/domain/flows/visit-day.ts";
 import { createLogger } from "../../../src/log.ts";
 import { FlowDefinition } from "../../../src/policy/flows.ts";
 import { markDatabase } from "../basics.ts";
@@ -202,6 +203,48 @@ describe("two flows with one start", () => {
       { flow: "two", event: "visit_moved", outcome: null },
     ]);
   });
+
+  it.each([
+    ["the one in its place alone, where that has it", [] as string[], ["visit_booked", "visit_moved"], 2, ["two"]],
+    ["the one in its place, though the job comes before that has looked", [], ["visit_booked", "visit_moved"], 0, []],
+    [
+      "the flow a release brought, where the other is not for them",
+      ["fitted"],
+      ["visit_booked", "visit_moved"],
+      2,
+      ["day"],
+    ],
+    ["the flow a release brought, where the other starts by no move", [], ["visit_booked"], 2, ["day"]],
+  ])(
+    "has a visit moved since, of one still in the flow a release brought, start %s",
+    async (_, onlyFor, events, looked, took) => {
+      await run("UPDATE flows SET begins_at = ?1", later(-600).toISOString());
+      await aTechnician({ id: "t1" });
+      const [was_start, now_start] = [later(18 * 60).toISOString(), later(19 * 60).toISOString()];
+      const visit = { id: "v", person_id: ONE, technician_id: "t1", type: "consultation", window_start: was_start };
+      await aVisit({ ...visit, first_seen_at: later(-300).toISOString() });
+      await serve([EVENING_BEFORE], later(-1), { hours: 17 });
+      expect(await runs()).toEqual([{ flow: "day", who: ONE }]);
+      const others = { booking: "on", moves: "on", day: "off" } as const;
+      const chosen = Object.fromEntries(Object.entries(others).filter(([id]) => id !== "moves" || events.length > 1));
+      await up("two", defined(events, onlyFor), NOW, chosen);
+      const moved = {
+        kind: "moved",
+        notice: "free",
+        was_start,
+        now_start,
+        created_at: later(1).toISOString(),
+      } as const;
+      await writeRow("visit_changes", { id: "c", appointment_id: "v", person_id: ONE, ...moved }, {});
+      await run("UPDATE appointments SET window_start = ?1 WHERE id = 'v'", now_start);
+      if (looked > 0) await looks(later(looked));
+      await serve([EVENING_BEFORE], later(looked === 0 ? 1.5 : 30));
+      expect(
+        await rows(`SELECT flow_id AS flow FROM flow_runs WHERE moment_at >= '${NOW.toISOString()}'
+      AND moment_at <> '${was_start}'`),
+      ).toEqual(took.map((flow) => ({ flow })));
+    },
+  );
 
   it("does so for a flow a release brought, which takes them hours later", async () => {
     await aTechnician({ id: "t1" });

@@ -5,9 +5,9 @@ CREATE INDEX flows_made ON flows (begins_at) WHERE made_at IS NOT NULL;
 -- When it was switched off with those in it left to finish: who started it before then is in it too, though the job that
 -- enters them comes later. NULL while it is on, and where those in it were stopped.
 ALTER TABLE flows ADD COLUMN takes_until TEXT;
--- From when on an event starts it, as JSON by event, where another flow that starts from the same took whoever came by it
--- while this one was off. NULL for none: begins_at holds for every event.
-ALTER TABLE flows ADD COLUMN events_from TEXT;
+-- When other flows had which starts while this one was off, as JSON: whoever they took then is theirs, though this one is
+-- on again. NULL for none.
+ALTER TABLE flows ADD COLUMN had_by TEXT;
 
 -- What the calls still needed (docs/decisions/0441-calls-in-the-flows.md).
 

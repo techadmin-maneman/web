@@ -2084,7 +2084,7 @@ Made by `0314_flows.sql`; changed by `0316_flow_runs.sql`, `0326_flow_starts.sql
 | `begins_at` | TEXT | yes |  |  | When the engine took the flow over. Only what is recorded from then on starts it; empty, nothing does. |
 | `made_at` | TEXT | yes |  |  | When ops made the flow; NULL for one a release brought, whose starts its own code reads. |
 | `takes_until` | TEXT | yes |  |  | When it was switched off with those in it left to finish: who started it before then is in it too, though the job that enters them comes later. NULL while it is on, and where those in it were stopped. |
-| `events_from` | TEXT | yes |  |  | From when on an event starts it, as JSON by event, where another flow that starts from the same took whoever came by it while this one was off. NULL for none: begins_at holds for every event. |
+| `had_by` | TEXT | yes |  |  | When other flows had which starts while this one was off, as JSON: whoever they took then is theirs, though this one is on again. NULL for none. |
 
 Indexes:
 

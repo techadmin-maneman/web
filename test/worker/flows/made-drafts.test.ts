@@ -6,11 +6,13 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AFTER_DEMO } from "../../../src/domain/flows/after-visit.ts";
 import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
+import { OWN_PATCH_NUDGE } from "../../../src/domain/flows/own-patch.ts";
 import { passOf } from "../../../src/domain/flows/timed.ts";
 import type { App } from "../../../src/http/context.ts";
 import { createLogger } from "../../../src/log.ts";
 import { ENGINE, type FlowDefinition } from "../../../src/policy/flows.ts";
 import { aConsent, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { writeRow } from "../fixtures/rows.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { post } from "../ops/staff-fixtures.ts";
 import { FIGURES, passOf as serve } from "./timed-pass.ts";
@@ -243,6 +245,85 @@ describe("a flow switched on", () => {
     ]);
   });
 
+  it("takes whoever came before the other was first published", async () => {
+    now = later(20);
+    expect(await turn("two", false)).toEqual([200]);
+    await leadAt(ONE, later(21));
+    now = later(30);
+    await made("three");
+    expect(await write("three", "publish")).toEqual([200]);
+    await leadAt(TWO, later(31));
+    now = later(40);
+    expect(await turn("one", true, { others: { three: "on" } })).toEqual([200]);
+    await looks(later(41));
+    expect(await runs()).toEqual([
+      { flow: "one", who: ONE },
+      { flow: "three", who: TWO },
+    ]);
+  });
+
+  it("takes nobody the other took by a version before the one it has now", async () => {
+    await leadAt(ONE, later(15));
+    now = later(20);
+    expect(await write("two", "draft", { definition: defined("no_show_ruled") })).toEqual([200]);
+    expect(await write("two", "publish")).toEqual([200]);
+    await leadAt(TWO, later(21));
+    now = later(30);
+    expect(await turn("one", true)).toEqual([200]);
+    await looks(later(31));
+    expect(await runs()).toEqual([
+      { flow: "one", who: TWO },
+      { flow: "two", who: ONE },
+    ]);
+  });
+
+  it("takes nobody the other took by a start this one has in it no more", async () => {
+    await leadAt(ONE, later(15));
+    now = later(20);
+    expect(await write("one", "draft", { definition: defined("no_show_ruled") })).toEqual([200]);
+    expect(await write("one", "publish")).toEqual([200]);
+    now = later(30);
+    expect(await turn("one", true)).toEqual([200]);
+    await looks(later(31));
+    expect(await runs()).toEqual([{ flow: "two", who: ONE }]);
+  });
+
+  it("takes whoever the other was not for", async () => {
+    now = later(20);
+    await made("three", defined("number_left", { only_for: ["fitted"] }));
+    expect(await write("three", "publish", { others: { two: "off" } })).toEqual([200]);
+    await leadAt(ONE, later(21));
+    now = later(30);
+    expect(await turn("one", true, { others: { three: "on" } })).toEqual([200]);
+    await looks(later(31));
+    expect(await runs()).toEqual([{ flow: "one", who: ONE }]);
+  });
+
+  it("leaves whoever is told of late to the flow that was on as they came", async () => {
+    now = later(20);
+    expect(await turn("one", true, { others: { two: "on" } })).toEqual([200]);
+    await leadAt(ONE, later(15));
+    await looks(later(21));
+    expect(await runs()).toEqual([{ flow: "two", who: ONE }]);
+  });
+
+  it("goes on though whoever started the other cannot be entered", async () => {
+    await leadAt(ONE, later(15));
+    now = later(20);
+    await run(
+      "CREATE TRIGGER no_entry BEFORE INSERT ON flow_runs WHEN NEW.flow_id = 'two' BEGIN SELECT RAISE(ABORT, 'no entry'); END",
+    );
+    try {
+      expect(await turn("one", true, { others: { two: "off" } })).toEqual([200]);
+    } finally {
+      await run("DROP TRIGGER no_entry");
+    }
+    expect(await flows()).toEqual([
+      { id: "one", is_on: 1 },
+      { id: "two", is_on: 0 },
+    ]);
+  });
+
   it("is not done on a choice about a flow that is off by now", async () => {
     now = later(20);
     await turn("two", false);
@@ -294,4 +375,88 @@ describe("a flow switched off", () => {
     await serve([AFTER_DEMO], later(8 * 60));
     expect(await rows("SELECT person_id AS who FROM flow_runs WHERE flow_id = 'after'")).toEqual([{ who: ONE }]);
   });
+
+  it("took nothing after it, so a visit it once held, moved since, is taken by one on again", async () => {
+    await run("UPDATE flows SET begins_at = ?1", later(-600).toISOString());
+    await aTechnician({ id: "t1" });
+    const [was_start, now_start] = [later(30 * 60).toISOString(), later(31 * 60).toISOString()];
+    const visit = { id: "v", person_id: ONE, technician_id: "t1", window_start: was_start };
+    await aVisit({ ...visit, first_seen_at: later(-300).toISOString() });
+    await made("one", defined("visit_moved"));
+    expect(await write("one", "publish", { others: { moves: "on", day: "on" } })).toEqual([200]);
+    now = later(5);
+    expect(await turn("one", false)).toEqual([200]);
+    now = later(10);
+    expect(await turn("day", false, { stop_them: true })).toEqual([200]);
+    const moved = { kind: "moved", notice: "free", was_start, now_start, created_at: later(15).toISOString() } as const;
+    await writeRow("visit_changes", { id: "c", appointment_id: "v", person_id: ONE, ...moved }, {});
+    await run("UPDATE appointments SET window_start = ?1 WHERE id = 'v'", now_start);
+    now = later(20);
+    expect(await turn("one", true, { others: { moves: "on" } })).toEqual([200]);
+    await looks(later(21));
+    expect(await rows("SELECT flow_id AS flow, outcome FROM flow_runs ORDER BY flow_id")).toEqual([
+      { flow: "day", outcome: "left" },
+      { flow: "one", outcome: null },
+    ]);
+  });
+
+  it("is not taken from again by one that knows the same person by another record", async () => {
+    await run("UPDATE flows SET begins_at = ?1 WHERE id = 'own'", later(-600).toISOString());
+    const marked = async (who: string, minutes: number) => {
+      const at = later(minutes);
+      await run(
+        "INSERT INTO current_patches (id, person_id, kind, recorded_at) VALUES (?1, ?2, 'mono', ?3)",
+        `patch-${who}`,
+        who,
+        at.toISOString(),
+      );
+      await run(
+        `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
+         VALUES (?1, ?2, ?1, 'own_patch_welcome', 'person', ?1, 'sent', ?2)`,
+        who,
+        new Date(at.getTime() + 5).toISOString(),
+      );
+    };
+    await made("two", defined("own_patch_marked"));
+    expect(await write("two", "publish", { others: { own: "off" } })).toEqual([200]);
+    await marked(ONE, 5);
+    now = later(10);
+    expect(await turn("own", true, { others: { two: "off" } })).toEqual([200]);
+    await marked(TWO, 15);
+    now = later(20);
+    expect(await turn("two", true, { others: { own: "off" } })).toEqual([200]);
+    await looks(later(21));
+    await serve([OWN_PATCH_NUDGE], later(15 * 24 * 60));
+    expect(await runs()).toEqual([
+      { flow: "own", who: TWO },
+      { flow: "two", who: ONE },
+    ]);
+  });
+
+  it.each(["on", "off"])(
+    "is taken over from by one a release brought, which has yet to enter who came, and each is in one alone (%s)",
+    async (after) => {
+      await aTechnician({ id: "t1" });
+      await run("UPDATE flows SET begins_at = ?1 WHERE id = 'after'", later(-600).toISOString());
+      const demo = (who: string, at: Date) =>
+        aVisit({
+          ...{ person_id: who, type: "consultation", status: "completed", technician_id: "t1" },
+          ...{ window_start: later(-120).toISOString(), synced_at: at.toISOString() },
+        });
+      await made("two", defined("demo_done"));
+      expect(await write("two", "publish", { others: { after: "off" } })).toEqual([200]);
+      await demo(ONE, later(5));
+      now = later(10);
+      expect(await turn("after", true, { others: { two: "off" } })).toEqual([200]);
+      await demo(TWO, later(15));
+      now = later(20);
+      expect(await turn("two", true, { others: { after } })).toEqual([200]);
+      await looks(later(21));
+      await serve([AFTER_DEMO], later(8 * 60));
+      expect(await runs()).toEqual([
+        { flow: "after", who: TWO },
+        { flow: "two", who: ONE },
+      ]);
+    },
+  );
 });

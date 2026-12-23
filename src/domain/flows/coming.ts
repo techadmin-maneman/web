@@ -55,7 +55,7 @@ async function comingFrom(pass: Pass, flow: FlowToRun, source: Source): Promise<
       `SELECT s.person_id, s.subject_id, s.moment_at FROM (${starts.sql}) s
        WHERE s.came_at <= ?2 AND ${MAY_ENTER}`,
     )
-    .bind(flow.id, pass.now.toISOString(), null, null, ...starts.values)
+    .bind(flow.id, pass.now.toISOString(), pass.now.toISOString(), null, ...starts.values)
     .all<Start>();
   return results.flatMap(({ person_id, subject_id, moment_at: moment }) => {
     const at = waits.find((each) => each.from === null || moment >= each.from);

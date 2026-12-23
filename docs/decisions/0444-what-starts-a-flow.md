@@ -22,8 +22,9 @@ promoted to by each.
 2. Any of 32 events may start one, and a flow may have several. Sign-in codes and requests about someone's data may not.
 3. Nobody is taken from before a flow's first publish (`flows.begins_at`), nor, for a start added later, from before the
    version that added it.
-4. Each start says how often: every time, anew (the run before ends), once a subject, or once a person. Once a person is
-   once in the flow, whichever of its starts they came by.
+4. Each start says how often: every time, anew (the run before ends), once a subject, or once a person. One that is once
+   a person takes nobody who has been in the flow, whichever of its starts they came by. Of two at one moment, the one
+   that is taken every time counts first.
 5. Four events have no record but today's message: a try-on done, an area opened, a site's booking answered, a booking
    given back. Only a message no flow sent counts. Once a flow sends one of these itself, that start needs another record.
    A refund counts from when Razorpay says it was made, not when it was asked for, and "a friend is fitted" from the
@@ -39,9 +40,13 @@ promoted to by each.
    Sign-in code and Account are always on, so nothing is asked of those, nor of two flows a release brought.
 9. One write does both, and does nothing where any other flow was switched or published since the page was read. Whoever
    started the flow switched off before that moment is in it and finishes (`flows.takes_until`); from then on they are in
-   the other alone: a visit moved then starts the flow that is on, and whoever a flow of ops' own still holds finishes
-   what they are in. A flow switched on again takes whoever started meanwhile, but for those who came by a start another
-   flow has too and took (`flows.events_from`, by event). One stopped as it goes off takes nobody told of late.
+   the other alone: a visit moved then starts the flow that is on, and whoever the one switched off still holds finishes
+   what they are in. Where the flow that is on does not take that visit, having no such start or not being for them, one
+   a release brought still does while it holds them, so that they are reminded.
+   A flow switched on again takes whoever started meanwhile, but for those another flow took: those in a run of it, by a
+   start it had, in the version then in force, while it was on (`flows.had_by`). Whoever it was not for, or who came
+   while it had no such start, is taken. One stopped as it goes off takes nobody told of late.
+   The moment is that of ops' request. Whoever a pass enters in the instant before the write lands may be in both.
 10. A flow never published has no version in force and can be deleted. One that was published is only ever switched off,
     as people have been in it.
 
@@ -49,7 +54,7 @@ promoted to by each.
 
 11. A reply is words of theirs, or Talk to us, in any chat of theirs. For a fall-off it counts since the run's last message
     that went, or since they entered the flow where none has; for a check, since that step's message.
-12. A reply stops a call not yet placed. Words count from ten minutes before it was placed, as a message may be told of
+12. A reply stops a call not yet placed, in a flow that has a reply among what takes someone out of it. Words count from ten minutes before it was placed, as a message may be told of
     late. One already ringing goes on.
 13. Ops set when calls are placed (`call_hours`), from 9 am to 9 pm at the widest, and how many conversations a day the
     assistant has with one person across all flows (`person_limits.talks`, 1 to 5, 1 to begin with). A try nobody answered

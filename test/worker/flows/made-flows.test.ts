@@ -100,6 +100,22 @@ describe("a flow ops made", () => {
     ]);
   });
 
+  it.each([
+    ["not by one that is once a person, after the other", "once_a_person", -3, -2, ["number_left"]],
+    ["not by one that is once a person, with the other", "once_a_person", -2, -2, ["number_left"]],
+    ["by both, where once a person came first", "once_a_person", -2, -3, ["messaged_us", "number_left"]],
+    ["by both, where each is every time", "every_time", -3, -2, ["messaged_us", "number_left"]],
+  ])("takes someone who came by two starts since the last look %s", async (_, often, number, message, took) => {
+    await aFlow("new-lead", [
+      { event: "number_left", often: "every_time" },
+      { event: "messaged_us", often },
+    ]);
+    await leadAt(ONE, later(number));
+    await leadAt(ONE, later(message), "whatsapp");
+    await looks();
+    expect((await runs()).map(({ event }) => event).toSorted()).toEqual(took);
+  });
+
   it("goes on by its waits, each message once however often and by however many it is looked at", async () => {
     await aFlow();
     await leadAt(ONE, later(-1));
@@ -276,7 +292,7 @@ describe("a flow ops made", () => {
         lines.some((line) => line.includes(">?")),
         event,
       ).toBe(true);
-      const whole = lines.filter((line) => /^SCAN (?!r\b|n\b|s\b|\(|CONSTANT)/.test(line));
+      const whole = lines.filter((line) => /^SCAN (?!r\b|n\b|s\b|\(|CONSTANT|json_each)/.test(line));
       if (whole.length > 0) scanned[event] = whole;
     }
     expect(scanned).toEqual({});

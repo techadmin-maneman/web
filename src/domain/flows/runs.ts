@@ -39,18 +39,49 @@ export const placeSet = (step: string, left: string): string =>
 /** What an ended run's place is set to. */
 export const NO_PLACE = "step = NULL, step_left = NULL, on_step = NULL, on_left = NULL, step_since = NULL";
 
-/** From when on whoever comes by an event, an SQL text, starts flow ?1. */
-export const beginsSql = (event: string): string =>
-  `(SELECT MAX(f.begins_at, COALESCE(f.events_from ->> ('$.' || ${event}), '')) FROM flows f WHERE f.id = ?1)`;
+/** When another flow had a start while one was off, as `flows.had_by` keeps it: from `from`, until `to`. */
+export interface HadBy {
+  readonly flow: string;
+  readonly event: string;
+  readonly from: string;
+  readonly to: string;
+  /** Whether both are flows ops made, which count a start alike; else a run about the same subject is of the same start. */
+  readonly alike: boolean;
+}
 
-/** Whether the start `s` may be entered into flow ?1 now (`enterRuns`). */
+/** What a flow a release brought and one ops made may each know by a subject of its own: a person has one at a time. */
+const OF_A_PERSON = "('own_patch_marked', 'credits_ending')";
+
+/** Whether the start `s` came about while flow ?1 was off and is in another flow that had it then (./sharing.ts). */
+export const tookBesideSql = (s: string): string =>
+  `EXISTS (SELECT 1 FROM flows me JOIN json_each(me.had_by) JOIN flow_runs o
+     ON o.flow_id = json_each.value ->> '$.flow' AND o.person_id = ${s}.person_id
+     WHERE me.id = ?1 AND json_each.value ->> '$.event' = ${s}.event
+       AND ${s}.came_at >= json_each.value ->> '$.from' AND ${s}.came_at < json_each.value ->> '$.to'
+       AND (o.counted_from = ${s}.counted_from OR (json_each.value ->> '$.alike' = 0
+         AND (o.subject_id = ${s}.subject_id OR ${s}.event IN ${OF_A_PERSON}))))`;
+
+/**
+ * Whether the start `s` of a flow a release brought is a flow's that ops made: it is in it, or that flow is on with it and
+ * may not have looked since. ?3 is now.
+ */
+const TAKEN_BY_MADE = `(EXISTS (SELECT 1 FROM flow_runs o JOIN flows f ON f.id = o.flow_id AND f.made_at IS NOT NULL
+      WHERE o.person_id = s.person_id AND o.subject_id = s.subject_id AND o.moment_at = s.came_at)
+    OR (s.came_at > strftime('%Y-%m-%dT%H:%M:%fZ', ?3, '-2 minutes') AND EXISTS (SELECT 1 FROM flows f
+      JOIN flow_versions v ON v.flow_id = f.id AND v.live_at IS NOT NULL
+      JOIN json_each(v.definition, '$.starts') ON json_each.value ->> '$.event' = s.event
+      WHERE f.made_at IS NOT NULL AND f.is_on = 1 AND v.version = (SELECT MAX(l.version) FROM flow_versions l
+        WHERE l.flow_id = f.id AND l.live_at IS NOT NULL))))`;
+
+/** Whether the start `s` may be entered into flow ?1 now (`enterRuns`); ?3 is now. */
 export const MAY_ENTER = `NOT EXISTS (SELECT 1 FROM flow_runs r WHERE r.flow_id = ?1 AND r.subject_id = s.subject_id
     AND r.counted_from = s.counted_from AND r.outcome IS NOT 'superseded')
   AND (EXISTS (SELECT 1 FROM flows f WHERE f.id = ?1 AND (f.is_on = 1 OR s.came_at < f.takes_until))
-    OR EXISTS (SELECT 1 FROM flow_runs still JOIN flows f ON f.id = still.flow_id AND f.made_at IS NULL
-      WHERE still.flow_id = ?1 AND still.subject_id = s.subject_id AND still.ended_at IS NULL))
-  AND (s.came_at >= ${beginsSql("s.event")}
-    OR EXISTS (SELECT 1 FROM flow_runs had WHERE had.flow_id = ?1 AND had.subject_id = s.subject_id))`;
+    OR (EXISTS (SELECT 1 FROM flow_runs still JOIN flows f ON f.id = still.flow_id AND f.made_at IS NULL
+      WHERE still.flow_id = ?1 AND still.subject_id = s.subject_id AND still.ended_at IS NULL) AND NOT ${TAKEN_BY_MADE}))
+  AND (s.came_at >= (SELECT f.begins_at FROM flows f WHERE f.id = ?1)
+    OR EXISTS (SELECT 1 FROM flow_runs had WHERE had.flow_id = ?1 AND had.subject_id = s.subject_id))
+  AND NOT ${tookBesideSql("s")}`;
 
 /**
  * The write that enters the runs, answering what each is about and counts from (`enterRuns`). Where the release before
@@ -75,9 +106,10 @@ export const entering = (db: D1Database, flow: EnteredFlow, starts: Starts, now:
 /**
  * Enters a run for each start that has none, where it came about once the engine had the flow or the flow has had a run
  * about the same subject; into a flow that is off, only one that came about before it was, or, in one a release brought,
- * whose run is still open, as a visit moved starts another: in one ops made they finish what they are in, as the flow on
- * in its place takes that start. One about that subject that counts from another time is superseded; one superseded before
- * is opened again where its start stands once more, with the steps it had done.
+ * whose run is still open, as a visit moved starts another, unless a flow in its place takes that start: in one ops made
+ * they finish what they are in. What another flow took while it was off stays there. One about that subject that counts
+ * from another time is superseded; one superseded before is opened again where its start stands once more, with the steps
+ * it had done.
  */
 export async function enterRuns(db: D1Database, flow: EnteredFlow, starts: Starts, now: Date): Promise<number> {
   const at = now.toISOString();
