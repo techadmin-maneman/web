@@ -167,6 +167,19 @@ it.each([
   expect(await open()).toHaveLength(1);
 });
 
+it("goes off though whoever started it cannot be entered", async () => {
+  await demoAt(NOW.getTime() - HOUR);
+  await env.DB.prepare(
+    "CREATE TRIGGER no_entry BEFORE INSERT ON flow_runs BEGIN SELECT RAISE(ABORT, 'no entry'); END",
+  ).run();
+  try {
+    expect(await switched(false)).toBe(200);
+  } finally {
+    await env.DB.prepare("DROP TRIGGER no_entry").run();
+  }
+  expect(await env.DB.prepare("SELECT is_on FROM flows WHERE id = 'after'").first("is_on")).toBe(0);
+});
+
 it("takes whoever started while it was off once it is on, for what is still to come", async () => {
   await switched(false);
   await demoAt(NOW.getTime());

@@ -135,7 +135,13 @@ export async function switchFlow(
   const refused = choicesRefused(on ? sharing : [], others);
   if (refused !== null) return refused;
   // As it goes off nobody is entered after; as it goes on, those from before another took a start of its are its own.
-  if (live !== null) await enterAll({ db, change, log }, flow, live);
+  try {
+    if (live !== null) await enterAll({ db, change, log }, flow, live);
+  } catch (error) {
+    // Going off is what stops a flow that fails, so it does all the same; its jobs enter those from before, if they can.
+    if (on) throw error;
+    log.error("flow_entry_failed", { flow: id, error });
+  }
   const from = !on || live === null ? {} : await othersTookUntil(db, id, { made, now: live.definition, at: now });
   const [done] = await db.batch(on ? turnOn(db, change, { beside, from }) : turnOff(db, change));
   return { kind: done?.meta.changes === 1 ? "done" : "moved" };
