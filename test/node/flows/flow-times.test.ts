@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { cameAt, cameIfBefore, hadCome, openSpan } from "../../../src/policy/flow-times.ts";
 import { swappedWaits } from "../../../src/policy/flow-lengths.ts";
-import { FlowDefinition, problemsOf, type FlowStep } from "../../../src/policy/flows.ts";
+import { FlowDefinition, problemsOf, publishProblems, type FlowStep } from "../../../src/policy/flows.ts";
 
 type Wait = Extract<FlowStep, { kind: "wait" }>;
 const wait = (until: Wait["until"]): Wait => ({ id: "w", kind: "wait", until, next: "m" });
@@ -103,6 +103,24 @@ describe("a wait in days with a time of day", () => {
     expect(problemsOf(flowOf(ten))).not.toContain("w0 has a time of day and waits no days");
     expect(problemsOf(flowOf({ ...ten, by: { hours: 3 } }))).toContain("w0 has a time of day and waits no days");
     expect(() => flowOf({ ...ten, at: "25:00" })).toThrow();
+    // Outside 9 am to 9 pm it may not be published; one stored so is still a flow, and is held to those hours.
+    const outside = (at: string) => publishProblems(flowOf({ ...ten, at }), {});
+    expect(["09:00", "21:00"].flatMap(outside)).toEqual([]);
+    const refused = ["w0 ends outside 09:00 to 21:00"];
+    expect(["00:00", "08:59", "21:01"].map(outside)).toEqual([refused, refused, refused]);
+    expect(problemsOf(flowOf({ ...ten, at: "23:00" }))).toEqual([]);
+    expect(swappedWaits(flowOf({ ...ten, at: "23:00" }, { ...ten, at: "21:00" }), NONE)).toEqual([]);
+  });
+
+  it("is never run at night, whatever is stored", () => {
+    const [night, late] = ["02:30", "23:00"].map((at) => wait({ after: "visit", by: { days: 1 }, at }));
+    if (night === undefined || late === undefined) throw new Error("two waits");
+    expect(cameAt(night, onTheNinth, NONE)).toEqual(new Date("2027-03-10T03:30:00.000Z"));
+    expect(cameAt(late, onTheNinth, NONE)).toEqual(new Date("2027-03-10T15:30:00.000Z"));
+    expect(cameAt(afterDays(1), onTheNinth, NONE)).toEqual(new Date("2027-03-09T18:30:00.000Z"));
+    const moment = onTheNinth.toISOString();
+    const hasCome = (now: string) => moment < (cameIfBefore(night, new Date(now), NONE) ?? "");
+    expect([hasCome("2027-03-10T03:29:59.999Z"), hasCome("2027-03-10T03:30:00.000Z")]).toEqual([false, true]);
   });
 });
 

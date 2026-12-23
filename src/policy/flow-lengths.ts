@@ -1,6 +1,7 @@
 // The lengths a flow's steps hold (./flows.ts), and the settings they link to: what each stands at, and the waits those
 // settings put out of order.
 
+import { inDaytime } from "./flow-daytime.ts";
 import {
   conditionsOf,
   reachedFrom,
@@ -71,7 +72,7 @@ function timeOf(step: FlowStep, valueOf: (link: SettingLink) => number | null) {
   if (given === null) return null;
   const from = typeof moment === "object" ? `step ${moment.step}` : moment;
   const length = given * { days: 24 * 60, hours: 60, minutes: 1 }[unit as "days" | "hours" | "minutes"];
-  const time = unit === "days" && until.at !== undefined ? minutesOf(until.at) : 0;
+  const time = unit === "days" && until.at !== undefined ? minutesOf(inDaytime(until.at)) : 0;
   const at = ("before" in until ? -length : length) + time;
   return { counts: `${unit === "days" ? "days" : "minutes"} from ${from}`, at };
 }

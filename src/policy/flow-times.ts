@@ -3,6 +3,7 @@
 // pass from the settings as they stand, so one changed needs no run mended. Days are India's.
 
 import { addDays, indiaDate, indiaInstant } from "../lib/india-time.ts";
+import { inDaytime } from "./flow-daytime.ts";
 import { amountNow, type SettingLink } from "./flow-lengths.ts";
 import type { FlowStep } from "./flows.ts";
 
@@ -40,8 +41,9 @@ function offsetOf({ until }: Wait, valueOf: ValueOf): { readonly days: number } 
 }
 
 const startOf = (day: string): number => indiaInstant(day, "00:00").getTime();
-/** The time of day a wait in days ends. */
-const timeOf = ({ until }: Wait): string => ("events" in until ? undefined : until.at) ?? "00:00";
+/** The time of day a wait in days ends: the start of its day where it names none. */
+const timeOf = ({ until }: Wait): string =>
+  "events" in until || until.at === undefined ? "00:00" : inDaytime(until.at);
 const iso = (ms: number): string => new Date(ms).toISOString();
 
 /**

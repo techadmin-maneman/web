@@ -5,6 +5,7 @@
 import { z } from "zod";
 
 import { CALL_HOURS, CALL_RESULTS } from "./calls.ts";
+import { nightProblems } from "./flow-daytime.ts";
 import { FLOW_CHANGES } from "./flow-changes.ts";
 
 const Id = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/);
@@ -519,6 +520,7 @@ export function problemsOf(flow: FlowDefinition, locks: StepLocks = {}): string[
 export const publishProblems = (definition: FlowDefinition, locks: StepLocks | null): string[] => [
   ...(locks === null ? ["its locks cannot be read"] : []),
   ...problemsOf(definition, locks ?? {}),
+  ...nightProblems(definition),
   ...definition.steps
     .filter((step) => !RUNNABLE.has(step.kind))
     .map((step) => `${step.id} is a ${step.kind}, which cannot run yet`),
