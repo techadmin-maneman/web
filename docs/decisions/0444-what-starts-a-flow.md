@@ -1,0 +1,96 @@
+# 0444. What starts a flow, and who it is for
+
+- Status: accepted
+- Date: 2026-12-23
+- Topic: Messages and the CRM
+- Amends [0439](0439-the-flow-engine.md): how often one person is promoted to (points 18 to 21).
+- Amends [0441](0441-calls-in-the-flows.md): when a call is dropped, and when Care's no-calls tick ends (points 11 to 17).
+
+## Context
+
+Each flow a release brought starts from code written for it alone. Ops are to make flows of their own, so a start has to
+be something they choose. Two flows may then start from one thing, and one person may be in several at once: called and
+promoted to by each.
+
+## Decision
+
+### Starts
+
+1. A flow ops made (`flows.made_at`) starts from the records themselves, read by when they were made, not from a trigger
+   for each. Each minute looks an hour back; one minute of each hour looks 48 hours back, for a record written late. One
+   job serves these flows and places every flow's calls, as a job of its own would cost each minute two statements.
+2. Any of 32 events may start one, and a flow may have several. Sign-in codes and requests about someone's data may not.
+3. Nobody is taken from before a flow's first publish (`flows.begins_at`), nor, for a start added later, from before the
+   version that added it.
+4. Each start says how often: every time, anew (the run before ends), once a subject, or once a person. Once a person is
+   once in the flow, whichever of its starts they came by.
+5. Four events have no record but today's message: a try-on done, an area opened, a site's booking answered, a booking
+   given back. Only a message no flow sent counts. Once a flow sends one of these itself, that start needs another record.
+   A refund counts from when Razorpay says it was made, not when it was asked for, and "a friend is fitted" from the
+   grant (`referral_attributions.granted_at`, empty for grants older than it, which start nothing).
+6. "A service is due" and "free visits end" come with a day: read once an hour, from the national reminder hour.
+7. Everything a flow is only for must be so, asked as the person stands at each look. One the engine cannot answer is so
+   of nobody.
+
+### Two flows with one start
+
+8. Two flows share a start where both are on with one event, unless what they are only for can never be true of one
+   person. Whoever publishes the second, or switches it on again, says of each other flow whether it stays on. Payments,
+   Sign-in code and Account are always on, so nothing is asked of those, nor of two flows a release brought.
+9. One write does both, and does nothing where any other flow was switched or published since the page was read. Whoever
+   started the flow switched off before that moment is in it and finishes (`flows.takes_until`); from then on they are in
+   the other alone: a visit moved then starts the flow that is on, and whoever a flow of ops' own still holds finishes
+   what they are in. A flow switched on again takes whoever started meanwhile, but for those who came by a start another
+   flow has too and took (`flows.events_from`, by event). One stopped as it goes off takes nobody told of late.
+10. A flow never published has no version in force and can be deleted. One that was published is only ever switched off,
+    as people have been in it.
+
+### Replies and calls
+
+11. A reply is words of theirs, or Talk to us, in any chat of theirs. For a fall-off it counts since the run's last message
+    that went, or since they entered the flow where none has; for a check, since that step's message.
+12. A reply stops a call not yet placed. Words count from ten minutes before it was placed, as a message may be told of
+    late. One already ringing goes on.
+13. Ops set when calls are placed (`call_hours`), from 9 am to 9 pm at the widest, and how many conversations a day the
+    assistant has with one person across all flows (`person_limits.talks`, 1 to 5, 1 to begin with). A try nobody answered
+    is not counted there, nor a wrong number. Those nobody answered have a limit of their own (`person_limits.unanswered`,
+    1 to 5, 3 to begin with): a call over it waits for the next day, or comes to no answer where its step's longest wait
+    ends first; one with no word of it yet counts as one of them. A call that can never go is refused at publishing: its
+    own hours never meet `call_hours`, or the wait before it ends the day before the visit once those are over. Where the
+    setting changes later, ops are alerted (`flow_hours:<flow>`) with how many are in the flow before that call, those
+    left in one that is off or on an older version among them, until it can go or nobody is left.
+14. A wrong number is not rung again by any flow until the number changes.
+15. A call after a wait that came on an earlier day than the visit is never placed on the visit's day; any other call
+    ahead of a visit, never after it starts. It is held to the time the visit had then (`flow_steps_done.ahead_of`):
+    placed, or left ringing, only while the visit is booked for that time. In a flow of ops' own, whoever waits for a call
+    whose visit is moved goes back to the wait before it, so the call comes the day before the new date; moved to a day
+    that leaves it no moment, it is held for the time it was, in case the visit is moved back.
+    The checks between a wait and a call are asked from the last step done, so a reminder that went does not lead past it.
+16. A day's wait for a call's result is 24 hours. A call is asked about for three days.
+17. Care's no-calls tick ends at the client's first fit too (0441 point 7 said only when Care take it off).
+
+### Promotional messages
+
+18. Ops set how many a person gets in a day, across every flow (`person_limits.promotions`, 1 to 5, 1 to begin with). The
+    kinds are those WhatsApp files as marketing that a flow sends. The own-patch welcome is never held, but counts.
+    Growth's cohort messages do not.
+19. A day is the date in India.
+20. One over the limit is dropped as it comes up: its step is settled as not sent, no message is written, and the run
+    goes on.
+21. The write holds the limit as well as the look, so two passes at once send one; the other is dropped at the next look.
+
+### Waits
+
+22. A wait in days may end at a time of day, from 9 am to 9 pm in India. One outside those hours is refused as a draft is
+    saved and as it is published; one already stored is run at the nearest hour within them, not stopped.
+23. A draft of a flow ops made is held to an edit's limits on size, names, longest waits and messages at night
+    ([0443](0443-ops-change-the-flows.md)); its starts, whom it is for and its words are theirs to change.
+
+## Consequences
+
+- Two promotional messages due to one person on one evening: the second no longer goes. Nothing else a client is sent
+  today changes.
+- A start by day may come up to an hour late, and a city's own reminder hour is not used for it.
+- A new event needs its record's SQL (`src/domain/flows/event-records.ts`) and an index on its time. Leaving either out
+  fails the typecheck or the plan test.
+- A version that uses a reply or a time of day is passed over by the release before, as 0441 point 1 has it.
