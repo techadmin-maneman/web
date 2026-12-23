@@ -5010,22 +5010,6 @@
    "automate": "test"
   },
   {
-   "id": "M465",
-   "class": "vendor",
-   "triggers": [
-    "vendor",
-    "data"
-   ],
-   "check": "manual",
-   "text": "a behaviour proved only where it is easy: on the local provider, when production goes by another; or a rollback said to work and never run (with one new row in place the release before's nightly clear-out and erasures failed on a foreign key), so run its jobs on the new schema with a new row",
-   "source": "PR 36, the master's audit of 9427f1767",
-   "added": "2026-12-23",
-   "why": "It takes production's own vendor, or the code of the release before, and the tree holds neither.",
-   "merged": [
-    "M055"
-   ]
-  },
-  {
    "id": "M466",
    "class": "logic",
    "triggers": [
@@ -5375,6 +5359,23 @@
    "added": "2026-12-23",
    "ref": "test/worker/platform/technician-tester.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M492",
+   "class": "vendor",
+   "triggers": [
+    "vendor",
+    "data"
+   ],
+   "check": "manual",
+   "text": "a behaviour proved only where it is easy: on the local provider, when production goes by another; or a rollback said to work and never run (with one new row in place the release before's nightly clear-out and erasures failed on a foreign key), so run its jobs on the new schema with a new row; and steps that have staff finish what the new release owed say how to see what was done already and how each is marked done, or it is done twice",
+   "source": "PR 36, the master's audit of 9427f1767; PR-45-round-1",
+   "added": "2026-12-23",
+   "why": "It takes production's own vendor, or the code of the release before, and the tree holds neither; the steps are words in a description.",
+   "merged": [
+    "M465",
+    "M055"
+   ]
   }
  ]
 }
