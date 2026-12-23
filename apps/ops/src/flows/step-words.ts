@@ -17,6 +17,7 @@ import {
   PLACES,
   RESULTS,
   STARTS_SHORT,
+  flowPage,
   steps as copy,
 } from "../content/flows.ts";
 
@@ -228,3 +229,44 @@ export const startsWords = (flow: { readonly id: string; readonly starts: readon
 /** How often a start takes someone: "Once a payment", by what it is about. */
 export const oftenWords = ({ event, often }: FlowDefinition["starts"][number]): string =>
   (often === "once_a_subject" ? ONCE_FOR[event] : undefined) ?? OFTEN[often];
+
+const onlyFor = (flow: FlowRead): { starts: string; who: string } | undefined => {
+  const [only] = flow.definition.only_for;
+  return only !== undefined && only in flowPage.onlyFor
+    ? flowPage.onlyFor[only as keyof typeof flowPage.onlyFor]
+    : undefined;
+};
+
+/** What starts a flow, at its head. */
+export function startWords(flow: FlowRead): string {
+  const [first, ...others] = flow.definition.starts;
+  if (first === undefined || others.length > 0) return flowPage.waysIn(flow.definition.starts.length);
+  return flowPage.startsWhen(onlyFor(flow)?.starts ?? EVENTS[first.event]);
+}
+
+/** Who a flow takes. */
+export function whoWords(flow: FlowRead): string {
+  const { only_for: only } = flow.definition;
+  if (only.length === 0) return flowPage.everyone;
+  return onlyFor(flow)?.who ?? eitherWords(only.map((fact) => FACTS[fact]));
+}
+
+/** When a message goes and how late it still may, on its card; null for one that always goes at once. */
+export function timeWords(flow: FlowRead, step: Of<"message">): string | null {
+  const late = lateWords(flow, step);
+  if (late === null) return step.goes === "any_time" ? null : goesWords(flow, step);
+  return `${goesWords(flow, step)}, ${late}`;
+}
+
+/** An hour of the day as it is said: 9 am, and midnight where the day ends. */
+export const hourWords = (hour: number): string => dayClock(`${String(hour % 24).padStart(2, "0")}:00`);
+
+/** The first of what a message says, past its greeting, on one line. */
+export const lineWords = (body: string): string =>
+  upper(body.replace(/^Hi [^,\n]{1,40}, */, "").replace(/\s*\n\s*/g, " "));
+
+/** Two steps that reach them with no wait between: said on the line that joins them. */
+export const betweenWords = (
+  was: { readonly kind: string } | undefined,
+  now: { readonly kind: string },
+): string | null => (was?.kind === "message" && now.kind === "call" ? flowPage.rightAfter : null);

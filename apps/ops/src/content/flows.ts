@@ -471,3 +471,47 @@ export const tree = {
   alreadyPast: "Already past",
   ifItDoesnt: "If it doesn’t",
 };
+
+/** A flow's own page: its canvas, and its steps on a phone. */
+export const flowPage = {
+  startsWhen: (event: string) => `Starts when ${event}`,
+  waysIn: (many: number) => `${String(many)} ways in`,
+  /** Where a flow takes only some of its start's visits: what starts it, and who it is for. */
+  onlyFor: {
+    demo: { starts: "a demo is booked", who: "Demos" },
+    second_service: { starts: "a second service is done", who: "The second service" },
+  } satisfies Partial<Record<FlowFact, { starts: string; who: string }>>,
+  everyone: "Everyone",
+  region: (flow: string) => `${flow}, its steps`,
+  steps: "Steps",
+  atAnyStep: "At any step",
+  kinds: { message: "WhatsApp", call: "Call", branch: "Branch" },
+  if: (change: string) => `If ${change}`,
+  whereTheyWere: "Where they were",
+  goesTo: (place: string) => `Goes to “${place}”`,
+  goesOnTo: (place: string) => `Goes on to “${place}”`,
+  ofItsOwn: (steps: number) => `${counted(steps, "step", "steps")} of its own`,
+  stepCount: (steps: number) => counted(steps, "step", "steps"),
+  pastEnds: "Already past: ends",
+  locked: "Locked",
+  off: "Off",
+  withWhatsApp: "With WhatsApp",
+  inIt: (clients: number) => `· ${String(clients)} in it now`,
+  beingCalled: (clients: number) => `${String(clients)} being called`,
+  tries: (many: number, from: string, to: string) => `Up to ${counted(many, "try", "tries")}, ${from} to ${to}`,
+  rightAfter: "Right after, even if they reply",
+  open: (path: string) => `Open: ${path}`,
+  fold: (path: string) => `Fold: ${path}`,
+  openAll: "Open every path",
+  foldAll: "Fold paths",
+  zoomOut: "Zoom out",
+  zoomIn: "Zoom in",
+  zoom: (percent: number) => `${String(percent)}%`,
+  fit: "Fit",
+  map: "Map of the flow",
+  missing: "No flow at this link.",
+  find: "Find a flow",
+  unreadable: "Its steps couldn’t be read.",
+  /** The sign-in code's words are WhatsApp's own, the same in every app. */
+  code: "402916 is your verification code.",
+};

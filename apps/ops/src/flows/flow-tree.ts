@@ -35,15 +35,12 @@ export interface FlowTree {
 
 /** Where a wait or a call leads besides `next`: a time already past, or nothing heard; null where that is the same. */
 export function otherWay(step: FlowStep): string | null {
-  const other =
-    step.kind === "call"
-      ? step.if_none
-      : step.kind === "wait"
-        ? "events" in step.until
-          ? step.until.if_none
-          : step.until.if_past
-        : null;
-  return other === undefined || other === null || !("next" in step) || other === step.next ? null : other;
+  if (step.kind !== "call" && step.kind !== "wait") return null;
+  const other = step.kind === "call" ? step.if_none : afterWait(step.until);
+  return other === undefined || other === step.next ? null : other;
+}
+function afterWait(until: Extract<FlowStep, { kind: "wait" }>["until"]): string | undefined {
+  return "events" in until ? (until.if_none ?? undefined) : until.if_past;
 }
 
 /** A way out of a step, before the steps along it are walked. */
@@ -68,9 +65,8 @@ function branchWays(flow: FlowRead, step: BranchStep): Way[] {
     only.falls === undefined &&
     step.else_falls === undefined &&
     OTHERWISE[`${flow.id}.${step.id}`] === undefined;
-  const otherwise =
-    OTHERWISE[`${flow.id}.${step.id}`] ??
-    (byStart ? eitherWords(left.map(({ event }) => EVENTS[event])) : isYesOrNo ? words.no : words.everyoneElse);
+  const unasked = byStart ? eitherWords(left.map(({ event }) => EVENTS[event])) : words.everyoneElse;
+  const otherwise = OTHERWISE[`${flow.id}.${step.id}`] ?? (isYesOrNo && !byStart ? words.no : unasked);
   const ways = [
     ...step.paths.map((path, at) => ({
       key: String(at),
@@ -85,8 +81,9 @@ function branchWays(flow: FlowRead, step: BranchStep): Way[] {
   return byStart ? ways.sort((a, b) => placeOf(a) - placeOf(b)) : ways;
 }
 
-export function treeOf(flow: FlowRead): FlowTree {
-  const { steps, falls = [], asides = [] }: FlowDefinition = flow.definition;
+/** The steps by their ways out: where each leads, all it reaches, and where ways that part meet again. */
+function waysThrough(flow: FlowRead) {
+  const { steps } = flow.definition;
   const byId = new Map(steps.map((step) => [step.id, step]));
   const isEnd = (id: string): boolean => byId.get(id)?.kind === "end";
 
@@ -120,7 +117,6 @@ export function treeOf(flow: FlowRead): FlowTree {
     known.set(from, seen);
     return seen;
   };
-  const main = reachOf(steps[0]?.id ?? "");
 
   /** Where the most ways meet again, the first such step; a way that ends keeps no other from meeting. */
   const meetingOf = (ways: readonly Way[]): string | null => {
@@ -131,7 +127,13 @@ export function treeOf(flow: FlowRead): FlowTree {
     met.sort((a, b) => b.ways - a.ways || reachOf(b.id).size - reachOf(a.id).size);
     return met[0]?.id ?? null;
   };
+  return { byId, waysOf, reachOf, meetingOf };
+}
 
+export function treeOf(flow: FlowRead): FlowTree {
+  const { steps, falls = [], asides = [] }: FlowDefinition = flow.definition;
+  const { byId, waysOf, reachOf, meetingOf } = waysThrough(flow);
+  const main = reachOf(steps[0]?.id ?? "");
   const drawn = new Set<string>();
   // While a fall-off's own steps are walked, a step the flow leads to by itself stays where it is, and is gone to.
   let isOfFall = false;
@@ -222,6 +224,18 @@ export const splits = (path: Path): boolean => path.steps.some((node) => pathsOf
 /** Every path that can be folded. */
 export const foldable = (nodes: readonly TreeNode[]): Path[] =>
   nodes.flatMap(pathsOf).flatMap((path) => [...(splits(path) ? [path] : []), ...foldable(path.steps)]);
+
+const holds = (nodes: readonly TreeNode[], id: string): boolean =>
+  nodes.some(
+    (node) =>
+      (node.id === id && node.kind !== "jump") ||
+      pathsOf(node).some(
+        ({ steps, falls }) => holds(steps, id) || falls.some((drop) => drop.steps !== null && holds(drop.steps, id)),
+      ),
+  );
+/** The paths a step stands inside: folded, they would hide it. */
+export const pathsAround = (tree: FlowTree, id: string): string[] =>
+  allPaths(tree).flatMap((path) => (holds(path.steps, id) ? [path.id] : []));
 
 /** How many columns a run of steps takes; a folded path takes one, as do a fall-off's own steps. */
 function columnsOf(nodes: readonly TreeNode[], folded: ReadonlySet<string>): number {

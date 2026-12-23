@@ -1,7 +1,17 @@
 // What the Flows page says of the steps the migrations bring (apps/ops/src/flows/step-words.ts).
 
 import { describe, expect, it } from "vitest";
-import { askWords, lateWords, placeWords, waitWords, whenWords } from "../../../../apps/ops/src/flows/step-words.ts";
+import {
+  askWords,
+  lateWords,
+  lineWords,
+  placeWords,
+  startWords,
+  timeWords,
+  waitWords,
+  whenWords,
+  whoWords,
+} from "../../../../apps/ops/src/flows/step-words.ts";
 import { FLOW_READS as FLOWS, flowRead } from "./flow-reads.ts";
 
 function stepOf(name: string) {
@@ -35,6 +45,27 @@ describe("the Flows page's words for a step", () => {
   ])("says how late %s may still go", (name, words) => {
     const { flow, found } = stepOf(name);
     expect(found.kind === "message" && lateWords(flow, found)).toBe(words);
+  });
+
+  it.each([
+    ["after", "Starts when a demo is done", "Everyone"],
+    ["booking", "Starts when a demo is booked", "Demos"],
+    ["service", "Starts when a second service is done", "The second service"],
+    ["payments", "5 ways in", "Everyone"],
+  ])("says what starts %s, and who it takes", (id, starts, who) => {
+    expect([startWords(flowRead(id)), whoWords(flowRead(id))]).toEqual([starts, who]);
+  });
+
+  it("says when a message goes, and nothing of one that always goes at once", () => {
+    const { flow, found } = stepOf("after.follow_up");
+    expect(found.kind === "message" && timeWords(flow, found)).toMatch(/^From .+, until 2 days after the demo$/);
+    const plain = flow.definition.steps.find((step) => step.kind === "message");
+    if (plain?.kind !== "message") throw new Error("no message");
+    expect(timeWords(flow, { ...plain, goes: "any_time", late: "any" })).toBeNull();
+  });
+
+  it("gives a message's first line past its greeting", () => {
+    expect(lineWords("Hi Rohan, your demo is done.\nPick a day.")).toBe("Your demo is done. Pick a day.");
   });
 
   it("has words of its own for every wait, path and question", () => {
