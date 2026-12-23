@@ -18,7 +18,7 @@ import {
   type RunNow,
   type Wait,
 } from "./flow-walk.ts";
-import { reachedFrom, type Fall, type FlowDefinition, type FlowStep } from "./flows.ts";
+import { fallsOf, followsOf, reachedFrom, type Fall, type FlowDefinition, type FlowStep } from "./flows.ts";
 
 /** A version that holds each run at a place. */
 type Placed = Pick<FlowDefinition, "steps" | "asides"> & { readonly falls: readonly Fall[] };
@@ -118,6 +118,17 @@ function pastWait(flow: Placed, wait: Wait, run: RunNow, at: Clock): string | nu
   return before !== null && moment.toISOString() < before ? wait.next : null;
 }
 
+/**
+ * The wait to ask again for someone at a step only its `if_past` leads to: what the flow is about may turn out to have
+ * been there before that wait's time after all, as a free visit given back was.
+ */
+function passedOver(flow: Placed, step: string): string | null {
+  const [only, ...others] = flow.steps.filter((each) => followsOf(each).includes(step));
+  if (only === undefined || others.length > 0 || !isWait(only) || only.next === step) return null;
+  const isFallen = fallsOf({ ...flow, falls: [...flow.falls] }).some((fall) => "next" in fall && fall.next === step);
+  return isFallen || "events" in only.until ? null : only.id;
+}
+
 type Act = "gone" | "open" | "stands" | "past";
 
 /** The wait a step that does something is judged by: the first in the list that leads to it, however they came to it. */
@@ -162,7 +173,8 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reac
   const paths = pathsOf(flow);
   const used = new Set<string>();
   const gone: string[] = [];
-  let id = place.step ?? flow.steps[0]?.id ?? "";
+  const stoodAt = place.step === null ? undefined : (passedOver(flow, place.step) ?? place.step);
+  let id = stoodAt ?? flow.steps[0]?.id ?? "";
   let { left } = place;
   let fell = false;
   let toAskAgain = place.step;

@@ -320,7 +320,7 @@ export const StepLocks = z.record(Id, z.enum(["all", "place"]));
 export type StepLocks = z.infer<typeof StepLocks>;
 
 /** Every step a step may lead to. */
-function followsOf(step: FlowStep): string[] {
+export function followsOf(step: FlowStep): string[] {
   switch (step.kind) {
     case "message":
       return [step.next];
@@ -434,7 +434,11 @@ function neverProblems(steps: Steps, starts: FlowDefinition["starts"], step: Flo
 }
 
 /** Every fall-off of a version: of its paths, of the whole flow, and of the paths aside. */
-const fallsOf = ({ steps, falls = [], asides = [] }: FlowDefinition): Fall[] => [
+export const fallsOf = ({
+  steps,
+  falls = [],
+  asides = [],
+}: Pick<FlowDefinition, "steps" | "falls" | "asides">): Fall[] => [
   ...steps.flatMap((step) =>
     step.kind === "branch" ? [...step.paths.flatMap((path) => path.falls ?? []), ...(step.else_falls ?? [])] : [],
   ),

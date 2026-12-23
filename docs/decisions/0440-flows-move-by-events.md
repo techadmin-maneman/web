@@ -66,6 +66,8 @@ second service, Visit day, Next service, Own hair patch and Free service visits 
     the check above that message says no: a fall-off is best led to the check.
 16. **A run superseded loses its place.** Opened again, as for a visit moved and moved back, it begins at the first step
     and passes what it had done.
+17. **A step only a wait's `if_past` leads to has that wait asked again.** A free visit used up and then given back was
+    there before the first reminder's day after all, so that reminder goes.
 
 ## Consequences
 
