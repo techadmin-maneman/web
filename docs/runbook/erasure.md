@@ -39,7 +39,7 @@ The console has two doors, and both run the same erasure, written to `audit_log`
 
 Someone who used the try-on but never passed the gate never gave a number, and their photo is deleted within the hour anyway.
 
-**Zoho's history.** Blanking the fields leaves the old values in the record's timeline, so every erasure, the automatic ones too, opens a Care task on Tasks, "Erased: finish in Zoho", naming the lead and the person's ID: delete the record in Zoho, found by the lead or, where none is named or it has changed, by `D1_Person_ID`, then delete it from the recycle bin as well, and close the task with **Done**.
+**Zoho's history.** Blanking the fields leaves the old values in the record's timeline, so every erasure, the automatic ones too, opens a Care task on Tasks, "Erased: finish by hand", naming the lead and the person's ID: delete the record in Zoho, found by the lead or, where none is named or it has changed, by `D1_Person_ID`, then delete it from the recycle bin as well, and close the task with **Done**.
 
 **Their calls.** Where our assistant had called them, the erasure stops any call still with the provider, and the same task names each call the provider was asked for. The provider holds its own copy, with the number, the transcript and its summary, and has no way for us to delete one call. Write to its support with what the task names, and close the task once it says they are deleted. An entry ending in a dot and a figure is our own reference, which the provider kept with the call. The provider's address is in [calls.md](calls.md).
 

@@ -68,6 +68,13 @@ describe("where a task leads", () => {
     expect(asked(null)).toBe("On a call from our assistant");
   });
 
+  it("names the provider of an erased person's calls once, however many it has", () => {
+    const calls = ["ours 7c.1", "ours 8d", "another 9e"];
+    const facts = { group: "erasure_follow_up", lead: "61", person: CLIENT, calls } as const;
+    const words = plain(subOf({ ...task("call-1"), facts }, new Date("2027-09-22T06:00:00.000Z")));
+    expect(words).toContain("Have ours delete calls 7c.1, 8d. Have another delete call 9e.");
+  });
+
   it("leads a chat to Messages, and one asked from a number since left to the client’s own chats", () => {
     const chat = (left: boolean): Task => ({
       ...task("cv-1"),

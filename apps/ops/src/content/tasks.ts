@@ -65,6 +65,15 @@ const DECIDE: Readonly<Partial<Record<Group, string>>> = {
  * groups, of which two have something behind them; the others here are queues
  * it does not draw (docs/open-points.md, item 61).
  */
+/** "Have provider delete calls 7c…, 8d….", for each that has any: a call is its provider's name, then its ID there. */
+function deleteCalls(calls: readonly string[]): string[] {
+  const split = calls.map((call) => call.split(" "));
+  return [...new Set(split.map(([provider]) => provider))].map((provider) => {
+    const ids = split.flatMap(([by, id]) => (by === provider ? id : []));
+    return `Have ${provider ?? ""} delete ${ids.length === 1 ? "call" : "calls"} ${ids.join(", ")}.`;
+  });
+}
+
 export const tasks = {
   title: "Tasks",
   // Not drawn: the list's heading, the tasks open, as the page's bar already says "Tasks".
@@ -137,7 +146,7 @@ export const tasks = {
     message_undelivered: "Message not delivered",
     asked_for_person: "Asked for a person",
     call_not_known: "Call not confirmed",
-    erasure_follow_up: "Erased: finish in Zoho",
+    erasure_follow_up: "Erased: finish by hand",
     // Not drawn: a matter Care sent to the city (docs/decisions/0135-city-matters.md).
     city_matter: "City matter",
     // Not drawn: a remedy above the limit, for a manager (docs/decisions/0143-remedies.md).
@@ -213,7 +222,7 @@ export const tasks = {
     message_undelivered: "WhatsApp refused a message",
     asked_for_person: "Asked our assistant for a person",
     call_not_known: "Our assistant’s call may not have reached them",
-    erasure_follow_up: "Erased here, still in Zoho",
+    erasure_follow_up: "Erased here, still to finish by hand",
     city_matter: "Sent to the city by Care",
     remedy_approval: "Over the Care limit",
     leave_conflict: "A visit on a technician’s leave",
@@ -573,7 +582,7 @@ export const tasks = {
         lead === null
           ? `Search Zoho for D1 Person ID ${person}. Delete what you find, then empty it from the recycle bin.`
           : `Delete lead ${lead} (D1 Person ID ${person}) in Zoho, then empty it from the recycle bin.`,
-        ...(calls.length === 0 ? [] : [`Ask the calls’ provider to delete ${calls.join(", ")}.`]),
+        ...deleteCalls(calls),
       ].join(" "),
     asked_for_person: "On a call from our assistant",
     call_not_known: "Our assistant’s call may not have reached them",
