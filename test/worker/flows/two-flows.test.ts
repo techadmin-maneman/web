@@ -9,7 +9,9 @@ import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flow
 import { passOf } from "../../../src/domain/flows/timed.ts";
 import type { App } from "../../../src/http/context.ts";
 import { createLogger } from "../../../src/log.ts";
+import { EVENING_BEFORE } from "../../../src/domain/flows/visit-day.ts";
 import { aConsent, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { writeRow } from "../fixtures/rows.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { post } from "../ops/staff-fixtures.ts";
 import { FIGURES, passOf as serve } from "./timed-pass.ts";
@@ -130,10 +132,13 @@ async function walked(
     if (step % 2 === 1) await looks(later(step * 10 + 8));
   }
   await looks(later(45));
-  await serve([AFTER_DEMO], later(8 * 60));
+  await serve([AFTER_DEMO, EVENING_BEFORE], later(8 * 60));
   const { results } = await env.DB.prepare(
-    "SELECT person_id AS who, flow_id AS flow FROM flow_runs ORDER BY person_id, flow_id",
-  ).all<{ who: string; flow: string }>();
+    `SELECT person_id AS who, flow_id AS flow FROM flow_runs WHERE flow_id IN (SELECT value FROM json_each(?1))
+     ORDER BY person_id, flow_id`,
+  )
+    .bind(JSON.stringify(flows))
+    .all<{ who: string; flow: string }>();
   return {
     took: results.map(({ who, flow }) => [who.slice(0, 1), flow]),
     due: [...due].map(([who, flow]) => [who.slice(0, 1), flow]).toSorted(),
@@ -183,6 +188,32 @@ describe("two flows with one start, whatever is done to them, have each person i
         ...{ window_start: later(-120).toISOString(), synced_at: at.toISOString() },
       });
     const { took, due } = await walked(order, { event: "demo_done", flows: ["after", "two"], comes });
+    expect(took).toEqual(due);
+  });
+
+  it.each(
+    orders([
+      ["turn", "day"],
+      ["turn", "two"],
+      ["start", "two"],
+    ]),
+  )("one of them the Visit day, a visit moved: %s", async (_, order) => {
+    await aTechnician({ id: "t1" });
+    await run("UPDATE flows SET begins_at = ?1 WHERE id = 'day'", later(-600).toISOString());
+    withStart = { day: true };
+    now = later(1);
+    await made("two", "visit_moved");
+    // Tomorrow afternoon, and an hour later once it is moved.
+    const [was_start, now_start] = [later(27 * 60).toISOString(), later(28 * 60).toISOString()];
+    const comes = async (who: string, at: Date) => {
+      const first_seen_at = later(-300).toISOString();
+      const visit = { id: `v-${who}`, person_id: who, technician_id: "t1", window_start: was_start, first_seen_at };
+      await aVisit(visit);
+      const moved = { kind: "moved", notice: "free", was_start, now_start, created_at: at.toISOString() } as const;
+      await writeRow("visit_changes", { id: `c-${who}`, appointment_id: visit.id, person_id: who, ...moved }, {});
+      await run("UPDATE appointments SET window_start = ?1 WHERE id = ?2", now_start, visit.id);
+    };
+    const { took, due } = await walked(order, { event: "visit_moved", flows: ["day", "two"], comes });
     expect(took).toEqual(due);
   });
 });

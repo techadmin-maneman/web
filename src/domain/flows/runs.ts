@@ -55,14 +55,15 @@ const BY_DAY = `(${WORKED_OUT.map((event) => `'${event}'`).join(", ")})`;
 
 /**
  * Whether the start `s` is in another flow that took it while flow ?1 was off, or that had it as it came about then,
- * though it was told of late (./sharing.ts). A flow a
- * release brought and one ops made may each know the same start by a subject of its own: a person's mark as wearing a
- * patch of theirs is one, and their free visits by the day they end. A visit booked may be told of as moved.
+ * though it was told of late (./sharing.ts). A flow a release brought and one ops made may each know the same start by a
+ * subject of its own: a person's mark as wearing a patch of theirs is one, and their free visits by the day they end. A
+ * visit moved is one booked to a flow a release brought that has had no run of it (./visit-day.ts).
  */
 export const tookBesideSql = (s: string): string =>
   `EXISTS (SELECT 1 FROM flows me JOIN json_each(me.had_by) JOIN flow_runs o
      ON o.flow_id = json_each.value ->> '$.flow' AND o.person_id = ${s}.person_id
-     WHERE me.id = ?1 AND json_each.value ->> '$.event' = ${s}.event
+     WHERE me.id = ?1 AND (json_each.value ->> '$.event' = ${s}.event OR (json_each.value ->> '$.alike' = 0
+         AND json_each.value ->> '$.event' = 'visit_moved' AND ${s}.event = 'visit_booked'))
        AND ((o.started_at >= json_each.value ->> '$.from' AND o.started_at <= json_each.value ->> '$.to'
            AND (o.started_at >= ${s}.came_at OR ${s}.event IN ${BY_DAY}))
          OR (${s}.event NOT IN ${BY_DAY}
@@ -73,8 +74,8 @@ export const tookBesideSql = (s: string): string =>
            OR (${s}.event = 'credits_ending' AND (o.moment_at = ${s}.counted_from OR o.counted_from = ${s}.moment_at))))))`;
 
 /**
- * Whether the start `s` of a flow a release brought is a flow's that ops made: it is in it, or that flow is on with it and
- * may not have looked since. ?3 is now.
+ * Whether a flow ops made has the start `s`, which a flow a release brought would take: there is a run of it there, or that
+ * flow is on with such a start and may not have looked since. ?3 is now.
  */
 const TAKEN_BY_MADE = `(EXISTS (SELECT 1 FROM flow_runs o JOIN flows f ON f.id = o.flow_id AND f.made_at IS NOT NULL
       WHERE o.person_id = s.person_id AND o.subject_id = s.subject_id AND o.moment_at = s.came_at)
