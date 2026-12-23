@@ -17,7 +17,10 @@ export interface FlowView extends Omit<Flow, "links"> {
   readonly definition: FlowDefinition;
   /** As a release last brought it. */
   readonly brought?: FlowDefinition | undefined;
-  /** Whether anything in the version drawn, or in what the list tells of, is out of order. */
+  /**
+   * Whether something is out of order: two waits of a draft, as what else is wrong with it is said where it stands and
+   * as it is published; anything in the version in force, or in what the list tells of.
+   */
   readonly isOutOfOrder: boolean;
   /** The waits of the version drawn that end after the one they should come before. */
   readonly swapped: Flow["versions"][number]["swapped"];
@@ -60,7 +63,7 @@ export function viewOf(flow: Flow, shown: Shown): FlowView | null {
     links,
     definition,
     brought: brought?.definition ?? undefined,
-    isOutOfOrder: version.problems.length > 0 || flow.problems.length > 0,
+    isOutOfOrder: (draft === undefined ? [...version.problems, ...flow.problems] : version.swapped).length > 0,
     swapped: version.swapped,
     isChanged: changes.length > 0,
     changed: new Set(changes.map((change) => changedAt(definition, change)).filter((at) => at !== null)),

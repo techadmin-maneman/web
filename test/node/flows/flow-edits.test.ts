@@ -284,3 +284,10 @@ it("may not wait with no longest where the version in force does not, nor give a
   expect(editProblems(was, aside("L".repeat(60)), {})).toEqual([]);
   expect(editProblems(was, aside("L".repeat(61)), {})).toEqual(["lost has too long a name"]);
 });
+
+it("may not have two paths aside of one ID, as the second would hide what the first changes", () => {
+  const aside = { id: "lost", name: "Lost", next: "end", falls: [] };
+  const twice = flow(was.steps, { asides: [aside, aside] });
+  expect(editProblems(was, twice, {})).toContain("two paths aside have one ID");
+  expect(editProblems(was, flow(was.steps, { asides: [aside] }), {})).not.toContain("two paths aside have one ID");
+});

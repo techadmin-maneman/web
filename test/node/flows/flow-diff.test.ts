@@ -170,6 +170,38 @@ describe("what a draft changes", () => {
     ]);
   });
 
+  it("is a fall-off moved to a path just added, or off one taken out", () => {
+    const [off] = nudged.falls;
+    if (off === undefined) throw new Error("no fall-off");
+    const other = { when: [{ fact: "own_patch" }] as unknown as typeof nudged.when, next: "last" };
+    const on = (paths: typeof ask.paths, else_falls: Fall[] = []) =>
+      flow(hello, days, { ...ask, paths, else_falls }, nudge, week, last, end);
+    const moved = { change: "fall_changed", fall: "ask.off" };
+    const one = on([{ ...nudged, falls: [off] }]);
+    const two = on([
+      { ...nudged, falls: [] },
+      { ...other, falls: [off] },
+    ]);
+    expect(flowChanges(one, two)).toEqual([{ change: "path_added", step: "ask", path: 1 }, moved]);
+    expect(flowChanges(two, one)).toEqual([{ change: "path_removed", step: "ask", path: 1 }, moved]);
+    expect(flowChanges(two, on([{ ...nudged, falls: [] }], [off]))).toContainEqual(moved);
+    expect(flowChanges(two, { ...on([{ ...nudged, falls: [] }]), falls: [off] })).toContainEqual(moved);
+  });
+
+  it("is where a wait sends those it is past for, though it is moved too", () => {
+    const early = {
+      id: "week",
+      kind: "wait",
+      until: { after: "visit", by: { days: 7 }, if_past: "end" },
+      next: "days",
+    };
+    const now = flow(message("hello", "week"), early as FlowStep, days, ask, message("nudge", "last"), last, end);
+    const told = flowChanges(was, now);
+    expect(told).toContainEqual({ change: "moved", step: "week" });
+    expect(told).toContainEqual({ change: "past", step: "week" });
+    expect(flowChanges(now, was)).toContainEqual({ change: "past", step: "week" });
+  });
+
   it("is where a path aside begins, and its fall-offs where it goes and its steps stay", () => {
     const back = { id: "lost.right", happens: "fit_or_order_called_off" as const, back: true as const };
     const aside = (next: string) => ({ ...was, asides: [{ id: "lost", name: "Lost", next, falls: [back] }] });
