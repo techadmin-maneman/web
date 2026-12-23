@@ -261,11 +261,17 @@ describe("two flows with one start", () => {
       await run("UPDATE appointments SET window_start = ?1 WHERE id = 'v'", now_start);
       await looks(later(minute + 1));
     };
-    const switched = (id: string, on: boolean, minute: number, others: Record<string, "on" | "off"> = {}) =>
+    const switched = (
+      id: string,
+      on: boolean,
+      minute: number,
+      others: Record<string, "on" | "off"> = {},
+      stop_them = false,
+    ) =>
       switchFlow(
         env.DB,
         {
-          ...{ id, on, stop_them: false, others, now: later(minute) },
+          ...{ id, on, stop_them, others, now: later(minute) },
           ...{ actor: { kind: "staff", id: "ravi" }, requestId: `switch-${String(minute)}` },
         },
         createLogger(),
@@ -324,6 +330,20 @@ describe("two flows with one start", () => {
       }
       const told = `SELECT DISTINCT r.flow_id AS flow FROM outbound_messages m JOIN flow_runs r ON r.id = m.flow_run_id`;
       expect(await rows(`${told} ORDER BY flow`)).toEqual(reminds.map((flow) => ({ flow })));
+    });
+
+    it("is reminded of by the Visit day once whoever another flow held is stopped", async () => {
+      const others = { booking: "on", moves: "on", day: "off" } as const;
+      const both = defined(["visit_booked", "visit_moved"]);
+      expect(await published("two", both, later(-400), others)).toEqual({ kind: "done" });
+      await looks(later(-299));
+      expect(await switched("day", true, -200, { two: "on" })).toEqual({ kind: "done" });
+      await moveTo(19, -100);
+      expect(await switched("two", false, -50, {}, true)).toEqual({ kind: "done" });
+      await serve([EVENING_BEFORE], later(17));
+      expect(await rows("SELECT flow_id AS flow FROM flow_runs WHERE outcome IS NOT 'left'")).toContainEqual({
+        flow: "day",
+      });
     });
 
     it("is left to one ops made by another on again since", async () => {

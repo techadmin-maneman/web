@@ -60,12 +60,12 @@ const BY_DAY = `(${WORKED_OUT.map((event) => `'${event}'`).join(", ")})`;
 /**
  * Whether the start `s` is a visit moved that the run `o` of a flow ops made goes on with: one open as it is moved follows it
  * wherever that is (./following-visits.ts), though it took an earlier move alone. One whose version starts by no move
- * leaves the move to others. A visit moved is one booked to a flow a release brought that has had no run of it
+ * leaves the move to others, and so does one its client was taken out of. A visit moved is one booked to a flow a release brought that has had no run of it
  * (./visit-day.ts).
  */
 const followsMove = (o: string, s: string): string =>
   `(${s}.event IN ('visit_booked', 'visit_moved') AND ${o}.subject_id = ${s}.subject_id
-    AND (${o}.ended_at IS NULL OR ${o}.ended_at >= ${s}.came_at)
+    AND (${o}.ended_at IS NULL OR ${o}.ended_at >= ${s}.came_at) AND ${o}.outcome IS NOT 'left'
     AND EXISTS (SELECT 1 FROM flows ff JOIN flow_versions fv ON fv.flow_id = ff.id
       JOIN json_each(fv.definition, '$.starts') ON json_each.value ->> '$.event' = 'visit_moved'
       WHERE ff.id = ${o}.flow_id AND ff.made_at IS NOT NULL AND fv.version = ${versionOf(o)}))`;
