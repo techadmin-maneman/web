@@ -30,7 +30,8 @@ import { fittedOn } from "../../../src/domain/money/custom-order-invoice.ts";
 import { owed, unsettled } from "../../../src/domain/money/refunds-owed.ts";
 import { attributionStatements } from "../../../src/domain/merging/merge-attribution.ts";
 import { endStatements, moveStatements, upkeepStatements } from "../../../src/domain/merging/merge-records.ts";
-import { serveTimed } from "../../../src/domain/flows/timed.ts";
+import { openRuns } from "../../../src/domain/flows/open-runs.ts";
+import { figuresOf, serveTimed } from "../../../src/domain/flows/timed.ts";
 import { hasHairQuestionsSql } from "../../../src/domain/clients/hair-profiles.ts";
 import { notAClientSql, onlyWroteSql } from "../../../src/domain/clients/not-a-client.ts";
 import { isAskedBefore } from "../../../src/domain/visits/hair-questions.ts";
@@ -627,7 +628,13 @@ describe("a pass of the timed flows", () => {
       const { flows } = await serveTimed({ ...pass, db: recording(db, built), figures }, [source]);
       expect(flows).toMatchObject([{ id: source.flow, problems: [] }]);
       expect(built.filter((sql) => sql.includes("INSERT INTO flow_runs"))).toHaveLength(1);
-      expect(built.filter((sql) => sql.includes("FROM flow_runs r JOIN people p"))).not.toEqual([]);
+      const read = () => built.filter((sql) => sql.includes("FROM flow_runs r JOIN people p"));
+      expect(read()).not.toEqual([]);
+      const passes = read().length;
+      // A run read again as a message of its is sent (src/domain/flows/still-goes.ts).
+      const sent = { sending: "none", writtenAt: "2026-09-21T14:00:00.000Z" };
+      await openRuns({ ...pass, db: recording(db, built), valueOf: figuresOf(figures), kinds: {} }, source, sent);
+      expect(read()).toHaveLength(passes + 1);
       expect(built.flatMap((sql) => fullReads(db, sql))).toEqual([]);
     },
   );
