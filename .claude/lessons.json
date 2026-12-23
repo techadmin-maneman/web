@@ -5308,6 +5308,73 @@
    "added": "2026-12-23",
    "ref": "test/worker/messages/message-words-routes.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M487",
+   "class": "money",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "a mark that says money was sent, set before it is asked for: every read and write between the two, tried failing, takes the mark off again",
+   "source": "PR-45-round-1",
+   "added": "2026-12-23",
+   "ref": "test/worker/booking/booking-in-request-recovery.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M488",
+   "class": "messaging",
+   "triggers": [
+    "write",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a message that says a thing was done is let go in the batch that records it done, never when it was decided; tried with the doing made to wait",
+   "source": "PR-45-round-1",
+   "added": "2026-12-23",
+   "ref": "test/worker/booking/booking-in-request-cancels.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M489",
+   "class": "alerts",
+   "triggers": [
+    "write",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "an alert that closes itself is closed on every way its cause can end: done, handed over, nothing left to do, and settled by another run as it was being raised",
+   "source": "PR-45-round-1",
+   "added": "2026-12-23",
+   "ref": "test/worker/money/system-refunds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M490",
+   "class": "money",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "a new place where something owed is kept: every other job that tells staff to do that thing by hand reads it too, or they do it twice",
+   "source": "PR-45-round-1",
+   "added": "2026-12-23",
+   "ref": "test/worker/vendors/books-add-on-refunds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M491",
+   "class": "data",
+   "triggers": [
+    "data"
+   ],
+   "check": "automated",
+   "text": "a new table that names another by a foreign key: the clean-up scripts and seeds that delete from that other table (scripts, e2e) clear it first",
+   "source": "PR-45-round-1",
+   "added": "2026-12-23",
+   "ref": "test/worker/platform/technician-tester.test.ts",
+   "automate": "test"
   }
  ]
 }
