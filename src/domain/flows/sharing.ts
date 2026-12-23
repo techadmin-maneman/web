@@ -6,7 +6,7 @@ import { storedJson } from "../../lib/stored-json.ts";
 import { sharedStarts } from "../../policy/flow-starts.ts";
 import { FlowDefinition } from "../../policy/flows.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
-import type { HadBy } from "./runs.ts";
+import { WORKED_OUT, type HadBy } from "./runs.ts";
 
 /** What ops say of each other flow with a start of this one's, by its ID. */
 export type Others = Readonly<Record<string, "on" | "off">>;
@@ -161,6 +161,24 @@ export function choicesRefused(
   if (flows.length > 0) return { kind: "unchosen", flows };
   return Object.keys(others).every((id) => sharing.includes(id)) ? null : { kind: "moved" };
 }
+
+/** The flows ops chose to switch off. */
+export const goingOff = (others: Others): string[] =>
+  Object.entries(others).flatMap(([id, stays]) => (stays === "off" ? [id] : []));
+
+/**
+ * What a flow taking over leaves to those going off: whoever they took already by a day that is worked out, which it may
+ * count from a later hour of the same day.
+ */
+export const tookAlready = (others: Others, now: Date): HadBy[] =>
+  goingOff(others).flatMap((flow) =>
+    WORKED_OUT.map((event) => ({ flow, event, from: "", to: now.toISOString(), alike: false })),
+  );
+
+/** `flows.had_by` with the JSON list `param` added. */
+export const withHadBy = (param: string): string =>
+  `(SELECT json_group_array(json(h.value)) FROM (
+     SELECT value FROM json_each(had_by) UNION ALL SELECT value FROM json_each(${param})) h)`;
 
 /**
  * Switches off each flow ops chose to, for the batch that puts the other in force, where `landed`, an SQL test, holds.

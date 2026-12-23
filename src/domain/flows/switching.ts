@@ -18,6 +18,8 @@ import {
   flowsSharing,
   hadByOthers,
   switchingOff,
+  tookAlready,
+  withHadBy,
   type Others,
   type Unchosen,
 } from "./sharing.ts";
@@ -70,7 +72,7 @@ async function enterAll(reads: ComingReads, id: string, flow: Flow, live: InForc
 }
 
 /** The same, for a flow that must not hold up the switch: what it cannot do now, its jobs do, if they can. */
-async function enterIfAble(reads: ComingReads, id: string): Promise<void> {
+export async function enterIfAble(reads: ComingReads, id: string): Promise<void> {
   try {
     const [flow, live] = [await flowOf(reads.db, id), await inForceOf(reads.db, id)];
     if (flow !== null && live !== null) await enterAll(reads, id, flow, live);
@@ -124,8 +126,7 @@ function turnOn(
   return [
     db
       .prepare(
-        `UPDATE flows SET is_on = 1, takes_until = NULL, had_by = (SELECT json_group_array(json(h.value)) FROM (
-           SELECT value FROM json_each(had_by) UNION ALL SELECT value FROM json_each(?2)) h)
+        `UPDATE flows SET is_on = 1, takes_until = NULL, had_by = ${withHadBy("?2")}
          WHERE id = ?1 AND is_on = 0 AND locked = 0 AND ${BESIDE} = ?3`,
       )
       .bind(id, JSON.stringify(had), beside),
@@ -154,7 +155,7 @@ export async function switchFlow(
   const refused = choicesRefused(on ? sharing : [], others);
   if (refused !== null) return refused;
   const reads = { db, now, log, valueOf: await settingValues(db) };
-  const had = on ? await hadByOthers(db, id, { made, at: now }) : [];
+  const had = on ? [...(await hadByOthers(db, id, { made, at: now })), ...tookAlready(others, now)] : [];
   // Whoever others took meanwhile is known by being in them, which a flow a release brought has them only hours later.
   for (const other of new Set(had.map((each) => each.flow))) await enterIfAble(reads, other);
   // Going off is what stops a flow that fails, so it does all the same.

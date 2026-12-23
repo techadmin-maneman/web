@@ -4,7 +4,16 @@
 import type { Rows } from "../../lib/rows.ts";
 import { ENGINE, type FlowDefinition } from "../../policy/flows.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
-import { BESIDE, choicesRefused, flowsSharing, switchingOff, type Others, type Unchosen } from "./sharing.ts";
+import {
+  BESIDE,
+  choicesRefused,
+  flowsSharing,
+  switchingOff,
+  tookAlready,
+  withHadBy,
+  type Others,
+  type Unchosen,
+} from "./sharing.ts";
 
 interface Publishing extends Written {
   readonly id: string;
@@ -81,6 +90,11 @@ export async function putInForce(db: D1Database, given: Publishing): Promise<Pub
             .bind(id, at, ...landed.binds),
         ]
       : []),
+    db
+      .prepare(
+        `UPDATE flows SET had_by = ${withHadBy("?2")} WHERE id = ?1 AND json_array_length(?2) > 0 AND ${landed.sql(3)}`,
+      )
+      .bind(id, JSON.stringify(tookAlready(others, now)), ...landed.binds),
     ...switchingOff(db, given, others, landed),
     ...entries,
   ]);

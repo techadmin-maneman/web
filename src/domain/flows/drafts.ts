@@ -16,7 +16,8 @@ import { enterStarted, newlyStarted } from "./coming.ts";
 import { faultsNow, markOf } from "./draft-state.ts";
 import { settingValues } from "./flows.ts";
 import { publishedAs, putInForce } from "./publishing.ts";
-import type { Others, Unchosen } from "./sharing.ts";
+import { goingOff, type Others, type Unchosen } from "./sharing.ts";
+import { enterIfAble } from "./switching.ts";
 
 /** An edit of a flow, by the mark of the text it was made from. */
 interface Edit extends Written {
@@ -205,6 +206,7 @@ export async function publishDraft(
     ...{ id: edit.id, actor: edit.actor, requestId: edit.requestId, now: edit.now, others: edit.others },
     ...{ draft: { ...draft, definition }, live, changes: changesOf(standing, definition) },
     before: async () => {
+      for (const other of goingOff(edit.others)) await enterIfAble(reads, other);
       if (was === null) return [];
       await enterStarted(reads, was);
       return newlyStarted(reads, was, { id: edit.id, version: publishedAs(draft, live), definition });

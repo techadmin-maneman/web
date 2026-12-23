@@ -413,17 +413,26 @@ describe("a flow switched off", () => {
         ...{ personId: who, visits: 1, source: "ops", sourceId: who, now: later(-60 * 24 * 60) },
         expiresAt: new Date(NOW.getTime() + (CREDIT_REMINDER_DAYS.first + days) * 86_400_000),
       }).run();
-    await ending(ONE, 0);
-    await ending(TWO, 1);
+    const before = "33333333-3333-4333-8333-333333333333";
+    await aPerson({ id: before });
+    // Their day began before the switch, though a flow ops made counts it from the reminder's hour, after it.
+    await ending(before, 0);
+    await ending(ONE, 1);
+    await ending(TWO, 2);
     await made("two", defined("credits_ending"));
     expect(await write("two", "publish", { others: { credits: "off" } })).toEqual([200]);
     await looks(new Date("2026-09-21T13:17:00.000Z"));
-    now = new Date("2026-09-21T14:00:00.000Z");
+    await looks(new Date("2026-09-22T13:17:00.000Z"));
+    now = new Date("2026-09-22T14:00:00.000Z");
     expect(await turn("credits", true, { others: { two: "off" } })).toEqual([200]);
     const creditReminderDays = { ...CREDIT_REMINDER_DAYS, first: CREDIT_REMINDER_DAYS.first + sooner };
-    await serve([CREDITS_ENDING], new Date("2026-09-22T13:00:00.000Z"), { figures: { creditReminderDays } });
-    expect(await runs()).toEqual([
+    await serve([CREDITS_ENDING], new Date("2026-09-23T13:00:00.000Z"), { figures: { creditReminderDays } });
+    const taken = await rows(
+      "SELECT DISTINCT flow_id AS flow, person_id AS who FROM flow_runs ORDER BY flow_id, person_id",
+    );
+    expect(taken).toEqual([
       { flow: "credits", who: TWO },
+      { flow: "credits", who: before },
       { flow: "two", who: ONE },
     ]);
   });
