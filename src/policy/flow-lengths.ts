@@ -53,8 +53,8 @@ export const linkedIn = ({ steps }: FlowDefinition): SettingAmount[] =>
     .flatMap((length): (number | SettingAmount)[] => Object.values(length))
     .flatMap((amount) => (typeof amount === "number" ? [] : [amount]));
 
-/** An amount in minutes, by the unit its length is in. */
-function inMinutes(length: Length, valueOf: (link: SettingLink) => number | null): number | null {
+/** A length in minutes, a day as its 24 hours; null where it is a setting's that names none. */
+export function inMinutes(length: Length, valueOf: (link: SettingLink) => number | null): number | null {
   const of = (amount: number | SettingAmount, each: number): number | null => {
     const now = amountNow(amount, valueOf);
     return now === null ? null : now * each;

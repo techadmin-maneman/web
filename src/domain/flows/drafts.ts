@@ -181,16 +181,19 @@ export async function publishDraft(
   if (faults.length > 0) return { kind: "faults", faults };
   await enterStarted({ db, now: edit.now, log, valueOf }, { id: edit.id, ...live });
   const at = edit.now.toISOString();
+  // A release may have brought a version since the draft was begun: the highest is the one in force.
+  const version = Math.max(draft.version, live.version + 1);
   return landedOr(
     await wrote(db, edit, {
       change: db
         .prepare(
-          `UPDATE flow_versions SET live_at = ?4, published_at = ?4, published_by = ?5, engine = ${String(ENGINE)}
+          `UPDATE flow_versions SET version = ?7, live_at = ?4, published_at = ?4, published_by = ?5,
+             engine = ${String(ENGINE)}
            WHERE flow_id = ?1 AND version = ?2 AND live_at IS NULL AND definition = ?3 AND ?6 = ${STILL_LIVE}`,
         )
-        .bind(edit.id, draft.version, draft.text, at, edit.actor.id, live.version),
+        .bind(edit.id, draft.version, draft.text, at, edit.actor.id, live.version, version),
       action: "flow.publish",
-      detail: { version: draft.version, changes: flowChanges(live.definition, definition).length },
+      detail: { version, changes: flowChanges(live.definition, definition).length },
     }),
   );
 }
