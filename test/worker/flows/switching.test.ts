@@ -54,6 +54,13 @@ it("keeps whoever is in it where ops let them finish, and stops them where they 
   expect(await runs()).toEqual(["left"]);
 });
 
+it("stops nobody where it was switched off first by another, who let them finish", async () => {
+  await demoAt(NOW.getTime() - 6 * HOUR);
+  await passOf([AFTER_DEMO], evening());
+  expect([await switched(false), await switched(false, true)]).toEqual([200, 409]);
+  expect(await runs()).toEqual([null]);
+});
+
 it("sends whoever finishes what is left of it, and those stopped nothing", async () => {
   const sent = async (stop: boolean) => {
     await env.DB.prepare("DELETE FROM outbound_messages").run();
@@ -78,6 +85,13 @@ it("still reminds of a visit moved while it was off, and of none booked then", a
   await aVisit({ ...demo, window_start: visit(2.1) });
   expect(await remindOfTomorrow(evening(1))).toHaveLength(1);
   expect(await runs()).toEqual(["superseded", null]);
+  // Those stopped are the ones still in it, and a visit of theirs moved then starts nothing.
+  await switched(true, false, "day");
+  await switched(false, true, "day");
+  expect(await runs()).toEqual(["superseded", "left"]);
+  await env.DB.prepare("UPDATE appointments SET window_start = ?2 WHERE id = ?1").bind(id, visit(4)).run();
+  expect(await remindOfTomorrow(evening(3))).toHaveLength(0);
+  expect(await runs()).toEqual(["superseded", "left"]);
 });
 
 it("takes nobody whose start came about while it was off", async () => {

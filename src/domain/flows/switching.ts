@@ -37,13 +37,13 @@ export async function switchFlow(
       )
       .bind(id, on ? 1 : 0, at),
     auditStatementWhen(db, entry, now, { sql: "changes() = 1", binds: [] }),
-    // Held to the flow being off: one switched on by another in between stops nobody.
+    // Held to that entry, so to the switch having landed: one refused, as another was first, stops nobody.
     ...(stops
       ? [
           db
             .prepare(
               `UPDATE flow_runs SET ended_at = ?2, outcome = 'left', ${NO_PLACE}
-               WHERE flow_id = ?1 AND ended_at IS NULL AND (SELECT f.is_on FROM flows f WHERE f.id = ?1) = 0`,
+               WHERE flow_id = ?1 AND ended_at IS NULL AND changes() = 1`,
             )
             .bind(id, at),
         ]
