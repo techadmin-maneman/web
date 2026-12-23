@@ -138,6 +138,24 @@ describe("the runbook's calls", () => {
     expect(named.map((row) => String(row.call)).toSorted()).toEqual([...before, "lost.1", "theirs"].toSorted());
   });
 
+  it("keep the calls and the stop of a record merged meanwhile, on the one kept", () => {
+    db.exec(`INSERT INTO calls (id, person_id, flow_id, flow_step, flow_version, state, tries, tries_most, provider,
+        provider_call_id, due_at, ended_at, result, created_at)
+      VALUES ('c', 'placed', 'after', 'call', 1, 'ended', 1, 1, 'bolna', 'theirs', '2026-01-01', '2026-01-01',
+        'asked_not_to_be_called', '2026-01-01');
+      INSERT INTO call_stops (id, person_id, source, at) VALUES ('s', 'placed', 'on_call', '2026-01-01');
+      UPDATE people SET merged_into = 'not_placed', erased_at = '2026-01-02' WHERE id = 'placed'`);
+    db.prepare(statement("UPDATE calls SET person_id")).run();
+    db.prepare(statement("UPDATE call_stops SET person_id")).run();
+    expect(db.prepare(statement("SELECT c.provider")).all()).toEqual([]);
+    db.prepare(statement("DELETE FROM calls")).run();
+    db.prepare(statement("DELETE FROM call_stops")).run();
+    expect(db.prepare("SELECT id, person_id FROM calls").all()).toMatchObject([{ id: "c", person_id: "not_placed" }]);
+    expect(db.prepare("SELECT id, person_id FROM call_stops").all()).toMatchObject([
+      { id: "s", person_id: "not_placed" },
+    ]);
+  });
+
   it("give a stop, run again, to whoever asked since, dated at their last", () => {
     const says = db.prepare(
       `INSERT INTO consents (id, person_id, purpose, notice_version, granted, created_at, source)

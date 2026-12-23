@@ -65,7 +65,18 @@ Switch the provider off instead. If that release must come back all the same, le
 UPDATE calls SET flow_run_id = NULL;
 ```
 
-Clearing and erasures then work, but an erasure leaves the calls and what was said on them. After each one, and once more when the newer release is back, first list every try of theirs. Bolna is to delete its copy of each ([erasure.md](erasure.md)). A name that ends in a dot and a number is our own reference, for a try whose ID we no longer hold:
+Clearing and erasures then work, but an erasure leaves the calls and what was said on them, and the row of anyone who asked not to be called. That row is left even where nobody was ever called, so after any erasure made by that release, and once more when the newer release is back, do all of what follows, in this order.
+
+First move what is on a record merged meanwhile to the one kept. The record let go is marked erased too, so without this the client's stop would be deleted and they would be called again:
+
+```sql
+UPDATE calls SET person_id = (SELECT p.merged_into FROM people p WHERE p.id = calls.person_id)
+WHERE person_id IN (SELECT id FROM people WHERE merged_into IS NOT NULL);
+UPDATE call_stops SET person_id = (SELECT p.merged_into FROM people p WHERE p.id = call_stops.person_id)
+WHERE person_id IN (SELECT id FROM people WHERE merged_into IS NOT NULL);
+```
+
+Then list every try of whoever was erased. Bolna is to delete its copy of each ([erasure.md](erasure.md)). A name that ends in a dot and a number is our own reference, for a try whose ID we no longer hold:
 
 ```sql
 SELECT c.provider, COALESCE(CASE WHEN t.value = c.tries THEN c.provider_call_id END, c.id || '.' || t.value) AS call
@@ -76,8 +87,8 @@ WHERE c.provider IS NOT NULL AND c.person_id IN (SELECT id FROM people WHERE era
 Then delete them:
 
 ```sql
-DELETE FROM calls WHERE person_id IN (SELECT id FROM people WHERE erased_at IS NOT NULL);
-DELETE FROM call_stops WHERE person_id IN (SELECT id FROM people WHERE erased_at IS NOT NULL);
+DELETE FROM calls WHERE person_id IN (SELECT id FROM people WHERE erased_at IS NOT NULL AND merged_into IS NULL);
+DELETE FROM call_stops WHERE person_id IN (SELECT id FROM people WHERE erased_at IS NOT NULL AND merged_into IS NULL);
 ```
 
 ## Calls that are not confirmed
