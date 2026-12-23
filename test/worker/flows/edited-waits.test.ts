@@ -214,3 +214,21 @@ it("holds the reminder two hours before a demo for the reminder hour of its city
     passOf([TWO_HOURS_BEFORE], new Date(evening(0).getTime() + minutes * 60_000), { hours });
   expect([await soon(-15), await soon(0)].map((sent) => sent.length)).toEqual([0, 1]);
 });
+
+it("sends the evening reminder once a day, though ops moved one of its texts to follow another", async () => {
+  // Someone with questions left gets the one that asks them, and comes to the plain one the same evening.
+  await opsPublish("day", (flow) => ({
+    ...flow,
+    steps: flow.steps.map((step): FlowStep => {
+      if (step.kind === "branch" && step.id === "which_reminder") return { ...step, otherwise: "demo_soon" };
+      if (step.kind === "branch" && step.id === "demo_soon") return { ...step, otherwise: "reminder" };
+      return step.id === "reminder" && step.kind === "message" ? { ...step, next: "end" } : step;
+    }),
+  }));
+  await aVisit({ person_id: CLIENT, type: "service", window_start: "2026-09-22T06:30:00.000Z", technician_id: "t1" });
+  const sent: number[] = [];
+  for (const quarter of [0, 1, 2])
+    sent.push((await passOf([EVENING_BEFORE], new Date(evening(0).getTime() + quarter * 900_000))).length);
+  expect(sent).toEqual([1, 0, 0]);
+  expect(await env.DB.prepare("SELECT outcome FROM flow_runs").first("outcome")).toBe("done");
+});

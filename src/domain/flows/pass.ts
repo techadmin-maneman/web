@@ -3,6 +3,7 @@
 // writes (./runs.ts), so a pass may be made again, or by two at once.
 
 import type { MessageKind } from "../../config/message-kinds.ts";
+import { indiaDate } from "../../lib/india-time.ts";
 import type { Logger } from "../../log.ts";
 import { cameAt, cameIfBefore, openSpan, type Span, type ValueOf } from "../../policy/flow-times.ts";
 import {
@@ -65,7 +66,8 @@ export interface Source {
   readonly momentMoves?: number;
   /**
    * Whether what went before a step's time settles it: `ever` where a message about the same goes once, `since` where
-   * one before the step's time does not count, `never` where the step's own `unless` holds it instead.
+   * one before the step's time does not count, `never` where the step's own `unless` holds it instead. One of the same
+   * run and day settles it whichever this is.
    */
   readonly gone: "ever" | "since" | "never";
   /** Runs whose moment is before this are closed, or earlier where ops made a wait longer (`closingBefore`); null where none is closed by its moment. */
@@ -88,6 +90,14 @@ function nowOf(
 ): RunNow {
   const kinds = new Map(flow.steps.map((step) => [step.id, messageKindOf(step as Action)]));
   const lastOf = (step: string) => run.lastSent.get(kinds.get(step) ?? "") ?? null;
+  // However ops order the steps, a run sends one kind once a day: another step of it wrote the last, today.
+  const wroteToday = (step: string) => {
+    const last = lastOf(step);
+    if (last === null || indiaDate(last) !== indiaDate(now)) return false;
+    return [...run.now.done].some(
+      ([id, { at }]) => kinds.get(id) === kinds.get(step) && at.getTime() === last.getTime(),
+    );
+  };
   const done = new Map(run.now.done);
   for (const [step, result] of also) done.set(step, { result, at: now });
   return {
@@ -96,7 +106,7 @@ function nowOf(
     sentAt: lastOf,
     gone: (step, came) => {
       const last = lastOf(step);
-      return last !== null && (gone === "ever" || (gone === "since" && last >= came));
+      return last !== null && (gone === "ever" || (gone === "since" && last >= came) || wroteToday(step));
     },
   };
 }
