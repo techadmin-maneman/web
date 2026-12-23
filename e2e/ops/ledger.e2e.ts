@@ -295,6 +295,8 @@ test("says a refund is on its way, how much, and finds it by its state", async (
   await page.getByRole("button", { name: copy.export }).click();
   const text = await readFile(await (await saving).path(), "utf8");
   expect(text.split(processing)).toHaveLength(3);
+  expect(text).toContain(`${processing} Rs. 32,000`);
+  expect(text).toContain(`${processing} Rs. 500`);
 });
 
 test("keeps each Books badge whole in a column of its own at every width, its longest words included", async ({
