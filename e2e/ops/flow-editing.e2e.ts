@@ -236,20 +236,45 @@ test("gives the keyboard to the heading once a step is removed", async ({ page }
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 });
 
-test("says aloud that an end was refused, and asks again where it is chosen again", async ({ page }) => {
-  const server = await open(page, OPEN, (on) => ({
-    "POST /api/flows/{id}/draft": takes(on, OPEN, "not_changeable"),
+for (const size of [LAPTOP, PHONE]) {
+  test(`says in sight that an end was refused, till something else is opened, at ${String(size.width)} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    const server = await open(page, OPEN, (on) => ({
+      "POST /api/flows/{id}/draft": takes(on, OPEN, "not_changeable"),
+    }));
+    const refused = page.getByRole("alert").filter({ hasText: words.errors.not_changeable });
+    const end = async () => {
+      await add(page, "end");
+      if (size === PHONE) await button(drawerOf(page, words.add.end), words.add.end).click();
+      await button(page, words.end.yes).click();
+    };
+    await end();
+    await expect(refused).toBeInViewport({ ratio: 1 });
+    if (size === LAPTOP) expect(await scrollsAround(page)).toBeLessThanOrEqual(0);
+    await end();
+    await expect(refused).toBeInViewport({ ratio: 1 });
+    expect(server.sent).toHaveLength(2);
+    await at(page, "follow_up").click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(refused).toHaveCount(0);
+  });
+}
+
+test("lets a path's name of the greatest length be changed again", async ({ page }) => {
+  const longest = "Lost, ".repeat(10);
+  const versions = OPEN.versions.map((version) => ({
+    ...version,
+    definition: version.definition && {
+      ...version.definition,
+      asides: version.definition.asides?.map((aside) => ({ ...aside, name: longest })),
+    },
   }));
-  const end = async () => {
-    await add(page, "end");
-    await button(page, words.end.yes).click();
-  };
-  await end();
-  await expect(page.getByRole("alert").filter({ hasText: words.errors.not_changeable })).toBeInViewport();
-  expect(await scrollsAround(page)).toBeLessThanOrEqual(0);
-  await end();
-  await expect(page.getByRole("alert").filter({ hasText: words.errors.not_changeable })).toBeInViewport();
-  expect(server.sent).toHaveLength(2);
+  await open(page, { ...OPEN, versions });
+  await at(page, "path:aside:lost_path").getByRole("button").first().click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: new RegExp(drawers.name) })).toBeVisible();
 });
 
 test("adds a wait where it was asked for, and gives the keyboard back", async ({ page }) => {
