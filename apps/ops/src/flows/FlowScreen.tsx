@@ -1,0 +1,139 @@
+// One flow's page (docs/decisions/0436-flows-as-data.md): its name, standing and who is in it in the head, and its steps
+// beneath, on a canvas or, on a phone, a list.
+
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { EmptyState } from "@maneman/ui/EmptyState";
+import { Notice } from "@maneman/ui/Notice";
+import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { useLoad } from "@maneman/ui/useLoad";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flowPage as copy, flows } from "../content/flows.ts";
+import { useRecordHead, useRecordTitle } from "../frame/PageHead.tsx";
+import { OpsLink } from "../frame/Shell.tsx";
+import { useIsPhone } from "../lib/media.ts";
+import { settingsPath } from "../route.ts";
+import { FlowCanvas } from "./FlowCanvas.tsx";
+import { FlowRows } from "./FlowRows.tsx";
+import { foldable, foldedAtFirst, pathsAround, treeOf } from "./flow-tree.ts";
+import { viewOf, type Chosen, type FlowPage, type FlowView } from "./flow-view.ts";
+import { flowsApi, type Flow } from "./flows-api.ts";
+import { reachWords } from "./step-words.ts";
+import styles from "./flow-screen.module.css";
+
+const drawnAt = (step: string): HTMLElement | null =>
+  document.querySelector<HTMLElement>(`[data-step="${CSS.escape(step)}"]`);
+
+const without = (all: ReadonlySet<string>, gone: readonly string[]): ReadonlySet<string> =>
+  new Set([...all].filter((each) => !gone.includes(each)));
+
+/** Scrolls the nearest of what holds an element that scrolls, the page where none does. */
+function scrollBeside(element: HTMLElement, left: number, top: number): void {
+  (element.closest<HTMLElement>("[role=region]") ?? globalThis).scrollBy({ left, top, behavior: "instant" });
+}
+
+/** What of the flow is open, folded and gone to. */
+function useFlowPage(flow: FlowView) {
+  const tree = useMemo(() => treeOf(flow), [flow]);
+  const [chosen, choose] = useState<Chosen | null>(null);
+  const [folded, setFolded] = useState<ReadonlySet<string>>(() => foldedAtFirst(tree.steps));
+  // Each press goes there again, so the step is held in an object of its own.
+  const [gone, setGone] = useState<{ readonly to: string } | null>(null);
+  const pressed = useRef<{ readonly head: string; readonly left: number; readonly top: number } | null>(null);
+
+  // A path folded or opened keeps its head where it was pressed.
+  useLayoutEffect(() => {
+    const was = pressed.current;
+    pressed.current = null;
+    const head = was === null ? null : drawnAt(was.head);
+    if (was === null || head === null) return;
+    const { left, top } = head.getBoundingClientRect();
+    scrollBeside(head, left - was.left, top - was.top);
+  }, [folded]);
+  useLayoutEffect(() => {
+    const step = gone === null ? null : drawnAt(gone.to);
+    step?.scrollIntoView({ block: "center", inline: "center" });
+    step?.focus({ preventScroll: true });
+  }, [gone]);
+
+  const page: FlowPage = {
+    flow,
+    tree,
+    chosen,
+    choose,
+    folded,
+    fold: (path) => {
+      const head = `path:${path}`;
+      const at = drawnAt(head)?.getBoundingClientRect();
+      pressed.current = at === undefined ? null : { head, left: at.left, top: at.top };
+      setFolded((was) => (was.has(path) ? without(was, [path]) : new Set([...was, path])));
+    },
+    lit: gone?.to ?? null,
+    go: (step) => {
+      setFolded((was) => without(was, pathsAround(tree, step)));
+      setGone({ to: step });
+    },
+  };
+  const foldAll = (isShut: boolean) => {
+    setFolded(new Set(isShut ? foldable(tree.steps).map(({ id }) => id) : []));
+  };
+  return { page, foldAll };
+}
+
+function Steps({ flow }: { flow: FlowView }) {
+  const { page, foldAll } = useFlowPage(flow);
+  return useIsPhone() ? <FlowRows page={page} /> : <FlowCanvas page={page} foldAll={foldAll} />;
+}
+
+function FlowRecord({ flow }: { flow: Flow }) {
+  const view = useMemo(() => viewOf(flow), [flow]);
+  useRecordTitle(flow.name);
+  useRecordHead(
+    useMemo(() => {
+      const standing = flow.on ? "on" : "off";
+      return {
+        icon: ACTION_ICONS.merge,
+        badges: [
+          {
+            words: flows.status[flow.locked ? "locked" : standing],
+            tone: flow.on && !flow.locked ? "done" : "neutral",
+          },
+        ],
+        facts: [
+          ...(view === null ? [] : [reachWords(view.definition.steps)]),
+          ...(flow.in_it === null ? [] : [flows.inItNow(flow.in_it)]),
+        ],
+      };
+    }, [flow, view]),
+  );
+  if (view === null) return <EmptyState look="panel" line={copy.unreadable} />;
+  return (
+    <div className={styles.page}>
+      {view.isOutOfOrder && <Notice tone="warning">{flows.hasOutOfOrder(flow.name)}</Notice>}
+      <Steps flow={view} />
+    </div>
+  );
+}
+
+/** A link that names no flow, as a supplier's says it (../suppliers/SupplierScreen.tsx). */
+function NoFlow() {
+  return (
+    <section className={styles.missing} aria-label={copy.missing}>
+      <h2 className={styles.missingName}>{copy.missing}</h2>
+      <OpsLink className={styles.missingBack} to={settingsPath("flows")}>
+        {copy.find}
+      </OpsLink>
+    </section>
+  );
+}
+
+export function FlowScreen({ flowId }: { flowId: string }) {
+  const [loaded, retry] = useLoad(
+    useCallback(() => flowsApi.flow(flowId), [flowId]),
+    `flow ${flowId}`,
+  );
+  if (loaded.state === "loading") return <PanelLoading />;
+  if (loaded.state === "failed") {
+    return loaded.notFound ? <NoFlow /> : <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  }
+  return <FlowRecord key={flowId} flow={loaded.value.flow} />;
+}
