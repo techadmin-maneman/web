@@ -41,10 +41,15 @@ const Execution = z.object({
   context_details: z.object({ recipient_data: z.object({ reference: z.string().nullish() }).nullish() }).nullish(),
 });
 type Execution = z.infer<typeof Execution>;
-const Extracted = z.object({
-  result: z.enum(SAID_RESULTS).nullish().catch(null),
-  answers: z.record(z.string(), z.unknown()).nullish().catch(null),
-});
+/** `named`: a result the agent gave, ours or a word of its own. */
+const Extracted = z.preprocess(
+  (data) => (typeof data === "object" && data !== null && "result" in data ? { ...data, named: data.result } : data),
+  z.object({
+    result: z.enum(SAID_RESULTS).nullish().catch(null),
+    named: z.string().trim().min(1).nullish().catch(null),
+    answers: z.record(z.string(), z.unknown()).nullish().catch(null),
+  }),
+);
 
 /** A question as the agent is given it, one a line. */
 function askedAs(ask: Ask): string {
@@ -88,22 +93,21 @@ function resultOf(call: Execution, seconds: number, said: CallResult | null): Ca
   return seconds === 0 ? "no_answer" : (said ?? "failed");
 }
 
-/** How long they spoke: at least a second where the transcript has them, or where a result is named and no length given. */
-function secondsOf(
-  { conversation_duration: given }: Execution,
-  turns: readonly Turn[],
-  said: CallResult | null,
-): number {
-  const hasSpoken = turns.some(({ who }) => who === "person") || (typeof given !== "number" && said !== null);
+/**
+ * How long they spoke: at least a second where the transcript has them, or where a result is named, be it none of ours,
+ * and no length given.
+ */
+function secondsOf({ conversation_duration: given }: Execution, turns: readonly Turn[], isNamed: boolean): number {
+  const hasSpoken = turns.some(({ who }) => who === "person") || (typeof given !== "number" && isNamed);
   return Math.max(hasSpoken ? 1 : 0, Math.round(given ?? 0));
 }
 
 function callNow(call: Execution): CallNow {
   if (UNDER_WAY.has(call.status)) return { state: "under_way" };
   const extracted = Extracted.safeParse(call.extracted_data);
-  const { result = null, answers = null } = extracted.success ? extracted.data : {};
+  const { result = null, named = null, answers = null } = extracted.success ? extracted.data : {};
   const transcript = turnsOf(call.transcript ?? "");
-  const seconds = secondsOf(call, transcript, result);
+  const seconds = secondsOf(call, transcript, named !== null);
   const note = call.summary?.trim() ?? "";
   return {
     state: "ended",

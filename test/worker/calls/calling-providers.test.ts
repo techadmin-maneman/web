@@ -111,4 +111,11 @@ describe("our own provider", () => {
     expect(await readAs(spoke)).toMatchObject({ result: "failed", seconds: 1 });
     expect(await readAs({ status: "completed" })).toMatchObject({ result: "no_answer", seconds: 0 });
   });
+
+  // Taken for nobody there, they would be rung again, whatever it was they asked.
+  it("takes them to have spoken where the result named is none of ours", async () => {
+    const said = { status: "completed", extracted_data: { result: "do_not_call" } };
+    expect(await readAs(said)).toMatchObject({ result: "failed", seconds: 1 });
+    expect(await readAs({ ...said, conversation_duration: 12 })).toMatchObject({ result: "failed", seconds: 12 });
+  });
 });

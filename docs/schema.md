@@ -719,6 +719,7 @@ Made by `0321_calls.sql`.
 
 Indexes:
 
+- `calls_answered_not_known`: on (`ended_at`), where `state = 'ended' AND result = 'failed' AND seconds > 0`
 - `calls_asked_for_person`: on (`ended_at`), where `state = 'ended' AND result = 'asked_for_person'`
 - `calls_by_person`: on (`person_id`)
 - `calls_by_provider`: unique on (`provider`, `provider_call_id`), where `provider_call_id IS NOT NULL`

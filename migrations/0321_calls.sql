@@ -41,6 +41,7 @@ CREATE TABLE calls (
 CREATE INDEX calls_by_state ON calls (state, due_at);
 CREATE INDEX calls_by_person ON calls (person_id);
 CREATE INDEX calls_asked_for_person ON calls (ended_at) WHERE state = 'ended' AND result = 'asked_for_person';
+CREATE INDEX calls_answered_not_known ON calls (ended_at) WHERE state = 'ended' AND result = 'failed' AND seconds > 0;
 CREATE UNIQUE INDEX calls_by_provider ON calls (provider, provider_call_id) WHERE provider_call_id IS NOT NULL;
 
 -- Each time someone asked us not to call them. It stands until they agree anew to be contacted (consents, contact).
