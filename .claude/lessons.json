@@ -5473,6 +5473,20 @@
    "added": "2026-12-23",
    "ref": "test/node/apps/ops/publish-words.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M500",
+   "class": "data",
+   "triggers": [
+    "write",
+    "list"
+   ],
+   "check": "automated",
+   "text": "what is put inside something just added has a line of its own, and the added thing says its place and where it leads: excused as told with the thing around it, a fall-off on a new path and a new path asked first went live unsaid, the test excusing them as the code did",
+   "source": "PR-32-round-5",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/flow-diff-edits.test.ts",
+   "automate": "test"
   }
  ]
 }

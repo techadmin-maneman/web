@@ -153,17 +153,24 @@ export const editing = {
     after: (place: string) => `after “${place}”`,
     /** Which of a flow's waits one is, by the times they come at. */
     nth: ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth"].map((nth) => `${nth} wait`),
-    fallTo: (change: string, before: string, now: string) => `Fall-off “${change}”: to “${before}”, now ${now}`,
+    fallTo: (change: string, on: string, before: string, now: string) =>
+      `Fall-off “${change}”, on “${on}”: to “${before}”, now ${now}`,
     to: (place: string) => `to “${place}”`,
     path: "Path",
     asideLeads: (path: string, to: string) => `Path “${path}”: now begins with “${to}”`,
     past: (wait: string) => `“${wait}”, if it’s already past`,
+    /** The same of a wait for something, or of a call, by the name of that path. */
+    unanswered: (wait: string, path: string) => `“${wait}”, ${path}`,
     changed: (what: string) => `${what}: changed`,
     aside: (path: string) => `Path, ${path}`,
     leads: (what: string, to: string) => `“${what}”: now goes to “${to}”`,
     starts: (first: string) => `Now starts with “${first}”`,
     pathLeads: (asks: string, path: string, to: string) => `“${asks}”, “${path}”: now goes to “${to}”`,
     pathAdded: (asks: string, path: string, to: string) => `“${asks}”: path “${path}” added, to “${to}”`,
+    pathAddedBefore: (asks: string, path: string, before: string, to: string) =>
+      `“${asks}”: path “${path}” added before “${before}”, to “${to}”`,
+    pathsTo: (branch: string, paths: readonly (readonly [path: string, to: string])[]) =>
+      `${branch}: ${paths.map(([path, to]) => `“${path}” to “${to}”`).join(", ")}`,
     pathRemoved: (asks: string, path: string) => `“${asks}”: path “${path}” removed`,
     pathAsks: (asks: string, path: string) => `“${asks}”: a path now asks “${path}”`,
     order: (asks: string) => `“${asks}”: its paths in a new order`,

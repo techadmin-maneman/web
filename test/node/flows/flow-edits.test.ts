@@ -90,6 +90,22 @@ describe("an edit of a flow", () => {
     expect(editProblems(was, other, {})).toEqual([]);
   });
 
+  it("may not say that who came too late goes where all do, as that would hold the message there back from them", () => {
+    const past = (next: string, if_past: string): FlowStep => ({
+      id: "two_days",
+      kind: "wait",
+      until: { after: "visit", by: { days: 2 }, if_past },
+      next,
+    });
+    const on = (step: FlowStep) => flow([booked, step, nudge, arrived, end]);
+    expect(editProblems(was, on(past("nudge", "nudge")), {})).toEqual(["two_days says past what follows it anyway"]);
+    expect(editProblems(on(past("nudge", "nudge")), on(past("nudge", "nudge")), {})).toEqual([]);
+    expect(editProblems(was, on(past("nudge", "end")), {})).toEqual([]);
+    // The page itself skips to a wait or an end that is next, where no message is held back.
+    const week = flow([booked, past("week", "week"), wait("week", 7, "nudge"), nudge, arrived, end]);
+    expect(editProblems(was, week, {})).toEqual([]);
+  });
+
   it("may not have a message go at once after a wait in days, but for one that did already", () => {
     const hours: FlowStep = { id: "hours", kind: "wait", until: { after: "visit", by: { hours: 3 } }, next: "nudge" };
     const atOnce = { ...message("nudge", "end"), goes: "any_time" } as const;

@@ -4,7 +4,7 @@ import type { PublishFault } from "@rules/policy/flow-checks.ts";
 import type { FlowChange, PutOn } from "@rules/policy/flow-diff.ts";
 import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
 import { drawers, editing } from "../content/flow-drawers.ts";
-import { CHANGES, steps } from "../content/flows.ts";
+import { CHANGES, steps, tree } from "../content/flows.ts";
 import { afterWhat, fallTo, howLate, ifPast, placesIn, tellApart, watchedWords } from "./drawer-words.ts";
 import { allPaths, dropOf, otherWay, pathOf, stepsIn, treeOf } from "./flow-tree.ts";
 import { goesWords, lower, placeWords, waitWords, type FlowRead } from "./step-words.ts";
@@ -66,11 +66,18 @@ function cameAfter(flow: FlowRead, id: string): string {
   return (only !== undefined && others.length === 0 ? putWords(flow, only) : undefined) ?? afterWhat(flow, id);
 }
 
+/** Each path of a branch, everyone else's last, by its words and where it leads. */
+const pathsOf = (flow: FlowRead, { id, paths, otherwise }: Extract<FlowStep, { kind: "branch" }>) => [
+  ...paths.map(({ next }, at) => [pathLabel(flow, id, at), placeWords(flow, next)] as const),
+  [pathLabel(flow, id, "else"), placeWords(flow, otherwise)] as const,
+];
+
 /** A step added, by its kind and the place it was put; a wait with where it sends whoever it is past for. */
 function addedWords(now: FlowRead, { step: id, on }: Extract<FlowChange, { on: PutOn | null }>): string {
   const step = stepIn(now, id);
   const past = step?.kind === "wait" && otherWay(step) !== null ? ifPast(now, step) : null;
-  const what = past === null ? kindWords(now, id) : copy.waitPast(kindWords(now, id), lower(past));
+  const kind = step?.kind === "branch" ? copy.pathsTo(kindWords(now, id), pathsOf(now, step)) : kindWords(now, id);
+  const what = past === null ? kind : copy.waitPast(kind, lower(past));
   const place = on === null ? undefined : putWords(now, on);
   return place === undefined ? copy.added(what) : copy.addedAfter(place, what);
 }
@@ -87,11 +94,24 @@ function onPath(flow: FlowRead, id: string): string {
   return path === undefined ? copy.after(afterWhat(flow, id)) : copy.after(watchedWords(flow, path));
 }
 
-/** Where a wait sends whoever it is past for, by the step's name. */
+/** Where a wait sends whoever it is past for, or for whom nothing came, by the step's name. */
 function pastPlace(flow: FlowRead, id: string): string {
   const step = stepIn(flow, id);
-  const to = step?.kind === "wait" ? (otherWay(step) ?? step.next) : "";
-  return lower(drawers.goTo(placeWords(flow, to)));
+  const to = step !== undefined && "next" in step ? (otherWay(step) ?? step.next) : "";
+  return drawers.goesTo(placeWords(flow, to));
+}
+
+/** The same as its drawer says it: that they go straight on, leave, or skip to the next wait. */
+function pastWords(flow: FlowRead, id: string): string {
+  const step = stepIn(flow, id);
+  if (step === undefined || otherWay(step) === null) return lower(drawers.goesStraightOn);
+  return lower((step.kind === "wait" ? ifPast(flow, step) : null) ?? pastPlace(flow, id));
+}
+
+/** Whether a wait is for a time, which may be past; one for something to come, or a call, may go unanswered. */
+function isTimed(flow: FlowRead, id: string): boolean {
+  const step = stepIn(flow, id);
+  return step?.kind === "wait" && !("events" in step.until);
 }
 
 /** One part of a step, as a version has it. */
@@ -118,11 +138,13 @@ function leadsWords(now: FlowRead, { step: id, path }: Extract<FlowChange, { cha
   return copy.leads(named(now, id), placeWords(now, step !== undefined && "next" in step ? step.next : ""));
 }
 
-/** A branch's path added, and where it leads. */
+/** A branch's path added, before which one it is asked where it is not the last, and where it leads. */
 function pathAddedWords(now: FlowRead, id: string, path: number): string {
   const step = stepIn(now, id);
-  const to = step?.kind === "branch" ? step.paths[path]?.next : undefined;
-  return copy.pathAdded(named(now, id), pathLabel(now, id, path), placeWords(now, to ?? ""));
+  const paths = step?.kind === "branch" ? step.paths : [];
+  const [asks, label, to] = [named(now, id), pathLabel(now, id, path), placeWords(now, paths[path]?.next ?? "")];
+  if (path >= paths.length - 1) return copy.pathAdded(asks, label, to);
+  return copy.pathAddedBefore(asks, label, pathLabel(now, id, path + 1), to);
 }
 
 /** A wait by its place among the flow's, those that come at one time told apart; "Wait" where it has no other. */
@@ -144,7 +166,8 @@ function fallMoved(was: FlowRead, now: FlowRead, id: string): string | null {
   if (before.path?.id !== after.path?.id || before.drop.fall.happens !== happens) return null;
   const [from, to] = [fallTo(was, before.drop), fallTo(now, after.drop)];
   if (from === to) return null;
-  return copy.fallTo(CHANGES[happens], from, to === steps.nowhere ? lower(to) : copy.to(to));
+  const on = watchedWords(now, after.path);
+  return copy.fallTo(CHANGES[happens], on, from, to === steps.nowhere ? lower(to) : copy.to(to));
 }
 
 function fallWords(flow: FlowRead, { change, fall: id }: Extract<FlowChange, { fall: string }>): string {
@@ -193,13 +216,10 @@ export function changeWords(was: FlowRead, now: FlowRead, change: FlowChange): s
       return copy.asideLeads(aside.name, placeWords(now, aside.next));
     }
     case "past": {
-      const pastIn = (flow: FlowRead): string => {
-        const step = stepIn(flow, change.step);
-        return (step?.kind === "wait" ? ifPast(flow, step) : null) ?? drawers.goesStraightOn;
-      };
+      const name = named(now, change.step);
       return nowWords(
-        copy.past(named(now, change.step)),
-        [lower(pastIn(was)), lower(pastIn(now))],
+        isTimed(now, change.step) ? copy.past(name) : copy.unanswered(name, lower(tree.ifItDoesnt)),
+        [pastWords(was, change.step), pastWords(now, change.step)],
         [pastPlace(was, change.step), pastPlace(now, change.step)],
       );
     }
