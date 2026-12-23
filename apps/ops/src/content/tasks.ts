@@ -206,7 +206,7 @@ export const tasks = {
     unanswered_chat: "Past its reply-by time",
     message_undelivered: "WhatsApp refused a message",
     asked_for_person: "Asked our assistant for a person",
-    call_not_known: "Our assistant's call may not have reached them",
+    call_not_known: "Our assistant’s call may not have reached them",
     erasure_follow_up: "Erased here, still in Zoho",
     city_matter: "Sent to the city by Care",
     remedy_approval: "Over the Care limit",
@@ -566,9 +566,9 @@ export const tasks = {
       lead === null
         ? `Search Zoho for D1 Person ID ${person}. Delete what you find, then empty it from the recycle bin.`
         : `Delete lead ${lead} (D1 Person ID ${person}) in Zoho, then empty it from the recycle bin.`,
-    /** "Visit cancelled · WhatsApp refused it (131049)". */
     asked_for_person: "On a call from our assistant",
-    call_not_known: "Our assistant's call may not have reached them",
+    call_not_known: "Our assistant’s call may not have reached them",
+    /** "Visit cancelled · WhatsApp refused it (131049)". */
     message_undelivered: (kind: string, code: string | null) =>
       keptWhole(`${kind} · WhatsApp refused it${code === null ? "" : ` (${code})`}`),
     /** Care's note to the city team, as they wrote it. */

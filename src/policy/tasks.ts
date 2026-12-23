@@ -215,8 +215,9 @@ export const TASK_SLA_HOURS: Slas = {
   // A message about the client's visit, money or look that WhatsApp refused: Care tell them another way within the day
   // (docs/decisions/0276-a-message-whatsapp-refuses.md).
   message_undelivered: 24,
-  // Someone who asked the assistant for a person, and one its call may not have reached: called within the day.
-  asked_for_person: 24,
+  // Someone who asked the assistant for a person is waiting on one: called the same day.
+  asked_for_person: 4,
+  // Someone its call may not have reached: called within the day.
   call_not_known: 24,
   // A client waiting on their city: within the day.
   city_matter: 24,

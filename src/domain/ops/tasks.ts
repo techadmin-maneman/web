@@ -60,8 +60,8 @@ export interface Task {
    * Whose it is; null for one of Supply chain's to a reader who may not see its client, and for an erased client, whose
    * record is gone, but for a payment to refund, which names them as "Erased" and opens the record kept of their
    * money, and an erasure to finish in the CRM, which names them so too.
-   * The mobile is there on a move the client has not heard of and a patch ending soon, for the call, and for somebody
-   * with no name yet, whom it stands for.
+   * The mobile is there on each task a call settles (BOARD_VISIT below), and for somebody with no name yet, whom it
+   * stands for.
    */
   readonly person: { readonly id: string; readonly name: string; readonly mobile: string | null } | null;
   /** The visit the dispatch board settles the task on: a move's, a job on leave's. Null for every other group. */
@@ -97,8 +97,8 @@ export const READ_CAP = 2000;
 /**
  * The visit a task settled on the dispatch board is about, so the task links to it there: a move's visit, found by
  * the move, a technician's ask to move one, found by the ask, and a job on leave, which is the task's own row. A move
- * also carries its client's mobile, for the call, as a patch ending soon or due its service and a lead to contact do, and
- * a task about someone with no name theirs, to name them by.
+ * also carries its client's mobile, for the call, as a patch ending soon or due its service, a lead to contact and what the
+ * assistant's calls leave Care do, and a task about someone with no name theirs, to name them by.
  */
 const BOARD_VISIT = `
   LEFT JOIN dispatch_moves m ON t."group" = 'untold_move' AND m.id = t.id
@@ -107,7 +107,8 @@ const BOARD_VISIT = `
     CASE WHEN t."group" IN ('leave_conflict', 'move_unanswered', 'unassigned_visit', 'visit_left_open', 'visit_not_begun',
       'late_for_next_visit') THEN t.id END)
   LEFT JOIN people caller ON caller.id = CASE WHEN m.id IS NOT NULL OR t."group" = 'move_unanswered' THEN v.person_id
-    WHEN t.person_name = '' OR t."group" IN ('patch_ending', 'patch_service_due', 'lead_to_contact', 'lead_follow_up') THEN t.person_id END
+    WHEN t.person_name = '' OR t."group" IN ('patch_ending', 'patch_service_due', 'lead_to_contact', 'lead_follow_up',
+      'asked_for_person', 'call_not_known') THEN t.person_id END
   LEFT JOIN lead_owners had ON had.person_id = t.person_id AND t."group" IN (${LEAD_OWNERS_GROUPS.map((group) => `'${group}'`).join(", ")})`;
 
 /**

@@ -9,26 +9,36 @@ const NO_RESULT = "-1 day";
 
 const reachedThem = REACHED_THEM.map((outcome) => `'${outcome}'`).join(", ");
 
-const callTask = (group: "asked_for_person" | "call_not_known", since: string, facts: string, rule: string): string =>
+/** `from`: when the call was, which a call logged after it settles; `since`: when the task began to wait. */
+const callTask = (
+  group: "asked_for_person" | "call_not_known",
+  { from, since = from }: { readonly from: string; readonly since?: string },
+  facts: string,
+  rule: string,
+): string =>
   `SELECT '${group}' AS "group", c.id AS id, c.person_id AS person_id, pe.name AS person_name, NULL AS detail,
          ${facts} AS facts, ${since} AS since, NULL AS due_by, '' AS episode
     FROM calls c JOIN people pe ON pe.id = c.person_id
    WHERE ${rule} AND pe.erased_at IS NULL
      AND NOT EXISTS (SELECT 1 FROM lead_contacts l
-       WHERE l.person_id = c.person_id AND l.at >= ${since} AND l.outcome IN (${reachedThem}))
+       WHERE l.person_id = c.person_id AND l.at >= ${from} AND l.outcome IN (${reachedThem}))
      AND NOT EXISTS (SELECT 1 FROM task_closures t WHERE t.task_group = '${group}' AND t.subject_id = c.id)`;
 
 export const ASKED_FOR_PERSON = callTask(
   "asked_for_person",
-  "c.ended_at",
+  { from: "c.ended_at" },
   "json_object('note', c.note)",
   "c.state = 'ended' AND c.result = 'asked_for_person'",
 );
 
+const placedPlus = (wait: string): string => `strftime('%Y-%m-%dT%H:%M:%fZ', c.placed_at, '${wait.replace("-", "+")}')`;
 const placedBefore = (ago: string): string => `c.placed_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '${ago}')`;
 export const CALLS_NOT_KNOWN = callTask(
   "call_not_known",
-  "c.placed_at",
+  {
+    from: "c.placed_at",
+    since: `CASE c.state WHEN 'placing' THEN ${placedPlus(NO_WORD)} ELSE ${placedPlus(NO_RESULT)} END`,
+  },
   "json_object()",
   `c.state IN ('placing', 'placed') AND ${placedBefore(NO_WORD)} AND (c.state = 'placing' OR ${placedBefore(NO_RESULT)})`,
 );

@@ -59,6 +59,15 @@ describe("where a task leads", () => {
     }
   });
 
+  it("tells what the assistant noted of a call under its task, as a line and not a sentence", () => {
+    const asked = (note: string | null) =>
+      plain(
+        subOf({ ...task("call-1"), facts: { group: "asked_for_person", note } }, new Date("2027-09-22T06:00:00.000Z")),
+      );
+    expect(asked("Works on weekdays. Asks about the price.")).toBe("Works on weekdays. Asks about the price");
+    expect(asked(null)).toBe("On a call from our assistant");
+  });
+
   it("leads a chat to Messages, and one asked from a number since left to the client’s own chats", () => {
     const chat = (left: boolean): Task => ({
       ...task("cv-1"),
