@@ -10,7 +10,7 @@ import { Pressable } from "@maneman/ui/Pressable";
 import type { Fall, FlowStep } from "@rules/policy/flows.ts";
 import { CHANGES, flowPage as copy, flows } from "../content/flows.ts";
 import { splits, stepsIn, type Drop, type Path } from "./flow-tree.ts";
-import { isChosen, lockOf, messageOf, type FlowPage } from "./flow-view.ts";
+import { isChosen, lockOf, messageOf, wordsOf, type FlowPage } from "./flow-view.ts";
 import { hourWords, lineWords, lower, placeWords, reachWords, timeWords } from "./step-words.ts";
 import styles from "./flow-parts.module.css";
 
@@ -44,7 +44,7 @@ export function StepBadge({ page, step }: { page: FlowPage; step: Reach }) {
 
 /** The first of what a message or a call says, on one line; a call's past its hello. */
 export function lineOf(page: FlowPage, step: Reach): string {
-  if (step.kind === "message") return lineWords(messageOf(page.flow, step)?.en?.body ?? copy.code);
+  if (step.kind === "message") return lineWords(wordsOf(messageOf(page.flow, step)));
   const [hello = "", next = hello] = step.script.en.split("\n");
   return next;
 }

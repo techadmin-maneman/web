@@ -9,9 +9,8 @@ import form from "@maneman/ui/forms.module.css";
 import type { FlowStep } from "@rules/policy/flows.ts";
 import { useState, type ReactNode } from "react";
 import { drawers as copy } from "../content/flow-drawers.ts";
-import { flowPage } from "../content/flows.ts";
 import { afterWhat, howLate } from "./drawer-words.ts";
-import { messageOf, type Flow, type FlowView } from "./flow-view.ts";
+import { messageOf, wordsOf, type Flow, type FlowView } from "./flow-view.ts";
 import { goesWords, hourWords, whenWords } from "./step-words.ts";
 import styles from "./step-drawer.module.css";
 
@@ -73,19 +72,17 @@ const StatusRow = ({ step }: { step: Message | Call }) => (
 
 export function MessageRows({ flow, step }: { flow: FlowView; step: Message }) {
   const said = messageOf(flow, step);
-  // A sign-in code's words are WhatsApp's own, so it has none in either language here.
   const written = said?.en ? said : null;
   return (
     <>
-      {written === null ? (
+      {written === null && said !== undefined && (
         <div className={styles.said}>
           <div className={form.record}>
-            <ReadRow item label={copy.words} value={<MessagePreview>{flowPage.code}</MessagePreview>} />
+            <ReadRow item label={copy.words} value={<MessagePreview>{wordsOf(said)}</MessagePreview>} />
           </div>
         </div>
-      ) : (
-        <Spoken>{(language) => <MessageWords said={written} language={language} />}</Spoken>
       )}
+      {written !== null && <Spoken>{(language) => <MessageWords said={written} language={language} />}</Spoken>}
       <div className={form.record}>
         <ReadRow label={copy.goes} value={goesWords(flow, step)} />
         <ReadRow label={copy.howLate} value={howLate(flow, step)} />

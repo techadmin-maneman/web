@@ -3,6 +3,7 @@
 
 import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
 import type { components } from "../api-schema.ts";
+import { flowPage } from "../content/flows.ts";
 import type { FlowTree } from "./flow-tree.ts";
 
 /** As the API answers it. */
@@ -12,7 +13,7 @@ type Message = Extract<FlowStep, { kind: "message" }>;
 export interface FlowView extends Omit<Flow, "links"> {
   readonly links: readonly { readonly setting: string; readonly key?: string; readonly value: number | null }[];
   readonly definition: FlowDefinition;
-  /** Whether anything in the version drawn is out of order. */
+  /** Whether anything in the version drawn, or in what the list tells of, is out of order. */
   readonly isOutOfOrder: boolean;
 }
 
@@ -31,7 +32,7 @@ export function viewOf(flow: Flow): FlowView | null {
     ...flow,
     links,
     definition,
-    isOutOfOrder: version.problems.length > 0,
+    isOutOfOrder: version.problems.length > 0 || flow.problems.length > 0,
   };
 }
 
@@ -41,6 +42,10 @@ export const lockOf = (flow: FlowView, step: string): "all" | "place" | null =>
 
 export const messageOf = (flow: FlowView, step: Message): Flow["messages"][number] | undefined =>
   flow.messages.find(({ template }) => template === step.template);
+
+/** What a message says in English: a sign-in code's words are WhatsApp's own, and one no template is known for has none. */
+export const wordsOf = (said: Flow["messages"][number] | undefined): string =>
+  said === undefined ? "" : (said.en?.body ?? flowPage.code);
 
 /** What is chosen on the page: the start, a step, a path or a fall-off, each by its id. */
 export type Chosen =

@@ -7,7 +7,7 @@ import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
 import { AFTER_THE_DEMO, FLOWS, withVersion } from "./fixtures/flows.ts";
 import { drawers } from "../../apps/ops/src/content/flow-drawers.ts";
-import { CHANGES, flowPage as copy, flows, PLACES, tree } from "../../apps/ops/src/content/flows.ts";
+import { CHANGES, flowPage as copy, flows, OFTEN, PLACES, tree } from "../../apps/ops/src/content/flows.ts";
 import { states } from "../../packages/ui/words.ts";
 
 const ELSE = tree.everyoneElse;
@@ -235,6 +235,57 @@ test("lists the flows on a phone, each opening its page", async ({ page }) => {
   await expect(row).toContainText(flows.inItShort(6));
   await row.click();
   await expect(at(page, "start")).toBeVisible();
+});
+
+test("tries again when the list fails to load, and says it loads until the answer comes", async ({ page }) => {
+  await answer(page, { "GET /api/flows": fails(500, "internal_error") });
+  await page.goto("/settings/flows");
+  await expect(page.getByText(states.failed)).toBeVisible();
+  let letGo = (): void => undefined;
+  const held = new Promise<void>((resolve) => (letGo = resolve));
+  await answer(page, {
+    "GET /api/flows": async (route) => {
+      await held;
+      await json(FLOWS)(route);
+    },
+  });
+  await button(page, states.retry).click();
+  await expect(page.getByRole("main").getByText(states.loading)).toBeVisible();
+  letGo();
+  await expect(page.getByRole("rowheader", { name: DEMO, exact: true })).toBeVisible();
+});
+
+test("opens the start, a wait and a flow locked whole", async ({ page }) => {
+  await opened(page);
+  await at(page, "start").click();
+  const start = drawerOf(page, drawers.titles.start);
+  await expect(start).toContainText(OFTEN.once_a_subject);
+  await expect(start).toContainText(drawers.clients(6));
+  await page.keyboard.press("Escape");
+  await at(page, "few_hours").click();
+  const wait = drawerOf(page, drawers.titles.wait);
+  await expect(wait).toContainText("3 hours after the demo");
+  await expect(inDrawer(wait, drawers.clients(1))).toBeVisible();
+
+  await open(page, { "GET /api/flows/{id}": json({ flow: { ...AFTER_THE_DEMO, locked: true } }) });
+  await expect(page.getByText(flows.status.locked, { exact: true })).toBeVisible();
+  await at(page, "follow_up").click();
+  await expect(drawerOf(page, DEMO)).toContainText(drawers.locks.flow(DEMO));
+});
+
+test("says none of a message whose template is not known, and that locks it can't read are out of order", async ({
+  page,
+}) => {
+  const problems = ["its locks cannot be read"];
+  const flow = { ...AFTER_THE_DEMO, messages: [], step_locks: null, problems };
+  await open(page, { "GET /api/flows/{id}": json({ flow }) });
+  await expect(page.getByText(flows.hasOutOfOrder(DEMO))).toBeVisible();
+  await expect(at(page, "follow_up")).not.toContainText(copy.code);
+  await at(page, "follow_up").click();
+  const drawer = drawerOf(page, DEMO);
+  await expect(drawer).toContainText(drawers.locks.flow(DEMO));
+  await expect(drawer).not.toContainText(copy.code);
+  await expect(drawer).toContainText(drawers.comesAfter);
 });
 
 test("tries again when a flow fails to load, and says when a link names none or its steps cannot be read", async ({
