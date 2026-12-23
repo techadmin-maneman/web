@@ -17,6 +17,7 @@ import {
 } from "../../policy/flow-walk.ts";
 import { countsFromStep, holdsPlace, mayReturn, settle, type Place } from "../../policy/flow-place.ts";
 import type { FlowDefinition, FlowStep } from "../../policy/flows.ts";
+import { monthsBefore, SENT_MESSAGE_MONTHS } from "../../policy/retention.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
 import { openRuns, type Bind, type Later, type OpenRun, type RunReads } from "./open-runs.ts";
 import { closeRuns, enterRuns, letGoPastLongest, recordResult, writePass, type Starts, type Stood } from "./runs.ts";
@@ -305,6 +306,7 @@ const AFTER_CALL_MS = 2 * 86_400_000;
 /**
  * The moment a flow's runs are closed before: its source's, or earlier where a message of a version runs are on may still
  * go to one from before that. A wait that counts from a step adds its own length, as that step went after its own wait.
+ * No run is held open past the months a run ended is kept, however long the waits.
  */
 export function closingBefore(pass: Pass, flow: FlowToRun, source: Source): Date | null {
   const { now, valueOf } = pass;
@@ -329,7 +331,8 @@ export function closingBefore(pass: Pass, flow: FlowToRun, source: Source): Date
     return added.reduce((sum, ms) => sum + ms, first);
   });
   const moves = (source.momentMoves ?? 0) * 86_400_000;
-  return new Date(Math.min(before.getTime(), now.getTime() - Math.max(0, ...longest) - moves));
+  const kept = Date.parse(monthsBefore(now, SENT_MESSAGE_MONTHS));
+  return new Date(Math.max(kept, Math.min(before.getTime(), now.getTime() - Math.max(0, ...longest) - moves)));
 }
 
 /** Whether anything a source serves may go now: the reminder hour has come in some city, or a step of it asks for none. */

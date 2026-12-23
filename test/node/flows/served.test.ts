@@ -55,6 +55,20 @@ describe("when a flow's runs are closed", () => {
       expect(closingBefore(at, run, source)).toEqual(source.closesBefore(at));
     },
   );
+
+  it("is 24 months on at the latest, however long ops made its waits", () => {
+    const [source] = SOURCES[1] ?? [];
+    const definition = versionsOf("after").at(-1)?.[1];
+    if (source === undefined || definition === undefined) throw new Error("no flow after");
+    // Three waits of a year, each from the message before it.
+    const steps = definition.steps.map((step): FlowStep => {
+      if (step.kind !== "wait") return step;
+      const after = { two_days: { step: "follow_up" }, week: { step: "nudge" } }[step.id] ?? ("visit" as const);
+      return { ...step, until: { after, by: { days: 365 } } };
+    });
+    const run: FlowToRun = { id: "after", version: 1, versions: new Map([[1, { ...definition, steps }]]) };
+    expect(closingBefore(at, run, source)?.toISOString()).toBe("2024-09-21T12:30:00.000Z");
+  });
 });
 
 describe("a flow ops changed", () => {
