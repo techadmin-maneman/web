@@ -8,8 +8,9 @@ import { actionsAfter, isBranch, isEnd, isWait, type Walkable } from "../../poli
 import { createLogger } from "../../log.ts";
 import { reminderHoursAt } from "../booking/allotment-lock.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
-import { spanOf, type FlowToRun, type Pass, type Source } from "./pass.ts";
+import { closingBefore, spanOf, type FlowToRun, type Pass, type Source } from "./pass.ts";
 import { entering, placeSet, stepOf } from "./runs.ts";
+import { servedBy } from "./served.ts";
 import { TIMED_SOURCES } from "./sources.ts";
 import { figuresOf, loadFlows } from "./timed.ts";
 
@@ -71,11 +72,19 @@ function reachedFrom(steps: Walkable["steps"], id: string): Set<string> {
   return found;
 }
 
+/** The waits a source serves that count from what started the run, those it lists that judge nothing among them. */
+const waitsOf = (pass: Pass, flow: FlowToRun, source: Source): string[] => [
+  ...source.waits,
+  ...servedBy(pass, flow, source).flatMap(({ wait, by }) => (by === "moment" ? wait : [])),
+];
+
 function comingFrom(pass: Pass, flow: FlowToRun, wait: string, moment: Date): Coming[] {
   const steps = flow.versions.get(flow.version)?.steps ?? [];
   const reached = reachedFrom(steps, wait);
   // A path's own wait sends nothing that the wait it stands beside does not.
-  const served = TIMED_SOURCES.filter((source) => source.flow === flow.id).flatMap(({ waits }) => waits);
+  const served = TIMED_SOURCES.filter((source) => source.flow === flow.id).flatMap((source) =>
+    waitsOf(pass, flow, source),
+  );
   return steps.flatMap((step) => {
     if (!isWait(step) || !served.includes(step.id) || (step.id !== wait && !reached.has(step.id))) return [];
     const at = cameAt(step, moment, pass.valueOf);
@@ -93,10 +102,15 @@ function comingFrom(pass: Pass, flow: FlowToRun, wait: string, moment: Date): Co
  * Of each person, the start nearest to now that has no run: the last visit done, the one next to come, the credits first
  * to end. Placed again, they are given the next; where each has a run, the nearest.
  */
-async function nearestStarts(pass: Pass, source: Source, people: readonly string[]): Promise<Map<string, Start>> {
-  const from = (source.closesBefore(pass) ?? pass.now).toISOString();
+async function nearestStarts(
+  pass: Pass,
+  flow: FlowToRun,
+  source: Source,
+  people: readonly string[],
+): Promise<Map<string, Start>> {
+  const from = (closingBefore(pass, flow, source) ?? pass.now).toISOString();
   const to = new Date(pass.now.getTime() + AHEAD_MS).toISOString();
-  const starts = await source.starts(pass, { from, to });
+  const starts = await source.starts(pass, { from, to }, flow);
   const { results } = await pass.db
     .prepare(
       `SELECT s.*, EXISTS (SELECT 1 FROM flow_runs r WHERE r.flow_id = ?2 AND r.subject_id = s.subject_id) AS has_run
@@ -160,26 +174,29 @@ export async function placePeople(
   given: { readonly flow: string; readonly wait: string; readonly people: readonly string[]; readonly apply: boolean },
   now: Date,
 ): Promise<PlacedPerson[]> {
-  const source = TIMED_SOURCES.find(({ flow, waits }) => flow === given.flow && waits.includes(given.wait));
-  if (source === undefined) {
-    const known = TIMED_SOURCES.map(({ flow, waits }) => `${flow}: ${waits.join(", ")}`).join("; ");
-    throw new Error(`no timed flow ${given.flow} has a wait ${given.wait}. They are ${known}`);
-  }
   const [inputs, hours, [loaded]] = await Promise.all([
     readOpsInputs(db, now),
     reminderHoursAt(db, now),
     loadFlows(db, [given.flow]),
   ]);
-  const flow = loaded?.flow ?? null;
+  const flow = loaded?.on === true ? loaded.flow : null;
   const steps = flow?.versions.get(flow.version)?.steps;
-  if (flow === null || steps === undefined) throw new Error(`the flow ${given.flow} is off, or cannot be run`);
   const pass: Pass = { db, now, log: createLogger(), hours, valueOf: figuresOf(inputs), kinds: {} };
+  const sources = TIMED_SOURCES.filter((each) => each.flow === given.flow);
+  const source = sources.find((each) =>
+    flow === null ? each.waits.includes(given.wait) : waitsOf(pass, flow, each).includes(given.wait),
+  );
+  if (source === undefined) {
+    const known = TIMED_SOURCES.map(({ flow, waits }) => `${flow}: ${waits.join(", ")}`).join("; ");
+    throw new Error(`no timed flow ${given.flow} has a wait ${given.wait}. They are ${known}`);
+  }
+  if (flow === null || steps === undefined) throw new Error(`the flow ${given.flow} is off, or cannot be run`);
 
   const passed = steps
     .filter(isWait)
     .filter((wait) => wait.id !== given.wait && reachedFrom(steps, wait.id).has(given.wait))
     .flatMap((wait) => actionsAfter(steps, wait).map(({ id }) => id));
-  const starts = await nearestStarts(pass, source, given.people);
+  const starts = await nearestStarts(pass, flow, source, given.people);
   const answers: PlacedPerson[] = [];
   for (const person of new Set(given.people)) {
     const start = starts.get(person);

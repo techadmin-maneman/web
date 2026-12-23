@@ -7,7 +7,7 @@ import { databaseThrough } from "../../database/migrations.ts";
 
 /** Every link stands at 3. */
 export const FLOW_READS: readonly FlowRead[] = databaseThrough()
-  .prepare(`SELECT flow_id, MAX(version), definition FROM flow_versions WHERE in_force_at IS NOT NULL GROUP BY flow_id`)
+  .prepare(`SELECT flow_id, MAX(version), definition FROM flow_versions WHERE live_at IS NOT NULL GROUP BY flow_id`)
   .all()
   .map((row) => {
     const definition = FlowDefinition.parse(JSON.parse(String(row.definition)));

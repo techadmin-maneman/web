@@ -156,11 +156,12 @@ const DONE_BY_WORD: Readonly<Partial<Record<string, Done>>> = {
 
 /**
  * Those their word says wrongly: a code taken off a visit still stands, and what was only looked at, or sent nothing, is
- * as it was.
+ * as it was. A draft of a flow is a change to it.
  */
 const DONE_BY_ACTION: Readonly<Partial<Record<AuditAction, Done | null>>> = {
   "discount_code.remove": "changed",
   "data.export": null,
+  "flow.draft": "changed",
   "payment.link_not_sent": null,
   "photo.view": null,
 };
@@ -335,6 +336,7 @@ export const CALL_KINDS: readonly Rule<Done>[] = [
   ["POST /api/slot-times", "changed"],
   ["POST /api/standard-costs", "changed"],
   ["POST /api/targets", "changed"],
+  ["POST /api/flows/*", "changed"],
   ["POST /api/words", "changed"],
   ["POST *", "added"],
 ];

@@ -104,7 +104,7 @@ const missedTheirFillSql = (c: string, since: string, { limits }: Served, bind: 
      GROUP BY o.missed_on HAVING SUM(o.missed) >= ${bind(limits.unanswered)})`;
 
 /**
- * That it may be placed at this time of India's day: its flow is on, nothing told of its person is yet to be looked at, no
+ * That it may be placed at this time of India's day: nothing told of its person is yet to be looked at, no
  * other call of theirs is under way, none was answered with nobody able to tell what they said, the day has room for
  * another talk with them and another try nobody takes, and both its step's hours and those ops set have come and are not
  * over.
@@ -116,8 +116,7 @@ function mayGoNowSql(c: string, served: Served, bind: Bind): string {
   } = served;
   const midnight = indiaInstant(indiaDate(now), "00:00");
   const minute = bind(Math.floor((now.getTime() - midnight.getTime()) / MINUTE_MS));
-  return `EXISTS (SELECT 1 FROM flows f WHERE f.id = ${c}.flow_id AND f.is_on = 1)
-   AND NOT EXISTS (SELECT 1 FROM flow_events e WHERE e.person_id = ${c}.person_id AND e.looked_at IS NULL)
+  return `NOT EXISTS (SELECT 1 FROM flow_events e WHERE e.person_id = ${c}.person_id AND e.looked_at IS NULL)
    AND NOT EXISTS (SELECT 1 FROM calls o WHERE o.person_id = ${c}.person_id AND o.id <> ${c}.id
      AND o.state IN ('placing', 'placed') AND o.placed_at > ${bind(new Date(now.getTime() - HOLDS_NEXT_MS).toISOString())})
    AND NOT EXISTS (SELECT 1 FROM calls o WHERE o.person_id = ${c}.person_id AND o.id <> ${c}.id AND ${holdsNextSql("o")})
@@ -132,7 +131,8 @@ function mayGoNowSql(c: string, served: Served, bind: Bind): string {
 export async function callsToLookAt(db: D1Database): Promise<{ flows: string[]; open: boolean }> {
   const found = await db
     .prepare(
-      `SELECT (SELECT json_group_array(DISTINCT v.flow_id) FROM flow_versions v WHERE v.live_at IS NOT NULL AND v.engine BETWEEN ?1 AND ?2) AS flows,
+      `SELECT (SELECT json_group_array(DISTINCT v.flow_id) FROM flow_versions v WHERE v.live_at IS NOT NULL
+           AND v.engine BETWEEN ?1 AND ?2 AND EXISTS (SELECT 1 FROM json_each(v.definition, '$.steps') s WHERE s.value ->> '$.kind' = 'call')) AS flows,
          EXISTS (SELECT 1 FROM calls WHERE state IN ('due', 'placing', 'placed')) AS open`,
     )
     .bind(ENGINE_OF_CALLS, ENGINE)

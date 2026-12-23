@@ -50,6 +50,21 @@ async function isWithin(part: Locator, frame: Locator): Promise<boolean> {
   );
 }
 
+test("opens at the step a link names, its folded path with it, and as ever where the flow has no such step", async ({
+  page,
+}) => {
+  await answer(page, { "GET /api/flows/{id}": json({ flow: AFTER_THE_DEMO }) });
+  await page.goto("/settings/flows/after#last_nudge");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(at(page, "last_nudge")).toBeInViewport();
+  await page.goto("/settings/flows");
+  await page.goto("/settings/flows/after#gone");
+  await expect(at(page, "follow_up")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("lists each flow with what starts it, who is in it and what there is to do, and opens one", async ({ page }) => {
   await answer(page, { "GET /api/flows": json(FLOWS), "GET /api/flows/{id}": json({ flow: AFTER_THE_DEMO }) });
   await page.goto("/settings/flows");
@@ -106,7 +121,7 @@ test("says a fall-off ends, with nowhere to press, where it leads to an end", as
 
 test("draws a flow's steps with who is at each, a message, a call and what is off or locked", async ({ page }) => {
   await opened(page);
-  await expect(page.getByText(flows.inItNow(6))).toBeVisible();
+  await expect(page.getByText(flows.inItNow(6, 0))).toBeVisible();
   await expect(at(page, "few_hours")).toContainText(flows.waiting(1));
   await expect(at(page, "follow_up")).toContainText("Your demo is done. Any question, reply here.");
   await expect(at(page, "ring")).toContainText("How did your demo go?");

@@ -64,6 +64,7 @@ import { isOneOf } from "../lib/one-of.ts";
 import { MessagingMessageSchema } from "../config/pipeline.ts";
 import { runConsumer, type Settle } from "./consumer.ts";
 import { composeRecallNotice } from "../domain/inventory/recall-notice.ts";
+import { isSwitchedOff } from "../domain/flows/switched-off.ts";
 import { composeFollowUp } from "../domain/visits/follow-ups.ts";
 import { composeNudge } from "../domain/visits/nudges.ts";
 import { composeOwnPatchMessage } from "../domain/visits/own-patch-messages.ts";
@@ -388,8 +389,8 @@ export async function sendMessage({
   const paysInApp = config.settings.payBeforeFit && takesPaymentsOnline(deps.payments);
   const says = await contentOf(db, config, row, { now, paysInApp });
   if ("skip" in says) return skip(says.skip);
-  const stopLink = await stopLinkOf(config, row, now);
-  const composed = { ...says, stopLink };
+  if (await isSwitchedOff(db, { messageId, template: says.template })) return skip("switched off in its flow");
+  const composed = { ...says, stopLink: await stopLinkOf(config, row, now) };
   const sending = { db, deps, log, messaging };
   const content = await inItsTemplate(sending, row.person_id, composed);
   if ("skip" in content) return skip(content.skip);
@@ -397,7 +398,7 @@ export async function sendMessage({
   const claim = await claimSend(db, messageId, now);
   if (claim === null) return {};
 
-  const wording = await messageWording(db, content.template, stopLink !== undefined);
+  const wording = await messageWording(db, content.template, composed.stopLink !== undefined);
   const to = { personId: row.person_id, mobileE164: row.mobile_e164 };
   const { result, said, templateVersion } = await sendInItsWords(sending, to, composed, {
     ...content,

@@ -99,7 +99,12 @@ describe("the Flows page's words for a step", () => {
   });
 
   it("counts none, one and several", () => {
-    expect([0, 1, 2].map(flows.inItNow)).toEqual(["0 clients in it now", "1 client in it now", "2 clients in it now"]);
+    expect([0, 1, 2].map((clients) => flows.inItNow(clients, 0))).toEqual([
+      "0 clients in it now",
+      "1 client in it now",
+      "2 clients in it now",
+    ]);
+    expect(flows.inItNow(6, 5)).toBe("6 clients in it now, 5 on an older version");
     expect([0, 1, 2].map(drawers.clients)).toEqual(["0 clients", "1 client", "2 clients"]);
     expect([steps.reaches(0, 0), steps.reaches(1, 0), steps.reaches(0, 1), steps.reaches(2, 2)]).toEqual([
       "Nothing sent",

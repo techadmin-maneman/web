@@ -1,8 +1,12 @@
 // What the drawers of a flow's page say: a row a line for the start, a step, a path or a fall-off, as it stands.
 
+import { indiaClock } from "@maneman/web-kit/dates";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { flowPage, tree } from "./flows.ts";
 
 const counted = (many: number, one: string, several: string): string => `${String(many)} ${many === 1 ? one : several}`;
+/** Said of an edit refused, by the name of whoever's change came first. */
+export const supersededBy = (who: string): string => `${who} changed this flow first. Reload to see it as it is now.`;
 
 export const drawers = {
   titles: { start: "Starts when", path: "Path", fall: "Fall-off", wait: "Wait" },
@@ -77,6 +81,7 @@ export const drawers = {
   fallOffs: "Fall-offs",
   fallOffCount: (many: number) => counted(many, "fall-off", "fall-offs"),
   name: "Name",
+  nameMissing: "Enter a name.",
   comeFrom: "They come from",
   atAnyStep: flowPage.atAnyStep,
 
@@ -92,4 +97,141 @@ export const drawers = {
   endsIf: "At any step, ends if",
   nothing: "Nothing",
   inItNow: "In it now",
+};
+
+/** What is said as a flow is changed, in its drawers and on its page. */
+export const editing = {
+  unit: "Hours or days",
+  countedFrom: "Counted from",
+  before: (what: string) => `before ${what}`,
+  after: (what: string) => `after ${what}`,
+  untilNextWait: "Until the next wait is over",
+  untilMoment: "Until the visit starts",
+  length: (least: number, most: number) => `Enter a whole number from ${String(least)} to ${String(most)}.`,
+  version: "Version",
+  versions: { draft: "Draft", live: "Live" },
+  choose: "Choose",
+  orAnother: "Or another",
+  removeAsk: "Remove",
+  moves: (what: string) => ({
+    up: keptWhole(`Move up: ${what}`),
+    down: keptWhole(`Move down: ${what}`),
+    remove: keptWhole(`Remove: ${what}`),
+  }),
+  add: {
+    condition: "Add condition",
+    fall: "Add fall-off",
+    is: "Choose what happens.",
+    to: "Choose where they go.",
+    here: "Add here",
+    step: "Add step",
+    kinds: { wait: "Wait", branch: "Branch", fall: "Fall-off", end: "End" },
+    wait: "Add wait",
+    branch: "Add branch",
+    otherwise: tree.everyoneElse,
+  },
+  changes: {
+    added: (what: string) => `Added: ${what}`,
+    removed: (what: string) => `Removed: ${what}`,
+    kinds: {
+      wait: (wait: string) => `Wait, ${wait}`,
+      branch: (asks: string, paths: number) => `“${asks}”, with ${counted(paths, "path", "paths")}`,
+      message: (name: string) => `WhatsApp message, ${name}`,
+      call: (name: string) => `Call, ${name}`,
+      end: (end: string) => end,
+    },
+    now: (what: string, before: string, now: string) => `${what}: ${before}, now ${now}`,
+    after: (place: string) => `after “${place}”`,
+    call: (call: string) => `${call}: changed`,
+    leads: (what: string, to: string) => `“${what}”: now goes to “${to}”`,
+    starts: (first: string) => `Now starts with “${first}”`,
+    pathLeads: (asks: string, path: string, to: string) => `“${asks}”, “${path}”: now goes to “${to}”`,
+    pathAdded: (asks: string, path: string) => `“${asks}”: path “${path}” added`,
+    pathRemoved: (asks: string, path: string) => `“${asks}”: path “${path}” removed`,
+    pathAsks: (asks: string, path: string) => `“${asks}”: a path now asks “${path}”`,
+    order: (asks: string) => `“${asks}”: its paths in a new order`,
+    fall: (change: string, on: string, to: string) => `Fall-off “${change}”: on “${on}”, now to “${to}”`,
+    fallAdded: (change: string) => `Added: Fall-off, ${change}`,
+    fallRemoved: (change: string) => `Removed: Fall-off, ${change}`,
+  },
+  checks: {
+    waits: "The waits are in order",
+    launches: "Launch messages go only to those who said yes",
+    leads: "Every path and fall-off leads somewhere",
+    approved: "WhatsApp has approved every message",
+  },
+  faults: {
+    waits: (wait: string, before: string) => `“${before}” comes before “${wait}”. Put the waits in order.`,
+    launches: (message: string) => `“${message}” is about launches. Put it on a path of those who said yes.`,
+    nowhere: (what: string) => `“${what}” leads nowhere. Choose where they go.`,
+    fall: (on: string, change: string) => `On “${on}”, the fall-off “${change}” leads nowhere. Choose where they go.`,
+    unreached: (step: string) => `Nothing leads to “${step}”. Remove it.`,
+    approved: (message: string) => `WhatsApp hasn’t approved “${message}” yet.`,
+    whole: "The flow doesn’t join up. Discard the changes and start again.",
+  },
+  publish: {
+    button: "Check and publish",
+    yes: "Publish",
+    changes: "Changes",
+    checks: "Checks",
+    finish: (clients: number) =>
+      clients === 1
+        ? "1 client, who finishes on the version they started"
+        : `${String(clients)} clients, who finish on the version they started`,
+    done: "Published.",
+    moved: "Someone changed this flow first. These are the changes and checks now.",
+    movedBy: (who: string, at: string) =>
+      `${who} changed this flow at ${indiaClock(at)}. These are the changes and checks now.`,
+    /** Published or discarded by someone else, so nothing is left to publish. */
+    gone: "Someone changed this flow first. This is the flow as it is now.",
+  },
+  turn: {
+    on: "Switch on",
+    off: "Switch off",
+    asks: "Switch this flow off?",
+    body: "Its messages stop until it’s switched on again.",
+    keep: "Keep it on",
+    inIt: (clients: number) => (clients === 1 ? "The client in it now" : `The ${String(clients)} clients in it now`),
+    choices: { finish: "Let them finish", stop: "Stop them too" },
+  },
+  discard: {
+    button: "Discard changes",
+    asks: (changes: number) => `Discard ${counted(changes, "change", "changes")}?`,
+    body: "The flow stays as it is live.",
+    keep: "Keep them",
+  },
+  end: {
+    asks: "End the flow here?",
+    steps: (steps: number) => {
+      if (steps === 0) return "Whoever comes here leaves the flow.";
+      return steps === 1
+        ? "The step below goes from the draft."
+        : `The ${String(steps)} steps below go from the draft.`;
+    },
+    yes: "End here",
+    keep: "Keep them",
+  },
+  remove: {
+    step: "Remove step",
+    asks: "Remove this step?",
+    path: "Remove path",
+    asksPath: "Remove this path?",
+    fall: "Remove fall-off",
+    asksFall: "Remove this fall-off?",
+    steps: (steps: number) => `${counted(steps, "step goes", "steps go")} with it. All stay live until you publish.`,
+    keep: "Keep it",
+    stillGet: "Clients still get it until you publish.",
+    stillThere: "It stays live until you publish.",
+    withIt: (steps: number) =>
+      `${counted(steps, "more step goes", "more steps go")} with it. All stay live until you publish.`,
+    led: (falls: number) =>
+      `${counted(falls, "fall-off goes", "fall-offs go")} to it. Choose where they go before you publish.`,
+  },
+  errors: {
+    superseded: supersededBy("Someone"),
+    not_changeable: "This flow can’t be changed.",
+    not_ready: "A check isn’t met, so it wasn’t published.",
+    invalid_request: "That part of the flow is locked.",
+    unknown: "That didn’t save. Try again.",
+  },
 };

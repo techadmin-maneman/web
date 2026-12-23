@@ -1,0 +1,59 @@
+# 0443. Ops change the flows
+
+- Status: accepted
+- Date: 2026-12-23
+- Topic: Messages and the CRM
+- Amends [0439](0439-the-flow-engine.md) (a flow turned off, the settings its lengths link to, how runs are told apart) and
+  [0440](0440-flows-move-by-events.md) (point 14)
+
+## Context
+
+The flows are rows, but only a release could change them. Ops are to change when a message goes and who gets it without
+one, and a mistake must neither send anything nor lose anyone who is part-way.
+
+## Decision
+
+1. **A change goes to a draft, never to a send.** A flow has at most one: a version with no `live_at`, numbered one past
+   the highest. A later release's migration must number its version from the rows for the same reason, never by hand.
+2. **Two people cannot write over each other.** Each write names the text it was made from (`based_on`, a hash) and lands
+   only while that is still the text; if not, it is refused and the page shows the flow as it now is.
+3. **The server checks again as it publishes:** the waits are in order, launch messages go only to those who said yes, every
+   path and fall-off leads somewhere, and WhatsApp has approved every message. Nothing is published while one fails.
+4. **What is locked ([0437](0437-locked-flows.md)) is held against the version in force,** at each change and again at
+   publishing, and the way to a locked step is locked with it. A message that goes at once may be switched off, never
+   delayed or led elsewhere.
+5. **Whoever is part-way finishes on the version they started.** A start that came about before a publish is entered on the
+   version before it, just before the new one goes live. The page says how many are still on an older one; its steps count
+   those on the version in force alone.
+6. **What ops publish is of engine 3** ([0441](0441-calls-in-the-flows.md), point 1), so the release before passes over it.
+7. **A wait of any length, anywhere, is served.** The engine works out from the version which waits lead to a message, in
+   place of a list kept with each sender, and a flow's runs close only after its last wait.
+8. **A flow switched off takes nobody new.** Whoever is in it finishes, or is stopped there and then where ops say so. On
+   again, it starts with what comes about from then. A message that goes at once is asked as it is sent.
+9. **A wait is set in its flow and nowhere else.** The check-in days, the credit reminders, the hours to answer a move, the
+   own patch nudge and the service reminder's days are gone from Settings; Find a setting leads to the step. The stored
+   values stay, as the versions a release brought still link to them. "At risk after the due date" stays in Settings for
+   the reports and tasks that read it, and migration 0325 puts the figure in force into Next service in its place.
+10. **Only what a flow can tell may be asked in it.** Conditions and fall-offs offer the facts its engine reads of the people
+    in it (`src/policy/flow-answers.ts`), and the server refuses any other.
+11. **Growth at Manage changes the flows.** Clients & Care at Manage reads them and changes nothing.
+12. **No message goes at once after a wait in days.** Such a wait is over at midnight, and nothing holds a message back at
+    night, so it goes from the reminder hour. The page makes it so in the same edit, and the server refuses any other. A
+    wait with a time of day of its own would lift this; none has one yet.
+
+## Alternatives
+
+- **Moving whoever is part-way to the new version:** a wait made shorter would send at once to all who stand at it.
+- **A lock while someone edits:** a tab left open would keep everyone else out.
+- **Keeping the waits in Settings too:** two places for one figure, and the page could not say which holds.
+
+## Consequences
+
+- After a rollback the release before sends by the newest version a release brought, so with the old waits and steps, and
+  sends nothing from a flow that is off, even to whoever was finishing it.
+- A step has no name of its own: a message's comes from the code, and an added wait or branch is called by what it does.
+- Steps cannot be added to a flow whose messages go at once: the engine holds nobody there.
+- Free visits still tells its runs apart by the stored setting, which nobody can change now, so a publish restarts nobody.
+- `edited_by` and `published_by` are the email signed in with.
+- Tests: `test/worker/flows/{drafts,draft-sends,switching,switched-off,edited-waits}.test.ts`,
+  `test/node/flows/{flow-edits,flow-checks,flow-diff,flow-answers,served}.test.ts`, `e2e/ops/flow-editing.e2e.ts`.

@@ -65,3 +65,17 @@ export const remindOfNextService = (now: Date, nextVisitDays: TimedFigures["next
 
 export const remindOfCredits = (now: Date, hours?: ReminderHours, creditReminderDays = CREDIT_REMINDER_DAYS) =>
   passOf([CREDITS_ENDING], now, { figures: { creditReminderDays }, ...(hours === undefined ? {} : { hours }) });
+
+/** A database that lets something happen between a pass's reads and what it writes. */
+export const changedDuring = (between: () => Promise<unknown>): D1Database =>
+  new Proxy(env.DB, {
+    get: (db, name) => {
+      if (name === "batch")
+        return async (statements: D1PreparedStatement[]) => {
+          await between();
+          return db.batch(statements);
+        };
+      const value: unknown = Reflect.get(db, name);
+      return typeof value === "function" ? (value.bind(db) as unknown) : value;
+    },
+  });

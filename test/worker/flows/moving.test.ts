@@ -23,7 +23,7 @@ import {
   aVisit,
 } from "../fixtures/index.ts";
 import { merge } from "../merging/merged.ts";
-import { FIGURES, minute, passOf } from "./timed-pass.ts";
+import { changedDuring, FIGURES, minute, passOf } from "./timed-pass.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 const DEMO = "2026-09-19T04:30:00.000Z";
@@ -67,19 +67,6 @@ const kinds = async () =>
 const nudges = (now = NOW) => passOf([AFTER_DEMO, FIT_NUDGES], now);
 const day = (now: Date) => moveAll({ db: env.DB, now, log: createLogger() }, FIGURES);
 
-/** A database that lets something happen between a pass's reads and what it writes. */
-const changedDuring = (between: () => Promise<unknown>): D1Database =>
-  new Proxy(env.DB, {
-    get: (db, name) => {
-      if (name === "batch")
-        return async (statements: D1PreparedStatement[]) => {
-          await between();
-          return db.batch(statements);
-        };
-      const value: unknown = Reflect.get(db, name);
-      return typeof value === "function" ? (value.bind(db) as unknown) : value;
-    },
-  });
 const nudgesWith = (between: () => Promise<unknown>) =>
   serveTimed({ db: changedDuring(between), now: NOW, log: createLogger(), hours: 18, figures: FIGURES }, [FIT_NUDGES]);
 

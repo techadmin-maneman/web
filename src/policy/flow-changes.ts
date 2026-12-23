@@ -66,6 +66,19 @@ export function hasReplied({ done, wroteAt, enteredAt }: Written, step?: string)
   return wroteAt instanceof Date && went.length > 0 && wroteAt.getTime() > Math.max(...went);
 }
 
+/** The facts a change is told by: none for a reply, which is known of everyone. */
+export function factsBehind(change: FlowChange): FlowFact[] {
+  const asked = new Set<FlowFact>();
+  if (change === "replied") return [];
+  // Asked with every fact so, then with none, so that no "or" or "and" stops short of one both times.
+  for (const answer of [true, false])
+    HOLDS[change]((fact) => {
+      asked.add(fact);
+      return answer;
+    });
+  return [...asked];
+}
+
 /** Whether a change has come about, by the facts as they stand. */
 export const hasCome = (change: FlowChange, run: Pick<RunNow, "facts"> & Written): boolean =>
   change === "replied" ? hasReplied(run) : HOLDS[change]((fact) => run.facts.has(fact));

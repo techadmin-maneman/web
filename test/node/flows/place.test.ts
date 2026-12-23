@@ -103,6 +103,48 @@ describe("a run at a place", () => {
   });
 });
 
+describe("a message two waits lead to", () => {
+  const days = (id: string, by: number, next = "says") =>
+    ({ id, kind: "wait", until: { after: "visit", by: { days: by } }, next }) as const;
+  const TWO = FlowDefinition.parse({
+    starts: [{ event: "demo_done", often: "once_a_subject" }],
+    only_for: [],
+    leaves: [],
+    falls: [],
+    steps: [
+      { id: "own", kind: "branch", paths: [{ when: [{ fact: "own_patch" }], next: "long" }], otherwise: "short" },
+      days("short", 2, "agreed"),
+      { id: "agreed", kind: "branch", paths: [{ when: [{ not: AGREED }], next: "end" }], otherwise: "says" },
+      days("long", 5),
+      { id: "says", kind: "message", template: "t_v1", goes: "any_time", late: "same_day", next: "end" },
+      { id: "end", kind: "end", outcome: "done" },
+    ],
+  });
+  const openTo = (place: Place, day: number, facts: readonly FlowFact[]) => {
+    const { step, open } = settle(
+      { ...TWO, falls: [] },
+      {
+        ...{ event: "demo_done", moments: { visit: DEMO }, since: null, facts: new Set(facts), done: new Map() },
+        ...{ waiting: new Set(), answers: new Map(), sentAt: () => null, gone: () => false },
+      },
+      place,
+      { now: evening(day), valueOf: () => null },
+    );
+    return [step, open?.after ?? null];
+  };
+
+  it("goes on the day of the wait each came by", () => {
+    expect(openTo(START, 2, [AGREED])).toEqual(["says", "short"]);
+    expect(openTo(at("short"), 3, [AGREED])).toEqual([null, null]);
+    expect(openTo(START, 2, [AGREED, "own_patch"])).toEqual(["long", null]);
+    expect(openTo(at("long"), 5, [AGREED, "own_patch"])).toEqual(["says", "long"]);
+  });
+
+  it("asks no check again that may be of the other's way", () => {
+    expect(openTo(at("says"), 5, ["own_patch"])).toEqual(["says", "long"]);
+  });
+});
+
 describe("a call at a place", () => {
   const end = (id: string) => ({ id, kind: "end", outcome: "done" });
   const says = (id: string, next: string, late: string | object = "any") => ({

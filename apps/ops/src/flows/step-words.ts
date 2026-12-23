@@ -22,6 +22,8 @@ import {
   flowPage,
   steps as copy,
 } from "../content/flows.ts";
+import { editing } from "../content/flow-drawers.ts";
+import type { Counted } from "./flow-edit.ts";
 import type { TreeNode } from "./flow-tree.ts";
 
 type Of<Kind extends FlowStep["kind"]> = Extract<FlowStep, { kind: Kind }>;
@@ -74,6 +76,10 @@ function momentWords(flow: FlowRead, step: string, moment: Moment): string {
   if (moment === "visit") return visitOf(flow, step);
   return { credits_end: copy.runOut, service_due: copy.due, trigger: copy.begins }[moment];
 }
+
+/** What a wait may count from, and which side of it, as its box offers it: "after the demo". */
+export const countedWords = (flow: FlowRead, step: string, { side, moment }: Counted): string =>
+  editing[side](momentWords(flow, step, moment));
 
 export function waitWords(flow: FlowRead, { id, until }: Of<"wait">): string {
   if ("events" in until) {

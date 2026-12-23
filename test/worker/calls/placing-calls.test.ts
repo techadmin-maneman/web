@@ -2,7 +2,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { claimCall, newsOfCall } from "../../../src/domain/calls/calls.ts";
+import { callsToLookAt, claimCall, newsOfCall } from "../../../src/domain/calls/calls.ts";
 import { serveCalls, type Calling } from "../../../src/domain/calls/placing-calls.ts";
 import { fileInbound } from "../../../src/domain/care/file-inbound.ts";
 import { AFTER_DEMO } from "../../../src/domain/flows/after-visit.ts";
@@ -17,7 +17,7 @@ import { erasePerson } from "../../../src/domain/privacy/erasure.ts";
 import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
-import { problemsOf } from "../../../src/policy/flows.ts";
+import { ENGINE, problemsOf } from "../../../src/policy/flows.ts";
 import { merge } from "../merging/merged.ts";
 import { aTechnician, aVisit } from "../fixtures/index.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
@@ -42,7 +42,7 @@ const SOURCE: Source = {
   flow: "credits",
   waits: [],
   starts: () => ({ sql: "", values: [] }),
-  reads: () => ({ stands: "1 = 1", city: null, moment: { name: "trigger" }, facts: {} }),
+  reads: () => ({ stands: "1 = 1", city: "NULL", moment: { name: "trigger" }, facts: {} }),
   gone: "never",
   closesBefore: () => null,
 };
@@ -645,10 +645,13 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
       expect(line.asked).toEqual([]);
     });
 
-    it("waits while its flow is off, or something told of them is not looked at yet", async () => {
+    it("is placed though its flow was switched off, for whoever is left to finish", async () => {
       await run("UPDATE flows SET is_on = 0 WHERE id = 'credits'");
       await minute(0);
-      await run("UPDATE flows SET is_on = 1 WHERE id = 'credits'");
+      expect(line.asked).toHaveLength(1);
+    });
+
+    it("waits while something told of them is not looked at yet", async () => {
       await run(
         "INSERT INTO flow_events (id, person_id, event, at) VALUES ('e', ?1, 'visit', ?2)",
         PERSON,
@@ -711,6 +714,24 @@ it("is given to its person in words", async () => {
   expect(calls).toMatchObject([
     { answers: "Whether they wear a patch: Yes", transcript: "Assistant: Do you wear a patch?\nYou: I do." },
   ]);
+});
+
+it.each([
+  ["where its live version calls", "UPDATE flow_versions SET engine = engine", ["credits"]],
+  [
+    "not where only a later release's version calls",
+    `UPDATE flow_versions SET engine = ${String(ENGINE + 1)} WHERE version = 3`,
+    [],
+  ],
+  ["not where only its draft calls", "UPDATE flow_versions SET live_at = NULL WHERE version = 3", []],
+  [
+    "not where its version sends messages alone",
+    'UPDATE flow_versions SET definition = replace(definition, \'"kind":"call"\', \'"kind":"message"\') WHERE version = 3',
+    [],
+  ],
+])("looks at a flow each minute, %s", async (_, change, flows) => {
+  await run(change);
+  expect((await callsToLookAt(env.DB)).flows).toEqual(flows);
 });
 
 it("reads each minute only the runs a result may move on", async () => {

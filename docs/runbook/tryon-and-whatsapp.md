@@ -138,6 +138,9 @@ Search again, for each flow, and place who should be:
 
 ## Rolling back a release of the flows
 
+- **From the release where ops change the flows (ADR 0443) to the one before it.** Nothing is to be done, but tell ops: until
+  it is released again, each flow they published goes by the last version a release brought, with its old waits, steps and
+  words, and a flow that is off sends nothing to anyone. Whoever is part-way loses no place and gets nothing twice.
 - **From the release where flows can call (ADR 0441) to the one before it.** Not once anyone has been called: that release
   could then erase nobody who was ([Rolling back past the calls](calls.md#rolling-back-past-the-calls)). Before that, nothing
   is to be done.

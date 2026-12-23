@@ -61,6 +61,14 @@ export const settings = {
   /** What a search finds, above the page: each page, and each rule, by the group and page it is in. */
   matches: "Settings that match",
   clear: "Clear",
+  /** The waits a flow holds, still found by the names they had here: what else finds each, and the step it opens. */
+  inFlows: [
+    { name: "Follow-ups after a fit", also: "Asked how it is", flow: "fit", step: "first_days" },
+    { name: "Free visit reminders", also: "Free service visits run out", flow: "credits", step: "first_days" },
+    { name: "Own hair patch nudge", also: "Another brand’s hair patch", flow: "own", step: "few_days" },
+    { name: "Move proposals", also: "Move to another day", flow: "moves", step: "answer" },
+    { name: "Reminder before a service is due", also: "Next visits", flow: "next", step: "before_due" },
+  ],
   pageIn: (group: string) => keptWhole(`${group} page`),
   ruleIn: (group: string, page: string) => keptWhole(`${group}, ${page}`),
   /** On a phone, where the navigation is not drawn: the groups, a tab each. */
@@ -371,7 +379,6 @@ export const settings = {
         service_every_days: "A package’s service visits",
         /** Named where a client's own does, set by a technician at a service. */
         own_service_every_days: "A client’s own service interval",
-        reminder_before_due: "Reminder before a service is due",
         at_risk_after_due: "At risk after the due date",
         first_fit_to_book: "First fit booked within",
         horizon: "Bookable ahead",
@@ -415,14 +422,12 @@ export const settings = {
         advance_percent: "Advance, share of the fit price",
         advance_hours: "Advance link open for",
       },
-      credit_reminder_days: { first: "First reminder", last: "Last reminder" },
       ratings: {
         low_below: "Care call under",
         average_days: "Technician’s average over",
         shown_from: "Shown from",
         rate_within_days: "Rated within",
       },
-      check_in_days: { first: "First follow-up", second: "Second follow-up" },
       call_hours: { opens: "Calls from", closes: "Calls until" },
       person_limits: {
         talks: "Conversations by phone",
@@ -518,8 +523,6 @@ export const settings = {
       "working_hours|booking_rules": "The working day must hold the break.",
       "task_lapse_days|task_sla_hours": "Tasks can’t lapse before their longest deadline.",
       "task_sla_hours|task_lapse_days": "A deadline can’t run longer than tasks wait before they lapse.",
-      "check_in_days.first|review_request": "The first follow-up can’t come after the review request on day 7.",
-      "check_in_days.second|review_request": "The second follow-up can’t come before the review request on day 7.",
       "planning_horizon_periods|supplier_items":
         "The forecast must look past the longest supplier lead time and one period.",
       "planning_period_days|supplier_items":

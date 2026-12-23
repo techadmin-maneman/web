@@ -20129,286 +20129,6 @@
         ],
         "additionalProperties": false
       },
-      "Flows": {
-        "type": "object",
-        "properties": {
-          "flows": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FlowSummary"
-            }
-          }
-        },
-        "required": [
-          "flows"
-        ],
-        "additionalProperties": false
-      },
-      "FlowSummary": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "on": {
-            "type": "boolean"
-          },
-          "locked": {
-            "type": "boolean",
-            "description": "Whether no one may change it (docs/decisions/0437-locked-flows.md)."
-          },
-          "problems": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "What is wrong with it, for whoever mends it; empty for one that can be walked from its start to an end."
-          },
-          "in_it": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "How many clients are in it now, from what starts it on; null for a flow that holds nobody, whose messages go at once."
-          },
-          "starts": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "number_left",
-                "messaged_us",
-                "tryon_done",
-                "area_not_served",
-                "area_opened",
-                "site_booking_answered",
-                "visit_booked",
-                "visit_moved",
-                "move_proposed",
-                "visit_cancelled",
-                "booking_given_back",
-                "technician_on_the_way",
-                "technician_at_gate",
-                "technician_running_late",
-                "technician_arrived",
-                "client_not_home",
-                "no_show_ruled",
-                "dispute_ruled",
-                "demo_done",
-                "fit_done",
-                "service_done",
-                "own_patch_service_done",
-                "service_due",
-                "payment_asked",
-                "payment_made",
-                "nothing_to_pay",
-                "refund_made",
-                "credits_ending",
-                "friend_fitted",
-                "referral_ruled",
-                "own_patch_marked",
-                "batch_recalled",
-                "code_asked",
-                "concern_raised",
-                "concern_answered",
-                "deletion_asked",
-                "deletion_ruled"
-              ]
-            },
-            "description": "What starts the version in force, or the draft where none is published; so with the next two."
-          },
-          "only_for": {
-            "type": "array",
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "enum": [
-                    "agreed_to_launches",
-                    "lets_us_tell_of_launches",
-                    "agreed_to_visits",
-                    "person_lost",
-                    "on_order",
-                    "own_patch",
-                    "own_patch_welcomed",
-                    "questions_left",
-                    "review_asked",
-                    "fit_booked",
-                    "fit_was_booked",
-                    "own_service_booked_or_done",
-                    "visit_booked_or_own_service_done",
-                    "asked_to_be_told",
-                    "city_alone",
-                    "told_of_opening",
-                    "already_booked",
-                    "books_in_app",
-                    "address_not_served",
-                    "address_on_account",
-                    "demo",
-                    "one_visit",
-                    "demo_lost",
-                    "pays_in_app",
-                    "replacement",
-                    "own_patch_service",
-                    "second_service",
-                    "visit_cancelled",
-                    "missed_by_us",
-                    "booked_since",
-                    "service_overdue",
-                    "paid",
-                    "paid_by_credit",
-                    "covered_by_code",
-                    "pays_at_visit",
-                    "charged",
-                    "refunded",
-                    "part_refunded",
-                    "credit_back",
-                    "credit_kept",
-                    "credit_gone",
-                    "was_a_move",
-                    "advance",
-                    "order_payment_recorded",
-                    "upi_payment_recorded",
-                    "visit_price_paid",
-                    "order_refunded",
-                    "visit_given_back",
-                    "credits_used",
-                    "referrer",
-                    "referral_held",
-                    "referral_refused",
-                    "given_nothing",
-                    "friend_given_nothing",
-                    "both_given_the_same",
-                    "deletion_refused"
-                  ]
-                },
-                {
-                  "type": "string",
-                  "enum": [
-                    "lead",
-                    "consulted",
-                    "fitted",
-                    "active",
-                    "a_fit",
-                    "a_service"
-                  ]
-                },
-                {
-                  "type": "object",
-                  "properties": {
-                    "came_by": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 64
-                    }
-                  },
-                  "required": [
-                    "came_by"
-                  ],
-                  "additionalProperties": false
-                }
-              ]
-            }
-          },
-          "messages": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "The message each step sends, in the order of the steps."
-          },
-          "calls": {
-            "type": "integer",
-            "description": "How many of its steps call the client."
-          },
-          "awaiting": {
-            "type": "integer",
-            "description": "How many of its messages WhatsApp has not approved."
-          },
-          "version": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The version in force, if any."
-          },
-          "published_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Null for the draft."
-          },
-          "published_by": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Null for the draft, and for a version a release brought."
-          },
-          "draft": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The draft's number; null without one."
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "on",
-          "locked",
-          "problems",
-          "in_it",
-          "starts",
-          "only_for",
-          "messages",
-          "calls",
-          "awaiting",
-          "version",
-          "published_at",
-          "published_by",
-          "draft"
-        ],
-        "additionalProperties": false
-      },
-      "FlowAnswer": {
-        "type": "object",
-        "properties": {
-          "flow": {
-            "$ref": "#/components/schemas/Flow"
-          }
-        },
-        "required": [
-          "flow"
-        ],
-        "additionalProperties": false
-      },
       "Flow": {
         "type": "object",
         "properties": {
@@ -20534,6 +20254,32 @@
               "type": "integer"
             },
             "description": "How many clients stand at each step of the version in force, by step, one who has just started it at the first wait still to come; one still on another version is in none."
+          },
+          "on_older": {
+            "type": "integer",
+            "description": "How many clients are still on a version before the one in force, which they finish on."
+          },
+          "mark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What an edit made now is made from, to send back with it as based_on; null for a flow of no version."
+          },
+          "draft_state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FlowDraft"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without a draft."
           }
         },
         "required": [
@@ -20549,7 +20295,10 @@
           "links",
           "reminder_hour",
           "messages",
-          "waiting"
+          "waiting",
+          "on_older",
+          "mark",
+          "draft_state"
         ],
         "additionalProperties": false
       },
@@ -23559,6 +23308,3427 @@
         ],
         "additionalProperties": false
       },
+      "FlowDraft": {
+        "type": "object",
+        "properties": {
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlowChange"
+            },
+            "description": "What it changes of the version in force."
+          },
+          "faults": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlowFault"
+            },
+            "description": "What stops it being published; none where it may be."
+          },
+          "edited_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "edited_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "changes",
+          "faults",
+          "edited_by",
+          "edited_at"
+        ],
+        "additionalProperties": false
+      },
+      "FlowChange": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "change": {
+                "type": "string",
+                "enum": [
+                  "added",
+                  "removed",
+                  "moved",
+                  "until",
+                  "goes",
+                  "late",
+                  "off",
+                  "call",
+                  "paths_order"
+                ]
+              },
+              "step": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "change",
+              "step"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "change": {
+                "type": "string",
+                "enum": [
+                  "leads"
+                ]
+              },
+              "step": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "path": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "change",
+              "step",
+              "path"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "change": {
+                "type": "string",
+                "enum": [
+                  "path_added",
+                  "path_removed",
+                  "path_asks"
+                ]
+              },
+              "step": {
+                "type": "string"
+              },
+              "path": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "change",
+              "step",
+              "path"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "change": {
+                "type": "string",
+                "enum": [
+                  "fall_added",
+                  "fall_removed",
+                  "fall_changed"
+                ]
+              },
+              "fall": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "change",
+              "fall"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "FlowFault": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "check": {
+                "type": "string",
+                "enum": [
+                  "waits"
+                ]
+              },
+              "step": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "check",
+              "step",
+              "before"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "check": {
+                "type": "string",
+                "enum": [
+                  "nowhere"
+                ]
+              },
+              "of": {
+                "type": "string",
+                "enum": [
+                  "step",
+                  "fall",
+                  "aside"
+                ]
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "check",
+              "of",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "check": {
+                "type": "string",
+                "enum": [
+                  "unreached",
+                  "launches",
+                  "approved"
+                ]
+              },
+              "step": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "check",
+              "step"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "check": {
+                "type": "string",
+                "enum": [
+                  "whole"
+                ]
+              },
+              "problem": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "check",
+              "problem"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "FlowEdit": {
+        "type": "object",
+        "properties": {
+          "based_on": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "definition": {
+            "type": "object",
+            "properties": {
+              "starts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "event": {
+                      "type": "string",
+                      "enum": [
+                        "number_left",
+                        "messaged_us",
+                        "tryon_done",
+                        "area_not_served",
+                        "area_opened",
+                        "site_booking_answered",
+                        "visit_booked",
+                        "visit_moved",
+                        "move_proposed",
+                        "visit_cancelled",
+                        "booking_given_back",
+                        "technician_on_the_way",
+                        "technician_at_gate",
+                        "technician_running_late",
+                        "technician_arrived",
+                        "client_not_home",
+                        "no_show_ruled",
+                        "dispute_ruled",
+                        "demo_done",
+                        "fit_done",
+                        "service_done",
+                        "own_patch_service_done",
+                        "service_due",
+                        "payment_asked",
+                        "payment_made",
+                        "nothing_to_pay",
+                        "refund_made",
+                        "credits_ending",
+                        "friend_fitted",
+                        "referral_ruled",
+                        "own_patch_marked",
+                        "batch_recalled",
+                        "code_asked",
+                        "concern_raised",
+                        "concern_answered",
+                        "deletion_asked",
+                        "deletion_ruled"
+                      ]
+                    },
+                    "often": {
+                      "type": "string",
+                      "enum": [
+                        "every_time",
+                        "anew",
+                        "once_a_subject",
+                        "once_a_person"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "event",
+                    "often"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1
+              },
+              "only_for": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "agreed_to_launches",
+                        "lets_us_tell_of_launches",
+                        "agreed_to_visits",
+                        "person_lost",
+                        "on_order",
+                        "own_patch",
+                        "own_patch_welcomed",
+                        "questions_left",
+                        "review_asked",
+                        "fit_booked",
+                        "fit_was_booked",
+                        "own_service_booked_or_done",
+                        "visit_booked_or_own_service_done",
+                        "asked_to_be_told",
+                        "city_alone",
+                        "told_of_opening",
+                        "already_booked",
+                        "books_in_app",
+                        "address_not_served",
+                        "address_on_account",
+                        "demo",
+                        "one_visit",
+                        "demo_lost",
+                        "pays_in_app",
+                        "replacement",
+                        "own_patch_service",
+                        "second_service",
+                        "visit_cancelled",
+                        "missed_by_us",
+                        "booked_since",
+                        "service_overdue",
+                        "paid",
+                        "paid_by_credit",
+                        "covered_by_code",
+                        "pays_at_visit",
+                        "charged",
+                        "refunded",
+                        "part_refunded",
+                        "credit_back",
+                        "credit_kept",
+                        "credit_gone",
+                        "was_a_move",
+                        "advance",
+                        "order_payment_recorded",
+                        "upi_payment_recorded",
+                        "visit_price_paid",
+                        "order_refunded",
+                        "visit_given_back",
+                        "credits_used",
+                        "referrer",
+                        "referral_held",
+                        "referral_refused",
+                        "given_nothing",
+                        "friend_given_nothing",
+                        "both_given_the_same",
+                        "deletion_refused"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        "lead",
+                        "consulted",
+                        "fitted",
+                        "active",
+                        "a_fit",
+                        "a_service"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "came_by": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        }
+                      },
+                      "required": [
+                        "came_by"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "leaves": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "agreed_to_launches",
+                    "lets_us_tell_of_launches",
+                    "agreed_to_visits",
+                    "person_lost",
+                    "on_order",
+                    "own_patch",
+                    "own_patch_welcomed",
+                    "questions_left",
+                    "review_asked",
+                    "fit_booked",
+                    "fit_was_booked",
+                    "own_service_booked_or_done",
+                    "visit_booked_or_own_service_done",
+                    "asked_to_be_told",
+                    "city_alone",
+                    "told_of_opening",
+                    "already_booked",
+                    "books_in_app",
+                    "address_not_served",
+                    "address_on_account",
+                    "demo",
+                    "one_visit",
+                    "demo_lost",
+                    "pays_in_app",
+                    "replacement",
+                    "own_patch_service",
+                    "second_service",
+                    "visit_cancelled",
+                    "missed_by_us",
+                    "booked_since",
+                    "service_overdue",
+                    "paid",
+                    "paid_by_credit",
+                    "covered_by_code",
+                    "pays_at_visit",
+                    "charged",
+                    "refunded",
+                    "part_refunded",
+                    "credit_back",
+                    "credit_kept",
+                    "credit_gone",
+                    "was_a_move",
+                    "advance",
+                    "order_payment_recorded",
+                    "upi_payment_recorded",
+                    "visit_price_paid",
+                    "order_refunded",
+                    "visit_given_back",
+                    "credits_used",
+                    "referrer",
+                    "referral_held",
+                    "referral_refused",
+                    "given_nothing",
+                    "friend_given_nothing",
+                    "both_given_the_same",
+                    "deletion_refused"
+                  ]
+                }
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "message"
+                          ]
+                        },
+                        "template": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "goes": {
+                          "type": "string",
+                          "enum": [
+                            "any_time",
+                            "from_reminder_hour"
+                          ]
+                        },
+                        "late": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "any",
+                                "same_day",
+                                "until_next_wait",
+                                "until_moment"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "days": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 365
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "setting": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "key": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "plus": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 30
+                                        }
+                                      },
+                                      "required": [
+                                        "setting"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "days"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "hours": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 365
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "setting": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "key": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "plus": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 30
+                                        }
+                                      },
+                                      "required": [
+                                        "setting"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "hours"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "minutes": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 365
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "setting": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "key": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "plus": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 30
+                                        }
+                                      },
+                                      "required": [
+                                        "setting"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "minutes"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
+                        "unless": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "fact": {
+                                    "type": "string",
+                                    "enum": [
+                                      "agreed_to_launches",
+                                      "lets_us_tell_of_launches",
+                                      "agreed_to_visits",
+                                      "person_lost",
+                                      "on_order",
+                                      "own_patch",
+                                      "own_patch_welcomed",
+                                      "questions_left",
+                                      "review_asked",
+                                      "fit_booked",
+                                      "fit_was_booked",
+                                      "own_service_booked_or_done",
+                                      "visit_booked_or_own_service_done",
+                                      "asked_to_be_told",
+                                      "city_alone",
+                                      "told_of_opening",
+                                      "already_booked",
+                                      "books_in_app",
+                                      "address_not_served",
+                                      "address_on_account",
+                                      "demo",
+                                      "one_visit",
+                                      "demo_lost",
+                                      "pays_in_app",
+                                      "replacement",
+                                      "own_patch_service",
+                                      "second_service",
+                                      "visit_cancelled",
+                                      "missed_by_us",
+                                      "booked_since",
+                                      "service_overdue",
+                                      "paid",
+                                      "paid_by_credit",
+                                      "covered_by_code",
+                                      "pays_at_visit",
+                                      "charged",
+                                      "refunded",
+                                      "part_refunded",
+                                      "credit_back",
+                                      "credit_kept",
+                                      "credit_gone",
+                                      "was_a_move",
+                                      "advance",
+                                      "order_payment_recorded",
+                                      "upi_payment_recorded",
+                                      "visit_price_paid",
+                                      "order_refunded",
+                                      "visit_given_back",
+                                      "credits_used",
+                                      "referrer",
+                                      "referral_held",
+                                      "referral_refused",
+                                      "given_nothing",
+                                      "friend_given_nothing",
+                                      "both_given_the_same",
+                                      "deletion_refused"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "fact"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "not": {
+                                    "type": "string",
+                                    "enum": [
+                                      "agreed_to_launches",
+                                      "lets_us_tell_of_launches",
+                                      "agreed_to_visits",
+                                      "person_lost",
+                                      "on_order",
+                                      "own_patch",
+                                      "own_patch_welcomed",
+                                      "questions_left",
+                                      "review_asked",
+                                      "fit_booked",
+                                      "fit_was_booked",
+                                      "own_service_booked_or_done",
+                                      "visit_booked_or_own_service_done",
+                                      "asked_to_be_told",
+                                      "city_alone",
+                                      "told_of_opening",
+                                      "already_booked",
+                                      "books_in_app",
+                                      "address_not_served",
+                                      "address_on_account",
+                                      "demo",
+                                      "one_visit",
+                                      "demo_lost",
+                                      "pays_in_app",
+                                      "replacement",
+                                      "own_patch_service",
+                                      "second_service",
+                                      "visit_cancelled",
+                                      "missed_by_us",
+                                      "booked_since",
+                                      "service_overdue",
+                                      "paid",
+                                      "paid_by_credit",
+                                      "covered_by_code",
+                                      "pays_at_visit",
+                                      "charged",
+                                      "refunded",
+                                      "part_refunded",
+                                      "credit_back",
+                                      "credit_kept",
+                                      "credit_gone",
+                                      "was_a_move",
+                                      "advance",
+                                      "order_payment_recorded",
+                                      "upi_payment_recorded",
+                                      "visit_price_paid",
+                                      "order_refunded",
+                                      "visit_given_back",
+                                      "credits_used",
+                                      "referrer",
+                                      "referral_held",
+                                      "referral_refused",
+                                      "given_nothing",
+                                      "friend_given_nothing",
+                                      "both_given_the_same",
+                                      "deletion_refused"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "not"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "event": {
+                                    "type": "string",
+                                    "enum": [
+                                      "number_left",
+                                      "messaged_us",
+                                      "tryon_done",
+                                      "area_not_served",
+                                      "area_opened",
+                                      "site_booking_answered",
+                                      "visit_booked",
+                                      "visit_moved",
+                                      "move_proposed",
+                                      "visit_cancelled",
+                                      "booking_given_back",
+                                      "technician_on_the_way",
+                                      "technician_at_gate",
+                                      "technician_running_late",
+                                      "technician_arrived",
+                                      "client_not_home",
+                                      "no_show_ruled",
+                                      "dispute_ruled",
+                                      "demo_done",
+                                      "fit_done",
+                                      "service_done",
+                                      "own_patch_service_done",
+                                      "service_due",
+                                      "payment_asked",
+                                      "payment_made",
+                                      "nothing_to_pay",
+                                      "refund_made",
+                                      "credits_ending",
+                                      "friend_fitted",
+                                      "referral_ruled",
+                                      "own_patch_marked",
+                                      "batch_recalled",
+                                      "code_asked",
+                                      "concern_raised",
+                                      "concern_answered",
+                                      "deletion_asked",
+                                      "deletion_ruled"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "event"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "within": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "days": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 365
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "setting": {
+                                                    "type": "string",
+                                                    "minLength": 1
+                                                  },
+                                                  "key": {
+                                                    "type": "string",
+                                                    "minLength": 1
+                                                  },
+                                                  "plus": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 30
+                                                  }
+                                                },
+                                                "required": [
+                                                  "setting"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "days"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "hours": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 365
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "setting": {
+                                                    "type": "string",
+                                                    "minLength": 1
+                                                  },
+                                                  "key": {
+                                                    "type": "string",
+                                                    "minLength": 1
+                                                  },
+                                                  "plus": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 30
+                                                  }
+                                                },
+                                                "required": [
+                                                  "setting"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "hours"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "minutes": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 365
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "setting": {
+                                                    "type": "string",
+                                                    "minLength": 1
+                                                  },
+                                                  "key": {
+                                                    "type": "string",
+                                                    "minLength": 1
+                                                  },
+                                                  "plus": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 30
+                                                  }
+                                                },
+                                                "required": [
+                                                  "setting"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "minutes"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "within"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "sent": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                                    },
+                                    "minItems": 1
+                                  },
+                                  "within": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "days": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 365
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "setting": {
+                                                    "type": "string",
+                                                    "minLength": 1
+                                                  },
+                                                  "key": {
+                                                    "type": "string",
+                                                    "minLength": 1
+                                                  },
+                                                  "plus": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 30
+                                                  }
+                                                },
+                                                "required": [
+                                                  "setting"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "days"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "hours": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 365
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "setting": {
+                                                    "type": "string",
+                                                    "minLength": 1
+                                                  },
+                                                  "key": {
+                                                    "type": "string",
+                                                    "minLength": 1
+                                                  },
+                                                  "plus": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 30
+                                                  }
+                                                },
+                                                "required": [
+                                                  "setting"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "hours"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "minutes": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 365
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "setting": {
+                                                    "type": "string",
+                                                    "minLength": 1
+                                                  },
+                                                  "key": {
+                                                    "type": "string",
+                                                    "minLength": 1
+                                                  },
+                                                  "plus": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 30
+                                                  }
+                                                },
+                                                "required": [
+                                                  "setting"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "minutes"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "sent",
+                                  "within"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "step": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                                  },
+                                  "result": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  }
+                                },
+                                "required": [
+                                  "step",
+                                  "result"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "step": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                                  },
+                                  "answer": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                                  },
+                                  "is": {
+                                    "anyOf": [
+                                      {
+                                        "type": "boolean"
+                                      },
+                                      {
+                                        "type": "string",
+                                        "minLength": 1
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "step",
+                                  "answer",
+                                  "is"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "step": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                                  },
+                                  "answer": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                                  },
+                                  "known": {
+                                    "type": "boolean",
+                                    "enum": [
+                                      true
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "step",
+                                  "answer",
+                                  "known"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "minItems": 1
+                        },
+                        "off": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        },
+                        "next": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "template",
+                        "goes",
+                        "late",
+                        "next"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "call"
+                          ]
+                        },
+                        "script": {
+                          "type": "object",
+                          "properties": {
+                            "en": {
+                              "type": "string"
+                            },
+                            "hi": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "en",
+                            "hi"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "asks": {
+                          "type": "array",
+                          "items": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "yes_no",
+                                      "day",
+                                      "number",
+                                      "words"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "name",
+                                  "type"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "one_of"
+                                    ]
+                                  },
+                                  "options": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "minItems": 2
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "name",
+                                  "type",
+                                  "options"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        },
+                        "tries": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10
+                        },
+                        "hours_apart": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 72
+                        },
+                        "hours": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "integer",
+                              "minimum": 9
+                            },
+                            "to": {
+                              "type": "integer",
+                              "maximum": 21
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "to"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "longest": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "days": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 365
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "setting": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "key": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "plus": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 30
+                                        }
+                                      },
+                                      "required": [
+                                        "setting"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "days"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "hours": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 365
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "setting": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "key": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "plus": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 30
+                                        }
+                                      },
+                                      "required": [
+                                        "setting"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "hours"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "minutes": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 365
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "setting": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "key": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "plus": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 30
+                                        }
+                                      },
+                                      "required": [
+                                        "setting"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "minutes"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
+                        "if_none": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                        },
+                        "off": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        },
+                        "next": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "script",
+                        "asks",
+                        "tries",
+                        "hours_apart",
+                        "hours",
+                        "longest",
+                        "if_none",
+                        "next"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "wait"
+                          ]
+                        },
+                        "until": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "before": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "trigger",
+                                        "visit",
+                                        "service_due",
+                                        "credits_end"
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "step": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "step"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "by": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "days": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 365
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "setting": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "key": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "plus": {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 30
+                                                }
+                                              },
+                                              "required": [
+                                                "setting"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "days"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "hours": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 365
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "setting": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "key": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "plus": {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 30
+                                                }
+                                              },
+                                              "required": [
+                                                "setting"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "hours"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "minutes": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 365
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "setting": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "key": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "plus": {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 30
+                                                }
+                                              },
+                                              "required": [
+                                                "setting"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "minutes"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "at": {
+                                  "type": "string",
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                },
+                                "if_past": {
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                                }
+                              },
+                              "required": [
+                                "before",
+                                "by"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "after": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "trigger",
+                                        "visit",
+                                        "service_due",
+                                        "credits_end"
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "step": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "step"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "by": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "days": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 365
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "setting": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "key": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "plus": {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 30
+                                                }
+                                              },
+                                              "required": [
+                                                "setting"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "days"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "hours": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 365
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "setting": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "key": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "plus": {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 30
+                                                }
+                                              },
+                                              "required": [
+                                                "setting"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "hours"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "minutes": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 365
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "setting": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "key": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "plus": {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 30
+                                                }
+                                              },
+                                              "required": [
+                                                "setting"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "minutes"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "at": {
+                                  "type": "string",
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                },
+                                "if_past": {
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                                }
+                              },
+                              "required": [
+                                "after",
+                                "by"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "events": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "number_left",
+                                      "messaged_us",
+                                      "tryon_done",
+                                      "area_not_served",
+                                      "area_opened",
+                                      "site_booking_answered",
+                                      "visit_booked",
+                                      "visit_moved",
+                                      "move_proposed",
+                                      "visit_cancelled",
+                                      "booking_given_back",
+                                      "technician_on_the_way",
+                                      "technician_at_gate",
+                                      "technician_running_late",
+                                      "technician_arrived",
+                                      "client_not_home",
+                                      "no_show_ruled",
+                                      "dispute_ruled",
+                                      "demo_done",
+                                      "fit_done",
+                                      "service_done",
+                                      "own_patch_service_done",
+                                      "service_due",
+                                      "payment_asked",
+                                      "payment_made",
+                                      "nothing_to_pay",
+                                      "refund_made",
+                                      "credits_ending",
+                                      "friend_fitted",
+                                      "referral_ruled",
+                                      "own_patch_marked",
+                                      "batch_recalled",
+                                      "code_asked",
+                                      "concern_raised",
+                                      "concern_answered",
+                                      "deletion_asked",
+                                      "deletion_ruled"
+                                    ]
+                                  },
+                                  "minItems": 1
+                                },
+                                "longest": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "days": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 365
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "setting": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "key": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "plus": {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 30
+                                                }
+                                              },
+                                              "required": [
+                                                "setting"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "days"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "hours": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 365
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "setting": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "key": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "plus": {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 30
+                                                }
+                                              },
+                                              "required": [
+                                                "setting"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "hours"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "minutes": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 365
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "setting": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "key": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "plus": {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 30
+                                                }
+                                              },
+                                              "required": [
+                                                "setting"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "minutes"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "if_none": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                                }
+                              },
+                              "required": [
+                                "events",
+                                "longest",
+                                "if_none"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
+                        "next": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "until",
+                        "next"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "branch"
+                          ]
+                        },
+                        "paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "when": {
+                                "type": "array",
+                                "items": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "fact": {
+                                          "type": "string",
+                                          "enum": [
+                                            "agreed_to_launches",
+                                            "lets_us_tell_of_launches",
+                                            "agreed_to_visits",
+                                            "person_lost",
+                                            "on_order",
+                                            "own_patch",
+                                            "own_patch_welcomed",
+                                            "questions_left",
+                                            "review_asked",
+                                            "fit_booked",
+                                            "fit_was_booked",
+                                            "own_service_booked_or_done",
+                                            "visit_booked_or_own_service_done",
+                                            "asked_to_be_told",
+                                            "city_alone",
+                                            "told_of_opening",
+                                            "already_booked",
+                                            "books_in_app",
+                                            "address_not_served",
+                                            "address_on_account",
+                                            "demo",
+                                            "one_visit",
+                                            "demo_lost",
+                                            "pays_in_app",
+                                            "replacement",
+                                            "own_patch_service",
+                                            "second_service",
+                                            "visit_cancelled",
+                                            "missed_by_us",
+                                            "booked_since",
+                                            "service_overdue",
+                                            "paid",
+                                            "paid_by_credit",
+                                            "covered_by_code",
+                                            "pays_at_visit",
+                                            "charged",
+                                            "refunded",
+                                            "part_refunded",
+                                            "credit_back",
+                                            "credit_kept",
+                                            "credit_gone",
+                                            "was_a_move",
+                                            "advance",
+                                            "order_payment_recorded",
+                                            "upi_payment_recorded",
+                                            "visit_price_paid",
+                                            "order_refunded",
+                                            "visit_given_back",
+                                            "credits_used",
+                                            "referrer",
+                                            "referral_held",
+                                            "referral_refused",
+                                            "given_nothing",
+                                            "friend_given_nothing",
+                                            "both_given_the_same",
+                                            "deletion_refused"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "fact"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "not": {
+                                          "type": "string",
+                                          "enum": [
+                                            "agreed_to_launches",
+                                            "lets_us_tell_of_launches",
+                                            "agreed_to_visits",
+                                            "person_lost",
+                                            "on_order",
+                                            "own_patch",
+                                            "own_patch_welcomed",
+                                            "questions_left",
+                                            "review_asked",
+                                            "fit_booked",
+                                            "fit_was_booked",
+                                            "own_service_booked_or_done",
+                                            "visit_booked_or_own_service_done",
+                                            "asked_to_be_told",
+                                            "city_alone",
+                                            "told_of_opening",
+                                            "already_booked",
+                                            "books_in_app",
+                                            "address_not_served",
+                                            "address_on_account",
+                                            "demo",
+                                            "one_visit",
+                                            "demo_lost",
+                                            "pays_in_app",
+                                            "replacement",
+                                            "own_patch_service",
+                                            "second_service",
+                                            "visit_cancelled",
+                                            "missed_by_us",
+                                            "booked_since",
+                                            "service_overdue",
+                                            "paid",
+                                            "paid_by_credit",
+                                            "covered_by_code",
+                                            "pays_at_visit",
+                                            "charged",
+                                            "refunded",
+                                            "part_refunded",
+                                            "credit_back",
+                                            "credit_kept",
+                                            "credit_gone",
+                                            "was_a_move",
+                                            "advance",
+                                            "order_payment_recorded",
+                                            "upi_payment_recorded",
+                                            "visit_price_paid",
+                                            "order_refunded",
+                                            "visit_given_back",
+                                            "credits_used",
+                                            "referrer",
+                                            "referral_held",
+                                            "referral_refused",
+                                            "given_nothing",
+                                            "friend_given_nothing",
+                                            "both_given_the_same",
+                                            "deletion_refused"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "not"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "event": {
+                                          "type": "string",
+                                          "enum": [
+                                            "number_left",
+                                            "messaged_us",
+                                            "tryon_done",
+                                            "area_not_served",
+                                            "area_opened",
+                                            "site_booking_answered",
+                                            "visit_booked",
+                                            "visit_moved",
+                                            "move_proposed",
+                                            "visit_cancelled",
+                                            "booking_given_back",
+                                            "technician_on_the_way",
+                                            "technician_at_gate",
+                                            "technician_running_late",
+                                            "technician_arrived",
+                                            "client_not_home",
+                                            "no_show_ruled",
+                                            "dispute_ruled",
+                                            "demo_done",
+                                            "fit_done",
+                                            "service_done",
+                                            "own_patch_service_done",
+                                            "service_due",
+                                            "payment_asked",
+                                            "payment_made",
+                                            "nothing_to_pay",
+                                            "refund_made",
+                                            "credits_ending",
+                                            "friend_fitted",
+                                            "referral_ruled",
+                                            "own_patch_marked",
+                                            "batch_recalled",
+                                            "code_asked",
+                                            "concern_raised",
+                                            "concern_answered",
+                                            "deletion_asked",
+                                            "deletion_ruled"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "event"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "within": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "days": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "integer",
+                                                      "minimum": 1,
+                                                      "maximum": 365
+                                                    },
+                                                    {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "setting": {
+                                                          "type": "string",
+                                                          "minLength": 1
+                                                        },
+                                                        "key": {
+                                                          "type": "string",
+                                                          "minLength": 1
+                                                        },
+                                                        "plus": {
+                                                          "type": "integer",
+                                                          "minimum": 1,
+                                                          "maximum": 30
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "setting"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    }
+                                                  ]
+                                                }
+                                              },
+                                              "required": [
+                                                "days"
+                                              ],
+                                              "additionalProperties": false
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "hours": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "integer",
+                                                      "minimum": 1,
+                                                      "maximum": 365
+                                                    },
+                                                    {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "setting": {
+                                                          "type": "string",
+                                                          "minLength": 1
+                                                        },
+                                                        "key": {
+                                                          "type": "string",
+                                                          "minLength": 1
+                                                        },
+                                                        "plus": {
+                                                          "type": "integer",
+                                                          "minimum": 1,
+                                                          "maximum": 30
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "setting"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    }
+                                                  ]
+                                                }
+                                              },
+                                              "required": [
+                                                "hours"
+                                              ],
+                                              "additionalProperties": false
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "minutes": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "integer",
+                                                      "minimum": 1,
+                                                      "maximum": 365
+                                                    },
+                                                    {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "setting": {
+                                                          "type": "string",
+                                                          "minLength": 1
+                                                        },
+                                                        "key": {
+                                                          "type": "string",
+                                                          "minLength": 1
+                                                        },
+                                                        "plus": {
+                                                          "type": "integer",
+                                                          "minimum": 1,
+                                                          "maximum": 30
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "setting"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    }
+                                                  ]
+                                                }
+                                              },
+                                              "required": [
+                                                "minutes"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "within"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "sent": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                                          },
+                                          "minItems": 1
+                                        },
+                                        "within": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "days": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "integer",
+                                                      "minimum": 1,
+                                                      "maximum": 365
+                                                    },
+                                                    {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "setting": {
+                                                          "type": "string",
+                                                          "minLength": 1
+                                                        },
+                                                        "key": {
+                                                          "type": "string",
+                                                          "minLength": 1
+                                                        },
+                                                        "plus": {
+                                                          "type": "integer",
+                                                          "minimum": 1,
+                                                          "maximum": 30
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "setting"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    }
+                                                  ]
+                                                }
+                                              },
+                                              "required": [
+                                                "days"
+                                              ],
+                                              "additionalProperties": false
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "hours": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "integer",
+                                                      "minimum": 1,
+                                                      "maximum": 365
+                                                    },
+                                                    {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "setting": {
+                                                          "type": "string",
+                                                          "minLength": 1
+                                                        },
+                                                        "key": {
+                                                          "type": "string",
+                                                          "minLength": 1
+                                                        },
+                                                        "plus": {
+                                                          "type": "integer",
+                                                          "minimum": 1,
+                                                          "maximum": 30
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "setting"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    }
+                                                  ]
+                                                }
+                                              },
+                                              "required": [
+                                                "hours"
+                                              ],
+                                              "additionalProperties": false
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "minutes": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "integer",
+                                                      "minimum": 1,
+                                                      "maximum": 365
+                                                    },
+                                                    {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "setting": {
+                                                          "type": "string",
+                                                          "minLength": 1
+                                                        },
+                                                        "key": {
+                                                          "type": "string",
+                                                          "minLength": 1
+                                                        },
+                                                        "plus": {
+                                                          "type": "integer",
+                                                          "minimum": 1,
+                                                          "maximum": 30
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "setting"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    }
+                                                  ]
+                                                }
+                                              },
+                                              "required": [
+                                                "minutes"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "sent",
+                                        "within"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "step": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                                        },
+                                        "result": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "step",
+                                        "result"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "step": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                                        },
+                                        "answer": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                                        },
+                                        "is": {
+                                          "anyOf": [
+                                            {
+                                              "type": "boolean"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "minLength": 1
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "step",
+                                        "answer",
+                                        "is"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "step": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                                        },
+                                        "answer": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                                        },
+                                        "known": {
+                                          "type": "boolean",
+                                          "enum": [
+                                            true
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "step",
+                                        "answer",
+                                        "known"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "minItems": 1
+                              },
+                              "next": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                              },
+                              "falls": {
+                                "type": "array",
+                                "items": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}(\\.[a-z0-9_-]{1,63})?$"
+                                        },
+                                        "happens": {
+                                          "type": "string",
+                                          "enum": [
+                                            "demo_lost",
+                                            "demo_put_right",
+                                            "first_fit_booked",
+                                            "fit_booked_or_ordered",
+                                            "fit_or_order_called_off",
+                                            "own_patch_marked",
+                                            "own_patch_unmarked",
+                                            "agreed_to_launches",
+                                            "next_visit_booked",
+                                            "next_visit_called_off",
+                                            "visit_called_off",
+                                            "questions_answered",
+                                            "own_patch_visit_booked",
+                                            "own_patch_visit_called_off",
+                                            "lost_or_unmarked",
+                                            "person_put_right",
+                                            "credits_used",
+                                            "credits_given_back",
+                                            "replied"
+                                          ]
+                                        },
+                                        "next": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "happens",
+                                        "next"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}(\\.[a-z0-9_-]{1,63})?$"
+                                        },
+                                        "happens": {
+                                          "type": "string",
+                                          "enum": [
+                                            "demo_lost",
+                                            "demo_put_right",
+                                            "first_fit_booked",
+                                            "fit_booked_or_ordered",
+                                            "fit_or_order_called_off",
+                                            "own_patch_marked",
+                                            "own_patch_unmarked",
+                                            "agreed_to_launches",
+                                            "next_visit_booked",
+                                            "next_visit_called_off",
+                                            "visit_called_off",
+                                            "questions_answered",
+                                            "own_patch_visit_booked",
+                                            "own_patch_visit_called_off",
+                                            "lost_or_unmarked",
+                                            "person_put_right",
+                                            "credits_used",
+                                            "credits_given_back",
+                                            "replied"
+                                          ]
+                                        },
+                                        "back": {
+                                          "type": "boolean",
+                                          "enum": [
+                                            true
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "happens",
+                                        "back"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "when",
+                              "next"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1
+                        },
+                        "otherwise": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                        },
+                        "else_falls": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9][a-z0-9_-]{0,63}(\\.[a-z0-9_-]{1,63})?$"
+                                  },
+                                  "happens": {
+                                    "type": "string",
+                                    "enum": [
+                                      "demo_lost",
+                                      "demo_put_right",
+                                      "first_fit_booked",
+                                      "fit_booked_or_ordered",
+                                      "fit_or_order_called_off",
+                                      "own_patch_marked",
+                                      "own_patch_unmarked",
+                                      "agreed_to_launches",
+                                      "next_visit_booked",
+                                      "next_visit_called_off",
+                                      "visit_called_off",
+                                      "questions_answered",
+                                      "own_patch_visit_booked",
+                                      "own_patch_visit_called_off",
+                                      "lost_or_unmarked",
+                                      "person_put_right",
+                                      "credits_used",
+                                      "credits_given_back",
+                                      "replied"
+                                    ]
+                                  },
+                                  "next": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "happens",
+                                  "next"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9][a-z0-9_-]{0,63}(\\.[a-z0-9_-]{1,63})?$"
+                                  },
+                                  "happens": {
+                                    "type": "string",
+                                    "enum": [
+                                      "demo_lost",
+                                      "demo_put_right",
+                                      "first_fit_booked",
+                                      "fit_booked_or_ordered",
+                                      "fit_or_order_called_off",
+                                      "own_patch_marked",
+                                      "own_patch_unmarked",
+                                      "agreed_to_launches",
+                                      "next_visit_booked",
+                                      "next_visit_called_off",
+                                      "visit_called_off",
+                                      "questions_answered",
+                                      "own_patch_visit_booked",
+                                      "own_patch_visit_called_off",
+                                      "lost_or_unmarked",
+                                      "person_put_right",
+                                      "credits_used",
+                                      "credits_given_back",
+                                      "replied"
+                                    ]
+                                  },
+                                  "back": {
+                                    "type": "boolean",
+                                    "enum": [
+                                      true
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "happens",
+                                  "back"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "paths",
+                        "otherwise"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "end"
+                          ]
+                        },
+                        "outcome": {
+                          "type": "string",
+                          "enum": [
+                            "done",
+                            "nothing_sent",
+                            "care_task"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "outcome"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "minItems": 1
+              },
+              "falls": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}(\\.[a-z0-9_-]{1,63})?$"
+                        },
+                        "happens": {
+                          "type": "string",
+                          "enum": [
+                            "demo_lost",
+                            "demo_put_right",
+                            "first_fit_booked",
+                            "fit_booked_or_ordered",
+                            "fit_or_order_called_off",
+                            "own_patch_marked",
+                            "own_patch_unmarked",
+                            "agreed_to_launches",
+                            "next_visit_booked",
+                            "next_visit_called_off",
+                            "visit_called_off",
+                            "questions_answered",
+                            "own_patch_visit_booked",
+                            "own_patch_visit_called_off",
+                            "lost_or_unmarked",
+                            "person_put_right",
+                            "credits_used",
+                            "credits_given_back",
+                            "replied"
+                          ]
+                        },
+                        "next": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "happens",
+                        "next"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}(\\.[a-z0-9_-]{1,63})?$"
+                        },
+                        "happens": {
+                          "type": "string",
+                          "enum": [
+                            "demo_lost",
+                            "demo_put_right",
+                            "first_fit_booked",
+                            "fit_booked_or_ordered",
+                            "fit_or_order_called_off",
+                            "own_patch_marked",
+                            "own_patch_unmarked",
+                            "agreed_to_launches",
+                            "next_visit_booked",
+                            "next_visit_called_off",
+                            "visit_called_off",
+                            "questions_answered",
+                            "own_patch_visit_booked",
+                            "own_patch_visit_called_off",
+                            "lost_or_unmarked",
+                            "person_put_right",
+                            "credits_used",
+                            "credits_given_back",
+                            "replied"
+                          ]
+                        },
+                        "back": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "happens",
+                        "back"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "asides": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "next": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                    },
+                    "falls": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9][a-z0-9_-]{0,63}(\\.[a-z0-9_-]{1,63})?$"
+                              },
+                              "happens": {
+                                "type": "string",
+                                "enum": [
+                                  "demo_lost",
+                                  "demo_put_right",
+                                  "first_fit_booked",
+                                  "fit_booked_or_ordered",
+                                  "fit_or_order_called_off",
+                                  "own_patch_marked",
+                                  "own_patch_unmarked",
+                                  "agreed_to_launches",
+                                  "next_visit_booked",
+                                  "next_visit_called_off",
+                                  "visit_called_off",
+                                  "questions_answered",
+                                  "own_patch_visit_booked",
+                                  "own_patch_visit_called_off",
+                                  "lost_or_unmarked",
+                                  "person_put_right",
+                                  "credits_used",
+                                  "credits_given_back",
+                                  "replied"
+                                ]
+                              },
+                              "next": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "happens",
+                              "next"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9][a-z0-9_-]{0,63}(\\.[a-z0-9_-]{1,63})?$"
+                              },
+                              "happens": {
+                                "type": "string",
+                                "enum": [
+                                  "demo_lost",
+                                  "demo_put_right",
+                                  "first_fit_booked",
+                                  "fit_booked_or_ordered",
+                                  "fit_or_order_called_off",
+                                  "own_patch_marked",
+                                  "own_patch_unmarked",
+                                  "agreed_to_launches",
+                                  "next_visit_booked",
+                                  "next_visit_called_off",
+                                  "visit_called_off",
+                                  "questions_answered",
+                                  "own_patch_visit_booked",
+                                  "own_patch_visit_called_off",
+                                  "lost_or_unmarked",
+                                  "person_put_right",
+                                  "credits_used",
+                                  "credits_given_back",
+                                  "replied"
+                                ]
+                              },
+                              "back": {
+                                "type": "boolean",
+                                "enum": [
+                                  true
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "happens",
+                              "back"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "next",
+                    "falls"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "starts",
+              "only_for",
+              "leaves",
+              "steps"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "based_on",
+          "definition"
+        ],
+        "additionalProperties": false
+      },
+      "FlowDraftNamed": {
+        "type": "object",
+        "properties": {
+          "based_on": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "based_on"
+        ],
+        "additionalProperties": false
+      },
+      "FlowSwitch": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean"
+          },
+          "stop_them": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on",
+          "stop_them"
+        ],
+        "additionalProperties": false
+      },
+      "Flows": {
+        "type": "object",
+        "properties": {
+          "flows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlowSummary"
+            }
+          }
+        },
+        "required": [
+          "flows"
+        ],
+        "additionalProperties": false
+      },
+      "FlowSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "Whether no one may change it (docs/decisions/0437-locked-flows.md)."
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What is wrong with it, for whoever mends it; empty for one that can be walked from its start to an end."
+          },
+          "in_it": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How many clients are in it now, from what starts it on; null for a flow that holds nobody, whose messages go at once."
+          },
+          "starts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "number_left",
+                "messaged_us",
+                "tryon_done",
+                "area_not_served",
+                "area_opened",
+                "site_booking_answered",
+                "visit_booked",
+                "visit_moved",
+                "move_proposed",
+                "visit_cancelled",
+                "booking_given_back",
+                "technician_on_the_way",
+                "technician_at_gate",
+                "technician_running_late",
+                "technician_arrived",
+                "client_not_home",
+                "no_show_ruled",
+                "dispute_ruled",
+                "demo_done",
+                "fit_done",
+                "service_done",
+                "own_patch_service_done",
+                "service_due",
+                "payment_asked",
+                "payment_made",
+                "nothing_to_pay",
+                "refund_made",
+                "credits_ending",
+                "friend_fitted",
+                "referral_ruled",
+                "own_patch_marked",
+                "batch_recalled",
+                "code_asked",
+                "concern_raised",
+                "concern_answered",
+                "deletion_asked",
+                "deletion_ruled"
+              ]
+            },
+            "description": "What starts the version in force, or the draft where none is published; so with the next two."
+          },
+          "only_for": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "agreed_to_launches",
+                    "lets_us_tell_of_launches",
+                    "agreed_to_visits",
+                    "person_lost",
+                    "on_order",
+                    "own_patch",
+                    "own_patch_welcomed",
+                    "questions_left",
+                    "review_asked",
+                    "fit_booked",
+                    "fit_was_booked",
+                    "own_service_booked_or_done",
+                    "visit_booked_or_own_service_done",
+                    "asked_to_be_told",
+                    "city_alone",
+                    "told_of_opening",
+                    "already_booked",
+                    "books_in_app",
+                    "address_not_served",
+                    "address_on_account",
+                    "demo",
+                    "one_visit",
+                    "demo_lost",
+                    "pays_in_app",
+                    "replacement",
+                    "own_patch_service",
+                    "second_service",
+                    "visit_cancelled",
+                    "missed_by_us",
+                    "booked_since",
+                    "service_overdue",
+                    "paid",
+                    "paid_by_credit",
+                    "covered_by_code",
+                    "pays_at_visit",
+                    "charged",
+                    "refunded",
+                    "part_refunded",
+                    "credit_back",
+                    "credit_kept",
+                    "credit_gone",
+                    "was_a_move",
+                    "advance",
+                    "order_payment_recorded",
+                    "upi_payment_recorded",
+                    "visit_price_paid",
+                    "order_refunded",
+                    "visit_given_back",
+                    "credits_used",
+                    "referrer",
+                    "referral_held",
+                    "referral_refused",
+                    "given_nothing",
+                    "friend_given_nothing",
+                    "both_given_the_same",
+                    "deletion_refused"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "lead",
+                    "consulted",
+                    "fitted",
+                    "active",
+                    "a_fit",
+                    "a_service"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "came_by": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "required": [
+                    "came_by"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The message each step sends, in the order of the steps."
+          },
+          "calls": {
+            "type": "integer",
+            "description": "How many of its steps call the client."
+          },
+          "awaiting": {
+            "type": "integer",
+            "description": "How many of its messages WhatsApp has not approved."
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The version in force, if any."
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for the draft."
+          },
+          "published_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for the draft, and for a version a release brought."
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The draft's number; null without one."
+          },
+          "draft_changes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How many changes the draft holds; null without one, or where it cannot be read."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "on",
+          "locked",
+          "problems",
+          "in_it",
+          "starts",
+          "only_for",
+          "messages",
+          "calls",
+          "awaiting",
+          "version",
+          "published_at",
+          "published_by",
+          "draft",
+          "draft_changes"
+        ],
+        "additionalProperties": false
+      },
+      "FlowAnswer": {
+        "type": "object",
+        "properties": {
+          "flow": {
+            "$ref": "#/components/schemas/Flow"
+          }
+        },
+        "required": [
+          "flow"
+        ],
+        "additionalProperties": false
+      },
       "MessageWordsList": {
         "type": "object",
         "properties": {
@@ -24732,6 +27902,8 @@
               "access.roles_use",
               "access.roles_back",
               "flow.delete",
+              "flow.draft",
+              "flow.discard",
               "flow.off",
               "flow.on",
               "flow.publish"
@@ -32042,15 +35214,11 @@
               "drive_learning",
               "payment_links",
               "arrival_notice_min",
-              "move_proposal_hours",
               "guarantee_days",
               "ratings",
               "call_hours",
               "person_limits",
-              "credit_reminder_days",
-              "check_in_days",
               "patch_wear",
-              "own_patch_nudge_days",
               "referral_monthly_cap",
               "tryon_look_days",
               "cohort_message_days",
@@ -32253,15 +35421,11 @@
               "drive_learning",
               "payment_links",
               "arrival_notice_min",
-              "move_proposal_hours",
               "guarantee_days",
               "ratings",
               "call_hours",
               "person_limits",
-              "credit_reminder_days",
-              "check_in_days",
               "patch_wear",
-              "own_patch_nudge_days",
               "referral_monthly_cap",
               "tryon_look_days",
               "cohort_message_days",
@@ -67266,6 +70430,815 @@
         }
       }
     },
+    "/api/flows/{id}/draft": {
+      "post": {
+        "summary": "Keep an edit as the flow's draft, which nothing is sent from; one that changes nothing leaves no draft",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlowEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The flow as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "flow": {
+                      "$ref": "#/components/schemas/Flow"
+                    }
+                  },
+                  "required": [
+                    "flow"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: it changes what is locked, or holds what no flow may; fields says what",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "access_required",
+                                "not_permitted"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_found"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "superseded: someone changed or published it since; read the flow again; not_changeable: no one may change it, or its version in force cannot be read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_changeable",
+                                "superseded"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/flows/{id}/discard": {
+      "post": {
+        "summary": "Take a flow's draft back, and leave the version in force as it is",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlowDraftNamed"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The flow as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "flow": {
+                      "$ref": "#/components/schemas/Flow"
+                    }
+                  },
+                  "required": [
+                    "flow"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "access_required",
+                                "not_permitted"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_found"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "superseded: someone changed or published it since; read the flow again; not_changeable: no one may change it, or its version in force cannot be read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_changeable",
+                                "superseded"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/flows/{id}/publish": {
+      "post": {
+        "summary": "Put a flow's draft in force for whoever starts it from now; a client part-way finishes on the version they started",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlowDraftNamed"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The flow as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "flow": {
+                      "$ref": "#/components/schemas/Flow"
+                    }
+                  },
+                  "required": [
+                    "flow"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "access_required",
+                                "not_permitted"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_found"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "superseded: someone changed or published it since; read the flow again; not_changeable: no one may change it, or its version in force cannot be read; not_ready: a check stops it, and fields names each",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_ready",
+                                "not_changeable",
+                                "superseded"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/flows/{id}/switch": {
+      "post": {
+        "summary": "Switch a flow on or off; off, whoever is in it finishes, or is stopped too",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlowSwitch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The flow as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "flow": {
+                      "$ref": "#/components/schemas/Flow"
+                    }
+                  },
+                  "required": [
+                    "flow"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "access_required",
+                                "not_permitted"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_found"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "superseded: it is so already; not_changeable: no one may change it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_changeable",
+                                "superseded"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/flows": {
       "get": {
         "summary": "Every flow of messages to clients, with what starts it and its version in force",
@@ -69662,6 +73635,8 @@
                 "access.roles_use",
                 "access.roles_back",
                 "flow.delete",
+                "flow.draft",
+                "flow.discard",
                 "flow.off",
                 "flow.on",
                 "flow.publish"
@@ -80183,15 +84158,11 @@
                 "drive_learning",
                 "payment_links",
                 "arrival_notice_min",
-                "move_proposal_hours",
                 "guarantee_days",
                 "ratings",
                 "call_hours",
                 "person_limits",
-                "credit_reminder_days",
-                "check_in_days",
                 "patch_wear",
-                "own_patch_nudge_days",
                 "referral_monthly_cap",
                 "tryon_look_days",
                 "cohort_message_days",

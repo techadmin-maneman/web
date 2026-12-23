@@ -3,7 +3,7 @@
 
 import type { CallingSettings } from "../../config/calling-settings.ts";
 import type { CallResult } from "../../policy/calls.ts";
-import type { Ask } from "../../policy/flows.ts";
+import type { Ask } from "../../policy/flow-asks.ts";
 import type { VendorFetchDependencies } from "../vendor-fetch.ts";
 import { createBolnaCalling } from "./bolna.ts";
 import { createStubCalling } from "./stub.ts";

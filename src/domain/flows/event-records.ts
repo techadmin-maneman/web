@@ -7,8 +7,8 @@ import { MANUAL_MARK } from "../../policy/upi.ts";
 import { cadenceRange } from "../booking/packages.ts";
 import { GRANT_REMAINING } from "../money/credits.ts";
 import { bookedSinceSql, SERVICE_FOLLOWS } from "../visits/next-visit.ts";
-import { cameToEndAt } from "./credits-ending.ts";
-import { cameDueAt } from "./next-service.ts";
+import { cameToEndFrom } from "./credits-ending.ts";
+import { cameDueFrom } from "./next-service.ts";
 import type { Pass } from "./pass.ts";
 
 /** Where a record is, in SQL. */
@@ -239,7 +239,7 @@ export const DAY_RECORDS: Readonly<Record<DayEvent, (pass: Pass) => Promise<stri
     const { least, most } = await cadenceRange(pass.db);
     const ahead = pass.valueOf({ setting: "booking_days", key: "reminder_before_due" }) ?? 0;
     return `SELECT * FROM (SELECT a.person_id, 'appointment' AS subject_kind, a.id AS subject_id,
-        a.window_start AS counted_from, ${cameDueAt(pass, nationalHour(pass))} AS came_at
+        a.window_start AS counted_from, ${cameDueFrom(pass, nationalHour(pass))} AS came_at
       FROM appointments a JOIN people p ON p.id = a.person_id
       WHERE ${SERVICE_FOLLOWS} AND a.window_start >= ${daysFrom("?5", ahead - most - 1)}
         AND a.window_start < ${daysFrom("?6", ahead - least + 1)} AND NOT ${bookedSinceSql("?6")})
@@ -253,7 +253,7 @@ export const DAY_RECORDS: Readonly<Record<DayEvent, (pass: Pass) => Promise<stri
         (SELECT COALESCE(MIN(had.subject_id), MIN(also.id)) FROM credit_ledger also
           LEFT JOIN flow_runs had ON had.flow_id = ?1 AND had.subject_id = also.id
           WHERE also.person_id = g.person_id AND also.kind = 'grant' AND also.expires_at = g.expires_at) AS subject_id,
-        g.expires_at AS counted_from, ${cameToEndAt(pass, nationalHour(pass))} AS came_at
+        g.expires_at AS counted_from, ${cameToEndFrom(pass, nationalHour(pass))} AS came_at
       FROM credit_ledger g
       WHERE g.kind = 'grant' AND g.expires_at > ?6 AND g.expires_at < ${daysFrom("?6", ahead + 1)} AND ${GRANT_REMAINING} > 0
       GROUP BY g.person_id, g.expires_at HAVING came_at >= ?5`);

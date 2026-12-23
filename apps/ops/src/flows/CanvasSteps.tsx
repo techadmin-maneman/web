@@ -8,7 +8,8 @@ import { Pressable } from "@maneman/ui/Pressable";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { Fragment, useLayoutEffect, useRef } from "react";
 import { flowPage as copy, flows } from "../content/flows.ts";
-import { fallWords, Folded, Held, lineOf, Lock, PathHead, STEP_ICONS, StepBadge } from "./FlowParts.tsx";
+import { AddHere } from "./AddMenu.tsx";
+import { Changed, fallWords, Folded, Held, lineOf, Lock, PathHead, STEP_ICONS, StepBadge } from "./FlowParts.tsx";
 import { otherWay, stopsHere, type Drop, type Path, type TreeNode, type WorkStep } from "./flow-tree.ts";
 import { isChosen, isSwapped, type FlowPage } from "./flow-view.ts";
 import { askWords, betweenWords, nameWords, placeWords, waitWords } from "./step-words.ts";
@@ -25,6 +26,7 @@ function WaitPill({ page, step, hasPaths }: CardProps<"wait"> & { hasPaths: bool
         {otherWay(step) !== null && !hasPaths && <span className={styles.sub}>{copy.pastEnds}</span>}
         {isSwapped(page.flow, step.id) && <VisuallyHidden>{copy.isSwapped}</VisuallyHidden>}
       </span>
+      <Changed page={page} part={step.id} />
       <Lock page={page} step={step.id} />
     </>
   );
@@ -41,6 +43,7 @@ function CardBody({ page, step }: CardProps<"message" | "call" | "branch">) {
         <Icon d={STEP_ICONS[step.kind]} size="xs" />
         {copy.kinds[step.kind]}
         <span className={styles.badges}>
+          <Changed page={page} part={step.id} />
           <Lock page={page} step={step.id} />
           {step.kind !== "branch" && <StepBadge page={page} step={step} />}
         </span>
@@ -106,15 +109,24 @@ function Card({ page, node }: { page: FlowPage; node: TreeNode }) {
   );
 }
 
-/** A run of steps from the top down, each under its line. */
-export function Column({ page, nodes }: { page: FlowPage; nodes: readonly TreeNode[] }) {
+/** A run of steps from the top down, each under its line, which takes more where the flow would. */
+export function Column(props: {
+  readonly page: FlowPage;
+  readonly nodes: readonly TreeNode[];
+  /** The place the first of them stands at (./flow-ways.ts). */
+  readonly first: string;
+}) {
+  const { page, nodes, first } = props;
   return (
     <div className={styles.column}>
       {nodes.map((node, at) => {
         const between = betweenWords(nodes[at - 1], node);
         return (
           <Fragment key={`${node.kind} ${node.id}`}>
-            <div className={styles.link}>{between !== null && <span className={styles.says}>{between}</span>}</div>
+            <div className={styles.link}>
+              {between !== null && <span className={styles.says}>{between}</span>}
+              <AddHere page={page} place={nodes[at - 1]?.id ?? first} />
+            </div>
             <Card page={page} node={node} />
             {node.kind === "step" && node.paths.length > 0 && <Split page={page} paths={node.paths} />}
           </Fragment>
@@ -132,7 +144,7 @@ function Side({ page, drop }: { page: FlowPage; drop: Drop }) {
         <Icon d={ACTION_ICONS.logOut} size="xs" />
         <span>{fallWords(drop.fall)}</span>
       </div>
-      <Column page={page} nodes={drop.steps ?? []} />
+      <Column page={page} nodes={drop.steps ?? []} first={`fall:${drop.fall.id}`} />
     </section>
   );
 }
@@ -197,7 +209,7 @@ function Split({ page, paths }: { page: FlowPage; paths: readonly Path[] }) {
                     <Folded page={page} path={path} />
                   </>
                 ) : (
-                  <Column page={page} nodes={path.steps} />
+                  <Column page={page} nodes={path.steps} first={`path:${path.id}`} />
                 )}
                 {joins[at] === true && <div className={styles.tail} />}
               </div>

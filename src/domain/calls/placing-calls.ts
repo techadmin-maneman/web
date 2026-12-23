@@ -6,7 +6,8 @@ import { mayCallNumber, type CallingSettings } from "../../config/calling-settin
 import type { CallBudget } from "../../lib/call-budget.ts";
 import { standingRecord } from "../../lib/second-numbers.ts";
 import { answersOf, isTriedAgain, keptNote, type CallResult } from "../../policy/calls.ts";
-import type { Ask, FlowStep } from "../../policy/flows.ts";
+import type { Ask } from "../../policy/flow-asks.ts";
+import type { FlowStep } from "../../policy/flows.ts";
 import type { CallingProvider } from "../../providers/calling/index.ts";
 import { goOn, letGo, type Pass, type Source } from "../flows/pass.ts";
 import { loadFlows, type TimedDone } from "../flows/timed.ts";

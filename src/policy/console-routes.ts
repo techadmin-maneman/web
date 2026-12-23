@@ -27,6 +27,9 @@ export {
 /** Anyone Access lets in: the health check, who is signed in and what they may do, and the console's own errors. */
 export const SIGNED_IN = "signed_in";
 
+/** Growth's to read, and a Care manager's, who may change nothing of them; never a Care agent's (ADR 0436). */
+const READING_FLOWS: RouteNeed = { ...need(["growth", "clients_care"], "view"), levelIn: { clients_care: "manage" } };
+
 /** Every ops route, as "METHOD /path" with the OpenAPI document's placeholders. A route not here is refused. */
 export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>> = {
   "GET /api/health": SIGNED_IN,
@@ -290,8 +293,12 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/clients/{id}/lost": orGrowthsLead("clients_care", "act"),
   "POST /api/clients/{id}/stop-sharing": inOwnPlaces("clients_care", "manage"),
   "POST /api/spend/{id}/remove": need("growth", "manage"),
-  "GET /api/flows": need("growth", "view"),
-  "GET /api/flows/{id}": need("growth", "view"),
+  "GET /api/flows": READING_FLOWS,
+  "GET /api/flows/{id}": READING_FLOWS,
+  "POST /api/flows/{id}/draft": need("growth", "manage"),
+  "POST /api/flows/{id}/discard": need("growth", "manage"),
+  "POST /api/flows/{id}/switch": need("growth", "manage"),
+  "POST /api/flows/{id}/publish": need("growth", "manage"),
   "DELETE /api/flows/{id}": need("growth", "manage"),
   ...WORDS_ROUTES,
   "POST /api/referral-channels": need("settings_growth", "manage"),

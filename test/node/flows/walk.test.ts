@@ -31,7 +31,6 @@ const SETTINGS: Readonly<Record<string, number>> = {
   "credit_reminder_days.first": 30,
   "credit_reminder_days.last": 7,
   "booking_days.reminder_before_due": 7,
-  "booking_days.at_risk_after_due": 7,
   own_patch_nudge_days: 4,
 };
 const valuesOf =

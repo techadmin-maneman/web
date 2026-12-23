@@ -1,0 +1,147 @@
+// What may be added at a place in a flow, for its page's menus and their drawers (./AddMenu.tsx, ./AddDrawer.tsx): each
+// kind only where the flow would take one. A place is as ./flow-ways.ts names it.
+
+import { answersOf, changesOf } from "@rules/policy/flow-answers.ts";
+import type { Fall, FlowDefinition } from "@rules/policy/flows.ts";
+import { asksFor, type Condition } from "./conditions.ts";
+import { laterThan, placesIn } from "./drawer-words.ts";
+import type { Editing } from "./editing.ts";
+import {
+  BACK,
+  branchAdded,
+  countedAt,
+  endedAt,
+  fallAdded,
+  freshId,
+  ON,
+  OWN,
+  pastTo,
+  waitAdded,
+  type Counted,
+  type IfPast,
+} from "./flow-edit.ts";
+import { pathsAround, type FlowTree } from "./flow-tree.ts";
+import { comesByFall, openingAt, watchable } from "./flow-ways.ts";
+import type { FlowRead } from "./step-words.ts";
+
+export type AddKind = "wait" | "branch" | "fall" | "end";
+export interface Adding {
+  readonly kind: AddKind;
+  readonly place: string;
+}
+
+/** What is asked of a flow to add to it. */
+export interface AddTo {
+  readonly flow: FlowRead;
+  readonly tree: FlowTree;
+  readonly editing: Editing;
+}
+
+/** What a new wait at a place may count from; of a path, by the messages on the way to its branch. */
+export function countsAt({ definition }: FlowRead, place: string): Counted[] {
+  const [, step = place] = /^path:([^:]+):/.exec(place) ?? [];
+  return countedAt(definition, place, step);
+}
+
+/** Where someone may go whose time had come already: on, and elsewhere only where that is not what comes next anyway. */
+export function pastsAt(flow: FlowRead, place: string): IfPast[] {
+  const next = openingAt(flow, place)?.now;
+  if (next === undefined) return ["on"];
+  const elsewhere = (["skip", "end"] as const).filter((past) => {
+    const to = pastTo(flow.definition, next, past);
+    return to !== undefined && to !== next;
+  });
+  return ["on", ...elsewhere];
+}
+
+/** Every condition a new branch may ask. */
+export const asksOf = (flow: FlowRead): Condition[] =>
+  asksFor(flow.id, { id: "", kind: "branch", paths: [], otherwise: "" }, -1);
+
+/** The steps a new branch's path may lead to, past the one it would go on to. */
+export function leadsAt(flow: FlowRead, place: string): (readonly [step: string, words: string])[] {
+  const next = openingAt(flow, place)?.now;
+  return next === undefined ? [] : laterThan(flow, next);
+}
+
+/** What a new fall-off of a part of the flow may watch for: what none there does already. */
+export function changesAt({ definition, id }: FlowRead, at: string): Fall["happens"][] {
+  const [head = "", key = ""] = at.split(":");
+  const branch = definition.steps.find((step) => step.id === head);
+  const its = (): readonly Fall[] | undefined => {
+    if (at === "flow") return definition.falls;
+    if (head === "aside") return definition.asides?.find((each) => each.id === key)?.falls;
+    if (branch?.kind !== "branch") return undefined;
+    return key === "else" ? branch.else_falls : branch.paths[Number(key)]?.falls;
+  };
+  const watched = new Set((its() ?? []).map(({ happens }) => happens));
+  return changesOf(id).filter((change) => !watched.has(change));
+}
+
+/** Where a new fall-off of a part of the flow may lead, by the keys ./flow-edit.ts gives them. */
+export const goesAt = ({ definition }: FlowRead, at: string): string[] => [
+  ...(comesByFall(definition, at) ? [BACK] : []),
+  OWN,
+  ...definition.steps.map(({ id }) => id),
+];
+
+/** The part of the flow a fall-off asked for at a place would watch: the nearest path around it, else the whole flow. */
+export function watchedAt({ flow, tree }: Omit<AddTo, "editing">, place: string): string {
+  const parts = watchable(flow.definition);
+  if (place.startsWith("path:")) return place.slice("path:".length);
+  return pathsAround(tree, place).findLast((path) => parts.includes(path)) ?? parts[0] ?? "flow";
+}
+
+/** The parts of the flow that could have another fall-off. */
+export function partsOpen({ flow, editing }: Omit<AddTo, "tree">): string[] {
+  const ids = { fall: freshId("fall", editing.versions), end: freshId("end", editing.versions) };
+  return watchable(flow.definition).filter((at) => {
+    const [happens] = changesAt(flow, at);
+    return happens !== undefined && editing.allows(fallAdded(flow.definition, { at, happens, to: OWN }, ids));
+  });
+}
+
+function withOne({ flow, editing }: Omit<AddTo, "tree">, kind: "wait" | "branch", place: string) {
+  const id = freshId(kind, editing.versions);
+  if (kind === "wait") {
+    const [counted] = countsAt(flow, place);
+    return counted === undefined ? null : waitAdded(flow, place, { id, counted, past: "on", unit: "days", many: 1 });
+  }
+  const [first] = asksOf(flow);
+  return first === undefined
+    ? null
+    : branchAdded(flow, place, { id, paths: [{ when: [first], to: ON }], otherwise: ON });
+}
+
+/** The flow ended at a place; null where it ends there already, or may not. */
+export function endingAt({ flow, editing }: Omit<AddTo, "tree">, place: string): FlowDefinition | null {
+  const now = endedAt(flow, place, freshId("end", editing.versions));
+  return editing.allows(now) ? now : null;
+}
+
+/** Sends the flow with something added; one it would not take goes nowhere. */
+export const sendAdded = (editing: Editing, now: FlowDefinition | null): ReturnType<Editing["send"]> =>
+  editing.allows(now) ? editing.send(now) : Promise.resolve({ ok: false, code: "unknown" });
+
+/** The kinds that may be added at a place. None in a flow whose messages go at once: nobody waits in it for the next. */
+export function addsAt(to: AddTo, place: string): AddKind[] {
+  const { flow, editing } = to;
+  if (answersOf(flow.id).length === 0 || openingAt(flow, place) === null) return [];
+  const takes = (kind: "wait" | "branch") => editing.allows(withOne(to, kind, place));
+  return [
+    ...(takes("wait") ? (["wait"] as const) : []),
+    ...(takes("branch") ? (["branch"] as const) : []),
+    ...(partsOpen(to).includes(watchedAt(to, place)) ? (["fall"] as const) : []),
+    ...(endingAt(to, place) === null ? [] : (["end"] as const)),
+  ];
+}
+
+/** The places a wait or a branch may be put, each by its words. */
+export const placesFor = (to: AddTo, kind: "wait" | "branch"): (readonly [place: string, words: string])[] =>
+  placesIn(to.flow, to.tree).filter(([place]) => addsAt(to, place).includes(kind));
+
+/** Every place that takes something, with what it takes. */
+export function addsIn(to: AddTo): ReadonlyMap<string, readonly AddKind[]> {
+  const all = placesIn(to.flow, to.tree).map(([place]) => [place, addsAt(to, place)] as const);
+  return new Map(all.filter(([, kinds]) => kinds.length > 0));
+}

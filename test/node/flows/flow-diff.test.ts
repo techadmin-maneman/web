@@ -1,0 +1,126 @@
+// What a draft changes of the version in force (src/policy/flow-diff.ts): one entry for each change ops made.
+
+import { describe, expect, it } from "vitest";
+import { flowChanges } from "../../../src/policy/flow-diff.ts";
+import type { FlowDefinition, FlowStep } from "../../../src/policy/flows.ts";
+
+type Message = Extract<FlowStep, { kind: "message" }>;
+const message = (id: string, next: string): Message => ({
+  id,
+  kind: "message",
+  template: `${id}_v1`,
+  goes: "any_time",
+  late: "any",
+  next,
+});
+const wait = (id: string, days: number, next: string): FlowStep => ({
+  id,
+  kind: "wait",
+  until: { after: "visit", by: { days } },
+  next,
+});
+const end: FlowStep = { id: "end", kind: "end", outcome: "done" };
+const nudged = {
+  when: [{ fact: "fit_booked" as const }],
+  next: "week",
+  falls: [{ id: "ask.off", happens: "fit_or_order_called_off" as const, next: "ask" }],
+};
+const ask: Extract<FlowStep, { kind: "branch" }> = {
+  id: "ask",
+  kind: "branch",
+  paths: [nudged],
+  otherwise: "nudge",
+};
+
+const flow = (...steps: FlowStep[]): FlowDefinition => ({
+  starts: [{ event: "demo_done", often: "once_a_subject" }],
+  only_for: [],
+  leaves: [],
+  falls: [],
+  steps,
+});
+const hello = message("hello", "days");
+const days = wait("days", 2, "ask");
+const nudge = message("nudge", "week");
+const week = wait("week", 7, "last");
+const last = message("last", "end");
+const was = flow(hello, days, ask, nudge, week, last, end);
+
+describe("what a draft changes", () => {
+  it("is nothing where it says the same, its fields in another order", () => {
+    const turned = was.steps.map((step) => Object.fromEntries(Object.entries(step).toReversed()) as FlowStep);
+    expect(flowChanges(was, flow(...turned))).toEqual([]);
+  });
+
+  it("is each part of a step changed", () => {
+    const now = flow(
+      hello,
+      wait("days", 3, "ask"),
+      ask,
+      { ...nudge, goes: "from_reminder_hour" },
+      week,
+      { ...last, off: true },
+      end,
+    );
+    expect(flowChanges(was, now)).toEqual([
+      { change: "until", step: "days" },
+      { change: "goes", step: "nudge" },
+      { change: "off", step: "last" },
+    ]);
+  });
+
+  it("is one step added, or one taken out, and not what then follows what", () => {
+    const more = flow(message("hello", "pause"), wait("pause", 1, "days"), days, ask, nudge, week, last, end);
+    expect(flowChanges(was, more)).toEqual([{ change: "added", step: "pause" }]);
+    expect(flowChanges(more, was)).toEqual([{ change: "removed", step: "pause" }]);
+  });
+
+  it("is one step moved, though three then follow another", () => {
+    const now = flow(
+      message("hello", "nudge"),
+      message("nudge", "days"),
+      days,
+      { ...ask, otherwise: "week" },
+      week,
+      last,
+      end,
+    );
+    expect(flowChanges(was, now)).toEqual([{ change: "moved", step: "nudge" }]);
+  });
+
+  it("is what no longer comes, where the flow is ended sooner", () => {
+    const now = flow(hello, wait("days", 2, "stop"), { id: "stop", kind: "end", outcome: "done" });
+    expect(flowChanges(was, now)).toEqual(
+      ["ask", "nudge", "week", "last"].map((step) => ({ change: "removed", step })),
+    );
+  });
+
+  it("is a path added, taken out, asked another thing or put before another", () => {
+    const own = { when: [{ fact: "own_patch" as const }], next: "last" };
+    const two = flow(hello, days, { ...ask, paths: [own, nudged] }, nudge, week, last, end);
+    expect(flowChanges(was, two)).toEqual([{ change: "path_added", step: "ask", path: 0 }]);
+    expect(flowChanges(two, was)).toEqual([{ change: "path_removed", step: "ask", path: 0 }]);
+    const order = flow(hello, days, { ...ask, paths: [nudged, own] }, nudge, week, last, end);
+    expect(flowChanges(two, order)).toEqual([{ change: "paths_order", step: "ask" }]);
+    const paths = [{ ...nudged, when: [{ fact: "on_order" as const }] }];
+    expect(flowChanges(was, flow(hello, days, { ...ask, paths }, nudge, week, last, end))).toEqual([
+      { change: "path_asks", step: "ask", path: 0 },
+    ]);
+  });
+
+  it("is where a path or a step leads, when that alone is changed", () => {
+    const paths = [{ ...nudged, next: "last" }];
+    expect(flowChanges(was, flow(hello, days, { ...ask, paths }, nudge, week, last, end))).toEqual([
+      { change: "leads", step: "ask", path: 0 },
+    ]);
+  });
+
+  it("is a fall-off sent elsewhere, taken out, or left with nowhere to go", () => {
+    const falls = (next: string) => [{ ...nudged, falls: [{ ...nudged.falls[0], next }] }] as (typeof nudged)[];
+    const fallen = (paths: (typeof nudged)[]) => flow(hello, days, { ...ask, paths }, nudge, week, last, end);
+    expect(flowChanges(was, fallen(falls("last")))).toEqual([{ change: "fall_changed", fall: "ask.off" }]);
+    expect(flowChanges(was, fallen(falls("gone")))).toEqual([{ change: "fall_changed", fall: "ask.off" }]);
+    expect(flowChanges(was, fallen([{ ...nudged, falls: [] }]))).toEqual([{ change: "fall_removed", fall: "ask.off" }]);
+    expect(flowChanges(fallen([{ ...nudged, falls: [] }]), was)).toEqual([{ change: "fall_added", fall: "ask.off" }]);
+  });
+});

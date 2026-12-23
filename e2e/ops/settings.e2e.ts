@@ -378,6 +378,11 @@ test.describe("the rules", () => {
     await expect(found.getByRole("link")).toHaveCount(1);
     await expect(found.getByRole("link")).toContainText(settingsPageNames["pay-grades"]);
 
+    // A wait that left Settings is still found by its old name, and opens at its step in its flow.
+    await find.fill("follow-ups");
+    await expect(found.getByRole("link")).toHaveCount(1);
+    await expect(found.getByRole("link")).toHaveAttribute("href", "/settings/flows/fit#first_days");
+
     await find.fill("zzz");
     await expect(found.getByText(settingsCopy.noneFound)).toBeVisible();
     await found.getByRole("button", { name: settingsCopy.clear }).click();
@@ -416,17 +421,16 @@ test.describe("the rules", () => {
     await expect(shown(days, "Bookable ahead")).toContainText("45 days");
     await expect(days).not.toContainText("first_fit_lead");
 
-    await change(days, "Reminder before a service is due").click();
-    const box = boxIn(page, "Reminder before a service is due");
+    await change(days, "First fit booked within").click();
+    const box = boxIn(page, "First fit booked within");
     await box.fill("5");
     const request = posted(page, "/api/settings/booking_days");
     await box.press("Enter");
     expect((await request).postDataJSON()).toEqual({
       value: {
         first_fit_lead: 0,
-        reminder_before_due: 5,
         at_risk_after_due: 7,
-        first_fit_to_book: 7,
+        first_fit_to_book: 5,
         horizon: 45,
         invoice_prompt: 14,
         replacement_order_lead: 30,

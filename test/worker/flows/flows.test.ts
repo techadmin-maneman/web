@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { aPerson } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
-import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
+import { enforce, listStaff, opsAs, person, post } from "../ops/staff-fixtures.ts";
 
 interface Summary {
   id: string;
@@ -239,13 +239,13 @@ describe("the flows", () => {
     ]);
     // The engine holds nobody in these, though three of them wait: a count would say nobody waits.
     for (const id of ["recall", "moves", "referrals", "account"]) expect(counts[id]).toEqual([null, 0]);
-    expect(await flow("after")).toMatchObject({ in_it: 3, waiting: { week: 1, nudge: 1 } });
-    expect(await flow("recall")).toMatchObject({ in_it: null, waiting: {} });
+    expect(await flow("after")).toMatchObject({ in_it: 3, on_older: 1, waiting: { week: 1, nudge: 1 } });
+    expect(await flow("recall")).toMatchObject({ in_it: null, on_older: 0, waiting: {} });
     // A version with a call holds its runs' places apart, out of the reach of the release before.
     await run(
       `UPDATE flow_runs SET walked_version = NULL, on_version = 2, on_step = step, step = NULL WHERE id = 'moved-on'`,
     );
-    expect(await flow("after")).toMatchObject({ in_it: 3, waiting: { week: 1, nudge: 1 } });
+    expect(await flow("after")).toMatchObject({ in_it: 3, on_older: 1, waiting: { week: 1, nudge: 1 } });
   });
 
   it("gives what each message says, as its rows have it, and whether WhatsApp has approved it", async () => {
@@ -328,17 +328,25 @@ describe("the flows", () => {
     expect((await request(ops, "/api/flows/nothing")).status).toBe(404);
   });
 
-  it("is Growth's to read, and no other department's", async () => {
+  it("is Growth's and a Care manager's to read, and no one else's", async () => {
     await listStaff("growth@maneman.in", ["growth:view:national"]);
+    await listStaff("care-manager@maneman.in", ["clients_care:manage:national"]);
+    await listStaff("care-agent@maneman.in", ["clients_care:act:national"]);
     await listStaff("finance@maneman.in", ["money:view:national"]);
     await enforce();
     for (const [email, status] of [
       ["growth@maneman.in", 200],
+      ["care-manager@maneman.in", 200],
+      ["care-agent@maneman.in", 403],
       ["finance@maneman.in", 403],
     ] as const) {
       for (const path of ["/api/flows", "/api/flows/tryon"]) {
         expect((await request(opsAs(person(email)), path)).status).toBe(status);
       }
+    }
+    for (const act of ["draft", "discard", "publish", "switch"]) {
+      const refused = await post(opsAs(person("care-manager@maneman.in")), `/api/flows/after/${act}`, {});
+      expect([act, refused.status]).toEqual([act, 403]);
     }
   });
 });

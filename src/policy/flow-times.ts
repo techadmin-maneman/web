@@ -33,7 +33,10 @@ function sizeOf(length: Length, valueOf: ValueOf): { readonly days: number } | {
 }
 
 /** How far a wait for a time is from its moment: past it, or, below zero, ahead of it. Null for a wait for an event. */
-function offsetOf({ until }: Wait, valueOf: ValueOf): { readonly days: number } | { readonly ms: number } | null {
+export function offsetOf(
+  { until }: Wait,
+  valueOf: ValueOf,
+): { readonly days: number } | { readonly ms: number } | null {
   if ("events" in until) return null;
   const size = sizeOf(until.by, valueOf);
   if (size === null || "after" in until) return size;

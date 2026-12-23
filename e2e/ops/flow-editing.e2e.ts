@@ -1,0 +1,249 @@
+// A flow changed on its page (docs/decisions/0436-flows-as-data.md): its draft checked and published, discarded, the flow
+// switched off and on, and what is added to it. Every flow, person and count is made up.
+
+import type { Locator, Page, Route } from "@playwright/test";
+import { expect, test } from "../support.ts";
+import { axeViolations } from "../a11y.ts";
+import { answer, fails, json, type Answers } from "./fixtures.ts";
+import { drafted, OPEN } from "./fixtures/flows.ts";
+import { holding } from "./fixtures/whoami.ts";
+import { expectSending, heldBack } from "./form-drawer.ts";
+import { drawers, editing as words, supersededBy } from "../../apps/ops/src/content/flow-drawers.ts";
+import { flows } from "../../apps/ops/src/content/flows.ts";
+
+type Flow = typeof OPEN;
+
+const PHONE = { width: 390, height: 844 };
+const LAPTOP = { width: 1440, height: 900 };
+
+const at = (page: Page, step: string) => page.locator(`[data-step="${step}"]`);
+const button = (page: Page | Locator, name: string) => page.getByRole("button", { name, exact: true });
+const drawerOf = (page: Page, name: string) => page.getByRole("dialog", { name });
+const box = (drawer: Locator, label: string) => drawer.getByRole("combobox", { name: label, exact: true });
+
+/** The flow as the server has it, which a write may change before it is read again. */
+interface Server {
+  flow: Flow;
+  readonly sent: unknown[];
+}
+
+async function open(page: Page, flow: Flow, extra: (server: Server) => Answers = () => ({})): Promise<Server> {
+  const server: Server = { flow, sent: [] };
+  await answer(page, { "GET /api/flows/{id}": (route) => json({ flow: server.flow })(route), ...extra(server) });
+  await page.goto("/settings/flows/after");
+  await expect(at(page, "follow_up")).toBeVisible();
+  return server;
+}
+
+/** Takes a write: keeps what it sent, leaves the flow as given, and answers with it, or refuses it by a code. */
+const takes =
+  (server: Server, now: Flow, refused?: string) =>
+  (route: Route): Promise<void> => {
+    server.sent.push(route.request().postDataJSON());
+    server.flow = now;
+    return (refused === undefined ? json({ flow: now }) : fails(409, refused))(route);
+  };
+
+async function add(page: Page, kind: keyof typeof words.add.kinds): Promise<void> {
+  const opener = page.getByRole("button", { name: new RegExp(`^(${words.add.here}|${words.add.step})$`) }).first();
+  await opener.click();
+  await button(opener.locator(".."), words.add.kinds[kind]).click();
+}
+
+test("publishes a draft whose checks are met, and shows it as it is live", async ({ page }) => {
+  const server = await open(page, drafted(), (on) => ({
+    "POST /api/flows/{id}/publish": takes(on, { ...OPEN, on_older: 5 }),
+  }));
+  await expect(page.getByText(flows.notPublished(1), { exact: true })).toBeVisible();
+  await button(page, words.publish.button).click();
+  const drawer = drawerOf(page, words.publish.button);
+  await expect(drawer).toContainText(words.publish.finish(6));
+  await expect(drawer).toContainText(words.checks.waits);
+  expect(await axeViolations(page)).toEqual([]);
+  await button(drawer, words.publish.yes).click();
+  await expect(page.getByText(words.publish.done)).toBeVisible();
+  await expect(drawer).toHaveCount(0);
+  await expect(page.getByText(flows.notPublished(1), { exact: true })).toHaveCount(0);
+  await expect(button(page, words.publish.button)).toHaveCount(0);
+  await expect(page.getByText("6 clients in it now, 5 on an older version", { exact: true })).toBeVisible();
+  expect(server.sent).toEqual([{ based_on: "mark-2" }]);
+});
+
+test("holds the drawer still while it publishes", async ({ page }) => {
+  const { reply, release } = heldBack(json({ flow: OPEN }));
+  await open(page, drafted(), () => ({ "POST /api/flows/{id}/publish": reply }));
+  await button(page, words.publish.button).click();
+  const drawer = drawerOf(page, words.publish.button);
+  await button(drawer, words.publish.yes).click();
+  await expectSending(drawer);
+  release();
+  await expect(page.getByText(words.publish.done)).toBeVisible();
+});
+
+test("publishes nothing while a check is not met, and says which", async ({ page }) => {
+  await open(page, drafted([{ check: "approved", step: "follow_up" }]));
+  await button(page, words.publish.button).click();
+  const drawer = drawerOf(page, words.publish.button);
+  await expect(drawer).toContainText(words.faults.approved(OPEN.name));
+  await expect(drawer).not.toContainText(words.checks.approved);
+  await expect(button(drawer, words.publish.yes)).toBeDisabled();
+});
+
+test("shows the changes and checks as they are now where someone changed the flow first", async ({ page }) => {
+  const theirs: Flow = { ...drafted([{ check: "approved", step: "follow_up" }]), mark: "mark-3" };
+  await open(page, drafted(), (on) => ({ "POST /api/flows/{id}/publish": takes(on, theirs, "superseded") }));
+  await button(page, words.publish.button).click();
+  const drawer = drawerOf(page, words.publish.button);
+  await button(drawer, words.publish.yes).click();
+  await expect(drawer).toContainText(words.publish.movedBy("Neha", theirs.draft_state?.edited_at ?? ""));
+  await expect(drawer).toContainText(words.faults.approved(OPEN.name));
+  await expect(button(drawer, words.publish.yes)).toBeDisabled();
+});
+
+test("says on the page that someone else published the draft, with no drawer left", async ({ page }) => {
+  await open(page, drafted(), (on) => ({ "POST /api/flows/{id}/publish": takes(on, OPEN, "superseded") }));
+  await button(page, words.publish.button).click();
+  await button(drawerOf(page, words.publish.button), words.publish.yes).click();
+  await expect(page.getByText(words.publish.gone)).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("switches a flow off, those in it stopped too where asked, and on again", async ({ page }) => {
+  const off: Flow = { ...OPEN, on: false, in_it: 0 };
+  let next = off;
+  const server = await open(page, OPEN, (on) => ({
+    "POST /api/flows/{id}/switch": (route) => {
+      const reply = takes(on, next)(route);
+      next = OPEN;
+      return reply;
+    },
+  }));
+  await button(page, words.turn.off).click();
+  const drawer = drawerOf(page, words.turn.off);
+  await expect(drawer).toContainText(words.turn.inIt(6));
+  expect(await axeViolations(page)).toEqual([]);
+  await drawer.getByText(words.turn.choices.stop, { exact: true }).click();
+  await button(drawer, words.turn.off).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(page.getByText(flows.status.off, { exact: true })).toBeVisible();
+  await button(page, words.turn.on).click();
+  await expect(button(page, words.turn.off)).toBeVisible();
+  expect(server.sent).toEqual([
+    { on: false, stop_them: true },
+    { on: true, stop_them: false },
+  ]);
+});
+
+test("asks once before a flow nobody is in goes off, and before a draft is discarded", async ({ page }) => {
+  const empty: Flow = { ...drafted(), in_it: 0 };
+  const server = await open(page, empty, (on) => ({
+    "POST /api/flows/{id}/discard": takes(on, { ...OPEN, in_it: 0 }),
+  }));
+  await button(page, words.turn.off).click();
+  await expect(page.getByText(words.turn.asks)).toBeVisible();
+  await button(page, words.turn.keep).click();
+  await button(page, words.discard.button).click();
+  await expect(page.getByText(words.discard.asks(1))).toBeVisible();
+  await button(page.getByRole("alertdialog").or(page.getByRole("dialog")), words.discard.button).click();
+  await expect(button(page, words.discard.button)).toHaveCount(0);
+  expect(server.sent).toEqual([{ based_on: "mark-2" }]);
+});
+
+test("adds a wait where it was asked for, and gives the keyboard back", async ({ page }) => {
+  const server = await open(page, OPEN, (on) => ({ "POST /api/flows/{id}/draft": takes(on, drafted()) }));
+  await add(page, "wait");
+  const drawer = drawerOf(page, words.add.wait);
+  await button(drawer, words.add.wait).click();
+  await expect(drawer.getByRole("paragraph").filter({ hasText: words.length(0, 365) })).toBeVisible();
+  expect(server.sent).toEqual([]);
+  await box(drawer, drawers.comesAfter).selectOption({ label: drawers.theStart });
+  await drawer.getByRole("textbox").or(drawer.getByRole("spinbutton")).fill("4");
+  await button(drawer, words.add.wait).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(page.getByText(flows.notPublished(1), { exact: true })).toBeVisible();
+  await expect(button(page, words.add.here).first()).toBeFocused();
+  const [kept] = server.sent as { based_on: string; definition: Flow["versions"][number]["definition"] }[];
+  expect(kept?.based_on).toBe("mark-1");
+  const added = kept?.definition?.steps.find((step) => step.kind === "wait" && step.next === "few_hours");
+  expect(added).toMatchObject({ until: { by: { days: 4 } } });
+});
+
+for (const size of [LAPTOP, PHONE]) {
+  test(`keeps the keyboard on a branch's boxes as they come and go, each in line, at ${String(size.width)} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await open(page, OPEN);
+    await add(page, "branch");
+    const drawer = drawerOf(page, words.add.branch);
+    await box(drawer, drawers.if).selectOption({ index: 1 });
+    await button(drawer, words.add.condition).click();
+    const second = box(drawer, drawers.orIf);
+    await expect(second).toBeFocused();
+    const [asks, leads, cross] = [second, box(drawer, drawers.then).nth(1), button(drawer, words.removeAsk)];
+    const middle = async (part: Locator) => {
+      const found = await part.boundingBox();
+      return found === null ? null : Math.round(found.y + found.height / 2);
+    };
+    const line = await middle(leads);
+    expect(await middle(cross)).toBe(line);
+    if (size === LAPTOP) expect(await middle(asks)).toBe(line);
+    expect(await axeViolations(page)).toEqual([]);
+    await cross.click();
+    await expect(second).toHaveCount(0);
+    await expect(drawer.getByRole("combobox").first()).toBeFocused();
+  });
+}
+
+test("keeps the keyboard on a condition's boxes in its row, and as Add condition opens and closes", async ({
+  page,
+}) => {
+  await open(page, OPEN);
+  await at(page, "going_ahead").click();
+  const drawer = page.getByRole("dialog");
+  await button(drawer, words.add.condition).click();
+  await expect(box(drawer, drawers.if)).toBeFocused();
+  await button(drawer, "Cancel").click();
+  await expect(button(drawer, words.add.condition)).toBeFocused();
+  await drawer
+    .getByRole("button", { name: /^(Edit|Change)/ })
+    .first()
+    .click();
+  await button(drawer, words.orAnother).click();
+  await expect(box(drawer, drawers.orIf)).toBeFocused();
+});
+
+test("says who changed the flow first where a row or an added step is refused, and keeps what was typed", async ({
+  page,
+}) => {
+  const theirs: Flow = { ...drafted(), mark: "mark-3" };
+  await open(page, OPEN, (on) => ({ "POST /api/flows/{id}/draft": takes(on, theirs, "superseded") }));
+  await at(page, "few_hours").click();
+  const row = drawerOf(page, drawers.titles.wait);
+  await row
+    .getByRole("button", { name: /^(Edit|Change)/ })
+    .first()
+    .click();
+  const many = row.getByRole("textbox").or(row.getByRole("spinbutton"));
+  await many.fill("5");
+  await button(row, "Save").click();
+  await expect(row).toContainText(supersededBy("Neha"));
+  await expect(many).toHaveValue("5");
+  await page.reload();
+  await add(page, "wait");
+  const added = drawerOf(page, words.add.wait);
+  await added.getByRole("textbox").or(added.getByRole("spinbutton")).fill("4");
+  await button(added, words.add.wait).click();
+  await expect(added).toContainText(supersededBy("Neha"));
+});
+
+test("only reads for a Care manager", async ({ page }) => {
+  await open(page, drafted(), () => ({ "GET /api/whoami": holding("care_manager") }));
+  for (const name of [words.publish.button, words.discard.button, words.turn.off, words.add.here])
+    await expect(button(page, name)).toHaveCount(0);
+  await at(page, "few_hours").click();
+  const drawer = drawerOf(page, drawers.titles.wait);
+  await expect(drawer).toContainText("3 hours after the demo");
+  // Its Close alone: no row to change, nothing to remove.
+  await expect(drawer.getByRole("button")).toHaveCount(1);
+});

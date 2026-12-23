@@ -15,6 +15,16 @@
   color: var(--ui-text-muted);
 }
 
+/* What the draft changes. */
+.changed {
+  display: inline-block;
+  flex: none;
+  width: var(--sp-8);
+  height: var(--sp-8);
+  border-radius: 50%;
+  background: var(--ui-attention);
+}
+
 .chosen {
   outline: var(--focus-width) solid var(--ui-accent);
   outline-offset: var(--focus-offset);
@@ -62,7 +72,7 @@
 }
 
 /* The fold's button keeps its finger's height without making the head taller. */
-.headTop > button + button {
+.headTop > button ~ button {
   --local-tuck: calc((var(--sp-16) - var(--tap)) / 2); /* 16 px of the button's height is left */
 
   margin: var(--local-tuck) calc(-1 * var(--sp-8)) var(--local-tuck) 0;
@@ -127,6 +137,10 @@
 
 .fallPlace {
   color: var(--ui-text);
+}
+
+.lost {
+  color: var(--ui-error);
 }
 
 .fallLink {

@@ -2,6 +2,7 @@
 // has one owning flow or is left out by name, and each wait is the code's own or a link to its setting.
 
 import { describe, expect, it } from "vitest";
+import { settings } from "../../../apps/ops/src/content/settings.ts";
 import { NEXT_VERSION } from "../../../src/config/approved-templates.ts";
 import type { MessageKind } from "../../../src/config/message-kinds.ts";
 import { TEMPLATES, type TemplateName } from "../../../src/config/message-templates.ts";
@@ -10,6 +11,7 @@ import { STILL_HELPS_MINUTES } from "../../../src/domain/messages/technician-upd
 import { isTransactional } from "../../../src/policy/consents.ts";
 import { hasCome } from "../../../src/policy/flow-changes.ts";
 import { linksOf, swappedWaits } from "../../../src/policy/flow-lengths.ts";
+import { SET_IN_FLOWS } from "../../../src/policy/flow-settings.ts";
 import type { FlowFact } from "../../../src/policy/flow-walk.ts";
 import {
   FLOW_EVENTS,
@@ -480,13 +482,25 @@ describe("the flows a release brings", () => {
       return typeof held === "number" ? held : null;
     };
     expect(FLOWS.flatMap(({ definition }) => swappedWaits(definition, fallback))).toEqual([]);
-    const fit = FLOWS.filter(({ id }) => id === "fit").flatMap(({ definition }) =>
-      swappedWaits(definition, ({ key }) => (key === "first" ? 10 : 21)),
-    );
-    expect(fit).toEqual([
+    // What a publish is refused for (src/policy/flow-checks.ts): a check-in on the wrong side of the review's day.
+    const fit = (first: number, second: number) =>
+      FLOWS.filter(({ id }) => id === "fit").flatMap(({ definition }) =>
+        swappedWaits(definition, ({ key }) => (key === "first" ? first : second)),
+      );
+    expect(fit(10, 21)).toEqual([
       { step: "first_days", before: "week" },
       { step: "first_days", before: "day_none" },
     ]);
+    expect(fit(2, 6)).toContainEqual({ step: "week", before: "weeks" });
+    expect(fit(REVIEW_REQUEST_DAY, REVIEW_REQUEST_DAY + 1)).toEqual([]);
+  });
+
+  it("hold each wait that left Settings, at the step Find a setting opens", () => {
+    expect(new Set(settings.inFlows.map(({ flow }) => flow))).toEqual(
+      new Set([...Object.values(SET_IN_FLOWS), "next"]),
+    );
+    for (const { flow, step: id } of settings.inFlows)
+      expect(step(flow, id), `${flow}#${id}`).toMatchObject({ id, kind: "wait" });
   });
 
   it("link to settings that are there, by a key each has, in the unit it is in", () => {
@@ -501,7 +515,6 @@ describe("the flows a release brings", () => {
         "credit_reminder_days.first",
         "credit_reminder_days.last",
         "booking_days.reminder_before_due",
-        "booking_days.at_risk_after_due",
         "own_patch_nudge_days",
       ]),
     );

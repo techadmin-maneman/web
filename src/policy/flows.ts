@@ -5,6 +5,7 @@
 import { z } from "zod";
 
 import { CALL_HOURS, CALL_RESULTS } from "./calls.ts";
+import { Ask } from "./flow-asks.ts";
 import { nightProblems } from "./flow-daytime.ts";
 import { FLOW_CHANGES } from "./flow-changes.ts";
 
@@ -185,19 +186,15 @@ const STEP_RESULTS = {
   branch: [],
   end: [],
 } as const satisfies Record<string, readonly string[]>;
-type StepKind = keyof typeof STEP_RESULTS;
 
 /**
- * What this release can run, and what the one before it can: 1 is messages, waits, checks and fall-offs, 2 calls too,
- * 3 a reply and a time of day too.
+ * What this release can run, and what any release still in use can: 1 is messages, waits, checks and fall-offs, 2 calls
+ * too, 3 what ops publish, with waits of their own, 4 a reply and a time of day too.
  */
-export const ENGINE = 3;
+export const ENGINE = 4;
 export const ENGINE_BEFORE = 1;
 /** The first that has calls. */
 export const ENGINE_OF_CALLS = 2;
-
-/** The kinds this release can run. A flow with any other is read and shown, and refused at publishing. */
-const RUNNABLE: ReadonlySet<StepKind> = new Set<StepKind>(["message", "call", "wait", "branch", "end"]);
 
 /** One question of a branch. An answer that is missing, or does not fit its type, meets none of them. */
 const Condition = z.union([
@@ -215,18 +212,6 @@ const Condition = z.union([
 ]);
 
 type Condition = z.infer<typeof Condition>;
-
-const Ask = z.discriminatedUnion("type", [
-  z.strictObject({ key: Id, name: z.string().min(1), type: z.enum(["yes_no", "day", "number", "words"]) }),
-  z.strictObject({
-    key: Id,
-    name: z.string().min(1),
-    type: z.literal("one_of"),
-    options: z.array(z.string().min(1)).min(2),
-  }),
-]);
-export type Ask = z.infer<typeof Ask>;
-export const ASK_TYPES = ["yes_no", "day", "number", "words", "one_of"] as const satisfies readonly Ask["type"][];
 
 const Message = z.strictObject({
   id: Id,
@@ -410,17 +395,14 @@ const isAfterSent = (steps: Steps, message: string, id: string): boolean =>
   );
 
 function stepProblems(steps: Steps, step: FlowStep): string[] {
-  const missing = followsOf(step)
-    .filter((id) => !steps.has(id))
-    .map((id) => `${step.id} leads to ${id}, which is missing`);
   const loops = reachedFrom(steps, step.id).has(step.id) ? [`${step.id} leads back to itself`] : [];
   if (step.kind !== "wait") {
     const reads = conditionsOf(step).map((each) => conditionProblem(steps, step.id, each));
-    return [...missing, ...loops, ...reads.filter((problem) => problem !== null)];
+    return [...loops, ...reads.filter((problem) => problem !== null)];
   }
   if ("events" in step.until) {
     const halfSet = (step.until.longest === null) !== (step.until.if_none === null);
-    return [...missing, ...loops, ...(halfSet ? [`${step.id} says only one of how long and what then`] : [])];
+    return [...loops, ...(halfSet ? [`${step.id} says only one of how long and what then`] : [])];
   }
   const moment = "before" in step.until ? step.until.before : step.until.after;
   const early =
@@ -428,11 +410,9 @@ function stepProblems(steps: Steps, step: FlowStep): string[] {
     !reachedFrom(steps, moment.step).has(step.id) &&
     !isAfterSent(steps, moment.step, step.id);
   const timed = step.until.at !== undefined && !("days" in step.until.by);
-  const untimely = timed ? [`${step.id} has a time of day and waits no days`] : [];
   return [
-    ...missing,
     ...loops,
-    ...untimely,
+    ...(timed ? [`${step.id} has a time of day and waits no days`] : []),
     ...(early ? [`${step.id} counts from ${moment.step}, not before it`] : []),
   ];
 }
@@ -479,49 +459,79 @@ function fallProblems(flow: FlowDefinition): string[] {
       // What leaves it by a fact is asked as a message is written, and never of a call planned already.
       ...(steps.some(({ kind }) => kind === "call") ? ["it calls, and does not say it holds a place"] : []),
     ];
-  const ids = new Set(steps.map(({ id }) => id));
   return [
     ...(flow.leaves.length === 0 ? [] : ["it holds a place, and leaves by a fact and no fall-off"]),
     ...steps
       .filter((step) => step.kind === "message" && step.unless !== undefined)
       .map(({ id }) => `${id} is held back by a condition no path shows`),
     ...(new Set(falls.map(({ id }) => id)).size === falls.length ? [] : ["two fall-offs have one ID"]),
-    ...falls
-      .filter((fall) => "next" in fall && !ids.has(fall.next))
-      .map((fall) => `the fall-off ${fall.id} leads nowhere`),
-    ...asides.filter(({ next }) => !ids.has(next)).map(({ id }) => `the path ${id} leads nowhere`),
     ...flow.falls.filter((fall) => "back" in fall).map(({ id }) => `${id} goes back, from no path`),
   ];
 }
 
-/** What is wrong with a flow's steps, past their shape; empty for one that can be walked from its start to an end. */
-export function problemsOf(flow: FlowDefinition, locks: StepLocks = {}): string[] {
-  const { starts, steps: list, asides = [] } = flow;
-  const steps: Steps = new Map(list.map((step) => [step.id, step]));
-  const [first] = list;
-  const led = [...fallsOf(flow), ...asides].flatMap((each) => ("next" in each ? each.next : []));
+const byId = (steps: readonly FlowStep[]): Steps => new Map(steps.map((step) => [step.id, step]));
+
+/** A way that leads to no step of the version: the step, fall-off or path aside it is of. */
+export interface Nowhere {
+  readonly of: "step" | "fall" | "aside";
+  readonly id: string;
+  /** The step it names, which is not there. */
+  readonly to: string;
+}
+
+/** The ways of a version that lead nowhere, as where the step they led to was taken out. */
+export function nowhereIn(flow: FlowDefinition): Nowhere[] {
+  const steps = byId(flow.steps);
+  const ways: Nowhere[] = [
+    ...flow.steps.flatMap((step) => followsOf(step).map((to) => ({ of: "step" as const, id: step.id, to }))),
+    ...fallsOf(flow).flatMap((fall) => ("next" in fall ? [{ of: "fall" as const, id: fall.id, to: fall.next }] : [])),
+    ...(flow.asides ?? []).map(({ id, next }) => ({ of: "aside" as const, id, to: next })),
+  ];
+  return ways.filter(({ to }) => !steps.has(to));
+}
+
+const nowhereWords = ({ of, id, to }: Nowhere): string =>
+  of === "step"
+    ? `${id} leads to ${to}, which is missing`
+    : `the ${of === "fall" ? "fall-off" : "path"} ${id} leads nowhere`;
+
+/** The steps nothing leads to. */
+export function unreachedIn(flow: FlowDefinition): string[] {
+  const steps = byId(flow.steps);
+  const [first] = flow.steps;
+  const led = [...fallsOf(flow), ...(flow.asides ?? [])].flatMap((each) => ("next" in each ? each.next : []));
   const reached = new Set([
     ...led,
     ...[...led, ...(first === undefined ? [] : [first.id])].flatMap((id) => [...reachedFrom(steps, id)]),
   ]);
+  return flow.steps.filter((step) => step !== first && !reached.has(step.id)).map(({ id }) => id);
+}
+
+/** What is wrong with a version besides a way that leads nowhere and a step nothing leads to. */
+function otherProblemsOf(flow: FlowDefinition, locks: StepLocks = {}): string[] {
+  const { starts, steps: list } = flow;
+  const steps = byId(list);
   return [
     ...(new Set(starts.map(({ event }) => event)).size === starts.length ? [] : ["one event starts it twice"]),
     ...(steps.size === list.length ? [] : ["two steps have one ID"]),
     ...list.flatMap((step) => [...stepProblems(steps, step), ...neverProblems(steps, starts, step)]),
     ...fallProblems(flow),
-    ...list.filter((step) => step !== first && !reached.has(step.id)).map((step) => `nothing leads to ${step.id}`),
     ...Object.keys(locks)
       .filter((id) => !steps.has(id))
       .map((id) => `${id} is locked and missing`),
   ];
 }
 
+/** What is wrong with a flow's steps, past their shape; empty for one that can be walked from its start to an end. */
+export const problemsOf = (flow: FlowDefinition, locks: StepLocks = {}): string[] => [
+  ...nowhereIn(flow).map(nowhereWords),
+  ...otherProblemsOf(flow, locks),
+  ...unreachedIn(flow).map((id) => `nothing leads to ${id}`),
+];
+
 /** Why a version may not be published; empty where it may. Locks that cannot be read, null, let nothing be. */
 export const publishProblems = (definition: FlowDefinition, locks: StepLocks | null): string[] => [
   ...(locks === null ? ["its locks cannot be read"] : []),
   ...problemsOf(definition, locks ?? {}),
   ...nightProblems(definition),
-  ...definition.steps
-    .filter((step) => !RUNNABLE.has(step.kind))
-    .map((step) => `${step.id} is a ${step.kind}, which cannot run yet`),
 ];

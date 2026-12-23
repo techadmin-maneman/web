@@ -1,0 +1,205 @@
+// What a draft changes of the version in force, one entry for each change ops made, for the page to count and to say in
+// words. A step that follows another only because one between them was added, taken out or moved is no change of its own.
+
+import { textOf } from "./flow-edits.ts";
+import { followsOf, type Fall, type FlowDefinition, type FlowStep } from "./flows.ts";
+
+type Branch = Extract<FlowStep, { kind: "branch" }>;
+
+/** What of a step may be told apart: how long it waits, when it goes, until when it may, whether it is on; or a call's rest. */
+const PARTS = ["until", "goes", "late", "off", "call"] as const;
+type Part = (typeof PARTS)[number];
+
+export type FlowChange =
+  | { readonly change: "added" | "removed" | "moved"; readonly step: string }
+  | { readonly change: Part; readonly step: string }
+  /** What follows a step, or a branch's everyone else, `path` null; the start's own with no step. */
+  | { readonly change: "leads"; readonly step: string | null; readonly path: number | null }
+  /** A path by its place: in the draft, or, taken out, in the version in force. */
+  | { readonly change: "path_added" | "path_removed" | "path_asks"; readonly step: string; readonly path: number }
+  | { readonly change: "paths_order"; readonly step: string }
+  | { readonly change: "fall_added" | "fall_removed" | "fall_changed"; readonly fall: string };
+
+const NOWHERE = "nowhere";
+
+/** A version with some of its steps passed over, so that what it leads to can be held against another's. */
+interface Read {
+  readonly steps: ReadonlyMap<string, FlowStep>;
+  readonly passed: ReadonlySet<string>;
+}
+
+/** The step a way comes to, past those passed over; an end by its outcome, as any end of one outcome is the same. */
+function comesTo({ steps, passed }: Read, from: string): string {
+  const seen = new Set<string>();
+  let id = from;
+  for (;;) {
+    const step = steps.get(id);
+    if (step === undefined || seen.has(id)) return NOWHERE;
+    if (step.kind === "end") return `end ${step.outcome}`;
+    if (!passed.has(id)) return id;
+    seen.add(id);
+    id = step.kind === "branch" ? step.otherwise : step.next;
+  }
+}
+
+/** A branch's paths in both versions: those that ask the same, then those left over that lead to one place. */
+function pairsOf(was: Branch, now: Branch, before: Read, after: Read) {
+  const left = new Set(was.paths.keys());
+  const pairs = new Map<number, number>();
+  const pairUp = (same: (old: Branch["paths"][number], path: Branch["paths"][number]) => boolean): void => {
+    for (const [at, path] of now.paths.entries()) {
+      if (pairs.has(at)) continue;
+      const found = [...left].find((old) => same(was.paths[old] ?? path, path));
+      if (found === undefined) continue;
+      left.delete(found);
+      pairs.set(at, found);
+    }
+  };
+  pairUp((old, path) => textOf(old.when) === textOf(path.when));
+  const alike = new Set(pairs.keys());
+  pairUp((old, path) => comesTo(before, old.next) === comesTo(after, path.next));
+  return { pairs, alike, gone: [...left] };
+}
+
+/** Where each way of a version's surviving steps comes to in both, by the change it would be told as. */
+function waysOf(was: FlowDefinition, now: FlowDefinition, before: Read, after: Read) {
+  const changed: FlowChange[] = [];
+  const hold = (step: string | null, path: number | null, from: string | undefined, to: string | undefined): void => {
+    if (from === undefined || to === undefined || comesTo(before, from) === comesTo(after, to)) return;
+    changed.push({ change: "leads", step, path });
+  };
+  hold(null, null, was.steps[0]?.id, now.steps[0]?.id);
+  for (const step of now.steps) {
+    const old = before.steps.get(step.id);
+    if (old?.kind !== step.kind || after.passed.has(step.id)) continue;
+    if (step.kind === "branch" && old.kind === "branch") {
+      for (const [at, from] of pairsOf(old, step, before, after).pairs)
+        hold(step.id, at, old.paths[from]?.next, step.paths[at]?.next);
+      hold(step.id, null, old.otherwise, step.otherwise);
+    } else {
+      const ways = followsOf(old);
+      for (const [at, to] of followsOf(step).entries()) hold(step.id, null, ways[at], to);
+    }
+  }
+  return changed;
+}
+
+/** The parts of a step that differ. */
+function partsOf(was: FlowStep, now: FlowStep): Part[] {
+  const of = (step: FlowStep, part: Part): unknown => {
+    if (part !== "call") return Object.entries(step).find(([key]) => key === part)?.[1] ?? null;
+    if (step.kind !== "call") return null;
+    const { next: _, if_none: _none, off: _off, ...rest } = step;
+    return rest;
+  };
+  // Where a wait sends someone it comes too late for is a way of its own.
+  const bare = (value: unknown): unknown =>
+    typeof value === "object" && value !== null
+      ? Object.fromEntries(Object.entries(value).filter(([key]) => key !== "if_past" && key !== "if_none"))
+      : value;
+  return PARTS.filter((part) => textOf(bare(of(was, part))) !== textOf(bare(of(now, part))));
+}
+
+/** Each fall-off with the path it watches, by its ID. */
+function fallsIn({ steps, falls = [], asides = [] }: FlowDefinition): Map<string, { fall: Fall; on: string }> {
+  const on = (path: string, held: readonly Fall[] = []) => held.map((fall) => [fall.id, { fall, on: path }] as const);
+  return new Map([
+    ...on("flow", falls),
+    ...asides.flatMap((aside) => on(`aside ${aside.id}`, aside.falls)),
+    ...steps.flatMap((step) =>
+      step.kind === "branch"
+        ? [
+            ...step.paths.flatMap((path) => on(`${step.id} ${textOf(path.when)}`, path.falls)),
+            ...on(`${step.id} else`, step.else_falls),
+          ]
+        : [],
+    ),
+  ]);
+}
+
+function fallChanges(was: FlowDefinition, now: FlowDefinition, before: Read, after: Read): FlowChange[] {
+  const old = fallsIn(was);
+  const held = fallsIn(now);
+  const saysOf = (read: Read, { fall }: { readonly fall: Fall }): string =>
+    `${fall.happens} ${"next" in fall ? comesTo(read, fall.next) : "back"}`;
+  const paths = (flow: FlowDefinition): ReadonlySet<string> =>
+    new Set([
+      "flow",
+      ...(flow.asides ?? []).map(({ id }) => `aside ${id}`),
+      ...flow.steps.flatMap((step) =>
+        step.kind === "branch"
+          ? [`${step.id} else`, ...step.paths.map(({ when }) => `${step.id} ${textOf(when)}`)]
+          : [],
+      ),
+    ]);
+  const [oldPaths, newPaths] = [paths(was), paths(now)];
+  return [
+    ...[...held].flatMap(([id, each]): FlowChange[] => {
+      const from = old.get(id);
+      // One that came with its path is told of with it.
+      if (from === undefined) return oldPaths.has(each.on) ? [{ change: "fall_added", fall: id }] : [];
+      return saysOf(before, from) === saysOf(after, each) ? [] : [{ change: "fall_changed", fall: id }];
+    }),
+    ...[...old].flatMap(([id, each]): FlowChange[] =>
+      held.has(id) || !newPaths.has(each.on) ? [] : [{ change: "fall_removed", fall: id }],
+    ),
+  ];
+}
+
+function branchChanges(was: Branch, now: Branch, before: Read, after: Read): FlowChange[] {
+  const { pairs, alike, gone } = pairsOf(was, now, before, after);
+  const order = [...pairs].toSorted(([a], [b]) => a - b).map(([, from]) => from);
+  const turned = order.some((from, at) => at > 0 && from < (order[at - 1] ?? from));
+  return [
+    ...now.paths.flatMap((_, path): FlowChange[] => {
+      if (!pairs.has(path)) return [{ change: "path_added", step: now.id, path }];
+      return alike.has(path) ? [] : [{ change: "path_asks", step: now.id, path }];
+    }),
+    ...gone.map((path): FlowChange => ({ change: "path_removed", step: now.id, path })),
+    ...(turned ? [{ change: "paths_order" as const, step: now.id }] : []),
+  ];
+}
+
+/** What a draft changes of the version in force, in the order of its steps; empty where the two say the same. */
+export function flowChanges(was: FlowDefinition, now: FlowDefinition): FlowChange[] {
+  const old = new Map(was.steps.map((step) => [step.id, step]));
+  const held = new Map(now.steps.map((step) => [step.id, step]));
+  const added = now.steps.filter(({ id, kind }) => old.get(id)?.kind !== kind);
+  const removed = was.steps.filter(({ id, kind }) => held.get(id)?.kind !== kind);
+  const passed = new Set([...added, ...removed].map(({ id }) => id));
+  const read = (more: readonly string[]): [Read, Read] => {
+    const all = new Set([...passed, ...more]);
+    return [
+      { steps: old, passed: all },
+      { steps: held, passed: all },
+    ];
+  };
+  // A step was moved where passing it over in both versions puts right more ways than one.
+  const moved: string[] = [];
+  let ways = waysOf(was, now, ...read(moved));
+  for (const { id, kind } of now.steps) {
+    if (ways.length < 2) break;
+    if (passed.has(id) || kind === "branch" || kind === "end") continue;
+    const without = waysOf(was, now, ...read([...moved, id]));
+    if (without.length > ways.length - 2) continue;
+    moved.push(id);
+    ways = without;
+  }
+  const [before, after] = read(moved);
+  const told = (steps: readonly FlowStep[], change: "added" | "removed"): FlowChange[] =>
+    steps.filter(({ kind }) => kind !== "end").map(({ id }) => ({ change, step: id }));
+  return [
+    ...told(added, "added"),
+    ...told(removed, "removed"),
+    ...now.steps.flatMap((step): FlowChange[] => {
+      const from = old.get(step.id);
+      if (from?.kind !== step.kind) return [];
+      const parts = partsOf(from, step).map((change): FlowChange => ({ change, step: step.id }));
+      const place = moved.includes(step.id) ? [{ change: "moved" as const, step: step.id }] : [];
+      const paths = from.kind === "branch" && step.kind === "branch" ? branchChanges(from, step, before, after) : [];
+      return [...parts, ...place, ...paths];
+    }),
+    ...ways,
+    ...fallChanges(was, now, before, after),
+  ];
+}

@@ -1,0 +1,95 @@
+// What a draft is held to before it is published (docs/decisions/0436-flows-as-data.md), each fault naming its step for
+// the page to say in words: the waits in order, every way leading somewhere, launch messages only to those who said yes,
+// and every message approved.
+
+import { swappedWaits, type SettingLink } from "./flow-lengths.ts";
+import { fallsOf, followsOf, nowhereIn, publishProblems, unreachedIn } from "./flows.ts";
+import type { FlowDefinition, FlowStep, Nowhere, StepLocks } from "./flows.ts";
+
+export type PublishFault =
+  | { readonly check: "waits"; readonly step: string; readonly before: string }
+  | ({ readonly check: "nowhere" } & Omit<Nowhere, "to">)
+  | { readonly check: "unreached"; readonly step: string }
+  | { readonly check: "launches"; readonly step: string }
+  | { readonly check: "approved"; readonly step: string }
+  /** Anything else that stops it being walked, for whoever mends it. */
+  | { readonly check: "whole"; readonly problem: string };
+
+interface CheckedAgainst {
+  readonly locks: StepLocks | null;
+  readonly valueOf: (link: SettingLink) => number | null;
+  /** The messages WhatsApp has approved, and those that go only with a yes to launches, by template. */
+  readonly approved: ReadonlySet<string>;
+  readonly launches: ReadonlySet<string>;
+}
+
+type Branch = Extract<FlowStep, { kind: "branch" }>;
+/** A step come to, and whether the way there asked for a yes to launches. */
+interface Come {
+  readonly id: string;
+  readonly agreed: boolean;
+}
+
+/** Where a branch leads, each path with what it says of the yes: its own question, or a "no" asked before it. */
+function pathsFrom({ paths, otherwise }: Branch, agreed: boolean): Come[] {
+  let known = agreed;
+  const led = paths.map(({ when, next }): Come => {
+    const come = {
+      id: next,
+      agreed: known || when.every((each) => "fact" in each && each.fact === "agreed_to_launches"),
+    };
+    known ||= when.some((each) => "not" in each && each.not === "agreed_to_launches");
+    return come;
+  });
+  return [...led, { id: otherwise, agreed: known }];
+}
+
+const nextOf = (step: FlowStep, agreed: boolean): Come[] =>
+  step.kind === "branch" ? pathsFrom(step, agreed) : followsOf(step).map((id) => ({ id, agreed }));
+
+/** The steps some way leads to without a yes to launches asked for on it. */
+function reachedUnasked(flow: FlowDefinition): ReadonlySet<string> {
+  const steps = new Map(flow.steps.map((step) => [step.id, step]));
+  const left: Come[] = [
+    ...flow.steps.slice(0, 1).map(({ id }) => ({ id, agreed: false })),
+    ...fallsOf(flow).flatMap((fall) =>
+      "next" in fall ? [{ id: fall.next, agreed: fall.happens === "agreed_to_launches" }] : [],
+    ),
+    ...(flow.asides ?? []).map(({ next }) => ({ id: next, agreed: false })),
+  ];
+  const seen = new Set<string>();
+  const unasked = new Set<string>();
+  for (let come = left.pop(); come !== undefined; come = left.pop()) {
+    const { id, agreed } = come;
+    const step = steps.get(id);
+    if (step === undefined || seen.has(`${id} ${String(agreed)}`)) continue;
+    seen.add(`${id} ${String(agreed)}`);
+    if (!agreed) unasked.add(id);
+    left.push(...nextOf(step, agreed));
+  }
+  return unasked;
+}
+
+/** Why a draft may not be published; empty where it may. A message switched off is asked neither for consent nor approval. */
+export function publishFaults(flow: FlowDefinition, against: CheckedAgainst): PublishFault[] {
+  const { locks, valueOf, approved, launches } = against;
+  const unasked = reachedUnasked(flow);
+  const sent = flow.steps.filter((step) => step.kind === "message" && step.off !== true);
+  const told = (has: (template: string, id: string) => boolean): string[] =>
+    sent.flatMap((step) => (step.kind === "message" && has(step.template, step.id) ? [step.id] : []));
+  const nowhere = nowhereIn(flow);
+  const unreached = unreachedIn(flow);
+  // What a step out of reach reads is not before it: that is told of once every step is reached.
+  const whole = nowhere.length + unreached.length > 0 ? [] : publishProblems(flow, locks);
+  return [
+    ...swappedWaits(flow, valueOf).map((swapped) => ({ check: "waits" as const, ...swapped })),
+    ...nowhere.map(({ of, id }) => ({ check: "nowhere" as const, of, id })),
+    ...unreached.map((step) => ({ check: "unreached" as const, step })),
+    ...told((template, id) => launches.has(template) && unasked.has(id)).map((step) => ({
+      check: "launches" as const,
+      step,
+    })),
+    ...told((template) => !approved.has(template)).map((step) => ({ check: "approved" as const, step })),
+    ...whole.map((problem) => ({ check: "whole" as const, problem })),
+  ];
+}

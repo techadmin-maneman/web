@@ -4,7 +4,7 @@ import type { VisitType } from "../../config/visit-types.ts";
 import type { Answer, ToldResult } from "../../policy/calls.ts";
 import type { ChannelCode } from "../../policy/channels.ts";
 import type { ConsentPurpose, ConsentSource } from "../../policy/consents.ts";
-import type { Ask } from "../../policy/flows.ts";
+import type { Ask } from "../../policy/flow-asks.ts";
 import type { ContactOutcome, ContactWay } from "../../policy/leads.ts";
 import type { TaskExitHow, TaskGroup } from "../../policy/tasks.ts";
 import type { RefundReason } from "../money/custom-order-refunds.ts";

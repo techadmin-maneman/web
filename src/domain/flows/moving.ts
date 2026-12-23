@@ -5,7 +5,7 @@
 import type { Logger } from "../../log.ts";
 import { holdsPlace } from "../../policy/flow-place.ts";
 import { openRuns, type Which } from "./open-runs.ts";
-import { doOpen, type FlowToRun, type Pass, type Source } from "./pass.ts";
+import { closingBefore, doOpen, type FlowToRun, type Pass, type Source } from "./pass.ts";
 import { madeSources } from "./made-flows.ts";
 import { closeRuns } from "./runs.ts";
 import { TIMED_SOURCES } from "./sources.ts";
@@ -88,7 +88,9 @@ export async function moveAll(given: Moving, figures: TimedFigures): Promise<voi
   const flows = [...new Set(sources.map(({ flow }) => flow))];
   for (const { id, flow } of await loadFlows(db, flows)) {
     if (flow !== null) await look(pass, flow, sources, "every");
-    const before = sources.find((source) => source.flow === id)?.closesBefore(pass) ?? null;
+    const source = sources.find((each) => each.flow === id);
+    if (source === undefined) continue;
+    const before = flow === null ? source.closesBefore(pass) : closingBefore(pass, flow, source);
     if (before !== null) await closeRuns(db, id, before.toISOString(), now);
   }
 }

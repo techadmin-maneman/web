@@ -156,4 +156,17 @@
       margin-right: calc(var(--page-head-right) * -1);
     }
   }
+
+  /* At text a third larger a phone's line has no room for a word between a mark and even one action, so it too takes a
+     line of its own. */
+  @media (max-width: 340px) {
+    .row:has(> .lead > :not(.heading)):has(> .actions > * > :is(a, button)) {
+      flex-wrap: wrap;
+
+      > .actions {
+        flex: 0 0 calc(100% + var(--page-head-right));
+        margin-right: calc(var(--page-head-right) * -1);
+      }
+    }
+  }
 }

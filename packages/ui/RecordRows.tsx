@@ -199,9 +199,13 @@ export function figureOrNone(typed: string): number | null | undefined {
 
 /** One of a few choices, each by its value and the words it reads as. */
 export function ChoiceRow(
-  props: RowProps & { readonly value: string; readonly choices: readonly (readonly [string, string])[] },
+  props: RowProps & {
+    readonly value: string;
+    readonly shown?: ReactNode;
+    readonly choices: readonly (readonly [string, string])[];
+  },
 ) {
-  const shown = props.choices.find(([value]) => value === props.value)?.[1] ?? props.value;
+  const shown = props.shown ?? props.choices.find(([value]) => value === props.value)?.[1] ?? props.value;
   return (
     <EditableRow<string>
       id={props.id}

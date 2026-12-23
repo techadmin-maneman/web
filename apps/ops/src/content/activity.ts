@@ -284,6 +284,8 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "access.roles_use": "Switched to roles",
   "access.roles_back": "Switched back to grants",
   "flow.delete": "Flow deleted",
+  "flow.draft": "Flow draft changed",
+  "flow.discard": "Flow draft discarded",
   "flow.off": "Flow switched off",
   "flow.on": "Flow switched on",
   "flow.publish": "Flow published",

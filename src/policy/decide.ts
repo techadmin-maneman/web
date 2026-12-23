@@ -8,6 +8,7 @@ import {
   NOWHERE,
   type CallerAccess,
   type Department,
+  type Level,
   type PlacesReached,
 } from "./access.ts";
 import { AREAS, type Area } from "./areas.ts";
@@ -20,13 +21,15 @@ function areasOf(need: RouteNeed): readonly Area[] {
   return typeof need.area === "string" ? [need.area] : need.area;
 }
 
+const levelIn = (need: RouteNeed, area: Area): Level => need.levelIn?.[area] ?? need.level;
+
 /** Whether the roles reach a need, over any place where it keeps to the caller's own, nationally where not. */
 function rolesMeet(access: CallerAccess, roles: readonly HeldRole[], need: RouteNeed): boolean {
   const { caller, zoneOf } = access;
   if (caller.kind === "service") return caller.allowed && need.level === "view";
   if (!caller.active) return false;
   const where = need.ownPlaces === true ? "anywhere" : NATIONAL;
-  return areasOf(need).some((area) => rolesAllow(roles, { area, level: need.level, where, zoneOf }));
+  return areasOf(need).some((area) => rolesAllow(roles, { area, level: levelIn(need, area), where, zoneOf }));
 }
 
 /** Whether the caller's roles reach a need. */
@@ -43,7 +46,7 @@ export function reached(access: CallerAccess, need: RouteNeed): PlacesReached {
   if (!access.enforced || rolesMeet(access, roles, { ...need, ownPlaces: undefined })) return EVERYWHERE;
   if (caller.kind === "service" || !caller.active) return NOWHERE;
   const reaching = roles.filter((role) =>
-    areasOf(need).some((area) => rolesAllow([role], { area, level: need.level, where: "anywhere", zoneOf })),
+    areasOf(need).some((area) => rolesAllow([role], { area, level: levelIn(need, area), where: "anywhere", zoneOf })),
   );
   return { kind: "cities", cities: new Set(reaching.flatMap((role) => citiesIn(role.place, zoneOf))) };
 }
