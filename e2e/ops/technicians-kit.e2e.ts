@@ -5,7 +5,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { changedBy, fails, json, RAVI, TECHNICIANS, type OpsReply } from "./fixtures.ts";
+import { changedBy, fails, json, keeping, RAVI, TECHNICIANS, type OpsReply } from "./fixtures.ts";
 import { KITS, NO_ITEMS, REQUEST, STARTER, THEIR_ITEMS, TOOL_RECORD, TOOLS, uncosted } from "./fixtures/kits.ts";
 import { allBut } from "./fixtures/whoami.ts";
 import { expectNoBoxInATable } from "./no-box-in-a-table.ts";
@@ -215,13 +215,14 @@ test("declines what they asked for, with why", async ({ page }) => {
 
 test("settles what they did not receive, back where it was sent from or lost", async ({ page }) => {
   const gloves = THEIR_ITEMS.not_received.filter((item) => item.code === "gloves");
+  const kit = keeping(THEIR_ITEMS);
   let settled = 0;
   await open(page, {
-    [READ_KIT]: json(THEIR_ITEMS),
+    [READ_KIT]: kit.read,
     "POST /api/technicians/{id}/kit/not-received/{transfer}": (route) => {
       settled += 1;
       if (settled === 1) return fails(404, "not_found")(route);
-      return json({ ...THEIR_ITEMS, not_received: settled === 2 ? gloves : [] })(route);
+      return kit.to({ ...THEIR_ITEMS, not_received: settled === 2 ? gloves : [] })(route);
     },
   });
   const main = await pageOf(page, "Imran Qureshi", "Kit");
