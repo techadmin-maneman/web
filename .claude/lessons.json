@@ -4795,6 +4795,90 @@
    "added": "2026-12-23",
    "ref": "test/node/apps/ops/flow-drawer-words.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M448",
+   "class": "messaging",
+   "triggers": [
+    "vendor",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a vendor's answer that is no clear yes (a 200 with no success said, a field missing): held as unknown, and never as done",
+   "source": "PR-41-round-1",
+   "added": "2026-12-23",
+   "ref": "test/worker/messages/msg91-templates.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M449",
+   "class": "messaging",
+   "triggers": [
+    "vendor",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a refusal's reason as the vendor sent it (JSON, a code), told to ops only where it is a plain sentence, and logged whole",
+   "source": "PR-41-round-1",
+   "added": "2026-12-23",
+   "ref": "test/worker/messages/wordings-at-whatsapp.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M450",
+   "class": "logic",
+   "triggers": [
+    "write",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a state that ended or waits: the way out of it tried with nothing changed, and where the next step never comes (a setting off)",
+   "source": "PR-41-round-1",
+   "added": "2026-12-23",
+   "ref": "test/worker/messages/wordings.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M451",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a check on words, tried in Hindi too: a letter with its dot and without, a price and a count written the Hindi way, and in a button's label",
+   "source": "PR-41-round-1",
+   "added": "2026-12-23",
+   "ref": "test/node/policy/word-checks.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M452",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a new kind of record in the log, named in Activity by a word and not its code name",
+   "source": "PR-41-round-1",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/activity-sentences.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M453",
+   "class": "api",
+   "triggers": [
+    "api",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a refusal that names the field that is wrong, where one save carries several (a text and its buttons' labels)",
+   "source": "PR-41-round-1",
+   "added": "2026-12-23",
+   "ref": "test/worker/messages/message-words-routes.test.ts",
+   "automate": "test"
   }
  ]
 }
