@@ -14,6 +14,7 @@ import { captureLogs, markDatabase } from "../basics.ts";
 import { FLOW, MOBILE, PERSON, after, ended, idOfCall, limits, run, theStep } from "../calls/someone-to-call.ts";
 import { LINES, type Line } from "../calls/two-providers.ts";
 import { aConsent, aLead } from "../fixtures/index.ts";
+import { askToChange, confirmChange } from "../merging/merged.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 import { FIGURES } from "./timed-pass.ts";
 
@@ -87,4 +88,17 @@ it.each([
   await calls(2);
   await minute(3);
   expect(line.asked).toEqual([]);
+});
+
+it.each([
+  ["before we looked", -1],
+  ["once they were in the flow", 0],
+])("rings the number they have by then, once, where it changed %s", async (_, looked) => {
+  if (looked === 0) await look(0);
+  await askToChange("change", PERSON, "+919810000063", after(1));
+  await confirmChange("change", after(1));
+  await minute(2);
+  await minute(3);
+  expect(line.asked.map(({ mobileE164 }) => mobileE164)).toEqual(["+919810000063"]);
+  expect((await env.DB.prepare("SELECT id FROM flow_runs").all()).results).toHaveLength(1);
 });

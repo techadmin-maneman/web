@@ -165,7 +165,7 @@ describe("a flow ops made", () => {
     expect(await runs()).toHaveLength(1);
   });
 
-  it("sends nothing to one who sent STOP between the start and its first step, nor to one erased or merged away", async () => {
+  it("sends nothing to one who sent STOP between the start and its first step, nor to one erased", async () => {
     await aFlow();
     await leadAt(ONE, later(-2));
     await leadAt(TWO, later(-1));
