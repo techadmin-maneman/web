@@ -14,7 +14,13 @@ import {
   waitAdded,
 } from "../../../../apps/ops/src/flows/flow-edit.ts";
 import { laterThan, stepsGone } from "../../../../apps/ops/src/flows/drawer-words.ts";
-import { changesSaid, changeWords, checksOf, readAs } from "../../../../apps/ops/src/flows/publish-words.ts";
+import {
+  changesSaid,
+  changeWords,
+  checksOf,
+  readAs,
+  stepsToApprove,
+} from "../../../../apps/ops/src/flows/publish-words.ts";
 import { pathsOfStep, treeOf } from "../../../../apps/ops/src/flows/flow-tree.ts";
 import { askWords } from "../../../../apps/ops/src/flows/step-words.ts";
 import { flowChanges } from "../../../../src/policy/flow-diff.ts";
@@ -180,6 +186,14 @@ describe("the checks before publishing", () => {
     const said = checksOf(AFTER, [draft(first?.id), draft(second?.id)]).filter(({ isMet }) => !isMet);
     expect(said).toHaveLength(1);
     expect(said[0]?.words).toMatch(/^“.+” and “.+” have words to approve\.$/);
+  });
+
+  it("name each message once that waits on our approval, and none that waits on WhatsApp", () => {
+    const words = (standing: "draft" | "not_received" | "with_whatsapp" | "refused") =>
+      ({ check: "words", step: message.id, standing }) as const;
+    expect(stepsToApprove(AFTER, [words("draft"), words("draft")])).toHaveLength(1);
+    expect(stepsToApprove(AFTER, [words("not_received")])).toHaveLength(1);
+    expect(stepsToApprove(AFTER, [words("with_whatsapp"), words("refused")])).toEqual([]);
   });
 
   it("say which words a wait makes untrue", () => {

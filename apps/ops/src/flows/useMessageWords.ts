@@ -15,7 +15,7 @@ import type { Language } from "./said.ts";
 type Answered = Awaited<ReturnType<typeof api.words>>;
 
 /** Said over the words once they are no longer as they were read: by whom, where the change says. */
-function movedWords(now: MessageWords | null, before: MessageWords): string {
+export function movedWords(now: MessageWords | null, before: MessageWords): string {
   const last = now === null ? null : lastSet(now);
   if (last === null || last.at === lastSet(before)?.at) return copy.approve.moved;
   return copy.approve.changed(staffName(whoWords(last.by)), copy.languages[last.language], last.at);

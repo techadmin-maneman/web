@@ -100,6 +100,9 @@ export function backAsks({ history, standing }: MessageWords): string {
 export const hasBoth = ({ new: next }: MessageWords): boolean =>
   (next?.en ?? null) !== null && (next?.hi ?? null) !== null;
 
+/** Whether they wait on an approval of ours: a draft, or ones that never reached WhatsApp. */
+export const isToApprove = ({ standing }: MessageWords): boolean => standing === "draft" || standing === "not_received";
+
 /** The last change made to the new words; null where they have none of their own. */
 export function lastSet({ new: next }: MessageWords) {
   const sets = (["en", "hi"] as const).flatMap((language) => {

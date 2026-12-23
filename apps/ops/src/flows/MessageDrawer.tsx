@@ -90,7 +90,7 @@ function ButtonRows(props: {
 }
 
 /** The message's words as every step's are drawn (./said.ts). */
-function saidOf(message: MessageWords, keep: Words["keep"]): StepSaid {
+export function saidOf(message: MessageWords, keep: Words["keep"]): StepSaid {
   const labelsIn = (language: Language) => wordsFrom(message, language).buttons.map(({ label }) => label);
   return {
     ...shownOf(message),

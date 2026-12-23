@@ -1,0 +1,127 @@
+// Several messages' new words approved together from Check and publish (apps/ops/src/flows/ApproveAll.tsx), against the
+// API's own contract. Every word is made up.
+
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { said as copy } from "../../apps/ops/src/content/said.ts";
+import { ApproveAll } from "../../apps/ops/src/flows/ApproveAll.tsx";
+import type { MessageWords } from "../../apps/ops/src/flows/message-said.ts";
+import { contractChecked } from "./contract-fetch.ts";
+import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { answered } from "./render-hook.ts";
+
+const [FIRST, SECOND, LATER] = [1, 2, 3].map((each) => `11111111-1111-4111-8111-00000000000${String(each)}`);
+const STEPS = [
+  { template: "after_demo_v1", name: "Follow-up" },
+  { template: "first_nudge_v1", name: "First nudge" },
+];
+
+const words = (text: string) => ({ text, buttons: [] });
+const fresh = (text: string) => ({ ...words(text), status: "draft" as const, reason: null, set: null });
+const draftOf = (message: string, revision: string | undefined, text: string): MessageWords => ({
+  message,
+  locked: false,
+  standing: "draft",
+  going: { en: words("Hi, all done."), hi: words("काम हो गया।"), approved: null, revision: null },
+  new: { en: fresh(text), hi: fresh("धन्यवाद।"), approved: null, went_out: null },
+  history: [],
+  hindi_buttons: null,
+  details: [],
+  revision: revision ?? null,
+  longest: { text: 550, label: 25 },
+  submits: true,
+});
+
+let page: HTMLDivElement;
+let root: Root;
+/** The messages as the server has them, and what each approval named. */
+let kept: MessageWords[];
+let approved: unknown[];
+const reread = vi.fn(() => Promise.resolve());
+const onClose = vi.fn();
+
+/** Approves words named as they stand, and refuses any other, as the server does. */
+function approve(message: MessageWords, body: { revision: string }): Response {
+  approved.push([message.message, body.revision]);
+  if (message.revision !== body.revision || message.standing !== "draft") {
+    return Response.json({ error: { code: "superseded", request_id: "r" } }, { status: 409 });
+  }
+  const now: MessageWords = { ...message, standing: "with_whatsapp" };
+  kept = kept.map((each) => (each === message ? now : each));
+  return Response.json({ message: now });
+}
+
+beforeEach(async () => {
+  Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+  openDialogsAsJsdomCan();
+  reread.mockClear();
+  onClose.mockClear();
+  approved = [];
+  kept = [draftOf("after_demo_v1", FIRST, "Thank you."), draftOf("first_nudge_v1", SECOND, "Still thinking?")];
+  const answers = (url: string, init?: RequestInit) => {
+    const { pathname } = new URL(url, "https://ops.maneman.test");
+    const message = kept.find((each) => pathname.includes(each.message));
+    if (message === undefined) {
+      return Promise.resolve(Response.json({ error: { code: "internal_error", request_id: "r" } }, { status: 500 }));
+    }
+    if (typeof init?.body !== "string") return Promise.resolve(Response.json({ message }));
+    return Promise.resolve(approve(message, JSON.parse(init.body) as { revision: string }));
+  };
+  vi.stubGlobal("fetch", contractChecked("ops", answers));
+  page = document.createElement("div");
+  document.body.append(page);
+  root = createRoot(page);
+  await act(async () => {
+    root.render(createElement(ApproveAll, { name: "After the demo", steps: STEPS, reread, onClose }));
+    await answered();
+  });
+});
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+  page.remove();
+  vi.unstubAllGlobals();
+});
+
+const text = () => document.body.textContent;
+const press = async (name: string) => {
+  const button = [...document.querySelectorAll("button")].find((each) => each.textContent.trim() === name);
+  if (button === undefined) throw new Error(`no button "${name}"`);
+  await act(async () => {
+    button.click();
+    await answered();
+  });
+};
+
+describe("a flow's new words approved together", () => {
+  it("are each read under their step's name, and each approved as it was read", async () => {
+    for (const said of ["Follow-up", "Thank you.", "First nudge", "Still thinking?"]) expect(text()).toContain(said);
+    await press(copy.approve.all);
+    expect(approved).toEqual([
+      ["after_demo_v1", FIRST],
+      ["first_nudge_v1", SECOND],
+    ]);
+    expect([reread.mock.calls.length, onClose.mock.calls.length]).toEqual([1, 1]);
+  });
+
+  it("stop at one someone changed since, which is read again before it is approved", async () => {
+    kept = kept.map((each) => (each.revision === SECOND ? draftOf(each.message, LATER, "Any questions?") : each));
+    await press(copy.approve.all);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(text()).toContain(copy.approve.moved);
+    expect(text()).toContain("Any questions?");
+    expect(text()).not.toContain("Thank you.");
+    await press(copy.approve.both);
+    expect(approved.at(-1)).toEqual(["first_nudge_v1", LATER]);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("close where somebody else approved them all first", async () => {
+    kept = kept.map((each) => ({ ...each, standing: "with_whatsapp" }));
+    await press(copy.approve.all);
+    expect(approved).toEqual([["after_demo_v1", FIRST]]);
+    expect([reread.mock.calls.length, onClose.mock.calls.length]).toEqual([1, 1]);
+  });
+});

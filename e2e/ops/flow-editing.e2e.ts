@@ -13,6 +13,8 @@ import { drawers, editing as words, supersededBy } from "../../apps/ops/src/cont
 import { flowChanges } from "../../src/policy/flow-diff.ts";
 import { FlowDefinition } from "../../src/policy/flows.ts";
 import { flowPage, flows, steps } from "../../apps/ops/src/content/flows.ts";
+import { said } from "../../apps/ops/src/content/said.ts";
+import { DISMISS } from "../../packages/ui/words.ts";
 
 type Flow = typeof OPEN;
 
@@ -95,6 +97,23 @@ test("publishes nothing while a check is not met, and says which", async ({ page
   await expect(drawer).toContainText(words.faults.approved(OPEN.name));
   await expect(drawer).not.toContainText(words.checks.approved);
   await expect(button(drawer, words.publish.yes)).toHaveCount(0);
+});
+
+test("opens the words to approve from where the flow is published, and comes back to it", async ({ page }) => {
+  const { message } = wordsAsked("https://ops.maneman.test/api/message-words/consultation_follow_up_v3");
+  const fresh = { text: "Hi {{1}}, thank you.", buttons: [], status: "draft", reason: null, set: null };
+  const written = { ...message, standing: "draft", new: { en: fresh, hi: fresh, approved: null, went_out: null } };
+  await open(page, drafted([{ check: "words", step: "follow_up", standing: "draft" }]), () => ({
+    "GET /api/message-words/{message}": json({ message: written }),
+  }));
+  await button(page, words.publish.button).click();
+  const drawer = drawerOf(page, words.publish.button);
+  await expect(button(drawer, words.publish.yes)).toHaveCount(0);
+  await button(drawer, said.approve.title).click();
+  const approval = drawerOf(page, said.approve.title);
+  await expect(button(approval, said.approve.both)).toBeVisible();
+  await button(approval, DISMISS.cancel).click();
+  await expect(button(drawer, said.approve.title)).toBeVisible();
 });
 
 test("warns on the wait that makes a message's words untrue, and on no other step", async ({ page }) => {
