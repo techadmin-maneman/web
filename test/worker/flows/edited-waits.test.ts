@@ -4,12 +4,14 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
 import { AFTER_DEMO, FIT_NUDGES } from "../../../src/domain/flows/after-visit.ts";
+import { moveAll } from "../../../src/domain/flows/moving.ts";
+import { createLogger } from "../../../src/log.ts";
 import type { FlowDefinition, FlowStep } from "../../../src/policy/flows.ts";
 import { markDatabase } from "../basics.ts";
 import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { captureLogs } from "../helpers.ts";
 import { opsPublish } from "./edits.ts";
-import { minute, passOf } from "./timed-pass.ts";
+import { FIGURES, minute, passOf } from "./timed-pass.ts";
 
 const CLIENT = "11111111-1111-4111-8111-111111111111";
 const evening = (days: number) => new Date(Date.parse("2026-09-21T12:30:00Z") + days * 24 * 3_600_000);
@@ -37,10 +39,10 @@ const aDemo = () =>
     technician_id: "t1",
   });
 
-/** What the client was sent, and how many days on, over a pass and a minute each evening. */
-async function sentBy(days: number): Promise<string[]> {
+/** What the client was sent, and how many days on, over a pass and a minute each evening `from` one on. */
+async function sentBy(days: number, from = 0): Promise<string[]> {
   const sent: string[] = [];
-  for (let day = 0; day <= days; day += 1) {
+  for (let day = from; day <= days; day += 1) {
     await passOf([AFTER_DEMO, FIT_NUDGES], evening(day), { held: { awaiting: new Set(), reviewLink: null } });
     await minute(evening(day));
     const { results } = await env.DB.prepare("SELECT kind FROM outbound_messages WHERE created_at = ?1")
@@ -93,6 +95,25 @@ it("keeps a run for a wait that counts from a message", async () => {
   );
   await aDemo();
   expect(await sentBy(13)).toEqual(["0 consultation_follow_up", "2 fit_nudge", "11 fit_last_nudge"]);
+});
+
+it.each([
+  ["off", { off: true }, 0],
+  ["too late to go", {}, 1],
+] as const)("counts from when a message was gone past that was %s", async (_, change, from) => {
+  const until = { after: { step: "nudge" }, by: { days: 4 } } as const;
+  await opsPublish(
+    "after",
+    steps((step) => {
+      if (step.id === "nudge" && step.kind === "message") return { ...step, ...change };
+      return step.id === "week" && step.kind === "wait" ? { ...step, until } : step;
+    }),
+  );
+  await aDemo();
+  // Entered in time, and then nothing until the day's look: on the nudge's own day, or the day after it.
+  await sentBy(0);
+  await moveAll({ db: env.DB, now: evening(2 + from), log: createLogger() }, FIGURES);
+  expect(await sentBy(9, 2 + from)).toEqual([`${String(6 + from)} fit_last_nudge`]);
 });
 
 it("sends what follows a wait that counts from a message, by when that went", async () => {

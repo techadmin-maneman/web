@@ -36,6 +36,8 @@ interface Reached extends Place {
   readonly open: { readonly step: Action; readonly after: string } | null;
   /** The steps whose message went outside this run. */
   readonly gone: readonly string[];
+  /** The steps gone past undone, off or too late, that a later wait counts from: it counts from when they were. */
+  readonly passed: readonly Action[];
   readonly ended: Extract<FlowStep, { kind: "end" }>["outcome"] | "left" | null;
 }
 
@@ -239,6 +241,13 @@ function pastDone(step: Action, run: RunNow): string | undefined {
   return result === NOTHING_CAME ? (step.if_none ?? step.next) : step.next;
 }
 
+/** Whether a wait after a step not done counts from it. One no wait is before goes from its own write, and may still. */
+function isCountedFrom(flow: Placed, step: Action, run: RunNow, at: Clock): boolean {
+  if (run.done.has(step.id) || judgedBy(flow, step, run, at) === undefined) return false;
+  const after = reachedFrom(new Map(flow.steps.map((each) => [each.id, each])), step.id);
+  return flow.steps.some((each) => isWait(each) && countsFromStep(each) === step.id && after.has(each.id));
+}
+
 /**
  * Takes a run on from where it stands, one not looked at yet from the flow's first step. One that stood at a message has
  * the checks since the wait before it asked again: what they found may have changed while it waited for its hour.
@@ -247,12 +256,21 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reac
   const paths = pathsOf(flow);
   const used = new Set<string>();
   const gone: string[] = [];
+  const passed: Action[] = [];
   const stoodAt = place.step === null ? undefined : (passedOver(flow, place.step) ?? place.step);
   let id = stoodAt ?? flow.steps[0]?.id ?? "";
   let { left } = place;
   let fell = false;
   let toAskAgain = place.step;
-  const stop = (more: Partial<Reached> = {}): Reached => ({ step: id, left, gone, open: null, ended: null, ...more });
+  const stop = (more: Partial<Reached> = {}): Reached => ({
+    step: id,
+    left,
+    gone,
+    passed,
+    open: null,
+    ended: null,
+    ...more,
+  });
   for (;;) {
     const step = flow.steps.find((each) => each.id === id);
     if (step === undefined) return stop();
@@ -285,6 +303,7 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reac
     const action: Action = step;
     const done = pastDone(action, run);
     if (done !== undefined) {
+      if (isCountedFrom(flow, action, run, at)) passed.push(action);
       id = done;
       continue;
     }
@@ -298,6 +317,7 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reac
     if (is === "stands") return stop();
     if (is === "open") return stop({ open: { step: action, after } });
     if (is === "gone") gone.push(id);
+    else if (isCountedFrom(flow, action, run, at)) passed.push(action);
     id = action.next;
   }
 }

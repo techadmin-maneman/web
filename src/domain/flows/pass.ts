@@ -129,14 +129,15 @@ class Taking {
 
 interface Looked extends Pick<ReturnType<typeof walk>, "open" | "gone" | "standsAt" | "ended"> {
   readonly left: string | null;
+  readonly passed: readonly Action[];
 }
 
 /** What is open for a run and where it comes to stand, as its version is run; one not looked at yet begins at `from`. */
 function lookAt(version: Version, run: RunNow, place: Place & { readonly from: string | undefined }, at: Pass): Looked {
   const { from } = place;
-  if (!holdsPlace(version)) return { ...walk(version, run, at, from), left: null };
-  const { step, left, open, gone, ended } = settle(version, run, { ...place, step: place.step ?? from ?? null }, at);
-  return { open: open === null ? [] : [open], gone, standsAt: step, left, ended };
+  if (!holdsPlace(version)) return { ...walk(version, run, at, from), left: null, passed: [] };
+  const { step, left, open, ...rest } = settle(version, run, { ...place, step: place.step ?? from ?? null }, at);
+  return { ...rest, open: open === null ? [] : [open], standsAt: step, left };
 }
 
 /** Walks each run, does what is open after what `serves` names, and writes it. It answers the messages, for the queue. */
@@ -169,10 +170,15 @@ export async function doOpen(
       from: run.from,
     };
     const first = lookAt(steps, nowOf(run, { flow: steps, gone: given.gone, now }), place, pass);
-    const { open, gone } = first;
+    const { open, gone, passed } = first;
     const came = new Map(gone.map((step) => [step, "sent"]));
     for (const step of gone)
       settled.push({ runId: run.id, step, kind: "message", result: "sent", message: null, ...stood });
+    for (const { id: step, kind, longest } of passed) {
+      const result = longest === undefined ? "not_sent" : "failed";
+      settled.push({ runId: run.id, step, kind: kind as FlowStep["kind"], result, message: null, ...stood });
+      came.set(step, result);
+    }
     for (const { step, after } of open) {
       if (!given.serves(after) || !taking.hasRoom(step)) continue;
       const answer = (await kinds[step.kind]?.ask(step, run.reach)) ?? "held";
