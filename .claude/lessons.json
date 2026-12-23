@@ -5376,6 +5376,34 @@
     "M465",
     "M055"
    ]
+  },
+  {
+   "id": "M493",
+   "class": "ui",
+   "triggers": [
+    "copy",
+    "money"
+   ],
+   "check": "automated",
+   "text": "a thing that used to happen at once and can now wait: every screen that says it is done, the client's and the staff's, is found by its words (git grep the past tense) and says only what is true before, during and after",
+   "source": "PR-45-round-2",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/app/client-copy.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M494",
+   "class": "money",
+   "triggers": [
+    "vendor",
+    "write"
+   ],
+   "check": "automated",
+   "text": "an undo in a catch: a throw that comes after the outside thing was done (a refund made, a message sent) is not undone, so each step's throw is told apart and tested, not only the one before the asking",
+   "source": "PR-45-round-2",
+   "added": "2026-12-23",
+   "ref": "test/worker/booking/booking-in-request-recovery.test.ts",
+   "automate": "test"
   }
  ]
 }
