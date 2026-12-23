@@ -134,6 +134,30 @@ describe("an add-on taken off", () => {
     expect(payments.made.cancelledLinks).toEqual([]);
   });
 
+  // Razorpay takes a receipt once, a refund it took and failed later included.
+  it("goes back under a new receipt where ops' refund of it failed before, once, and is Finance's if that fails", async () => {
+    await theVisit(DYE.code);
+    await theyAgree(DYE.code, DYE.price.amount);
+    const { id = "", razorpay_payment_id: paymentId } = await linkPaid(DYE.code, DYE.price.amount);
+    const refund = { paymentId, amount: DYE.price.amount };
+    await payments.refund(paymentId, { amount: refund.amount, notes: {}, receipt: `p-${id}` });
+    await env.DB.prepare(
+      `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, created_at, updated_at)
+       VALUES ('refund-1', ?1, 'rfnd_first', ?2, 'failed', ?3, ?3)`,
+    )
+      .bind(id, refund.amount, new Date(NOW.getTime() - 60 * 60_000).toISOString())
+      .run();
+
+    expect((await Promise.all([takeOff(DYE.code), takeOff(DYE.code)])).map(({ status }) => status)).toEqual([204, 204]);
+    expect(payments.made.refunds).toEqual([refund, refund]);
+
+    await env.DB.prepare("UPDATE refunds SET status = 'failed', updated_at = ?1 WHERE id <> 'refund-1'")
+      .bind(NOW.toISOString())
+      .run();
+    expect((await takeOff(DYE.code)).status).toBe(204);
+    expect(payments.made.refunds).toHaveLength(2);
+  });
+
   it("taken off by a tap that stopped before its money went back gives it back when tapped again", async () => {
     await theVisit(DYE.code, SCALP.code);
     await theyAgree(DYE.code, DYE.price.amount);
