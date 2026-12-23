@@ -30,24 +30,26 @@ one, and a mistake must neither send anything nor lose anyone who is part-way.
    place of a list kept with each sender, and a flow's runs close only after its last wait.
 8. **A flow switched off takes nobody new.** Whoever is in it finishes, or is stopped there and then where ops say so, and
    those whose first wait is still to come are in it too: each is entered just before it goes off. On again, it takes
-   whoever started meanwhile as well, for the messages still to come; none goes later than it may, and nobody stopped
-   starts over. A message that goes at once is asked as it is sent.
+   whoever started meanwhile as well, for the messages still to come, and whom a version published while it was off would
+   else pass over (point 15). None goes later than it may, nobody is entered whose run would be closed at once, and nobody
+   stopped starts over. A message that goes at once is asked as it is sent.
 9. **A wait is set in its flow and nowhere else.** The check-in days, the credit reminders, the hours to answer a move, the
    own patch nudge and the service reminder's days are gone from Settings; Find a setting leads to the step. The stored
    values stay, as the versions a release brought still link to them. "At risk after the due date" stays in Settings for
-   the reports and tasks that read it, and migration 0325 puts the figure in force into Next service in its place.
+   the reports and tasks that read it, and migration 0326 puts the figure in force into Next service in its place.
 10. **Only what a flow can tell may be asked in it.** Conditions and fall-offs offer the facts its engine reads of the people
     in it (`src/policy/flow-answers.ts`), and the server refuses any other.
 11. **Growth at Manage changes the flows.** Clients & Care at Manage reads them and changes nothing.
 12. **No message goes at once after a wait in days.** Such a wait is over at midnight, and nothing holds a message back at
     night, so it goes from the reminder hour. The page makes it so in the same edit, and the server refuses any other. A
     wait with a time of day of its own would lift this; none has one yet.
-
-13. **A message whose words name a time keeps its wait and its hour.** "See you tomorrow" three days ahead would be wrong,
-    and its sender would drop it. The rule is one list, `NAMES_A_TIME` in `src/policy/flow-edits.ts`, until words can be
-    changed with the wait.
-14. **A run sends one kind of message once a day,** however its steps are ordered.
-15. **A longer first wait takes in whoever it makes start before the flow began,** as it is published. No other publish does.
+13. **A message whose words name a time keeps its wait, its hour and how late it may go.** "See you tomorrow" three days
+    ahead would be wrong, and its sender would drop it, as the sender of "thank you for having us today" does on a later
+    day. The rule is one list, `NAMES_A_TIME` in `src/policy/flow-edits.ts`, until words can be changed with the wait.
+14. **A run sends one kind of message once a day,** however its steps are ordered. A visit moved has a new run, so the
+    reminder of the evening before is held by the visit: one an evening, whatever hour of the next day it is moved to.
+15. **A longer first wait takes in whoever it makes start before the flow began,** in the one batch that publishes it, so
+    both land or neither; for a flow that is off, in the one that switches it on. No other publish does.
 16. **No run is held open past 24 months,** however long its waits.
 17. **The versions with a call have an index of their own,** as the look for calls is each minute and versions add up.
 

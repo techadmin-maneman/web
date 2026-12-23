@@ -9,7 +9,7 @@ import { reportProblem } from "../../../src/domain/care/app-reports.ts";
 import { deliveriesTo, receiveDelivery, sendDelivery } from "../../../src/domain/inventory/kit-deliveries.ts";
 import { addTools, loseTool, moveTool } from "../../../src/domain/inventory/tool-changes.ts";
 import { allTools, toolsWith } from "../../../src/domain/inventory/tools.ts";
-import { aTechnician } from "../fixtures/index.ts";
+import { aPayment, aPerson, aTechnician } from "../fixtures/index.ts";
 import { markDatabase, NOW } from "../basics.ts";
 
 const TECHNICIAN = "44444444-4444-4444-8444-444444444444";
@@ -82,6 +82,20 @@ describe("clearing the technician tester", () => {
     expect(await left("client_app_alerts")).toBe(1);
     await clear();
     expect([await left("client_app_alerts"), await left("people")]).toEqual([0, 0]);
+  });
+
+  it("clears a refund we owe for their job", async () => {
+    await aPayment({ id: "payment-1", person_id: (await aPerson()).id ?? "" });
+    await env.DB.prepare(
+      `INSERT INTO refunds_owed (id, kind, payment_id, appointment_id, what, amount, created_at)
+       VALUES ('nf-1', 'not_fitted', 'payment-1', ?1, 'for visit', 100, ?2)`,
+    )
+      .bind(JOB, NOW.toISOString())
+      .run();
+
+    await clear();
+
+    expect([await left("refunds_owed"), await left("appointments")]).toEqual([0, 0]);
   });
 
   // A job the tester closed as a no-show, which ops charged and the invented client disputed

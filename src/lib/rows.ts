@@ -1898,6 +1898,16 @@ export interface Rows {
     readonly left_closed: string | null;
     readonly gave_back: string | null;
   };
+  readonly refunds_owed: {
+    readonly id: string;
+    readonly kind: string;
+    readonly payment_id: string;
+    readonly appointment_id: string;
+    readonly what: string;
+    readonly amount: number;
+    readonly created_at: string;
+    readonly settled_at: string | null;
+  };
   readonly remedies: {
     readonly id: string;
     readonly person_id: string;

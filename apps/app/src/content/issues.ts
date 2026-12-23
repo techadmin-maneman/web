@@ -79,7 +79,7 @@ export const issues = {
     }
   },
   /** A ruling's words, where they are a word for it. */
-  ruled: { refunded: "Refunded", upheld: "The charge stands" } as Readonly<Record<string, string>>,
+  ruled: { refunded: "The charge doesn’t stand", upheld: "The charge stands" } as Readonly<Record<string, string>>,
   /** Raising one. */
   raise: {
     about: "What’s it about?",

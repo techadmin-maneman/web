@@ -8423,7 +8423,7 @@ Request body:
 }
 ```
 
-**409**: refund_not_due: the reason given does not hold, the order was free or paid by hand, or it is refunded already
+**409**: refund_not_due: the reason given does not hold, the order was free or paid by hand, or it is refunded already; refund_asked: another refund of its payment is or may be on its way
 
 ```json
 {
@@ -8440,7 +8440,8 @@ Request body:
             "code": {
               "type": "string",
               "enum": [
-                "refund_not_due"
+                "refund_not_due",
+                "refund_asked"
               ]
             }
           },
@@ -86761,7 +86762,7 @@ Request body:
           "$ref": "#/components/schemas/RefundsSoFar"
         },
         {
-          "description": "The payment's refunds as its list gave them when the drawer opened. Refused with terms_changed where they stand otherwise now, and where this or the key is left out."
+          "description": "The payment's refunds as its list gave them when the drawer opened. Refused with terms_changed where another sum is given back now or another refund has failed, and where this or the key is left out; with refund_not_due where only what was sent or asked for has moved."
         }
       ]
     }

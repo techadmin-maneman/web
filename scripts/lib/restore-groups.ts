@@ -172,6 +172,7 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
       "payments",
       "refunds",
       "refund_asks",
+      "refunds_owed",
       "razorpay_events",
       "payment_links",
       "advance_links",
@@ -181,7 +182,7 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
       "razorpay_settlements",
     ],
     leftAtT:
-      "Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to, and an add-on booked or added since is gone from its visit; an advance link sent since has no row, so a payment on it is not netted off the fit",
+      "Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to, and an add-on booked or added since is gone from its visit; an advance link sent since has no row, so a payment on it is not netted off the fit; a refund the system came to owe since, and had not sent, is forgotten",
     putBackBy: "Adding the rows since `<T>`, checked against Razorpay's dashboard",
   },
   {

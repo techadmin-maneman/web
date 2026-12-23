@@ -114,7 +114,7 @@ export const visits = {
       disputeClosed: (day: string) => keptWhole(`The days to dispute this charge ended on ${day}.`),
       disputed: {
         open: "You disputed this charge. We’re looking at it.",
-        refunded: "We looked at your dispute and refunded the charge.",
+        refunded: "We looked at your dispute. The charge doesn’t stand.",
         upheld: "We looked at your dispute. The charge stands.",
       },
     },

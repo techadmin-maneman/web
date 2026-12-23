@@ -214,19 +214,6 @@ export async function ruleOnDispute(
   if (open === null) return null;
   const refunded = input.ruling === "refunded";
   const ruled: RulingClaim = { table: "no_show_disputes", id: input.disputeId, rulingId: crypto.randomUUID() };
-  const message =
-    open.person_id === null
-      ? null
-      : rulingMessage(
-          db,
-          {
-            personId: open.person_id,
-            appointmentId: open.appointment_id,
-            kind: "no_show_dispute_ruled",
-            now: input.now,
-          },
-          ruled,
-        );
   const givesCreditBack = refunded && open.credit_spent === 1;
   const owed =
     refunded && open.kept_amount > 0
@@ -236,6 +223,11 @@ export async function ruleOnDispute(
           ruled,
         )
       : null;
+  const told = { appointmentId: open.appointment_id, now: input.now, refundOwed: owed !== null };
+  const message =
+    open.person_id === null
+      ? null
+      : rulingMessage(db, { ...told, personId: open.person_id, kind: "no_show_dispute_ruled" }, ruled);
   const [ruling] = await db.batch([
     db
       .prepare(

@@ -16,6 +16,7 @@ import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createStubBooks, type StubBooks } from "../../../src/providers/books/stub.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
+import { owePartOfVisit } from "../../../src/domain/money/add-on-refunds.ts";
 import { addOnsSet, DYE, SCALP } from "../booking/add-on-fixtures.ts";
 import { NOW } from "../basics.ts";
 import { aPayment, aPerson, aRefund, aVisit } from "../fixtures/index.ts";
@@ -140,6 +141,25 @@ describe("a visit's payment an add-on taken off gave part of back", () => {
 
     await heard(second, SCALP.price.amount, "processed", 3);
     for (let run = 0; run < 2; run += 1) await pass();
+    expect(applied()).toEqual([VISIT_PRICE]);
+    expect(await leftOver()).toEqual({ owed: 0, unset: 0 });
+    expect(told).toEqual([]);
+  });
+
+  it("waits while the add-on's refund is owed and not yet sent, with nobody told to refund it", async () => {
+    await takenOff(DYE);
+    await paid(VISIT_PRICE + DYE.price.amount);
+    const { amount } = DYE.price;
+    const part = { receipt: "ao-waits", appointmentId: VISIT, code: DYE.code, amount };
+    await owePartOfVisit(env.DB, part, NOW.toISOString()).run();
+    for (let run = 0; run < 3; run += 1) await pass();
+    expect(books.made.invoices).toHaveLength(1);
+    expect(applied()).toEqual([]);
+    expect(told).toEqual([]);
+
+    await env.DB.prepare("UPDATE refunds_owed SET settled_at = ?1").bind(NOW.toISOString()).run();
+    await refunded("add_on", amount, 1);
+    for (let run = 0; run < 3; run += 1) await pass();
     expect(applied()).toEqual([VISIT_PRICE]);
     expect(await leftOver()).toEqual({ owed: 0, unset: 0 });
     expect(told).toEqual([]);
