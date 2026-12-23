@@ -62,4 +62,6 @@ export const CONTAINER = {
   tableThird: "(width < 40rem)",
   /** Under it the site's header no longer holds the lockup, the free consultation and the menu side by side. */
   siteHeader: "(max-width: 328px)",
+  /** A phone at text a third larger: a record's head no longer holds a word between its mark and one action. */
+  recordHead: "(max-width: 340px)",
 } as const;
