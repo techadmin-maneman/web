@@ -4768,6 +4768,20 @@
    "added": "2026-12-23",
    "ref": "e2e/ops/flows.e2e.ts",
    "automate": "visual"
+  },
+  {
+   "id": "M446",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "A rule added to a shared part for one page (a smaller title, a tighter row) is measured on the pages that fill that part differently, with their action, badge or mark drawn, at each phone width, against main: it must change nothing where it is not needed.",
+   "source": "PR 31 round 2, ui FAIL",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/phones.e2e.ts",
+   "automate": "visual"
   }
  ]
 }
