@@ -5594,6 +5594,19 @@
    "added": "2026-12-23",
    "ref": "test/node/apps/ops/flow-drawer-words.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M510",
+   "class": "data",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "an edit offered from a list is tried at every choice of that list, and held to what it must not do, not only listed after: a branch put on a path of its own took itself and its steps out of the flow, where the test tried other places alone and another held only that the loss was said",
+   "source": "PR-32-round-9",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/flow-edit.test.ts",
+   "automate": "test"
   }
  ]
 }
