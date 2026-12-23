@@ -24,22 +24,17 @@ const GONE_CODES: Readonly<Partial<Record<string, TemplateGone>>> = {
   "132015": "PAUSED",
   "132016": "DISABLED",
 };
-/** What a refusal names where the message is at fault, or its number, and not the template. */
-const NOT_THE_TEMPLATE = /param|variable|component|button|header|media|image|number|recipient/i;
 
 /** By WhatsApp's code, how a refused message's template is gone; null where it was refused for anything else. */
 export const templateGoneBy = (code: string | null): TemplateGone | null =>
   code === null ? null : (GONE_CODES[code] ?? null);
 
-/** The same by what a refusal says: WhatsApp's code, else a sentence on the template and nothing else. */
-export function templateGoneIn(said: string): TemplateGone | null {
-  const code = /\b13\d{4}\b/.exec(said)?.[0];
-  if (code !== undefined) return templateGoneBy(code);
-  if (!/template/i.test(said) || NOT_THE_TEMPLATE.test(said)) return null;
-  if (/\bpaused\b/i.test(said)) return "PAUSED";
-  if (/\bdisabled\b/i.test(said)) return "DISABLED";
-  return /\bnot (found|exist|approved)\b/i.test(said) ? "DELETED" : null;
-}
+/**
+ * The same by what a refusal says, "132001: …" or "(#132001) …". By the code alone: a sentence on templates may be about
+ * our account, and six digits further in may be an address's pincode.
+ */
+export const templateGoneIn = (said: string): TemplateGone | null =>
+  templateGoneBy(refusalCodeOf(said) ?? /#(\d{6})\b/.exec(said)?.[1] ?? null);
 
 /** What a reply's failure starts with where no answer came in time: it may have gone, so it is not to be sent again unseen. */
 export const UNCONFIRMED = "unconfirmed";

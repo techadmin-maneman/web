@@ -93,9 +93,13 @@ async function endedAsGone({ db, log }: Sending, { form }: Sendable, { result }:
   return true;
 }
 
+const isErased = async (db: D1Database, personId: string): Promise<boolean> =>
+  (await db.prepare("SELECT 1 FROM people WHERE id = ?1 AND erased_at IS NULL").bind(personId).first()) === null;
+
 /**
  * Sends the message, and once more where WhatsApp no longer has the words ops gave it: those end, and it goes in the
- * ones before, `composed` afresh in them. `content` is the message in its template, as the first try sends it.
+ * ones before, `composed` afresh in them, unless its reader was erased meanwhile. `content` is the message in its
+ * template, as the first try sends it.
  */
 export async function sendInItsWords(
   context: Sending,
@@ -107,7 +111,8 @@ export async function sendInItsWords(
   const first = await sendContent(deps, mobileE164, content);
   if (!(await endedAsGone(context, content, first))) return first;
   const before = await inItsTemplate(context, personId, composed);
-  if ("skip" in before || before.form?.name === content.form?.name) return first;
+  if ("skip" in before || before.form?.name === content.form?.name || (await isErased(context.db, personId)))
+    return first;
   // WhatsApp refused the message with buttons before it was asked for the template.
   const { inChat: _refused, ...again } = { ...content, ...before };
   const second = await sendContent(deps, mobileE164, again);

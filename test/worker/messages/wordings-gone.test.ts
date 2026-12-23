@@ -104,8 +104,6 @@ describe("words WhatsApp says it no longer has as a message is sent", () => {
     ["132001: Template name does not exist in the translation", "DELETED"],
     ["(#132015) Template is paused", "PAUSED"],
     ["132016: Template is disabled", "DISABLED"],
-    ["template not found", "DELETED"],
-    ["Template demo is PAUSED", "PAUSED"],
   ])("leave it to go once in the old ones: %s", async (said, reason) => {
     const name = await words();
     expect(await confirm(refused(said))).toEqual([
@@ -166,9 +164,11 @@ describe("words WhatsApp says it no longer has as a message is sent", () => {
 
   it.each([
     ["the message's own fault", refused("132000: Number of parameters does not match the template"), "failed"],
-    ["a button's", refused("Template button not found"), "failed"],
-    ["our key", refused("Template not found", 401), "queued"],
-    ["MSG91's own fault", refused("Template not found", 503), "queued"],
+    ["our account's", refused("Template messaging is disabled for your account"), "failed"],
+    ["our balance's", refused("WhatsApp templates are paused as your wallet balance is low"), "failed"],
+    ["a number in an address", refused("Undeliverable to Sector 7, 132001"), "failed"],
+    ["our key", refused("132001: Template not found", 401), "queued"],
+    ["MSG91's own fault", refused("132001: Template not found", 503), "queued"],
     ["silence", () => Promise.reject(new DOMException("timed out", "TimeoutError")), "failed"],
   ] as const)("are not those it refuses for %s: it is asked once, and they stay", async (_whose, answer, state) => {
     const name = await words();
@@ -178,6 +178,17 @@ describe("words WhatsApp says it no longer has as a message is sent", () => {
       ["passed", null],
       ["passed", null],
     ]);
+  });
+
+  it("are not followed by the old ones to someone erased between the two", async () => {
+    const name = await words();
+    const erasedMeanwhile: Answer = async () => {
+      await env.DB.prepare("UPDATE people SET erased_at = ?1 WHERE id = ?2").bind(NOW.toISOString(), PERSON).run();
+      return GONE();
+    };
+    expect(await confirm(erasedMeanwhile)).toEqual([[name, "en"]]);
+    expect(await kept()).toMatchObject({ state: "failed", text: null });
+    expect((await standsAt(name))[0]).toEqual(["refused", "DELETED"]);
   });
 
   it("fail the message as any refusal where they are the ones the app came with", async () => {

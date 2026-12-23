@@ -209,8 +209,8 @@ function refusal(status: number, reply: unknown): SendResult {
   const detail = `HTTP ${String(status)} ${errorCodeIn(reply)}`.trim();
   if (status === 401 || status === 403) return { ok: false, transient: false, bridgeDown: true, detail };
   if (status === 429 || status >= 500) return { ok: false, transient: true, detail };
-  const templateGone = templateGoneIn(saidIn(reply));
-  return { ok: false, transient: false, detail, ...(templateGone === null ? {} : { templateGone }) };
+  const [templateGone] = saidIn(reply).flatMap((said) => templateGoneIn(said) ?? []);
+  return { ok: false, transient: false, detail, ...(templateGone === undefined ? {} : { templateGone }) };
 }
 
 /** MSG91 answers HTTP 200 with `hasError` or `status: "fail"` when it refuses a send. */
@@ -231,10 +231,12 @@ function jsonOf(reply: string): unknown {
 const requestIdOf = (reply: unknown): string | null =>
   RequestId.safeParse(reply).data?.request_id ?? MessageId.safeParse(reply).data?.data.message_uuid ?? null;
 
-/** All a refusal says, to be read and never logged: it may echo the recipient. */
-function saidIn(reply: unknown): string {
-  const { message = "", errors = "" } = Refused.safeParse(reply).data ?? {};
-  return `${message} ${typeof errors === "string" ? errors : JSON.stringify(errors)}`;
+const Coded = z.looseObject({ code: z.union([z.string(), z.number()]) });
+
+/** Each thing a refusal says, or its code alone, to be read and never logged: it may echo the recipient. */
+function saidIn(reply: unknown): string[] {
+  const { message = "", errors } = Refused.safeParse(reply).data ?? {};
+  return [message, typeof errors === "string" ? errors : String(Coded.safeParse(errors).data?.code ?? "")];
 }
 
 /** A short code for the log; numbers are masked, since a refusal may echo the recipient. */
