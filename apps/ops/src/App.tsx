@@ -42,7 +42,6 @@ const LeadsScreen = lazyScreen(() => import("./leads/LeadsScreen.tsx").then((mod
 const TodayScreen = lazyScreen(() => import("./today/TodayScreen.tsx").then((module) => module.TodayScreen));
 const TasksScreen = lazyScreen(() => import("./tasks/TasksScreen.tsx").then((module) => module.TasksScreen));
 const SettingsScreen = lazyScreen(() => import("./SettingsHub.tsx").then((module) => module.SettingsScreen));
-const FlowScreen = lazyScreen(() => import("./flows/FlowScreen.tsx").then((module) => module.FlowScreen));
 const TechnicianPayScreen = lazyScreen(() =>
   import("./technician-pay/TechnicianPayScreen.tsx").then((module) => module.TechnicianPayScreen),
 );
@@ -156,10 +155,7 @@ function Page({ route }: { route: Route }) {
   const mayCall = useMayCall();
   if (!mayOpenRoute(mayCall, route)) return <ClosedScreen />;
   if (route.page === "more") return <MoreScreen />;
-  if (route.page === "settings") {
-    if (route.flowId !== undefined) return <FlowScreen flowId={route.flowId} />;
-    return <SettingsScreen tab={route.tab} />;
-  }
+  if (route.page === "settings") return <SettingsScreen tab={route.tab} flowId={route.flowId} />;
   if (route.page === "clients") {
     if (route.clientId === null) return <FindClientScreen />;
     return <ClientScreen clientId={route.clientId} tab={route.tab} />;

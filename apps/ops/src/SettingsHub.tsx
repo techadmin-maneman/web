@@ -39,6 +39,8 @@ import { settingsApi } from "./settings/settings-api.ts";
 import { PanelLoading } from "@maneman/ui/States";
 import styles from "./settings-hub.module.css";
 
+const FlowScreen = lazyScreen(() => import("./flows/FlowScreen.tsx").then((module) => module.FlowScreen));
+
 /** Each page that is a screen of its own, loaded the first time it opens. */
 const SCREENS: Readonly<Record<ScreenTab, ComponentType>> = {
   cities: lazyScreen(() => import("./cities/CitiesScreen.tsx").then((module) => module.CitiesScreen)),
@@ -223,8 +225,13 @@ function Page({ tab }: { tab: SettingsTab }) {
   return <Screen />;
 }
 
+/** One of Settings' pages, or one flow's own, loaded from here so that the console's first load names neither. */
+export function SettingsScreen({ tab, flowId }: { tab: SettingsTab | null; flowId: string | undefined }) {
+  return flowId === undefined ? <SettingsPages tab={tab} /> : <FlowScreen flowId={flowId} />;
+}
+
 /** Settings' page, or on a phone its groups where none is open. */
-export function SettingsScreen({ tab }: { tab: SettingsTab | null }) {
+function SettingsPages({ tab }: { tab: SettingsTab | null }) {
   const [typed, setTyped] = useState("");
   const phone = useIsPhone();
   const query = typed.trim().toLocaleLowerCase("en-IN");

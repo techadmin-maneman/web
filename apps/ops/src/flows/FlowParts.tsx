@@ -2,7 +2,6 @@
 // stands on a step besides its words.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { CLIENT_ICONS } from "@maneman/brand/icons";
 import { Badge } from "@maneman/ui/Badge";
 import { classes } from "@maneman/ui/classes";
 import { Icon } from "@maneman/ui/Icon";
@@ -31,7 +30,7 @@ export function Lock({ page, step }: { page: FlowPage; step: string }) {
   if (page.flow.locked || lockOf(page.flow, step) !== "all") return null;
   return (
     <span className={styles.lock} role="img" aria-label={copy.locked} title={copy.locked}>
-      <Icon d={CLIENT_ICONS.lock} size="xs" />
+      <Icon d={ACTION_ICONS.lock} size="xs" />
     </span>
   );
 }
