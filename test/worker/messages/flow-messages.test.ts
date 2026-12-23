@@ -1,0 +1,54 @@
+// Which messages ops may give new words (docs/decisions/0441-new-wording-goes-to-whatsapp.md), over the flows as they are.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { listFlows } from "../../../src/domain/flows/flows.ts";
+import { flowMessages } from "../../../src/domain/messages/flow-messages.ts";
+import { captureLogs, markDatabase } from "../basics.ts";
+import { log } from "./visit-messages-fixtures.ts";
+
+beforeEach(async () => {
+  await markDatabase();
+  captureLogs();
+});
+
+const messages = async () => flowMessages(await listFlows(env.DB, log));
+
+/** A flow, whole or by its steps, with no lock on it, and a message it sends. */
+async function anOpenOne() {
+  for (const flow of await listFlows(env.DB, log)) {
+    if (flow.locked || Object.keys(flow.step_locks ?? {}).length > 0) continue;
+    const step = flow.in_force?.definition?.steps.find(({ kind }) => kind === "message");
+    if (step?.kind === "message") return { flow: flow.id, step: step.id, message: step.template };
+  }
+  throw new Error("every flow is locked");
+}
+
+describe("the messages ops may give new words", () => {
+  it("are those the flows send, and no other", async () => {
+    const all: ReadonlyMap<string, { locked: boolean }> = await messages();
+    const { message } = await anOpenOne();
+    expect(all.get(message)).toEqual({ locked: false });
+    expect(all.get("login_code_v1")).toEqual({ locked: true });
+    expect(all.has("cohort_app_v1")).toBe(false);
+  });
+
+  it.each([
+    ["their flow is locked whole", "UPDATE flows SET locked = 1 WHERE id = ?1"],
+    ["their step is locked", "UPDATE flows SET step_locks = json_object(?2, 'all') WHERE id = ?1"],
+    ["the locks cannot be read", "UPDATE flows SET step_locks = '[' WHERE id = ?1"],
+  ])("are locked where %s", async (_what, lock) => {
+    const { flow, step, message } = await anOpenOne();
+    const statement = env.DB.prepare(lock);
+    await (lock.includes("?2") ? statement.bind(flow, step) : statement.bind(flow)).run();
+    const all: ReadonlyMap<string, { locked: boolean }> = await messages();
+    expect(all.get(message)).toEqual({ locked: true });
+  });
+
+  it("keep their words open where only the step's place is locked", async () => {
+    const { flow, step, message } = await anOpenOne();
+    await env.DB.prepare("UPDATE flows SET step_locks = json_object(?2, 'place') WHERE id = ?1").bind(flow, step).run();
+    const all: ReadonlyMap<string, { locked: boolean }> = await messages();
+    expect(all.get(message)).toEqual({ locked: false });
+  });
+});
