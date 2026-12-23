@@ -23,7 +23,7 @@ import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
-import { buttonsOf, newOf, wordsOf } from "./message-words-told.ts";
+import { buttonsOf, newOf, wordsOf } from "./message-words.read.ts";
 
 const StandingSchema = z.union([z.enum(WORDING_STANDINGS), z.null()]).openapi({
   description:

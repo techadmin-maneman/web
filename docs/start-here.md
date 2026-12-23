@@ -385,12 +385,12 @@ docs/tracking.md).
 
 ### New words for the flows' messages
 
-- **Database work** (`src/domain/messages/`): `flow-messages` (which messages may have new words), `wordings` (each version and where it stands), `wording-edits` (given, changed and approved), `wordings-at-whatsapp` (sent to WhatsApp, and its answers read), `wording-in-force` (the words a send uses), `wording-reasons` (a refusal in words), `template-form` (a text's columns, checked)
+- **Database work** (`src/domain/messages/`): `flow-messages` (which messages may have new words), `wordings` (each version and where it stands), `wording-edits` (given, changed and approved), `wordings-at-whatsapp` (sent to WhatsApp, and its answers read), `wordings-let-go` (given up, or left for the ones before), `wording-in-force` (the words a send uses), `wording-gone` (ended where WhatsApp has them no more), `wording-reasons` (a refusal in words), `template-form` (a text's columns, checked)
 - **Rules** (`src/policy/`): `word-checks`
 - **Provider** (`src/providers/messaging/`): `msg91-templates`, `template-payload`
 - **Routes** (`src/routes/`): `ops/message-words`
 - **Jobs** (`src/scheduled/`): `flow-jobs`
-- **Tests:** `test/worker/messages/wordings.test.ts`, `test/worker/messages/wordings-at-whatsapp.test.ts`, `test/worker/messages/wordings-sent.test.ts`, `test/worker/messages/message-words-routes.test.ts`
+- **Tests:** `test/worker/messages/wordings.test.ts`, `test/worker/messages/wordings-at-whatsapp.test.ts`, `test/worker/messages/wordings-sent.test.ts`, `test/worker/messages/wordings-gone.test.ts`, `test/worker/messages/message-words-routes.test.ts`
 
 ### The flows of messages
 
