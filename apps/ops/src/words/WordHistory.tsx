@@ -13,7 +13,7 @@ import { words as copy } from "../content/words.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { placeOf } from "./WordForm.tsx";
 import form from "@maneman/ui/forms.module.css";
-import styles from "./word-history.module.css";
+import styles from "../lib/word-history.module.css";
 import { wordsApi } from "./words-api.ts";
 
 const versions = copy.versions;

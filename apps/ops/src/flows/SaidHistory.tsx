@@ -10,7 +10,7 @@ import { indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { useState } from "react";
 import { said as copy } from "../content/said.ts";
 import { staffName, whoWords } from "../lib/who.ts";
-import history from "../words/word-history.module.css";
+import history from "../lib/word-history.module.css";
 import styles from "./said.module.css";
 import type { Language, Past } from "./said.ts";
 
