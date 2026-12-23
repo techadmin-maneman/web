@@ -439,7 +439,7 @@ export async function refundAdvancesOfFit(db: D1Database, deps: OwedDeps, fitId:
 
 /**
  * Owes the kept advance of each cancelled fit whose cancel did not, ten minutes on, for the cron to send. One ops hold
- * an open alert for is theirs, as is one whose refund failed after the cancel, which Finance send.
+ * an open alert for is theirs, as is one whose refund failed, or was heard of as failed, after the cancel.
  */
 export async function oweLeftAdvances(db: D1Database, now: Date): Promise<void> {
   await db
@@ -447,7 +447,9 @@ export async function oweLeftAdvances(db: D1Database, now: Date): Promise<void> 
       oweAdvances(`EXISTS (SELECT 1 FROM appointments f JOIN visit_changes c ON c.appointment_id = f.id
             WHERE f.id = a.fit_id AND f.status = 'cancelled' AND c.kind = 'cancelled' AND c.created_at <= ?2
               AND NOT EXISTS (SELECT 1 FROM refunds r
-                WHERE r.payment_id = p.id AND r.status = 'failed' AND r.updated_at >= c.created_at))
+                WHERE r.payment_id = p.id AND r.status = 'failed' AND (r.updated_at >= c.created_at
+                  OR EXISTS (SELECT 1 FROM alerts l
+                    WHERE l.key = 'refund_failed:' || r.razorpay_refund_id AND l.first_seen_at >= c.created_at))))
           AND NOT EXISTS (SELECT 1 FROM alerts WHERE key = 'payment_refund:' || p.id AND resolved_at IS NULL)
           AND NOT EXISTS (SELECT 1 FROM alerts WHERE key >= 'payment_refund:' || p.id || ':'
             AND key < 'payment_refund:' || p.id || ';' AND resolved_at IS NULL)`),

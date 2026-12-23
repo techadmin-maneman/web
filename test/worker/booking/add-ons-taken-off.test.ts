@@ -427,10 +427,10 @@ describe("an add-on taken off", () => {
     await theyAgree(DYE.code, DYE.price.amount);
     const { id = "" } = await linkPaid(DYE.code, DYE.price.amount);
     await env.DB.prepare(
-      `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, ended_at, nth)
-       VALUES ('drawer-1', ?1, ?2, 'p-' || ?1, ?3, ?3, 1)`,
+      `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, nth)
+       VALUES ('drawer-1', ?1, ?2, 'p-' || ?1, ?3, 1)`,
     )
-      .bind(id, DYE.price.amount, NOW.toISOString())
+      .bind(id, DYE.price.amount, new Date(NOW.getTime() - 3 * 60_000).toISOString())
       .run();
     vi.spyOn(payments, "refund").mockRejectedValue(new ProviderError(400, "BAD_REQUEST_ERROR", "refunded already"));
     expect((await takeOff(DYE.code)).status).toBe(204);

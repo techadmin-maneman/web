@@ -51,6 +51,7 @@ import {
   changes,
 } from "./booking-in-request-fixtures.ts";
 import { aCreditSpent, aHold, anAdvance } from "../fixtures/index.ts";
+import { deliverRazorpay } from "../helpers.ts";
 import { resolveAlertStatement } from "../../../src/domain/platform/alerts.ts";
 
 beforeEach(async () => {
@@ -402,6 +403,27 @@ describe("a visit cancelled, when something fails after it is cancelled", () => 
       expect(receipts).toEqual([]);
     });
 
+    it("is left to Finance too where it failed before the cancel and we heard of it after", async () => {
+      const { deps, receipts } = await failedOnce();
+      await env.DB.prepare("UPDATE refunds SET status = 'created' WHERE id = 'refund-1'").run();
+      expect((await cancelFree(deps)).status).toBe(200);
+
+      const seconds = (date: Date) => Math.floor(date.getTime() / 1000);
+      const failed = { id: "rfnd_first", payment_id: "pay_advance", amount: 600_000, status: "failed" };
+      const heard = { ...failed, entity: "refund", created_at: seconds(at(-60 * 60)) };
+      const event = { entity: "event", event: "refund.failed", contains: ["refund"], created_at: seconds(at(-60)) };
+      const told = await deliverRazorpay(
+        { ...event, payload: { refund: { entity: heard } } },
+        { deps: { ...deps, now: () => at(60) } },
+      );
+      expect(told.status).toBe(200);
+      expect(await env.DB.prepare("SELECT key FROM alerts WHERE resolved_at IS NULL").first("key")).toBe(
+        "refund_failed:rfnd_first",
+      );
+      await refundPass(deps, 16);
+      expect(receipts).toEqual([]);
+    });
+
     it("is sent once by the job where the cancel did not, however many of its runs meet", async () => {
       const { id, deps, receipts, advanceRefunds } = await failedOnce();
       expect((await cancelFree(deps, failingAfterTheFirstBatch(env.DB))).status).toBe(202);
@@ -420,10 +442,10 @@ describe("a visit cancelled, when something fails after it is cancelled", () => 
     const { payment } = await anAdvance({ person_id: PERSON, fit_id: VISIT, razorpay_payment_id: "pay_advance" });
     const id = payment.id ?? "";
     await env.DB.prepare(
-      `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, ended_at, nth)
-       VALUES ('drawer-1', ?1, 600000, 'p-' || ?1, ?2, ?2, 1)`,
+      `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, nth)
+       VALUES ('drawer-1', ?1, 600000, 'p-' || ?1, ?2, 1)`,
     )
-      .bind(id, NOW.toISOString())
+      .bind(id, at(-3 * 60).toISOString())
       .run();
     const stub = createStubPayments();
     const deps = fakeDependencies({
