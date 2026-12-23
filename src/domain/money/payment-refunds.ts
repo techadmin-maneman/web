@@ -123,14 +123,15 @@ export async function refundPayment(
   // Kept as it is asked: should Razorpay have made it, its webhook brings the refund, and no later press says why.
   const keepUnanswered = () => auditStatement(db, { ...entry, action: "payment.refund_unanswered" }, written.now).run();
   // Razorpay made it already, by an ask it gave no answer to, and its webhook has not landed. The ask is left open, as
-  // one is where the asking threw: the payment is held until the webhook is likely in, or another part could go too.
+  // one is where Razorpay gave no answer or the asking threw: the payment is held until the webhook is likely in, or
+  // another part could go too.
   if (outcome.kind === "refunded" && outcome.refundId === null) {
     await keepUnanswered();
     return { kind: "nothing_left" };
   }
-  await endRefundAsk(db, { key: drawer.key, at: written.now, answered: outcome.kind !== "unanswered" });
+  if (outcome.kind === "unanswered") await keepUnanswered();
+  else await endRefundAsk(db, { key: drawer.key, at: written.now });
   if (outcome.kind !== "refunded") {
-    if (outcome.kind === "unanswered") await keepUnanswered();
     await deps.alertOnce({
       key: paymentRefundAlert(outcome.kind, asked.paymentId, receipt),
       ...refundLeftToOps(outcome.kind, `${rupees(amount)} of a payment`, paid.razorpay_payment_id, amount),

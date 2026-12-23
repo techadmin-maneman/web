@@ -11,7 +11,7 @@ CREATE TABLE refund_asks (
   -- What Razorpay knows the refund by: it makes one refund for each.
   receipt TEXT NOT NULL,
   asked_at TEXT NOT NULL,
-  -- When Razorpay answered, or gave none; NULL while it is being asked, or where the asking was cut off.
+  -- When Razorpay answered; NULL while it is being asked, or where it gave no answer or the asking was cut off.
   ended_at TEXT,
   -- 1 until Razorpay says it made the refund or would not: it may have made one it never answered.
   unanswered INTEGER NOT NULL DEFAULT 1 CHECK (unanswered IN (0, 1))

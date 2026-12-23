@@ -45,7 +45,10 @@ export async function refundsSoFarOf(db: D1Database, personId: string): Promise<
   return new Map(results.map(({ id, ...soFar }) => [id, soFar]));
 }
 
-/** How long an ask cut off holds the payment: past the two calls, ten seconds each, that a refund makes at most. */
+/**
+ * How long an ask cut off, or never answered, holds the payment: past the two calls, ten seconds each, that a refund
+ * makes at most, and until the webhook of one that was made is likely in.
+ */
 const HELD_FOR_MS = 2 * 60_000;
 
 export interface RefundAsk {
@@ -108,16 +111,13 @@ export async function claimRefund(
 }
 
 /**
- * Lets the payment go once Razorpay answered, or gave no answer: another refund of it may be asked for. Only the press
- * claimed at `at`: the same drawer's next one, still being asked, holds the payment until its own answer.
+ * Lets the payment go once Razorpay answered: another refund of it may be asked for. Only the press claimed at `at`: the
+ * same drawer's next one, still being asked, holds the payment until its own answer.
  */
-export async function endRefundAsk(
-  db: D1Database,
-  ask: { readonly key: string; readonly at: Date; readonly answered: boolean },
-): Promise<void> {
+export async function endRefundAsk(db: D1Database, ask: { readonly key: string; readonly at: Date }): Promise<void> {
   await db
-    .prepare("UPDATE refund_asks SET ended_at = ?2, unanswered = ?3 WHERE drawer_key = ?1 AND asked_at = ?2")
-    .bind(ask.key, ask.at.toISOString(), ask.answered ? 0 : 1)
+    .prepare("UPDATE refund_asks SET ended_at = ?2, unanswered = 0 WHERE drawer_key = ?1 AND asked_at = ?2")
+    .bind(ask.key, ask.at.toISOString())
     .run();
 }
 

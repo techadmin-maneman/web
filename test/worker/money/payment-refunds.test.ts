@@ -32,6 +32,12 @@ const send = (body: object, id = PAYMENT) =>
 const refund = async (reason = "Paid twice for the same fit", part?: { amount: number; key?: string }) =>
   send({ reason, seen: await seenNow(), ...(part ?? { key: crypto.randomUUID() }) });
 
+/** Every refund asked for so far, asked this many minutes earlier than it was. */
+const askedEarlier = async (minutes: number) =>
+  env.DB.prepare("UPDATE refund_asks SET asked_at = ?1")
+    .bind(new Date(NOW.getTime() - minutes * 60_000).toISOString())
+    .run();
+
 const codeOf = async (answer: Response) =>
   answer.status === 200 ? "sent" : (await answer.json<{ error: { code: string } }>()).error.code;
 
@@ -143,6 +149,7 @@ describe("POST /api/payments/{id}/refund", () => {
   it("still says to check a refund with no answer once another of the payment is refused", async () => {
     payments.refund = silent;
     expect((await refund("Goodwill", { amount: 500_000, key: DRAWER })).status).toBe(503);
+    await askedEarlier(2);
     payments.refund = refusing;
     expect((await refund("Goodwill", { amount: 300_000, key: OTHER })).status).toBe(503);
     const [check, failed, ...others] = await openAlerts();
@@ -159,6 +166,7 @@ describe("POST /api/payments/{id}/refund", () => {
     const seen = await seenNow();
     payments.refund = silent;
     expect(await codeOf(await send({ reason: "Paid twice", key: DRAWER, seen }))).toBe("unavailable");
+    await askedEarlier(2);
     payments.refund = refusing;
     const now = key === DRAWER ? seen : await seenNow();
     expect(await codeOf(await send({ reason: "Paid twice", key, seen: now }))).toBe("unavailable");
@@ -357,16 +365,33 @@ describe("POST /api/payments/{id}/refund", () => {
   });
 
   it.each([
-    ["refused", () => new Error("The payment is too old to refund.")],
-    ["never answered", () => new PaymentUnanswered("refund", new Error("The operation timed out."))],
-  ])("sends one again after one Razorpay %s, only from a drawer opened since", async (_, failure) => {
+    ["refused", 0, () => new Error("The payment is too old to refund.")],
+    ["never answered", 2, () => new PaymentUnanswered("refund", new Error("The operation timed out."))],
+  ])("sends one again after one Razorpay %s, %i minutes on, only from a drawer opened since", async (_, wait, why) => {
     const seen = await seenNow();
     const working = payments;
-    payments = { ...working, refund: () => Promise.reject(failure()) };
+    payments = { ...working, refund: () => Promise.reject(why()) };
     expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: DRAWER, seen }))).toBe("unavailable");
     payments = working;
+    await askedEarlier(wait);
     expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: OTHER, seen }))).toBe("terms_changed");
     expect(await codeOf(await refund("Goodwill", { amount: 500_000, key: crypto.randomUUID() }))).toBe("sent");
+  });
+
+  // A part has its own receipt from each drawer, so Razorpay would make both.
+  it("holds the payment two minutes for a part Razorpay may have made with no answer", async () => {
+    const working = payments;
+    payments = {
+      ...working,
+      refund: async (id, asked) => {
+        if (payments.made.refunds.length === 0) await working.refund(id, asked);
+        throw new PaymentUnanswered("refund", new Error("The operation timed out."));
+      },
+    };
+    expect(await codeOf(await refund("Goodwill", { amount: 500_000, key: DRAWER }))).toBe("unavailable");
+    payments = working;
+    expect(await codeOf(await refund("Goodwill", { amount: 500_000, key: OTHER }))).toBe("terms_changed");
+    expect(payments.made.refunds).toEqual([{ paymentId: "pay_twice", amount: 500_000 }]);
   });
 
   // The whole and a part go under different receipts, so Razorpay would not know the second for the first again.
@@ -450,10 +475,10 @@ describe("POST /api/payments/{id}/refund", () => {
     expect(await claimRefund(env.DB, ask, NOW)).toEqual({ askedBefore: false });
     // Still being asked, the first may yet be made.
     expect(await claimRefund(env.DB, ask, later)).toEqual({ askedBefore: true });
-    await endRefundAsk(env.DB, { key: DRAWER, at: NOW, answered: true });
+    await endRefundAsk(env.DB, { key: DRAWER, at: NOW });
     const other = { ...ask, key: OTHER, receipt: `pp-${OTHER}`, seen: { ...seen, asked: 1 } };
     expect(await claimRefund(env.DB, other, later)).toBeNull();
-    await endRefundAsk(env.DB, { key: DRAWER, at: later, answered: true });
+    await endRefundAsk(env.DB, { key: DRAWER, at: later });
     expect(await claimRefund(env.DB, other, later)).toEqual({ askedBefore: false });
   });
 
