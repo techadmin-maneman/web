@@ -31,11 +31,12 @@ import {
   waitPast,
 } from "../../../../apps/ops/src/flows/flow-edit.ts";
 import { pathOf, treeOf } from "../../../../apps/ops/src/flows/flow-tree.ts";
-import { comesByFall, fallMoved, watchable } from "../../../../apps/ops/src/flows/flow-ways.ts";
+import { standsAt, comesByFall, fallMoved, watchable } from "../../../../apps/ops/src/flows/flow-ways.ts";
 import type { FlowRead } from "../../../../apps/ops/src/flows/step-words.ts";
 import { flowChanges } from "../../../../src/policy/flow-diff.ts";
 import { editProblems, fromTheHour, textOf } from "../../../../src/policy/flow-edits.ts";
 import { FlowDefinition, nowhereIn, problemsOf, type FlowStep } from "../../../../src/policy/flows.ts";
+import { placesIn } from "../../../../apps/ops/src/flows/drawer-words.ts";
 import { FLOW_READS, flowRead } from "./flow-reads.ts";
 
 const AFTER = flowRead("after");
@@ -217,6 +218,23 @@ describe("a step's place", () => {
       "lost_wait",
       "end",
     ]);
+  });
+
+  it("loses no step of a flow, and never stays where it is, wherever a step is moved", () => {
+    for (const flow of FLOW_READS)
+      for (const { id, kind } of flow.definition.steps) {
+        if (kind === "end") continue;
+        for (const [place] of placesIn(flow, treeOf(flow))) {
+          const now = moved(flow, id, place);
+          if (now === null) continue;
+          const kept = new Set(now.steps.map((step) => step.id));
+          const lost = flow.definition.steps.filter((step) => step.kind !== "end" && !kept.has(step.id));
+          expect([flow.id, id, place, lost.map((step) => step.id)]).toEqual([flow.id, id, place, []]);
+          expect(standsAt(flow, id, place), `${flow.id} ${id} ${place}`).toBe(false);
+        }
+      }
+    expect(moved(AFTER, "going_ahead", "path:going_ahead:0")).toBeNull();
+    expect(moved(AFTER, "going_ahead", "start")).not.toBeNull();
   });
 
   it("leaves a whole flow wherever any step is moved or taken out, but for what falls off to it", () => {

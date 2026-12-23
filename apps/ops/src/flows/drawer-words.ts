@@ -7,8 +7,19 @@ import { fallsOf, reachedFrom, type Fall, type FlowDefinition, type FlowStep } f
 import { CHANGES } from "../content/flows.ts";
 import { drawers as copy, editing } from "../content/flow-drawers.ts";
 import { allPaths, otherWay, stepsIn, stopsHere, treeOf, type Drop, type FlowTree, type Path } from "./flow-tree.ts";
+import { standsAt } from "./flow-ways.ts";
 import { lockOf, type FlowView } from "./flow-view.ts";
-import { askWords, lateWords, lower, nameWords, placeWords, upper, waitWords, type FlowRead } from "./step-words.ts";
+import {
+  askWords,
+  eitherWords,
+  lateWords,
+  lower,
+  nameWords,
+  placeWords,
+  upper,
+  waitWords,
+  type FlowRead,
+} from "./step-words.ts";
 
 type Of<Kind extends FlowStep["kind"]> = Extract<FlowStep, { kind: Kind }>;
 
@@ -142,12 +153,14 @@ export function tellApart<Told extends readonly [step: string | null, words: str
 
 const PLACES = new WeakMap<FlowRead, ReadonlyMap<string, string>>();
 
-/** A place a step can be put, by the words it is chosen by: a step by its id, those that read the same told apart. */
-export function placeCalled(flow: FlowRead, place: string): string | undefined {
+function placesCalled(flow: FlowRead): ReadonlyMap<string, string> {
   const places = PLACES.get(flow) ?? new Map(placesIn(flow, treeOf(flow)));
   PLACES.set(flow, places);
-  return places.get(place);
+  return places;
 }
+
+/** A place a step can be put, by the words it is chosen by: a step by its id, those that read the same told apart. */
+export const placeCalled = (flow: FlowRead, place: string): string | undefined => placesCalled(flow).get(place);
 
 /** The place a step was put on, as its drawer names it. */
 export function putWords(flow: FlowRead, on: PutOn): string | undefined {
@@ -173,18 +186,14 @@ function placesOf({ definition: { steps, asides = [] } }: FlowRead, id: string):
 }
 
 /**
- * What a step comes after, by the name that place is chosen by: the one place that leads to it; or, where several ways
- * meet at it, what they all come from, and never one of them, which is a place of its own.
+ * What a step comes after, by the name that place is chosen by: the place all who come to it come by, or, where that is
+ * no one place, each way there.
  */
 export function comesAfter(flow: FlowRead, id: string): string {
-  const { steps } = flow.definition;
-  const [only, ...others] = placesOf(flow, id);
-  const words = afterWhat(flow, id);
-  if (only === undefined) return words;
-  if (others.length === 0) return putWords(flow, only) ?? words;
-  const parted = partedAt(steps, id);
-  const isPlace = steps.some((step) => placeCalled(flow, step.id) === words);
-  return (isPlace && parted !== undefined ? placeCalled(flow, parted.id) : undefined) ?? words;
+  const place = [...placesCalled(flow)].find(([each]) => standsAt(flow, id, each));
+  if (place !== undefined) return place[1];
+  const ways = new Set(placesOf(flow, id).flatMap((on) => putWords(flow, on) ?? []));
+  return ways.size > 1 ? eitherWords([...ways]) : afterWhat(flow, id);
 }
 
 /** Where a way leads: by the path it is first on, or, where that or its own words are another's too, as a place is. */

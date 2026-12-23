@@ -25,6 +25,7 @@ import {
   moved,
   ON,
   OWN,
+  pathThen,
   removed,
   waitAdded,
 } from "../../../../apps/ops/src/flows/flow-edit.ts";
@@ -44,11 +45,12 @@ function stepOf<Kind extends FlowStep["kind"]>(flow: FlowRead, id: string, kind:
 }
 const after = flowRead("after");
 const tree = treeOf(after);
-const path = (id: string) => {
-  const found = pathOf(tree, id);
+const pathIn = (flow: FlowRead, id: string) => {
+  const found = pathOf(treeOf(flow), id);
   if (found === undefined) throw new Error(`no path ${id}`);
   return found;
 };
+const path = (id: string) => pathIn(after, id);
 const drop = (id: string) => {
   const found = dropOf(tree, id);
   if (found === null) throw new Error(`no fall-off ${id}`);
@@ -194,23 +196,44 @@ describe("the drawers of a flow", () => {
     const flow = { ...after, definition: wait };
     expect(comesAfter(flow, "wait_1")).toBe("7 days after the demo, after They wear their own hair patch");
     expect(comesAfter(flow, "wait_1")).toBe(new Map(placesIn(flow, treeOf(flow))).get("week_own"));
-    for (const id of ["few_hours", "still_going_ahead", "lost_wait"])
-      expect(comesAfter(after, id)).toBe(afterWhat(after, id));
+    for (const id of ["few_hours", "lost_wait"]) expect(comesAfter(after, id)).toBe(afterWhat(after, id));
   });
 
   it("say where a step stands by words no other place it could go to has", () => {
     expect(comesAfter(after, "week_none")).toBe("Nudge them? WhatsApp about launches not given");
     expect(comesAfter(after, "two_days")).toBe("Fit booked already?");
-    // The steps of a flow whose messages go at once are not moved.
-    for (const flow of FLOW_READS.filter(({ id }) => answersOf(id).length > 0))
-      for (const { id, kind } of flow.definition.steps) {
-        if (kind === "end") continue;
-        const others = placesIn(flow, treeOf(flow)).filter(
-          ([place]) => place !== id && moved(flow, id, place) !== null,
-        );
-        const alike = others.filter(([, words]) => words === comesAfter(flow, id));
-        expect(alike, `${flow.id} ${id}`).toEqual([]);
-      }
+    expect(comesAfter(after, "still_going_ahead")).toBe("Nudge them?");
+    const alike = (flow: FlowRead, id: string) =>
+      placesIn(flow, treeOf(flow))
+        .filter(([place, words]) => place !== id && words === comesAfter(flow, id) && moved(flow, id, place) !== null)
+        .map(([place]) => `${flow.id} ${id} ${place}`);
+    const flows = FLOW_READS.filter(({ id }) => answersOf(id).length > 0);
+    const found = flows.flatMap((flow) =>
+      flow.definition.steps.flatMap(({ id, kind }) => (kind === "end" ? [] : alike(flow, id))),
+    );
+    // One that comes after a wait some skip or leave by stands there no less.
+    const counted = { side: "after", moment: "trigger" } as const;
+    for (const flow of flows)
+      for (const [place] of placesIn(flow, treeOf(flow)))
+        for (const past of ["skip", "end"] as const) {
+          const definition = waitAdded(flow, place, { id: "wait_1", counted, past, unit: "days", many: 60 });
+          const wait = definition?.steps.find(({ id }) => id === "wait_1");
+          if (definition === null || wait?.kind !== "wait") continue;
+          const next = definition.steps.find(({ id }) => id === wait.next);
+          const ids = ["wait_1", ...(next === undefined || next.kind === "end" ? [] : [next.id])];
+          found.push(...ids.flatMap((id) => alike({ ...flow, definition }, id)));
+        }
+    expect(found).toEqual([]);
+  });
+
+  it("say the ways that meet at a step where they are only some of a branch's", () => {
+    const day = flowRead("day");
+    const definition = pathThen(day, pathIn(day, "which_reminder:0"), "two_hours_before");
+    const said = comesAfter({ ...day, definition }, "demo_soon");
+    expect(said).toMatch(/ or /);
+    expect(placesIn({ ...day, definition }, treeOf({ ...day, definition })).map(([, words]) => words)).not.toContain(
+      said,
+    );
   });
 
   it("name an end as an end, though a path aside has nothing before it", () => {

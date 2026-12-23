@@ -554,7 +554,7 @@ test("gives a row's long choices its whole line while it is changed, and leaves 
   await page.reload();
   await at(page, "path:going_ahead:0").getByRole("button").first().click();
   await path.getByRole("button", { name: CHANGES.own_patch_unmarked }).click();
-  for (const label of [drawers.whileOn, drawers.theyGoTo]) {
+  for (const label of [drawers.whileOn, drawers.if, drawers.theyGoTo]) {
     const { select, beside } = await changing(drawerOf(page, drawers.titles.fall), label);
     expect(beside, label).toBe(0);
     await tellsApart(select);
