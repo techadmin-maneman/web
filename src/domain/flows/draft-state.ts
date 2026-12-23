@@ -8,6 +8,7 @@ import type { SettingLink } from "../../policy/flow-lengths.ts";
 import type { FlowDefinition, StepLocks } from "../../policy/flows.ts";
 import type { WordingStanding } from "../../policy/wording-standings.ts";
 import { wordingStandings } from "../messages/wordings.ts";
+import { publishWordProblems } from "./publish-words.ts";
 import { stepMessages, type StepMessage, type StepMessages } from "./step-messages.ts";
 
 /** Told apart by its text, so that an edit made from another is refused. */
@@ -18,29 +19,46 @@ interface Given {
   readonly valueOf: (link: SettingLink) => number | null;
   /** The version in force; null where it cannot be read. */
   readonly was: FlowDefinition | null;
+  /** What its messages are and say, and where their new words stand; read where not given. */
+  readonly said?: Said;
 }
 
-/** What stops a version going live, from what its messages are and say, and where the settings stand. */
-export function faultsOf(
+type Said = StepMessages & { readonly standings: ReadonlyMap<string, WordingStanding> };
+
+async function saidIn(db: D1Database, definition: FlowDefinition): Promise<Said> {
+  const [said, standings] = await Promise.all([stepMessages(db, [definition]), wordingStandings(db)]);
+  return { ...said, standings };
+}
+
+/** What stops a version of a flow going live, from its messages, the words ops wrote and where the settings stand. */
+export async function faultsNow(
+  db: D1Database,
+  flow: string,
   definition: FlowDefinition,
-  { messages, times, standings }: StepMessages & { readonly standings: ReadonlyMap<string, WordingStanding> },
-  given: Given,
-): PublishFault[] {
+  { said, ...given }: Given,
+): Promise<PublishFault[]> {
+  const [{ messages, times, standings }, words] = await Promise.all([
+    said ?? saidIn(db, definition),
+    publishWordProblems(db, flow, definition),
+  ]);
   const named = (which: (message: StepMessage) => boolean): ReadonlySet<string> =>
     new Set(messages.flatMap((message) => (which(message) ? [message.template] : [])));
-  return publishFaults(definition, {
+  const faults = publishFaults(definition, {
     ...given,
     times,
     standings,
     approved: named(({ approved }) => approved),
     launches: named(({ consent }) => consent === "whatsapp_launches"),
   });
-}
-
-/** The same, its messages read for it. */
-export async function faultsNow(db: D1Database, definition: FlowDefinition, given: Given): Promise<PublishFault[]> {
-  const [said, standings] = await Promise.all([stepMessages(db, [definition]), wordingStandings(db)]);
-  return faultsOf(definition, { ...said, standings }, given);
+  // One whose own words may not go out is told of once, though WhatsApp has not approved them either: by where its new
+  // words stand, if it has any, as those are what ops see to.
+  const renewed = new Set(faults.flatMap((fault) => (fault.check === "new_words" ? [fault.step] : [])));
+  const held = words.filter(({ step }) => !renewed.has(step));
+  const told = new Set(words.map(({ step }) => step));
+  return [
+    ...faults.filter((fault) => fault.check !== "approved" || !told.has(fault.step)),
+    ...held.map((problem) => ({ check: "words" as const, ...problem })),
+  ];
 }
 
 export interface DraftState {

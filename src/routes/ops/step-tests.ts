@@ -10,7 +10,9 @@ import type { App } from "../../http/context.ts";
 import { errorResponse, refuse, type ErrorCode } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
-import { inFlows, writtenBy } from "./message-words.ts";
+import { idsOf } from "../../domain/messages/wordings-let-go.ts";
+import { heldMessage } from "./message-words.read.ts";
+import { writtenBy } from "./message-words.ts";
 
 const testersRoute = opsRoute({
   method: "get",
@@ -54,7 +56,7 @@ const testRoute = opsRoute({
   responses: {
     204: { description: "On its way" },
     400: errorResponse("invalid_request: fields names to where they have no mobile, or language where none is written"),
-    404: errorResponse("not_found: no flow sends it"),
+    404: errorResponse("not_found: no flow sends it, and ops did not write it"),
     409: errorResponse(
       "superseded: others go out since they were read; number_in_use: the mobile is a client's by now; " +
         "template_awaiting: WhatsApp has not passed the words; not_ready: staging does not message the mobile; " +
@@ -81,7 +83,7 @@ export function registerOpsStepTests(app: App): void {
   app.openapi(testersRoute, async (c) => c.json({ people: await testers(c.env.DB) }, 200));
 
   app.openapi(testRoute, async (c) => {
-    const held = await inFlows(c, c.req.valid("param").message);
+    const held = await heldMessage(c, c.req.valid("param").message);
     if (held === null) return refuse(c, "not_found");
     if (held.locked) return refuse(c, "not_changeable");
     const { to: typed, language, going_revision: goingRevision } = c.req.valid("json");
@@ -94,14 +96,16 @@ export function registerOpsStepTests(app: App): void {
       log,
       origin: PUBLIC_ORIGIN[config.environment],
     };
-    const outcome = await sendTest(context, { message: held.message, language, to, goingRevision });
+    const { message, own } = held;
+    const test = { message, copiedFrom: own?.copiedFrom ?? null, language, to, goingRevision };
+    const outcome = await sendTest(context, test);
     if (outcome !== "sent") {
       const refused = REFUSED[outcome];
       return refuse(c, refused.code, "fields" in refused ? refused.fields : undefined);
     }
     const written = writtenBy(c);
     const subject = { kind: "message_words", id: held.message };
-    const detail = { flow: held.flow, step: held.step, to, language };
+    const detail = { ...idsOf(held.sentBy), to, language };
     await recordAudit(c.env.DB, opsEntry(written, "message_words.test", subject, detail), written.now);
     return c.body(null, 204);
   });

@@ -32,6 +32,11 @@ export const AUDIT_ACTIONS = [
   "word.set",
   // A flow's message given new words, and those words approved, which sends them to WhatsApp
   // (docs/decisions/0442-new-wording-goes-to-whatsapp.md).
+  "flow_message.add",
+  "flow_message.set",
+  "flow_message.copy",
+  "call_words.set",
+  "call_words.approve",
   "message_words.set",
   "message_words.approve",
   "message_words.give_up",

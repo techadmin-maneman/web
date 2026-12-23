@@ -5445,6 +5445,48 @@
    "added": "2026-12-23",
    "ref": "test/node/apps/ops/flow-diff-edits.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M498",
+   "class": "data",
+   "triggers": [
+    "write",
+    "list"
+   ],
+   "check": "automated",
+   "text": "a property test works its answer out by a rule of its own, never by the guess the code makes: one that passed over the same steps as the code called four rounds of unlisted changes clean; break each part of the code once and see it fail",
+   "source": "PR-32-round-4",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/flow-diff-edits.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M499",
+   "class": "data",
+   "triggers": [
+    "copy",
+    "list"
+   ],
+   "check": "automated",
+   "text": "a line that says a step was added or moved names the very way it was put on, by the words it was chosen by: named by where its ways meet, it hid which path the step went on",
+   "source": "PR-32-round-4",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/publish-words.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M500",
+   "class": "data",
+   "triggers": [
+    "write",
+    "list"
+   ],
+   "check": "automated",
+   "text": "what is put inside something just added has a line of its own, and the added thing says its place and where it leads: excused as told with the thing around it, a fall-off on a new path and a new path asked first went live unsaid, the test excusing them as the code did",
+   "source": "PR-32-round-5",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/flow-diff-edits.test.ts",
+   "automate": "test"
   }
  ]
 }

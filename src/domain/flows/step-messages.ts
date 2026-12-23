@@ -4,9 +4,12 @@ import { approvedParams, type TemplateForm } from "../../config/approved-templat
 import { isKnownTemplate } from "../../config/message-templates.ts";
 import { consentOfMessage, type MessageConsent } from "../../policy/consents.ts";
 import type { FlowDefinition } from "../../policy/flows.ts";
+import { consentOfOwn, isOwnMessage, type OwnMessageId } from "../../policy/own-messages.ts";
 import { timesNamed, type TimeSaid } from "../../policy/time-words.ts";
+import { ownMessage } from "../messages/own-messages.ts";
 import { templatesToShow } from "../messages/template-rows.ts";
 import { samplesOf, wordedSamplesOf } from "../messages/template-samples.ts";
+import { messageWords } from "../messages/wordings.ts";
 
 interface Words {
   readonly body: string;
@@ -17,6 +20,8 @@ interface Words {
 }
 export interface StepMessage {
   readonly template: string;
+  /** What ops call one they wrote; null for one of the code's. */
+  readonly name: string | null;
   /** Whether WhatsApp has approved it; one it has not is not sent. */
   readonly approved: boolean;
   /** Null for one that needs no consent. */
@@ -46,14 +51,43 @@ export interface StepMessages {
   readonly times: ReadonlyMap<string, TimeSaid[]>;
 }
 
-/** The messages these versions send, each once. */
+type Said = StepMessage & { readonly times: TimeSaid[] };
+
+const timesIn = ({ en, hi }: Readonly<Record<"en" | "hi", TemplateForm | null>>): TimeSaid[] =>
+  [en, hi].flatMap((form) => timesNamed(form?.body ?? ""));
+
+/** A message ops wrote: the words going out or, before there are any, those that are to. */
+async function ownStepMessage(db: D1Database, id: OwnMessageId): Promise<Said[]> {
+  const [message, { going, next }] = await Promise.all([ownMessage(db, id), messageWords(db, id)]);
+  if (message === null) return [];
+  const isGoing = going.en !== null;
+  const { en, hi } = isGoing ? going : { en: next?.texts.en?.form ?? null, hi: next?.texts.hi?.form ?? null };
+  return [
+    {
+      template: id,
+      name: message.name,
+      approved: isGoing,
+      consent: consentOfOwn(message.kind),
+      en: wordsOf(en, wordedSamplesOf(id, "en")),
+      hi: wordsOf(hi, wordedSamplesOf(id, "hi")),
+      hi_approved: isGoing,
+      times: timesIn({ en, hi }),
+    },
+  ];
+}
+
+/** The messages these versions send, each once, those ops wrote last. */
 export async function stepMessages(db: D1Database, versions: readonly FlowDefinition[]): Promise<StepMessages> {
-  const named = versions.flatMap(({ steps }) =>
-    steps.flatMap((step) => (step.kind === "message" ? step.template : [])),
+  const named = new Set(
+    versions.flatMap(({ steps }) => steps.flatMap((step) => (step.kind === "message" ? step.template : []))),
   );
-  const templates = await templatesToShow(db, [...new Set(named)].filter(isKnownTemplate));
-  const messages = [...templates].map(([template, { name, approved, forms, worded, awaitingHindi }]) => ({
+  const [templates, own] = await Promise.all([
+    templatesToShow(db, [...named].filter(isKnownTemplate)),
+    Promise.all([...named].filter(isOwnMessage).map((id) => ownStepMessage(db, id))),
+  ]);
+  const ours = [...templates].map(([template, { name, approved, forms, worded, awaitingHindi }]) => ({
     template,
+    name: null,
     approved: approved || worded !== null,
     consent: consentOfMessage(template),
     en:
@@ -63,12 +97,11 @@ export async function stepMessages(db: D1Database, versions: readonly FlowDefini
         ? wordsOf(forms.hi ?? awaitingHindi, samplesOf(name, "hi"))
         : wordsOf(worded.hi, wordedSamplesOf(template, "hi")),
     hi_approved: forms.hi !== null || worded !== null,
+    times: timesIn(worded ?? forms),
   }));
-  const times = new Map(
-    [...templates].map(([template, { forms, worded }]) => {
-      const { en, hi } = worded ?? forms;
-      return [template, [en, hi].flatMap((form) => timesNamed(form?.body ?? ""))] as const;
-    }),
-  );
-  return { messages, times };
+  const said: Said[] = [...ours, ...own.flat()];
+  return {
+    messages: said.map(({ times: _, ...message }) => message),
+    times: new Map(said.map(({ template, times }) => [template, times])),
+  };
 }

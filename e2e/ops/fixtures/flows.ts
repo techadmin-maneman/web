@@ -123,6 +123,7 @@ export const AFTER_THE_DEMO: Flow = {
   messages: [
     {
       template: "consultation_follow_up_v3",
+      name: null,
       approved: true,
       consent: "whatsapp_visits",
       en: { body: "Hi Rohit, your demo is done.\nAny question, reply here.", buttons: ["Open the app"], stop: null },
@@ -132,6 +133,7 @@ export const AFTER_THE_DEMO: Flow = {
     },
     {
       template: "fit_last_nudge_v1",
+      name: null,
       approved: true,
       consent: "whatsapp_launches",
       en: { body: "Hi Rohit, still thinking it over?", buttons: ["Book"], stop: "Stop these messages" },

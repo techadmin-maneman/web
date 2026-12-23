@@ -3,18 +3,12 @@
 
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { isKnownTemplate, type TemplateName } from "../../config/message-templates.ts";
 import { listFlows } from "../../domain/flows/flows.ts";
-import { flowMessages, type FlowMessage } from "../../domain/messages/flow-messages.ts";
-import { detailsOf } from "../../domain/messages/template-samples.ts";
-import {
-  approveWording,
-  firstHindiOf,
-  LONGEST_LABEL,
-  LONGEST_MESSAGE,
-  setWording,
-} from "../../domain/messages/wording-edits.ts";
-import { messageWords, standingOf, wordingStandings, type Forms } from "../../domain/messages/wordings.ts";
+import { flowMessages } from "../../domain/messages/flow-messages.ts";
+import { ownWordsOf } from "../../domain/messages/own-messages.ts";
+import { bookingPageOf } from "../../domain/messages/own-words.ts";
+import { approveWording, fieldOf, setWording } from "../../domain/messages/wording-edits.ts";
+import { wordingStandings } from "../../domain/messages/wordings.ts";
 import { WORDING_STANDINGS } from "../../policy/wording-standings.ts";
 import { AT_ONCE, submitApproved } from "../../domain/messages/wordings-at-whatsapp.ts";
 import { createCallBudget } from "../../lib/call-budget.ts";
@@ -25,7 +19,7 @@ import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
-import { buttonsOf, newOf, wordsOf } from "./message-words.read.ts";
+import { asItStands, heldMessage } from "./message-words.read.ts";
 
 const StandingSchema = z.union([z.enum(WORDING_STANDINGS), z.null()]).openapi({
   description:
@@ -94,7 +88,8 @@ const MessageWordsSchema = z
       .extend({
         revision: z.union([z.uuid(), z.null()]).openapi({
           description:
-            "What going back from them names; null where they are the ones the app came with, with none before.",
+            "What a change and going back from them name; null where they are the ones the app came with, or there are " +
+            "none yet.",
         }),
       })
       .strict()
@@ -123,8 +118,8 @@ const MessageWordsSchema = z
       .array(inBoth(GoingSchema, "Who approved them, and when; null for the ones the app came with.").strict())
       .openapi({
         description:
-          "The words in force, then each that went out before them, down to the ones the app came with. Going back " +
-          "brings the second.",
+          "The words in force, then each that went out before them, down to the ones the app came with, which a message " +
+          "ops wrote has none of. Going back brings the second.",
       }),
     hindi_buttons: z.union([ButtonsSchema, z.null()]).openapi({
       description: "The buttons a first Hindi text begins with; null where there is one.",
@@ -184,7 +179,7 @@ const oneRoute = opsRoute({
   path: PATH,
   summary: "One message's words in each language: those going out, and the new ones",
   request: { params },
-  responses: { 200: answer, 404: errorResponse("not_found: no flow sends it") },
+  responses: { 200: answer, 404: errorResponse("not_found: no flow sends it, and ops did not write it") },
 });
 
 const setRoute = opsRoute({
@@ -220,12 +215,13 @@ const setRoute = opsRoute({
     400: errorResponse(
       "invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.hair_system, " +
         "text.price, text.visits, text.placeholder, text.length, text.first_line, text.starts_on_detail, " +
+        "text.visit_day (in a message a flow about no visit has), text.link_space (words against the booking link), " +
         "text.ends_on_detail, text.link (a web or an email address, a UPI ID or a phone number typed in), " +
-        "text.language (Hindi in the English, or English in the Hindi), labels.locked, labels.empty, labels.length, " +
-        "labels.holes, " +
+        "text.language (Hindi in the English, or English in the Hindi), labels.locked, labels.stop (the stop button's " +
+        "on another), labels.empty, labels.length, labels.holes, " +
         "labels.hair_system, labels.price, labels.visits, labels.placeholder, labels.link or labels.language",
     ),
-    404: errorResponse("not_found: no flow sends it"),
+    404: errorResponse("not_found: no flow sends it, and ops did not write it"),
     409: errorResponse(
       "superseded: someone changed the words first; template_awaiting: WhatsApp has the last ones; not_changeable: " +
         "the message is locked, or its new words cannot be read and are given up first",
@@ -243,8 +239,11 @@ const approveRoute = opsRoute({
   },
   responses: {
     200: answer,
-    400: errorResponse("invalid_request: fields names hi where no Hindi is written"),
-    404: errorResponse("not_found: no flow sends it"),
+    400: errorResponse(
+      "invalid_request: fields names hi where no Hindi is written, buttons where the two languages have not as many, or " +
+        "text.visit_day where they say a visit's day and a flow that has the message is about none",
+    ),
+    404: errorResponse("not_found: no flow sends it, and ops did not write it"),
     409: errorResponse(
       "superseded: the words changed, or were approved, since they were read; not_changeable: the message is locked, " +
         "or its new words cannot be read and are given up first",
@@ -269,9 +268,10 @@ const giveUpRoute = opsRoute({
   request: { params, body: revisionBody("MessageWordsGiveUp", "The new words' `revision`.") },
   responses: {
     200: answer,
-    404: errorResponse("not_found: no flow sends it"),
+    404: errorResponse("not_found: no flow sends it, and ops did not write it"),
     409: errorResponse(
-      "superseded: the words changed, or WhatsApp passed them, since they were read; not_changeable: the message is locked",
+      "superseded: the words changed, or WhatsApp passed them, since they were read; not_changeable: the message is locked, " +
+        "or ops wrote it and it has no words but these",
     ),
   },
 });
@@ -285,53 +285,18 @@ const goBackRoute = opsRoute({
   request: { params, body: revisionBody("MessageWordsGoBack", "The `revision` of the words going out.") },
   responses: {
     200: answer,
-    404: errorResponse("not_found: no flow sends it"),
-    409: errorResponse("superseded: others go out since they were read; not_changeable: the message is locked"),
+    400: errorResponse(
+      "invalid_request: fields names text.visit_day where the ones before say a visit's day and a flow that has the " +
+        "message is about none",
+    ),
+    404: errorResponse("not_found: no flow sends it, and ops did not write it"),
+    409: errorResponse(
+      "superseded: others go out since they were read; not_changeable: the message is locked, or ops wrote it and it had none before",
+    ),
   },
 });
 
 type Ops = Context<AppEnv>;
-
-export interface Held extends FlowMessage {
-  readonly message: TemplateName;
-}
-
-/** A message a flow sends, by the step that does, and whether its words are locked; null for any other. */
-export async function inFlows(c: Ops, message: string): Promise<Held | null> {
-  if (!isKnownTemplate(message)) return null;
-  const held = flowMessages(await listFlows(c.env.DB, c.var.deps.now(), c.var.log)).get(message);
-  return held === undefined ? null : { message, ...held };
-}
-
-async function asItStands(c: Ops, { message, locked }: Held) {
-  const { going, goingApproved, goingRevision, next, history } = await messageWords(c.env.DB, message);
-  const inEach = ({ en, hi }: Forms) => ({
-    en: en === null ? null : wordsOf(en),
-    hi: hi === null ? null : wordsOf(hi),
-  });
-  const firstHindi = going.hi === null && next?.texts.hi === undefined ? firstHindiOf(going.en) : null;
-  return {
-    message,
-    locked,
-    standing: next === null ? null : standingOf(next),
-    going: { ...inEach(going), approved: goingApproved, revision: goingRevision },
-    history: history.map(({ forms, approved }) => ({ ...inEach(forms), approved })),
-    new:
-      next === null || next.isUnread
-        ? null
-        : {
-            en: newOf(next.texts.en, "en"),
-            hi: newOf(next.texts.hi, "hi"),
-            approved: next.approved,
-            went_out: next.wentOutAt,
-          },
-    hindi_buttons: firstHindi === null ? null : buttonsOf(firstHindi),
-    details: detailsOf(message, [going.en, going.hi]),
-    revision: next?.revision ?? null,
-    longest: { text: LONGEST_MESSAGE, label: LONGEST_LABEL },
-    submits: c.var.config.settings.messaging.msg91?.submitsWords === true,
-  };
-}
 
 export const writtenBy = (c: Ops) => ({ actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() });
 
@@ -366,37 +331,36 @@ export function registerOpsMessageWords(app: App): void {
   });
 
   app.openapi(oneRoute, async (c) => {
-    const held = await inFlows(c, c.req.valid("param").message);
+    const held = await heldMessage(c, c.req.valid("param").message);
     if (held === null) return refuse(c, "not_found");
     return c.json({ message: await asItStands(c, held) }, 200);
   });
 
   app.openapi(setRoute, async (c) => {
-    const held = await inFlows(c, c.req.valid("param").message);
+    const held = await heldMessage(c, c.req.valid("param").message);
     if (held === null) return refuse(c, "not_found");
     if (held.locked) return refuse(c, "not_changeable");
+    const own = ownWordsOf(held.own, bookingPageOf(c.var.config.environment));
     const { going_revision: goingRevision, ...words } = c.req.valid("json");
-    const given = { message: held.message, sentBy: held, goingRevision, ...words };
+    const given = { ...held, own, goingRevision, ...words };
     const { outcome } = await setWording(c.env.DB, given, writtenBy(c));
     if (outcome === "conflict") return refuse(c, "superseded");
     if (outcome === "with_whatsapp") return refuse(c, "template_awaiting");
     if (outcome === "unreadable") return refuse(c, "not_changeable");
-    if (outcome !== "set") {
-      const isLabel = outcome.startsWith("button_");
-      const field = isLabel ? outcome.replace("button_", "labels.") : `text.${outcome}`;
-      return refuse(c, "invalid_request", [field]);
-    }
+    if (outcome !== "set") return refuse(c, "invalid_request", [fieldOf(outcome)]);
     return c.json({ message: await asItStands(c, held) }, 200);
   });
 
   app.openapi(approveRoute, async (c) => {
-    const held = await inFlows(c, c.req.valid("param").message);
+    const held = await heldMessage(c, c.req.valid("param").message);
     if (held === null) return refuse(c, "not_found");
     if (held.locked) return refuse(c, "not_changeable");
-    const { revision } = c.req.valid("json");
-    const given = { message: held.message, sentBy: held, revision };
+    const own = ownWordsOf(held.own, bookingPageOf(c.var.config.environment));
+    const given = { message: held.message, sentBy: held.sentBy, own, revision: c.req.valid("json").revision };
     const { outcome } = await approveWording(c.env.DB, given, writtenBy(c));
     if (outcome === "language_missing") return refuse(c, "invalid_request", ["hi"]);
+    if (outcome === "buttons_differ") return refuse(c, "invalid_request", ["buttons"]);
+    if (outcome === "visit_day") return refuse(c, "invalid_request", ["text.visit_day"]);
     if (outcome === "unreadable") return refuse(c, "not_changeable");
     if (outcome !== "approved") return refuse(c, "superseded");
     const message = await asItStands(c, held);
@@ -405,22 +369,26 @@ export function registerOpsMessageWords(app: App): void {
   });
 
   app.openapi(giveUpRoute, async (c) => {
-    const held = await inFlows(c, c.req.valid("param").message);
+    const held = await heldMessage(c, c.req.valid("param").message);
     if (held === null) return refuse(c, "not_found");
     if (held.locked) return refuse(c, "not_changeable");
-    const given = { message: held.message, sentBy: held, revision: c.req.valid("json").revision };
+    const given = { message: held.message, sentBy: held.sentBy, revision: c.req.valid("json").revision };
     const { outcome } = await giveUpWording(c.env.DB, given, writtenBy(c));
     if (outcome === "conflict") return refuse(c, "superseded");
+    if (outcome === "only_ones") return refuse(c, "not_changeable");
     return c.json({ message: await asItStands(c, held) }, 200);
   });
 
   app.openapi(goBackRoute, async (c) => {
-    const held = await inFlows(c, c.req.valid("param").message);
+    const held = await heldMessage(c, c.req.valid("param").message);
     if (held === null) return refuse(c, "not_found");
     if (held.locked) return refuse(c, "not_changeable");
-    const given = { message: held.message, sentBy: held, revision: c.req.valid("json").revision };
+    const own = ownWordsOf(held.own, bookingPageOf(c.var.config.environment));
+    const given = { message: held.message, sentBy: held.sentBy, own, revision: c.req.valid("json").revision };
     const { outcome } = await goBack(c.env.DB, given, writtenBy(c));
     if (outcome === "conflict") return refuse(c, "superseded");
+    if (outcome === "visit_day") return refuse(c, "invalid_request", ["text.visit_day"]);
+    if (outcome === "only_ones") return refuse(c, "not_changeable");
     return c.json({ message: await asItStands(c, held) }, 200);
   });
 }

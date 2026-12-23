@@ -117,4 +117,11 @@ export const MORE_GROUPS: readonly RestoreGroup[] = [
       "Words given a message since are lost, and one WhatsApp passed since goes in the words before; one sent to WhatsApp since is known by a name we no longer hold",
     putBackBy: "Giving the words and approving them again, which sends them to WhatsApp under a new name",
   },
+  {
+    what: "The messages and calls ops wrote for the flows",
+    tables: ["flow_messages", "call_wordings"],
+    leftAtT:
+      "One written since is gone, and what was approved of a call since is as it was; a flow published since goes back with it",
+    putBackBy: "Writing it and approving it again",
+  },
 ];

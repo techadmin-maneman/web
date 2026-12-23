@@ -7,6 +7,8 @@ import { registerOpsActivity } from "./activity.ts";
 import { registerOpsAlerts } from "./alerts.ts";
 import { registerOpsBlackouts } from "./blackouts.ts";
 import { registerOpsCareNumbers } from "./care-numbers.ts";
+import { registerOpsCallWords } from "./call-words.ts";
+import { registerOpsFlowMessages } from "./flow-messages.ts";
 import { registerOpsMessageWords } from "./message-words.ts";
 import { registerOpsStepTests } from "./step-tests.ts";
 import { registerOpsMessageAlerts } from "./message-alerts.ts";
@@ -222,6 +224,8 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   // New words for the flows' messages (docs/decisions/0442-new-wording-goes-to-whatsapp.md).
   registerOpsMessageWords,
   registerOpsStepTests,
+  registerOpsFlowMessages,
+  registerOpsCallWords,
   registerOpsWords,
   registerOpsGrievances,
   registerOpsActivity,

@@ -126,7 +126,7 @@ describe("a draft", () => {
         ...UNHELD,
         standings: new Map([["hello_v1", "refused"]]),
       });
-    expect(held(flow(good))).toEqual([{ check: "words", step: "hello", standing: "refused" }]);
+    expect(held(flow(good))).toEqual([{ check: "new_words", step: "hello", standing: "refused" }]);
     expect(held(flow(with_("hello", message("hello", "week", { off: true }))))).toEqual([]);
   });
 

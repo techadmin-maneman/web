@@ -6,6 +6,7 @@ import { inForce, type TemplateForm } from "../../config/approved-templates.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import type { VisitType } from "../../config/visit-types.ts";
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
+import { isOwnMessage, OWN_DETAILS, type WordedMessage } from "../../policy/own-messages.ts";
 import { hindiParams, hindiVisitParams } from "../../policy/hindi-messages.ts";
 
 /** A visit's params: first name, visit, day, arrival, technician, amount, reference, refund to, minutes, back. */
@@ -191,9 +192,14 @@ const HINDI_SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
 export const samplesOf = (name: TemplateName, language: ChatLanguage): readonly string[] =>
   language === "hi" ? (HINDI_SAMPLES[name] ?? SAMPLES[name] ?? HINDI_VISIT) : (SAMPLES[name] ?? VISIT);
 
+const LINK = "https://maneman.in/book";
+/** What the details of a message ops wrote might say, and what ops call them, by their numbers (OWN_DETAILS). */
+const OWN_SAMPLES = { en: ["Rohit", "Thu 24 Sep", LINK], hi: ["Rohit", "गुरु 24 सितंबर", LINK] } as const;
+const OWN_NAMES = Object.keys(OWN_DETAILS).map((name) => name.replaceAll("_", " "));
+
 /** The samples of a message's words, as the version of it in force has them. */
-export const wordedSamplesOf = (message: TemplateName, language: ChatLanguage): readonly string[] =>
-  samplesOf(inForce(message), language);
+export const wordedSamplesOf = (message: WordedMessage, language: ChatLanguage): readonly string[] =>
+  isOwnMessage(message) ? OWN_SAMPLES[language] : samplesOf(inForce(message), language);
 
 /** A detail a message's words say, by its number in them: what ops call it, and what it might say in each language. */
 export interface Detail {
@@ -205,11 +211,11 @@ export interface Detail {
 
 /** The details a message's texts say, in order. A login code's words are WhatsApp's, and name none. */
 export function detailsOf(
-  message: TemplateName,
+  message: WordedMessage,
   texts: readonly (Pick<TemplateForm, "body" | "takes"> | null)[],
 ): Detail[] {
   const numbers = new Set(texts.flatMap((text) => (text === null || text.body === "" ? [] : text.takes)));
-  const names = NAMES[inForce(message)] ?? VISIT_NAMES;
+  const names = isOwnMessage(message) ? OWN_NAMES : (NAMES[inForce(message)] ?? VISIT_NAMES);
   const [en, hi] = [wordedSamplesOf(message, "en"), wordedSamplesOf(message, "hi")];
   return [...numbers]
     .sort((one, other) => one - other)

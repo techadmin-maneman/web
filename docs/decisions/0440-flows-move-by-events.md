@@ -60,7 +60,7 @@ second service, Visit day, Next service, Own hair patch and Free service visits 
 13. **A merge is a change told of the record kept,** whose runs are then looked at. A new number changes no place, as a run
     follows the person. An erasure deletes what was told of them with their runs.
 14. **A flow switched off closes its runs once their moment is past,** at the day's look, so they are deleted two years later as
-    any other. It moves nobody ([0443](0443-ops-change-the-flows.md): whoever is in it finishes).
+    any other. It moves nobody ([0444](0444-ops-change-the-flows.md): whoever is in it finishes).
 15. **A run that stands at a message has the checks since the wait before it asked again** at each look, as what they found
     may have changed while it waited for its hour. So a fall-off that leads straight to a message does not send it where
     the check above that message says no: a fall-off is best led to the check.

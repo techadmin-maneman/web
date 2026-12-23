@@ -38,6 +38,12 @@ const READS: RunReads = {
   city: "a.service_city",
   moment: { name: "visit" },
   since: "COALESCE(a.first_seen_at, a.synced_at)",
+  // A reminder already written goes for a visit moved within its day, by its time as it now stands.
+  asSent: {
+    stands: `${STILL_BOOKED} AND a.deleted_at IS NULL AND p.erased_at IS NULL
+      AND date(a.window_start, '+330 minutes') = date(r.counted_from, '+330 minutes')`,
+    moment: { name: "visit", sql: "a.window_start" },
+  },
   facts: {
     demo: A_DEMO,
     own_patch_service: firstOwnPatchSql("a"),

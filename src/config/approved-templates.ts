@@ -4,7 +4,7 @@
 // A link a text ends with becomes a button, since a template may not end on a variable.
 
 import { HINDI_BUTTONS, HINDI_LINKS, HINDI_TEXTS } from "./hindi-templates.ts";
-import { RESULT_TEMPLATE, sendsToApp, TEMPLATES, type TemplateName } from "./message-templates.ts";
+import { RESULT_TEMPLATE, sendsToApp, TEMPLATES, type TemplateName, type WordedMessage } from "./message-templates.ts";
 import { QUESTIONS_WORDS } from "./questions-form.ts";
 import { NEXT_VERSION } from "./template-versions.ts";
 import type { ChatLanguage } from "./whatsapp-menu.ts";
@@ -48,7 +48,7 @@ export interface ApprovedTemplate {
 /** A template by the name WhatsApp knows it by, which for words ops gave a message is one the code does not hold. */
 export type TemplateForm = Omit<ApprovedTemplate, "name"> & { readonly name: string };
 
-const STOP: ApprovedButton = { kind: "stop", label: "Stop these messages" };
+export const STOP: ApprovedButton = { kind: "stop", label: "Stop these messages" };
 const APP: ApprovedButton = { kind: "app", label: "Open the Mane Man app" };
 const ANSWER_HERE: ApprovedButton = { kind: "reply", label: QUESTIONS_WORDS.en.answerHere };
 
@@ -209,8 +209,8 @@ export const SUBMITTED_TEMPLATES: Readonly<Record<ChatLanguage, readonly Approve
   hi: APPROVED_TEMPLATES.flatMap(inHindi),
 };
 
-/** The approved form of a template in a language; null for one never submitted in it. */
-export function approvedTemplate(name: TemplateName, language: ChatLanguage = "en"): ApprovedTemplate | null {
+/** The approved form of a template in a language; null for one never submitted in it, and for a message ops wrote. */
+export function approvedTemplate(name: WordedMessage, language: ChatLanguage = "en"): ApprovedTemplate | null {
   return SUBMITTED_TEMPLATES[language].find((template) => template.name === name) ?? null;
 }
 

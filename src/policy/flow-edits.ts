@@ -76,6 +76,8 @@ function shapeProblems({ steps, asides = [] }: FlowDefinition): string[] {
   return [
     ...(byId.size === steps.length ? [] : ["two steps have one ID"]),
     ...(new Set(asides.map(({ id }) => id)).size === asides.length ? [] : ["two paths aside have one ID"]),
+    // The page names everyone else's path so.
+    ...(asides.some(({ id }) => id === "else") ? ["a path aside may not be else"] : []),
     ...steps.filter(({ id }) => reachedFrom(byId, id).has(id)).map(({ id }) => `${id} leads back to itself`),
   ];
 }
@@ -150,6 +152,20 @@ function endless(was: FlowDefinition, now: FlowDefinition): string[] {
   return now.steps.flatMap((step) => (step.kind === "wait" && isEndless(step) ? [step.id] : []));
 }
 
+/**
+ * The waits said to send who came too late for them where all go on to: that holds the messages there back from them,
+ * which no change says. The page says it only where a wait or an end is next, which holds nothing back.
+ */
+function pastToNext(was: FlowDefinition, now: FlowDefinition): string[] {
+  const saysNext = (step: FlowStep): boolean =>
+    step.kind === "wait" && "if_past" in step.until && step.until.if_past === step.next;
+  const had = new Set(was.steps.filter(saysNext).map(({ id }) => id));
+  const held = new Set(now.steps.filter(({ kind }) => kind !== "wait" && kind !== "end").map(({ id }) => id));
+  return now.steps.flatMap((step) =>
+    saysNext(step) && !had.has(step.id) && "next" in step && held.has(step.next) ? [step.id] : [],
+  );
+}
+
 /** The longest name of a path aside, as its box on the page holds it to too. */
 export const LONGEST_NAME = 60;
 
@@ -168,10 +184,13 @@ export function editProblems(was: FlowDefinition, now: FlowDefinition, locks: St
     ...shapeProblems(now),
     ...long.map(({ id }) => `${id} has too long a name`),
     ...asked.map((part) => `its ${part} may not be changed`),
+    // Whether it has the list says how the flow is run.
+    ...((was.falls === undefined) === (now.falls === undefined) ? [] : ["its falls may not be brought or dropped"]),
     ...links.map(({ setting }) => `it links to ${setting}, which the flow did not`),
     ...spoken.map(({ id }) => `${id} has words the flow did not have`),
     ...unsent(was, now).map(({ id }) => `${id} has no wait before it`),
     ...newInTheNight(was, now).map((id) => `${id} goes at once after a wait in days`),
+    ...pastToNext(was, now).map((id) => `${id} says past what follows it anyway`),
     ...endless(was, now).map((id) => `${id} waits with no longest`),
     ...momentless(was, now).map((id) => `${id} counts from what not everyone there has`),
     ...lockedProblems(was, now, locks),

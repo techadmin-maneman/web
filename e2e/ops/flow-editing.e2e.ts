@@ -108,7 +108,7 @@ test("publishes nothing while a check is not met, and says which", async ({ page
 });
 
 test("opens the words to approve from where the flow is published, and comes back to it", async ({ page }) => {
-  await open(page, drafted([{ check: "words", step: "follow_up", standing: "draft" }]), () => ({
+  await open(page, drafted([{ check: "new_words", step: "follow_up", standing: "draft" }]), () => ({
     "GET /api/message-words/{message}": json({ message: rewritten() }),
   }));
   await button(page, words.publish.button).click();
