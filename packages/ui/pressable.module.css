@@ -1,0 +1,10 @@
+/* No weight of its own, so its caller's class draws it whichever sheet comes first. */
+:where(.pressable) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}

@@ -1,0 +1,64 @@
+// A flow as its page draws it, and what each part of the page does with the rest: a step opened, a path folded, a place
+// gone to.
+
+import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
+import type { FlowTree } from "./flow-tree.ts";
+import type { Flow } from "./flows-api.ts";
+
+type Message = Extract<FlowStep, { kind: "message" }>;
+
+export interface FlowView extends Omit<Flow, "links"> {
+  readonly links: readonly { readonly setting: string; readonly key?: string; readonly value: number | null }[];
+  readonly definition: FlowDefinition;
+  /** Whether anything in the version drawn is out of order. */
+  readonly isOutOfOrder: boolean;
+}
+
+/** The version in force, or the newest where none is; null where it cannot be read. */
+export function viewOf(flow: Flow): FlowView | null {
+  const version = flow.versions.find((each) => each.version === flow.version) ?? flow.versions[0];
+  const definition = version?.definition ?? null;
+  if (version === undefined || definition === null) return null;
+  // The rows' own shape: an optional key the API leaves out is left out here.
+  const links = flow.links.map(({ setting, key, value }) => ({
+    setting,
+    value,
+    ...(key === undefined ? {} : { key }),
+  }));
+  return {
+    ...flow,
+    links,
+    definition,
+    isOutOfOrder: version.problems.length > 0,
+  };
+}
+
+/** What a step may not change: all of it, or its time and place; null for one with no lock of its own. */
+export const lockOf = (flow: FlowView, step: string): "all" | "place" | null =>
+  flow.locked || flow.step_locks === null ? "all" : (flow.step_locks[step] ?? null);
+
+export const messageOf = (flow: FlowView, step: Message): Flow["messages"][number] | undefined =>
+  flow.messages.find(({ template }) => template === step.template);
+
+/** What is chosen on the page: the start, a step, a path or a fall-off, each by its id. */
+export type Chosen =
+  | { readonly kind: "start" }
+  | { readonly kind: "step"; readonly id: string }
+  | { readonly kind: "path"; readonly id: string }
+  | { readonly kind: "fall"; readonly id: string };
+
+export interface FlowPage {
+  readonly flow: FlowView;
+  readonly tree: FlowTree;
+  readonly chosen: Chosen | null;
+  readonly choose: (chosen: Chosen) => void;
+  /** The paths folded, by id. */
+  readonly folded: ReadonlySet<string>;
+  readonly fold: (path: string) => void;
+  /** The step last gone to, ringed where it stands. */
+  readonly lit: string | null;
+  readonly go: (step: string) => void;
+}
+
+export const isChosen = ({ chosen }: FlowPage, kind: Chosen["kind"], id: string): boolean =>
+  chosen !== null && chosen.kind === kind && chosen.kind !== "start" && chosen.id === id;
