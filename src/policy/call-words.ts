@@ -20,9 +20,11 @@ export const scriptFor = (script: string, firstName: string): string | null =>
   saysFirstName(script) && firstName.trim() === "" ? null : script.replaceAll(FIRST_NAME, () => firstName);
 
 type Refusal = WordRefusal | "link";
-type AskRefusal = Refusal | "asked_twice" | "line_break";
+type AskRefusal = Refusal | "asked_twice" | "line_break" | "too_many";
 export type CallWordRefusal =
-  { readonly at: "en" | "hi"; readonly why: Refusal | "language" } | { readonly at: "asks"; readonly why: AskRefusal };
+  | { readonly at: "en" | "hi"; readonly why: Refusal | "language" }
+  /** `ask` is the place of the thing to find out that is refused, from 0; null where there are too many of them. */
+  | { readonly at: "asks"; readonly ask: number | null; readonly why: AskRefusal };
 
 /** Why a line is refused beside one with its details alone, and no address, UPI ID or phone number typed in. */
 function lineRefusal(text: string, details: string, longest: number): Refusal | null {
@@ -38,23 +40,24 @@ function scriptRefusal(script: string, language: "en" | "hi"): Refusal | "langua
   return refused ?? (isWrittenIn(script, language) ? null : "language");
 }
 
-const hasTwice = (names: readonly string[]): boolean =>
-  new Set(names.map((name) => name.trim().toLowerCase())).size < names.length;
+const isSame = (one: string, other: string): boolean => one.trim().toLowerCase() === other.trim().toLowerCase();
 
-function askRefusal(asks: CallWords["asks"]): AskRefusal | null {
-  if (asks.length > MOST) return "length";
-  for (const ask of asks) {
-    const options = ask.type === "one_of" ? ask.options : [];
-    if (options.length > MOST) return "length";
-    for (const name of [ask.name, ...options]) {
-      const refused = lineRefusal(name, "", LONGEST_NAME);
-      if (refused !== null) return refused;
-      // The caller is given these one a line, so a second line would be read as an instruction of its own.
-      if (/[\r\n]/.test(name)) return "line_break";
-    }
-    if (hasTwice(options)) return "asked_twice";
+type Ask = CallWords["asks"][number];
+
+/** Why one thing to find out is refused, beside those before it. */
+function askRefusal(ask: Ask, before: readonly Ask[]): AskRefusal | null {
+  const options = ask.type === "one_of" ? ask.options : [];
+  if (options.length > MOST) return "too_many";
+  for (const name of [ask.name, ...options]) {
+    const refused = lineRefusal(name, "", LONGEST_NAME);
+    if (refused !== null) return refused;
+    // The caller is given these one a line, so a second line would be read as an instruction of its own.
+    if (/[\r\n]/.test(name)) return "line_break";
   }
-  return hasTwice(asks.map(({ key }) => key)) || hasTwice(asks.map(({ name }) => name)) ? "asked_twice" : null;
+  const isTwice =
+    options.some((option, index) => options.slice(0, index).some((other) => isSame(option, other))) ||
+    before.some(({ key, name }) => isSame(key, ask.key) || isSame(name, ask.name));
+  return isTwice ? "asked_twice" : null;
 }
 
 /** Why the words of a call may not be kept; null where they may. The Hindi may be left empty until it is written. */
@@ -64,6 +67,10 @@ export function callWordRefusal({ script, asks }: CallWords): CallWordRefusal | 
     const why = scriptRefusal(script[at], at);
     if (why !== null) return { at, why };
   }
-  const why = askRefusal(asks);
-  return why === null ? null : { at: "asks", why };
+  if (asks.length > MOST) return { at: "asks", ask: null, why: "too_many" };
+  for (const [ask, each] of asks.entries()) {
+    const why = askRefusal(each, asks.slice(0, ask));
+    if (why !== null) return { at: "asks", ask, why };
+  }
+  return null;
 }

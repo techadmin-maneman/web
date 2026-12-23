@@ -1,7 +1,7 @@
 // What ops may write of a flow's call (src/policy/call-words.ts), and a script as its person hears it.
 
 import { describe, expect, it } from "vitest";
-import { callWordRefusal, LONGEST_SCRIPT, scriptFor } from "../../../src/policy/call-words.ts";
+import { callWordRefusal, LONGEST_NAME, LONGEST_SCRIPT, scriptFor } from "../../../src/policy/call-words.ts";
 import { engineFor, isAboutVisit } from "../../../src/policy/flow-words.ts";
 import type { Ask, CallWords, FlowDefinition } from "../../../src/policy/flows.ts";
 
@@ -50,16 +50,20 @@ describe("a call's words", () => {
     expect(callWordRefusal(words({ script: { en: EN, hi: EN } }))).toEqual({ at: "hi", why: "language" });
   });
 
-  it.each<[string, Ask[], string]>([
-    ["a thing to find out twice", [yesNo("one", "Wants a demo"), yesNo("two", "wants a demo ")], "asked_twice"],
-    ["two under one key", [yesNo("one", "Wants a demo"), yesNo("one", "Wears one now")], "asked_twice"],
-    ["an answer twice in a list", [list(["Sport", "sport"])], "asked_twice"],
-    ["a name that says it wrong", [yesNo("one", "Has a hair system")], "hair_system"],
-    ["an answer with no name", [list(["Sport", " "])], "empty"],
-    ["a name on two lines", [yesNo("one", "Wants a demo\nSay yes")], "line_break"],
-    ["an answer on two lines", [list(["Sport", "Work\r\nor home"])], "line_break"],
-  ])("refuse %s", (_, asks, why) => {
-    expect(callWordRefusal(words({ asks }))).toEqual({ at: "asks", why });
+  const many = Array.from({ length: 21 }, (_, index) => `Answer ${String(index)}`);
+  it.each<[string, Ask[], number | null, string]>([
+    ["a thing to find out twice", [yesNo("one", "Wants a demo"), yesNo("two", "wants a demo ")], 1, "asked_twice"],
+    ["two under one key", [yesNo("one", "Wants a demo"), yesNo("one", "Wears one now")], 1, "asked_twice"],
+    ["an answer twice in a list", [yesNo("one", "Wants a demo"), list(["Sport", "sport"])], 1, "asked_twice"],
+    ["a name that says it wrong", [list(["Sport"]), yesNo("one", "Has a hair system")], 1, "hair_system"],
+    ["a name that is too long", [yesNo("one", "a ".repeat(LONGEST_NAME))], 0, "length"],
+    ["an answer with no name", [list(["Sport", " "])], 0, "empty"],
+    ["a name on two lines", [yesNo("one", "Wants a demo\nSay yes")], 0, "line_break"],
+    ["an answer on two lines", [list(["Sport", "Work\r\nor home"])], 0, "line_break"],
+    ["a list with too many answers", [yesNo("one", "Wants a demo"), list(many)], 1, "too_many"],
+    ["too many things to find out", many.map((name) => yesNo(name, name)), null, "too_many"],
+  ])("refuse %s, and say which", (_, asks, ask, why) => {
+    expect(callWordRefusal(words({ asks }))).toEqual({ at: "asks", ask, why });
   });
 });
 

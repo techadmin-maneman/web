@@ -17,7 +17,7 @@ import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
-import { LONGEST_NAME, LONGEST_SCRIPT } from "../../policy/call-words.ts";
+import { LONGEST_NAME, LONGEST_SCRIPT, type CallWordRefusal } from "../../policy/call-words.ts";
 import { CallWords } from "../../policy/flows.ts";
 
 const WordsSchema = z.object(CallWords.shape).strict().openapi("CallWords", {
@@ -98,9 +98,10 @@ const setRoute = opsRoute({
   responses: {
     200: answer,
     400: errorResponse(
-      "invalid_request: fields names en, hi or asks with what is wrong there: empty, holes (a detail that is not the " +
-        "first name), hair_system, price, visits, placeholder, length, link, language, line_break, or asked_twice, as en.price or " +
-        "asks.asked_twice",
+      "invalid_request: fields names what is wrong, and where. en or hi, with empty, holes (a detail that is not the " +
+        "first name), hair_system, price, visits, placeholder, length, link or language, as en.price. The place of the " +
+        "thing to find out, from 0, with one of those, line_break, asked_twice or too_many (of its answers), as " +
+        "asks.1.asked_twice. Or asks.too_many",
     ),
     404: NO_FLOW,
     409: errorResponse("superseded: someone changed the words first; not_changeable: the flow or the step is locked"),
@@ -138,6 +139,12 @@ async function heldCall(c: Ops, { id, step }: z.infer<typeof params>): Promise<H
   return flow === undefined ? null : { flow: id, step, locked: isLocked(flow, step) };
 }
 
+/** The field a refusal names: "en.price", "asks.1.asked_twice" or "asks.too_many". */
+const fieldOf = (refused: CallWordRefusal): string =>
+  refused.at === "asks" && refused.ask !== null
+    ? `asks.${String(refused.ask)}.${refused.why}`
+    : `${refused.at}.${refused.why}`;
+
 const shown = ({ version, words, set, approved }: CallWording) => ({ version, words, set, approved });
 
 async function asItStands(c: Ops, { locked, ...at }: Held) {
@@ -165,7 +172,7 @@ export function registerOpsCallWords(app: App): void {
     if (held.locked) return refuse(c, "not_changeable");
     const kept = await setCallWords(c.env.DB, { ...held, ...c.req.valid("json") }, writtenBy(c));
     if (kept.outcome === "conflict") return refuse(c, "superseded");
-    if (kept.outcome === "refused") return refuse(c, "invalid_request", [`${kept.why.at}.${kept.why.why}`]);
+    if (kept.outcome === "refused") return refuse(c, "invalid_request", [fieldOf(kept.why)]);
     return c.json(await asItStands(c, held), 200);
   });
 
