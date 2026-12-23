@@ -179,6 +179,17 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     expect(await theCall()).toMatchObject({ state: "placed", tries: 2 });
   });
 
+  it("takes no result that is another call's", async () => {
+    await minute(0);
+    const other = { reference: "other.1", mobileE164: MOBILE, language: "en", script: "Hello", asks: [] } as const;
+    await line.provider.place(other);
+    line.ends("other.1", { result: "asked_not_to_be_called", seconds: 30 });
+    await run("UPDATE calls SET provider_call_id = ?1", line.idOf("other.1"));
+    await minute(3);
+    expect(await theCall()).toMatchObject({ state: "placed", result: null });
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM call_stops").first("n")).toBe(0);
+  });
+
   it("goes on without a result that never comes, and one after it changes no step", async () => {
     await minute(0);
     expect(await minute(1440)).toHaveLength(1);
