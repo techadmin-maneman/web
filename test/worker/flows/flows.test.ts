@@ -199,6 +199,7 @@ describe("the flows", () => {
       ["p-1", "+919810000001"],
       ["p-2", "+919810000002"],
       ["p-3", "+919810000003"],
+      ["p-4", "+919810000004"],
     ] as const) {
       await aPerson({ id, mobile_e164: mobile });
     }
@@ -207,7 +208,7 @@ describe("the flows", () => {
       { id: "two-visits-2", who: "p-1", version: 2, step: "week", walked: null, ended: null },
       { id: "moved-on", who: "p-2", version: 1, step: "nudge", walked: 2, ended: null },
       { id: "older", who: "p-3", version: 1, step: "week", walked: null, ended: null },
-      { id: "over", who: "p-2", version: 2, step: "week", walked: null, ended: at },
+      { id: "over", who: "p-4", version: 2, step: "week", walked: null, ended: at },
     ];
     for (const { id, who, version, step, walked, ended } of runs) {
       await run(
@@ -268,6 +269,15 @@ describe("the flows", () => {
     });
     expect(await said("payments", "advance_link_v1")).toMatchObject({ hi: null, hi_approved: false });
     expect(await said("day", "technician_arrived_v1")).toMatchObject({ hi_approved: true });
+    // The Hindi shown is of the version that goes now, not of a newer one that waits whole.
+    await run("UPDATE message_template_texts SET status = 'awaiting' WHERE name = 'consultation_booked_v2'");
+    await run(
+      "UPDATE message_template_texts SET status = 'awaiting' WHERE name = 'consultation_booked_v1' AND language = 'hi'",
+    );
+    await run("UPDATE message_template_texts SET body = 'newer', takes = '[]' WHERE name = 'consultation_booked_v2'");
+    const booked = (await flow("booking")).messages.find(({ template }) => template.startsWith("consultation_booked"));
+    expect(booked).toMatchObject({ approved: true, hi: { body: expect.any(String) as string }, hi_approved: false });
+    expect([booked?.en?.body, booked?.hi?.body]).not.toContain("newer");
   });
 
   it("refuses a flow there is not", async () => {
