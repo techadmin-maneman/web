@@ -10,6 +10,7 @@ import { HOUR_MS } from "../../lib/durations.ts";
 import type { Logger } from "../../log.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import { queueMessageOnce } from "../messages/queued-messages.ts";
+import { REFUND_KINDS } from "../messages/visit-messages.ts";
 import { paymentsTab, resolveAlertStatement, type AlertOnce } from "../platform/alerts.ts";
 import { RULING_KEY } from "./refund-asks.ts";
 import { ASKS, paymentRefundAlert, refundLeftToOps, refundReceipt } from "./refunds.ts";
@@ -174,12 +175,31 @@ async function closeSettled(db: D1Database, now: Date): Promise<void> {
   if (results.length > 0) await db.batch(results.map(({ key }) => resolveAlertStatement(db, key, now)));
 }
 
+/**
+ * Lets go each message whose visit's refund no longer waits: one settled by a Worker of the release before, which runs
+ * beside this one while it is let in and knows nothing of messages that wait.
+ */
+async function letGoSettled(db: D1Database, now: Date): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE outbound_messages SET state = 'queued', queued_at = ?1
+       WHERE state = 'waiting' AND kind IN (SELECT value FROM json_each(?2))
+         AND subject_id NOT IN (SELECT w.appointment_id FROM (${ALL_WAITING}) w)`,
+    )
+    .bind(now.toISOString(), JSON.stringify(REFUND_KINDS))
+    .run();
+}
+
 /** Finance told, once each, of a refund that has waited longer than an hour; it is still asked for by the job. */
 export async function tellOfWaitingRefunds(db: D1Database, alertOnce: AlertOnce, now: Date): Promise<number> {
   await closeSettled(db, now);
+  await letGoSettled(db, now);
   const { results } = await db
     .prepare(
-      `SELECT w.key, w.amount, w.what, w.appointment_id, p.razorpay_payment_id, pe.id AS person_id FROM (${ALL_WAITING}) w
+      `SELECT w.key, w.amount, w.what, w.appointment_id, p.razorpay_payment_id, pe.id AS person_id,
+         EXISTS (SELECT 1 FROM outbound_messages m WHERE m.subject_id = w.appointment_id AND m.state = 'waiting')
+           AS client_waits
+       FROM (${ALL_WAITING}) w
          JOIN appointments a ON a.id = w.appointment_id
          LEFT JOIN people pe ON pe.id = a.person_id AND pe.erased_at IS NULL
          LEFT JOIN payments p ON p.id = w.payment_id
@@ -195,6 +215,7 @@ export async function tellOfWaitingRefunds(db: D1Database, alertOnce: AlertOnce,
       appointment_id: string;
       razorpay_payment_id: string | null;
       person_id: string | null;
+      client_waits: 0 | 1;
     }>();
   for (const { key, amount, what, appointment_id: visit, person_id: personId, ...row } of results) {
     await alertOnce({
@@ -203,6 +224,7 @@ export async function tellOfWaitingRefunds(db: D1Database, alertOnce: AlertOnce,
         what: `${rupees(amount)} ${what}`,
         payment: row.razorpay_payment_id,
         visit,
+        clientWaits: row.client_waits === 1,
       }),
       ...(personId === null ? {} : { link: paymentsTab(personId) }),
     });

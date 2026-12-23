@@ -82,6 +82,14 @@ export function visitMessageOnce(
 /** A message that says money went back is kept `waiting` while its refund is owed, and let go as that is settled. */
 export const messageState = (refundOwed: boolean): "waiting" | "queued" => (refundOwed ? "waiting" : "queued");
 
+/** The messages that say money went back, or may. */
+export const REFUND_KINDS = [
+  "cancel_confirmation",
+  "visit_cancelled",
+  "no_show_decided",
+  "no_show_dispute_ruled",
+] as const satisfies readonly VisitMessageKind[];
+
 /** Lets go the visit's messages of these kinds that were kept until its refund was settled, in the batch that settles it. */
 export const refundTold = (
   db: D1Database,

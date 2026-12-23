@@ -221,6 +221,21 @@ describe("a refund made, its debt not yet settled", () => {
   const givenBack = async (payment: Owing["payment"]) =>
     (await refundsSoFarOf(env.DB, person)).get(payment.id ?? "")?.given_back;
 
+  it("tells a closed visit's client, though other money of the payment is still to go", async () => {
+    const { payment, amount, request } = await set(CLOSE);
+    await drawerAsks(payment.id ?? "");
+    await request();
+    await env.DB.prepare("UPDATE payments SET amount = amount + 50000").run();
+    await madeAndCutOff(payment, `nf-${VISIT}`, amount);
+    await env.DB.prepare("UPDATE refund_asks SET drawer_key = (SELECT id FROM refunds_owed) WHERE receipt = ?1")
+      .bind(`nf-${VISIT}`)
+      .run();
+    await job(3);
+    expect((await env.DB.prepare("SELECT kind FROM outbound_messages").all()).results).toEqual([
+      { kind: "fit_refunded" },
+    ]);
+  });
+
   it.each(Object.keys(KINDS))("counts %s once", async (kind) => {
     const { payment, amount, request } = await set(kind);
     await drawerAsks(payment.id ?? "");
@@ -317,6 +332,24 @@ describe("a refund that has waited an hour", () => {
     await env.DB.prepare("UPDATE payments SET status = 'refunded', refunded_amount = amount").run();
     await job(75);
     expect((await waiting()).results).toEqual([{ resolved_at: after(75).toISOString() }]);
+  });
+
+  it("says the client has not been messaged while their message waits too, and lets it go once another Worker settles", async () => {
+    await stillWaiting();
+    await env.DB.prepare(
+      `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
+       VALUES ('m-1', ?1, ?2, 'visit_cancelled', 'appointment', ?3, 'waiting', ?1)`,
+    )
+      .bind(NOW.toISOString(), person, VISIT)
+      .run();
+    const message = () => env.DB.prepare("SELECT state, queued_at FROM outbound_messages WHERE id = 'm-1'").first();
+    expect(await job(60)).toEqual([expect.stringContaining("The client has not been messaged about the visit yet.")]);
+    expect(await message()).toEqual({ state: "waiting", queued_at: NOW.toISOString() });
+
+    // The release before settles a debt and knows nothing of the message.
+    await env.DB.prepare("UPDATE refunds_owed SET settled_at = ?1").bind(after(60).toISOString()).run();
+    await job(75);
+    expect(await message()).toEqual({ state: "queued", queued_at: after(75).toISOString() });
   });
 
   it("closes one told of as another run settled its debt", async () => {

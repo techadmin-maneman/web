@@ -89,6 +89,13 @@ export async function askWhereFree(
     : { outcome, ended };
 }
 
+/** Whether a refund of this debt's payment, of its sum, has failed. */
+const failedSince = async (db: D1Database, { paymentId, amount }: Debt): Promise<boolean> =>
+  (await db
+    .prepare("SELECT 1 FROM refunds WHERE payment_id = ?1 AND status = 'failed' AND amount = ?2 LIMIT 1")
+    .bind(paymentId, amount)
+    .first()) !== null;
+
 /**
  * Sends what is owed and settles it. The ask ends in the batch that settles the debt, after Finance are told, so no
  * other run asks for one that is theirs. One with no answer is not ended: it holds the payment until its webhook is
@@ -102,7 +109,8 @@ export async function settleDebt(db: D1Database, payments: PaymentsProvider, deb
   // Made by an earlier ask of this debt, whose webhook has said so.
   if (before === null || before.answer === "made" || amount <= 0) {
     // One made and since failed is not on its way.
-    await db.batch([...debt.settle(null), over, ...(amount <= 0 ? sent : [])]);
+    const onItsWay = amount <= 0 || !(await failedSince(db, debt));
+    await db.batch([...debt.settle(null), over, ...(onItsWay ? sent : [])]);
     return before?.answer === "made" ? { kind: "refunded", amount: debt.amount } : { kind: "nothing_left" };
   }
   // One cut off is asked again under the receipt it had, as it may have been made.

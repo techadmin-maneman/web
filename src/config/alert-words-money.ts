@@ -32,10 +32,16 @@ export const MONEY_ALERT_WORDS = {
       : `Look at payment ${a.payment} in Razorpay first: Razorpay did not say whether it made the refund of ` +
         `${a.what}. Refund it by hand only if no refund of ${rupees(a.amount)} is there.`,
   /** A refund we owe and have not sent for an hour, still sent by itself once it can be: `what` with no ID in it. */
-  refund_waiting: (a: { readonly what: string; readonly payment: string | null; readonly visit: string }) =>
+  refund_waiting: (a: {
+    readonly what: string;
+    readonly payment: string | null;
+    readonly visit: string;
+    /** Their message about the visit waits for it too. */
+    readonly clientWaits: boolean;
+  }) =>
     `Do not refund ${a.payment === null ? "" : `payment ${a.payment} `}by hand: the refund of ${a.what} has ` +
     `waited over an hour, and is tried again every 15 minutes. Tell the developer if this is still open tomorrow. ` +
-    `Visit ${a.visit}.`,
+    `${a.clientWaits ? "The client has not been messaged about the visit yet. " : ""}Visit ${a.visit}.`,
   hold_refund_failed: (a: {
     readonly outcome: "refused" | "unanswered";
     readonly booking: string;
