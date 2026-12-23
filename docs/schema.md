@@ -495,7 +495,7 @@ Indexes:
 
 One row per alert while it is open, kept once it is resolved; raising it again counts it (ADR 0067).
 
-Made by `0038_alerts.sql`; changed by `0087_alerts_told.sql`, `0088_alerts_retold.sql`, `0172_retention_reaches_every_table.sql`.
+Made by `0038_alerts.sql`; changed by `0087_alerts_told.sql`, `0088_alerts_retold.sql`, `0172_retention_reaches_every_table.sql`, `0321_alerts_unanswered.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -509,6 +509,7 @@ Made by `0038_alerts.sql`; changed by `0087_alerts_told.sql`, `0088_alerts_retol
 | `resolved_at` | TEXT | yes |  |  |  |
 | `told_at` | TEXT | yes |  |  |  |
 | `last_told_at` | TEXT | yes |  |  |  |
+| `unanswered` | INTEGER | no | `0` |  | 1 while the last sighting of it had no answer. |
 
 Indexes:
 

@@ -250,12 +250,7 @@ export async function giveBack(db: D1Database, deps: ClosingDeps, back: GivenBac
   }
   await deps.alertOnce({
     key: `add_on_refund:${back.receipt}`,
-    message: refundLeftToOps(
-      outcome.kind,
-      `${rupees(amount)} for ${back.what}`,
-      back.payment.razorpayPaymentId,
-      amount,
-    ),
+    ...refundLeftToOps(outcome.kind, `${rupees(amount)} for ${back.what}`, back.payment.razorpayPaymentId, amount),
     link: paymentsTab(back.personId),
   });
 }

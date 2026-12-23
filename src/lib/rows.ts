@@ -126,6 +126,7 @@ export interface Rows {
     readonly resolved_at: string | null;
     readonly told_at: string | null;
     readonly last_told_at: string | null;
+    readonly unanswered: number;
   };
   readonly appointment_add_ons: {
     readonly appointment_id: string;

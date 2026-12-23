@@ -455,12 +455,7 @@ export async function refundAdvancesOfFit(
     if (outcome.kind === "refunded") continue;
     await deps.alertOnce({
       key: `payment_refund:${paid.id}`,
-      message: refundLeftToOps(
-        outcome.kind,
-        `${rupees(paid.amount)} of an advance`,
-        paid.razorpay_payment_id,
-        paid.amount,
-      ),
+      ...refundLeftToOps(outcome.kind, `${rupees(paid.amount)} of an advance`, paid.razorpay_payment_id, paid.amount),
       link: paymentsTab(paid.person_id),
     });
   }

@@ -80314,6 +80314,10 @@ Request body:
     "send_again": {
       "type": "boolean",
       "description": "Its work can be sent again from here: a message, a lead to the CRM, or an erasure there."
+    },
+    "unanswered": {
+      "type": "boolean",
+      "description": "About a refund Razorpay gave no answer to, so it may have been made: look there before refunding."
     }
   },
   "required": [
@@ -80325,7 +80329,8 @@ Request body:
     "count",
     "told_at",
     "last_seen_at",
-    "send_again"
+    "send_again",
+    "unanswered"
   ],
   "additionalProperties": false
 }

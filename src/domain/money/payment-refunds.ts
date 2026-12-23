@@ -130,7 +130,7 @@ export async function refundPayment(
     }
     await deps.alertOnce({
       key: `payment_refund:${asked.paymentId}`,
-      message: refundLeftToOps(outcome.kind, `${rupees(amount)} of a payment`, paid.razorpay_payment_id, amount),
+      ...refundLeftToOps(outcome.kind, `${rupees(amount)} of a payment`, paid.razorpay_payment_id, amount),
       link: paymentsTab(paid.person_id),
     });
     return { kind: "left_to_ops" };

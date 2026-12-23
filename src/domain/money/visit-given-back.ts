@@ -58,7 +58,7 @@ export async function giveBackInFull(
   const what = `${rupees(payment.left)} for visit ${appointmentId}`;
   await deps.alertOnce({
     key: `fit_refund:${appointmentId}`,
-    message: refundLeftToOps(outcome.kind, what, razorpayPaymentId, payment.left),
+    ...refundLeftToOps(outcome.kind, what, razorpayPaymentId, payment.left),
   });
 }
 

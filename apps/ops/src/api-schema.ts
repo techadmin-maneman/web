@@ -43064,6 +43064,8 @@ export interface components {
             last_seen_at: string;
             /** @description Its work can be sent again from here: a message, a lead to the CRM, or an erasure there. */
             send_again: boolean;
+            /** @description About a refund Razorpay gave no answer to, so it may have been made: look there before refunding. */
+            unanswered: boolean;
         };
         /** @description Read from the payments themselves; nothing is totalled or kept. */
         PaymentLedger: {

@@ -36,6 +36,7 @@ It answers a duplicate receipt as a refund made before, with no ID. Only a refus
 
 - **The held booking** keeps waiting, its claim let go, and ops' answer is `refund_unanswered`. The console says the refund may have been made, and to press Refund it again, never to use the dashboard.
 - **A cancellation and a no-show ruling** tell ops once to look at the payment in Razorpay, and to refund it by hand only if no refund of the amount is there. Their alert for a refusal is unchanged.
+- **Every alert of one** is kept as unanswered (`alerts.unanswered`, migration 0321), so the console heads it "Refund to check"; one Razorpay refused or failed is headed "Refund failed".
 
 ## Consequences
 

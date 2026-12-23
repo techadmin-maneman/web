@@ -106,6 +106,29 @@ describe("POST /api/payments/{id}/refund", () => {
     expect(await env.DB.prepare("SELECT action FROM audit_log WHERE action LIKE 'payment.%'").first()).toBeNull();
   });
 
+  it("marks the alert of a refund with no answer as one to check, and not one Razorpay refused", async () => {
+    const board = appFor("local", fakeDependencies(), {}, "ops");
+    const listed = async () =>
+      (await (await request(board, "/api/alerts")).json<{ alerts: { id: string; unanswered: boolean }[] }>()).alerts;
+    payments.refund = () => Promise.reject(new Error("The payment is too old to refund."));
+    expect((await refund()).status).toBe(503);
+    expect(await listed()).toMatchObject([{ kind: "payment_refund", unanswered: false }]);
+
+    payments.refund = () => Promise.reject(new PaymentUnanswered("refund", new Error("The operation timed out.")));
+    expect((await refund()).status).toBe(503);
+    const [alert, ...others] = await listed();
+    expect(alert).toMatchObject({ kind: "payment_refund", unanswered: true });
+    expect(others).toEqual([]);
+
+    await request(board, `/api/alerts/${alert?.id ?? ""}/resolve`, {
+      method: "POST",
+      headers: { Origin: "https://maneman.test" },
+    });
+    expect(
+      await env.DB.prepare("SELECT detail FROM audit_log WHERE action = 'alert.resolve'").first<string>("detail"),
+    ).toBe(JSON.stringify({ kind: "payment_refund", unanswered: true }));
+  });
+
   it("refuses a payment whose refund is on its way, and one we do not have", async () => {
     await env.DB.prepare(
       `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, created_at, updated_at)

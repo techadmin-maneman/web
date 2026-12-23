@@ -834,6 +834,8 @@ export const needsAHand = {
     login_codes_failing: "Login codes failing",
     cron_job: "Scheduled job failing",
   } as Readonly<Record<string, string | undefined>>,
+  /** A refund Razorpay gave no answer to, which it may have made. */
+  refundToCheck: "Refund to check",
   /** Books refusing or failing on a customer, a payment, its application or a refund. */
   books: "Books needs attention",
   /** Any other kind. */

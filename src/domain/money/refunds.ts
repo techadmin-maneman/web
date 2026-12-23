@@ -6,6 +6,7 @@ import type { PaymentsProvider, RefundAsked } from "../../providers/payments/ind
 import { PaymentUnanswered } from "../../providers/provider-error.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 import { paidOutsideRazorpay } from "../../policy/upi.ts";
+import type { RaisedAlert } from "../platform/alerts.ts";
 
 /** The most calls a refund makes: asked once, and once more at once when the first gave no answer. */
 export const ASKS = 2;
@@ -143,14 +144,17 @@ async function askRazorpay(
 }
 
 /**
- * What ops are told to do with a refund Razorpay did not make, or would not say it made
- *. `what` is the amount and the visit, as "Rs. 500 for visit …".
+ * What ops are told to do with a refund Razorpay did not make, or would not say it made, for the alert raised of it.
+ * `what` is the amount and the visit, as "Rs. 500 for visit …".
  */
 export function refundLeftToOps(
   outcome: "refused" | "unanswered",
   what: string,
   paymentId: string,
   amount: number,
-): string {
-  return ALERT_WORDS.refund_left({ outcome, what, payment: paymentId, amount });
+): Pick<RaisedAlert, "message" | "unanswered"> {
+  return {
+    message: ALERT_WORDS.refund_left({ outcome, what, payment: paymentId, amount }),
+    unanswered: outcome === "unanswered",
+  };
 }

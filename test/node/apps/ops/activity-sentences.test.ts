@@ -20,6 +20,7 @@ import { activity } from "../../../../apps/ops/src/content/activity.ts";
 import { clients } from "../../../../apps/ops/src/content/clients.ts";
 import { settings } from "../../../../apps/ops/src/content/settings.ts";
 import { shell } from "../../../../apps/ops/src/content/shell.ts";
+import { needsAHand } from "../../../../apps/ops/src/content/tasks.ts";
 import { alertTitle } from "../../../../apps/ops/src/lib/alert-title.ts";
 import {
   CONSOLE_CALLS,
@@ -277,6 +278,14 @@ describe("an entry as a sentence", () => {
       "fit_refund",
     ])
       expect(alertTitle(kind), kind).toBe(alertTitle("cancel_refund_failed"));
+  });
+
+  it("names an alert of a refund Razorpay gave no answer to as one to check, not as one that failed", () => {
+    expect(alertTitle("payment_refund", true)).toBe(needsAHand.refundToCheck);
+    const said = entry({ action: "alert.resolve", detail: { kind: "payment_refund", unanswered: true } });
+    expect(sentenceText(sentenceOf(said))).toBe(
+      `Ops Lead ${DONE["alert.resolve"].replace("{name}", needsAHand.refundToCheck)}`,
+    );
   });
 
   it("names a client's chat or remedy by the client, with no page of its own to open", () => {
