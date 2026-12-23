@@ -259,6 +259,8 @@ export async function clearStaging(fixture: StagingFixture): Promise<void> {
     `DELETE FROM tech_alert_kinds_off WHERE technician_id = ${sqlLiteral(fixture.technicianId)};`,
     `DELETE FROM push_subscriptions WHERE device_id IN
        (SELECT id FROM technician_devices WHERE technician_id = ${sqlLiteral(fixture.technicianId)});`,
+    // What we owe back for the visits, which names them (docs/decisions/0100-a-refund-is-made-once.md).
+    `DELETE FROM refunds_owed WHERE appointment_id IN (${ids});`,
     `DELETE FROM appointments WHERE id IN (${ids});`,
     `DELETE FROM addresses WHERE person_id = ${sqlLiteral(fixture.personId)};`,
     `DELETE FROM people WHERE id = ${sqlLiteral(fixture.personId)};`,

@@ -11,7 +11,8 @@ import { codeAsRead, codeOnVisit, priceAfterCode, type Entered, type Removed } f
 import { enterOnVisit, removeFromVisit } from "./discount-code-visits.ts";
 import type { Price } from "./price-book.ts";
 import type { PriceParts } from "../../policy/packages.ts";
-import { giveBackInFull, type GivingBack } from "./visit-given-back.ts";
+import type { OwedDeps } from "./refunds-owed.ts";
+import { giveBackInFull } from "./visit-given-back.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 import { queueMessageOnce } from "../messages/queued-messages.ts";
 import { indiaDate } from "../../lib/india-time.ts";
@@ -453,7 +454,7 @@ export async function checkFitPayment(
  */
 export async function settleUnfitted(
   db: D1Database,
-  deps: GivingBack,
+  deps: OwedDeps,
   visit: { readonly appointmentId: string; readonly fitLater: boolean },
   now: Date,
 ): Promise<void> {

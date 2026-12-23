@@ -16,7 +16,9 @@ import { DESTINATIONS, type Composed } from "../messages/visit-message-text.ts";
 import { auditStatement, auditStatementWhen } from "../platform/audit.ts";
 import { paymentsTab, type AlertOnce } from "../platform/alerts.ts";
 import type { Written } from "../platform/audit.ts";
-import { askRefund, refundLeftToOps, refundReceipt } from "./refunds.ts";
+import { beforeAsking } from "./refund-asks.ts";
+import { refundLeftToOps, refundReceipt, type RefundOutcome } from "./refunds.ts";
+import { askWhereFree } from "./system-refunds.ts";
 
 export const REFUND_REASONS = ["not_ordered", "late", "failed_check"] as const;
 export type RefundReason = (typeof REFUND_REASONS)[number];
@@ -25,12 +27,16 @@ export type CustomRefund =
   | { readonly kind: "refunded" }
   | { readonly kind: "missing" }
   | { readonly kind: "not_due" }
+  /** Another refund of its payment is or may be on its way. */
+  | { readonly kind: "held" }
   | { readonly kind: "left_to_ops" }
   | { readonly kind: "reference_used" };
 
 type PaidRow = {
   number: number;
   person_id: string;
+  /** Its payment, as we hold it. */
+  payment_id: string | null;
   amount: number;
   promised_on: string | null;
   razorpay_payment_id: string | null;
@@ -60,13 +66,14 @@ function isDue(order: PaidRow, reason: RefundReason, today: string, graceDays: n
 function paidOrder(db: D1Database, orderId: string): Promise<PaidRow | null> {
   return db
     .prepare(
-      `SELECT k.number, k.person_id, k.amount, k.promised_on, k.razorpay_payment_id, k.refunded_at,
+      `SELECT k.number, k.person_id, p.id AS payment_id, k.amount, k.promised_on, k.razorpay_payment_id, k.refunded_at,
          k.refund_asked_at, k.po_id,
          o.state AS po_state,
          EXISTS (SELECT 1 FROM po_lines l JOIN receipt_lines r ON r.po_line_id = l.id
                    JOIN supplier_claims c ON c.receipt_line_id = r.id
                  WHERE l.po_id = k.po_id AND l.custom_order_id = k.id AND c.reason = 'qc_failed') AS failed_check
        FROM custom_orders k LEFT JOIN purchase_orders o ON o.id = k.po_id
+         LEFT JOIN payments p ON p.razorpay_payment_id = k.razorpay_payment_id
        WHERE k.id = ?1 AND k.state = 'paid'`,
     )
     .bind(orderId)
@@ -90,6 +97,40 @@ const cancelDraftPo = (db: D1Database, order: PaidRow, written: Written) =>
       `${numberOf(order.number)} refunded before it was sent`,
     );
 
+/** The order ?9 is still to be refunded. */
+const NOT_REFUNDED = "EXISTS (SELECT 1 FROM custom_orders k WHERE k.id = ?9 AND k.refunded_at IS NULL)";
+
+/**
+ * The order's refund asked for under its payment's claim (./refund-asks.ts); null where another refund of the payment is
+ * or may be on its way. One made by an earlier press, as Razorpay has told us since, is not asked for again.
+ */
+async function askedOfRazorpay(
+  db: D1Database,
+  payments: PaymentsProvider,
+  order: PaidRow & { readonly id: string },
+  now: Date,
+): Promise<{ readonly outcome: RefundOutcome; readonly ended: readonly D1PreparedStatement[] } | null> {
+  const { payment_id: paymentId, amount } = order;
+  const receipt = refundReceipt({ kind: "custom_order", orderId: order.id });
+  const before = paymentId === null ? null : await beforeAsking(db, paymentId, receipt);
+  if (paymentId === null || before === null) throw new Error("a paid custom order whose payment we do not hold");
+  if (before.answer === "made") return { outcome: { kind: "refunded", refundId: null }, ended: [] };
+  const ask = {
+    ...{ paymentId, key: receipt, amount, receipt, notes: { custom_order_id: order.id } },
+    before,
+    stillOwed: { sql: NOT_REFUNDED, id: order.id },
+    // Asked for before asks were kept, with its answer lost.
+    askedBefore: order.refund_asked_at !== null && before.receipt === null,
+  };
+  const asked = await askWhereFree(db, payments, ask, now);
+  if (asked === null) return null;
+  await db
+    .prepare("UPDATE custom_orders SET refund_asked_at = COALESCE(refund_asked_at, ?2) WHERE id = ?1")
+    .bind(order.id, now.toISOString())
+    .run();
+  return asked;
+}
+
 /** The order refunded in full for the reason given, where it holds; what came of asking Razorpay. */
 export async function refundCustomOrder(
   db: D1Database,
@@ -105,23 +146,9 @@ export async function refundCustomOrder(
   if (order.refunded_at !== null || !isDue(order, asked.reason, indiaDate(written.now), asked.graceDays)) {
     return { kind: "not_due" };
   }
-  // Claimed before Razorpay is asked: a second press, or one whose answer was lost, asks as for a refund that may
-  // have been made, so a refusal then is not taken as one.
-  const claimed = await db
-    .prepare("UPDATE custom_orders SET refund_asked_at = ?2 WHERE id = ?1 AND refund_asked_at IS NULL")
-    .bind(asked.orderId, written.now.toISOString())
-    .run();
-  const askedBefore = order.refund_asked_at !== null || claimed.meta.changes === 0;
-  const outcome = await askRefund(
-    deps.payments,
-    paymentId,
-    {
-      amount: order.amount,
-      receipt: refundReceipt({ kind: "custom_order", orderId: asked.orderId }),
-      notes: { custom_order_id: asked.orderId },
-    },
-    { askedBefore, record: { db, now: written.now } },
-  );
+  const answered = await askedOfRazorpay(db, deps.payments, { ...order, id: asked.orderId }, written.now);
+  if (answered === null) return { kind: "held" };
+  const { outcome, ended } = answered;
   const number = numberOf(order.number);
   const entry = {
     surface: "ops" as const,
@@ -140,10 +167,12 @@ export async function refundCustomOrder(
       ...refundLeftToOps(outcome.kind, `custom order ${number}`, paymentId, order.amount),
       link: paymentsTab(order.person_id),
     });
+    for (const statement of ended) await statement.run();
     return { kind: "left_to_ops" };
   }
   const at = written.now.toISOString();
   await db.batch([
+    ...ended,
     db
       .prepare(
         `UPDATE custom_orders SET refund_reason = ?2, razorpay_refund_id = ?3, refunded_at = ?4, updated_at = ?4

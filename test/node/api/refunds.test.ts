@@ -7,18 +7,15 @@ import { PaymentUnanswered } from "../../../src/providers/provider-error.ts";
 
 const ASKED = { amount: 50_000, notes: { appointment_id: "visit-1" }, receipt: "c-visit-1" };
 
-/** Where a refund Razorpay took is written down: here a database that takes the write and keeps it. */
+/** Where a refund Razorpay took is written down, first of its batch: here a database that takes the write and keeps it. */
 const written: unknown[][] = [];
 const RECORD = {
   db: {
-    prepare: () => ({
-      bind: (...values: unknown[]) => ({
-        run: () => {
-          written.push(values);
-          return Promise.resolve({});
-        },
-      }),
-    }),
+    prepare: () => ({ bind: (...values: unknown[]) => values }),
+    batch: ([refund]: unknown[][]) => {
+      written.push(refund ?? []);
+      return Promise.resolve([]);
+    },
   } as unknown as D1Database,
   now: new Date("2026-09-21T06:30:00.000Z"),
 };
@@ -55,7 +52,8 @@ describe("askRefund", () => {
     const { payments, asked } = razorpay("made");
     const failing = {
       db: {
-        prepare: () => ({ bind: () => ({ run: () => Promise.reject(new Error("D1_ERROR: overloaded")) }) }),
+        prepare: () => ({ bind: () => ({}) }),
+        batch: () => Promise.reject(new Error("D1_ERROR: overloaded")),
       } as unknown as D1Database,
       now: RECORD.now,
     };
@@ -130,8 +128,8 @@ describe("refundReceipt", () => {
       refundReceipt({ kind: "no_show", why: "charged", appointmentId: ID }),
       refundReceipt({ kind: "no_show", why: "refunded on dispute", appointmentId: ID }),
       refundReceipt({ kind: "payment", paymentId: ID }),
-      refundReceipt({ kind: "payment", paymentId: ID, failed: 1 }),
-      refundReceipt({ kind: "payment", paymentId: ID, failed: 12 }),
+      refundReceipt({ kind: "payment", paymentId: ID, held: 1 }),
+      refundReceipt({ kind: "payment", paymentId: ID, held: 12 }),
       refundReceipt({ kind: "payment_part", key: ID }),
       refundReceipt({ kind: "custom_order", orderId: ID }),
     ];
@@ -145,7 +143,7 @@ describe("refundReceipt", () => {
   it("gives a part the key of its drawer, and all that is left the payment's own", () => {
     const again = "33333333-3333-4333-8333-333333333333";
     expect(refundReceipt({ kind: "payment", paymentId: ID })).toBe(`p-${ID}`);
-    expect(refundReceipt({ kind: "payment", paymentId: ID, failed: 0 })).toBe(`p-${ID}`);
+    expect(refundReceipt({ kind: "payment", paymentId: ID, held: 0 })).toBe(`p-${ID}`);
     expect(refundReceipt({ kind: "payment_part", key: ID })).toBe(`pp-${ID}`);
     expect(refundReceipt({ kind: "payment_part", key: ID })).toBe(refundReceipt({ kind: "payment_part", key: ID }));
     expect(refundReceipt({ kind: "payment_part", key: again })).not.toBe(

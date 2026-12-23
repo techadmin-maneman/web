@@ -209,9 +209,11 @@ describe("money owed back on a hold", () => {
     await env.DB.prepare(
       "UPDATE payments SET status = 'partially_refunded', refunded_amount = 50000 WHERE razorpay_payment_id = 'pay_part'",
     ).run();
-    await env.DB.prepare("UPDATE slot_holds SET state = 'held', refunded_at = NULL WHERE id = ?1")
-      .bind(ordered.holdId)
-      .run();
+    // Paid late, it was given back as it landed: as though that had never been asked for.
+    await env.DB.batch([
+      env.DB.prepare("UPDATE slot_holds SET state = 'held', refunded_at = NULL WHERE id = ?1").bind(ordered.holdId),
+      env.DB.prepare("DELETE FROM refund_asks"),
+    ]);
     const payments = createStubPayments();
 
     expect(await giveBack({ db: env.DB, payments: payments, now: NOW }, ordered.holdId, "test")).toEqual({
@@ -220,5 +222,86 @@ describe("money owed back on a hold", () => {
       amount: 150000,
     });
     expect(payments.made.refunds).toEqual([{ paymentId: "pay_part", amount: 150000 }]);
+  });
+
+  it("tells ops to check, and keeps the hold, while a drawer's refund of its payment is being sent, then refunds it", async () => {
+    await fittedClient();
+    const ordered = await heldAndOrdered();
+    await webhook("payment.captured", "evt_paid", payment("pay_held", ordered, at(13 * 60)), fakeDependencies());
+    // Paid late, it was given back as it landed: as though that had never been asked for, and a drawer now asks.
+    await env.DB.batch([
+      env.DB.prepare("UPDATE slot_holds SET state = 'held', refunded_at = NULL WHERE id = ?1").bind(ordered.holdId),
+      env.DB.prepare("DELETE FROM refund_asks"),
+      env.DB.prepare("DELETE FROM refunds"),
+      env.DB.prepare(
+        `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, nth)
+         SELECT 'drawer', id, 50000, 'part-1', ?1, 1 FROM payments WHERE razorpay_payment_id = 'pay_held'`,
+      ).bind(NOW.toISOString()),
+    ]);
+    const payments = createStubPayments();
+    const letGo = () => giveBack({ db: env.DB, payments, now: NOW }, ordered.holdId, "test");
+
+    await expect(letGo()).rejects.toMatchObject({ outcome: "unanswered", paymentId: "pay_held" });
+    expect(payments.made.refunds).toEqual([]);
+    expect(await holdRow(ordered.holdId)).toMatchObject({ state: "held" });
+
+    await env.DB.prepare("UPDATE refund_asks SET ended_at = asked_at, answer = 'refused'").run();
+    expect(await letGo()).toMatchObject({ kind: "refunded", paymentId: "pay_held" });
+    expect(payments.made.refunds).toHaveLength(1);
+  });
+
+  it("is not marked refunded where the database fails before Razorpay is asked, and is refunded when tried again", async () => {
+    await fittedClient();
+    const ordered = await heldAndOrdered();
+    await webhook("payment.captured", "evt_paid", payment("pay_lost", ordered, at(13 * 60)), fakeDependencies());
+    await env.DB.batch([
+      env.DB.prepare("UPDATE slot_holds SET state = 'held', refunded_at = NULL WHERE id = ?1").bind(ordered.holdId),
+      env.DB.prepare("DELETE FROM refund_asks"),
+      env.DB.prepare("DELETE FROM refunds"),
+    ]);
+    const payments = createStubPayments();
+    const letGo = () => giveBack({ db: env.DB, payments, now: NOW }, ordered.holdId, "test");
+    await env.DB.prepare(
+      `CREATE TRIGGER asking_fails BEFORE INSERT ON refund_asks BEGIN SELECT RAISE(ABORT, 'the database failed'); END`,
+    ).run();
+    try {
+      await expect(letGo()).rejects.toThrow("the database failed");
+    } finally {
+      await env.DB.prepare("DROP TRIGGER asking_fails").run();
+    }
+    expect(payments.made.refunds).toEqual([]);
+
+    expect(await letGo()).toMatchObject({ kind: "refunded", paymentId: "pay_lost" });
+    expect(payments.made.refunds).toHaveLength(1);
+  });
+
+  it.each([
+    ["as it is written down", "INSERT ON refunds"],
+    ["once it is, as its ask ends", "UPDATE ON refund_asks WHEN OLD.answer = 'made'"],
+  ])("stays marked refunded where Razorpay made it and the database fails %s, never booked", async (_, fails) => {
+    await fittedClient();
+    const ordered = await heldAndOrdered();
+    await webhook("payment.captured", "evt_paid", payment("pay_made", ordered, at(13 * 60)), fakeDependencies());
+    await env.DB.batch([
+      env.DB.prepare("UPDATE slot_holds SET state = 'held', refunded_at = NULL WHERE id = ?1").bind(ordered.holdId),
+      env.DB.prepare("DELETE FROM refund_asks"),
+      env.DB.prepare("DELETE FROM refunds"),
+    ]);
+    const payments = createStubPayments();
+    await env.DB.prepare(
+      `CREATE TRIGGER keeping_fails BEFORE ${fails} BEGIN SELECT RAISE(ABORT, 'the database failed'); END`,
+    ).run();
+    try {
+      const letGo = giveBack({ db: env.DB, payments, now: NOW }, ordered.holdId, "test");
+      await expect(letGo).rejects.toThrow("the database failed");
+    } finally {
+      await env.DB.prepare("DROP TRIGGER keeping_fails").run();
+    }
+    expect(payments.made.refunds).toHaveLength(1);
+    expect(
+      await env.DB.prepare("SELECT refunded_at FROM slot_holds WHERE id = ?1").bind(ordered.holdId).first(),
+    ).toEqual({
+      refunded_at: NOW.toISOString(),
+    });
   });
 });
