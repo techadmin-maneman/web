@@ -435,3 +435,26 @@ export const steps = {
       ...(calls > 0 ? [counted(calls, "call", "calls")] : []),
     ].join(", ") || "Nothing sent",
 };
+
+/** The list of flows, and what stands at the head of one. */
+export const flows = {
+  title: "Flows",
+  find: "Find flows",
+  none: "No flow matches.",
+  columns: {
+    flow: "Flow",
+    starts: "Starts when",
+    reaches: "Reaches them by",
+    inIt: "In it now",
+    status: "Status",
+    toDo: "To do",
+  },
+  status: { locked: "Locked", on: "On", off: "Off" },
+  outOfOrder: "Step out of order",
+  hasOutOfOrder: (flow: string) => `${flow} has a step out of order.`,
+  notPublished: (changes: number) => `${counted(changes, "change", "changes")} not published`,
+  withWhatsApp: (messages: number) => `${String(messages)} with WhatsApp`,
+  inItNow: (clients: number) => `${counted(clients, "client", "clients")} in it now`,
+  inItShort: (clients: number) => `${String(clients)} in it now`,
+  waiting: (clients: number) => `${String(clients)} waiting`,
+};
