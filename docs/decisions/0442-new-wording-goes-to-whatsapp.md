@@ -50,8 +50,10 @@ and the other old.
    that sends the same message.
 8. **A send falls back as before.** Where the words cannot be read, ask for what the message does not have, or promote
    with no stop button, the message goes in the code's text and ops are told once.
-9. **Submitting is a setting of the environment,** `MESSAGE_WORDS_SUBMITTED`: on in production, off on staging, where an
-   approval is kept and nothing is sent to WhatsApp. Reading the answers does not depend on it.
+9. **Submitting is a setting of the environment,** `MESSAGE_WORDS_SUBMITTED`: off everywhere until the console has the
+   screen for new words, then on in production. Where it is off an approval is kept and nothing is sent to WhatsApp;
+   reading the answers does not depend on it. Staging may share production's number, so it does not start with the
+   setting on unless `MESSAGE_WORDS_STAGING_ALLOWED` is on too.
 10. **The words are in tables of their own,** which the release before this one does not read: after going back to it,
     messages go in the words it knows.
 

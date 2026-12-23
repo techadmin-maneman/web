@@ -37,7 +37,7 @@ In `wrangler.jsonc`, read at startup and checked by the startup guard (`src/conf
 | `GOOGLE_ADS_PROVIDER` | `stub` | `google` | `google` |
 | `HR_PROVIDER` | `stub` | `frappe` | `frappe` |
 | `IMAGE_PROVIDER` | `stub` | `youcam` | `youcam` |
-| `MESSAGE_WORDS_SUBMITTED` | `false` | `false` | `true` |
+| `MESSAGE_WORDS_SUBMITTED` | `false` | `false` | `false` |
 | `MESSAGING_ENABLED` | `true` | `true` | `true` |
 | `MESSAGING_PROVIDER` | `stub` | `msg91` | `msg91` |
 | `META_AD_ACCOUNT_ID` | — | `29024836017144602` | `29024836017144602` |
