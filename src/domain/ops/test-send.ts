@@ -5,17 +5,17 @@
 import type { TemplateName } from "../../config/message-templates.ts";
 import { onAllowlist, type MessagingSettings } from "../../config/settings.ts";
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
-import type { Dependencies } from "../../dependencies.ts";
 import type { Logger } from "../../log.ts";
-import { testMobileOf } from "../ops/staff-mobiles.ts";
-import { templateBefore } from "./template-rows.ts";
-import { wordedSamplesOf } from "./template-samples.ts";
-import { messageWords } from "./wordings.ts";
+import type { MessagingProvider } from "../../providers/messaging/index.ts";
+import { templateBefore } from "../messages/template-rows.ts";
+import { wordedSamplesOf } from "../messages/template-samples.ts";
+import { messageWords } from "../messages/wordings.ts";
+import { testMobileOf } from "./staff-mobiles.ts";
 
 interface Context {
   readonly db: D1Database;
   readonly messaging: MessagingSettings;
-  readonly provider: Dependencies["messaging"];
+  readonly provider: MessagingProvider;
   readonly log: Logger;
   /** Our site's address, whose /stop a test's stop link opens, with nobody's key on it. */
   readonly origin: string;

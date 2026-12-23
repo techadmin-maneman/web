@@ -8,6 +8,7 @@ import type { App } from "../../../src/http/context.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createMsg91Messaging, SEND_URL } from "../../../src/providers/messaging/msg91.ts";
 import { fakeFetch, json, NOW } from "../basics.ts";
+import { aPerson } from "../fixtures/index.ts";
 import { appFor, fakeDependencies, LOCAL_SETTINGS, markDatabase, request } from "../helpers.ts";
 import { changed } from "./wording-fixtures.ts";
 
@@ -56,10 +57,7 @@ const errorOf = async (response: Response) => {
 };
 const mobileKept = () =>
   env.DB.prepare("SELECT mobile_e164 FROM staff WHERE email = ?1").bind(NEHA).first<string>("mobile_e164");
-const addClient = (mobile: string) =>
-  env.DB.prepare("INSERT INTO people (id, created_at, mobile_e164, name) VALUES ('p-client', ?2, ?1, 'Karan')")
-    .bind(mobile, NOW.toISOString())
-    .run();
+const addClient = (mobile: string) => aPerson({ id: "p-client", mobile_e164: mobile });
 const countOf = (table: string) => env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first<number>("n");
 
 beforeEach(async () => {
