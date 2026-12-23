@@ -21,6 +21,19 @@ export const said = {
   keep: (details: readonly string[]) => `Keep ${listed(details)}.`,
   once: (detail: string) => `Say ${detail} only as often as before.`,
   unknown: (typed: string) => `Take out “${typed}”. Nothing fills it in.`,
+  /** Where a message's new words stand, at the top of its drawer. */
+  notes: {
+    draft: "Clients get the old words until these are approved and WhatsApp passes them.",
+    one: (changed: string, not: string) => `The ${changed} has changed and the ${not} hasn’t.`,
+    waits: "Clients get the old words until WhatsApp passes both languages.",
+    lost: (language: string) => `The ${language} never reached WhatsApp. Approve the words again to send them.`,
+    refused: (language: string, reason: string | null) =>
+      `WhatsApp refused the ${language}${reason === null ? "" : `: ${reason}`}. Nothing has changed for clients.`,
+    promotional: (language: string) =>
+      `WhatsApp calls the ${language} promotional, so it isn’t sent. Nothing has changed for clients.`,
+    taken: (language: string) => `WhatsApp took back the ${language}. Clients get the old words again.`,
+    unread: "The new words can’t be read. Discard them to write others.",
+  },
   approve: {
     title: "Approve words",
     both: "Approve both",

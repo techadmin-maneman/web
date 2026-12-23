@@ -2,6 +2,7 @@
 // where there are any.
 
 import type { components } from "../api-schema.ts";
+import { said as copy } from "../content/said.ts";
 import type { Language, StepSaid } from "./said.ts";
 
 /** As the API answers it. */
@@ -22,6 +23,45 @@ function changedIn({ going, new: next }: MessageWords, language: Language): bool
   const before = going[language];
   const labels = (of: typeof words | NonNullable<typeof before>) => of.buttons.map(({ label }) => label).join("\n");
   return before?.text !== words.text || labels(before) !== labels(words);
+}
+
+const OVER = ["refused", "promotional", "not_received"] as const;
+type Over = (typeof OVER)[number];
+
+/** The first language whose new words will reach nobody as they are, and why. */
+function overIn({ new: next }: MessageWords) {
+  for (const language of ["en", "hi"] as const) {
+    const text = next?.[language] ?? null;
+    const status = OVER.find((each) => each === text?.status);
+    if (text !== null && status !== undefined) return { language, status, reason: text.reason };
+  }
+  return null;
+}
+
+const warning = (words: string) => ({ tone: "warning", words }) as const;
+
+/** Where the new words stand, and the language to open on: the one WhatsApp will not send. */
+export function standsOf(message: MessageWords): Pick<StepSaid, "note" | "opensOn"> {
+  const { standing, new: next } = message;
+  if (standing === "unreadable") return { note: warning(copy.notes.unread) };
+  if (standing === null || next === null) return { note: null };
+  const over = overIn(message);
+  if (over !== null) {
+    const { language, status, reason } = over;
+    const name = copy.languages[language];
+    const says: Record<Over, string> = {
+      refused: next.went_out === null ? copy.notes.refused(name, reason) : copy.notes.taken(name),
+      promotional: copy.notes.promotional(name),
+      not_received: copy.notes.lost(name),
+    };
+    return { note: warning(says[status]), opensOn: language };
+  }
+  if (standing !== "draft") return { note: { tone: "info", words: copy.notes.waits } };
+  if (next.hi === null) return { note: warning(copy.approve.missing) };
+  const [en, hi] = [changedIn(message, "en"), changedIn(message, "hi")];
+  if (en === hi) return { note: { tone: "info", words: copy.notes.draft } };
+  const names = [copy.languages.en, copy.languages.hi] as const;
+  return { note: warning(en ? copy.notes.one(names[0], names[1]) : copy.notes.one(names[1], names[0])) };
 }
 
 export function shownOf(message: MessageWords): Shown {
