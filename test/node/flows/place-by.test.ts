@@ -2,7 +2,7 @@
 // 24 September 2026, at three in the afternoon in India.
 
 import { describe, expect, it } from "vitest";
-import { placeBy } from "../../../src/policy/flow-place-by.ts";
+import { aheadOf } from "../../../src/policy/flow-place-by.ts";
 import { FlowDefinition } from "../../../src/policy/flows.ts";
 
 const VISIT = new Date("2026-09-24T09:30:00.000Z");
@@ -19,8 +19,10 @@ const flowOf = (steps: object[]) =>
     ...{ starts: [{ event: "visit_booked", often: "every_time" }], only_for: [], leaves: [], falls: [] },
     steps: [...steps, { id: "end", kind: "end", outcome: "done" }],
   });
-const lastOf = (flow: FlowDefinition, id: string) =>
-  placeBy(flow, { id, hours }, { visit: VISIT }, () => null)?.toISOString() ?? null;
+const aheadIn = (flow: FlowDefinition, id: string, since: Date | null = null) =>
+  aheadOf(flow, { id, hours }, { moments: { visit: VISIT, trigger: since ?? undefined }, since }, () => null);
+const lastOf = (flow: FlowDefinition, id: string, since: Date | null = null) =>
+  aheadIn(flow, id, since)?.by.toISOString() ?? null;
 
 describe("the last moment a step may be placed", () => {
   const FLOW = flowOf([
@@ -52,5 +54,23 @@ describe("the last moment a step may be placed", () => {
     expect(lastOf(flowOf([wait("ahead", { before: "visit", by }, "first"), message("first", "end")]), "first")).toBe(
       last,
     );
+  });
+
+  it("is the visit itself for the way of one who came once the wait's time had gone by", () => {
+    const by = { before: "visit", by: { days: 1 }, if_past: "at_once" };
+    const flow = flowOf([
+      wait("ahead", by, "first"),
+      message("first", "end"),
+      wait("at_once", { after: "trigger", by: { minutes: 0 } }, "late"),
+      message("late", "end"),
+    ]);
+    const [early, late] = [new Date("2026-09-20T06:00:00.000Z"), new Date("2026-09-23T06:00:00.000Z")];
+    expect([lastOf(flow, "first", early), lastOf(flow, "late", late)]).toEqual([EVENING_BEFORE, VISIT.toISOString()]);
+    expect([lastOf(flow, "late", early), lastOf(flow, "first", late)]).toEqual([null, null]);
+  });
+
+  it("says which visit time a step is ahead of", () => {
+    expect(aheadIn(FLOW, "first")?.visit).toEqual(VISIT);
+    expect(aheadIn(FLOW, "since")).toBeNull();
   });
 });

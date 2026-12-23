@@ -2036,6 +2036,7 @@ Made by `0316_flow_runs.sql`; changed by `0326_flow_starts.sql`.
 | `at` | TEXT | no |  |  |  |
 | `due_at` | TEXT | yes |  |  | For a step that waits, when the run goes on without a result. |
 | `place_by` | TEXT | yes |  |  | The last moment the call of a step may be placed, such as the evening before the visit it is about; NULL for none. |
+| `ahead_of` | TEXT | yes |  |  | The time of the visit that call is ahead of, as it was when the step began; NULL for none. While the visit is at another time the call waits, so one moved and moved back keeps its call. |
 
 Indexes:
 

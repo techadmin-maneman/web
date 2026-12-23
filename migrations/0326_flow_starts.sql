@@ -10,6 +10,9 @@ ALTER TABLE flows ADD COLUMN takes_until TEXT;
 
 -- The last moment the call of a step may be placed, such as the evening before the visit it is about; NULL for none.
 ALTER TABLE flow_steps_done ADD COLUMN place_by TEXT;
+-- The time of the visit that call is ahead of, as it was when the step began; NULL for none. While the visit is at another
+-- time the call waits, so one moved and moved back keeps its call.
+ALTER TABLE flow_steps_done ADD COLUMN ahead_of TEXT;
 
 -- When the number a call's last try rang stopped being its person's, so that a wrong number is not rung again and the
 -- next one may be. Kept by the database, since a number changes in many places. NULL while the number is still theirs.

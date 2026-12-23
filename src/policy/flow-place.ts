@@ -144,6 +144,24 @@ function leadsAtOnce({ steps }: Placed, from: string, to: string): boolean {
 }
 
 /**
+ * Where the checks before a step it has stood at are asked again from: after the last step done since which nothing was
+ * waited for, or else from the wait before it. A check above a message that went would find that message.
+ */
+function askedFrom(flow: Placed, step: Action, run: RunNow): string | undefined {
+  const done = flow.steps.flatMap((each) => {
+    const settled = run.done.get(each.id);
+    if (settled === undefined || isBranch(each) || isWait(each) || isEnd(each)) return [];
+    const next = pastDone(each, run);
+    if (next === undefined || !leadsAtOnce(flow, next, step.id)) return [];
+    return [{ id: each.id, next, at: settled.at.getTime() }];
+  });
+  const [last] = done
+    .filter(({ next }) => !done.some((other) => leadsAtOnce(flow, next, other.id)))
+    .toSorted((a, b) => b.at - a.at);
+  return last?.next ?? judgedBy(flow, step, run)?.next;
+}
+
+/**
  * The wait a step that does something is judged by, its `next` where the checks since begin: none at all from the last
  * call whose result led to it, or the first wait in the list that leads to it, however they came to it. With neither, it
  * goes at once; but a message no call is before goes from the write it tells of, and has none.
@@ -199,7 +217,8 @@ function pastDone(step: Action, run: RunNow): string | undefined {
 
 /**
  * Takes a run on from where it stands, one not looked at yet from the flow's first step. One that stood at a message has
- * the checks since the wait before it asked again: what they found may have changed while it waited for its hour.
+ * the checks since the step or the wait before it asked again: what they found may have changed while it waited for its
+ * hour.
  */
 export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reached {
   const paths = pathsOf(flow);
@@ -249,7 +268,7 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reac
     if (run.waiting.has(id)) return stop();
     if (id === toAskAgain) {
       toAskAgain = null;
-      id = judgedBy(flow, action, run)?.next ?? id;
+      id = askedFrom(flow, action, run) ?? id;
       continue;
     }
     const { is, after } = judge(flow, action, run, at);

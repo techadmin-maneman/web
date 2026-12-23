@@ -1,6 +1,7 @@
 // The writes of a flow's calls (docs/decisions/0441-calls-in-the-flows.md). Every one may be made again, or by two jobs
 // at once, and does nothing the second time: each asks the state it changes from, and the try it is about.
 
+import { statusIn, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
 import { askedNotSql } from "../../lib/asked-not.ts";
 import { DAY_MS, MINUTE_MS } from "../../lib/durations.ts";
 import { indiaDate, indiaInstant } from "../../lib/india-time.ts";
@@ -72,9 +73,13 @@ const isWantedSql = (c: string, now: Date, bind: Bind): string =>
        AND (r.outcome IS 'superseded' OR (r.ended_at IS NULL AND COALESCE(${stepOf("r")}, d.step) = d.step))
        AND ${mayCallThemSql})`;
 
-/** That what started the run of call `c` still stands. */
+/** That what started the run of call `c` still stands, and the visit the call is ahead of is booked for the time it was. */
 const runStandsSql = (c: string, { pass, sources }: Served, bind: Bind): string =>
-  standsSql(pass, sources, { id: `${c}.flow_run_id`, flow: `${c}.flow_id` }, bind);
+  `${standsSql(pass, sources, { id: `${c}.flow_run_id`, flow: `${c}.flow_id` }, bind)}
+   AND NOT EXISTS (SELECT 1 FROM flow_steps_done d JOIN flow_runs r ON r.id = d.run_id
+     WHERE d.run_id = ${c}.flow_run_id AND d.step = ${c}.flow_step AND d.ahead_of IS NOT NULL AND NOT EXISTS (
+       SELECT 1 FROM appointments a WHERE a.id = r.subject_id AND a.deleted_at IS NULL AND ${statusIn("a.status", VISIT_NOT_BEGUN)}
+         AND strftime('%Y-%m-%dT%H:%M:%fZ', a.window_start) = d.ahead_of))`;
 
 /**
  * That call `c`, under way, goes on: its person may be called, what started its run still stands, and nothing moved the

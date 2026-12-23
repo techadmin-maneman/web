@@ -163,6 +163,7 @@ describe("a call at a place", () => {
     readonly falls?: typeof LEAD.falls;
     readonly wroteAt?: Date;
     readonly enteredAt?: Date;
+    readonly sentAt?: Date;
   }
   function stands(place: Place, then: Then = {}) {
     const {
@@ -175,6 +176,7 @@ describe("a call at a place", () => {
       falls = LEAD.falls ?? [],
       wroteAt,
       enteredAt = CAME,
+      sentAt,
     } = then;
     const run: RunNow = {
       event: "number_left",
@@ -184,7 +186,7 @@ describe("a call at a place", () => {
       done: new Map(Object.entries(done).map(([step, [result, when]]) => [step, { result, at: when }])),
       waiting: new Set(waiting),
       answers: new Map(answers === undefined ? [] : [["first", answers]]),
-      sentAt: () => null,
+      sentAt: () => sentAt ?? null,
       gone: () => false,
       wroteAt: wroteAt ?? null,
       enteredAt,
@@ -205,6 +207,24 @@ describe("a call at a place", () => {
     expect(stands(at("first"), { facts: ["own_patch"] })).toMatchObject({ step: null, ended: "done" });
     const lost = stands(at("first"), { facts: ["demo_lost"], waiting: ["first"] });
     expect(lost).toMatchObject({ step: null, ended: "left" });
+  });
+
+  it("is made after a message whose own check asks whether it went, and by a check since asked again", () => {
+    const steps = FlowDefinition.shape.steps.parse([
+      {
+        id: "ask",
+        kind: "branch",
+        paths: [{ when: [{ sent: ["told"], within: { days: 1 } }], next: "end" }],
+        otherwise: "told",
+      },
+      says("told", "own"),
+      { id: "own", kind: "branch", paths: [{ when: [{ fact: "own_patch" }], next: "end" }], otherwise: "ring" },
+      calls("ring", "end", { if_none: "end" }),
+      end("end"),
+    ]);
+    const told = { steps, done: { told: ["sent", CAME] }, sentAt: CAME, now: later(1) } as const;
+    expect(stands(at("ring"), told)).toMatchObject({ step: "ring", open: ["ring", "ring"] });
+    expect(stands(at("ring"), { ...told, facts: ["own_patch"] })).toMatchObject({ step: null, ended: "done" });
   });
 
   it("goes on by what was found out, and by the way for the rest where it was not", () => {

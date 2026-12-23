@@ -15,7 +15,7 @@ import {
   type Walkable,
 } from "../../policy/flow-walk.ts";
 import { holdsPlace, mayReturn, settle, type Place } from "../../policy/flow-place.ts";
-import { placeBy } from "../../policy/flow-place-by.ts";
+import { aheadOf } from "../../policy/flow-place-by.ts";
 import type { FlowDefinition, FlowStep } from "../../policy/flows.ts";
 import { PERSON_LIMITS } from "../../policy/person-limits.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
@@ -217,7 +217,7 @@ export async function doOpen(
     for (const { step, id, answer } of taking.taken.filter((each) => each.run === run)) {
       const started = kinds[step.kind]?.start(step, answer) ?? "waits";
       if (started === "waits") {
-        const times = { dueAt: dueAt(step, pass), placeBy: lastMomentOf(steps, step, run, pass) };
+        const times = { dueAt: dueAt(step, pass), ...aheadIn(steps, step, run, pass) };
         begun.push({ runId: run.id, step: step.id, kind: step.kind, madeId: id, ...times, ...stood });
         continue;
       }
@@ -255,8 +255,11 @@ export async function doOpen(
 const dueAt = (step: Action, { now, valueOf }: Pass): string =>
   overAt(step.longest ?? { days: 1 }, now, valueOf).toISOString();
 
-const lastMomentOf = (version: Version, step: Action, run: OpenRun, { valueOf }: Pass): string | null =>
-  holdsPlace(version) ? (placeBy(version, step, run.now.moments, valueOf)?.toISOString() ?? null) : null;
+/** The last moment a step begun may reach them, and the time of the visit it is ahead of. */
+function aheadIn(version: Version, step: Action, run: OpenRun, { valueOf }: Pass) {
+  const ahead = holdsPlace(version) ? aheadOf(version, step, run.now, valueOf) : null;
+  return { placeBy: ahead?.by.toISOString() ?? null, aheadOf: ahead?.visit?.toISOString() ?? null };
+}
 
 /** The widest span a wait's steps may go in, over the versions runs are on, each step then held to its own by the walk. */
 export function spanOf(flow: FlowToRun, wait: string, { now, valueOf }: Pass): Span | null {

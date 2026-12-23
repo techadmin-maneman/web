@@ -136,6 +136,8 @@ interface Begun extends OfRun {
   readonly dueAt: string;
   /** The last moment it may reach them; null for none. */
   readonly placeBy?: string | null;
+  /** The time of the visit it is ahead of, as that stands; null for none. */
+  readonly aheadOf?: string | null;
 }
 
 type EndOutcome = Extract<FlowDefinition["steps"][number], { kind: "end" }>["outcome"] | "left";
@@ -175,9 +177,9 @@ export async function writePass(db: D1Database, pass: PassWrites, now: Date): Pr
   const batch = [
     db
       .prepare(
-        `INSERT INTO flow_steps_done (run_id, step, kind, state, result, made_id, at, due_at, place_by)
+        `INSERT INTO flow_steps_done (run_id, step, kind, state, result, made_id, at, due_at, place_by, ahead_of)
          SELECT r.id, s.value ->> '$.step', s.value ->> '$.kind', s.value ->> '$.state', s.value ->> '$.result',
-           s.value ->> '$.madeId', ?2, s.value ->> '$.dueAt', s.value ->> '$.placeBy'
+           s.value ->> '$.madeId', ?2, s.value ->> '$.dueAt', s.value ->> '$.placeBy', s.value ->> '$.aheadOf'
          FROM json_each(?1) s JOIN flow_runs r ON r.id = s.value ->> '$.runId'
          WHERE r.ended_at IS NULL AND ${stillStands("r", "s")}
            AND (s.value ->> '$.promotes' IS NOT 1 OR ${promotionsSql("r.person_id", "?3")} < ?4)

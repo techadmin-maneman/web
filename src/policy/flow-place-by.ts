@@ -2,47 +2,61 @@
 // made on the visit's day, nor after the visit.
 
 import { addDays, indiaDate, indiaInstant } from "../lib/india-time.ts";
-import { cameAt, type ValueOf } from "./flow-times.ts";
+import { cameAt, hadCome, type ValueOf } from "./flow-times.ts";
 import { isWait, type Action, type RunNow, type Wait } from "./flow-walk.ts";
 import { followsOf, type FlowDefinition } from "./flows.ts";
 
 type Steps = Pick<FlowDefinition, "steps">;
 
-const isForMoment = ({ until }: Wait): boolean =>
-  !("events" in until) && typeof ("before" in until ? until.before : until.after) === "string";
+/** A wait for a moment of its own, such as the visit's; one from when they started is not. */
+function isForMoment({ until }: Wait): boolean {
+  if ("events" in until) return false;
+  const from = "before" in until ? until.before : until.after;
+  return typeof from === "string" && from !== "trigger";
+}
 
-/** The waits before a named moment that lead to a step, past no other moment's. */
-function waitsAhead({ steps }: Steps, id: string): Wait[] {
-  const byId = new Map(steps.map((step) => [step.id, step]));
-  return steps.filter(isWait).filter((wait) => {
-    if (!("before" in wait.until) || typeof wait.until.before !== "string") return false;
-    const reached = new Set([wait.next]);
-    for (const each of reached) {
-      const step = byId.get(each);
-      if (step === undefined || (isWait(step) && isForMoment(step))) continue;
-      for (const next of followsOf(step)) reached.add(next);
-    }
-    return reached.has(id);
-  });
+/** Whether a step leads to another past no wait for a moment of its own. */
+function leadsTo({ steps }: Steps, from: string, id: string): boolean {
+  const reached = new Set([from]);
+  for (const each of reached) {
+    const step = steps.find((one) => one.id === each);
+    if (step === undefined || (isWait(step) && isForMoment(step))) continue;
+    for (const next of followsOf(step)) reached.add(next);
+  }
+  return reached.has(id);
+}
+
+interface Ahead {
+  /** The last moment it may reach them. */
+  readonly by: Date;
+  /** The time of the visit it is ahead of; null where that is no visit. */
+  readonly visit: Date | null;
 }
 
 /**
- * The last moment a step with hours of its own may reach them: the end of those the day before what it is ahead of, where
- * its wait's time came on an earlier day, else what it is ahead of. Null for a step ahead of nothing.
+ * What a step with hours of its own is ahead of, and its last moment: the end of those hours the day before, where its
+ * wait's time came on an earlier day, else what it is ahead of itself, as it is for whoever came once that time had gone
+ * by and went the wait's other way. Null for a step ahead of nothing.
  */
-export function placeBy(
+export function aheadOf(
   flow: Steps,
   { id, hours }: Pick<Action, "id" | "hours">,
-  moments: RunNow["moments"],
+  { moments, since }: Pick<RunNow, "moments" | "since">,
   valueOf: ValueOf,
-): Date | null {
+): Ahead | null {
   if (hours === undefined) return null;
-  const last = waitsAhead(flow, id).flatMap((wait) => {
-    const moment = "before" in wait.until && typeof wait.until.before === "string" && moments[wait.until.before];
-    const came = moment instanceof Date ? cameAt(wait, moment, valueOf) : null;
-    if (!(moment instanceof Date) || came === null) return [];
-    if (indiaDate(came) >= indiaDate(moment)) return came < moment ? [moment] : [];
-    return [indiaInstant(addDays(indiaDate(moment), -1), `${String(hours.to).padStart(2, "0")}:00`)];
+  const ahead = flow.steps.filter(isWait).flatMap((wait): Ahead[] => {
+    if (!("before" in wait.until) || typeof wait.until.before !== "string") return [];
+    const { before, if_past: past } = wait.until;
+    const moment = moments[before];
+    const came = moment === undefined ? null : cameAt(wait, moment, valueOf);
+    if (moment === undefined || came === null) return [];
+    const wentPast = past !== undefined && since !== null && hadCome(wait, moment, since, valueOf);
+    if (!leadsTo(flow, wentPast ? past : wait.next, id)) return [];
+    const visit = before === "visit" ? moment : null;
+    if (wentPast || indiaDate(came) >= indiaDate(moment)) return came < moment ? [{ by: moment, visit }] : [];
+    const dayBefore = addDays(indiaDate(moment), -1);
+    return [{ by: indiaInstant(dayBefore, `${String(hours.to).padStart(2, "0")}:00`), visit }];
   });
-  return last.toSorted((a, b) => a.getTime() - b.getTime())[0] ?? null;
+  return ahead.toSorted((a, b) => a.by.getTime() - b.by.getTime())[0] ?? null;
 }

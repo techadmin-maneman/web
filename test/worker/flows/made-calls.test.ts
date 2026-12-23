@@ -2,7 +2,7 @@
 // start it, placed once, and followed by what they said. Everyone is made up. NOW is half past eleven in India.
 
 import { env } from "cloudflare:workers";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { serveCalls } from "../../../src/domain/calls/placing-calls.ts";
 import { fileInbound } from "../../../src/domain/care/file-inbound.ts";
 import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
@@ -13,7 +13,7 @@ import { ENGINE } from "../../../src/policy/flows.ts";
 import { captureLogs, markDatabase } from "../basics.ts";
 import { FLOW, MOBILE, PERSON, after, ended, idOfCall, limits, run, theStep } from "../calls/someone-to-call.ts";
 import { LINES, type Line } from "../calls/two-providers.ts";
-import { aConsent, aLead } from "../fixtures/index.ts";
+import { aConsent, aLead, aTechnician, aVisit } from "../fixtures/index.ts";
 import { askToChange, confirmChange } from "../merging/merged.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 import { FIGURES } from "./timed-pass.ts";
@@ -33,7 +33,9 @@ const minute = async (at: number) => {
   return (await calls(at)).messages;
 };
 
-async function aFlow(id: string, event = "number_left"): Promise<void> {
+const text = (definition: object) => JSON.stringify(definition);
+
+async function aFlow(id: string, event = "number_left", more: object = {}): Promise<void> {
   const at = after(-10).toISOString();
   await run(
     `INSERT INTO flows (id, name, position, is_on, locked, step_locks, begins_at, made_at)
@@ -43,7 +45,7 @@ async function aFlow(id: string, event = "number_left"): Promise<void> {
   );
   await run(
     "INSERT INTO flow_versions (flow_id, version, live_at, published_at, engine, definition) VALUES (?1, 1, ?2, ?2, ?3, ?4)",
-    ...[id, at, ENGINE, JSON.stringify({ ...FLOW, starts: [{ event, often: "once_a_person" }] })],
+    ...[id, at, ENGINE, text({ ...FLOW, starts: [{ event, often: "once_a_person" }], ...more })],
   );
 }
 
@@ -113,4 +115,70 @@ it.each([
   await minute(3);
   expect(line.asked.map(({ mobileE164 }) => mobileE164)).toEqual(["+919810000063"]);
   expect((await env.DB.prepare("SELECT id FROM flow_runs").all()).results).toHaveLength(1);
+});
+
+it("rings them after a message whose own check asks whether it went", async () => {
+  const [first, ...rest] = FLOW.steps;
+  const steps = [
+    {
+      id: "asked",
+      kind: "branch",
+      paths: [{ when: [{ sent: ["told"], within: { days: 1 } }], next: "end" }],
+      otherwise: "told",
+    },
+    { id: "told", kind: "message", template: "first_check_in_v1", goes: "any_time", late: "any", next: "first" },
+    first,
+    ...rest,
+  ];
+  const starts = [{ event: "number_left", often: "once_a_person" }];
+  await run("UPDATE flow_versions SET definition = ?1 WHERE flow_id = 'ring-new'", text({ ...FLOW, starts, steps }));
+  expect(await look(0)).toMatchObject({ messages: [expect.any(String)] });
+  await minute(1);
+  await minute(2);
+  expect(line.asked).toHaveLength(1);
+});
+
+describe("ahead of a visit", () => {
+  const VISIT = "2026-10-06T09:30:00.000Z";
+  const change = async (to: string) => {
+    await run(`UPDATE appointments SET ${to}`);
+    // Looked at already.
+    await run("DELETE FROM flow_events");
+  };
+
+  beforeEach(async () => {
+    await run("DELETE FROM flow_versions WHERE flow_id = 'ring-new'");
+    await run("DELETE FROM flows WHERE id = 'ring-new'");
+    const until = { before: "visit", by: { days: 1 } };
+    const steps = [{ id: "evening_before", kind: "wait", until, next: "first" }, ...FLOW.steps];
+    await aFlow("ring-ahead", "visit_booked", { steps });
+    await aTechnician({ id: "t1" });
+    const visit = { id: "visit-1", person_id: PERSON, type: "service", status: "scheduled" } as const;
+    await aVisit({ ...visit, window_start: VISIT, technician_id: "t1", first_seen_at: after(-1).toISOString() });
+  });
+
+  it.each([
+    ["moved", "window_start = '2026-10-13T09:30:00.000Z'"],
+    ["called off", "status = 'cancelled'"],
+  ])("waits while it is %s, and is placed once it is as it was", async (_, to) => {
+    await look(0);
+    expect(await theStep()).toEqual({ state: "waiting", result: null });
+    await change(to);
+    await minute(1);
+    expect(line.asked).toEqual([]);
+    await change(`window_start = '${VISIT}', status = 'scheduled'`);
+    await minute(2);
+    expect(line.asked).toHaveLength(1);
+  });
+
+  it("stops one that rings as it is moved", async () => {
+    const stop = vi.spyOn(line.provider, "stop");
+    await minute(0);
+    expect(line.asked).toHaveLength(1);
+    await minute(3);
+    expect(stop).not.toHaveBeenCalled();
+    await change("window_start = '2026-10-13T09:30:00.000Z'");
+    await minute(6);
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
 });
