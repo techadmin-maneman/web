@@ -5,7 +5,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Icon } from "@maneman/ui/Icon";
 import { Popover, PopoverItem } from "@maneman/ui/Popover";
 import { editing as words } from "../content/flow-drawers.ts";
-import type { AddKind, Adding } from "./adding.ts";
+import { firstPlaceFor, type AddKind, type Adding } from "./adding.ts";
 import type { FlowPage } from "./flow-view.ts";
 import { STEP_ICONS } from "./FlowParts.tsx";
 import styles from "./add-menu.module.css";
@@ -56,13 +56,12 @@ export function AddHere({ page, place }: { page: FlowPage; place: string }) {
 
 const KINDS = ["wait", "branch", "fall", "end"] as const satisfies readonly AddKind[];
 
-/** On a phone: each at the last place that takes one, for its drawer to change. */
+/** On a phone: each at one place that takes it, for its drawer to change. */
 export function AddStep({ page }: { page: FlowPage }) {
-  const places = [...page.adds];
   const offers = KINDS.flatMap((kind): Adding[] => {
-    const last = places.findLast(([, kinds]) => kinds.includes(kind));
-    if (last === undefined) return [];
-    return [{ kind, place: last[0], ...(kind === "end" ? { isOpen: true } : {}) }];
+    const place = firstPlaceFor(kind, page.adds, page.flow.definition);
+    if (place === undefined) return [];
+    return [{ kind, place, ...(kind === "end" ? { isOpen: true } : {}) }];
   });
   if (offers.length === 0) return null;
   return (

@@ -8,6 +8,7 @@ import {
   countsAt,
   countsOpen,
   endingAt,
+  firstPlaceFor,
   goesAt,
   leadsAt,
   partsOpen,
@@ -66,6 +67,21 @@ describe("what may be added at a place", () => {
     // After the evening's reminder, before the visit, and never from the reminder itself.
     expect(countsAt(day.flow, "reminder")).toHaveLength(2);
     expect(countsOpen(day, "reminder")).toEqual(countsAt(day.flow, "reminder").filter(({ side }) => side === "before"));
+  });
+
+  it("starts on a phone after the last message that takes it, whatever paths aside the flow has", () => {
+    const { definition } = AFTER.flow;
+    const adds = addsIn(AFTER);
+    expect((["wait", "branch", "fall"] as const).map((kind) => firstPlaceFor(kind, adds, definition))).toEqual([
+      "last_nudge",
+      "last_nudge",
+      "last_nudge",
+    ]);
+    expect(watchedAt(AFTER, "last_nudge")).toBe("still_going_ahead:else");
+    // The flow ends there already.
+    expect(firstPlaceFor("end", adds, definition)).toBe("nudge");
+    expect(firstPlaceFor("wait", new Map([["start", ["wait"]]]), definition)).toBe("start");
+    expect(firstPlaceFor("end", new Map([["start", ["wait"]]]), definition)).toBeUndefined();
   });
 
   it("is taken by the flow wherever a menu offers it", () => {
