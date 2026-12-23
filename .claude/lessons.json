@@ -5417,6 +5417,34 @@
    "added": "2026-12-23",
    "ref": "test/worker/flows/edited-waits.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M496",
+   "class": "state",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a notice whose words name one fault shows for that fault alone: shown for any fault, it says a draft with a fall-off leading nowhere has a step out of order",
+   "source": "PR-32-round-3",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/flow-view.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M497",
+   "class": "data",
+   "triggers": [
+    "write",
+    "list"
+   ],
+   "check": "automated",
+   "text": "a list of what changed between two versions is held by a property test, each edit alone and in pairs, there and back, every difference in the text needing an entry: cases picked by hand missed one in three rounds",
+   "source": "PR-32-round-3",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/flow-diff-edits.test.ts",
+   "automate": "test"
   }
  ]
 }
