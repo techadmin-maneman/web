@@ -260,6 +260,38 @@ for (const { code, what, sums, left } of [
   });
 }
 
+// A payment wholly on its way back read "Paid" with no Refund button, and nothing found it.
+test("says a refund is on its way, how much, and finds it by its state", async ({ page }) => {
+  const [first, paid] = LEDGER.payments;
+  const none = { ...first, id: "6a000000-0000-4000-8000-000000000003", reference: "MM-R-3" };
+  const whole = { ...first, refunds: { given_back: 3_200_000, failed: 0, asked: 1 } };
+  const part = { ...paid, refunds: { given_back: 70_000, failed: 0, asked: 1 } };
+  await answer(page, { "GET /api/payments/ledger": json({ ...LEDGER, payments: [none, whole, part] }) });
+  await page.goto("/ledger");
+  const payments = page.getByRole("region", { name: copy.payments.title, exact: true });
+  const rows = payments.locator("tbody tr");
+  const processing = copy.payments.refundProcessing;
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).not.toContainText(processing);
+  const status = payments.getByRole("cell").filter({ hasText: processing });
+  await expect(status).toHaveText([`${processing}Rs. 32,000`, `${processing}Rs. 500`]);
+
+  await payments.getByRole("combobox", { name: copy.payments.columns[7] }).selectOption({ label: processing });
+  await expect(rows).toHaveCount(2);
+
+  await rows
+    .nth(1)
+    .getByRole("button", { name: /MM-R-1/ })
+    .click();
+  await expect(page.getByRole("dialog", { name: "Rohit Malhotra" })).toContainText(`${processing}Rs. 500`);
+  await page.getByRole("dialog").getByRole("button", { name: CLOSE }).click();
+
+  const saving = page.waitForEvent("download");
+  await page.getByRole("button", { name: copy.export }).click();
+  const text = await readFile(await (await saving).path(), "utf8");
+  expect(text.split(processing)).toHaveLength(3);
+});
+
 test("keeps each Books badge whole in a column of its own at every width, its longest words included", async ({
   page,
 }) => {

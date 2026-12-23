@@ -60,6 +60,9 @@ const nameOf = (row: { person: { name: string } | null }) => row.person?.name ??
 const wordOf = (words: Readonly<Record<string, string | undefined>>, key: string | null) =>
   key === null ? GAP : (words[key] ?? key);
 
+/** How much of the payment is on its way back, in paise. */
+const onItsWay = (row: Payment) => row.refunds.given_back - row.refunded_amount;
+
 /** A payment's cells, as the table shows them and the CSV keeps them. */
 const cellsOf = (row: Payment): string[] => [
   plainDate(dayOf(row.created_at)),
@@ -69,7 +72,7 @@ const cellsOf = (row: Payment): string[] => [
   wordOf(copy.methods, row.method),
   rupees(row.amount),
   row.refunded_amount === 0 ? GAP : rupees(row.refunded_amount),
-  wordOf(copy.statuses, row.status),
+  onItsWay(row) > 0 ? copy.payments.refundProcessing : wordOf(copy.statuses, row.status),
   booksWords(row.books),
 ];
 
@@ -150,6 +153,14 @@ const STATUS_TONES: Readonly<Record<string, BadgeTone | undefined>> = {
 function shown(row: Payment, at: number, words: string): ReactNode {
   if (at === BOOKS) return <BooksState books={row.books} />;
   if (words === GAP) return <NoValue />;
+  if (at === STATUS && onItsWay(row) > 0) {
+    return (
+      <>
+        <Badge tone="attention">{words}</Badge>
+        <CellDetail>{rupees(onItsWay(row))}</CellDetail>
+      </>
+    );
+  }
   if (at === STATUS) return <Badge tone={STATUS_TONES[row.status] ?? "neutral"}>{words}</Badge>;
   return words;
 }
