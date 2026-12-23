@@ -13,7 +13,7 @@ import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Notice } from "@maneman/ui/Notice";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { EDITING } from "../content/common.ts";
 import { drawers } from "../content/flow-drawers.ts";
 import { said as copy } from "../content/said.ts";
@@ -181,6 +181,22 @@ function History(props: { words: Words; message: MessageWords; chosen: Language 
   );
 }
 
+/** What came of a discard or a going back that was too late. */
+function Late({ words }: { words: string }) {
+  return (
+    <div className={styles.note}>
+      <Notice tone="warning">
+        <span role="alert">{words}</span>
+      </Notice>
+    </div>
+  );
+}
+
+/** The keyboard back on what opened a drawer in this one's place, once this one is drawn again. */
+function giveBack(opener: RefObject<HTMLButtonElement | null>): void {
+  requestAnimationFrame(() => opener.current?.focus());
+}
+
 /** What may be done with the words, and what came of the last of it. */
 function Foot(props: {
   readonly words: Words;
@@ -188,13 +204,16 @@ function Foot(props: {
   readonly sentTo: string | null;
   readonly remove: ReactNode;
   readonly onTest: () => void;
+  readonly approver: RefObject<HTMLButtonElement | null>;
+  readonly tester: RefObject<HTMLButtonElement | null>;
 }) {
-  const { words, sentTo, remove, onTest } = props;
+  const { words, sentTo, remove, onTest, approver, tester } = props;
   const { words: message, approve, refusal } = words;
   return (
     <>
       {approve !== null && (
         <Button
+          ref={approver}
           variant="primary"
           size="small"
           disabled={words.busy}
@@ -207,6 +226,7 @@ function Foot(props: {
       )}
       {words.mayTest && (
         <Button
+          ref={tester}
           variant="outline"
           size="small"
           icon={ACTION_ICONS.send}
@@ -248,6 +268,8 @@ export function MessageDrawer({ page, said, title, above, rows, remove }: Props)
   const [chosen, setChosen] = useState<Language | null>(null);
   const [isTesting, setTesting] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const approver = useRef<HTMLButtonElement>(null);
+  const tester = useRef<HTMLButtonElement>(null);
   if (message !== null && approve !== null && words.isApproving) {
     return (
       <Approval
@@ -259,6 +281,7 @@ export function MessageDrawer({ page, said, title, above, rows, remove }: Props)
         onApprove={() => void approve(message)}
         onClose={() => {
           words.openApproval(false);
+          giveBack(approver);
         }}
       />
     );
@@ -271,9 +294,11 @@ export function MessageDrawer({ page, said, title, above, rows, remove }: Props)
         onSent={(who) => {
           setSentTo(who);
           setTesting(false);
+          giveBack(tester);
         }}
         onClose={() => {
           setTesting(false);
+          giveBack(tester);
         }}
       />
     );
@@ -283,6 +308,8 @@ export function MessageDrawer({ page, said, title, above, rows, remove }: Props)
       words={words}
       sentTo={sentTo}
       remove={remove}
+      approver={approver}
+      tester={tester}
       onTest={() => {
         setSentTo(null);
         setTesting(true);
@@ -301,13 +328,7 @@ export function MessageDrawer({ page, said, title, above, rows, remove }: Props)
       }}
     >
       {above}
-      {late !== null && (
-        <div className={styles.note}>
-          <Notice tone="warning">
-            <span role="alert">{late}</span>
-          </Notice>
-        </div>
-      )}
+      {late !== null && <Late words={late} />}
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={words.retry} requestId={loaded.requestId} />}
       {message !== null && <SaidTop said={saidOf(message, words.keep)} onLanguage={setChosen} />}
