@@ -61,6 +61,8 @@ export interface RunNow {
   readonly sentAt: (step: string) => Date | null;
   /** Whether what a step sends went outside this run, for a step whose time came at `came`. */
   readonly gone: (step: string, came: Date) => boolean;
+  /** When they last wrote to us, whichever number they had; none for never. */
+  readonly wroteAt?: Date | null;
 }
 
 /** The time, and the settings as they stand. */
@@ -84,6 +86,13 @@ export const isWait = (step: Step): step is Wait => step.kind === "wait";
 export const isBranch = (step: Step): step is Branch => step.kind === "branch";
 export const isEnd = (step: Step): step is End => step.kind === "end";
 
+/** Whether they wrote to us after a step's message went, or, with no step, after the last that did. */
+export function hasReplied({ done, wroteAt }: RunNow, step?: string): boolean {
+  const steps = step === undefined ? [...done.values()] : [done.get(step)];
+  const went = steps.flatMap((each) => (each?.result === "sent" ? each.at.getTime() : []));
+  return wroteAt instanceof Date && went.length > 0 && wroteAt.getTime() > Math.max(...went);
+}
+
 /** Whether a condition is met, `asGiven` the consents taken as given. */
 export function isMet(
   condition: Condition,
@@ -100,6 +109,8 @@ export function isMet(
       return at !== null && isWithin(condition.within, at, now);
     });
   }
+  // Kept as sent, since one replied to went too.
+  if ("result" in condition && condition.result === "replied") return hasReplied(run, condition.step);
   if ("result" in condition) return run.done.get(condition.step)?.result === condition.result;
   if ("answer" in condition) {
     const answer = run.answers.get(condition.step)?.[condition.answer];

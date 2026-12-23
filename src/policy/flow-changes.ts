@@ -2,7 +2,7 @@
 // a question of the facts as they stand, so one told twice, late or out of order moves nobody who should not move, and
 // one nobody told of is found at the next look.
 
-import type { FlowFact } from "./flow-walk.ts";
+import { hasReplied, type FlowFact, type RunNow } from "./flow-walk.ts";
 
 export const FLOW_CHANGES = [
   "demo_lost",
@@ -24,12 +24,14 @@ export const FLOW_CHANGES = [
   "person_put_right",
   "credits_used",
   "credits_given_back",
+  // They wrote to us since the last message that went.
+  "replied",
 ] as const;
 export type FlowChange = (typeof FLOW_CHANGES)[number];
 
 type Is = (fact: FlowFact) => boolean;
 
-const HOLDS: Readonly<Record<FlowChange, (is: Is) => boolean>> = {
+const HOLDS: Readonly<Record<Exclude<FlowChange, "replied">, (is: Is) => boolean>> = {
   demo_lost: (is) => is("demo_lost"),
   demo_put_right: (is) => !is("demo_lost"),
   first_fit_booked: (is) => is("fit_was_booked"),
@@ -51,5 +53,5 @@ const HOLDS: Readonly<Record<FlowChange, (is: Is) => boolean>> = {
 };
 
 /** Whether a change has come about, by the facts as they stand. */
-export const hasCome = (change: FlowChange, facts: ReadonlySet<FlowFact>): boolean =>
-  HOLDS[change]((fact) => facts.has(fact));
+export const hasCome = (change: FlowChange, run: RunNow): boolean =>
+  change === "replied" ? hasReplied(run) : HOLDS[change]((fact) => run.facts.has(fact));

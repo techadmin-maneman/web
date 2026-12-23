@@ -180,6 +180,7 @@ export const CHANGES: Readonly<Record<FlowChange, string>> = {
   person_put_right: "It’s put right",
   credits_used: "The last free visit is used",
   credits_given_back: "A free visit is given back",
+  replied: "They reply",
 };
 
 /** How a step that reaches them went: a message's results, then a call's. */

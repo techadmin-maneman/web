@@ -78,11 +78,11 @@ function readPaths({ steps, asides = [] }: Placed): Path[] {
 }
 
 /** The first fall-off of where they stand that has come about and was not used in this look. */
-function fallAt(flow: Placed, step: string, facts: RunNow["facts"], used: ReadonlySet<string>) {
+function fallAt(flow: Placed, step: string, run: RunNow, used: ReadonlySet<string>) {
   const on = pathsOf(flow).filter(({ own }) => own.has(step));
   const ofFlow = flow.falls.filter((fall) => !("next" in fall && on.some(({ own }) => own.has(fall.next))));
   return [...on.flatMap(({ falls }) => falls), ...ofFlow].find(
-    (fall) => !used.has(fall.id) && hasCome(fall.happens, facts),
+    (fall) => !used.has(fall.id) && hasCome(fall.happens, run),
   );
 }
 
@@ -239,7 +239,7 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reac
     const step = flow.steps.find((each) => each.id === id);
     if (step === undefined) return stop();
     if (isEnd(step)) return stop({ step: null, left: null, ended: fell ? "left" : step.outcome });
-    const fall = fallAt(flow, id, run.facts, used);
+    const fall = fallAt(flow, id, run, used);
     if (fall !== undefined) {
       used.add(fall.id);
       fell = true;

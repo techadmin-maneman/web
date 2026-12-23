@@ -160,9 +160,20 @@ describe("a call at a place", () => {
     readonly waiting?: readonly string[];
     readonly answers?: Answers;
     readonly steps?: typeof LEAD.steps;
+    readonly falls?: typeof LEAD.falls;
+    readonly wroteAt?: Date;
   }
   function stands(place: Place, then: Then = {}) {
-    const { now = CAME, facts = [], done = {}, waiting = [], answers, steps = LEAD.steps } = then;
+    const {
+      now = CAME,
+      facts = [],
+      done = {},
+      waiting = [],
+      answers,
+      steps = LEAD.steps,
+      falls = LEAD.falls ?? [],
+      wroteAt,
+    } = then;
     const run: RunNow = {
       event: "number_left",
       moments: { trigger: CAME },
@@ -173,8 +184,9 @@ describe("a call at a place", () => {
       answers: new Map(answers === undefined ? [] : [["first", answers]]),
       sentAt: () => null,
       gone: () => false,
+      wroteAt: wroteAt ?? null,
     };
-    const lead = { ...LEAD, steps, falls: LEAD.falls ?? [] };
+    const lead = { ...LEAD, steps, falls };
     const { step, open, ended } = settle(lead, run, place, { now, valueOf: () => null });
     return { step, open: open === null ? null : [open.step.id, open.after], ended };
   }
@@ -227,6 +239,44 @@ describe("a call at a place", () => {
   it("is passed by where it is off", () => {
     const steps = LEAD.steps.map((step) => (step.id === "first" ? { ...step, off: true as const } : step));
     expect(stands(START, { steps })).toMatchObject({ step: "none", open: ["none", "none"] });
+  });
+
+  describe("after a message", () => {
+    const { steps } = FlowDefinition.parse({
+      ...LEAD,
+      steps: [
+        { id: "at_once", kind: "wait", until: { after: "trigger", by: { minutes: 0 } }, next: "hello" },
+        says("hello", "answered"),
+        {
+          id: "answered",
+          kind: "branch",
+          paths: [{ when: [{ step: "hello", result: "replied" }], next: "end" }],
+          otherwise: "first",
+        },
+        calls("first", "end"),
+        says("none", "end"),
+        end("end"),
+      ],
+    });
+    const falls = [{ id: "reply", happens: "replied" as const, next: "end" }];
+    const went = { done: { hello: ["sent", CAME] }, steps } as const;
+
+    it("is not made to one who replied, and is to one who wrote before it or never", () => {
+      expect(stands(at("hello"), { ...went, wroteAt: later(1) })).toMatchObject({ step: null, ended: "done" });
+      for (const wroteAt of [undefined, later(-1), CAME])
+        expect(stands(at("hello"), { ...went, wroteAt })).toMatchObject({ open: ["first", "at_once"] });
+    });
+
+    it("is left by a reply while it waits to be placed, and not by words from before the message", () => {
+      const waits = { ...went, falls, waiting: ["first"] };
+      expect(stands(at("first"), { ...waits, wroteAt: later(1) })).toMatchObject({ step: null, ended: "left" });
+      expect(stands(at("first"), { ...waits, wroteAt: later(-1) })).toMatchObject({ step: "first", ended: null });
+    });
+
+    it("takes no reply to a message that did not go", () => {
+      const notSent = { ...went, falls, done: { hello: ["not_sent", CAME] }, wroteAt: later(1) } as const;
+      expect(stands(at("hello"), notSent)).toMatchObject({ open: ["first", "at_once"] });
+    });
   });
 
   it("goes at once where only a fall-off leads to it", () => {
