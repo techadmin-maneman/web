@@ -241,7 +241,8 @@ the old ones then stay until ops approve others.
 3. Workers Logs shows each step: `message_words_submitted`, `message_words_answered`, `message_words_broken` for a row
    that can't be read, `message_words_gone` where WhatsApp refused a message as it no longer has its words, and
    `message_words_unclear` for an answer the code can't place: a state it does not know, or a pass that does not say how
-   WhatsApp files the text. The words stay as they stood until it is clear: tell whoever looks after the code.
+   WhatsApp files the text. The words stay as they stood until it is clear: tell whoever looks after the code. So too
+   `message_words_list_unread`, where MSG91 answered with no list we can read: nothing is sent to WhatsApp until it does.
 4. Words whose row can't be read are told as `unreadable`, and clients get the ones before. Give them up: the message can
    then have new ones.
 

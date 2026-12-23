@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { createMsg91Templates, listUrl, SUBMIT_URL } from "../../../src/providers/messaging/msg91-templates.ts";
-import { fakeFetch, json } from "../basics.ts";
+import { captureLogs, fakeFetch, json } from "../basics.ts";
 import { log } from "./visit-messages-fixtures.ts";
 
 const SETTINGS = { authKey: "key", integratedNumber: "919800000000", webhookToken: null };
@@ -54,5 +54,20 @@ describe("the templates held", () => {
   it("are not known from a refusal, or an answer that is no list", async () => {
     expect(await answering(LIST_URL, () => json({ hasError: true, data: [] })).list()).toBeNull();
     expect(await answering(LIST_URL, () => json({}, 500)).list()).toBeNull();
+  });
+
+  it.each([
+    ["no list", { hasError: false, templates: [] }],
+    ["a refusal", { hasError: true, data: [] }],
+    ["rows of another shape alone", { hasError: false, data: [{ title: "a" }, 7] }],
+  ])("are not known from an answer that holds %s, and the log says so", async (_what, answer) => {
+    const logs = captureLogs();
+    expect(await answering(LIST_URL, () => json(answer)).list()).toBeNull();
+    const told = logs.lines().filter(({ event }) => event === "message_words_list_unread");
+    expect(told).toEqual([expect.objectContaining({ level: "warn" })]);
+  });
+
+  it("are none where the list is empty", async () => {
+    expect(await answering(LIST_URL, () => json({ hasError: false, data: [] })).list()).toEqual([]);
   });
 });
