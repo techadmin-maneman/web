@@ -172,8 +172,16 @@ describe("the approval", () => {
 
 it("holds a Hindi first line to say nothing of the visit, as each of the code's does", () => {
   const first = (body: string): string => body.split("\n")[0] ?? "";
-  expect(wordRefusal("आपकी फिटिंग कल है।", "नमस्ते।", "message", 550)).toBe("first_line");
+  for (const line of ["आपकी फिटिंग कल है।", "आपका फ\u093Cिट कल है।", "आपका \u095Eिट कल है।"])
+    expect(wordRefusal(line, "नमस्ते।", "message", 550)).toBe("first_line");
   for (const { body, name } of SUBMITTED_TEMPLATES.hi.filter(({ category }) => category !== "authentication")) {
     expect([name, wordRefusal(first(body), first(body), "message")]).not.toEqual([name, "first_line"]);
   }
+});
+
+it("holds Hindi words to no typed price or count of visits, and lets a day through", () => {
+  const refusal = (said: string) => wordRefusal(`नमस्ते।\n${said}`, "नमस्ते।", "message", 550);
+  for (const price of ["रु. 500 दें।", "500 रुपये दें।", "₹500 दें।"]) expect(refusal(price)).toBe("price");
+  for (const visits of ["3 विज\u093Cिट मुफ्त।", "3 सर्विस विजिट मुफ्त।"]) expect(refusal(visits)).toBe("visits");
+  expect(refusal("गुरु 24 सितंबर को मिलेंगे।")).toBeNull();
 });

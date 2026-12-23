@@ -10,20 +10,27 @@ export type WordRefusal =
 /** "{city}" on the site, "{{2}}" in a message: what the page or the sender fills. */
 const HOLE = /\{\{\d+\}\}|\{[a-zA-Z]+\}/g;
 
-/** "Rs." or a rupee sign before a digit: a price written into a sentence, where the price book fills a hole. */
-const TYPED_PRICE = /(?:Rs\.|\u20B9)\s?\d/;
+/**
+ * "Rs." or a rupee sign before a digit, or a sum in Hindi: a price written into a sentence, where the price book fills a
+ * hole.
+ */
+const TYPED_PRICE =
+  /(?:Rs\.|\u20B9|(?<![\u0900-\u097F])(?:रु\.?|रुपये|रुपए))\s?\d|\d\s?(?:रु(?![\u0900-\u097F])|रुपये|रुपए)/;
 
 /** A count of visits a referral earns, in figures or in words, which what ops set builds. */
 const TYPED_VISITS =
-  /\b\d+ (?:service )?visits?\b|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) (?:service )?visits? (?:free|lands?|do(?:es)? not apply)\b/i;
+  /\d+ (?:सर्विस )?विज\u093C?िट|\b\d+ (?:service )?visits?\b|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) (?:service )?visits? (?:free|lands?|do(?:es)? not apply)\b/i;
 
 const PLACEHOLDER = /\bplaceholder\b|\blorem\b|\bTODO\b|\bTBD\b/i;
 
 /** Text marked to be written later, which no one should read. */
 export const isPlaceholder = (text: string): boolean => PLACEHOLDER.test(text);
 
-/** What a message's first line may not name: the lock screen shows it to anyone near the phone. */
-const SAYS_THE_VISIT = /hair|fit|बाल|हेयर|फिट/i;
+/**
+ * What a message's first line may not name: the lock screen shows it to anyone near the phone. "Fit" in Hindi is written
+ * with its dot (U+093C) and without.
+ */
+const SAYS_THE_VISIT = /hair|fit|बाल|हेयर|फ\u093C?िट/i;
 
 const holesOf = (text: string): string[] => [...text.matchAll(HOLE)].map((match) => match[0]).sort();
 
@@ -36,7 +43,7 @@ export const longestOf = (wording: string): number => Math.max(Math.ceil(wording
 function messageRefusal(text: string, wording: string): WordRefusal | null {
   const first = text.split("\n")[0] ?? "";
   const wordingFirst = wording.split("\n")[0] ?? "";
-  if (SAYS_THE_VISIT.test(first) || !sameHoles(first, wordingFirst)) return "first_line";
+  if (SAYS_THE_VISIT.test(first.normalize("NFC")) || !sameHoles(first, wordingFirst)) return "first_line";
   const endsOnHole = /\{\{\d+\}\}\s*$/;
   if (endsOnHole.test(text) && !endsOnHole.test(wording)) return "ends_on_detail";
   return null;
@@ -55,7 +62,7 @@ export function wordRefusal(
   if (text.trim() === "") return "empty";
   if (!sameHoles(text, wording)) return "holes";
   if (TYPED_PRICE.test(text) && !TYPED_PRICE.test(wording)) return "price";
-  if (TYPED_VISITS.test(text) && !TYPED_VISITS.test(wording)) return "visits";
+  if (TYPED_VISITS.test(text.normalize("NFC")) && !TYPED_VISITS.test(wording)) return "visits";
   if (PLACEHOLDER.test(text) && !PLACEHOLDER.test(wording)) return "placeholder";
   if (text.length > longest) return "length";
   return surface === "message" ? messageRefusal(text, wording) : null;
