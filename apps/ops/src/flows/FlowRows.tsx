@@ -9,7 +9,7 @@ import { Pressable } from "@maneman/ui/Pressable";
 import { flowPage as copy, flows } from "../content/flows.ts";
 import { FallRow, fallWords, Folded, Held, lineOf, Lock, PathHead, STEP_ICONS, StepBadge } from "./FlowParts.tsx";
 import { otherWay, type Drop, type Path, type TreeNode, type WorkStep } from "./flow-tree.ts";
-import { isChosen, type FlowPage } from "./flow-view.ts";
+import { isChosen, isSwapped, type FlowPage } from "./flow-view.ts";
 import { askWords, betweenWords, nameWords, placeWords, startWords, waitWords } from "./step-words.ts";
 import styles from "./flow-rows.module.css";
 
@@ -22,6 +22,7 @@ function StepWords({ page, step, hasPaths }: { page: FlowPage; step: WorkStep; h
         {waitWords(page.flow, step)}
         {here > 0 && <span className={styles.sub}>{flows.waiting(here)}</span>}
         {otherWay(step) !== null && !hasPaths && <span className={styles.sub}>{copy.pastEnds}</span>}
+        {isSwapped(page.flow, step.id) && <span className={styles.swapped}>{copy.isSwapped}</span>}
       </span>
     );
   }

@@ -15,6 +15,8 @@ export interface FlowView extends Omit<Flow, "links"> {
   readonly definition: FlowDefinition;
   /** Whether anything in the version drawn, or in what the list tells of, is out of order. */
   readonly isOutOfOrder: boolean;
+  /** The waits of the version drawn that end after the one they should come before. */
+  readonly swapped: Flow["versions"][number]["swapped"];
 }
 
 /** The version in force, or the newest where none is; null where it cannot be read. */
@@ -33,8 +35,11 @@ export function viewOf(flow: Flow): FlowView | null {
     links,
     definition,
     isOutOfOrder: version.problems.length > 0 || flow.problems.length > 0,
+    swapped: version.swapped,
   };
 }
+
+export const isSwapped = ({ swapped }: FlowView, id: string): boolean => swapped.some(({ step }) => step === id);
 
 /** What a step may not change: all of it, or its time and place; null for one with no lock of its own. */
 export const lockOf = (flow: FlowView, step: string): "all" | "place" | null =>

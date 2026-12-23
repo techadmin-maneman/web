@@ -5,7 +5,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
-import { AFTER_THE_DEMO, FLOWS, withVersion } from "./fixtures/flows.ts";
+import { AFTER_THE_DEMO, ENDS, FLOWS, SWAPPED, withVersion } from "./fixtures/flows.ts";
 import { drawers } from "../../apps/ops/src/content/flow-drawers.ts";
 import { CHANGES, flowPage as copy, flows, OFTEN, PLACES, tree } from "../../apps/ops/src/content/flows.ts";
 import { states } from "../../packages/ui/words.ts";
@@ -81,6 +81,27 @@ test("says which flow has a step out of order, on the list and on its page", asy
   await expect(page.getByText(flows.hasOutOfOrder(DEMO))).toBeVisible();
 });
 
+test("names the two waits a setting put out of order, and marks the one that comes too late", async ({ page }) => {
+  await open(page, { "GET /api/flows/{id}": json({ flow: SWAPPED }) });
+  await expect(page.getByText(flows.swapped("9 days after the demo", "7 days after the demo"))).toBeVisible();
+  const [bad, good] = [at(page, "two_days"), at(page, "few_hours")];
+  await expect(bad).toContainText(copy.isSwapped);
+  await expect(good).not.toContainText(copy.isSwapped);
+  const edge = (pill: Locator) => pill.evaluate((drawn) => getComputedStyle(drawn).borderTopColor);
+  expect(await edge(bad)).not.toBe(await edge(good));
+  expect(await axeViolations(page)).toEqual([]);
+  await page.setViewportSize(PHONE);
+  await expect(bad.getByText(copy.isSwapped)).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("says a fall-off ends, with nowhere to press, where it leads to an end", async ({ page }) => {
+  await open(page, { "GET /api/flows/{id}": json({ flow: ENDS }) });
+  const any = at(page, "any");
+  await expect(any).toContainText("End");
+  await expect(any.getByRole("button")).toHaveCount(1);
+});
+
 test("draws a flow's steps with who is at each, a message, a call and what is off or locked", async ({ page }) => {
   await opened(page);
   await expect(page.getByText(flows.inItNow(6))).toBeVisible();
@@ -88,6 +109,8 @@ test("draws a flow's steps with who is at each, a message, a call and what is of
   await expect(at(page, "follow_up")).toContainText("Your demo is done. Any question, reply here.");
   await expect(at(page, "ring")).toContainText("How did your demo go?");
   await expect(at(page, "ring")).toContainText(copy.beingCalled(2));
+  // A call has no name of its own yet, so its card says it is a call once.
+  await expect(at(page, "ring").getByText(copy.kinds.call, { exact: true })).toHaveCount(1);
   await expect(page.getByText(copy.rightAfter)).toBeVisible();
   await expect(at(page, "going_ahead").getByRole("img", { name: copy.locked })).toBeVisible();
   await button(page, copy.openAll).click();
@@ -115,6 +138,18 @@ for (const zoom of [100, 50]) {
   });
 }
 
+for (const size of [{ width: 1440, height: 900 }, PHONE]) {
+  test(`keeps the keyboard by a path opened from its card, at ${String(size.width)} px`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await opened(page);
+    const fold = button(page, copy.fold(ELSE));
+    if ((await fold.count()) > 0) await fold.click();
+    await at(page, "folded:going_ahead:else").focus();
+    await page.keyboard.press("Enter");
+    await expect(fold).toBeFocused();
+  });
+}
+
 test("goes where a fall-off leads, opening the folded path it is in", async ({ page }) => {
   await opened(page);
   await expect(at(page, "week_none")).toHaveCount(0);
@@ -134,7 +169,10 @@ test("zooms by steps, and fits the whole flow in its frame", async ({ page }) =>
   await expect(page.getByRole("img", { name: copy.map })).toHaveCount(0);
   const fitted = await page.getByText(/^\d+%$/).innerText();
   const zoomIn = button(page, copy.zoomIn);
-  while (await zoomIn.isEnabled()) await zoomIn.click();
+  while (await zoomIn.isEnabled()) await zoomIn.press("Enter");
+  // At the last size the button keeps the keyboard, and a press does nothing.
+  await expect(zoomIn).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(page.getByText(copy.zoom(150), { exact: true })).toBeVisible();
   const zoomOut = button(page, copy.zoomOut);
   while (await zoomOut.isEnabled()) await zoomOut.click();
@@ -154,11 +192,13 @@ test("opens a message's words in each language, with where they stand with Whats
   await expect(inDrawer(drawer, drawers.waits)).toBeVisible();
   await drawer.getByText(drawers.languages.hi, { exact: true }).click();
   await expect(drawer).toContainText("आपका डेमो हो गया");
-  await expect(drawer.locator("[lang=hi]")).toContainText("ऐप खोलें");
+  // The Hindi alone is read as Hindi, never the labels beside it.
+  await expect(drawer.locator("[lang=hi]")).toHaveText(["नमस्ते Rohit, आपका डेमो हो गया।", "ऐप खोलें"]);
   // Its buttons and what follows them are one list: no line stands further down than the rest.
-  const gaps = await drawer.locator("[lang=hi]").evaluate((words) => {
-    const next = words.parentElement?.nextElementSibling;
-    return next === null || next === undefined
+  const gaps = await inDrawer(drawer, "ऐप खोलें").evaluate((button) => {
+    const words = button.closest('[class*="record"]');
+    const next = words?.parentElement?.nextElementSibling;
+    return words === null || next === null || next === undefined
       ? null
       : next.getBoundingClientRect().top - words.getBoundingClientRect().bottom;
   });
@@ -198,6 +238,8 @@ test("opens a branch, then a path, and from it the path's fall-off", async ({ pa
   const fall = drawerOf(page, drawers.titles.path).getByRole("button", { name: CHANGES.own_patch_unmarked });
   await fall.click();
   await expect(drawerOf(page, drawers.titles.fall)).toContainText(NO_LAUNCHES);
+  // A drawer opened from a drawer is read from its name, as any is.
+  await expect(drawerOf(page, drawers.titles.fall)).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(head).toBeFocused();
@@ -216,6 +258,10 @@ test("lists a flow's steps on a phone, no wider than it, and rings the one gone 
   await expect(gone).toBeFocused();
   const edge = (step: string) => at(page, step).evaluate((row) => getComputedStyle(row).outlineStyle);
   expect([await edge("week_none"), await edge("two_days")]).toEqual(["solid", "none"]);
+  // A path's name is a finger's height, its bar no taller.
+  const bar = at(page, "path:going_ahead:else");
+  expect((await boxOf(bar.getByRole("button", { name: ELSE, exact: true }))).height).toBeGreaterThanOrEqual(44);
+  expect((await boxOf(bar.locator("> div").first())).height).toBeLessThanOrEqual(37);
   // Its head stays where it is as the path opens.
   const head = at(page, "path:going_ahead:else");
   await button(page, copy.fold(ELSE)).click();
@@ -225,6 +271,18 @@ test("lists a flow's steps on a phone, no wider than it, and rings the one gone 
   expect(Math.abs((await boxOf(head)).y - was.y)).toBeLessThanOrEqual(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(PHONE.width);
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("keeps a name's longest word whole on a phone at text a third larger", async ({ page }) => {
+  await page.setViewportSize({ width: 300, height: 650 });
+  await open(page, { "GET /api/flows/{id}": json({ flow: { ...AFTER_THE_DEMO, name: "Referrals" } }) });
+  const title = page.getByRole("heading", { level: 1, name: "Referrals" });
+  const lines = await title.evaluate((drawn) => {
+    const words = document.createRange();
+    words.selectNodeContents(drawn);
+    return new Set([...words.getClientRects()].map(({ top }) => top)).size;
+  });
+  expect(lines).toBe(1);
 });
 
 test("lists the flows on a phone, each opening its page", async ({ page }) => {

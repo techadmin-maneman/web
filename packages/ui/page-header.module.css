@@ -74,6 +74,13 @@
       font-size: var(--fs-18);
     }
 
+    /* At text a third larger, a phone's line is this short: a name's longest word is still whole. */
+    @media (max-width: 330px) {
+      .lead .title {
+        font-size: var(--fs-18);
+      }
+    }
+
     /* Beneath a line of its own, it starts under that line, which is level with them. */
     .over + .title {
       min-height: 0;

@@ -38,7 +38,7 @@ function Spoken({ children }: { children: (language: Language) => ReactNode }) {
 function MessageWords({ said, language }: { said: Said; language: Language }) {
   const words = said[language];
   return (
-    <div className={form.record} lang={language}>
+    <div className={form.record}>
       <ReadRow
         item
         label={copy.words}
@@ -46,14 +46,18 @@ function MessageWords({ said, language }: { said: Said; language: Language }) {
           words === null ? (
             <span className={styles.missing}>{copy.noHindi}</span>
           ) : (
-            <MessagePreview>{words.body}</MessagePreview>
+            <div lang={language}>
+              <MessagePreview>{words.body}</MessagePreview>
+            </div>
           )
         }
       />
       {words?.buttons.map((button) => (
-        <ReadRow key={button} label={copy.button} value={button} />
+        <ReadRow key={button} label={copy.button} value={<span lang={language}>{button}</span>} />
       ))}
-      {typeof words?.stop === "string" && <ReadRow label={copy.stopButton} value={words.stop} />}
+      {typeof words?.stop === "string" && (
+        <ReadRow label={copy.stopButton} value={<span lang={language}>{words.stop}</span>} />
+      )}
     </div>
   );
 }
@@ -110,7 +114,7 @@ export function CallRows({ flow, step }: { flow: FlowView; step: Call }) {
     <>
       <Spoken>
         {(language) => (
-          <div className={form.record} lang={language}>
+          <div className={form.record}>
             <ReadRow
               item
               label={copy.words}
@@ -118,7 +122,9 @@ export function CallRows({ flow, step }: { flow: FlowView; step: Call }) {
                 step.script[language] === "" ? (
                   <span className={styles.missing}>{copy.noHindiCall}</span>
                 ) : (
-                  <ReadLines>{step.script[language]}</ReadLines>
+                  <div lang={language}>
+                    <ReadLines>{step.script[language]}</ReadLines>
+                  </div>
                 )
               }
             />

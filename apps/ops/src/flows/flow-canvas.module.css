@@ -207,6 +207,10 @@
   line-height: var(--local-pill-leading);
 }
 
+.pill.swapped {
+  border-color: var(--ui-error);
+}
+
 .pill > svg {
   flex: none;
 }

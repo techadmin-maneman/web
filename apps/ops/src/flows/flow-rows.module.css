@@ -49,6 +49,12 @@
   font-size: var(--fs-13);
 }
 
+.swapped {
+  display: block;
+  color: var(--ui-error);
+  font-size: var(--fs-13);
+}
+
 .line {
   display: -webkit-box;
   overflow: hidden;

@@ -5,11 +5,12 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { classes } from "@maneman/ui/classes";
 import { Icon } from "@maneman/ui/Icon";
 import { Pressable } from "@maneman/ui/Pressable";
+import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { Fragment, useLayoutEffect, useRef } from "react";
 import { flowPage as copy, flows } from "../content/flows.ts";
 import { fallWords, Folded, Held, lineOf, Lock, PathHead, STEP_ICONS, StepBadge } from "./FlowParts.tsx";
 import { otherWay, stopsHere, type Drop, type Path, type TreeNode, type WorkStep } from "./flow-tree.ts";
-import { isChosen, type FlowPage } from "./flow-view.ts";
+import { isChosen, isSwapped, type FlowPage } from "./flow-view.ts";
 import { askWords, betweenWords, nameWords, placeWords, waitWords } from "./step-words.ts";
 import styles from "./flow-canvas.module.css";
 
@@ -22,6 +23,7 @@ function WaitPill({ page, step, hasPaths }: CardProps<"wait"> & { hasPaths: bool
         <span>{waitWords(page.flow, step)}</span>
         {here > 0 && <span className={styles.sub}>{flows.waiting(here)}</span>}
         {otherWay(step) !== null && !hasPaths && <span className={styles.sub}>{copy.pastEnds}</span>}
+        {isSwapped(page.flow, step.id) && <VisuallyHidden>{copy.isSwapped}</VisuallyHidden>}
       </span>
       <Lock page={page} step={step.id} />
     </>
@@ -43,9 +45,11 @@ function CardBody({ page, step }: CardProps<"message" | "call" | "branch">) {
           {step.kind !== "branch" && <StepBadge page={page} step={step} />}
         </span>
       </span>
-      <span className={styles.title}>
-        {step.kind === "branch" ? askWords(page.flow, step.id) : nameWords(page.flow, step)}
-      </span>
+      {step.kind !== "call" && (
+        <span className={styles.title}>
+          {step.kind === "branch" ? askWords(page.flow, step.id) : nameWords(page.flow, step)}
+        </span>
+      )}
       {step.kind !== "branch" && (
         <>
           <span className={styles.line}>{lineOf(page, step)}</span>
@@ -85,6 +89,7 @@ function Card({ page, node }: { page: FlowPage; node: TreeNode }) {
       className={classes(
         step.kind === "wait" ? styles.pill : styles.card,
         "off" in step && step.off === true && styles.off,
+        isSwapped(page.flow, step.id) && styles.swapped,
         (isChosen(page, "step", step.id) || page.lit === step.id) && styles.chosen,
       )}
       data-step={step.id}

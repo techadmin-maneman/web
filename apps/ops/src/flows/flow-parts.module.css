@@ -54,6 +54,10 @@
 }
 
 .headBar .headIf {
+  --local-reach: calc((var(--tap) - 1lh) / 2); /* a finger's height, past the bar's own, that moves nothing drawn */
+
+  margin-block: calc(-1 * var(--local-reach));
+  padding-block: var(--local-reach);
   text-align: left;
 }
 

@@ -75,6 +75,15 @@ function FallPlace({ page, drop: { fall, steps } }: { page: FlowPage; drop: Drop
       </span>
     );
   }
+  // Many paths end, so an end is no one place to go to.
+  if (page.flow.definition.steps.some(({ id, kind }) => id === fall.next && kind === "end")) {
+    return (
+      <span className={styles.fallTo}>
+        <Icon d={ACTION_ICONS.chevronRight} size="xs" />
+        <span>{placeWords(page.flow, fall.next)}</span>
+      </span>
+    );
+  }
   return (
     <Pressable
       className={classes(styles.fallTo, styles.fallLink)}
@@ -132,6 +141,7 @@ export function PathHead({ page, path, bar = false }: { page: FlowPage; path: Pa
             d={isShut ? ACTION_ICONS.chevronDown : ACTION_ICONS.chevronUp}
             label={(isShut ? copy.open : copy.fold)(path.label)}
             size="sm"
+            data-fold=""
             onClick={() => {
               page.fold(path.id);
             }}

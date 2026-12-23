@@ -17,7 +17,7 @@ import { FlowRows } from "./FlowRows.tsx";
 import { foldable, foldedAtFirst, pathsAround, treeOf } from "./flow-tree.ts";
 import { viewOf, type Chosen, type Flow, type FlowPage, type FlowView } from "./flow-view.ts";
 import { flowsApi } from "./flows-api.ts";
-import { reachWords } from "./step-words.ts";
+import { reachWords, waitWords } from "./step-words.ts";
 import { StepDrawer } from "./StepDrawer.tsx";
 import styles from "./flow-screen.module.css";
 
@@ -34,6 +34,14 @@ function scrollBeside(element: HTMLElement, left: number, top: number): void {
   (holder ?? globalThis).scrollBy({ left, top, behavior: "instant" });
 }
 
+/** Where a path's head stood as it was folded or opened, and whether the keyboard was on the card that opens it. */
+interface Pressed {
+  readonly head: string;
+  readonly left: number;
+  readonly top: number;
+  readonly wasOnCard: boolean;
+}
+
 /** What of the flow is open, folded and gone to. */
 function useFlowPage(flow: FlowView) {
   const tree = useMemo(() => treeOf(flow), [flow]);
@@ -41,9 +49,9 @@ function useFlowPage(flow: FlowView) {
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => foldedAtFirst(tree.steps));
   // Each press goes there again, so the step is held in an object of its own.
   const [gone, setGone] = useState<{ readonly to: string } | null>(null);
-  const pressed = useRef<{ readonly head: string; readonly left: number; readonly top: number } | null>(null);
+  const pressed = useRef<Pressed | null>(null);
 
-  // A path folded or opened keeps its head where it was pressed.
+  // A path folded or opened keeps its head where it was pressed, and the keyboard, whose card has gone, by it.
   useLayoutEffect(() => {
     const was = pressed.current;
     pressed.current = null;
@@ -51,6 +59,7 @@ function useFlowPage(flow: FlowView) {
     if (was === null || head === null) return;
     const { left, top } = head.getBoundingClientRect();
     scrollBeside(head, left - was.left, top - was.top);
+    if (was.wasOnCard) head.querySelector<HTMLElement>("[data-fold]")?.focus({ preventScroll: true });
   }, [folded]);
   useLayoutEffect(() => {
     const step = gone === null ? null : drawnAt(gone.to);
@@ -67,7 +76,9 @@ function useFlowPage(flow: FlowView) {
     fold: (path) => {
       const head = `path:${path}`;
       const at = drawnAt(head)?.getBoundingClientRect();
-      pressed.current = at === undefined ? null : { head, left: at.left, top: at.top };
+      const card = drawnAt(`folded:${path}`);
+      const wasOnCard = card !== null && card === document.activeElement;
+      pressed.current = at === undefined ? null : { head, left: at.left, top: at.top, wasOnCard };
       setFolded((was) => (was.has(path) ? without(was, [path]) : new Set([...was, path])));
     },
     lit: gone?.to ?? null,
@@ -88,9 +99,18 @@ function Steps({ flow }: { flow: FlowView }) {
   return (
     <>
       {isPhone ? <FlowRows page={page} /> : <FlowCanvas page={page} foldAll={foldAll} />}
-      {page.chosen !== null && <StepDrawer page={page} chosen={page.chosen} />}
+      {page.chosen !== null && <StepDrawer key={JSON.stringify(page.chosen)} page={page} chosen={page.chosen} />}
     </>
   );
+}
+
+/** What is out of order: the first two waits that are, by their own words, or that something is. */
+function orderWords(flow: FlowView): string {
+  const waits = flow.definition.steps.filter((step) => step.kind === "wait");
+  const [first] = flow.swapped;
+  const [wait, before] = [first?.step, first?.before].map((id) => waits.find((step) => step.id === id));
+  if (wait === undefined || before === undefined) return flows.hasOutOfOrder(flow.name);
+  return flows.swapped(waitWords(flow, wait), waitWords(flow, before));
 }
 
 function FlowRecord({ flow }: { flow: Flow }) {
@@ -117,7 +137,7 @@ function FlowRecord({ flow }: { flow: Flow }) {
   if (view === null) return <EmptyState look="panel" line={copy.unreadable} />;
   return (
     <div className={styles.page}>
-      {view.isOutOfOrder && <Notice tone="warning">{flows.hasOutOfOrder(flow.name)}</Notice>}
+      {view.isOutOfOrder && <Notice tone="warning">{orderWords(view)}</Notice>}
       <Steps flow={view} />
     </div>
   );
