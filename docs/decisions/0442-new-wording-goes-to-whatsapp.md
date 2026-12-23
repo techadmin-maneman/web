@@ -9,6 +9,8 @@
   them, where they never did
 - Amends [0435](0435-whatsapp-templates-in-the-database.md): a send reads the words ops gave and WhatsApp passed before
   the template's rows, and a promotional text with no stop button is refused by its own category
+- Amends [0276](0276-a-message-whatsapp-refuses.md): a message refused because WhatsApp no longer has its new words is
+  sent again, once, in the words before, and is not a task for Care
 
 ## Context
 
@@ -32,12 +34,13 @@ and the other old.
    and the job tries again.
 4. **A job reads WhatsApp's answers every 15 minutes,** in one request, and only while a text waits or is in force.
    An answer asked for before the one kept changes nothing; nor does a status we do not know, or a pass that does not
-   say how WhatsApp files the text, and both are logged (`message_words_unclear`); nor a template missing from the list.
+   say how WhatsApp files the text, and both are logged (`message_words_unclear`). A text it has listed before and has
+   left out for a day ends as a deleted one does.
 5. **The newest version with both languages passed is in force,** worked out at each read: so both change over
-   together, and both go back together to the words before should WhatsApp pause, disable or re-file one.
+   together, and both go back together to the words before should WhatsApp pause, disable, delete or re-file one.
 6. **A refusal, and words WhatsApp files as promotional where we asked for utility, end that version.** The old words
    go on, and the reason is kept; the other language's answer is still read. Words cannot be changed while WhatsApp has
-   them; once refused, a save starts the next version from them, even of the same words. Words approved and sent in
+   them, but may be given up at any time (point 11); once refused, a save starts the next version from them, even of the same words. Words approved and sent in
    neither language may be changed, which takes the approval back: they are approved again, under another name.
    A save that brings both languages back to the words going out, or takes out a first Hindi text and leaves the English
    as it goes out, lets the new words go, and every version that ended with them. Nothing is deleted: the rows say what
@@ -49,13 +52,21 @@ and the other old.
    message a flow sends has new words; a flow locked whole, and a step locked, keep theirs (ADR 0437), in every flow
    that sends the same message.
 8. **A send falls back as before.** Where the words cannot be read, ask for what the message does not have, or promote
-   with no stop button, the message goes in the code's text and ops are told once.
+   with no stop button, the message goes in the code's text and ops are told once. Where WhatsApp refuses it because it
+   no longer has the new words, by its code (132001, 132015, 132016) or in a sentence, those words end and the message
+   goes once more in the ones before. Where it says so only in its report after, by its code, the message is queued again
+   for that, unless it was delivered or sent over a day ago. A refusal for anything else, or no answer, changes no words
+   and sends nothing twice.
 9. **Submitting is a setting of the environment,** `MESSAGE_WORDS_SUBMITTED`: off everywhere until the console has the
    screen for new words, then on in production. Where it is off an approval is kept and nothing is sent to WhatsApp;
    reading the answers does not depend on it. Staging may share production's number, so it does not start with the
    setting on unless `MESSAGE_WORDS_STAGING_ALLOWED` is on too.
 10. **The words are in tables of their own,** which the release before this one does not read: after going back to it,
     messages go in the words it knows.
+11. **Ops can let words go themselves.** New words can be given up whatever WhatsApp has done with them, and those going
+    out left for the version before, which is passed already, so at once and without asking WhatsApp. Words let go never
+    go out again, whatever it answers later. Going back leaves newer words on their way as they are. New words whose rows
+    cannot be read are told as unreadable, and are given up before the message has others.
 
 ## Consequences
 
@@ -63,11 +74,14 @@ and the other old.
   go out, and the old until then.
 - A Hindi text goes only where the message's details are said in Hindi, which is up to the demo; Hindi given to a later
   message is kept and passed, and not sent yet.
-- A passed text that later goes missing from MSG91's list stays in force: how MSG91 lists a deleted template is not
-  known until one is deleted there. It is settled with the console's screen.
+- Should MSG91's list ever leave out a template WhatsApp still has, its words go back to the ones before after a day,
+  and are given and approved again to return.
+- A message sent again keeps what it did the first time: a confirmation does not ask for the building and the questions
+  twice.
 - One more statement in the read each message sent makes, in the same batch.
 - A job more in the cron, which asks MSG91 nothing while no message has new words.
 - Tests: `test/worker/messages/wordings.test.ts`, `test/worker/messages/wordings-at-whatsapp.test.ts`,
-  `test/worker/messages/wordings-sent.test.ts`, `test/worker/messages/template-payload.test.ts`,
+  `test/worker/messages/wordings-sent.test.ts`, `test/worker/messages/wordings-gone.test.ts`,
+  `test/node/policy/message-refusals.test.ts`, `test/worker/messages/template-payload.test.ts`,
   `test/worker/messages/msg91-templates.test.ts`, `test/worker/messages/flow-messages.test.ts`,
   `test/worker/messages/message-words-routes.test.ts`.
