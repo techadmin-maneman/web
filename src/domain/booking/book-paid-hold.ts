@@ -28,6 +28,7 @@ export async function bookPaidHold(context: BookingContext & { readonly alertOnc
         payment: error.paymentId,
         amount: error.amount,
       }),
+      unanswered: error.outcome === "unanswered",
       link: paymentsTab(error.personId),
     });
   }

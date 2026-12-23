@@ -18,8 +18,8 @@ const copy = clients.payments;
 const PAYMENT = {
   id: "55555555-5555-4555-8555-000000000001",
   amount: 3_200_000,
-  refunded_amount: 200_000,
   status: "partially_refunded",
+  refunds: { given_back: 200_000, sent: 200_000, failed: 0, asked: 1 },
 };
 
 /** Who is signed in: unknown, so every action is shown and the API refuses what it must. */
@@ -91,7 +91,7 @@ afterEach(() => {
 
 async function openDrawer() {
   act(() => {
-    root.render(createElement(RefundPayment, { entry: PAYMENT }));
+    root.render(createElement(RefundPayment, { entry: PAYMENT, titleId: "payments" }));
   });
   await answered();
   await press(copy.refundOpen);
@@ -104,7 +104,7 @@ describe("refunding a payment from the console", () => {
     expect(button(copy.refundConfirm(rupees(3_000_000)))?.disabled).toBe(true);
     type(copy.refundReason, "Paid twice for the same fit");
     await press(copy.refundConfirm(rupees(3_000_000)));
-    expect(posted).toEqual([{ reason: "Paid twice for the same fit" }]);
+    expect(posted).toEqual([{ reason: "Paid twice for the same fit", key: KEY, seen: PAYMENT.refunds }]);
     expect(page.textContent).toContain(copy.refundAsked(rupees(3_000_000)));
   });
 
@@ -113,7 +113,7 @@ describe("refunding a payment from the console", () => {
     type(copy.refundReason, "Visit cut short");
     type(copy.refundAmount, "500");
     await press(copy.refundConfirm(rupees(50_000)));
-    expect(posted).toEqual([{ reason: "Visit cut short", amount: 50_000, key: KEY }]);
+    expect(posted).toEqual([{ reason: "Visit cut short", amount: 50_000, key: KEY, seen: PAYMENT.refunds }]);
     expect(page.textContent).toContain(copy.refundAsked(rupees(50_000)));
   });
 
@@ -130,6 +130,30 @@ describe("refunding a payment from the console", () => {
     const [first, again] = posted as { key: string }[];
     expect(again?.key).toBe(first?.key);
     expect(page.textContent).toContain(copy.refundAsked(rupees(50_000)));
+  });
+
+  // The Ledger's row says a refund is on its way by itself; a client's Payments tab gives the refund its own row.
+  it.each([
+    { what: "drops its own line on the Ledger's row once the list counts the refund", listed: true, said: false },
+    { what: "keeps its own line on a client's Payments tab", listed: false, said: true },
+  ])("$what", async ({ listed, said }) => {
+    const line = copy.refundAsked(rupees(50_000));
+    const show = (refunds: typeof PAYMENT.refunds) => {
+      act(() => {
+        root.render(createElement(RefundPayment, { entry: { ...PAYMENT, refunds }, titleId: "payments", listed }));
+      });
+    };
+    show(PAYMENT.refunds);
+    await answered();
+    await press(copy.refundOpen);
+    type(copy.refundReason, "Visit cut short");
+    type(copy.refundAmount, "500");
+    await press(copy.refundConfirm(rupees(50_000)));
+    show({ ...PAYMENT.refunds });
+    expect(page.textContent).toContain(line);
+    show({ given_back: 250_000, sent: 250_000, failed: 0, asked: 2 });
+    expect(page.textContent.includes(line)).toBe(said);
+    expect(button(copy.refundOpen) === undefined).toBe(said);
   });
 
   it("asks nothing for more than is left, or for nothing", async () => {

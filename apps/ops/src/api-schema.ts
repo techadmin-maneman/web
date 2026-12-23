@@ -20886,7 +20886,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description refund_not_due: the payment is refunded already, or its refund is on its way; paid_by_upi: it was paid by UPI to the bank, which is how ops refund it; payment_held: an advance a fit is being booked net of, at Checkout or by a booking link, until that fit is booked or its hold lets go */
+                /** @description refund_not_due: the payment is refunded already, or a refund of it is or may be on its way; paid_by_upi: it was paid by UPI to the bank, which is how ops refund it; payment_held: an advance a fit is being booked net of, at Checkout or by a booking link, until that fit is booked or its hold lets go; terms_changed: another refund of it was sent or failed since the drawer opened; refund_asked: the drawer asked for another sum before, which Razorpay may have made */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -20895,7 +20895,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "payment_held" | "refund_not_due" | "paid_by_upi";
+                                code: "payment_held" | "terms_changed" | "refund_not_due" | "refund_asked" | "paid_by_upi";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -37006,7 +37006,7 @@ export interface components {
         ErrorResponse: {
             error: {
                 /** @enum {string} */
-                code: "not_found" | "invalid_request" | "turnstile_failed" | "rate_limited" | "idempotency_in_progress" | "idempotency_key_reused" | "environment_mismatch" | "unavailable" | "internal_error" | "busy" | "photo_invalid_file" | "photos_full" | "upload_already_received" | "upload_missing" | "session_required" | "job_not_claimable" | "look_limit_reached" | "claim_required" | "whatsapp_unavailable" | "window_closed" | "number_not_proved" | "unauthorized" | "visit_booked" | "payment_held" | "payment_owed" | "forbidden_origin" | "access_required" | "code_expired" | "too_early" | "number_in_use" | "name_taken" | "not_ready" | "ops_assisted" | "taken" | "not_bookable" | "hold_expired" | "address_required" | "not_served" | "already_booked" | "not_changeable" | "terms_changed" | "consent_required" | "not_consulted" | "not_fitted" | "not_paid" | "own_patch_not_accepted" | "device_revoked" | "sign_in_stopped" | "superseded" | "out_of_order" | "not_today" | "already_started" | "piece_code" | "technician_inactive" | "clash" | "on_leave" | "does_not_fit" | "back_to_back" | "past_day" | "window_passed" | "blackout" | "other_city" | "not_trained" | "in_training" | "in_progress" | "too_early_to_close" | "no_check_in" | "too_early_to_arrive" | "already_closed" | "no_service_area" | "launch_in_future" | "no_technician" | "pincode_held" | "already_served" | "already_scheduled" | "template_awaiting" | "nobody_to_send" | "service_exists" | "last_of_kind" | "service_retired" | "no_product" | "no_profile" | "made_to_order" | "not_made_to_order" | "unknown_invite" | "own_invite" | "already_invited" | "already_disputed" | "not_disputable" | "dispute_window_closed" | "sign_off_not_asked" | "sign_off_closed" | "sign_off_checks_open" | "fit_not_asked" | "fit_unpriced" | "fit_price_changing" | "already_rated" | "visit_not_done" | "rating_closed" | "already_imported" | "move_gone" | "ask_the_client" | "code_not_applicable" | "code_off" | "already_discounted" | "price_settled" | "code_exists" | "slot_times_too_soon" | "slot_times_in_use" | "not_permitted" | "last_admin" | "in_use" | "has_pieces" | "has_stock" | "used_on_visit" | "has_orders" | "supplier_lists" | "figures_conflict" | "transfer_settled" | "order_state" | "same_approver" | "custom_order" | "claim_state" | "return_settled" | "out_of_warranty" | "refund_not_due" | "paid_by_upi" | "not_due" | "already_paid" | "reference_used";
+                code: "not_found" | "invalid_request" | "turnstile_failed" | "rate_limited" | "idempotency_in_progress" | "idempotency_key_reused" | "environment_mismatch" | "unavailable" | "internal_error" | "busy" | "photo_invalid_file" | "photos_full" | "upload_already_received" | "upload_missing" | "session_required" | "job_not_claimable" | "look_limit_reached" | "claim_required" | "whatsapp_unavailable" | "window_closed" | "number_not_proved" | "unauthorized" | "visit_booked" | "payment_held" | "payment_owed" | "forbidden_origin" | "access_required" | "code_expired" | "too_early" | "number_in_use" | "name_taken" | "not_ready" | "ops_assisted" | "taken" | "not_bookable" | "hold_expired" | "address_required" | "not_served" | "already_booked" | "not_changeable" | "terms_changed" | "consent_required" | "not_consulted" | "not_fitted" | "not_paid" | "own_patch_not_accepted" | "device_revoked" | "sign_in_stopped" | "superseded" | "out_of_order" | "not_today" | "already_started" | "piece_code" | "technician_inactive" | "clash" | "on_leave" | "does_not_fit" | "back_to_back" | "past_day" | "window_passed" | "blackout" | "other_city" | "not_trained" | "in_training" | "in_progress" | "too_early_to_close" | "no_check_in" | "too_early_to_arrive" | "already_closed" | "no_service_area" | "launch_in_future" | "no_technician" | "pincode_held" | "already_served" | "already_scheduled" | "template_awaiting" | "nobody_to_send" | "service_exists" | "last_of_kind" | "service_retired" | "no_product" | "no_profile" | "made_to_order" | "not_made_to_order" | "unknown_invite" | "own_invite" | "already_invited" | "already_disputed" | "not_disputable" | "dispute_window_closed" | "sign_off_not_asked" | "sign_off_closed" | "sign_off_checks_open" | "fit_not_asked" | "fit_unpriced" | "fit_price_changing" | "already_rated" | "visit_not_done" | "rating_closed" | "already_imported" | "move_gone" | "ask_the_client" | "code_not_applicable" | "code_off" | "already_discounted" | "price_settled" | "code_exists" | "slot_times_too_soon" | "slot_times_in_use" | "not_permitted" | "last_admin" | "in_use" | "has_pieces" | "has_stock" | "used_on_visit" | "has_orders" | "supplier_lists" | "figures_conflict" | "transfer_settled" | "order_state" | "same_approver" | "custom_order" | "claim_state" | "return_settled" | "out_of_warranty" | "refund_not_due" | "refund_asked" | "paid_by_upi" | "not_due" | "already_paid" | "reference_used";
                 request_id: string;
                 /** @description invalid_request: the fields that failed validation, never their values; superseded: what changed under the caller. */
                 fields?: string[];
@@ -37244,7 +37244,7 @@ export interface components {
                 past: components["schemas"]["ClientVisit"][];
             };
             /** @description Payments and refunds as one list, newest first. */
-            payments: (components["schemas"]["PaymentEntry"] | components["schemas"]["RefundEntry"])[];
+            payments: (components["schemas"]["OpsPaymentEntry"] | components["schemas"]["RefundEntry"])[];
             /** @description Every payment link, newest first. */
             payment_links: components["schemas"]["ClientPaymentLink"][];
             /** @description Each finished visit sold for a price, with its invoice; the latest visit first. */
@@ -37709,7 +37709,7 @@ export interface components {
             /** @description A one visit's hair system, chosen with the technician, for the client to approve and pay for in the app before the fit starts (ADR 0358); null before the technician asks, and for any other visit. */
             fit_approval: components["schemas"]["ClientFitApproval"] | null;
         };
-        PaymentEntry: {
+        OpsPaymentEntry: {
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -37794,6 +37794,7 @@ export interface components {
                 /** @description In paise, off the price the client was shown, GST included, as the pay step showed it; null where the visit's price was not yet known. */
                 took_off: number | null;
             } | null;
+            refunds: components["schemas"]["RefundsSoFar"];
         };
         NoShowNote: {
             /**
@@ -37818,6 +37819,99 @@ export interface components {
             dispute_closed_at: string | null;
             /** @description The last moment the charge may be disputed, by the dispute window ops set, while `disputable`; null otherwise. */
             dispute_until: string | null;
+        };
+        RefundsSoFar: {
+            /** @description In paise: refunded, on its way back, or owed and not yet asked for. */
+            given_back: number;
+            /** @description In paise: refunded or on its way back. */
+            sent: number;
+            /** @description How many refunds of it Razorpay failed. */
+            failed: number;
+            /** @description How many times a drawer has asked for a refund of it. */
+            asked: number;
+        };
+        PaymentEntry: {
+            /** @enum {string} */
+            kind: "payment";
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: date
+             * @description India's calendar date it was made.
+             */
+            date: string;
+            /** @description In paise, GST included: the main figure. */
+            amount: number;
+            /** @description In paise, before GST; null for an advance, and where no rate is known for it. */
+            amount_ex_gst: number | null;
+            /** @description The GST rate the amount includes, a custom order's its fit's; null as amount_ex_gst is. */
+            gst_percent: number | null;
+            /** @description The visit it paid for, when known. */
+            visit: {
+                /** Format: uuid */
+                id: string;
+                /** Format: date */
+                date: string;
+                type: ("consultation" | "first_fit" | "service" | "replacement") | null;
+            } | null;
+            /** @description What it paid for while there is no visit yet: the booking its hold was making. */
+            booking: {
+                /** @enum {string} */
+                type: "consultation" | "first_fit" | "service" | "replacement";
+                /**
+                 * Format: date
+                 * @description India's day the visit was held for.
+                 */
+                date: string;
+                /** @description Still being booked; false once refunded or let go. */
+                under_way: boolean;
+            } | null;
+            /** @description It paid for a hair patch made to order. */
+            custom_order: boolean;
+            /** @enum {string} */
+            status: "authorized" | "captured" | "refunded" | "partially_refunded";
+            /** @description upi, card, netbanking and so on. */
+            method: string | null;
+            /** @description Ours, e.g. MM-7KQ3-9F2D, once captured. */
+            reference: string | null;
+            /** @description In paise: refunds Razorpay has processed. */
+            refunded_amount: number;
+            /** @description Paid by UPI at the visit: the bank's reference ops recorded it under. Null for any other payment. */
+            utr: string | null;
+            /**
+             * @description What it paid for: the visit, a late fee, or an advance on the fit.
+             * @enum {string}
+             */
+            purpose: "visit" | "late_fee" | "advance";
+            /** @description An advance's: the hair system it is towards, by its name now. Null on any other. */
+            hair_system: string | null;
+            /** @description Kept under the 24-hour rule, with its evidence: "cancelled 9:14 am, visit was 10 am". */
+            charge: {
+                /** @enum {string} */
+                change: "cancelled" | "moved";
+                /**
+                 * Format: date-time
+                 * @description When the client cancelled or moved the visit.
+                 */
+                at: string;
+                /**
+                 * Format: date-time
+                 * @description When the visit was to start.
+                 */
+                visit_started_at: string;
+                /** @description In paise: what was kept. */
+                amount: number;
+            } | null;
+            /** @description The visit it paid for was one the client was not home for: how long we waited, and what ops ruled. */
+            no_show: components["schemas"]["NoShowNote"] | null;
+            /** @description The discount code the visit was paid with; null for none, and on a late fee. */
+            discount_code: {
+                code: string;
+                /** @description In paise before GST; null where the visit's price was not yet known. */
+                amount_off: number | null;
+                /** @description In paise, off the price the client was shown, GST included, as the pay step showed it; null where the visit's price was not yet known. */
+                took_off: number | null;
+            } | null;
         };
         RefundEntry: {
             /**
@@ -38015,7 +38109,7 @@ export interface components {
                 past: components["schemas"]["ClientVisit"][];
             };
             /** @description Payments and refunds as one list, newest first. */
-            payments: (components["schemas"]["PaymentEntry"] | components["schemas"]["RefundEntry"])[];
+            payments: (components["schemas"]["OpsPaymentEntry"] | components["schemas"]["RefundEntry"])[];
             /** @description Every payment link, newest first. */
             payment_links: components["schemas"]["ClientPaymentLink"][];
             /** @description Each finished visit sold for a price, with its invoice; the latest visit first. */
@@ -39133,7 +39227,7 @@ export interface components {
         AlreadyInvited: {
             error: {
                 /** @enum {string} */
-                code: "not_found" | "invalid_request" | "turnstile_failed" | "rate_limited" | "idempotency_in_progress" | "idempotency_key_reused" | "environment_mismatch" | "unavailable" | "internal_error" | "busy" | "photo_invalid_file" | "photos_full" | "upload_already_received" | "upload_missing" | "session_required" | "job_not_claimable" | "look_limit_reached" | "claim_required" | "whatsapp_unavailable" | "window_closed" | "number_not_proved" | "unauthorized" | "visit_booked" | "payment_held" | "payment_owed" | "forbidden_origin" | "access_required" | "code_expired" | "too_early" | "number_in_use" | "name_taken" | "not_ready" | "ops_assisted" | "taken" | "not_bookable" | "hold_expired" | "address_required" | "not_served" | "already_booked" | "not_changeable" | "terms_changed" | "consent_required" | "not_consulted" | "not_fitted" | "not_paid" | "own_patch_not_accepted" | "device_revoked" | "sign_in_stopped" | "superseded" | "out_of_order" | "not_today" | "already_started" | "piece_code" | "technician_inactive" | "clash" | "on_leave" | "does_not_fit" | "back_to_back" | "past_day" | "window_passed" | "blackout" | "other_city" | "not_trained" | "in_training" | "in_progress" | "too_early_to_close" | "no_check_in" | "too_early_to_arrive" | "already_closed" | "no_service_area" | "launch_in_future" | "no_technician" | "pincode_held" | "already_served" | "already_scheduled" | "template_awaiting" | "nobody_to_send" | "service_exists" | "last_of_kind" | "service_retired" | "no_product" | "no_profile" | "made_to_order" | "not_made_to_order" | "unknown_invite" | "own_invite" | "already_invited" | "already_disputed" | "not_disputable" | "dispute_window_closed" | "sign_off_not_asked" | "sign_off_closed" | "sign_off_checks_open" | "fit_not_asked" | "fit_unpriced" | "fit_price_changing" | "already_rated" | "visit_not_done" | "rating_closed" | "already_imported" | "move_gone" | "ask_the_client" | "code_not_applicable" | "code_off" | "already_discounted" | "price_settled" | "code_exists" | "slot_times_too_soon" | "slot_times_in_use" | "not_permitted" | "last_admin" | "in_use" | "has_pieces" | "has_stock" | "used_on_visit" | "has_orders" | "supplier_lists" | "figures_conflict" | "transfer_settled" | "order_state" | "same_approver" | "custom_order" | "claim_state" | "return_settled" | "out_of_warranty" | "refund_not_due" | "paid_by_upi" | "not_due" | "already_paid" | "reference_used";
+                code: "not_found" | "invalid_request" | "turnstile_failed" | "rate_limited" | "idempotency_in_progress" | "idempotency_key_reused" | "environment_mismatch" | "unavailable" | "internal_error" | "busy" | "photo_invalid_file" | "photos_full" | "upload_already_received" | "upload_missing" | "session_required" | "job_not_claimable" | "look_limit_reached" | "claim_required" | "whatsapp_unavailable" | "window_closed" | "number_not_proved" | "unauthorized" | "visit_booked" | "payment_held" | "payment_owed" | "forbidden_origin" | "access_required" | "code_expired" | "too_early" | "number_in_use" | "name_taken" | "not_ready" | "ops_assisted" | "taken" | "not_bookable" | "hold_expired" | "address_required" | "not_served" | "already_booked" | "not_changeable" | "terms_changed" | "consent_required" | "not_consulted" | "not_fitted" | "not_paid" | "own_patch_not_accepted" | "device_revoked" | "sign_in_stopped" | "superseded" | "out_of_order" | "not_today" | "already_started" | "piece_code" | "technician_inactive" | "clash" | "on_leave" | "does_not_fit" | "back_to_back" | "past_day" | "window_passed" | "blackout" | "other_city" | "not_trained" | "in_training" | "in_progress" | "too_early_to_close" | "no_check_in" | "too_early_to_arrive" | "already_closed" | "no_service_area" | "launch_in_future" | "no_technician" | "pincode_held" | "already_served" | "already_scheduled" | "template_awaiting" | "nobody_to_send" | "service_exists" | "last_of_kind" | "service_retired" | "no_product" | "no_profile" | "made_to_order" | "not_made_to_order" | "unknown_invite" | "own_invite" | "already_invited" | "already_disputed" | "not_disputable" | "dispute_window_closed" | "sign_off_not_asked" | "sign_off_closed" | "sign_off_checks_open" | "fit_not_asked" | "fit_unpriced" | "fit_price_changing" | "already_rated" | "visit_not_done" | "rating_closed" | "already_imported" | "move_gone" | "ask_the_client" | "code_not_applicable" | "code_off" | "already_discounted" | "price_settled" | "code_exists" | "slot_times_too_soon" | "slot_times_in_use" | "not_permitted" | "last_admin" | "in_use" | "has_pieces" | "has_stock" | "used_on_visit" | "has_orders" | "supplier_lists" | "figures_conflict" | "transfer_settled" | "order_state" | "same_approver" | "custom_order" | "claim_state" | "return_settled" | "out_of_warranty" | "refund_not_due" | "refund_asked" | "paid_by_upi" | "not_due" | "already_paid" | "reference_used";
                 request_id: string;
                 /** @description invalid_request: the fields that failed validation, never their values; superseded: what changed under the caller. */
                 fields?: string[];
@@ -44040,6 +44134,8 @@ export interface components {
             last_seen_at: string;
             /** @description Its work can be sent again from here: a message, a lead to the CRM, or an erasure there. */
             send_again: boolean;
+            /** @description About a refund Razorpay gave no answer to, so it may have been made: look there before refunding. */
+            unanswered: boolean;
         };
         /** @description Read from the payments themselves; nothing is totalled or kept. */
         PaymentLedger: {
@@ -44079,6 +44175,7 @@ export interface components {
             amount: number;
             /** @description In paise. What has gone back of it. */
             refunded_amount: number;
+            refunds: components["schemas"]["RefundsSoFar"];
             /** Format: date-time */
             created_at: string;
             captured_at: string | null;
@@ -44168,9 +44265,10 @@ export interface components {
             amount?: number;
             /**
              * Format: uuid
-             * @description With an amount: the key the console's drawer made once, when it opened. A part refund pressed again from the same drawer shares it, so Razorpay makes it once.
+             * @description The key the console's drawer made once, when it opened. A refund pressed again from the same drawer shares it, so it is one refund, made once.
              */
             key?: string;
+            seen?: components["schemas"]["RefundsSoFar"] & unknown;
         };
         AdvanceSent: {
             /**

@@ -38,7 +38,7 @@ function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
   const [busy, once] = useOneAtATime();
   const [acting, setActing] = useState<Action | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const title = alertTitle(alert.kind);
+  const title = alertTitle(alert.kind, alert.unanswered);
   const resend = maySend && alert.send_again;
   const acts = alert.link !== null || resend || mayMarkDone;
 
@@ -134,7 +134,7 @@ function AlertList({ access, onCount }: { access: Access; onCount: (count: numbe
     // The row is gone, so the keyboard goes to the list's heading rather than to the top of the page.
     heading.current?.focus();
   };
-  const groups = Map.groupBy(alerts, (alert) => alertTitle(alert.kind));
+  const groups = Map.groupBy(alerts, (alert) => alertTitle(alert.kind, alert.unanswered));
   return (
     <Panel titleId="needs-a-hand" title={copy.title} count={waiting.count} headingRef={heading}>
       {[...groups].map(([title, kind]) => (

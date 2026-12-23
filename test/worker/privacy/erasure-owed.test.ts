@@ -7,6 +7,7 @@ import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
 import { REFUND_OWED_LET_GO } from "../../../src/domain/money/payment-refunds.ts";
+import { refundsSoFarOf } from "../../../src/domain/money/refund-asks.ts";
 import { ProviderError } from "../../../src/providers/provider-error.ts";
 import { anAdvance, aPayment, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
@@ -478,7 +479,11 @@ describe("erasure while a booking is not yet a visit, or a payment link is unpai
       {
         method: "POST",
         headers: { "Content-Type": "application/json", Origin: "https://maneman.test" },
-        body: JSON.stringify({ reason: "The client asked to be erased." }),
+        body: JSON.stringify({
+          reason: "The client asked to be erased.",
+          key: crypto.randomUUID(),
+          seen: (await refundsSoFarOf(env.DB, personId)).get(String(paymentId)),
+        }),
       },
     );
     expect(refund.status).toBe(200);

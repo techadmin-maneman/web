@@ -827,6 +827,12 @@ export const needsAHand = {
     crm_contact_erasure: "CRM contact erasure incomplete",
     cancel_refund_failed: "Refund failed",
     no_show_refund_failed: "Refund failed",
+    refund_failed: "Refund failed",
+    hold_refund_failed: "Refund failed",
+    payment_refund: "Refund failed",
+    custom_order_refund: "Refund failed",
+    add_on_refund: "Refund failed",
+    fit_refund: "Refund failed",
     no_show_credit_not_back: "Free service visit not returned",
     payment_link: "Payment link not sent",
     payment_link_failed: "Payment link failed",
@@ -848,6 +854,8 @@ export const needsAHand = {
     login_codes_failing: "Login codes failing",
     cron_job: "Scheduled job failing",
   } as Readonly<Record<string, string | undefined>>,
+  /** A refund Razorpay gave no answer to, which it may have made. */
+  refundToCheck: "Refund to check",
   /** Books refusing or failing on a customer, a payment, its application or a refund. */
   books: "Books needs attention",
   /** Any other kind. */

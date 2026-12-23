@@ -25,6 +25,8 @@ export interface OpenAlert {
   readonly count: number;
   readonly toldAt: string;
   readonly lastSeenAt: string;
+  /** About a refund Razorpay gave no answer to, which it may have made. */
+  readonly unanswered: boolean;
 }
 
 interface AlertRow {
@@ -35,9 +37,10 @@ interface AlertRow {
   count: number;
   told_at: string;
   last_seen_at: string;
+  unanswered: number;
 }
 
-const COLUMNS = "id, key, message, link, count, told_at, last_seen_at";
+const COLUMNS = "id, key, message, link, count, told_at, last_seen_at, unanswered";
 
 const openAlertOf = (row: AlertRow): OpenAlert => ({
   id: row.id,
@@ -48,6 +51,7 @@ const openAlertOf = (row: AlertRow): OpenAlert => ({
   count: row.count,
   toldAt: row.told_at,
   lastSeenAt: row.last_seen_at,
+  unanswered: row.unanswered === 1,
 });
 
 /** The open alerts ops have been told of, the longest open first. */

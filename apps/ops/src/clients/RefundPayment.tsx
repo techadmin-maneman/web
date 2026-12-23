@@ -11,10 +11,12 @@ import { FormActions } from "@maneman/ui/FormActions";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Refusal } from "@maneman/ui/Refusal";
 import { Field, NumberInput, TextInput } from "@maneman/ui/Field";
+import { dataChanged } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { focusIfLost } from "@maneman/ui/arrival";
 import form from "@maneman/ui/forms.module.css";
 import { clients } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
@@ -23,31 +25,59 @@ import { clientsApi } from "./clients-api.ts";
 
 const copy = clients.payments;
 
-/** A payment as both lists carry it: what was paid, what has gone back, and whether it is captured yet. */
+/** A payment as both lists carry it: what was paid, whether it is captured yet, and what has gone back. */
 export interface Refundable {
   readonly id: string;
   readonly amount: number;
-  readonly refunded_amount: number;
   readonly status: string;
+  /** Where its refunds stand, a refund on its way among them: sent back with one asked, and refused if they moved on. */
+  readonly refunds: {
+    readonly given_back: number;
+    readonly sent: number;
+    readonly failed: number;
+    readonly asked: number;
+  };
 }
 
 /** Captured and not yet given back in full: the only payments a refund can be asked of. */
 const refundable = (payment: Refundable) => payment.status !== "authorized" && payment.status !== "failed";
 
-/** inFull: an advance, which goes back only whole, so its drawer has no amount box. */
-export function RefundPayment({ entry, inFull = false }: { entry: Refundable; inFull?: boolean }) {
+/** A refund asked of Razorpay, and where the payment's refunds stood as its drawer opened. */
+interface Asked {
+  readonly amount: number;
+  readonly seen: Refundable["refunds"];
+}
+
+/** Whether the list has been read since, and counts the refund asked. */
+const counted = ({ refunds }: Refundable, { seen }: Asked) =>
+  refunds.given_back !== seen.given_back ||
+  refunds.sent !== seen.sent ||
+  refunds.failed !== seen.failed ||
+  refunds.asked !== seen.asked;
+
+/**
+ * inFull: an advance, which goes back only whole, so its drawer has no amount box. listed: the payment's own row says
+ * a refund is on its way, so the line here goes once the list shows it. titleId: the panel's heading.
+ */
+export function RefundPayment(props: { entry: Refundable; titleId: string; inFull?: boolean; listed?: boolean }) {
+  const { entry, titleId, inFull = false, listed = false } = props;
   const mayRefund = useAccess().mayCall("POST /api/payments/{id}/refund");
   const [open, setOpen] = useState(false);
-  const [asked, setAsked] = useState<number | null>(null);
-  if (asked !== null) {
+  const [asked, setAsked] = useState<Asked | null>(null);
+  const pressed = useRef(false);
+  // The refund, or the reread, takes Refund with it: the focus lands on the panel's heading rather than on nothing.
+  useEffect(() => {
+    if (pressed.current && !open) focusIfLost(document.getElementById(titleId), { preventScroll: true });
+  }, [open, entry, titleId]);
+  if (asked !== null && !(listed && counted(entry, asked))) {
     return (
       <span role="status" className={styles.closedLine}>
-        {copy.refundAsked(rupees(asked))}
+        {copy.refundAsked(rupees(asked.amount))}
       </span>
     );
   }
   if (!refundable(entry) || !mayRefund) return null;
-  const left = entry.amount - entry.refunded_amount;
+  const left = entry.amount - entry.refunds.given_back;
   if (left <= 0) return null;
   const label = inFull ? copy.refundAdvanceLabel(rupees(left)) : copy.refundLabel(rupees(left));
   const close = () => {
@@ -59,6 +89,7 @@ export function RefundPayment({ entry, inFull = false }: { entry: Refundable; in
         icon={ACTION_ICONS.banknoteArrowDown}
         aria-label={label}
         onClick={() => {
+          pressed.current = true;
           setOpen(true);
         }}
       >
@@ -70,8 +101,8 @@ export function RefundPayment({ entry, inFull = false }: { entry: Refundable; in
             entry={entry}
             left={left}
             inFull={inFull}
-            onAsked={(amount) => {
-              setAsked(amount);
+            onAsked={(sent) => {
+              setAsked(sent);
               close();
             }}
             onCancel={close}
@@ -100,15 +131,16 @@ function RefundForm(props: {
   entry: Refundable;
   left: number;
   inFull: boolean;
-  onAsked: (amount: number) => void;
+  onAsked: (sent: Asked) => void;
   onCancel: () => void;
 }) {
   const { entry, left } = props;
   const [reason, setReason] = useState("");
   const [amountText, setAmountText] = useState(rupeeText(left));
   const [failed, setFailed] = useState<string | null>(null);
-  // Made once, when the drawer opens: a part pressed again after a lost answer shares it, so it goes back once.
-  const [key] = useState(() => crypto.randomUUID());
+  // Made once, when the drawer opens: a refund pressed again after a lost answer shares it, so it goes back once. What
+  // had gone back is kept with it, so a refund sent by someone else since refuses this one.
+  const [drawer] = useState(() => ({ key: crypto.randomUUID(), seen: entry.refunds }));
   const [busy, once] = useOneAtATime();
   const amount = paiseOf(amountText);
   const amountFits = amount !== null && amount > 0 && amount <= left;
@@ -117,11 +149,15 @@ function RefundForm(props: {
   const refund = () =>
     once(async () => {
       setFailed(null);
-      // All that is left goes back with no amount named, as it always has; a part names its own, and the drawer's key.
-      const part = amount !== null && amount < left ? { amount, key } : {};
-      const answer = await clientsApi.refundPayment(entry.id, { reason: reason.trim(), ...part });
-      if (answer.ok) props.onAsked(answer.body.amount);
-      else setFailed(errorText(copy.refundErrors, answer));
+      // All that is left goes back with no amount named, as it always has; a part names its own.
+      const part = amount !== null && amount < left ? { amount } : {};
+      const answer = await clientsApi.refundPayment(entry.id, { reason: reason.trim(), ...part, ...drawer });
+      if (answer.ok) props.onAsked({ amount: answer.body.amount, seen: drawer.seen });
+      else {
+        setFailed(errorText(copy.refundErrors, answer));
+        // Asked for all the same: read again once this drawer closes, so the next one opens on where the refunds stand.
+        dataChanged();
+      }
     });
   return (
     <form
