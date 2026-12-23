@@ -17,6 +17,7 @@ import type { RazorpayPayment, RazorpayRefund } from "../../providers/payments/r
 import { confirmPaidHold } from "../booking/bookings.ts";
 import { PAYMENT_TAKEN, statusIn } from "../../config/statuses.ts";
 import { LEFT_TO_TELL } from "./payment-refunds.ts";
+import { askHeardOf } from "./refund-asks.ts";
 import { gaveBack } from "./refunds.ts";
 import { personOfNumber, standingRecord } from "../../lib/second-numbers.ts";
 
@@ -378,6 +379,7 @@ export async function recordRefund(
          WHERE id = ?1`,
       )
       .bind(payment.id, payment.amount, at),
+    ...(refund.receipt ? [askHeardOf(db, refund.payment_id, refund.receipt, at)] : []),
     // A first fit's payment refunded in full: its client leaves the Converted clients lists.
     audienceRefundStatement(db, payment.id),
     // Once processed, PostHog hears of it.

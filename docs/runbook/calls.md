@@ -57,7 +57,7 @@ Set `CALLING_PROVIDER` to `none` and release. Calls under way are not cut short,
 
 ## Rolling back past the scripts that say a name
 
-A release from before migration 0325 places a call that is already waiting and says "{{1}}" where the first name belongs ([ADR 0443](../decisions/0443-messages-and-calls-ops-write.md)). `CALLING_PROVIDER` does not stop it: it is part of a release, so the older one brings its own. Before the rollback, switch off each flow this names, and on again only once the newer release is back:
+A release from before migration 0326 places a call that is already waiting and says "{{1}}" where the first name belongs ([ADR 0443](../decisions/0443-messages-and-calls-ops-write.md)). `CALLING_PROVIDER` does not stop it: it is part of a release, so the older one brings its own. Before the rollback, switch off each flow this names, and on again only once the newer release is back:
 
 ```sql
 SELECT DISTINCT v.flow_id

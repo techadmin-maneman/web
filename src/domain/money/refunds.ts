@@ -7,6 +7,7 @@ import { PaymentUnanswered } from "../../providers/provider-error.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 import { paidOutsideRazorpay } from "../../policy/upi.ts";
 import type { RaisedAlert } from "../platform/alerts.ts";
+import { askHeardOf } from "./refund-asks.ts";
 
 /** The most calls a refund makes: asked once, and once more at once when the first gave no answer. */
 export const ASKS = 2;
@@ -21,10 +22,10 @@ type RefundFor =
       readonly appointmentId: string;
     }
   /**
-   * What is left of a payment, refunded by ops (./payment-refunds.ts), and how many of its refunds had failed by then:
-   * Razorpay takes a receipt once, a refund it took and failed later included, so the next has another.
+   * All that is left of a payment, and how many refunds of it are held by then: Razorpay takes a receipt once, a refund
+   * it took and failed later included, so the next has another.
    */
-  | { readonly kind: "payment"; readonly paymentId: string; readonly failed?: number }
+  | { readonly kind: "payment"; readonly paymentId: string; readonly held?: number }
   /** Part of a payment refunded by ops, under the key the console's drawer made once, when it opened. */
   | { readonly kind: "payment_part"; readonly key: string }
   /** A custom order refunded in full (./custom-order-refunds.ts). */
@@ -59,7 +60,7 @@ export function refundReceipt(refund: RefundFor): string {
     case "no_show":
       return `${NO_SHOW_RECEIPTS[refund.why]}-${refund.appointmentId}`;
     case "payment":
-      return `p${refund.failed ? String(refund.failed) : ""}-${refund.paymentId}`;
+      return `p${refund.held ? String(refund.held) : ""}-${refund.paymentId}`;
     case "payment_part":
       return `pp-${refund.key}`;
     case "custom_order":
@@ -91,14 +92,22 @@ export interface RefundRecord {
  */
 async function recordAsked(record: RefundRecord, razorpayPaymentId: string, refundId: string, asked: RefundAsked) {
   const at = record.now.toISOString();
-  await record.db
+  const refund = record.db
     .prepare(
       `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, created_at, updated_at, gave_back)
        SELECT ?1, p.id, ?2, ?3, 'created', ?4, ?4, ?6 FROM payments p WHERE p.razorpay_payment_id = ?5
        ON CONFLICT (razorpay_refund_id) DO UPDATE SET gave_back = excluded.gave_back`,
     )
-    .bind(crypto.randomUUID(), refundId, asked.amount, at, razorpayPaymentId, gaveBack(asked.receipt))
-    .run();
+    .bind(crypto.randomUUID(), refundId, asked.amount, at, razorpayPaymentId, gaveBack(asked.receipt));
+  await record.db.batch([refund, askHeardOf(record.db, razorpayPaymentId, asked.receipt, at)]);
+}
+
+/** Razorpay made the refund, and writing it down failed. */
+export class RefundNotKept extends Error {
+  override readonly name = "RefundNotKept";
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause });
+  }
 }
 
 /**
@@ -106,8 +115,8 @@ async function recordAsked(record: RefundRecord, razorpayPaymentId: string, refu
  * as one, since Razorpay may refuse a payment already refunded before it reads the receipt. Nor is one when the
  * refund was `askedBefore`, by a request whose outcome is not known.
  *
- * A refund Razorpay made is written down after its answer, outside the asking: should that write fail, the error
- * goes up as it is, never read as Razorpay refusing a refund it made, and the refund stays owed to be asked for again
+ * A refund Razorpay made is written down after its answer, outside the asking: should that write fail, a
+ * RefundNotKept goes up, never read as Razorpay refusing a refund it made, and the refund stays owed to be asked for again
  * under the same receipt, which Razorpay answers with the refund already made.
  */
 export async function askRefund(
@@ -120,7 +129,11 @@ export async function askRefund(
   if (paidOutsideRazorpay(paymentId)) return { kind: "refused", error: new Error("paid by UPI: refund it by UPI") };
   const made = await askRazorpay(payments, paymentId, refund, options.askedBefore ?? false);
   if (made.kind === "refunded" && made.refundId !== null) {
-    await recordAsked(options.record, paymentId, made.refundId, refund);
+    try {
+      await recordAsked(options.record, paymentId, made.refundId, refund);
+    } catch (error) {
+      throw new RefundNotKept(error);
+    }
   }
   return made;
 }

@@ -7,7 +7,7 @@ import type { MessageKind } from "../config/message-kinds.ts";
  * Messages that are WhatsApp's alone: the site's notices to a number we know, the waitlist's confirmation, the
  * answer to a STOP, a payment link and an advance link, which the app's own cards show, the two-hour reminder and the
  * nudges, whose visit and next step the app's Home already shows, a cohort's message, which asks as a nudge does, and
- * the messages ops write themselves. Migration 0325's triggers leave out the same kinds.
+ * the messages ops write themselves. Migration 0326's triggers leave out the same kinds.
  */
 export const WHATSAPP_ONLY = [
   "waitlist_confirmation",

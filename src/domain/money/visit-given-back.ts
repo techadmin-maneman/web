@@ -1,70 +1,44 @@
 // What a client paid for a visit whose work was not done, given back in full at its close: a fit decided against, or a
-// patch of their own too worn to service (docs/decisions/0406-service-your-own-patch.md). Asked for under the visit's
-// own receipt, so a close the phone sends again gives nothing back twice (docs/decisions/0100-a-refund-is-made-once.md).
+// patch of their own too worn to service (docs/decisions/0406-service-your-own-patch.md). Owed once ever, so a close the
+// phone sends again gives nothing back twice, and sent by the cron where the close could not (./refunds-owed.ts).
 
 import { PAYMENT_TAKEN, REFUND_NOT_FAILED, statusIn, visitOwnPayment } from "../../config/statuses.ts";
-import { rupees } from "@maneman/web-kit/money";
-import type { PaymentsProvider } from "../../providers/payments/index.ts";
-import { queueMessageOnce } from "../messages/queued-messages.ts";
-import type { AlertOnce } from "../platform/alerts.ts";
 import { addOnsGoneWithVisit } from "./add-on-refunds.ts";
 import { restoreRedeemedIf } from "./credits.ts";
 import { CANNOT_SERVICE } from "../../policy/in-job-steps.ts";
 import { closeLinkUnpaid } from "./payment-link-close.ts";
-import type { LinkDeps } from "./payment-links.ts";
-import { GIVEN_BACK } from "./refund-asks.ts";
-import { askRefund, refundLeftToOps, refundReceipt } from "./refunds.ts";
-
-/** How to give a payment back, and to tell ops where Razorpay will not. */
-export interface GivingBack {
-  readonly payments: PaymentsProvider;
-  readonly alertOnce: AlertOnce;
-}
+import { ASKED_BACK, GIVEN_BACK } from "./refund-asks.ts";
+import { owed, settleOwedOf, toldOfRefund, type OwedDeps } from "./refunds-owed.ts";
 
 /**
- * Gives back what is left of a payment, and tells the client once it is on its way, a close sent again because the
- * last one stopped in between included. One Razorpay refuses, or will not say it made, is left to ops, told once.
+ * Gives back what is left of a payment, and tells the client once it is on its way, one sent back whole already
+ * included. One Razorpay refuses, or will not say it made, is left to ops, told once.
  */
 export async function giveBackInFull(
   db: D1Database,
-  deps: GivingBack,
+  deps: OwedDeps,
   paid: { readonly appointmentId: string; readonly razorpayPaymentId: string },
   now: Date,
 ): Promise<void> {
   const { appointmentId, razorpayPaymentId } = paid;
-  const key = `fit_refund:${appointmentId}`;
-  const payment = await db
+  await db
     .prepare(
-      `SELECT p.amount - ${GIVEN_BACK} AS left,
-         EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id AND ${statusIn("r.status", REFUND_NOT_FAILED)}) AS asked,
-         EXISTS (SELECT 1 FROM alerts WHERE key = ?2 AND resolved_at IS NULL AND unanswered = 1) AS may_be_made
-       FROM payments p WHERE p.razorpay_payment_id = ?1 AND ${statusIn("p.status", PAYMENT_TAKEN)}`,
+      owed(`SELECT 'nf-' || p.id AS id, 'not_fitted' AS kind, p.id AS payment_id, ?2 AS appointment_id,
+              'for visit ' || ?2 AS what, p.amount - ${GIVEN_BACK} AS amount
+            FROM payments p WHERE p.razorpay_payment_id = ?3 AND ${statusIn("p.status", PAYMENT_TAKEN)}`),
     )
-    .bind(razorpayPaymentId, key)
-    .first<{ left: number; asked: number; may_be_made: number }>();
-  if (payment === null) return;
-  if (payment.left <= 0) {
-    if (payment.asked === 1) await toldOfRefund(db, appointmentId, now);
-    return;
-  }
-  const refund = {
-    amount: payment.left,
-    notes: { appointment_id: appointmentId },
-    receipt: refundReceipt({ kind: "not_fitted", appointmentId }),
-  };
-  const outcome = await askRefund(deps.payments, razorpayPaymentId, refund, {
-    askedBefore: payment.may_be_made === 1,
-    record: { db, now },
-  });
-  if (outcome.kind === "refunded") {
-    await toldOfRefund(db, appointmentId, now);
-    return;
-  }
-  const what = `${rupees(payment.left)} for visit ${appointmentId}`;
-  await deps.alertOnce({
-    key,
-    ...refundLeftToOps(outcome.kind, what, razorpayPaymentId, payment.left),
-  });
+    .bind(now.toISOString(), appointmentId, razorpayPaymentId)
+    .run();
+  await settleOwedOf(db, deps, appointmentId, now);
+  const sentWhole = await db
+    .prepare(
+      `SELECT a.person_id FROM payments p JOIN appointments a ON a.id = ?2
+       WHERE p.razorpay_payment_id = ?1 AND ${ASKED_BACK} >= p.amount
+         AND EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id AND ${statusIn("r.status", REFUND_NOT_FAILED)})`,
+    )
+    .bind(razorpayPaymentId, appointmentId)
+    .first<{ person_id: string }>();
+  if (sentWhole !== null) await toldOfRefund(db, { appointmentId, personId: sentWhole.person_id }, now).run();
 }
 
 /**
@@ -74,7 +48,7 @@ export async function giveBackInFull(
  */
 export async function refundUnserviced(
   db: D1Database,
-  deps: GivingBack & Pick<LinkDeps, "log">,
+  deps: OwedDeps,
   appointmentId: string,
   now: Date,
 ): Promise<void> {
@@ -89,8 +63,8 @@ export async function refundUnserviced(
     )
     .bind(appointmentId)
     .first<{ razorpay_payment_id: string }>();
-  if (paid === null) return;
-  await giveBackInFull(db, deps, { appointmentId, razorpayPaymentId: paid.razorpay_payment_id }, now);
+  if (paid === null) await settleOwedOf(db, deps, appointmentId, now);
+  else await giveBackInFull(db, deps, { appointmentId, razorpayPaymentId: paid.razorpay_payment_id }, now);
 }
 
 /**
@@ -99,7 +73,7 @@ export async function refundUnserviced(
  */
 export async function refundIfUnserviced(
   db: D1Database,
-  deps: GivingBack & Pick<LinkDeps, "log">,
+  deps: OwedDeps,
   appointmentId: string,
   now: Date,
 ): Promise<void> {
@@ -108,17 +82,4 @@ export async function refundIfUnserviced(
     .bind(appointmentId, CANNOT_SERVICE)
     .first();
   if (unserviced !== null) await refundUnserviced(db, deps, appointmentId, now);
-}
-
-/** The client's word that the visit's payment is on its way back, queued once. */
-async function toldOfRefund(db: D1Database, appointmentId: string, now: Date): Promise<void> {
-  const visit = await db
-    .prepare("SELECT person_id FROM appointments WHERE id = ?1")
-    .bind(appointmentId)
-    .first<{ person_id: string }>();
-  if (visit === null) return;
-  const subject = { kind: "appointment", id: appointmentId };
-  const at = now.toISOString();
-  const told = { id: crypto.randomUUID(), personId: visit.person_id, kind: "fit_refunded", subject, at } as const;
-  await queueMessageOnce(db, told).run();
 }

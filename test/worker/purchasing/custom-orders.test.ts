@@ -685,10 +685,28 @@ describe("a paid custom order's refund", () => {
     expect(await env.DB.prepare("SELECT state FROM purchase_orders").first<string>("state")).toBe("cancelled");
     expect(await tasksOf("custom_order_to_send")).toEqual([]);
     expect([(await refund(id, "not_ordered")).status, payments.made.refunds.length]).toEqual([409, 1]);
-    // Claimed before Razorpay was asked, so a press whose answer is lost asks again as for one that may be made.
+    // Kept with the ask, as when it was first asked for.
     expect(await env.DB.prepare("SELECT refund_asked_at FROM custom_orders").first<string>("refund_asked_at")).toBe(
       NOW.toISOString(),
     );
+  });
+
+  it("is refused while another refund of its payment is being sent, and made once that lets it go", async () => {
+    const id = await paidOrder();
+    await env.DB.prepare(
+      `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, nth)
+       SELECT 'drawer', id, 50000, 'part-1', ?1, 1 FROM payments WHERE razorpay_payment_id = 'pay_custom_1'`,
+    )
+      .bind(NOW.toISOString())
+      .run();
+    const held = await refund(id, "not_ordered");
+    expect([held.status, (await codeOf(held)).code]).toEqual([409, "refund_asked"]);
+    expect(payments.made.refunds).toEqual([]);
+    expect((await orders()).orders[0]?.status).toBe("paid");
+
+    await env.DB.prepare("UPDATE refund_asks SET ended_at = asked_at, answer = 'refused'").run();
+    expect((await refund(id, "not_ordered")).status).toBe(200);
+    expect(payments.made.refunds).toEqual([{ paymentId: "pay_custom_1", amount: 4_500_000 }]);
   });
 
   it("is due once the order has gone only when the supplier is late past the grace, or the piece failed its check", async () => {

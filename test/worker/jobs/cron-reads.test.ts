@@ -164,6 +164,8 @@ const HISTORY = [
    SELECT 'ref-' || i, 'pay-' || i, 'rfnd_' || i, 1000, 'processed', '${AGO}', '${AGO}', '${AGO}', 'br-' || i FROM n`,
   `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, ended_at, answer, nth)
    SELECT 'drawer-' || i, 'pay-' || i, 1000, 'pp-drawer-' || i, '${AGO}', '${AGO}', 'made', 1 FROM n`,
+  `INSERT INTO refunds_owed (id, kind, payment_id, appointment_id, what, amount, created_at, settled_at)
+   SELECT 'ao-' || i, 'add_on', 'pay-' || i, 'a-' || i, 'for dye at visit a-' || i, 1000, '${AGO}', '${AGO}' FROM n`,
   `INSERT INTO razorpay_settlements (id, amount, fees, tax, utr, settled_at, received_at, fee_read_at,
      books_transfer_id, books_fee_id)
    SELECT 'setl_' || i, 190000, 4720, 720, 'UTR' || i, '${AGO}', '${AGO}', '${AGO}', 'bt-' || i, 'be-' || i FROM n`,

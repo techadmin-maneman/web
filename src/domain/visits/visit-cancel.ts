@@ -43,7 +43,7 @@ function refundOwed(terms: ChangeTerms, change: CancelOf): OwedRefund | null {
     cancelledBy: cancelledBy(change),
     appointmentId: visit.id,
     personId: visit.personId,
-    razorpayPaymentId: payment.razorpayPaymentId,
+    paymentId: payment.id,
     amount: cancel.refund,
   };
 }
@@ -75,7 +75,7 @@ export async function cancelVisit({
   // The fit's advance goes back in full. One this request cannot reach stays kept on the cancelled fit, for the cron's
   // cancel_refunds job; the cancel stands.
   try {
-    await refundAdvancesOfFit(db, deps, terms.visit.id, now);
+    await refundAdvancesOfFit(db, { ...deps, log: options.log }, terms.visit.id, now);
   } catch (error) {
     options.log.error("cancel_advance_not_refunded", { appointment_id: terms.visit.id, error });
   }
@@ -83,7 +83,10 @@ export async function cancelVisit({
   return { kind: "cancelled", refund: terms.cancel.refund, kept: terms.cancel.kept, refundPending: !settled };
 }
 
-/** Queues the client's message. One the queue refuses is in the outbox, and the sweeper sends it minutes later. */
+/**
+ * Queues the client's message. One the queue refuses is in the outbox, and the sweeper sends it minutes later, as it
+ * does one that waited for its refund.
+ */
 async function tellClient(deps: CancelDeps, messageId: string, log: Logger): Promise<void> {
   try {
     await deps.notify?.(messageId);
@@ -173,6 +176,7 @@ async function writeCancel(db: D1Database, terms: ChangeTerms, change: CancelOf,
     kind: messageKindOf(change),
     now,
     changeId: change.changeId,
+    refundOwed: refundOwed(terms, change) !== null,
   });
   const [claimed] = await db.batch([
     claimCancel(db, terms, change, now),

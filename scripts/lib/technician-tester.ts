@@ -83,10 +83,9 @@ export function clearTester(technicianIds: readonly string[], personIds: readonl
     // A client's rating of the visit (docs/decisions/0260-ratings.md).
     `DELETE FROM visit_ratings WHERE appointment_id IN (SELECT id FROM appointments WHERE technician_id IN (${ids}));`,
     // Where they were on a visit, and any SOS they tried (docs/decisions/0248-safety.md).
-    `DELETE FROM visit_positions WHERE technician_id IN (${ids});`,
-    `DELETE FROM sos_alerts WHERE technician_id IN (${ids});`,
-    `DELETE FROM kit_requests WHERE technician_id IN (${ids});`,
-    `DELETE FROM reschedule_requests WHERE technician_id IN (${ids});`,
+    ...["visit_positions", "sos_alerts", "kit_requests", "reschedule_requests"].map(
+      (table) => `DELETE FROM ${table} WHERE technician_id IN (${ids});`,
+    ),
     // Their alerts, written by the cron and by ops' changes to the jobs (docs/decisions/0250-guides-and-alerts.md).
     `DELETE FROM tech_alerts WHERE technician_id IN (${ids})
        OR appointment_id IN (SELECT id FROM appointments WHERE technician_id IN (${ids}));`,
@@ -96,6 +95,8 @@ export function clearTester(technicianIds: readonly string[], personIds: readonl
     // jobs (docs/decisions/0259-the-issue-log.md).
     `DELETE FROM client_report_photos WHERE report_id IN (SELECT id FROM client_reports WHERE person_id IN (${persons}));`,
     `DELETE FROM client_reports WHERE person_id IN (${persons});`,
+    // What we owe back for the jobs, which names them (docs/decisions/0100-a-refund-is-made-once.md).
+    `DELETE FROM refunds_owed WHERE appointment_id IN (SELECT id FROM appointments WHERE technician_id IN (${ids}));`,
     // A hair profile is never deleted (migration 0064), so a job one was taken at, the invented client it is of and
     // the technician who took it stay, the technician made inactive so nothing books or dispatches them; the rest of
     // what they left goes.

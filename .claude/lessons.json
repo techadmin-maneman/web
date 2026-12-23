@@ -5010,22 +5010,6 @@
    "automate": "test"
   },
   {
-   "id": "M465",
-   "class": "vendor",
-   "triggers": [
-    "vendor",
-    "data"
-   ],
-   "check": "manual",
-   "text": "a behaviour proved only where it is easy: on the local provider, when production goes by another; or a rollback said to work and never run (with one new row in place the release before's nightly clear-out and erasures failed on a foreign key), so run its jobs on the new schema with a new row",
-   "source": "PR 36, the master's audit of 9427f1767",
-   "added": "2026-12-23",
-   "why": "It takes production's own vendor, or the code of the release before, and the tree holds neither.",
-   "merged": [
-    "M055"
-   ]
-  },
-  {
    "id": "M466",
    "class": "logic",
    "triggers": [
@@ -5307,6 +5291,118 @@
    "source": "PR-41-round-2",
    "added": "2026-12-23",
    "ref": "test/worker/messages/message-words-routes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M487",
+   "class": "money",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "a mark that says money was sent, set before it is asked for: every read and write between the two, tried failing, takes the mark off again",
+   "source": "PR-45-round-1",
+   "added": "2026-12-23",
+   "ref": "test/worker/booking/booking-in-request-recovery.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M488",
+   "class": "messaging",
+   "triggers": [
+    "write",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a message that says a thing was done is let go in the batch that records it done, never when it was decided; tried with the doing made to wait",
+   "source": "PR-45-round-1",
+   "added": "2026-12-23",
+   "ref": "test/worker/booking/booking-in-request-cancels.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M489",
+   "class": "alerts",
+   "triggers": [
+    "write",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "an alert that closes itself is closed on every way its cause can end: done, handed over, nothing left to do, and settled by another run as it was being raised",
+   "source": "PR-45-round-1",
+   "added": "2026-12-23",
+   "ref": "test/worker/money/system-refunds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M490",
+   "class": "money",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "a new place where something owed is kept: every other job that tells staff to do that thing by hand reads it too, or they do it twice",
+   "source": "PR-45-round-1",
+   "added": "2026-12-23",
+   "ref": "test/worker/vendors/books-add-on-refunds.test.ts, test/worker/money/fit-approvals.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M491",
+   "class": "data",
+   "triggers": [
+    "data"
+   ],
+   "check": "automated",
+   "text": "a new table that names another by a foreign key: the clean-up scripts and seeds that delete from that other table (scripts, e2e) clear it first",
+   "source": "PR-45-round-1",
+   "added": "2026-12-23",
+   "ref": "test/worker/platform/technician-tester.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M492",
+   "class": "vendor",
+   "triggers": [
+    "vendor",
+    "data"
+   ],
+   "check": "manual",
+   "text": "a behaviour proved only where it is easy: on the local provider, when production goes by another; or a rollback said to work and never run (with one new row in place the release before's nightly clear-out and erasures failed on a foreign key), so run its jobs on the new schema with a new row; and steps that have staff finish what the new release owed say how to see what was done already and how each is marked done, or it is done twice",
+   "source": "PR 36, the master's audit of 9427f1767; PR-45-round-1",
+   "added": "2026-12-23",
+   "why": "It takes production's own vendor, or the code of the release before, and the tree holds neither; the steps are words in a description.",
+   "merged": [
+    "M465",
+    "M055"
+   ]
+  },
+  {
+   "id": "M493",
+   "class": "ui",
+   "triggers": [
+    "copy",
+    "money"
+   ],
+   "check": "automated",
+   "text": "a thing that used to happen at once and can now wait: every screen that says it is done, the client's and the staff's, is found by its words (git grep the past tense) and says only what is true before, during and after",
+   "source": "PR-45-round-2",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/app/client-copy.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M494",
+   "class": "money",
+   "triggers": [
+    "vendor",
+    "write"
+   ],
+   "check": "automated",
+   "text": "an undo in a catch: a throw that comes after the outside thing was done (a refund made, a message sent) is not undone, so each step's throw is told apart and tested, not only the one before the asking",
+   "source": "PR-45-round-2",
+   "added": "2026-12-23",
+   "ref": "test/worker/booking/booking-in-request-recovery.test.ts",
    "automate": "test"
   }
  ]

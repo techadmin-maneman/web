@@ -168,7 +168,7 @@ describe("cancelling a client’s visit from the console", () => {
 
     expect(sent).toEqual([{ path: `/api/visits/${VISIT}/cancel`, body: { confirm: false } }]);
     expect(plain(text())).toContain("Paid Rs. 2,000 by UPI.");
-    expect(plain(text())).toContain("Free cancellation: Rs. 2,000 refunded to their UPI.");
+    expect(plain(text())).toContain("Free cancellation: Rs. 2,000 goes back to their UPI.");
   });
 
   it("asks for a reason, then cancels free to the client and says what went back", async () => {
@@ -184,7 +184,7 @@ describe("cancelling a client’s visit from the console", () => {
       path: `/api/visits/${VISIT}/cancel`,
       body: { confirm: true, notice: "late", reason: "Client phoned: their father is unwell" },
     });
-    expect(plain(text())).toContain("Cancelled. Rs. 2,000 refunded to their UPI.");
+    expect(plain(text())).toContain("Cancelled. Rs. 2,000 goes back to their UPI.");
     await press(CLOSE);
     expect(closedWith).toEqual([true]);
   });

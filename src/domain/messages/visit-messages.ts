@@ -79,19 +79,70 @@ export function visitMessageOnce(
   return { id, statement };
 }
 
-/** visitMessage, written only if the visit change `changeId` is: for the batch whose first statement claims it. */
+/** A message that says money went back is kept `waiting` while its refund is owed, and let go as that is settled. */
+export const messageState = (refundOwed: boolean): "waiting" | "queued" => (refundOwed ? "waiting" : "queued");
+
+/** The messages that say money went back, or may. */
+const REFUND_KINDS = [
+  "cancel_confirmation",
+  "visit_cancelled",
+  "no_show_decided",
+  "no_show_dispute_ruled",
+] as const satisfies readonly VisitMessageKind[];
+
+/** Lets go the visit's messages of these kinds that were kept until its refund was settled, in the batch that settles it. */
+export const refundTold = (
+  db: D1Database,
+  appointmentId: string,
+  kinds: readonly VisitMessageKind[],
+  now: Date,
+): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE outbound_messages SET state = 'queued', queued_at = ?2
+       WHERE subject_id = ?1 AND state = 'waiting' AND kind IN (SELECT value FROM json_each(?3))`,
+    )
+    .bind(appointmentId, now.toISOString(), JSON.stringify(kinds));
+
+/**
+ * Lets go each message kept until a refund was settled whose visit is not among `owing`, the visits still owed one: a
+ * debt settled by a Worker of the release before, which runs beside this one while it is let in and knows nothing of
+ * messages that wait. `owing` is SQL that selects their ids.
+ */
+export const letGoSettled = (db: D1Database, owing: string, now: Date): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE outbound_messages SET state = 'queued', queued_at = ?1
+       WHERE state = 'waiting' AND kind IN (SELECT value FROM json_each(?2)) AND subject_id NOT IN (${owing})`,
+    )
+    .bind(now.toISOString(), JSON.stringify(REFUND_KINDS));
+
+/**
+ * visitMessage, written only if the visit change `changeId` is: for the batch whose first statement claims it. It waits
+ * where the change owes a refund (refundTold).
+ */
 export function visitMessageOnChange(
   db: D1Database,
-  input: { personId: string; appointmentId: string; kind: VisitMessageKind; now: Date; changeId: string },
+  input: {
+    personId: string;
+    appointmentId: string;
+    kind: VisitMessageKind;
+    now: Date;
+    changeId: string;
+    refundOwed: boolean;
+  },
 ): { id: string; statement: D1PreparedStatement } {
   const id = crypto.randomUUID();
   const statement = db
     .prepare(
       `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
-       SELECT ?1, ?2, ?3, ?4, 'appointment', ?5, 'queued', ?2
+       SELECT ?1, ?2, ?3, ?4, 'appointment', ?5, ?7, ?2
        WHERE EXISTS (SELECT 1 FROM visit_changes WHERE id = ?6)`,
     )
-    .bind(id, input.now.toISOString(), input.personId, input.kind, input.appointmentId, input.changeId);
+    .bind(
+      ...[id, input.now.toISOString(), input.personId, input.kind, input.appointmentId, input.changeId],
+      messageState(input.refundOwed),
+    );
   return { id, statement };
 }
 

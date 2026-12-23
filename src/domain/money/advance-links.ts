@@ -2,13 +2,12 @@
 // price, asked of Razorpay by a link texted to the client, one at a time; once Razorpay says it is paid, the payment
 // recorded as the client's, of kind 'advance', which the fit's price is then net of.
 
-import { rupees } from "@maneman/web-kit/money";
 import { exGst } from "../../config/gst.ts";
+import { MINUTE_MS } from "../../lib/durations.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { failureReason } from "../../log.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import { isRefusal } from "../../providers/provider-error.ts";
-import { paymentsTab, type AlertOnce } from "../platform/alerts.ts";
 import { onAllowlist } from "../../config/settings.ts";
 import type { RazorpayPaymentLink } from "../../providers/payments/razorpay.ts";
 import { visitPriceOf } from "../booking/client-prices.ts";
@@ -18,10 +17,9 @@ import { readOpsInputs } from "../platform/ops-settings.ts";
 import type { LinkDeps } from "./payment-links.ts";
 import type { Price } from "./price-lookup.ts";
 import { queuePayLink } from "./pay-links.ts";
-import { FAILED, GIVEN_BACK, mayBeMade } from "./refund-asks.ts";
+import { GIVEN_BACK } from "./refund-asks.ts";
+import { owed, settleOwedOf, type OwedDeps } from "./refunds-owed.ts";
 import { priceAfterCode } from "./discount-code-uses.ts";
-import { ASKS, askRefund, paymentRefundAlert, refundLeftToOps, refundReceipt } from "./refunds.ts";
-import type { CallBudget } from "../../lib/call-budget.ts";
 
 /** What sending an advance came to: sent for its amount, or why not. */
 export type AdvanceSent =
@@ -421,79 +419,49 @@ export async function advanceOfLink(db: D1Database, link: RazorpayPaymentLink): 
   return row?.id ?? null;
 }
 
+/** In SQL, owes at ?1, once ever, each kept advance of a fit that `where` picks, over the advance `a` and its payment `p`. */
+export const oweAdvances = (where: string): string =>
+  owed(`SELECT 'ad-' || p.id AS id, 'advance' AS kind, p.id AS payment_id, a.fit_id AS appointment_id,
+          'of an advance' AS what, p.amount AS amount
+        FROM advance_links a JOIN payments p ON p.advance_link_id = a.id
+        WHERE ${KEPT_ADVANCE} AND NOT ${ON_A_HOLD} AND ${where}`);
+
 /**
  * A cancelled fit's advance refunded in full, whatever the notice: each kept advance whose amount was taken off its
- * price. It goes under the receipt ops' own refund of all that is left would have, a new one once a refund has failed,
- * so either is made once; one Razorpay does not make is left to ops, who are alerted. One a hold moving the fit is being paid net of waits: booked,
- * it goes to the new fit; let go, the cron gives it back.
+ * price. It goes as all that is left of its payment, as ops' own refund would; one Razorpay does not make is left to
+ * ops, who are alerted. One a hold moving the fit is being paid net of waits: booked, it goes to the new fit; let go,
+ * the cron owes it (`oweLeftAdvances`).
  */
-export async function refundAdvancesOfFit(
-  db: D1Database,
-  deps: { readonly payments: PaymentsProvider; readonly alertOnce: AlertOnce },
-  fitId: string,
-  now: Date,
-): Promise<void> {
-  const { results } = await db
-    .prepare(
-      `SELECT p.id, p.person_id, p.razorpay_payment_id, p.amount, ${FAILED} AS failed FROM advance_links a
-       JOIN payments p ON p.advance_link_id = a.id
-       WHERE a.fit_id = ?1 AND ${KEPT_ADVANCE} AND NOT ${ON_A_HOLD}`,
-    )
-    .bind(fitId)
-    .all<{ id: string; person_id: string; razorpay_payment_id: string; amount: number; failed: number }>();
-  for (const paid of results) {
-    const receipt = refundReceipt({ kind: "payment", paymentId: paid.id, failed: paid.failed });
-    const outcome = await askRefund(
-      deps.payments,
-      paid.razorpay_payment_id,
-      {
-        amount: paid.amount,
-        receipt,
-        notes: { payment_id: paid.id, reason: "fit cancelled" },
-      },
-      { askedBefore: await mayBeMade(db, paid.id, receipt), record: { db, now } },
-    );
-    if (outcome.kind === "refunded") continue;
-    await deps.alertOnce({
-      key: paymentRefundAlert(outcome.kind, paid.id, receipt),
-      ...refundLeftToOps(outcome.kind, `${rupees(paid.amount)} of an advance`, paid.razorpay_payment_id, paid.amount),
-      link: paymentsTab(paid.person_id),
-    });
-  }
+export async function refundAdvancesOfFit(db: D1Database, deps: OwedDeps, fitId: string, now: Date): Promise<void> {
+  await db.prepare(oweAdvances("a.fit_id = ?2")).bind(now.toISOString(), fitId).run();
+  await settleOwedOf(db, deps, fitId, now);
 }
 
 /**
- * Cancelled fits whose kept advance the request that cancelled them did not give back, ten minutes on, asked again as
- * that request would have, while the run's budget has the calls. One ops hold an open alert for is theirs and is not
- * asked again, nor is one whose refund failed after the cancel, which Finance send. Returns how many fits were asked for.
+ * In SQL, the refund `r` was first told as failed after the cancel `c`, by an alert `l` that `where` picks: the open
+ * ones and the closed ones are asked for apart, as each has an index of its own.
  */
-export async function refundLeftAdvances(
-  db: D1Database,
-  deps: { readonly payments: PaymentsProvider; readonly alertOnce: AlertOnce; readonly budget: CallBudget },
-  now: Date,
-): Promise<number> {
-  const { results } = await db
+export const heardFailedSince = (where: string): string =>
+  `EXISTS (SELECT 1 FROM alerts l WHERE l.key = 'refund_failed:' || r.razorpay_refund_id
+     AND l.first_seen_at >= c.created_at AND ${where})`;
+
+/**
+ * Owes the kept advance of each cancelled fit whose cancel did not, ten minutes on, for the cron to send. One ops hold
+ * an open alert for is theirs, as is one whose refund failed, or was heard of as failed, after the cancel.
+ */
+export async function oweLeftAdvances(db: D1Database, now: Date): Promise<void> {
+  await db
     .prepare(
-      `SELECT DISTINCT a.fit_id FROM advance_links a
-         JOIN payments p ON p.advance_link_id = a.id
-         JOIN appointments f ON f.id = a.fit_id
-       WHERE f.status = 'cancelled' AND ${KEPT_ADVANCE} AND NOT ${ON_A_HOLD}
-         AND EXISTS (SELECT 1 FROM visit_changes c
-           WHERE c.appointment_id = f.id AND c.kind = 'cancelled' AND c.created_at <= ?1
-             AND NOT EXISTS (SELECT 1 FROM refunds r
-               WHERE r.payment_id = p.id AND r.status = 'failed' AND r.updated_at >= c.created_at))
-         AND NOT EXISTS (SELECT 1 FROM alerts WHERE key = 'payment_refund:' || p.id AND resolved_at IS NULL)
-         AND NOT EXISTS (SELECT 1 FROM alerts WHERE key >= 'payment_refund:' || p.id || ':'
-           AND key < 'payment_refund:' || p.id || ';' AND resolved_at IS NULL)
-       LIMIT ?2`,
+      oweAdvances(`EXISTS (SELECT 1 FROM appointments f JOIN visit_changes c ON c.appointment_id = f.id
+            WHERE f.id = a.fit_id AND f.status = 'cancelled' AND c.kind = 'cancelled' AND c.created_at <= ?2
+              AND NOT EXISTS (SELECT 1 FROM refunds r
+                WHERE r.payment_id = p.id AND r.status = 'failed' AND (r.updated_at >= c.created_at
+                  OR ${heardFailedSince("l.resolved_at IS NULL")}
+                  OR ${heardFailedSince("l.resolved_at >= c.created_at")})))
+          AND NOT EXISTS (SELECT 1 FROM alerts WHERE key = 'payment_refund:' || p.id AND resolved_at IS NULL)
+          AND NOT EXISTS (SELECT 1 FROM alerts WHERE key >= 'payment_refund:' || p.id || ':'
+            AND key < 'payment_refund:' || p.id || ';' AND resolved_at IS NULL)`),
     )
-    .bind(new Date(now.getTime() - 10 * 60_000).toISOString(), 10)
-    .all<{ fit_id: string }>();
-  let asked = 0;
-  for (const { fit_id: fitId } of results) {
-    if (!deps.budget.spend(ASKS)) break;
-    await refundAdvancesOfFit(db, deps, fitId, now);
-    asked += 1;
-  }
-  return asked;
+    .bind(now.toISOString(), new Date(now.getTime() - 10 * MINUTE_MS).toISOString())
+    .run();
 }
