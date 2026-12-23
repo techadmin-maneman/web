@@ -406,6 +406,7 @@ describe("validateStaticConfig: MSG91", () => {
       webhookToken: null,
       staging: null,
       forms: null,
+      submitsWords: false,
     });
     expect(config.settings.messaging.evolution).toBeNull();
   });
@@ -436,6 +437,21 @@ describe("validateStaticConfig: MSG91", () => {
       expect(read(without(secrets, [name]))?.forms).toBeNull();
   });
 
+  it("sends ops' new words to WhatsApp only where the environment says so", () => {
+    const read = (env: object) =>
+      validateStaticConfig({ ...production, ...msg91, ...env }).settings.messaging.msg91?.submitsWords;
+    expect(read({ MESSAGE_WORDS_SUBMITTED: "true" })).toBe(true);
+    expect(read({ MESSAGE_WORDS_SUBMITTED: "false" })).toBe(false);
+  });
+
+  it("sends none from staging, which may share production's number, unless staging's own allowance says so too", () => {
+    const refusal = 'MESSAGE_WORDS_SUBMITTED is "true" on staging: its words would go to WhatsApp for approval';
+    const read = (env: object) => problemsOf({ ...production, ...msg91, ENVIRONMENT: "staging", ...env });
+    expect(read({ MESSAGE_WORDS_SUBMITTED: "true" })).toContain(refusal);
+    expect(read({ MESSAGE_WORDS_SUBMITTED: "true", MESSAGE_WORDS_STAGING_ALLOWED: "false" })).toContain(refusal);
+    expect(read({ MESSAGE_WORDS_SUBMITTED: "true", MESSAGE_WORDS_STAGING_ALLOWED: "true" })).not.toContain(refusal);
+    expect(read({ MESSAGE_WORDS_SUBMITTED: "false" })).not.toContain(refusal);
+  });
   it("requires both while MSG91 sends, and the number with its country code", () => {
     expect(problemsOf(without({ ...production, ...msg91 }, ["MSG91_AUTH_KEY", "MSG91_INTEGRATED_NUMBER"]))).toEqual([
       "MSG91_AUTH_KEY is not set",

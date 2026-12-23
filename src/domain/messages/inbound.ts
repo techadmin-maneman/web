@@ -20,6 +20,7 @@ import { leadFromMessage } from "../care/leads-from-chats.ts";
 import { menuTurn, sendMenu, type MenuTurn } from "../whatsapp/menu.ts";
 import { answerHerePressed, sendQuestions, type QuestionsContext } from "../whatsapp/questions-in-chat.ts";
 import { stopBeforeKnown, stopByReply } from "./stop-messages.ts";
+import { putBackWithoutWords } from "./wording-gone.ts";
 import { touchFromChat, type AdReferral } from "../attribution/chat-touch.ts";
 import { lostWhoWrote } from "../attribution/lost-again.ts";
 import { lookSharedStatement } from "../attribution/retarget-signals.ts";
@@ -190,12 +191,18 @@ export async function takeInbound(context: InboundContext, events: readonly Inbo
 /**
  * Marks our message failed, with WhatsApp's code: one sent and not yet delivered, so a report repeated, or one coming
  * after a receipt, changes nothing. A Care reply refused puts its chat, waiting on the client or closed, back to
- * waiting on us, unless Care have since written again.
+ * waiting on us, unless Care have since written again. One refused as WhatsApp no longer has its new words goes again
+ * in the words before them (./wording-gone.ts).
  */
 async function recordRefusal(
-  { db, now }: InboundContext,
+  { db, now, log, queue }: InboundContext,
   refusal: Extract<Inbound, { kind: "refusal" }>,
 ): Promise<number> {
+  const again = await putBackWithoutWords(db, refusal, { now, log });
+  if (again !== null) {
+    await queue(again);
+    return 1;
+  }
   const why = refusalError(refusal.code);
   const [automatic, reply] = await db.batch<{ conversation_id: string; author: string; sent_at: string }>([
     db

@@ -123,8 +123,9 @@ const setRoute = opsRoute({
       ...json(z.object({ word: WordSchema }).strict().openapi("WordAnswer")),
     },
     400: errorResponse(
-      "invalid_request: fields names text.empty, text.holes (one the page fills taken out or added), text.price, " +
-        "text.visits, text.placeholder, text.length, text.first_line or text.ends_on_detail",
+      "invalid_request: fields names text.empty, text.holes (one the page fills taken out or added), text.hair_system, " +
+        "text.price, text.visits, text.placeholder, text.length, text.first_line, text.starts_on_detail or " +
+        "text.ends_on_detail",
     ),
     404: errorResponse("not_found"),
   },

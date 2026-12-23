@@ -1,4 +1,4 @@
-// What the tables of the flows of messages are for, in a line each (./schema-purposes.ts holds the rest).
+// What the tables of the flows of messages, and of the words given their messages, are for, in a line each (./schema-purposes.ts holds the rest).
 
 export const FLOW_PURPOSES = {
   flows: "Each flow of messages to clients: whether it is on, and what of it is locked (ADR 0436, ADR 0437).",
@@ -10,6 +10,10 @@ export const FLOW_PURPOSES = {
     "What changed about a person that may move them in a flow, kept until their runs are looked at (ADR 0440).",
   flow_steps_done:
     "Each step a run has done or waits on, once: what it came to, what it made, and when the run goes on without a result (ADR 0439).",
+  message_wordings:
+    "Each set of new words ops give a WhatsApp message: its number, its name at WhatsApp, and who approved it and when (ADR 0442).",
+  message_wording_texts:
+    "Those words in English and in Hindi: who gave them, and where WhatsApp stands on them (ADR 0442).",
   calls:
     "Each AI call a flow makes: its tries, what it came to, what was said, the note and the answers asked for; no recording and no number (ADR 0441).",
   call_stops:

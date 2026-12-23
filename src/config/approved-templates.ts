@@ -45,6 +45,9 @@ export interface ApprovedTemplate {
   readonly buttons: readonly ApprovedButton[];
 }
 
+/** A template by the name WhatsApp knows it by, which for words ops gave a message is one the code does not hold. */
+export type TemplateForm = Omit<ApprovedTemplate, "name"> & { readonly name: string };
+
 const STOP: ApprovedButton = { kind: "stop", label: "Stop these messages" };
 const APP: ApprovedButton = { kind: "app", label: "Open the Mane Man app" };
 const ANSWER_HERE: ApprovedButton = { kind: "reply", label: QUESTIONS_WORDS.en.answerHere };
@@ -152,7 +155,7 @@ function positionsIn(text: string): number[] {
 }
 
 /** A text with its variables renumbered from 1, and the position of our param each takes. */
-function renumbered(text: string): Pick<ApprovedTemplate, "body" | "takes"> {
+export function renumbered(text: string): Pick<ApprovedTemplate, "body" | "takes"> {
   const takes = positionsIn(text);
   const body = text.replace(PARAM, (_match, position: string) => `{{${String(takes.indexOf(Number(position)) + 1)}}}`);
   return { body, takes };
@@ -185,16 +188,19 @@ export const APPROVED_TEMPLATES: readonly ApprovedTemplate[] = (Object.keys(TEMP
   .filter((name) => !NOT_SUBMITTED.has(name))
   .map(approved);
 
-/** An English template's Hindi: the same but for its words. Empty for one with no Hindi text. */
-function inHindi(template: ApprovedTemplate): ApprovedTemplate[] {
-  const text = HINDI_TEXTS[template.name];
-  if (text === undefined) return [];
-  const buttons = template.buttons.map((button) => {
+/** An English template's buttons with their Hindi labels; one with none keeps its English. */
+export const hindiButtons = (buttons: readonly ApprovedButton[]): ApprovedButton[] =>
+  buttons.map((button) => {
     if (button.kind === "copy_code" || button.kind === "review") return button;
     const label = button.kind === "link" ? (HINDI_LINKS[button.label] ?? button.label) : HINDI_BUTTONS[button.kind];
     return { ...button, label };
   });
-  return [{ ...template, language: "hi", ...renumbered(text), buttons }];
+
+/** An English template's Hindi: the same but for its words. Empty for one with no Hindi text. */
+function inHindi(template: ApprovedTemplate): ApprovedTemplate[] {
+  const text = HINDI_TEXTS[template.name];
+  if (text === undefined) return [];
+  return [{ ...template, language: "hi", ...renumbered(text), buttons: hindiButtons(template.buttons) }];
 }
 
 /** Every template to submit for approval, by language. */
@@ -209,7 +215,7 @@ export function approvedTemplate(name: TemplateName, language: ChatLanguage = "e
 }
 
 /** Our params in the approved template's order; null when one it takes is missing. */
-export function approvedParams(template: ApprovedTemplate, params: readonly string[]): string[] | null {
+export function approvedParams(template: Pick<ApprovedTemplate, "takes">, params: readonly string[]): string[] | null {
   const values = template.takes.map((position) => params[position - 1]);
   return values.every((value): value is string => value !== undefined) ? values : null;
 }
@@ -222,7 +228,7 @@ export interface TemplateFill {
 }
 
 /** Whether a message has all a template asks for: the params its text and buttons take, its picture and its stop link. */
-export function canFill(template: ApprovedTemplate, { params, picture, stopLink }: TemplateFill): boolean {
+export function canFill(template: TemplateForm, { params, picture, stopLink }: TemplateFill): boolean {
   if (approvedParams(template, params) === null || (template.imageHeader && !picture)) return false;
   return template.buttons.every((button) => {
     if (button.kind === "link") return params[button.param - 1] !== undefined;

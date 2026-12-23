@@ -195,6 +195,34 @@ missing tables.
    the migrations did not run.
 4. Close the alert on Tasks. It does not close by itself, and is raised again if a send meets the fault again.
 
+Where the alert names a message's new words, the fault is in `message_wordings` and `message_wording_texts` instead
+(docs/decisions/0442-new-wording-goes-to-whatsapp.md). See them as in step 1:
+`W d1 execute maneman-<env> --env <env> --remote --command "SELECT w.version, w.name, t.* FROM message_wording_texts t JOIN message_wordings w ON w.id = t.wording_id WHERE w.message = '<message>' ORDER BY w.version DESC"`.
+
+## New words stay with WhatsApp
+
+New words ops have approved go out once WhatsApp has passed both languages. Once sent, they can't be changed until it
+answers, but ops can give them up at any time and begin again (docs/decisions/0442-new-wording-goes-to-whatsapp.md).
+Clients get the words before meanwhile, so nothing is urgent. Until the console has the screen, giving up is
+`POST /api/message-words/<message>/give-up` and going back to the words before is `…/go-back`, each with the `revision`
+of the words let go, as reading the message gives it. Going back also gives up newer words approved or with WhatsApp:
+the old ones then stay until ops approve others.
+
+1. See where each language stands, with the query above. `approved` is not sent yet: the `message_words` job sends it
+   within 15 minutes, unless `MESSAGE_WORDS_SUBMITTED` is `"false"` there, MSG91 refuses our key, or it gives no list the
+   job can read. `asked` is sent with no
+   answer heard: the job finds it by its name, or after an hour marks it `refused`, its reason `NOT_RECEIVED`. Ops approve
+   the words again, which sends them under a new name.
+2. `with_whatsapp` for more than two days: find the template by its `name` in MSG91 (WhatsApp → Templates). Where it is
+   still pending, ask MSG91's support, or give the words up. One never in MSG91's list is marked `NOT_RECEIVED` after a
+   day, and one that was in it and has been gone for a day `refused`, its reason `DELETED`.
+3. Workers Logs shows each step: `message_words_submitted`, `message_words_answered`, `message_words_broken` for a row
+   that can't be read, `message_words_gone` where WhatsApp refused a message as it no longer has its words, and
+   `message_words_unclear` for an answer the code can't place: a state it does not know, or a pass that does not say how
+   WhatsApp files the text. The words stay as they stood until it is clear: tell whoever looks after the code.
+4. Words whose row can't be read are told as `unreadable`, and clients get the ones before. Give them up: the message can
+   then have new ones.
+
 ## Instagram's messages are not read
 
 The cron reads maneman.official's messages each minute (docs/decisions/0414-instagram-in-the-inbox.md). When ten reads in

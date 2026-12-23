@@ -292,6 +292,38 @@ describe("the flows", () => {
     expect([booked?.en?.body, booked?.hi?.body]).not.toContain("newer");
   });
 
+  it("gives the words ops gave a message once WhatsApp has passed both languages, and the old until then", async () => {
+    const said = async (id: string, name: string) =>
+      (await flow(id)).messages.find(({ template }) => template === name);
+    const reworded = async (message: string, hindi: string) => {
+      await run(
+        `INSERT INTO message_wordings (id, message, version, name, category, image_header, revision, created_at)
+         VALUES ('${message}', '${message}', 1, '${message}_w1_abc', 'utility', 0, 'r', '2026-09-21T06:30:00.000Z')`,
+      );
+      await run(
+        `INSERT INTO message_wording_texts (wording_id, language, body, takes, buttons, status)
+         VALUES ('${message}', 'en', 'Pay {{1}} now.', '[2]', '[]', 'passed'),
+                ('${message}', 'hi', 'अभी {{1}} दें।', '[2]', '[]', '${hindi}')`,
+      );
+    };
+    const before = await said("payments", "advance_link_v1");
+    await reworded("advance_link_v1", "with_whatsapp");
+    expect(await said("payments", "advance_link_v1")).toEqual(before);
+    await run("UPDATE message_wording_texts SET status = 'passed'");
+    // Only its new words have a Hindi, so its samples are the English ones.
+    expect(await said("payments", "advance_link_v1")).toMatchObject({
+      approved: true,
+      en: { body: "Pay Rs. 5,000 now." },
+      hi: { body: "अभी Rs. 5,000 दें।" },
+      hi_approved: true,
+    });
+
+    await run("UPDATE message_template_texts SET status = 'awaiting' WHERE name LIKE 'recall_notice%'");
+    await reworded("recall_notice_v2", "passed");
+    expect((await flow("recall")).messages).toMatchObject([{ approved: true, hi_approved: true }]);
+    expect((await flows()).find(({ id }) => id === "recall")?.awaiting).toBe(0);
+  });
+
   it("refuses a flow there is not", async () => {
     expect((await request(ops, "/api/flows/nothing")).status).toBe(404);
   });

@@ -2,13 +2,14 @@
 // them; else as its template. What went is given back in words, for the client's chat to keep.
 
 import { approvedParams, approvedTemplate } from "../config/approved-templates.ts";
-import { renderMessage, type TemplateName } from "../config/message-templates.ts";
+import { renderMessage } from "../config/message-templates.ts";
 import type { Dependencies } from "../dependencies.ts";
 import { buttonWords } from "../domain/care/automatic-messages.ts";
 import type { SendResult } from "../providers/messaging/index.ts";
 import type { MessagingSettings } from "../config/settings.ts";
 import { inTheirLanguage } from "../domain/messages/message-language.ts";
 import { templateToSend } from "../domain/messages/template-rows.ts";
+import { endWording } from "../domain/messages/wording-gone.ts";
 import type { Logger } from "../log.ts";
 import type { Content, Sendable } from "./messaging.ts";
 
@@ -22,35 +23,39 @@ export interface Said {
 interface Handed {
   readonly result: SendResult;
   readonly said: Said | null;
-  /** The template's version it went as; null for the message with buttons. */
-  readonly templateVersion: TemplateName | null;
+  /** The name WhatsApp knows the template it went as by; null for the message with buttons. */
+  readonly templateVersion: string | null;
+}
+
+interface Sending {
+  readonly db: D1Database;
+  readonly deps: Dependencies;
+  readonly log: Logger;
+  readonly messaging: MessagingSettings;
 }
 
 /**
- * A message in its template's version in force and, through MSG91, its reader's language; skipped there while WhatsApp
- * has not approved it. The bridge sends plain text, in English alone, so it waits for no approval.
+ * A message through MSG91 in the words ops gave it, else its template's version in force, and its reader's language;
+ * skipped while WhatsApp has approved neither. The bridge sends plain text of the Words page's or the code's, in
+ * English alone, so it waits for no approval and takes no new words.
  */
-export async function inItsTemplate(
-  context: {
-    readonly db: D1Database;
-    readonly deps: Dependencies;
-    readonly log: Logger;
-    readonly messaging: MessagingSettings;
-  },
-  personId: string,
-  message: Sendable,
-): Promise<Content> {
+export async function inItsTemplate(context: Sending, personId: string, message: Sendable): Promise<Content> {
   const { db, deps, log, messaging } = context;
-  const { name, approved, forms } = await templateToSend({ db, alertOnce: deps.alertOnce, log }, message.template, {
-    params: message.params,
-    picture: message.media !== undefined,
-    stopLink: message.stopLink !== undefined,
-  });
+  const { name, approved, forms, worded } = await templateToSend(
+    { db, alertOnce: deps.alertOnce, log },
+    message.template,
+    {
+      params: message.params,
+      picture: message.media !== undefined,
+      stopLink: message.stopLink !== undefined,
+    },
+  );
   const content = { ...message, template: name };
   if (messaging.msg91 === null) return { ...content, form: forms.en };
-  if (!approved) return { skip: "template awaits approval" };
-  const worded = await inTheirLanguage(db, personId, content, forms.hi !== null);
-  return { ...worded, form: forms[worded.language] };
+  if (worded === null && !approved) return { skip: "template awaits approval" };
+  const going = worded ?? forms;
+  const inLanguage = await inTheirLanguage(db, personId, content, going.hi !== null);
+  return { ...inLanguage, form: going[inLanguage.language] };
 }
 
 /**
@@ -81,6 +86,40 @@ async function sendInChat(
   return refused ? null : result;
 }
 
+/** Whether WhatsApp refused the message as it no longer has its words: those end, where ops gave them. */
+async function endedAsGone({ db, log }: Sending, { form }: Sendable, { result }: Handed): Promise<boolean> {
+  if (result.ok || result.templateGone === undefined || form === undefined || form === null) return false;
+  await endWording(db, { name: form.name, language: form.language, reason: result.templateGone }, log);
+  return true;
+}
+
+const isErased = async (db: D1Database, personId: string): Promise<boolean> =>
+  (await db.prepare("SELECT 1 FROM people WHERE id = ?1 AND erased_at IS NULL").bind(personId).first()) === null;
+
+/**
+ * Sends the message, and once more where WhatsApp no longer has the words ops gave it: those end, and it goes in the
+ * ones before, `composed` afresh in them, unless its reader was erased meanwhile. `content` is the message in its
+ * template, as the first try sends it.
+ */
+export async function sendInItsWords(
+  context: Sending,
+  { personId, mobileE164 }: { readonly personId: string; readonly mobileE164: string },
+  composed: Sendable,
+  content: Sendable,
+): Promise<Handed> {
+  const { deps } = context;
+  const first = await sendContent(deps, mobileE164, content);
+  if (!(await endedAsGone(context, content, first))) return first;
+  const before = await inItsTemplate(context, personId, composed);
+  if ("skip" in before || before.form?.name === content.form?.name || (await isErased(context.db, personId)))
+    return first;
+  // WhatsApp refused the message with buttons before it was asked for the template.
+  const { inChat: _refused, ...again } = { ...content, ...before };
+  const second = await sendContent(deps, mobileE164, again);
+  await endedAsGone(context, again, second);
+  return second;
+}
+
 /** Sends the message. A throw, minting the image's link or sending, is a failure worth trying again. */
 export async function sendContent(deps: Dependencies, to: string, content: Sendable): Promise<Handed> {
   try {
@@ -104,7 +143,7 @@ export async function sendContent(deps: Dependencies, to: string, content: Senda
       ...(content.stopLink === undefined ? {} : { stopLink: content.stopLink }),
       ...(content.wording === undefined ? {} : { wording: content.wording }),
     });
-    return { result, said: templateSaid(content), templateVersion: content.template };
+    return { result, said: templateSaid(content), templateVersion: content.form?.name ?? content.template };
   } catch (error) {
     const detail = `threw ${error instanceof Error ? error.name : "error"}`;
     return { result: { ok: false, transient: true, detail }, said: null, templateVersion: null };
