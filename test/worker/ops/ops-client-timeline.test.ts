@@ -325,6 +325,27 @@ describe("GET /api/clients/{id}/timeline", () => {
     ]);
   });
 
+  it("shows the tasks a call of the assistant's left, opened and closed, and nobody else's", async () => {
+    await person(OTHER, "Kunal Shah", "+919810000002");
+    const aCall = (id: string, personId: string) =>
+      run(
+        `INSERT INTO calls (id, person_id, flow_id, flow_step, flow_version, state, tries_most, due_at, created_at)
+         VALUES (?1, ?2, 'credits', 'first', 1, 'due', 1, ?3, ?3)`,
+        ...[id, personId, "2026-09-01T05:00:00.000Z"],
+      );
+    await aCall("asked", PERSON);
+    await aCall("lost", PERSON);
+    await aCall("another", OTHER);
+    await span("s1", "asked_for_person", "asked", "2026-09-01T05:00:00.000Z", "2026-09-02T05:00:00.000Z");
+    await span("s2", "call_not_known", "lost", "2026-09-03T05:00:00.000Z", null);
+    await span("s3", "asked_for_person", "another", "2026-09-04T05:00:00.000Z", null);
+    expect((await of("task")).map(({ event, group }) => [event, group])).toEqual([
+      ["opened", "call_not_known"],
+      ["closed", "asked_for_person"],
+      ["opened", "asked_for_person"],
+    ]);
+  });
+
   it("says how each task closed and who cleared it, and neither for one that left before that was kept", async () => {
     const visit = await aVisit({ person_id: PERSON, first_seen_at: "2026-08-01T05:00:00.000Z" });
     const imran = await aTechnician({ name: "Imran Khan" });
