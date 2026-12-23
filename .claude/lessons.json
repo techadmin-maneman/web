@@ -4673,6 +4673,19 @@
    "added": "2026-12-23",
    "ref": "test/dom/ops-task-drawers.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M439",
+   "class": "money",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "Two alerts each ask ops for money on one payment and the second names the sum of both, so doing what each says sends the first twice: with two failures, add up what the alerts ask for and hold it against what is owed.",
+   "source": "PR 40 round 2, logic FAIL",
+   "added": "2026-12-23",
+   "ref": "test/worker/money/razorpay-hook.test.ts",
+   "automate": "test"
   }
  ]
 }
