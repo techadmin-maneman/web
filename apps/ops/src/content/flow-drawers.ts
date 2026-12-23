@@ -175,7 +175,7 @@ export const editing = {
       clients === 1
         ? "1 client, who finishes on the version they started"
         : `${String(clients)} clients, who finish on the version they started`,
-    done: "Published. Clients who start now get this version.",
+    done: "Published.",
     moved: "Someone changed this flow first. These are the changes and checks now.",
     /** Published or discarded by someone else, so nothing is left to publish. */
     gone: "Someone changed this flow first. This is the flow as it is now.",

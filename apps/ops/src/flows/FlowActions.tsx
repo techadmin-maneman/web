@@ -16,6 +16,7 @@ import { useMemo, useState } from "react";
 import { editing as words } from "../content/flow-drawers.ts";
 import { PageActions } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
+import styles from "./flow-screen.module.css";
 import { viewOf, type Flow } from "./flow-view.ts";
 import { flowsApi } from "./flows-api.ts";
 import { PublishDrawer } from "./PublishDrawer.tsx";
@@ -73,7 +74,15 @@ function SwitchOff({ flow, busy, refusal, off, onClose }: OffProps) {
   return (
     <FormDrawer title={turn.off} sub={flow.name} busy={busy} foot={foot} onClose={onClose}>
       <Field label={turn.inIt(inIt)}>
-        {() => <Segmented label={turn.inIt(inIt)} options={CHOICES} value={them} onChange={setThem} />}
+        {() => (
+          <Segmented
+            className={styles.choice}
+            label={turn.inIt(inIt)}
+            options={CHOICES}
+            value={them}
+            onChange={setThem}
+          />
+        )}
       </Field>
     </FormDrawer>
   );
