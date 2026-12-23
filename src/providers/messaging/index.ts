@@ -3,7 +3,7 @@
 // (src/queues/messaging.ts); none of them knows which BSP is behind it.
 
 import { type TemplateName, type Wording } from "../../config/message-templates.ts";
-import type { ApprovedTemplate } from "../../config/approved-templates.ts";
+import type { TemplateForm } from "../../config/approved-templates.ts";
 import type { ImageType } from "../../lib/image-bytes.ts";
 import type { Logger } from "../../log.ts";
 import { createEvolutionMessaging } from "./evolution.ts";
@@ -46,7 +46,7 @@ export interface OutboundMessage {
   /** The language it goes in, English where left out. MSG91 alone sends Hindi: the bridge has the English words only. */
   readonly language?: ChatLanguage;
   /** The template as WhatsApp approved it in that language, from the database; the code's where left out. */
-  readonly form?: ApprovedTemplate;
+  readonly form?: TemplateForm;
   /** An image to send with the text: a publicly reachable link to it, and its type. */
   readonly media?: { readonly url: string; readonly type: ImageType };
   /** The link that stops messages of this kind, which the text ends with. */

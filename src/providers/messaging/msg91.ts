@@ -23,7 +23,7 @@ import {
   approvedParams,
   approvedTemplate,
   type ApprovedButton,
-  type ApprovedTemplate,
+  type TemplateForm,
 } from "../../config/approved-templates.ts";
 import type { Msg91Settings } from "../../config/msg91.ts";
 import type { ButtonsMessage, Connection, MessagingProvider, OutboundMessage, SendResult } from "./index.ts";
@@ -53,7 +53,7 @@ function buttonValue(button: ApprovedButton, message: OutboundMessage): string |
 
 /** The components a send fills in: the body's variables, then the image and the buttons the template has. */
 function componentsOf(
-  template: ApprovedTemplate,
+  template: TemplateForm,
   values: readonly string[],
   message: OutboundMessage,
 ): Record<string, Component> | null {

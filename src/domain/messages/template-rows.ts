@@ -1,7 +1,8 @@
 // The template a WhatsApp message goes as, from the database (docs/decisions/0435-whatsapp-templates-in-the-database.md):
 // its version in force, and that version's text in each language. A row missing or broken holds no message up: it goes
 // in the code's text (src/config/approved-templates.ts), and ops are told. A login code is never read here, so a fault
-// in the database stops no sign-in (src/providers/codes.ts).
+// in the database stops no sign-in (src/providers/codes.ts). The new words ops gave a message go before them, once
+// WhatsApp has passed them in both languages (docs/decisions/0441-new-wording-goes-to-whatsapp.md).
 
 import { z } from "zod";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
@@ -13,6 +14,7 @@ import {
   NEXT_VERSION,
   type ApprovedTemplate,
   type TemplateFill,
+  type TemplateForm,
 } from "../../config/approved-templates.ts";
 import { HINDI_APPROVED } from "../../config/hindi-templates.ts";
 import { isKnownTemplate, type TemplateName } from "../../config/message-templates.ts";
@@ -21,6 +23,7 @@ import { createLogger, type Logger } from "../../log.ts";
 import { templateRowsKey } from "../../policy/alerts.ts";
 import type { AlertOnce } from "../platform/alerts.ts";
 import { FORM_COLUMNS, formOf, hasStop, issueOf, numbersItsVariables } from "./template-form.ts";
+import { hasWordsSql, wordedForms, wordsStatement, type WordedForms } from "./wording-in-force.ts";
 
 /** A message's template as it goes now. */
 export interface MessageTemplate {
@@ -30,6 +33,8 @@ export interface MessageTemplate {
   readonly approved: boolean;
   /** Its text in each language it may go in: no Hindi until WhatsApp approves it, and neither for one never submitted. */
   readonly forms: Readonly<Record<ChatLanguage, ApprovedTemplate | null>>;
+  /** The words ops gave it, which WhatsApp has passed in both languages: they go instead. Null where there are none. */
+  readonly worded: WordedForms | null;
 }
 
 /** What is wrong with a message's rows, and the template to name to ops: null where it is wrong with every one's. */
@@ -45,7 +50,12 @@ const LANGUAGE_NAMES: Readonly<Record<ChatLanguage, string>> = { en: "English", 
 function fromCode(message: TemplateName): MessageTemplate {
   const name = inForce(message);
   const hindi = HINDI_APPROVED.has(name) ? approvedTemplate(name, "hi") : null;
-  return { name, approved: !AWAITING_APPROVAL.has(name), forms: { en: approvedTemplate(name), hi: hindi } };
+  return {
+    name,
+    approved: !AWAITING_APPROVAL.has(name),
+    forms: { en: approvedTemplate(name), hi: hindi },
+    worded: null,
+  };
 }
 
 const Row = z
@@ -58,12 +68,20 @@ const Row = z
 type Row = z.infer<typeof Row>;
 
 /**
- * Whether a text has lost the button that stops messages, which the code's text of it has: one that promotes must not
- * go without it.
+ * Whether a text has lost the button that stops messages, which one that promotes must not go without: by its own
+ * category, and by the code's text of `name`.
  */
-function lostItsStop({ name, language, buttons }: Row): boolean {
-  return hasStop(approvedTemplate(name, language)?.buttons ?? []) && !hasStop(buttons);
+function lostItsStop(
+  name: TemplateName,
+  { language, category, buttons }: Pick<TemplateForm, "language" | "category" | "buttons">,
+): boolean {
+  const needsIt = category === "marketing" || hasStop(approvedTemplate(name, language)?.buttons ?? []);
+  return needsIt && !hasStop(buttons);
 }
+
+/** The first language of the new words that has lost its stop button; undefined where neither has. */
+const wordedLostItsStop = (message: TemplateName, worded: WordedForms): ChatLanguage | undefined =>
+  LANGUAGES.find((language) => lostItsStop(inForce(message), worded[language]));
 
 /** The first text of a message's the code has and the rows do not, as "name in language"; undefined where none is missing. */
 function missingFrom(rows: readonly Row[], message: TemplateName): string | undefined {
@@ -85,20 +103,23 @@ const noneHasRows = async (db: D1Database): Promise<boolean> =>
 /** A message's template as its rows have it, the newest version WhatsApp has approved; or what is wrong with them. */
 async function fromRows(db: D1Database, message: TemplateName): Promise<MessageTemplate | Fault> {
   const faulty = (fault: string): Fault => ({ template: message, fault });
-  const { results } = await db
-    .prepare(
-      `SELECT v.name, v.category, v.image_header, t.language, t.body, t.takes, t.buttons, t.status
-       FROM message_template_versions v JOIN message_template_texts t ON t.name = v.name
-       WHERE v.message = ?1 ORDER BY v.version DESC`,
-    )
-    .bind(message)
-    .all();
+  const [templates, words] = await db.batch<Record<string, unknown>>([
+    db
+      .prepare(
+        `SELECT v.name, v.category, v.image_header, t.language, t.body, t.takes, t.buttons, t.status
+         FROM message_template_versions v JOIN message_template_texts t ON t.name = v.name
+         WHERE v.message = ?1 ORDER BY v.version DESC`,
+      )
+      .bind(message),
+    wordsStatement(db, message),
+  ]);
+  const results = templates?.results ?? [];
   if (results.length === 0 && (await noneHasRows(db))) return { template: null, fault: "they are empty" };
   const rows: Row[] = [];
   for (const result of results) {
     const row = Row.safeParse(result);
     if (!row.success) return faulty(`a row of ${String(result.name)} is broken (${issueOf(row.error)})`);
-    if (lostItsStop(row.data)) {
+    if (lostItsStop(row.data.name, row.data)) {
       return faulty(`${row.data.name} in ${LANGUAGE_NAMES[row.data.language]} has lost its stop button`);
     }
     rows.push(row.data);
@@ -109,11 +130,16 @@ async function fromRows(db: D1Database, message: TemplateName): Promise<MessageT
   const english = rows.filter((row) => row.language === "en");
   const current = english.find((row) => row.status === "approved") ?? english.at(-1);
   if (current === undefined) return faulty("it has no row");
+  const worded = wordedForms(words?.results ?? []);
+  if (typeof worded === "string") return faulty(worded);
+  const stopless = worded === null ? undefined : wordedLostItsStop(message, worded);
+  if (stopless !== undefined) return faulty(`its new words in ${LANGUAGE_NAMES[stopless]} have lost their stop button`);
   const hindi = rows.find((row) => row.name === current.name && row.language === "hi" && row.status === "approved");
   return {
     name: current.name,
     approved: current.status === "approved",
     forms: { en: formOf(current), hi: hindi === undefined ? null : formOf(hindi) },
+    worded,
   };
 }
 
@@ -124,8 +150,8 @@ export async function templateBefore(db: D1Database, message: TemplateName): Pro
 }
 
 /** Whether a message has all its template asks for, in each language it may go in. */
-const fills = ({ forms }: MessageTemplate, fill: TemplateFill): boolean =>
-  [forms.en, forms.hi].every((form) => form === null || canFill(form, fill));
+const fills = ({ forms, worded }: MessageTemplate, fill: TemplateFill): boolean =>
+  [forms.en, forms.hi, ...Object.values(worded ?? {})].every((form) => form === null || canFill(form, fill));
 
 /**
  * The template a message goes as, by the name the code asks for it by: its rows', or the code's where they are missing,
@@ -156,13 +182,13 @@ export async function templateToSend(
 }
 
 /**
- * In SQL, 1 where WhatsApp has approved a version of a message's template, else 0: the code's answer where it has no
- * row that says.
+ * In SQL, 1 where WhatsApp has approved a version of a message's template or the new words ops gave it, else 0: the
+ * code's answer where it has no row that says.
  */
 const isApprovedSql = (message: TemplateName): string =>
-  `COALESCE((SELECT MAX(tt.status = 'approved') FROM message_template_versions tv
+  `(${hasWordsSql(`'${message}'`)} OR COALESCE((SELECT MAX(tt.status = 'approved') FROM message_template_versions tv
      JOIN message_template_texts tt ON tt.name = tv.name AND tt.language = 'en'
-     WHERE tv.message = '${message}' AND tt.status IN ('approved', 'awaiting')), ${fromCode(message).approved ? "1" : "0"})`;
+     WHERE tv.message = '${message}' AND tt.status IN ('approved', 'awaiting')), ${fromCode(message).approved ? "1" : "0"}))`;
 
 /**
  * Those of the messages whose template waits for WhatsApp's approval, so none is written: by the code's lists where the

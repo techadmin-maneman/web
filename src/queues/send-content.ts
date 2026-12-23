@@ -2,7 +2,7 @@
 // them; else as its template. What went is given back in words, for the client's chat to keep.
 
 import { approvedParams, approvedTemplate } from "../config/approved-templates.ts";
-import { renderMessage, type TemplateName } from "../config/message-templates.ts";
+import { renderMessage } from "../config/message-templates.ts";
 import type { Dependencies } from "../dependencies.ts";
 import { buttonWords } from "../domain/care/automatic-messages.ts";
 import type { SendResult } from "../providers/messaging/index.ts";
@@ -22,13 +22,14 @@ export interface Said {
 interface Handed {
   readonly result: SendResult;
   readonly said: Said | null;
-  /** The template's version it went as; null for the message with buttons. */
-  readonly templateVersion: TemplateName | null;
+  /** The name WhatsApp knows the template it went as by; null for the message with buttons. */
+  readonly templateVersion: string | null;
 }
 
 /**
- * A message in its template's version in force and, through MSG91, its reader's language; skipped there while WhatsApp
- * has not approved it. The bridge sends plain text, in English alone, so it waits for no approval.
+ * A message through MSG91 in the words ops gave it, else its template's version in force, and its reader's language;
+ * skipped while WhatsApp has approved neither. The bridge sends plain text of the Words page's or the code's, in
+ * English alone, so it waits for no approval and takes no new words.
  */
 export async function inItsTemplate(
   context: {
@@ -41,16 +42,21 @@ export async function inItsTemplate(
   message: Sendable,
 ): Promise<Content> {
   const { db, deps, log, messaging } = context;
-  const { name, approved, forms } = await templateToSend({ db, alertOnce: deps.alertOnce, log }, message.template, {
-    params: message.params,
-    picture: message.media !== undefined,
-    stopLink: message.stopLink !== undefined,
-  });
+  const { name, approved, forms, worded } = await templateToSend(
+    { db, alertOnce: deps.alertOnce, log },
+    message.template,
+    {
+      params: message.params,
+      picture: message.media !== undefined,
+      stopLink: message.stopLink !== undefined,
+    },
+  );
   const content = { ...message, template: name };
   if (messaging.msg91 === null) return { ...content, form: forms.en };
-  if (!approved) return { skip: "template awaits approval" };
-  const worded = await inTheirLanguage(db, personId, content, forms.hi !== null);
-  return { ...worded, form: forms[worded.language] };
+  if (worded === null && !approved) return { skip: "template awaits approval" };
+  const going = worded ?? forms;
+  const inLanguage = await inTheirLanguage(db, personId, content, going.hi !== null);
+  return { ...inLanguage, form: going[inLanguage.language] };
 }
 
 /**
@@ -104,7 +110,7 @@ export async function sendContent(deps: Dependencies, to: string, content: Senda
       ...(content.stopLink === undefined ? {} : { stopLink: content.stopLink }),
       ...(content.wording === undefined ? {} : { wording: content.wording }),
     });
-    return { result, said: templateSaid(content), templateVersion: content.template };
+    return { result, said: templateSaid(content), templateVersion: content.form?.name ?? content.template };
   } catch (error) {
     const detail = `threw ${error instanceof Error ? error.name : "error"}`;
     return { result: { ok: false, transient: true, detail }, said: null, templateVersion: null };

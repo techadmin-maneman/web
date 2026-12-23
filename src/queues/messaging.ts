@@ -72,7 +72,7 @@ import { composeUpiReceived } from "../domain/money/upi-payments.ts";
 import { composeCustomOrderPaid } from "../domain/money/custom-order-payments.ts";
 import { composeCustomOrderRefunded } from "../domain/money/custom-order-refunds.ts";
 import { composePaymentLink } from "../domain/money/pay-links.ts";
-import type { ApprovedTemplate } from "../config/approved-templates.ts";
+import type { TemplateForm } from "../config/approved-templates.ts";
 
 const RETRY_DELAY_SECONDS = 30;
 /** A send claimed longer ago than this is taken to have died, and may be claimed again. */
@@ -169,7 +169,7 @@ export interface Sendable {
   readonly hindi?: HindiParams;
   readonly language?: ChatLanguage;
   /** The template's approved form in that language (src/domain/messages/template-rows.ts); null for one never submitted. */
-  readonly form?: ApprovedTemplate | null;
+  readonly form?: TemplateForm | null;
   readonly media?: { readonly url: () => Promise<string>; readonly type: ImageType };
   /**
    * The same news as a message with buttons, its image above them, to someone who wrote to us today; the template goes
@@ -312,7 +312,7 @@ async function markSent(
     readonly messageId: string;
     readonly providerMessageId: string | null;
     readonly said: Said | null;
-    readonly templateVersion: TemplateName | null;
+    readonly templateVersion: string | null;
     readonly at: Date;
   },
 ): Promise<void> {
