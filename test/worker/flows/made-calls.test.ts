@@ -245,6 +245,92 @@ describe("ahead of a visit", () => {
     });
   });
 
+  describe("moved to a day with no time left for its call", () => {
+    const DAY = 24 * 60;
+    const TODAY = "2026-10-05T12:30:00.000Z";
+    const LATER = "2026-10-14T09:30:00.000Z";
+    const moveTo = async (start: string, at: number) => {
+      await run("UPDATE appointments SET window_start = ?1", start);
+      await moveTold({ db: env.DB, now: after(at), log: createLogger() }, () => Promise.resolve(FIGURES));
+    };
+    /** Booked for the 13th, moved to this evening, and its flow gone on without the call. */
+    const goneOn = async () => {
+      await run("UPDATE appointments SET window_start = '2026-10-13T09:30:00.000Z'");
+      await look(0);
+      await moveTo(TODAY, 1);
+      for (const at of [1, 2, 3, 4]) await minute(at);
+      expect(line.asked).toEqual([]);
+      expect(await ended()).toBe("done");
+    };
+    const until = async (days: number) => {
+      for (const at of [6, DAY, days * DAY, days * DAY + 1]) await minute(at);
+    };
+
+    beforeEach(() => run("DELETE FROM flow_events"));
+
+    it("rings the day before the day it is moved on to, once, and tells them nothing twice", async () => {
+      // What follows the call sends a message, however it went.
+      await run("UPDATE flow_versions SET definition = json_set(definition, '$.steps[2].otherwise', 'quiet')");
+      await goneOn();
+      await moveTo(LATER, 5);
+      await minute(6);
+      await minute(DAY);
+      expect(line.asked).toEqual([]);
+      await until(8);
+      expect(line.asked).toHaveLength(1);
+      line.ends(line.asked[0]?.reference ?? "", { result: "done", seconds: 40 });
+      await minute(8 * DAY + 4);
+      expect(await ended()).toBe("done");
+      const { results } = await env.DB.prepare("SELECT kind FROM outbound_messages").all();
+      expect(results).toHaveLength(1);
+    });
+
+    it("rings nobody again for a visit moved after they were rung", async () => {
+      await minute(0);
+      line.ends(line.asked[0]?.reference ?? "", { result: "done", seconds: 40 });
+      await minute(3);
+      expect(await ended()).toBe("done");
+      await moveTo(LATER, 5);
+      await until(8);
+      expect(line.asked).toHaveLength(1);
+    });
+
+    it.each([
+      ["whose flow is off", "UPDATE flows SET is_on = 0"],
+      ["who was taken out of it", "UPDATE flow_runs SET outcome = 'left'"],
+      ["who was erased", "UPDATE people SET erased_at = '2026-10-05T06:04:00.000Z'"],
+      ["whose visit is called off", "UPDATE appointments SET status = 'cancelled'"],
+    ])("rings nobody %s", async (_, change_) => {
+      await goneOn();
+      await run(change_);
+      await moveTo(LATER, 5);
+      await until(8);
+      expect(line.asked).toEqual([]);
+      expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM flow_runs WHERE ended_at IS NULL").first("n")).toBe(0);
+    });
+
+    it.each([
+      ["before the move is looked at", () => look(5)],
+      ["after it", () => Promise.resolve()],
+    ])("rings them once where the move starts the flow again, %s", async (_, looks) => {
+      const starts = ["visit_booked", "visit_moved"].map((event) => ({ event, often: "every_time" }));
+      await run("UPDATE flow_versions SET definition = json_set(definition, '$.starts', json(?1))", text(starts));
+      await goneOn();
+      await run(
+        `INSERT INTO visit_changes (id, appointment_id, person_id, kind, notice, was_start, created_at)
+         SELECT 'moved-on', id, person_id, 'moved', 'free', window_start, ?1 FROM appointments`,
+        after(5).toISOString(),
+      );
+      await run("UPDATE appointments SET window_start = ?1", LATER);
+      await looks();
+      await moveTo(LATER, 5);
+      await minute(6);
+      expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM flow_runs WHERE ended_at IS NULL").first("n")).toBe(1);
+      await until(8);
+      expect(line.asked).toHaveLength(1);
+    });
+  });
+
   it("stops one that rings as it is moved", async () => {
     const stop = vi.spyOn(line.provider, "stop");
     await minute(0);

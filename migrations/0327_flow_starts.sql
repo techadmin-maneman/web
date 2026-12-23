@@ -56,6 +56,18 @@ BEGIN
   VALUES (lower(hex(randomblob(16))), NEW.person_id, 'wrote', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
 END;
 
+-- A visit moved whose person is in no flow now, but had no call of one about it, as its day left that no time: they may be
+-- brought back for it (src/domain/flows/following-visits.ts).
+CREATE TRIGGER flow_events_uncalled_moved AFTER UPDATE OF window_start ON appointments
+WHEN NEW.window_start IS NOT OLD.window_start
+  AND NOT EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = NEW.person_id AND r.ended_at IS NULL)
+  AND EXISTS (SELECT 1 FROM flow_runs r JOIN flow_steps_done d ON d.run_id = r.id
+    WHERE r.person_id = NEW.person_id AND r.subject_id = NEW.id AND d.kind = 'call' AND d.ahead_of IS NOT NULL)
+BEGIN
+  INSERT INTO flow_events (id, person_id, event, at)
+  VALUES (lower(hex(randomblob(16))), NEW.person_id, 'visit', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+END;
+
 -- What starts a flow, found by when it was recorded (src/domain/flows/event-starts.ts).
 CREATE INDEX visit_changes_by_time ON visit_changes (created_at);
 CREATE INDEX waitlist_entries_by_time ON waitlist_entries (created_at);

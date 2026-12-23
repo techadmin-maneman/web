@@ -67,11 +67,14 @@ promoted to by each.
     setting changes later, ops are alerted (`flow_hours:<flow>`) with how many are in the flow before that call, those
     left in one that is off or on an older version among them, until it can go or nobody is left.
 14. A wrong number is not rung again by any flow until the number changes.
-15. A call after a wait that came on an earlier day than the visit is never placed on the visit's day; any other call
-    ahead of a visit, never after it starts. It is held to the time the visit had then (`flow_steps_done.ahead_of`):
+15. A call after a wait that came on an earlier day than the visit is never placed on the visit's day, though the wait's
+    way for a time already gone leads to it too; any other call ahead of a visit, never after it starts. It is held to the time the visit had then (`flow_steps_done.ahead_of`):
     placed, or left ringing, only while the visit is booked for that time. In a flow of ops' own, whoever waits for a call
     whose visit is moved goes back to the wait before it, so the call comes the day before the new date; moved to a day
-    that leaves it no moment, it is held for the time it was, in case the visit is moved back.
+    that leaves it no moment, it is held for the time it was, in case the visit is moved back. Whoever went on without a
+    call, as their visit's day left it no time, goes back to that wait too once the visit is moved to a day that does,
+    though they had come to the flow's end: not where they were taken out of it, it is off, or the move starts it again.
+    What they were sent since is not sent twice. A visit moved after they were rung about it brings nobody back.
     The checks between a wait and a call are asked from the last step done, so a reminder that went does not lead past it.
 16. A day's wait for a call's result is 24 hours. A call is asked about for three days.
 17. Care's no-calls tick ends at the client's first fit too (0441 point 7 said only when Care take it off).
