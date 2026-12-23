@@ -36,6 +36,9 @@ const ONE_A_PASS: ReadonlySet<MessageKind> = new Set<MessageKind>([
   "own_patch_nudge",
 ]);
 
+/** The messages about tomorrow's visit: one of them holds back any other that day, though a visit moved has another run. */
+const ONCE_A_VISIT_DAY: ReadonlySet<string> = new Set<MessageKind>(["visit_reminder"]);
+
 /** A version as it is run: one with fall-offs holds each run at a place, and any other is walked from its start. */
 type Version = Walkable & Partial<Pick<FlowDefinition, "falls" | "asides">>;
 
@@ -95,6 +98,7 @@ function nowOf(
   const wroteToday = (step: string) => {
     const last = lastOf(step);
     if (last === null || indiaDate(last) !== indiaDate(now)) return false;
+    if (ONCE_A_VISIT_DAY.has(kinds.get(step) ?? "")) return true;
     return [...run.now.done].some(
       ([id, { at }]) => kinds.get(id) === kinds.get(step) && at.getTime() === last.getTime(),
     );
