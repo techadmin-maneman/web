@@ -41461,6 +41461,8 @@ export interface components {
             template: string;
             /** @description Whether WhatsApp has approved it; one it has not is not sent. */
             approved: boolean;
+            /** @description What the client must have said yes to for it to go; null where nothing is needed. */
+            consent: ("whatsapp_visits" | "whatsapp_launches" | "contact") | null;
             /** @description Null for a sign-in code, whose words are WhatsApp's own. */
             en: components["schemas"]["FlowMessageWords"] | null;
             /** @description Null where it goes in English alone. */

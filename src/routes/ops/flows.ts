@@ -7,6 +7,7 @@ import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { flowInFull, listFlows, type Flow } from "../../domain/flows/flows.ts";
 import { stepMessages } from "../../domain/flows/step-messages.ts";
+import { MESSAGE_CONSENTS } from "../../policy/consents.ts";
 import { FLOW_EVENTS, FlowDefinition, StepLocks } from "../../policy/flows.ts";
 
 const ProblemsSchema = z.array(z.string()).openapi({
@@ -73,6 +74,9 @@ const StepMessageSchema = z
   .object({
     template: z.string().openapi({ description: "The message, as a step's `template` names it." }),
     approved: z.boolean().openapi({ description: "Whether WhatsApp has approved it; one it has not is not sent." }),
+    consent: z.union([z.enum(MESSAGE_CONSENTS), z.null()]).openapi({
+      description: "What the client must have said yes to for it to go; null where nothing is needed.",
+    }),
     en: z.union([StepWordsSchema, z.null()]).openapi({
       description: "Null for a sign-in code, whose words are WhatsApp's own.",
     }),

@@ -49,6 +49,48 @@ export function isTransactional(template: string): boolean {
   return TRANSACTIONAL_TEMPLATES.has(template);
 }
 
+/** The messages that ask for or announce more than a visit does, so they need the consent about launches. */
+const LAUNCH_TEMPLATES: ReadonlySet<string> = new Set([
+  "waitlist_listed_alert_v1",
+  "launch_alert_v1",
+  "fit_nudge_v1",
+  "fit_last_nudge_v1",
+  "review_request_v1",
+  "referral_nudge_v1",
+  "own_patch_welcome_v1",
+  "own_patch_nudge_v1",
+]);
+
+/**
+ * The messages that answer what the person asked for, or that they are owed
+ * (docs/decisions/0025-phase-2-conflicts-register.md).
+ */
+const OWED_TEMPLATES: ReadonlySet<string> = new Set([
+  "tryon_result_v1",
+  "login_code_v1",
+  "recall_notice_v2",
+  "concern_received_v1",
+  "concern_answered_v1",
+  "deletion_done_v1",
+  "deletion_rejected_v1",
+  "friend_fitted_thanks_v1",
+  "friend_fitted_yours_v1",
+  "friend_fitted_v2",
+  "friend_fitted_each_v1",
+  "referral_rejected_referrer_v1",
+]);
+
+/** What a message of a flow may need a yes to: one of the two purposes above, or being contacted about a request. */
+export const MESSAGE_CONSENTS = [...MESSAGE_PURPOSES, "contact"] as const;
+export type MessageConsent = (typeof MESSAGE_CONSENTS)[number];
+
+/** The consent a message of a flow goes under, to show to staff; null for one that needs none. Its sender asks for it. */
+export function consentOfMessage(template: string): MessageConsent | null {
+  if (isTransactional(template) || OWED_TEMPLATES.has(template)) return null;
+  if (template === "waitlist_listed_v1") return "contact";
+  return LAUNCH_TEMPLATES.has(template) ? "whatsapp_launches" : "whatsapp_visits";
+}
+
 /**
  * Every place a consent is given, kept on its row, one for each screen or page:
  * the site's booking form, its waitlist and an invite's page; the booking form inside WhatsApp; the site's try-on; the

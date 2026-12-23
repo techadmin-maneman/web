@@ -2,6 +2,7 @@
 
 import { approvedParams, type ApprovedTemplate } from "../../config/approved-templates.ts";
 import { isKnownTemplate } from "../../config/message-templates.ts";
+import { consentOfMessage, type MessageConsent } from "../../policy/consents.ts";
 import type { FlowDefinition } from "../../policy/flows.ts";
 import { templatesToShow } from "../messages/template-rows.ts";
 import { samplesOf } from "../messages/template-samples.ts";
@@ -15,6 +16,8 @@ export interface StepMessage {
   readonly template: string;
   /** Whether WhatsApp has approved it; one it has not is not sent. */
   readonly approved: boolean;
+  /** Null for one that needs no consent. */
+  readonly consent: MessageConsent | null;
   /** Null for a sign-in code, whose words are WhatsApp's own. */
   readonly en: Words | null;
   /** Null where it goes in English alone. */
@@ -39,6 +42,7 @@ export async function stepMessages(db: D1Database, versions: readonly FlowDefini
   return [...templates].map(([template, { approved, forms }]) => ({
     template,
     approved,
+    consent: consentOfMessage(template),
     en: wordsOf(forms.en),
     hi: wordsOf(forms.hi),
   }));

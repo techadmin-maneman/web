@@ -73396,6 +73396,22 @@ Request body:
       "type": "boolean",
       "description": "Whether WhatsApp has approved it; one it has not is not sent."
     },
+    "consent": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "whatsapp_visits",
+            "whatsapp_launches",
+            "contact"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the client must have said yes to for it to go; null where nothing is needed."
+    },
     "en": {
       "anyOf": [
         {
@@ -73422,6 +73438,7 @@ Request body:
   "required": [
     "template",
     "approved",
+    "consent",
     "en",
     "hi"
   ],
