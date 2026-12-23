@@ -50,6 +50,21 @@ async function isWithin(part: Locator, frame: Locator): Promise<boolean> {
   );
 }
 
+test("opens at the step a link names, its folded path with it, and as ever where the flow has no such step", async ({
+  page,
+}) => {
+  await answer(page, { "GET /api/flows/{id}": json({ flow: AFTER_THE_DEMO }) });
+  await page.goto("/settings/flows/after#last_nudge");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(at(page, "last_nudge")).toBeInViewport();
+  await page.goto("/settings/flows");
+  await page.goto("/settings/flows/after#gone");
+  await expect(at(page, "follow_up")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("lists each flow with what starts it, who is in it and what there is to do, and opens one", async ({ page }) => {
   await answer(page, { "GET /api/flows": json(FLOWS), "GET /api/flows/{id}": json({ flow: AFTER_THE_DEMO }) });
   await page.goto("/settings/flows");

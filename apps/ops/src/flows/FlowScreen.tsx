@@ -51,15 +51,25 @@ interface Pressed {
 
 const NOTHING: ReadonlyMap<string, readonly AddKind[]> = new Map();
 
+/** The step a link names, as Find a setting's does (../SettingsHub.tsx); null where the flow has none of that name. */
+function stepLinked({ definition }: FlowView): string | null {
+  const named = window.location.hash.slice(1);
+  return definition.steps.find(({ id }) => id === named)?.id ?? null;
+}
+
 /** What of the flow is open, folded and gone to. */
 function useFlowPage(flow: FlowView, editing: Editing | null) {
   const tree = useMemo(() => treeOf(flow), [flow]);
-  const [chosen, choose] = useState<Chosen | null>(null);
+  const [linked] = useState(() => stepLinked(flow));
+  const [chosen, choose] = useState<Chosen | null>(linked === null ? null : { kind: "step", id: linked });
   const adds = useMemo(() => (editing === null ? NOTHING : addsIn({ flow, tree, editing })), [flow, tree, editing]);
   const [adding, setAdding] = useState<Adding | null>(null);
-  const [folded, setFolded] = useState<ReadonlySet<string>>(() => foldedAtFirst(tree.steps));
+  const [folded, setFolded] = useState<ReadonlySet<string>>(() => {
+    const shut = foldedAtFirst(tree.steps);
+    return linked === null ? shut : without(shut, pathsAround(tree, linked));
+  });
   // Each press goes there again, so the step is held in an object of its own.
-  const [gone, setGone] = useState<{ readonly to: string } | null>(null);
+  const [gone, setGone] = useState<{ readonly to: string } | null>(linked === null ? null : { to: linked });
   const pressed = useRef<Pressed | null>(null);
 
   // A path folded or opened keeps its head where it was pressed, and the keyboard, whose card has gone, by it.

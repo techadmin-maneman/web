@@ -52,7 +52,6 @@ export const SETTINGS = {
       max: 90,
       keys: [
         "first_fit_lead",
-        "reminder_before_due",
         "at_risk_after_due",
         "first_fit_to_book",
         "horizon",
@@ -61,7 +60,6 @@ export const SETTINGS = {
       ],
       bounds: {
         first_fit_lead: { min: 0, max: 30, unit: "days" },
-        reminder_before_due: { min: 1, max: 14, unit: "days" },
         at_risk_after_due: { min: 1, max: 60, unit: "days" },
         first_fit_to_book: { min: 1, max: 60, unit: "days" },
         horizon: { min: 14, max: 90, unit: "days" },
@@ -70,7 +68,6 @@ export const SETTINGS = {
       },
       value: {
         first_fit_lead: 0,
-        reminder_before_due: 7,
         at_risk_after_due: 7,
         first_fit_to_book: 7,
         horizon: 45,
@@ -79,7 +76,6 @@ export const SETTINGS = {
       },
       default: {
         first_fit_lead: 0,
-        reminder_before_due: 7,
         at_risk_after_due: 7,
         first_fit_to_book: 7,
         horizon: 45,

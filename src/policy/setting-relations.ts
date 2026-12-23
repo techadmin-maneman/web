@@ -5,14 +5,10 @@
 // - the address unlocking no earlier than reminders go, the nation's or a city's, when allotment fixes tomorrow's
 //   visits, so no technician sees the address of a visit that may then go to another;
 // - the booking break within the working day;
-// - a task lapsing no sooner than its longest deadline, so none leaves the board before it was ever overdue;
-// - a fit's first check-in no later than the day its review is asked for, and its second no earlier, so its flow's
-//   messages keep their order (docs/decisions/0439-the-flow-engine.md). That day is the flow's own, not a rule's.
+// - a task lapsing no sooner than its longest deadline, so none leaves the board before it was ever overdue.
 //
 // A conflict names the box being saved, then the other rule's box it is held against. The forecast's reach against
 // suppliers' lead times, which are data, is held apart (src/domain/purchasing/lead-horizon.ts).
-
-import { REVIEW_REQUEST_DAY } from "./follow-ups.ts";
 
 type Figures = Readonly<Record<string, number>>;
 
@@ -26,7 +22,6 @@ export const HELD_TOGETHER: ReadonlySet<string> = new Set([
   "working_hours",
   "task_lapse_days",
   "task_sla_hours",
-  "check_in_days",
 ]);
 
 /** What the other side of each relation stands at now: the national rules, and the cities' own figures for theirs. */
@@ -100,8 +95,6 @@ export function nationalConflict(name: string, value: unknown, standing: Standin
         ? [`task_sla_hours.${longest.key}`, "task_lapse_days"]
         : null;
     }
-    case "check_in_days":
-      return checkInConflict(value);
     default:
       return null;
   }
@@ -122,15 +115,6 @@ function dayConflict(value: unknown, standing: Standing): Conflict | null {
   const closes = figureOf(value, "closes");
   if (opens !== null && opens > standing.breakHours.from) return ["working_hours.opens", "booking_rules.break_from"];
   if (closes !== null && closes < standing.breakHours.to) return ["working_hours.closes", "booking_rules.break_to"];
-  return null;
-}
-
-/** New check-in days against the day a fit's review is asked for. */
-function checkInConflict(value: unknown): Conflict | null {
-  const first = figureOf(value, "first");
-  const second = figureOf(value, "second");
-  if (first !== null && first > REVIEW_REQUEST_DAY) return ["check_in_days.first", "review_request"];
-  if (second !== null && second < REVIEW_REQUEST_DAY) return ["check_in_days.second", "review_request"];
   return null;
 }
 

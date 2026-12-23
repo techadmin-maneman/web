@@ -1,5 +1,5 @@
 // What follows a visit on WhatsApp (src/domain/visits/follow-ups.ts): the check-ins after a fit or a replacement, on
-// the days ops set in Settings.
+// these days until ops change their flow's.
 
 export const CHECK_IN_KEYS = ["first", "second"] as const;
 /** How many days after a fit or a replacement the client is asked how it is: first, and second. */
