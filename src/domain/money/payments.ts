@@ -395,7 +395,7 @@ export async function recordRefund(
 interface KeptRefund {
   readonly status: "created" | "processed" | "failed";
   readonly amount: number;
-  /** What its payment's failed refunds still have to send (LEFT_TO_TELL, ./payment-refunds.ts). */
+  /** What of it is still to send (LEFT_TO_TELL, ./payment-refunds.ts). */
   readonly stillToSend: number;
   readonly paymentId: string;
   readonly personId: string | null;

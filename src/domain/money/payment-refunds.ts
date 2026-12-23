@@ -162,17 +162,20 @@ const OWED = `(SELECT COALESCE(MAX(run), 0) FROM (${OWED_RUNS}))`;
 /** What is still to send of the payment `p`'s failed refunds, in paise: never more than is left of the payment. */
 export const LEFT_TO_SEND = `MAX(0, MIN(${OWED}, p.amount - ${GIVEN_BACK}))`;
 
-/**
- * The same as ops are told of it when a refund fails: a cancel or a ruling still to hear that its own refund was made
- * takes nothing off, as that may be the one that failed.
- */
-export const LEFT_TO_TELL = `MAX(0, MIN(${OWED}, p.amount - ${ASKED_BACK}))`;
-
-/** What is still to send of the one failed refund `r` of the payment `p`: what is sent makes good the oldest first. */
-export const STILL_TO_SEND = `IIF(r.left_closed = 'failed', 0, MAX(0, MIN(r.amount, ${LEFT_TO_SEND}
+/** Of `left` to send, what is the one failed refund `r`'s of the payment `p`: what is sent makes good the oldest first. */
+const shareOf = (left: string) => `IIF(r.left_closed = 'failed', 0, MAX(0, MIN(r.amount, ${left}
     - (SELECT COALESCE(SUM(newer.amount), 0) FROM refunds newer
         WHERE newer.payment_id = r.payment_id AND newer.status = 'failed' AND newer.left_closed IS NOT 'failed'
           AND (newer.updated_at, newer.id) > (r.updated_at, r.id)))))`;
+
+/** What is still to send of the one failed refund `r` of the payment `p`. */
+export const STILL_TO_SEND = shareOf(LEFT_TO_SEND);
+
+/**
+ * The same as ops are told of it when it fails: a cancel or a ruling still to hear that its own refund was made takes
+ * nothing off, as that may be the one that failed.
+ */
+export const LEFT_TO_TELL = shareOf(`MAX(0, MIN(${OWED}, p.amount - ${ASKED_BACK}))`);
 
 /** What was sent of the payment `o` since its refund failed, by `of` its refunds. */
 const sentSince = (of: string) => `(SELECT ${of} FROM refunds s

@@ -372,6 +372,17 @@ describe("Razorpay's webhook: a refund that fails, and an order paid twice", () 
       );
     });
 
+    it("asks in each alert for its own refund alone where two parts failed, and in the task for both", async () => {
+      await deliver(refundAt("refund.failed", "rfnd_1", { made: before(200), said: before(180) }, 80000), "evt_2");
+      await deliver(refundAt("refund.failed", "rfnd_2", { made: before(199), said: before(170) }, 50000), "evt_3");
+      expect(await toRefund()).toEqual(["refund_failed 130000 pay_1"]);
+      const { results } = await env.DB.prepare("SELECT message FROM alerts ORDER BY key").all();
+      const asked = (refund: string, amount: number) => ({
+        message: ALERT_WORDS.refund_failed({ refund, payment: "pay_1", amount, stillToSend: amount }),
+      });
+      expect(results).toEqual([asked("rfnd_1", 80000), asked("rfnd_2", 50000)]);
+    });
+
     it("tells ops of a cancel's refund that fails before the cancel's own record of it is kept", async () => {
       const payer = await person("+919810000002");
       await aVisit({ id: "visit-1", person_id: payer, status: "cancelled" });
