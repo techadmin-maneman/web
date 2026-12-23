@@ -11,6 +11,7 @@ import { staffName, whoWords } from "../lib/who.ts";
 import { hasBoth, lastSet, type MessageWords } from "./message-said.ts";
 import { messageWordsApi as api } from "./message-words-api.ts";
 import type { Language } from "./said.ts";
+import { useOutcome } from "./useOutcome.ts";
 
 type Answered = Awaited<ReturnType<typeof api.words>>;
 
@@ -25,19 +26,6 @@ export function movedWords(now: MessageWords | null, before: MessageWords): stri
 function lateWords(now: MessageWords | null, before: MessageWords): string | null {
   if (now?.standing !== null) return copy.discard.moved;
   return now.going.revision === before.going.revision ? null : copy.discard.late;
-}
-
-/** What is said of the last write, in the approval, over the words and in the foot; `start` clears it for the next. */
-function useOutcome() {
-  const [moved, setMoved] = useState<string | null>(null);
-  const [late, setLate] = useState<string | null>(null);
-  const [refusal, setRefusal] = useState<string | null>(null);
-  const start = () => {
-    setMoved(null);
-    setLate(null);
-    setRefusal(null);
-  };
-  return { moved, setMoved, late, setLate, refusal, setRefusal, start };
 }
 
 /** `reread` reads the flow again, whose steps and checks tell of these words too. */

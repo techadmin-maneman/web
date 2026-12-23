@@ -3,23 +3,20 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
-import { Button } from "@maneman/ui/Button";
-import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { TextInput } from "@maneman/ui/Field";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Icon } from "@maneman/ui/Icon";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { Notice } from "@maneman/ui/Notice";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { EDITING } from "../content/common.ts";
 import { drawers } from "../content/flow-drawers.ts";
 import { said as copy } from "../content/said.ts";
 import { Approval } from "./Approval.tsx";
 import type { Flow, FlowPage } from "./flow-view.ts";
 import { backAsks, pastOf, shownOf, standsIn, standsOf, wordsFrom, type MessageWords } from "./message-said.ts";
+import { giveBack, Late, SaidFoot } from "./SaidFoot.tsx";
 import { SaidHistory } from "./SaidHistory.tsx";
 import { ApprovedRow, SaidTop } from "./SaidTop.tsx";
 import { LANGUAGES, type Language, type StepSaid } from "./said.ts";
@@ -128,43 +125,6 @@ function StandingRows({ message, passed }: { message: MessageWords; passed: Said
   );
 }
 
-/** The new words discarded in both languages, asked once. */
-function Discard({ words, message }: { words: Words; message: MessageWords }) {
-  const [isAsked, setAsked] = useState(false);
-  const { busy, discard } = words;
-  if (discard === null) return null;
-  return (
-    <>
-      <Button
-        variant="outline"
-        size="small"
-        icon={ACTION_ICONS.undo2}
-        busy={busy}
-        onClick={() => {
-          setAsked(true);
-        }}
-      >
-        {copy.discard.button}
-      </Button>
-      {isAsked && (
-        <ConfirmSheet
-          title={copy.discard.asks}
-          body={message.standing === "with_whatsapp" ? copy.discard.bodyWith : copy.discard.body}
-          yes={copy.discard.button}
-          no={copy.discard.keep}
-          onYes={() => {
-            setAsked(false);
-            void discard(message);
-          }}
-          onNo={() => {
-            setAsked(false);
-          }}
-        />
-      )}
-    </>
-  );
-}
-
 /** The words it has had, in the language shown: the one chosen, or the one its drawer opened on. */
 function History(props: { words: Words; message: MessageWords; chosen: Language | null }) {
   const { words, message, chosen } = props;
@@ -181,73 +141,14 @@ function History(props: { words: Words; message: MessageWords; chosen: Language 
   );
 }
 
-/** What came of a discard or a going back that was too late. */
-function Late({ words }: { words: string }) {
-  return (
-    <div className={styles.note}>
-      <Notice tone="warning">
-        <span role="alert">{words}</span>
-      </Notice>
-    </div>
-  );
-}
-
-/** The keyboard back on what opened a drawer in this one's place, once this one is drawn again. */
-function giveBack(opener: RefObject<HTMLButtonElement | null>): void {
-  requestAnimationFrame(() => opener.current?.focus());
-}
-
-/** What may be done with the words, and what came of the last of it. */
-function Foot(props: {
-  readonly words: Words;
-  /** Who the last test went to; null where none has. */
-  readonly sentTo: string | null;
-  readonly remove: ReactNode;
-  readonly onTest: () => void;
-  readonly approver: RefObject<HTMLButtonElement | null>;
-  readonly tester: RefObject<HTMLButtonElement | null>;
-}) {
-  const { words, sentTo, remove, onTest, approver, tester } = props;
-  const { words: message, approve, refusal } = words;
-  return (
-    <>
-      {approve !== null && (
-        <Button
-          ref={approver}
-          variant="primary"
-          size="small"
-          disabled={words.busy}
-          onClick={() => {
-            words.openApproval(true);
-          }}
-        >
-          {copy.approve.title}
-        </Button>
-      )}
-      {words.mayTest && (
-        <Button
-          ref={tester}
-          variant="outline"
-          size="small"
-          icon={ACTION_ICONS.send}
-          disabled={words.busy}
-          onClick={() => {
-            onTest();
-          }}
-        >
-          {copy.test.title}
-        </Button>
-      )}
-      {message !== null && <Discard words={words} message={message} />}
-      {remove}
-      {sentTo !== null && (
-        <InlineMessage tone="saved" inline>
-          {copy.test.sent(sentTo)}
-        </InlineMessage>
-      )}
-      {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
-    </>
-  );
+/** What letting the new words go asks; null where there are none, or they may not be. */
+function discarding({ words: message, discard }: Words) {
+  if (message === null || discard === null) return null;
+  const { body, bodyWith } = copy.discard;
+  return {
+    body: message.standing === "with_whatsapp" ? bodyWith : body,
+    onYes: () => void discard(message),
+  };
 }
 
 interface Props {
@@ -304,8 +205,9 @@ export function MessageDrawer({ page, said, title, above, rows, remove }: Props)
     );
   }
   const foot = (
-    <Foot
+    <SaidFoot
       words={words}
+      discard={discarding(words)}
       sentTo={sentTo}
       remove={remove}
       approver={approver}
