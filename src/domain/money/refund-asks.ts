@@ -148,15 +148,18 @@ export interface BeforeAsking {
   readonly sent: number;
   /** How many refunds of it we hold. */
   readonly held: number;
-  /** The receipt of this debt's last ask, and Razorpay's answer to it; null for none. */
+  /** The receipt of this debt's last ask, its sum, when it was asked, and Razorpay's answer to it; null for none. */
   readonly receipt: string | null;
+  readonly asked: number | null;
+  readonly asked_at: string | null;
   readonly answer: "made" | "refused" | null;
 }
 
 export const beforeAsking = (db: D1Database, paymentId: string, key: string): Promise<BeforeAsking | null> =>
   db
     .prepare(
-      `SELECT p.razorpay_payment_id, p.amount, ${ASKED_BACK} AS sent, ${REFUNDS_HELD} AS held, k.receipt, k.answer
+      `SELECT p.razorpay_payment_id, p.amount, ${ASKED_BACK} AS sent, ${REFUNDS_HELD} AS held, k.receipt,
+         k.amount AS asked, k.asked_at, k.answer
        FROM payments p LEFT JOIN refund_asks k ON k.drawer_key = ?2 AND k.payment_id = p.id WHERE p.id = ?1`,
     )
     .bind(paymentId, key)

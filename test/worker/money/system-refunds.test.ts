@@ -236,6 +236,40 @@ describe("a refund made, its debt not yet settled", () => {
     ]);
   });
 
+  /** The close's debt, waiting on a drawer's ask that Razorpay then refused. */
+  async function closeWaiting(): Promise<Owing> {
+    const owing = await set(CLOSE);
+    await drawerAsks(owing.payment.id ?? "");
+    await owing.request();
+    await drawerRefused();
+    return owing;
+  }
+
+  const debtKey = async () => (await env.DB.prepare("SELECT id FROM refunds_owed").first<string>("id")) ?? "";
+  const messages = async () => (await env.DB.prepare("SELECT kind FROM outbound_messages").all()).results;
+  const refundOf = (payment: Owing["payment"], id: string, amount: number, status: string, at: Date) => {
+    const refund = { id, payment_id: payment.razorpay_payment_id ?? "", amount, status };
+    return recordRefund(env.DB, { ...refund, created_at: at.getTime() / 1000 }, at);
+  };
+
+  it("says nothing to a closed visit's client where less than it owed was asked for, and that failed", async () => {
+    const { payment, amount } = await closeWaiting();
+    await refundOf(payment, "rfnd_part", 50_000, "processed", NOW);
+    await madeAndCutOff(payment, await debtKey(), amount - 50_000);
+    await refundOf(payment, "rfnd_1", amount - 50_000, "failed", after(1));
+    await job(3);
+    expect(await messages()).toEqual([]);
+  });
+
+  it("tells a closed visit's client, though one of the same sum failed before it was asked for", async () => {
+    const { payment, amount } = await closeWaiting();
+    await env.DB.prepare("UPDATE payments SET amount = amount + 50000").run();
+    await refundOf(payment, "rfnd_before", amount, "failed", after(-10));
+    await madeAndCutOff(payment, await debtKey(), amount);
+    await job(3);
+    expect(await messages()).toEqual([{ kind: "fit_refunded" }]);
+  });
+
   it.each(Object.keys(KINDS))("counts %s once", async (kind) => {
     const { payment, amount, request } = await set(kind);
     await drawerAsks(payment.id ?? "");
@@ -334,22 +368,78 @@ describe("a refund that has waited an hour", () => {
     expect((await waiting()).results).toEqual([{ resolved_at: after(75).toISOString() }]);
   });
 
-  it("says the client has not been messaged while their message waits too, and lets it go once another Worker settles", async () => {
-    await stillWaiting();
-    await env.DB.prepare(
+  /** The client's message, kept until a refund is settled. */
+  const messageWaits = (kind: string, subject: { kind: string; id: string } = { kind: "appointment", id: VISIT }) =>
+    env.DB.prepare(
       `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
-       VALUES ('m-1', ?1, ?2, 'visit_cancelled', 'appointment', ?3, 'waiting', ?1)`,
+       VALUES (?1, ?2, ?3, ?1, ?4, ?5, 'waiting', ?2)`,
     )
-      .bind(NOW.toISOString(), person, VISIT)
+      .bind(kind, NOW.toISOString(), person, subject.kind, subject.id)
       .run();
-    const message = () => env.DB.prepare("SELECT state, queued_at FROM outbound_messages WHERE id = 'm-1'").first();
-    expect(await job(60)).toEqual([expect.stringContaining("The client has not been messaged about the visit yet.")]);
-    expect(await message()).toEqual({ state: "waiting", queued_at: NOW.toISOString() });
+  const message = (kind: string) =>
+    env.DB.prepare("SELECT state, queued_at FROM outbound_messages WHERE id = ?1").bind(kind).first();
+
+  /** A cancelled fit's refund and its advance's, both still waiting for a drawer's of each payment. */
+  async function cancelWaiting(): Promise<void> {
+    await aVisit({ id: VISIT, person_id: person, type: "first_fit", status: "cancelled" });
+    const own = await aPayment({ person_id: person, appointment_id: VISIT, amount: 300_000 });
+    const { payment: advance } = await anAdvance({ person_id: person, fit_id: VISIT });
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO visit_changes (id, appointment_id, person_id, kind, notice, was_start, created_at, payment_id,
+           refund_amount) VALUES ('change-1', ?1, ?2, 'cancelled', 'free', ?3, ?3, ?4, 300000)`,
+      ).bind(VISIT, person, NOW.toISOString(), own.id ?? ""),
+      env.DB.prepare(
+        `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, nth)
+         SELECT 'drawer-' || id, id, 10000, 'part-' || id, ?1, 1 FROM payments WHERE id IN (?2, ?3)`,
+      ).bind(after(60).toISOString(), own.id ?? "", advance.id ?? ""),
+    ]);
+    await refundAdvancesOfFit(env.DB, depsAt(NOW), VISIT, NOW);
+  }
+
+  const UNTOLD = "the client has not been told the visit is cancelled";
+
+  it("says first that the client has not heard of ops' cancel, on the cancel's own alert alone", async () => {
+    await cancelWaiting();
+    await messageWaits("visit_cancelled");
+    const told = await job(60);
+    expect(told).toHaveLength(2);
+    expect(told.filter((words) => words.includes(UNTOLD))).toEqual([
+      expect.stringMatching(/^Do not refund [^.]*Rs\. 3,000 for a cancelled visit [^.]*not been told[^.]*\. /),
+    ]);
+    expect(told.filter((words) => words.includes("The client has not"))).toEqual([]);
+    expect(await message("visit_cancelled")).toEqual({ state: "waiting", queued_at: NOW.toISOString() });
 
     // The release before settles a debt and knows nothing of the message.
-    await env.DB.prepare("UPDATE refunds_owed SET settled_at = ?1").bind(after(60).toISOString()).run();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE visit_changes SET refund_settled_at = ?1").bind(after(60).toISOString()),
+      env.DB.prepare("UPDATE refunds_owed SET settled_at = ?1").bind(after(60).toISOString()),
+    ]);
     await job(75);
-    expect(await message()).toEqual({ state: "queued", queued_at: after(75).toISOString() });
+    expect(await message("visit_cancelled")).toEqual({ state: "queued", queued_at: after(75).toISOString() });
+  });
+
+  it("says nothing of the client where they cancelled it themselves", async () => {
+    await cancelWaiting();
+    await messageWaits("cancel_confirmation");
+    const told = await job(60);
+    expect(told).toHaveLength(2);
+    expect(told.filter((words) => words.includes("not been told"))).toEqual([]);
+  });
+
+  it("says a ruling's client has not been told the decision", async () => {
+    const { payment, request } = await set("a no-show ruling's");
+    await drawerAsks(payment.id ?? "");
+    await request();
+    await env.DB.prepare("UPDATE refund_asks SET asked_at = ?1").bind(after(60).toISOString()).run();
+    await messageWaits("no_show_decided");
+    expect(await job(60)).toEqual([expect.stringContaining("The client has not been told the decision.")]);
+  });
+
+  it("leaves a try-on's message waiting, which no refund holds", async () => {
+    await messageWaits("tryon_result", { kind: "tryon", id: "tryon-1" });
+    await job(60);
+    expect(await message("tryon_result")).toEqual({ state: "waiting", queued_at: NOW.toISOString() });
   });
 
   it("closes one told of as another run settled its debt", async () => {

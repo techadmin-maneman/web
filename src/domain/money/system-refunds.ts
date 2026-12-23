@@ -89,11 +89,14 @@ export async function askWhereFree(
     : { outcome, ended };
 }
 
-/** Whether a refund of this debt's payment, of its sum, has failed. */
-const failedSince = async (db: D1Database, { paymentId, amount }: Debt): Promise<boolean> =>
+/** Whether a refund of the payment, of the sum the debt's last ask was for, has failed since it was asked. */
+const failedSince = async (db: D1Database, paymentId: string, last: BeforeAsking): Promise<boolean> =>
   (await db
-    .prepare("SELECT 1 FROM refunds WHERE payment_id = ?1 AND status = 'failed' AND amount = ?2 LIMIT 1")
-    .bind(paymentId, amount)
+    .prepare(
+      `SELECT 1 FROM refunds
+       WHERE payment_id = ?1 AND status = 'failed' AND amount = ?2 AND updated_at >= ?3 LIMIT 1`,
+    )
+    .bind(paymentId, last.asked, last.asked_at)
     .first()) !== null;
 
 /**
@@ -109,9 +112,11 @@ export async function settleDebt(db: D1Database, payments: PaymentsProvider, deb
   // Made by an earlier ask of this debt, whose webhook has said so.
   if (before === null || before.answer === "made" || amount <= 0) {
     // One made and since failed is not on its way.
-    const onItsWay = amount <= 0 || !(await failedSince(db, debt));
+    const onItsWay = before === null || amount <= 0 || !(await failedSince(db, debt.paymentId, before));
     await db.batch([...debt.settle(null), over, ...(onItsWay ? sent : [])]);
-    return before?.answer === "made" ? { kind: "refunded", amount: debt.amount } : { kind: "nothing_left" };
+    return before?.answer === "made"
+      ? { kind: "refunded", amount: before.asked ?? debt.amount }
+      : { kind: "nothing_left" };
   }
   // One cut off is asked again under the receipt it had, as it may have been made.
   const cutOff = before.receipt !== null && before.answer === null;

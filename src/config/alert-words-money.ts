@@ -36,12 +36,15 @@ export const MONEY_ALERT_WORDS = {
     readonly what: string;
     readonly payment: string | null;
     readonly visit: string;
-    /** Their message about the visit waits for it too. */
-    readonly clientWaits: boolean;
+    /** The news whose message to the client waits for it too: ops cancelled their visit, or ruled on their no-show. */
+    readonly untold: "cancelled" | "decision" | null;
   }) =>
     `Do not refund ${a.payment === null ? "" : `payment ${a.payment} `}by hand: the refund of ${a.what} has ` +
-    `waited over an hour, and is tried again every 15 minutes. Tell the developer if this is still open tomorrow. ` +
-    `${a.clientWaits ? "The client has not been messaged about the visit yet. " : ""}Visit ${a.visit}.`,
+    (a.untold === "cancelled"
+      ? "waited over an hour, and the client has not been told the visit is cancelled. It is tried again every 15 minutes. "
+      : "waited over an hour, and is tried again every 15 minutes. ") +
+    `Tell the developer if this is still open tomorrow. ` +
+    `${a.untold === "decision" ? "The client has not been told the decision. " : ""}Visit ${a.visit}.`,
   hold_refund_failed: (a: {
     readonly outcome: "refused" | "unanswered";
     readonly booking: string;

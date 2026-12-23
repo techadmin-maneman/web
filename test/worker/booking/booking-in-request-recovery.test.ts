@@ -275,7 +275,10 @@ describe("money owed back on a hold", () => {
     expect(payments.made.refunds).toHaveLength(1);
   });
 
-  it("stays marked refunded where the database fails once Razorpay has made it, so its visit is never booked", async () => {
+  it.each([
+    ["as it is written down", "INSERT ON refunds"],
+    ["once it is, as its ask ends", "UPDATE ON refund_asks WHEN OLD.answer = 'made'"],
+  ])("stays marked refunded where Razorpay made it and the database fails %s, never booked", async (_, fails) => {
     await fittedClient();
     const ordered = await heldAndOrdered();
     await webhook("payment.captured", "evt_paid", payment("pay_made", ordered, at(13 * 60)), fakeDependencies());
@@ -286,7 +289,7 @@ describe("money owed back on a hold", () => {
     ]);
     const payments = createStubPayments();
     await env.DB.prepare(
-      `CREATE TRIGGER keeping_fails BEFORE INSERT ON refunds BEGIN SELECT RAISE(ABORT, 'the database failed'); END`,
+      `CREATE TRIGGER keeping_fails BEFORE ${fails} BEGIN SELECT RAISE(ABORT, 'the database failed'); END`,
     ).run();
     try {
       const letGo = giveBack({ db: env.DB, payments, now: NOW }, ordered.holdId, "test");

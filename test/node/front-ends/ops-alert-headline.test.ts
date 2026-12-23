@@ -67,6 +67,13 @@ describe("an alert's headline", () => {
     for (const each of words) expect(each).toContain(`Refund ${failed.refund} of payment ${failed.payment}.`);
   });
 
+  it("says of a cancelled visit's waiting refund that the client has not been told", () => {
+    const waits = { what: "Rs. 500 for a cancelled visit", payment: "pay_TnFaWt08eJm3cE", visit: "visit-1" };
+    expect(headlineOf(ALERT_WORDS.refund_waiting({ ...waits, untold: "cancelled" }))).toBe(
+      "Do not refund payment by hand: the refund of Rs. 500 for a cancelled visit has waited over an hour, and the client has not been told the visit is cancelled.",
+    );
+  });
+
   it("reads whole for a custom order its fit's invoice was sent, or drafted, without", () => {
     const { books_order_left_off, invoice_draft } = ALERT_WORDS;
     const uuid = "6a000000-0000-4000-8000-000000000008";

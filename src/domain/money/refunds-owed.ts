@@ -148,17 +148,21 @@ export async function settleRefundsOwed(
   return settled;
 }
 
-/** Every refund the system owes and has not settled, by the key its debt is asked under (./system-refunds.ts). */
+/**
+ * Every refund the system owes and has not settled, by the key its debt is asked under (./system-refunds.ts), and the
+ * `news` whose message to the client waits for it, where it has one.
+ */
 const ALL_WAITING = `
   SELECT o.id AS key, o.payment_id, o.amount, REPLACE(o.what, 'visit ' || o.appointment_id, 'a visit') AS what,
-         o.created_at, o.appointment_id
+         o.created_at, o.appointment_id, NULL AS news
     FROM refunds_owed o WHERE o.settled_at IS NULL
   UNION ALL
-  SELECT 'c-' || c.appointment_id, c.payment_id, c.refund_amount, 'for a cancelled visit', c.created_at, c.appointment_id
+  SELECT 'c-' || c.appointment_id, c.payment_id, c.refund_amount, 'for a cancelled visit', c.created_at,
+         c.appointment_id, 'cancelled'
     FROM visit_changes c
    WHERE c.kind = 'cancelled' AND c.refund_settled_at IS NULL AND c.refund_amount > 0 AND c.razorpay_refund_id IS NULL
   UNION ALL
-  SELECT ${RULING_KEY}, NULL, n.amount, 'for a no-show', n.created_at, n.appointment_id
+  SELECT ${RULING_KEY}, NULL, n.amount, 'for a no-show', n.created_at, n.appointment_id, 'decision'
     FROM no_show_refunds n WHERE n.settled_at IS NULL`;
 
 /** Closes the alert of each debt that no longer waits: one told of as another run settled it, or with no payment left. */
@@ -175,15 +179,18 @@ async function closeSettled(db: D1Database, now: Date): Promise<void> {
   if (results.length > 0) await db.batch(results.map(({ key }) => resolveAlertStatement(db, key, now)));
 }
 
-/** Finance told, once each, of a refund that has waited longer than an hour; it is still asked for by the job. */
+/**
+ * Finance told, once each, of a refund that has waited longer than an hour; it is still asked for by the job. One whose
+ * news the client has not had says so: not of a visit they cancelled themselves, which is no news to them.
+ */
 export async function tellOfWaitingRefunds(db: D1Database, alertOnce: AlertOnce, now: Date): Promise<number> {
   await closeSettled(db, now);
   await letGoSettled(db, `SELECT w.appointment_id FROM (${ALL_WAITING}) w`, now).run();
   const { results } = await db
     .prepare(
       `SELECT w.key, w.amount, w.what, w.appointment_id, p.razorpay_payment_id, pe.id AS person_id,
-         EXISTS (SELECT 1 FROM outbound_messages m WHERE m.subject_id = w.appointment_id AND m.state = 'waiting')
-           AS client_waits
+         CASE WHEN EXISTS (SELECT 1 FROM outbound_messages m WHERE m.subject_id = w.appointment_id
+                             AND m.state = 'waiting' AND m.kind <> 'cancel_confirmation') THEN w.news END AS untold
        FROM (${ALL_WAITING}) w
          JOIN appointments a ON a.id = w.appointment_id
          LEFT JOIN people pe ON pe.id = a.person_id AND pe.erased_at IS NULL
@@ -200,7 +207,7 @@ export async function tellOfWaitingRefunds(db: D1Database, alertOnce: AlertOnce,
       appointment_id: string;
       razorpay_payment_id: string | null;
       person_id: string | null;
-      client_waits: 0 | 1;
+      untold: "cancelled" | "decision" | null;
     }>();
   for (const { key, amount, what, appointment_id: visit, person_id: personId, ...row } of results) {
     await alertOnce({
@@ -209,7 +216,7 @@ export async function tellOfWaitingRefunds(db: D1Database, alertOnce: AlertOnce,
         what: `${rupees(amount)} ${what}`,
         payment: row.razorpay_payment_id,
         visit,
-        clientWaits: row.client_waits === 1,
+        untold: row.untold,
       }),
       ...(personId === null ? {} : { link: paymentsTab(personId) }),
     });
