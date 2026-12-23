@@ -5,6 +5,7 @@ import { askedNotSql } from "../../lib/asked-not.ts";
 import { hasNumberSql } from "../../lib/mobile.ts";
 import type { Rows } from "../../lib/rows.ts";
 import type { SqlValue } from "../../lib/sql.ts";
+import { CALL_HOURS } from "../../policy/calls.ts";
 import { ENGINE } from "../../policy/flows.ts";
 import type { CallNews, EndedCall } from "../../providers/calling/index.ts";
 import { standsSql, type Bind } from "../flows/open-runs.ts";
@@ -68,7 +69,8 @@ const mayGoNowSql = (c: string, hour: string, now: Date, bind: Bind): string =>
    AND NOT EXISTS (SELECT 1 FROM calls o WHERE o.person_id = ${c}.person_id AND o.id <> ${c}.id
      AND o.state IN ('placing', 'placed') AND o.placed_at > ${bind(new Date(now.getTime() - HOLDS_NEXT_MS).toISOString())})
    AND NOT EXISTS (SELECT 1 FROM calls o WHERE o.person_id = ${c}.person_id AND o.id <> ${c}.id AND ${holdsNextSql("o")})
-   AND ${hour} >= ${stepSql(c)} ->> '$.hours.from' AND ${hour} < ${stepSql(c)} ->> '$.hours.to'`;
+   AND ${hour} >= MAX(${stepSql(c)} ->> '$.hours.from', ${String(CALL_HOURS.from)})
+   AND ${hour} < MIN(${stepSql(c)} ->> '$.hours.to', ${String(CALL_HOURS.to)})`;
 
 /** The flows with a version that may call, and whether a call is open: all a minute reads while neither is there. */
 export async function callsToLookAt(db: D1Database): Promise<{ flows: string[]; open: boolean }> {

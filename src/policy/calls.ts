@@ -17,6 +17,9 @@ export const CALL_RESULTS = [
 ] as const;
 export type CallResult = (typeof CALL_RESULTS)[number];
 
+/** The hours of the day in India any call is placed between, at the widest. */
+export const CALL_HOURS = { from: 9, to: 21 } as const;
+
 /** What the Timeline says a call came to: its result, or that nobody can say it was made. */
 export const TOLD_RESULTS = [...CALL_RESULTS, "not_confirmed"] as const;
 export type ToldResult = (typeof TOLD_RESULTS)[number];

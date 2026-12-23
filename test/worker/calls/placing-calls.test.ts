@@ -274,6 +274,17 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     expect(line.asked).toHaveLength(1);
   });
 
+  it("keeps to 9 am to 9 pm, whatever hours its stored step has", async () => {
+    await minute(-180);
+    expect(await theCall()).toMatchObject({ state: "due", tries: 0 });
+    await run(`UPDATE flow_versions SET definition = json_set(definition, '$.steps[0].hours', json('{"from":6,"to":23}'))
+      WHERE flow_id = 'credits' AND version = 3`);
+    for (const outside of [-179, 600]) await minute(outside);
+    expect(line.asked).toEqual([]);
+    await minute(0);
+    expect(line.asked).toHaveLength(1);
+  });
+
   it("is stopped where they were erased while it was being placed", async () => {
     const stop = vi.spyOn(line.provider, "stop");
     const place = line.provider.place.bind(line.provider);

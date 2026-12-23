@@ -4,7 +4,7 @@
 
 import { z } from "zod";
 
-import { CALL_RESULTS } from "./calls.ts";
+import { CALL_HOURS, CALL_RESULTS } from "./calls.ts";
 import { FLOW_CHANGES } from "./flow-changes.ts";
 
 const Id = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/);
@@ -240,9 +240,9 @@ const Call = z.strictObject({
   tries: z.int().min(1).max(MOST_TRIES),
   /** How long after a try that reached nobody the next one is due. */
   hours_apart: z.int().min(1).max(72),
-  /** The hours of the day in India it may be placed between: from 9 am to 9 pm at the widest. */
+  /** The hours of the day in India it may be placed between. */
   hours: z
-    .strictObject({ from: z.int().min(9), to: z.int().max(21) })
+    .strictObject({ from: z.int().min(CALL_HOURS.from), to: z.int().max(CALL_HOURS.to) })
     .refine(({ from, to }) => from < to, "the hours end before they start"),
   /** The longest the flow waits for its result, and what follows without one. */
   longest: Length,
