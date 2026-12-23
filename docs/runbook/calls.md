@@ -22,7 +22,17 @@ It is off (`CALLING_PROVIDER` is `none` in `wrangler.jsonc`) in every environmen
    | `CALLING_ALLOWLIST`     | The only numbers that may be called. Staging does not start without it                           |
 
 5. **The switch.** `CALLING_PROVIDER` to `bolna`, in `wrangler.jsonc`, by a pull request. Production only with the owner's yes.
-6. **One call to a staff phone** before anybody else's, on staging. Look for three things nothing but a real call can prove: the call is on their Timeline with its result, so our reference came back; Workers Logs has no `401` on `/api/hooks/calls`, so the header arrives as set; and a webhook sent twice changed nothing.
+6. **Calls to a staff phone** before anybody else's, on staging. Our tests answer in the words of Bolna's documentation, so only a real call proves each of these. Read what came back with `GET https://api.bolna.ai/executions/<id>`:
+   - **Our reference comes back:** the call is on their Timeline with its result.
+   - **The header arrives as set:** Workers Logs has no `401` on `/api/hooks/calls`.
+   - **A webhook sent twice** changes nothing.
+   - **The shape of `extracted_data`:** `result` and `answers` at its top, not one level down. Where it differs, each call ends as "Answered, result not known" and is a task for Care.
+   - **A rejected call, and voicemail:** which `status` and `termination_reason` each has. Reject one, and let one go to voicemail: each is tried again, and is no task for Care.
+   - **`conversation_duration`:** it counts the talk in seconds, not the ringing, and is there on every call that was answered.
+   - **The transcript's speakers:** lines begin `assistant:` and `user:`. Any other name, and the call has no turns.
+   - **Stopping a call that already rings:** whether `POST /call/<id>/stop` ends it, or only one still queued.
+   - **"rescheduled":** whether Bolna rings again by itself. If it does, turn its retries off: how often we call is the step's own.
+   - **The shared number:** that it refuses to call a number not verified in the dashboard, and with which status.
 
 7. **Before production, agree with Bolna how long it keeps a call.** It holds the number, the transcript and its summary. Its documentation gives no period and no way to delete one call, and says to ask support@bolna.ai. Agree there too that it deletes the calls an erasure names ([erasure.md](erasure.md)).
 
@@ -32,9 +42,28 @@ Bolna's shared number may call only numbers verified by a code in its dashboard.
 
 Set `CALLING_PROVIDER` to `none` and release. Calls under way are not cut short, and their results are not read. Each becomes a **Call not confirmed** task for Care a day later. To stop one flow alone, switch that flow off.
 
+## Rolling back past the calls
+
+Once `calls` has a row, do not go back to a release from before that table (migration 0321). That release deletes a flow's runs and does not know that a call names one, so the database refuses. The night's clearing of old rows then fails whole, and so does the erasure of anyone who was called: they stay as they are, not erased. `SELECT COUNT(*) FROM calls;` says whether there is a row; there is none until a provider is switched on.
+
+Switch the provider off instead. If that release must come back all the same, let the calls go of their runs right after:
+
+```sql
+UPDATE calls SET flow_run_id = NULL;
+```
+
+Clearing and erasures then work, but an erasure leaves the calls and what was said on them. After each one, and once more when the newer release is back:
+
+```sql
+DELETE FROM calls WHERE person_id IN (SELECT id FROM people WHERE erased_at IS NOT NULL);
+DELETE FROM call_stops WHERE person_id IN (SELECT id FROM people WHERE erased_at IS NOT NULL);
+```
+
+Before the two deletions, note the `provider_call_id` of each call they take: Bolna is to delete its copy of each ([erasure.md](erasure.md)).
+
 ## Calls that are not confirmed
 
-**Call not confirmed** on the Tasks board means that we asked for a call and cannot say what became of it: half an hour with no word that it was placed, or a day with no result. It is never placed again by itself, for the person may have been called. Care calls them, and logging a call that reached them closes the task. Their Timeline has the call as **not confirmed**, with its flow and when it was tried; that line changes by itself if the result comes later.
+**Call not confirmed** on the Tasks board means one of two things. They answered and nobody can tell what they said, which may have been not to be called again: no other call of ours goes to them until Care have reached them. Or we asked for a call and cannot say what became of it: half an hour with no word that it was placed, or a day with no result. It is never placed again by itself, for the person may have been called. Care calls them, and logging a call that reached them closes the task. Their Timeline has the call as **not confirmed**, with its flow and when it was tried; that line changes by itself if the result comes later.
 
 Several at once point at the provider:
 

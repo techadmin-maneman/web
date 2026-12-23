@@ -30,7 +30,7 @@ provider and may move to another.
    and scripts are ours (`src/policy/calls.ts`), so a change of provider is one file and one setting. The same tests run
    on two of them, one made up. A status of theirs we do not know is no result: read as an end, it could have them rung
    twice.
-5. **A call is one row whatever its tries** (`calls`); how many, how far apart and in which hours are the step's own. The
+5. **A call is one row whatever its tries** (`calls`); how many, how far apart and in which hours are the step's own, from 9 am to 9 pm at the widest. The
    job that runs each minute makes it, and claims it before the provider is asked. An answer lost on the way leaves it claimed: it is never placed again, and Care are asked to call.
    While a try is under way, the Timeline tells of the one before.
 6. **The webhook is believed only for there being news.** It proves itself by our token, and the call is then read back
@@ -38,12 +38,14 @@ provider and may move to another.
 7. **Whether they may be called stands beside the message consents.** They may unless a `call_stops` row is newer than
    their last yes to `contact` given inside WhatsApp, where the number is theirs for certain: the site's waitlist takes
    any number typed, so a yes there never undoes a stop. A STOP on WhatsApp, a word to staff and a word on a call each stop calls and messages.
+   Care's tick that they asked not to be called about their patch stops the assistant's calls too, while it stands.
    Both rules, the hours and where the run stands are asked again as the call is claimed. Whoever had sent STOP or told
    staff before the table was there has a row from then.
 8. **The number is read as the call is placed,** and `calls` keeps none, so a changed number moves nothing.
 9. **An assistant's call is not a logged contact.** It clears no waiting chat and closes no task. Someone who asked for a
    person, and a call nobody can confirm, are each a task for Care, which a logged call that reached them closes. The second is on the Timeline as not confirmed
-   by the task's own rule, until a result comes.
+   by the task's own rule, until a result comes. A call they answered whose result nobody can tell opens that same task:
+   it may have been a wish not to be called, so no other call goes to them until Care have reached them.
 10. **No recording is kept.** The transcript has a route of its own, for those who may read that person's chats, and is
     never in the Timeline's answer.
 11. **An erasure takes the calls at once, and Care finish the provider's copy by hand.** A call still with the provider is
