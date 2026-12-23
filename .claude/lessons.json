@@ -4782,6 +4782,19 @@
    "added": "2026-12-23",
    "ref": "e2e/ops/phones.e2e.ts",
    "automate": "visual"
+  },
+  {
+   "id": "M447",
+   "class": "logic",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "A line that says one thing of a step, a record or a total is true of everyone it covers: where several ways lead there, it names what they share, not the first one found. List every line the rule gives over the real data and read each.",
+   "source": "PR 31 audit of 9cacc08ac",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/flow-drawer-words.test.ts",
+   "automate": "test"
   }
  ]
 }
