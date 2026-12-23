@@ -487,7 +487,8 @@ export const WRITTEN_SINCE_T: readonly string[] = [
   `INSERT INTO hair_profiles (id, person_id, staff, created_at, norwood_stage) VALUES ('hp2', 'p3', 'ops@example.com', '${SINCE}', '3')`,
   `INSERT INTO discount_code_uses (id, code_id, person_id, appointment_id, given_by, given_by_id, created_at)
      VALUES ('du2', 'dc1', 'p3', 'ap4', 'ops', 'ops@example.com', '${SINCE}')`,
-  // WhatsApp refused the new words in one language, and ops wrote the next.
+  // WhatsApp refused the new words in one language; ops let them go, and wrote the next.
+  `UPDATE message_wordings SET let_go_at = '${SINCE}' WHERE id = 'mw1'`,
   `UPDATE message_wording_texts SET status = 'refused', reason = 'SCAM', read_at = '${SINCE}' WHERE language = 'en'`,
   `INSERT INTO message_wordings (id, message, version, category, image_header, revision, created_at)
      VALUES ('mw2', 'fit_nudge_v1', 2, 'marketing', 0, 'r2', '${SINCE}')`,

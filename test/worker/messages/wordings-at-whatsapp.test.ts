@@ -6,14 +6,9 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { TemplateName } from "../../../src/config/message-templates.ts";
 import type { ChatLanguage } from "../../../src/config/whatsapp-menu.ts";
-import {
-  NOT_RECEIVED,
-  readAnswers,
-  submitApproved,
-  type AtWhatsApp,
-} from "../../../src/domain/messages/wordings-at-whatsapp.ts";
+import { readAnswers, submitApproved, type AtWhatsApp } from "../../../src/domain/messages/wordings-at-whatsapp.ts";
 import { approveWording, inParams, setWording } from "../../../src/domain/messages/wording-edits.ts";
-import { messageWords } from "../../../src/domain/messages/wordings.ts";
+import { messageWords, NOT_RECEIVED } from "../../../src/domain/messages/wordings.ts";
 import { listUrl, SUBMIT_URL } from "../../../src/providers/messaging/msg91-templates.ts";
 import { captureLogs, fakeFetch, json, markDatabase, NOW } from "../basics.ts";
 import { log } from "./visit-messages-fixtures.ts";
@@ -35,9 +30,16 @@ interface Msg91 {
 }
 
 let msg91: Msg91;
+let logs: ReturnType<typeof captureLogs>;
+/** What the log says of answers that settle nothing, by language. */
+const unclear = () =>
+  logs
+    .lines()
+    .filter(({ event }) => event === "message_words_unclear")
+    .map(({ level, language, status, category }) => [level, language, status, category]);
 beforeEach(async () => {
   await markDatabase();
-  captureLogs();
+  logs = captureLogs();
   msg91 = { submit: () => json({ hasError: false, status: "success" }), holds: {}, category: "UTILITY" };
 });
 
@@ -243,9 +245,16 @@ describe("WhatsApp's answer", () => {
 
   it("keeps the old words while it does not say how it files the new ones", async () => {
     msg91.category = null;
+    msg91.holds = bothAre("PENDING");
+    await read(5);
+    expect(unclear()).toEqual([]);
     msg91.holds = bothAre("APPROVED");
     await read();
     expect(await goesNew()).toBe(false);
+    expect(unclear()).toEqual([
+      ["warn", "en", "APPROVED", null],
+      ["warn", "hi", "APPROVED", null],
+    ]);
     msg91.category = "UTILITY";
     await read(30);
     expect(await goesNew()).toBe(true);
@@ -335,8 +344,9 @@ describe("WhatsApp's answer", () => {
   });
 
   it("changes nothing where it is one we do not know, or there is no list", async () => {
-    msg91.holds = bothAre("SOMETHING_NEW");
+    msg91.holds = { en: { status: "SOMETHING_NEW" }, hi: { status: "IN_APPEAL" } };
     expect(await read(15)).toBe(0);
+    expect(unclear()).toEqual([["warn", "en", "SOMETHING_NEW", "UTILITY"]]);
     msg91.holds = bothAre("APPROVED");
     await read(30);
     msg91.holds = {};

@@ -49,8 +49,6 @@ const HANDLED: Readonly<Record<string, string>> = {
   // An erasure's runs of a flow (src/domain/privacy/erasure-statements.ts).
   "flow_steps_done.run_id -> flow_runs": "deleted first, in the same batch",
   "outbound_messages.flow_run_id -> flow_runs": "blanked first, in the same batch",
-  // New words given up before they went to WhatsApp (src/domain/messages/wording-edits.ts).
-  "message_wording_texts.wording_id -> message_wordings": "deleted first, in the same batch",
   "chat_messages.conversation_id -> conversations": "deleted first, in the same batch",
   "city_matters.conversation_id -> conversations": "kept: not deleted while one names it",
   "client_reports.conversation_id -> conversations": "kept: not deleted while a report names it",

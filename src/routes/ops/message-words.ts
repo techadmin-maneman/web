@@ -21,12 +21,13 @@ import {
 } from "../../domain/messages/wording-edits.ts";
 import {
   messageWords,
+  neverReached,
   standingBy,
   WORDING_STANDINGS,
   wordingStandings,
   type WordingText,
 } from "../../domain/messages/wordings.ts";
-import { NOT_RECEIVED, submitApproved } from "../../domain/messages/wordings-at-whatsapp.ts";
+import { submitApproved } from "../../domain/messages/wordings-at-whatsapp.ts";
 import { afterResponse } from "../../http/after-response.ts";
 import { actorOf } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
@@ -36,8 +37,8 @@ import { opsRoute } from "../../http/session-routes.ts";
 
 const StandingSchema = z.union([z.enum(WORDING_STANDINGS), z.null()]).openapi({
   description:
-    "Where its new words stand: ours to approve, with WhatsApp, or refused by it, filed as promotional included. " +
-    "Null where it has none but those going out.",
+    "Where its new words stand. draft: ours to approve. approved: by us, and not sent to WhatsApp yet. not_received: " +
+    "they never reached WhatsApp. refused: by WhatsApp in a language, filed as promotional included. Null where it has none but those going out.",
 });
 
 const ButtonsSchema = z.array(
@@ -97,7 +98,9 @@ const MessageWordsSchema = z
     going: inBoth(GoingSchema, "Who approved them, and when; null where they are the ones the app came with.")
       .strict()
       .openapi({
-        description: "What clients get now, in both languages until WhatsApp passes the new words in both.",
+        description:
+          "The words in force, in both languages until WhatsApp passes the new ones in both. The Hindi goes to clients " +
+          "only for the messages up to the demo; a later one goes in English.",
       }),
     new: z
       .union([
@@ -187,7 +190,9 @@ const setRoute = opsRoute({
         z
           .object({
             language: z.enum(["en", "hi"]),
-            text: z.string().max(4000),
+            text: z.string().max(4000).openapi({
+              description: "Empty takes out a Hindi text where the words going out have none.",
+            }),
             labels: z.array(z.string().max(200)).max(10).openapi({
               description: "Every button's label in order, the locked ones as they are.",
             }),
@@ -202,8 +207,9 @@ const setRoute = opsRoute({
     200: answer,
     400: errorResponse(
       "invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.price, text.visits, " +
-        "text.placeholder, text.length, text.first_line, text.ends_on_detail, labels.locked, labels.length, " +
-        "labels.holes, labels.price, labels.visits or labels.placeholder",
+        "text.placeholder, text.length, text.first_line, text.ends_on_detail, text.link (a web or an email address " +
+        "typed in), labels.locked, labels.length, labels.holes, labels.price, labels.visits, labels.placeholder or " +
+        "labels.link",
     ),
     404: errorResponse("not_found: no flow sends it"),
     409: errorResponse(
@@ -240,9 +246,9 @@ const buttonsOf = ({ buttons }: TemplateForm) =>
 const wordsOf = (form: TemplateForm) => ({ text: inParams(form), buttons: buttonsOf(form) });
 
 /** A claimed text may have reached WhatsApp, so it is told as with it; one that never did was not refused by it. */
-function statusOf({ status, reason }: WordingText): z.infer<typeof NewSchema>["status"] {
-  if (status === "refused" && reason === NOT_RECEIVED) return "not_received";
-  return status === "asked" ? "with_whatsapp" : status;
+function statusOf(text: WordingText): z.infer<typeof NewSchema>["status"] {
+  if (neverReached(text)) return "not_received";
+  return text.status === "asked" ? "with_whatsapp" : text.status;
 }
 
 const newOf = (text: WordingText | undefined, language: ChatLanguage) =>
@@ -274,7 +280,7 @@ async function asItStands(c: Ops, { message, locked }: Held) {
   return {
     message,
     locked,
-    standing: next === null ? null : standingBy(Object.values(next.texts).map(({ status }) => status)),
+    standing: next === null ? null : standingBy(Object.values(next.texts)),
     going: {
       en: going.en === null ? null : wordsOf(going.en),
       hi: going.hi === null ? null : wordsOf(going.hi),

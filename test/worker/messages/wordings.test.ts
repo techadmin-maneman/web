@@ -8,7 +8,7 @@ import { HINDI_BUTTONS } from "../../../src/config/hindi-templates.ts";
 import type { TemplateName } from "../../../src/config/message-templates.ts";
 import type { ChatLanguage } from "../../../src/config/whatsapp-menu.ts";
 import { approveWording, inParams, setWording, type WordsGiven } from "../../../src/domain/messages/wording-edits.ts";
-import { messageWords, wordingsOf } from "../../../src/domain/messages/wordings.ts";
+import { messageWords, wordingsOf, wordingStandings } from "../../../src/domain/messages/wordings.ts";
 import { wordRefusal } from "../../../src/policy/word-checks.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
 
@@ -42,6 +42,22 @@ async function edit(message: TemplateName, language: ChatLanguage, changes: Part
 async function approve(message: TemplateName, who = ASHA) {
   const { next } = await messageWords(env.DB, message);
   return approveWording(env.DB, { message, revision: next?.revision ?? "none", sentBy: AT }, who);
+}
+
+/** A language put back to the words clients get. */
+async function putBack(message: TemplateName, language: ChatLanguage, who = ASHA) {
+  const { going, next } = await messageWords(env.DB, message);
+  const form = going[language];
+  if (form === null) throw new Error(`${message} has no words going out`);
+  const labels = form.buttons.map((button) => ("label" in button ? button.label : ""));
+  const words = { message, language, text: inParams(form), labels, revision: next?.revision ?? null, sentBy: AT };
+  return setWording(env.DB, words, who);
+}
+
+/** Whether a message has no new words, in its own answer and in the list's. */
+async function hasNoneNew(message: TemplateName): Promise<boolean> {
+  const { next } = await messageWords(env.DB, message);
+  return next === null && !(await wordingStandings(env.DB)).has(message);
 }
 
 const audits = async (): Promise<string[]> =>
@@ -86,11 +102,80 @@ describe("an edit", () => {
     expect(versions[0]?.texts.hi?.set?.by).toBe("vikram@team.test");
   });
 
-  it("back to the words going out leaves no new ones", async () => {
-    const { text } = await wordsIn(DEMO, "en");
+  it("back to the words going out leaves no new ones, and the next have a number of their own", async () => {
     await edit(DEMO, "en");
-    expect(await edit(DEMO, "en", { text })).toEqual({ outcome: "set" });
-    expect(await wordingsOf(env.DB, DEMO)).toEqual([]);
+    expect(await putBack(DEMO, "en")).toEqual({ outcome: "set" });
+    expect(await hasNoneNew(DEMO)).toBe(true);
+    expect(await audits()).toEqual(["message_words.set", "message_words.set"]);
+    await edit(DEMO, "en");
+    expect((await messageWords(env.DB, DEMO)).next?.version).toBe(2);
+  });
+
+  it("back to the words going out in both languages, once WhatsApp refused them, leaves no new ones", async () => {
+    await edit(DEMO, "en");
+    await edit(DEMO, "hi");
+    await approve(DEMO);
+    await markText("en", "refused");
+    await putBack(DEMO, "en");
+    await putBack(DEMO, "hi");
+    expect(await hasNoneNew(DEMO)).toBe(true);
+  });
+
+  it("back to the words going out drops a draft begun from refused words, and those with it", async () => {
+    await edit(DEMO, "en");
+    await approve(DEMO);
+    await markText("en", "refused");
+    await edit(DEMO, "en");
+    expect((await messageWords(env.DB, DEMO)).next?.version).toBe(2);
+    await putBack(DEMO, "en");
+    expect(await hasNoneNew(DEMO)).toBe(true);
+  });
+
+  it("back to the words going out takes back an approval, so nothing of it is left to send", async () => {
+    await edit(DEMO, "en");
+    await approve(DEMO);
+    await putBack(DEMO, "en");
+    const [dropped] = await wordingsOf(env.DB, DEMO);
+    expect([dropped?.texts.en?.status, dropped?.texts.hi?.status]).toEqual(["draft", "draft"]);
+  });
+
+  it("keeps words clients once got, though they are let go", async () => {
+    await edit(DEMO, "en");
+    await approve(DEMO);
+    await markText("hi", "passed");
+    await markText("en", "refused");
+    const at = NOW.toISOString();
+    await env.DB.prepare("UPDATE message_wordings SET went_out_at = ?1").bind(at).run();
+    await putBack(DEMO, "en");
+    expect(await hasNoneNew(DEMO)).toBe(true);
+    expect(await wordingsOf(env.DB, DEMO)).toMatchObject([
+      { version: 1, wentOutAt: at, texts: { en: { status: "refused" }, hi: { status: "passed" } } },
+    ]);
+  });
+
+  it("drops a first Hindi text saved empty, and the new words with it where the English is the one going out", async () => {
+    const labels = hindiButtons((await messageWords(env.DB, NUDGE)).going.en?.buttons ?? []).map((button) =>
+      "label" in button ? button.label : "",
+    );
+    const none = { text: " ", labels: [] };
+    expect(await edit(NUDGE, "hi", none)).toEqual({ outcome: "empty" });
+    await edit(NUDGE, "hi", { labels });
+    expect(await edit(NUDGE, "hi", none)).toEqual({ outcome: "set" });
+    expect(await hasNoneNew(NUDGE)).toBe(true);
+
+    await edit(NUDGE, "en");
+    await edit(NUDGE, "hi", { labels });
+    expect(await edit(NUDGE, "hi", none)).toEqual({ outcome: "set" });
+    const { next } = await messageWords(env.DB, NUDGE);
+    expect([next?.texts.en?.set?.by, next?.texts.hi]).toEqual(["asha@team.test", undefined]);
+
+    await edit(NUDGE, "hi", { labels });
+    await approve(NUDGE);
+    await markText("hi", "refused");
+    expect(await edit(NUDGE, "hi", none)).toEqual({ outcome: "set" });
+    const after = await messageWords(env.DB, NUDGE);
+    expect([after.next?.version, Object.keys(after.next?.texts ?? {})]).toEqual([3, ["en"]]);
+    expect(await edit(DEMO, "hi", none)).toEqual({ outcome: "empty" });
   });
 
   it("numbers its variables for WhatsApp in the order the new text has them", async () => {
@@ -126,6 +211,26 @@ describe("an edit", () => {
     expect(await labelled("Pay Rs. 500 now")).toEqual({ outcome: "button_price" });
     expect(await labelled("Get 3 visits")).toEqual({ outcome: "button_visits" });
     expect(await labelled("See it")).toEqual({ outcome: "set" });
+  });
+
+  it("is refused for a web address the words going out do not have, in the text or in a label", async () => {
+    const { text, labels } = await wordsIn(DEMO, "en");
+    for (const link of [
+      "https://example.test/a",
+      "www.example.test",
+      "example.co.in",
+      "wa.me/919800000000",
+      "a@example.test",
+    ])
+      expect([link, await edit(DEMO, "en", { text: `${text}\nSee ${link} today.` })]).toEqual([
+        link,
+        { outcome: "link" },
+      ]);
+    const labelled = labels.map(() => "See example.test");
+    expect(await edit(DEMO, "en", { labels: labelled })).toEqual({ outcome: "button_link" });
+    expect(await edit(DEMO, "en", { text: `${text}\nWe come at 6 p.m. today, e.g. by car.` })).toEqual({
+      outcome: "set",
+    });
   });
 
   it("is refused while WhatsApp has the words, and begins the next version from them once it refuses", async () => {
@@ -248,8 +353,17 @@ describe("the approval", () => {
 
 it("holds a Hindi first line to say nothing of the visit, as each of the code's does", () => {
   const first = (body: string): string => body.split("\n")[0] ?? "";
-  for (const line of ["आपकी फिटिंग कल है।", "आपका फ\u093Cिट कल है।", "आपका \u095Eिट कल है।"])
-    expect(wordRefusal(line, "नमस्ते।", "message", 550)).toBe("first_line");
+  for (const line of [
+    "आपकी फिटिंग कल है।",
+    "आपका फ\u093Cिट कल है।",
+    "आपका \u095Eिट कल है।",
+    "आपका पैच तैयार है।",
+    "आपकी विग तैयार है।",
+    "Your patch is ready.",
+    "Your wig is ready.",
+  ])
+    expect([line, wordRefusal(line, "नमस्ते।", "message", 550)]).toEqual([line, "first_line"]);
+  expect(wordRefusal("Your kit is dispatched.", "Hello.", "message", 550)).toBeNull();
   for (const { body, name } of SUBMITTED_TEMPLATES.hi.filter(({ category }) => category !== "authentication")) {
     expect([name, wordRefusal(first(body), first(body), "message")]).not.toEqual([name, "first_line"]);
   }
@@ -257,7 +371,9 @@ it("holds a Hindi first line to say nothing of the visit, as each of the code's 
 
 it("holds Hindi words to no typed price or count of visits, and lets a day through", () => {
   const refusal = (said: string) => wordRefusal(`नमस्ते।\n${said}`, "नमस्ते।", "message", 550);
-  for (const price of ["रु. 500 दें।", "500 रुपये दें।", "₹500 दें।"]) expect(refusal(price)).toBe("price");
-  for (const visits of ["3 विज\u093Cिट मुफ्त।", "3 सर्विस विजिट मुफ्त।"]) expect(refusal(visits)).toBe("visits");
+  for (const price of ["रु. 500 दें।", "500 रुपये दें।", "₹500 दें।", "५०० रुपये दें।", "₹५०० दें।"])
+    expect([price, refusal(price)]).toEqual([price, "price"]);
+  for (const visits of ["3 विज\u093Cिट मुफ्त।", "3 सर्विस विजिट मुफ्त।", "३ विजिट मुफ्त।"])
+    expect([visits, refusal(visits)]).toEqual([visits, "visits"]);
   expect(refusal("गुरु 24 सितंबर को मिलेंगे।")).toBeNull();
 });

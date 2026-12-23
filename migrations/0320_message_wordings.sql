@@ -17,6 +17,8 @@ CREATE TABLE message_wordings (
   approved_at TEXT,
   -- When both languages had passed, so clients first got them; kept where WhatsApp has since taken one back.
   went_out_at TEXT,
+  -- When ops went back to the words going out, so these are no longer new ones; the row and its number are kept.
+  let_go_at TEXT,
   created_at TEXT NOT NULL,
   UNIQUE (message, version)
 );

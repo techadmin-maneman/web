@@ -15822,7 +15822,7 @@ export interface paths {
                         "application/json": components["schemas"]["MessageWordsAnswer"];
                     };
                 };
-                /** @description invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.price, text.visits, text.placeholder, text.length, text.first_line, text.ends_on_detail, labels.locked, labels.length, labels.holes, labels.price, labels.visits or labels.placeholder */
+                /** @description invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.price, text.visits, text.placeholder, text.length, text.first_line, text.ends_on_detail, text.link (a web or an email address typed in), labels.locked, labels.length, labels.holes, labels.price, labels.visits, labels.placeholder or labels.link */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -41864,8 +41864,8 @@ export interface components {
         MessageWordsSummary: {
             message: string;
             locked: boolean;
-            /** @description Where its new words stand: ours to approve, with WhatsApp, or refused by it, filed as promotional included. Null where it has none but those going out. */
-            standing: ("draft" | "with_whatsapp" | "refused") | null;
+            /** @description Where its new words stand. draft: ours to approve. approved: by us, and not sent to WhatsApp yet. not_received: they never reached WhatsApp. refused: by WhatsApp in a language, filed as promotional included. Null where it has none but those going out. */
+            standing: ("draft" | "approved" | "with_whatsapp" | "not_received" | "refused") | null;
         };
         MessageWordsAnswer: {
             message: components["schemas"]["MessageWords"];
@@ -41875,9 +41875,9 @@ export interface components {
             message: string;
             /** @description Whether no one may change its words, as a flow it is in is locked. */
             locked: boolean;
-            /** @description Where its new words stand: ours to approve, with WhatsApp, or refused by it, filed as promotional included. Null where it has none but those going out. */
-            standing: ("draft" | "with_whatsapp" | "refused") | null;
-            /** @description What clients get now, in both languages until WhatsApp passes the new words in both. */
+            /** @description Where its new words stand. draft: ours to approve. approved: by us, and not sent to WhatsApp yet. not_received: they never reached WhatsApp. refused: by WhatsApp in a language, filed as promotional included. Null where it has none but those going out. */
+            standing: ("draft" | "approved" | "with_whatsapp" | "not_received" | "refused") | null;
+            /** @description The words in force, in both languages until WhatsApp passes the new ones in both. The Hindi goes to clients only for the messages up to the demo; a later one goes in English. */
             going: {
                 en: components["schemas"]["MessageWordsGoing"] | null;
                 hi: components["schemas"]["MessageWordsGoing"] | null;
@@ -41976,6 +41976,7 @@ export interface components {
         MessageWordsSet: {
             /** @enum {string} */
             language: "en" | "hi";
+            /** @description Empty takes out a Hindi text where the words going out have none. */
             text: string;
             /** @description Every button's label in order, the locked ones as they are. */
             labels: string[];

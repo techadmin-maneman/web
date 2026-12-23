@@ -21052,7 +21052,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.price, text.visits, text.placeholder, text.length, text.first_line, text.ends_on_detail, labels.locked, labels.length, labels.holes, labels.price, labels.visits or labels.placeholder
+**400**: invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.price, text.visits, text.placeholder, text.length, text.first_line, text.ends_on_detail, text.link (a web or an email address typed in), labels.locked, labels.length, labels.holes, labels.price, labels.visits, labels.placeholder or labels.link
 
 ```json
 {
@@ -74090,7 +74090,9 @@ Request body:
           "type": "string",
           "enum": [
             "draft",
+            "approved",
             "with_whatsapp",
+            "not_received",
             "refused"
           ]
         },
@@ -74098,7 +74100,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "Where its new words stand: ours to approve, with WhatsApp, or refused by it, filed as promotional included. Null where it has none but those going out."
+      "description": "Where its new words stand. draft: ours to approve. approved: by us, and not sent to WhatsApp yet. not_received: they never reached WhatsApp. refused: by WhatsApp in a language, filed as promotional included. Null where it has none but those going out."
     }
   },
   "required": [
@@ -74147,7 +74149,9 @@ Request body:
           "type": "string",
           "enum": [
             "draft",
+            "approved",
             "with_whatsapp",
+            "not_received",
             "refused"
           ]
         },
@@ -74155,7 +74159,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "Where its new words stand: ours to approve, with WhatsApp, or refused by it, filed as promotional included. Null where it has none but those going out."
+      "description": "Where its new words stand. draft: ours to approve. approved: by us, and not sent to WhatsApp yet. not_received: they never reached WhatsApp. refused: by WhatsApp in a language, filed as promotional included. Null where it has none but those going out."
     },
     "going": {
       "type": "object",
@@ -74212,7 +74216,7 @@ Request body:
         "approved"
       ],
       "additionalProperties": false,
-      "description": "What clients get now, in both languages until WhatsApp passes the new words in both."
+      "description": "The words in force, in both languages until WhatsApp passes the new ones in both. The Hindi goes to clients only for the messages up to the demo; a later one goes in English."
     },
     "new": {
       "anyOf": [
@@ -74584,7 +74588,8 @@ Request body:
     },
     "text": {
       "type": "string",
-      "maxLength": 4000
+      "maxLength": 4000,
+      "description": "Empty takes out a Hindi text where the words going out have none."
     },
     "labels": {
       "type": "array",

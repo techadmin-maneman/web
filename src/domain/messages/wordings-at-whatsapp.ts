@@ -14,7 +14,7 @@ import { templatePayload } from "../../providers/messaging/template-payload.ts";
 import { FORM_COLUMNS, formOf } from "./template-form.ts";
 import { wordedSamplesOf } from "./template-samples.ts";
 import { passedSql } from "./wording-in-force.ts";
-import type { WordingStatus } from "./wordings.ts";
+import { NOT_RECEIVED, type WordingStatus } from "./wordings.ts";
 
 export interface AtWhatsApp {
   readonly db: D1Database;
@@ -31,8 +31,6 @@ const AT_ONCE = 6;
 const LOST_AFTER_MS = 60 * 60 * 1000;
 /** How long one MSG91 took may never have been in its list before it is taken as never received. */
 const UNLISTED_AFTER_MS = 24 * 60 * 60 * 1000;
-/** The reason kept for one that never reached WhatsApp. */
-export const NOT_RECEIVED = "NOT_RECEIVED";
 
 /** In SQL, whether neither language of version `w` was refused or filed as promotional. */
 const STILL_OPEN = `NOT EXISTS (SELECT 1 FROM message_wording_texts o
@@ -135,6 +133,8 @@ type Waiting = z.infer<typeof Waiting>;
 
 /** WhatsApp's states of a template it lets nobody send. */
 const NOT_SENT = new Set(["REJECTED", "PAUSED", "DISABLED", "DELETED", "PENDING_DELETION", "ARCHIVED"]);
+/** WhatsApp's states of one it has yet to settle. */
+const UNSETTLED = new Set(["PENDING", "IN_APPEAL", "LIMIT_EXCEEDED"]);
 /** WhatsApp's reasons that say a message is a promotional one. */
 const PROMOTES = new Set(["INCORRECT_CATEGORY", "PROMOTIONAL"]);
 
@@ -143,8 +143,8 @@ interface Standing {
   readonly reason: string | null;
 }
 
-/** Where a text stands by WhatsApp's answer; a state we do not know changes nothing but that WhatsApp has it. */
-function standingOf(text: Waiting, held: HeldTemplate): Standing {
+/** Where a text stands by WhatsApp's answer; null where the answer settles nothing. */
+function settledBy(text: Waiting, held: HeldTemplate): Standing | null {
   const reason = held.reason?.toUpperCase() ?? "";
   if (text.category === "utility" && (held.category === "MARKETING" || PROMOTES.has(reason)))
     return { status: "promotional", reason: null };
@@ -155,7 +155,7 @@ function standingOf(text: Waiting, held: HeldTemplate): Standing {
   // Passed only once it says how it files it: with no category it could be a promotional one.
   if (held.status === "APPROVED" && (held.category !== null || text.category === "marketing"))
     return { status: "passed", reason: null };
-  return { status: text.status === "asked" ? "with_whatsapp" : text.status, reason: null };
+  return null;
 }
 
 /** Whether a template not in the list never reached WhatsApp: it has had its time there, and was never seen in it. */
@@ -184,6 +184,16 @@ export async function readAnswers(context: AtWhatsApp): Promise<number> {
   const readAt = now();
   const held = await createMsg91Templates(msg91, context).list();
   if (held === null) return 0;
+
+  /** An answer that settles nothing changes nothing but that WhatsApp has the text; one we cannot place is logged. */
+  const standingOf = (text: Waiting, answer: HeldTemplate): Standing => {
+    const settled = settledBy(text, answer);
+    if (settled !== null) return settled;
+    const { status, category } = answer;
+    if (!UNSETTLED.has(status))
+      log.warn("message_words_unclear", { template: text.name, language: text.language, status, category });
+    return { status: text.status === "asked" ? "with_whatsapp" : text.status, reason: null };
+  };
 
   const answers = waiting.flatMap((text) => {
     const answer = held.find(({ name, language }) => name === text.name && language === text.language);

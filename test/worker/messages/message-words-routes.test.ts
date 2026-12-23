@@ -103,7 +103,12 @@ describe("the messages listed", () => {
     expect((await standings()).get(DEMO)?.standing).toBe("draft");
     await approve();
     expect((await standings()).get(DEMO)?.standing).toBe("with_whatsapp");
-    await mark("hi", "refused");
+    await mark("hi", "refused", "NOT_RECEIVED");
+    expect([(await standings()).get(DEMO)?.standing, (await read()).standing]).toEqual([
+      "not_received",
+      "not_received",
+    ]);
+    await mark("en", "refused", "SCAM");
     expect((await standings()).get(DEMO)?.standing).toBe("refused");
     await mark("hi", "passed");
     await mark("en", "passed");
@@ -200,6 +205,8 @@ describe("an edit", () => {
   });
 
   it("says it is a button's label that is wrong, and not the text", async () => {
+    const linked = (await read()).going.en?.buttons.map(() => "See example.test");
+    expect(await errorOf(await edit("en", { labels: linked }))).toEqual([400, "invalid_request", ["labels.link"]]);
     const labels = (await read()).going.en?.buttons.map(() => "Pay Rs. 500 now");
     expect(await errorOf(await edit("en", { labels }))).toEqual([400, "invalid_request", ["labels.price"]]);
     const long = labels?.map(() => "a".repeat(41));
@@ -254,7 +261,8 @@ describe("an approval", () => {
     await edit("en");
     await approve();
     expect(sent).toEqual([]);
-    expect(await read()).toMatchObject({ submits: false, new: { en: { status: "approved" } } });
+    expect(await read()).toMatchObject({ submits: false, standing: "approved", new: { en: { status: "approved" } } });
+    expect((await standings()).get(DEMO)?.standing).toBe("approved");
   });
 
   it("is refused a second time, and with no Hindi", async () => {

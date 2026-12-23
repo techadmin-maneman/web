@@ -2723,6 +2723,7 @@ Made by `0320_message_wordings.sql`.
 | `approved_by` | TEXT | yes |  |  |  |
 | `approved_at` | TEXT | yes |  |  |  |
 | `went_out_at` | TEXT | yes |  |  | When both languages had passed, so clients first got them; kept where WhatsApp has since taken one back. |
+| `let_go_at` | TEXT | yes |  |  | When ops went back to the words going out, so these are no longer new ones; the row and its number are kept. |
 | `created_at` | TEXT | no |  |  |  |
 
 Indexes:

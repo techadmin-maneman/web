@@ -5,7 +5,7 @@
 import { hindiButtons, renumbered, type ApprovedButton, type TemplateForm } from "../../config/approved-templates.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
-import { wordRefusal, type WordRefusal } from "../../policy/word-checks.ts";
+import { addsAddress, wordRefusal, type WordRefusal } from "../../policy/word-checks.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
 import type { SentBy } from "./flow-messages.ts";
 import { hasEnded, isDraft, isUnsent, messageWords, type Did, type Forms, type Wording } from "./wordings.ts";
@@ -23,8 +23,13 @@ export const inParams = ({ body, takes }: Pick<TemplateForm, "body" | "takes">):
 export const labelIsLocked = ({ kind }: ApprovedButton): boolean => kind === "stop" || kind === "reply";
 const labelOf = (button: ApprovedButton): string => ("label" in button ? button.label : "");
 
+type Refusal = WordRefusal | "link";
 /** What is wrong with a text, or, after "button_", with a button's label. */
-type WordingRefusal = WordRefusal | "button_locked" | `button_${WordRefusal}`;
+type WordingRefusal = Refusal | "button_locked" | `button_${Refusal}`;
+
+/** What every line is held to, and no address typed in: a link of ours is a button's, or a detail. */
+const refusalOf = (...[text, before, surface, longest]: Parameters<typeof wordRefusal>): Refusal | null =>
+  wordRefusal(text, before, surface, longest) ?? (addsAddress(text, before) ? "link" : null);
 
 /** The buttons with the labels given them, in order; or why they may not have them. */
 function relabelled(buttons: readonly ApprovedButton[], labels: readonly string[]): ApprovedButton[] | WordingRefusal {
@@ -35,7 +40,7 @@ function relabelled(buttons: readonly ApprovedButton[], labels: readonly string[
   for (const [index, button] of buttons.entries()) {
     const refused = labelIsLocked(button)
       ? null
-      : wordRefusal(labels[index] ?? "", labelOf(button), "site", LONGEST_LABEL);
+      : refusalOf(labels[index] ?? "", labelOf(button), "site", LONGEST_LABEL);
     if (refused !== null) return `button_${refused}`;
   }
   return buttons.map((button, index) =>
@@ -65,9 +70,18 @@ const sameWords = (one: TemplateForm | null, other: TemplateForm | null): boolea
 export const firstHindiOf = (english: TemplateForm | null): TemplateForm | null =>
   english === null ? null : { ...english, language: "hi", buttons: hindiButtons(english.buttons) };
 
+/** The words given as they are kept, over the ones before them; or why they may not be. */
+function formGiven(given: WordsGiven, base: TemplateForm, before: TemplateForm): TemplateForm | WordingRefusal {
+  const text = given.text.trim();
+  const refused = refusalOf(text, inParams(before), "message", LONGEST_MESSAGE);
+  if (refused !== null) return refused;
+  const buttons = relabelled(base.buttons, given.labels);
+  return typeof buttons === "string" ? buttons : { ...base, language: given.language, ...renumbered(text), buttons };
+}
+
 /**
  * Gives a message new words in one language: into the ones WhatsApp was not sent, which must then be approved again,
- * else as the next version.
+ * else as the next version. A first Hindi text saved empty is taken out.
  */
 export async function setWording(db: D1Database, given: WordsGiven, written: Written): Promise<WordsSet> {
   const { message, language } = given;
@@ -79,12 +93,9 @@ export async function setWording(db: D1Database, given: WordsGiven, written: Wri
   const base = from[language] ?? going[language] ?? firstHindiOf(going.en);
   if (base === null) return { outcome: "conflict" };
 
-  const text = given.text.trim();
-  const refused = wordRefusal(text, inParams(going[language] ?? base), "message", LONGEST_MESSAGE);
-  if (refused !== null) return { outcome: refused };
-  const buttons = relabelled(base.buttons, given.labels);
-  if (typeof buttons === "string") return { outcome: buttons };
-  const form: TemplateForm = { ...base, language, ...renumbered(text), buttons };
+  const isTakenOut = language === "hi" && going.hi === null && from.hi !== null && given.text.trim() === "";
+  const form = isTakenOut ? null : formGiven(given, base, going[language] ?? base);
+  if (typeof form === "string") return { outcome: form };
   const isSame = sameWords(from[language], form);
   // Words that ended are never sent again as they were: the same ones begin a version, to be approved anew.
   if (isSame && !ended) return { outcome: "set" };
@@ -120,8 +131,8 @@ const textValues = ({ body, takes, buttons }: TemplateForm) => [body, JSON.strin
 
 const idsOf = ({ flow, step }: SentBy) => ({ flow, step });
 
-/** The entry for a write that held: `condition`'s placeholder, ?10, is `bind`. */
-const audited = ({ db, given, written }: Batch, condition: string, bind: string): D1PreparedStatement =>
+/** The entry for a write that held: its revision is kept. */
+const audited = ({ db, given, written, revision }: Batch): D1PreparedStatement =>
   auditStatementWhen(
     db,
     opsEntry(
@@ -134,11 +145,8 @@ const audited = ({ db, given, written }: Batch, condition: string, bind: string)
       },
     ),
     written.now,
-    { sql: condition, binds: [bind] },
+    { sql: "EXISTS (SELECT 1 FROM message_wordings WHERE revision = ?10)", binds: [revision] },
   );
-const REVISED = "EXISTS (SELECT 1 FROM message_wordings WHERE revision = ?10)";
-const EMPTIED = `EXISTS (SELECT 1 FROM message_wordings w WHERE w.revision = ?10
-  AND NOT EXISTS (SELECT 1 FROM message_wording_texts t WHERE t.wording_id = w.id))`;
 
 /** In SQL, whether a language of a version, its ID given as SQL, stands at one of these. */
 const anyAt = (id: string, statuses: string): string =>
@@ -151,9 +159,10 @@ async function held(db: D1Database, statements: D1PreparedStatement[]): Promise<
   return { outcome: first?.meta.changes === 0 ? "conflict" : "set" };
 }
 
-const intoDraft = (batch: Batch & { readonly next: Wording }, form: TemplateForm): Promise<WordsSet> => {
-  const { db, next, setBy, revision } = batch;
-  const set = setBy(form.language);
+/** Into the draft there is, a form of null taking its language out. */
+const intoDraft = (batch: Batch & { readonly next: Wording }, form: TemplateForm | null): Promise<WordsSet> => {
+  const { db, given, next, setBy, revision } = batch;
+  const set = setBy(given.language);
   return held(db, [
     db
       .prepare(
@@ -167,15 +176,22 @@ const intoDraft = (batch: Batch & { readonly next: Wording }, form: TemplateForm
          WHERE wording_id = (SELECT id FROM message_wordings WHERE revision = ?1)`,
       )
       .bind(revision),
-    db
-      .prepare(
-        `INSERT INTO message_wording_texts (wording_id, language, body, takes, buttons, set_by, set_at, status)
-         SELECT w.id, ?2, ?3, ?4, ?5, ?6, ?7, 'draft' FROM message_wordings w WHERE w.revision = ?1
-         ON CONFLICT (wording_id, language) DO UPDATE SET body = excluded.body, takes = excluded.takes,
-           buttons = excluded.buttons, set_by = excluded.set_by, set_at = excluded.set_at`,
-      )
-      .bind(revision, form.language, ...textValues(form), set?.by ?? null, set?.at ?? null),
-    audited(batch, REVISED, revision),
+    form === null
+      ? db
+          .prepare(
+            `DELETE FROM message_wording_texts
+             WHERE wording_id = (SELECT id FROM message_wordings WHERE revision = ?1) AND language = ?2`,
+          )
+          .bind(revision, given.language)
+      : db
+          .prepare(
+            `INSERT INTO message_wording_texts (wording_id, language, body, takes, buttons, set_by, set_at, status)
+             SELECT w.id, ?2, ?3, ?4, ?5, ?6, ?7, 'draft' FROM message_wordings w WHERE w.revision = ?1
+             ON CONFLICT (wording_id, language) DO UPDATE SET body = excluded.body, takes = excluded.takes,
+               buttons = excluded.buttons, set_by = excluded.set_by, set_at = excluded.set_at`,
+          )
+          .bind(revision, given.language, ...textValues(form), set?.by ?? null, set?.at ?? null),
+    audited(batch),
   ]);
 };
 
@@ -212,28 +228,38 @@ function asNext(
         )
         .bind(revision, each.language, ...textValues(each), set?.by ?? null, set?.at ?? null);
     }),
-    audited(batch, REVISED, revision),
+    audited(batch),
   ]);
 }
 
-/** Lets new words go that WhatsApp does not have. */
+/**
+ * Lets new words go that WhatsApp does not have, and with them every version of the message's that ended, or the last of
+ * those would be the new one again. The rows stay: clients may have had one, and no number is given twice.
+ */
 const letGo = (batch: Batch & { readonly next: Wording }): Promise<WordsSet> => {
-  const { db, next } = batch;
+  const { db, given, written, next, revision } = batch;
+  const at = written.now.toISOString();
   return held(db, [
     db
       .prepare(
-        `DELETE FROM message_wording_texts
-         WHERE wording_id = (SELECT id FROM message_wordings WHERE id = ?1 AND revision = ?2)
-           AND (NOT ${anyAt("?1", SENT)} OR ${anyAt("?1", ENDED)})`,
+        `UPDATE message_wordings SET let_go_at = ?1, revision = ?2
+         WHERE id = ?3 AND revision = ?4 AND (NOT ${anyAt("?3", SENT)} OR ${anyAt("?3", ENDED)})`,
       )
-      .bind(next.id, next.revision),
-    audited(batch, EMPTIED, next.revision),
+      .bind(at, revision, next.id, next.revision),
     db
       .prepare(
-        `DELETE FROM message_wordings WHERE id = ?1 AND revision = ?2
-           AND NOT EXISTS (SELECT 1 FROM message_wording_texts t WHERE t.wording_id = ?1)`,
+        `UPDATE message_wording_texts SET status = 'draft'
+         WHERE wording_id = (SELECT id FROM message_wordings WHERE revision = ?1) AND status = 'approved'`,
       )
-      .bind(next.id, next.revision),
+      .bind(revision),
+    db
+      .prepare(
+        `UPDATE message_wordings SET let_go_at = ?1
+         WHERE message = ?2 AND let_go_at IS NULL AND ${anyAt("message_wordings.id", ENDED)}
+           AND EXISTS (SELECT 1 FROM message_wordings n WHERE n.revision = ?3)`,
+      )
+      .bind(at, given.message, revision),
+    audited(batch),
   ]);
 };
 
