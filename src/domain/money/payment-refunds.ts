@@ -1,10 +1,11 @@
 // A payment refunded by ops, with why: one the client made twice, as when they paid again for a fit that was owed to
 // them (docs/decisions/0192-free-remakes.md), or a part of it given back as goodwill. Each goes to Razorpay under a
 // receipt that a press again of the same refund shares, so it is made once
-// (docs/decisions/0100-a-refund-is-made-once.md): all that is left under the payment's own, `p-<payment>`; a part
-// under the key the console's drawer made when it opened, `pp-<key>`, so pressed again after a lost answer it lands
-// on the receipt already used, and another part, from a drawer opened again, has its own. Each is claimed first
-// (./refund-asks.ts), so one sent from another drawer since this one opened refuses it.
+// (docs/decisions/0100-a-refund-is-made-once.md): all that is left under the payment's own, `p-<payment>`, or
+// `p1-<payment>` once one refund of it has failed, `p2-` once two have; a part under the key the console's drawer made
+// when it opened, `pp-<key>`, so pressed again after a lost answer it lands on the receipt already used, and another
+// part, from a drawer opened again, has its own. Each is claimed first (./refund-asks.ts), so one sent from another
+// drawer since this one opened refuses it.
 
 import { rupees } from "@maneman/web-kit/money";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
@@ -108,7 +109,9 @@ export async function refundPayment(
       amount,
       // A part that is all that is left is the whole, so the same sum always has the same receipt.
       receipt: refundReceipt(
-        amount === left ? { kind: "payment", paymentId: asked.paymentId } : { kind: "payment_part", key: drawer.key },
+        amount === left
+          ? { kind: "payment", paymentId: asked.paymentId, failed: drawer.seen.failed }
+          : { kind: "payment_part", key: drawer.key },
       ),
       notes: { payment_id: asked.paymentId, reason: asked.reason },
     },

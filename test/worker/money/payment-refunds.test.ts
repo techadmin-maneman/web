@@ -341,6 +341,20 @@ describe("POST /api/payments/{id}/refund", () => {
     expect(await codeOf(await send(asked))).toBe("terms_changed");
   });
 
+  // Razorpay takes a receipt once, a refund it took and failed later included.
+  it("sends the whole again, once, after a refund of the whole failed", async () => {
+    expect(await codeOf(await refund())).toBe("sent");
+    await env.DB.prepare("UPDATE refunds SET status = 'failed'").run();
+    const seen = await seenNow();
+    const again = (key: string) => send({ reason: "The first one failed", key, seen }).then(codeOf);
+    const answers = await Promise.all([DRAWER, OTHER].map(again));
+    expect(answers.filter((answer) => answer === "sent")).toHaveLength(1);
+    expect(payments.made.refunds).toEqual([
+      { paymentId: "pay_twice", amount: 3_000_000 },
+      { paymentId: "pay_twice", amount: 3_000_000 },
+    ]);
+  });
+
   // One made from Razorpay's dashboard, its webhook landing between the payment's read and the claim.
   it("claims nothing where another sum has gone back than the drawer saw", async () => {
     const seen = { given_back: 100_000, failed: 0, asked: 0 };
