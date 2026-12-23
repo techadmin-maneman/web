@@ -63,6 +63,15 @@ describe("a step with a message ops wrote", () => {
     if (copied.outcome !== "copied") throw new Error(copied.outcome);
     await passAll(copied.id);
     await sends(copied.id);
+    // The first goes in English alone, and a copy's words go only once both languages have passed.
+    expect(await remindOfCredits(FIRST)).toEqual([]);
+    await env.DB.prepare(
+      `INSERT INTO message_wording_texts (wording_id, language, body, takes, buttons, status)
+       SELECT t.wording_id, 'hi', t.body, t.takes, t.buttons, t.status
+       FROM message_wording_texts t JOIN message_wordings w ON w.id = t.wording_id WHERE w.message = ?1`,
+    )
+      .bind(copied.id)
+      .run();
     expect(await remindOfCredits(FIRST)).toHaveLength(1);
     expect(await written()).toMatchObject([{ kind: "credits_expiring" }]);
   });
