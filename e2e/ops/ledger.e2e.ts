@@ -212,26 +212,40 @@ test("adds up what was paid, less a payment that failed, and what the links woul
 });
 
 // Finance own refunds but reach a client's page only with Customer Care's access: the refund is on the ledger's row.
-test("refunds what is left of a payment from its ledger row, with why", async ({ page }) => {
-  const paid = LEDGER.payments[1];
-  const sent: unknown[] = [];
-  await answer(page, {
-    "GET /api/payments/ledger": json(LEDGER),
-    [`POST /api/payments/${paid?.id ?? ""}/refund`]: (route: Route) => {
-      sent.push(route.request().postDataJSON());
-      return json({ amount: 200_000 })(route);
-    },
+// Once sent, the row's status says it is on its way, and nothing beside it says so again.
+for (const { what, rupeesSent, sums, left } of [
+  { what: "what is left", rupeesSent: "2,000", sums: { given_back: 220_000, failed: 0, asked: 1 }, left: 0 },
+  { what: "a part", rupeesSent: "500", sums: { given_back: 70_000, failed: 0, asked: 1 }, left: 1 },
+] as const) {
+  test(`refunds ${what} of a payment from its ledger row, with why, and says so once`, async ({ page }) => {
+    const [first, paid] = LEDGER.payments;
+    const amount = sums.given_back - 20_000;
+    const ledger = changedBy(LEDGER, { ...LEDGER, payments: [first, { ...paid, refunds: sums }] }, json({ amount }));
+    const sent: unknown[] = [];
+    await answer(page, {
+      "GET /api/payments/ledger": ledger.read,
+      [`POST /api/payments/${paid?.id ?? ""}/refund`]: (route: Route) => {
+        sent.push(route.request().postDataJSON());
+        return ledger.write(route);
+      },
+    });
+    await page.goto("/ledger");
+    const payments = page.getByRole("region", { name: copy.payments.title, exact: true });
+    const row = payments.getByRole("row").filter({ hasText: "Rohit Malhotra" });
+    await row.getByRole("button", { name: clients.payments.refundLabel("Rs. 2,000") }).click();
+    const drawer = page.getByRole("dialog", { name: clients.payments.refundLabel("Rs. 2,000") });
+    await drawer.getByRole("textbox", { name: clients.payments.refundReason }).fill("Paid twice through the app");
+    await drawer.getByLabel(clients.payments.refundAmount).fill(rupeesSent.replace(",", ""));
+    await drawer.getByRole("button", { name: clients.payments.refundConfirm(`Rs. ${rupeesSent}`) }).click();
+    await expect(row).toContainText(`${copy.payments.refundProcessing}Rs. ${rupeesSent}`);
+    await expect(row.getByRole("status")).toHaveCount(0);
+    await expect(row.getByRole("button", { name: clients.payments.refundLabel("Rs. 1,500") })).toHaveCount(left);
+    const part = left === 0 ? {} : { amount };
+    const reason = "Paid twice through the app";
+    expect(sent).toEqual([{ reason, ...part, key: expect.any(String), seen: paid?.refunds }]);
+    await expectTableFits(page, payments.getByRole("table"), { to: 1024 });
   });
-  await page.goto("/ledger");
-  const payments = page.getByRole("region", { name: copy.payments.title, exact: true });
-  const row = payments.getByRole("row").filter({ hasText: "Rohit Malhotra" });
-  await row.getByRole("button", { name: clients.payments.refundLabel("Rs. 2,000") }).click();
-  const drawer = page.getByRole("dialog", { name: clients.payments.refundLabel("Rs. 2,000") });
-  await drawer.getByRole("textbox", { name: clients.payments.refundReason }).fill("Paid twice through the app");
-  await drawer.getByRole("button", { name: clients.payments.refundConfirm("Rs. 2,000") }).click();
-  await expect(row.getByRole("status")).toHaveText(clients.payments.refundAsked("Rs. 2,000"));
-  expect(sent).toEqual([{ reason: "Paid twice through the app", key: expect.any(String), seen: paid?.refunds }]);
-});
+}
 
 // Another drawer's refund went first: nothing more is sent, and the row shows what is left now.
 for (const { code, what, sums, left } of [

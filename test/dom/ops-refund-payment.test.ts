@@ -132,6 +132,30 @@ describe("refunding a payment from the console", () => {
     expect(page.textContent).toContain(copy.refundAsked(rupees(50_000)));
   });
 
+  // The Ledger's row says a refund is on its way by itself; a client's Payments tab gives the refund its own row.
+  it.each([
+    { what: "drops its own line on the Ledger's row once the list counts the refund", listed: true, said: false },
+    { what: "keeps its own line on a client's Payments tab", listed: false, said: true },
+  ])("$what", async ({ listed, said }) => {
+    const line = copy.refundAsked(rupees(50_000));
+    const show = (refunds: typeof PAYMENT.refunds) => {
+      act(() => {
+        root.render(createElement(RefundPayment, { entry: { ...PAYMENT, refunds }, listed }));
+      });
+    };
+    show(PAYMENT.refunds);
+    await answered();
+    await press(copy.refundOpen);
+    type(copy.refundReason, "Visit cut short");
+    type(copy.refundAmount, "500");
+    await press(copy.refundConfirm(rupees(50_000)));
+    show({ ...PAYMENT.refunds });
+    expect(page.textContent).toContain(line);
+    show({ given_back: 250_000, failed: 0, asked: 2 });
+    expect(page.textContent.includes(line)).toBe(said);
+    expect(button(copy.refundOpen) === undefined).toBe(said);
+  });
+
   it("asks nothing for more than is left, or for nothing", async () => {
     await openDrawer();
     type(copy.refundReason, "Goodwill");
