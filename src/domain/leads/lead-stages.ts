@@ -6,7 +6,7 @@ import { isLost } from "../attribution/lost-again.ts";
 import { AUTO_REPLY } from "../care/after-hours.ts";
 import { askedNot, askedNotSql, staffNotedSql } from "../../lib/asked-not.ts";
 import { notContactable } from "../clients/people.ts";
-import { toldStaffToStop } from "../messages/stop-messages.ts";
+import { toldToStop } from "../messages/stop-messages.ts";
 import { auditStatement, type AuditActor, type AuditEntry } from "../platform/audit.ts";
 import { noFollowUp } from "./lead-contacts.ts";
 import { leadLostReasons } from "./lost-words.ts";
@@ -36,7 +36,7 @@ interface LostChange {
  */
 const neverAgain = (db: D1Database, { personId, actor, requestId, now }: LostChange): D1PreparedStatement[] => [
   notContactable(db, personId),
-  ...toldStaffToStop(db, { personId, staff: actor, requestId, now }),
+  ...toldToStop(db, { personId, source: "told_staff", staff: actor, requestId, now }),
 ];
 
 /**

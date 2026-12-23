@@ -1,0 +1,21 @@
+// Whether someone may be called (docs/decisions/0441-calls-in-the-flows.md). A STOP ends calls and messages alike, for a
+// lead and a client, on WhatsApp, to staff or on a call; it stands until they agree anew to be contacted.
+
+import type { Rows } from "../../lib/rows.ts";
+
+/** That the person whose ID `person` is has not asked us to stop calling, or has agreed since to be contacted. */
+export const mayBeCalledSql = (person: string): string => `NOT EXISTS (SELECT 1 FROM call_stops stopped
+  WHERE stopped.person_id = ${person} AND stopped.at >= COALESCE((SELECT MAX(agreed.created_at) FROM consents agreed
+    WHERE agreed.person_id = ${person} AND agreed.purpose = 'contact' AND agreed.granted = 1), ''))`;
+
+/** Records that they asked, for the batch that writes the rest of their STOP. */
+export const stopCalls = (
+  db: D1Database,
+  stop: { readonly personId: string; readonly source: Rows["call_stops"]["source"]; readonly now: Date },
+): D1PreparedStatement =>
+  db
+    .prepare(
+      `INSERT INTO call_stops (id, person_id, source, at)
+       SELECT ?1, id, ?3, ?4 FROM people WHERE id = ?2 AND erased_at IS NULL`,
+    )
+    .bind(crypto.randomUUID(), stop.personId, stop.source, stop.now.toISOString());

@@ -46,6 +46,7 @@ export const CODE_WORDS = {
   no_answer: "No answer",
   wrong: "Wrong number",
   whatsapp_stop: "A STOP reply on WhatsApp",
+  on_call: "What you said on a call",
   told_staff: "You told our staff",
   message_link: "The link in a message",
   app_share_sheet: "Sharing from the app",

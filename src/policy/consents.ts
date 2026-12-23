@@ -69,6 +69,8 @@ export const CONSENT_SOURCES = [
   "erasure",
   "message_link",
   "whatsapp_stop",
+  // Said on one of the flows' calls.
+  "on_call",
   "told_staff",
 ] as const;
 export type ConsentSource = (typeof CONSENT_SOURCES)[number];
