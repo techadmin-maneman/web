@@ -55,6 +55,18 @@ const mark = (en: string, hi = en) =>
     .bind(en, hi)
     .run();
 
+/** The database, where WhatsApp passes the newest version after it was read and before words are let go. */
+const passingMeanwhile = () =>
+  new Proxy(env.DB, {
+    get: (db, key) =>
+      key === "batch"
+        ? async (statements: D1PreparedStatement[]) => {
+            if (statements.length === 3) await mark("passed");
+            return db.batch(statements);
+          }
+        : db.prepare.bind(db),
+  });
+
 /** The demo's next version, with WhatsApp's answer to it. */
 async function version(en: string, hi = en): Promise<void> {
   expect(await edit()).toBe("set");
@@ -69,17 +81,18 @@ const audits = async () =>
     .slice(-1);
 
 /** MSG91, where every submission is taken and every template of ours has passed. */
-function msg91(onSubmit: () => Promise<unknown> = () => Promise.resolve()) {
+function msg91(meanwhile: { submitting?: () => Promise<unknown>; listing?: () => Promise<unknown> } = {}) {
   const held = { name: "", languages: ["en", "hi"].map((language) => ({ language, status: "APPROVED" })) };
   const settings = { authKey: "key", integratedNumber: "919800000000", webhookToken: null, submitsWords: true };
   let submitted = 0;
   const { fetch } = fakeFetch({
     [SUBMIT_URL]: async () => {
       submitted += 1;
-      await onSubmit();
+      await meanwhile.submitting?.();
       return json({ status: "success", hasError: false });
     },
     [listUrl(settings.integratedNumber)]: async () => {
+      await meanwhile.listing?.();
       const name = (await env.DB.prepare("SELECT name FROM message_wordings").first<{ name: string }>())?.name ?? "";
       const languages = held.languages.map((each) => ({ ...each, category: "UTILITY" }));
       return json({ status: "success", hasError: false, data: [{ name, category: "UTILITY", languages }] });
@@ -120,9 +133,16 @@ describe("new words given up", () => {
     expect((await wordingsOf(env.DB, DEMO))[0]?.wentOutAt).toBeNull();
   });
 
+  it("never went out, where they were given up as WhatsApp's answer was read", async () => {
+    const before = await english();
+    await version("with_whatsapp");
+    await readAnswers(msg91({ listing: () => giveUp() }).context);
+    expect([await english(), (await wordingsOf(env.DB, DEMO))[0]?.wentOutAt]).toEqual([before, null]);
+  });
+
   it("are not sent on where one language is on its way to WhatsApp", async () => {
     await version("approved");
-    const { context, submitted } = msg91(() => giveUp());
+    const { context, submitted } = msg91({ submitting: () => giveUp() });
     await submitApproved(context);
     expect(submitted()).toBe(1);
     expect(await submitApproved(context)).toBe(0);
@@ -136,17 +156,8 @@ describe("new words given up", () => {
     expect((await Promise.all([giveUp(revision), giveUp(revision)])).sort()).toEqual(["conflict", "let_go"]);
     await version("with_whatsapp");
     const read = (await now()).next?.revision ?? "";
-    const passedMeanwhile = new Proxy(env.DB, {
-      get: (db, key) =>
-        key === "batch"
-          ? async (statements: D1PreparedStatement[]) => {
-              if (statements.length === 3) await mark("passed");
-              return db.batch(statements);
-            }
-          : db.prepare.bind(db),
-    });
     const named = { message: DEMO, revision: read, sentBy: AT };
-    expect(await giveUpWording(passedMeanwhile, named, ASHA)).toEqual({ outcome: "conflict" });
+    expect(await giveUpWording(passingMeanwhile(), named, ASHA)).toEqual({ outcome: "conflict" });
     expect((await now()).goingRevision).toBe(read);
   });
 });
@@ -192,6 +203,14 @@ describe("going back", () => {
     const revision = (await now()).goingRevision ?? "";
     expect((await Promise.all([back(revision), back(revision)])).sort()).toEqual(["conflict", "let_go"]);
     expect(await english()).toBe(second);
+  });
+
+  it("is refused where WhatsApp passed newer words since they were read", async () => {
+    await version("passed");
+    const named = { message: DEMO, revision: (await now()).goingRevision ?? "", sentBy: AT };
+    await version("with_whatsapp");
+    expect(await goBack(passingMeanwhile(), named, ASHA)).toEqual({ outcome: "conflict" });
+    expect((await wordingsOf(env.DB, DEMO)).map(({ isLetGo }) => isLetGo)).toEqual([false, false]);
   });
 
   it("leaves newer words on their way as they are", async () => {

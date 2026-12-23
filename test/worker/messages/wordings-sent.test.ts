@@ -129,6 +129,18 @@ describe("a message ops gave new words", () => {
     expect((await sent()).asked).toEqual([[second, "en"]]);
   });
 
+  it("goes in the version before where ops let the newest go, and in the old ones where they let go of both", async () => {
+    const first = await words({ version: 1 });
+    const second = await words({ version: 2 });
+    const letGo = (name: string) =>
+      env.DB.prepare("UPDATE message_wordings SET let_go_at = ?1 WHERE id = ?2").bind(NOW.toISOString(), name).run();
+    await letGo(second);
+    expect((await sent()).asked).toEqual([[first, "en"]]);
+    await letGo(first);
+    await env.DB.prepare("DELETE FROM outbound_messages").run();
+    expect((await sent()).asked).toEqual([[inForce(DEMO), "en"]]);
+  });
+
   it("goes in them though WhatsApp never approved the ones before", async () => {
     await markTemplate("awaiting", "consultation_booked_v1");
     await markTemplate("awaiting", "consultation_booked_v2");
@@ -136,6 +148,8 @@ describe("a message ops gave new words", () => {
     const name = await words();
     expect(await awaitingOf(env.DB, [DEMO, COHORT])).toEqual(new Set());
     expect((await sent()).asked).toEqual([[name, "en"]]);
+    await env.DB.prepare("UPDATE message_wordings SET let_go_at = ?1").bind(NOW.toISOString()).run();
+    expect(await awaitingOf(env.DB, [DEMO, COHORT])).toEqual(new Set([DEMO]));
   });
 
   it("goes in the old ones over the bridge, which waits for no approval", async () => {

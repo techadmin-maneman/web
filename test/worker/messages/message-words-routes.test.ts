@@ -27,7 +27,7 @@ interface Message {
   message: string;
   locked: boolean;
   standing: string | null;
-  going: { en: Words | null; hi: Words | null; approved: Did };
+  going: { en: Words | null; hi: Words | null; approved: Did; revision: string | null };
   new: { en: New | null; hi: New | null; approved: Did; went_out: string | null } | null;
   hindi_buttons: Words["buttons"] | null;
   details: { number: number; name: string; en: string; hi: string }[];
@@ -275,5 +275,58 @@ describe("an approval", () => {
     expect((await approve(now)).status).toBe(200);
     expect(await errorOf(await approve(now))).toEqual([409, "superseded", undefined]);
     expect(sent).toHaveLength(2);
+  });
+});
+
+describe("words let go", () => {
+  const giveUp = (revision: string | null) => write("POST", `${DEMO}/give-up`, { revision });
+  const goBack = (revision: string | null) => write("POST", `${DEMO}/go-back`, { revision });
+  /** New words WhatsApp has passed in both languages. */
+  async function passed(): Promise<Message> {
+    await edit("en");
+    await approve();
+    await mark("en", "passed");
+    await mark("hi", "passed");
+    return read();
+  }
+
+  it("are given up while WhatsApp has them, and the message may be changed again", async () => {
+    const before = await read();
+    await edit("en");
+    await approve();
+    const { revision } = await read();
+    const answer = await giveUp(revision);
+    expect([answer.status, await messageOf(answer)]).toEqual([200, before]);
+    expect(await errorOf(await giveUp(revision))).toEqual([409, "superseded", undefined]);
+    expect((await edit("en")).status).toBe(200);
+  });
+
+  it("are left for the ones before, which the words going out name by their revision", async () => {
+    const before = await read();
+    expect(before.going.revision).toBeNull();
+    const { going } = await passed();
+    const answer = await goBack(going.revision);
+    expect([answer.status, await messageOf(answer)]).toEqual([200, before]);
+    expect(await errorOf(await goBack(going.revision))).toEqual([409, "superseded", undefined]);
+  });
+
+  it("are told as unreadable where a row of them cannot be read, refused a change, and given up", async () => {
+    const before = await read();
+    await edit("en");
+    await env.DB.prepare("UPDATE message_wording_texts SET takes = '[9' WHERE language = 'hi'").run();
+    const { standing, new: words, revision } = await read();
+    expect([standing, words, (await standings()).get(DEMO)?.standing]).toEqual(["unreadable", null, "unreadable"]);
+    expect(await errorOf(await edit("en"))).toEqual([409, "not_changeable", undefined]);
+    expect(await errorOf(await approve(revision))).toEqual([409, "not_changeable", undefined]);
+    expect(await messageOf(await giveUp(revision))).toEqual(before);
+  });
+
+  it("are neither in a locked flow, nor where no flow sends the message", async () => {
+    const body = { revision: crypto.randomUUID() };
+    for (const act of ["give-up", "go-back"]) {
+      const locked = await errorOf(await write("POST", `login_code_v1/${act}`, body));
+      const unsent = await errorOf(await write("POST", `stopped_v1/${act}`, body));
+      expect([act, locked, unsent]).toEqual([act, [409, "not_changeable", undefined], [404, "not_found", undefined]]);
+    }
   });
 });
