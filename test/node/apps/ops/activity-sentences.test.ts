@@ -267,6 +267,18 @@ describe("an entry as a sentence", () => {
     );
   });
 
+  it("names every alert of a refund that did not go through the same way", () => {
+    for (const kind of [
+      "refund_failed",
+      "hold_refund_failed",
+      "payment_refund",
+      "custom_order_refund",
+      "add_on_refund",
+      "fit_refund",
+    ])
+      expect(alertTitle(kind), kind).toBe(alertTitle("cancel_refund_failed"));
+  });
+
   it("names a client's chat or remedy by the client, with no page of its own to open", () => {
     const said = sentenceOf(
       entry({ action: "chat.close", subject: { kind: "conversation", id: "cv-1", label: "Neha Kapoor" } }),
