@@ -73,3 +73,7 @@
   align-items: center;
   gap: var(--sp-8);
 }
+
+.addCondition {
+  margin-block: var(--sp-12) var(--sp-16);
+}

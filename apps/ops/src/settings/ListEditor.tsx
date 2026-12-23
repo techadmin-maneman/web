@@ -4,12 +4,10 @@
 // step only the technician needs.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { ICONS } from "@maneman/brand/icons";
 import { Toast } from "@maneman/ui/Toast";
 import { Button } from "@maneman/ui/Button";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { Field, TextInput } from "@maneman/ui/Field";
-import { IconButton } from "@maneman/ui/IconButton";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { longDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -23,6 +21,7 @@ import { EDITING } from "../content/common.ts";
 import { settings } from "../content/settings.ts";
 import { whoWords } from "../lib/who.ts";
 import { useSaid } from "../lib/said.ts";
+import { Moves } from "./Moves.tsx";
 import styles from "./list-editor.module.css";
 
 const copy = settings.jobSheet;
@@ -208,39 +207,6 @@ function AddItem(props: {
   );
 }
 
-/** An item's own buttons, an icon each: up, down, and off the list. The first can't go up, nor the last down. */
-function Moves(props: {
-  name: string;
-  first: boolean;
-  last: boolean;
-  busy: boolean;
-  onUp: () => void;
-  onDown: () => void;
-  onRemove: () => void;
-}) {
-  const buttons = [
-    [copy.up(props.name), ACTION_ICONS.chevronUp, props.first, props.onUp],
-    [copy.down(props.name), ACTION_ICONS.chevronDown, props.last, props.onDown],
-    [copy.remove(props.name), ICONS.cross, false, props.onRemove],
-  ] as const;
-  return (
-    <span className={styles.moves}>
-      {buttons.map(([label, d, shut, onPress]) => (
-        <IconButton
-          key={d}
-          className={styles.move}
-          d={d}
-          size="sm"
-          label={label}
-          title={label}
-          disabled={shut || props.busy}
-          onClick={onPress}
-        />
-      ))}
-    </span>
-  );
-}
-
 /** What is off the list, each able to go back on while there is room. */
 function Removed(props: { off: readonly ListItem[]; shut: boolean; onPutBack: (item: ListItem) => void }) {
   return (
@@ -383,12 +349,10 @@ export function ListEditor(props: Props) {
                   }}
                 />
                 <Moves
-                  name={name}
-                  first={index === 0}
-                  last={index === lines.length - 1}
+                  words={{ up: copy.up(name), down: copy.down(name), remove: copy.remove(name) }}
                   busy={busy}
-                  onUp={() => void press(moved(lines, index, index - 1))}
-                  onDown={() => void press(moved(lines, index, index + 1))}
+                  onUp={index === 0 ? null : () => void press(moved(lines, index, index - 1))}
+                  onDown={index === lines.length - 1 ? null : () => void press(moved(lines, index, index + 1))}
                   onRemove={() => void press(lines.filter((_, at) => at !== index))}
                 />
               </li>

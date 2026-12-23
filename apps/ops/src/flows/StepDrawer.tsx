@@ -1,7 +1,6 @@
 // What was pressed on a flow's page, in the drawer at its right: the start, a step, a path or a fall-off, each a row a
 // line, changed where it reads by whoever may.
 
-import { classes } from "@maneman/ui/classes";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Notice } from "@maneman/ui/Notice";
 import { ReadRow } from "@maneman/ui/RecordRows";
@@ -10,18 +9,16 @@ import type { FlowStep } from "@rules/policy/flows.ts";
 import type { ReactNode } from "react";
 import { drawers as copy } from "../content/flow-drawers.ts";
 import { EVENTS } from "../content/flows.ts";
-import { endsIf, lockNote, pathLine } from "./drawer-words.ts";
-import { dropOf, pathOf, pathsOfStep } from "./flow-tree.ts";
+import { endsIf, lockNote } from "./drawer-words.ts";
+import { dropOf, pathOf } from "./flow-tree.ts";
 import type { Chosen, FlowPage, FlowView } from "./flow-view.ts";
-import { AfterRow } from "./EditRows.tsx";
+import { BranchRows } from "./BranchRows.tsx";
 import { Remove, removing } from "./Remove.tsx";
 import { CallRows, MessageRows } from "./SaidRows.tsx";
-import { askWords, isByStart, nameWords, oftenWords, upper, whenWords, whoWords } from "./step-words.ts";
+import { askWords, nameWords, oftenWords, upper, whoWords } from "./step-words.ts";
 import { WaitRows } from "./WaitRows.tsx";
 import { FallRows, PathRows } from "./WayRows.tsx";
 import styles from "./step-drawer.module.css";
-
-type Of<Kind extends FlowStep["kind"]> = Extract<FlowStep, { kind: Kind }>;
 
 function StartRows({ flow }: { flow: FlowView }) {
   return (
@@ -33,58 +30,6 @@ function StartRows({ flow }: { flow: FlowView }) {
       <ReadRow label={copy.endsIf} value={endsIf(flow)} />
       {flow.in_it !== null && <ReadRow label={copy.inItNow} value={copy.clients(flow.in_it)} />}
     </div>
-  );
-}
-
-/** A branch's conditions in the order they are asked, each with where it leads, then everyone left. */
-function BranchRows({ page, step }: { page: FlowPage; step: Of<"branch"> }) {
-  const { flow, tree } = page;
-  const byStart = isByStart(flow, step);
-  const paths = pathsOfStep(tree, step.id);
-  const lineOf = (key: string): string => {
-    const path = paths.find(({ id }) => id === `${step.id}:${key}`);
-    return path === undefined ? "" : pathLine(flow, path);
-  };
-  const rest = paths.find(({ id }) => id === `${step.id}:else`)?.label ?? "";
-  const restLine = lineOf("else");
-  return (
-    <>
-      <ol className={styles.items}>
-        {step.paths.map(({ when }, at) => {
-          const asked = at === 0 ? copy.if : copy.orIf;
-          return (
-            <li key={whenWords(flow, when)}>
-              <ReadRow
-                item
-                label={byStart ? copy.when : asked}
-                value={
-                  <>
-                    {whenWords(flow, when)}
-                    <span className={styles.sub}>{lineOf(String(at))}</span>
-                  </>
-                }
-              />
-            </li>
-          );
-        })}
-      </ol>
-      <div className={classes(form.record, styles.after)}>
-        {byStart ? (
-          <ReadRow
-            label={copy.when}
-            value={
-              <>
-                {rest}
-                <span className={styles.sub}>{restLine}</span>
-              </>
-            }
-          />
-        ) : (
-          <ReadRow label={rest === copy.no ? copy.ifNot : rest} value={restLine} />
-        )}
-        <AfterRow page={page} id={step.id} />
-      </div>
-    </>
   );
 }
 

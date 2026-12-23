@@ -1,7 +1,7 @@
 // What the drawers of a flow's page say of a step, a path or a fall-off, put together from the flow and the page's words
 // (../content/flow-drawers.ts): why it is locked, what it comes after and where it leads.
 
-import { fallsOf, type Fall, type FlowDefinition, type FlowStep } from "@rules/policy/flows.ts";
+import { fallsOf, reachedFrom, type Fall, type FlowDefinition, type FlowStep } from "@rules/policy/flows.ts";
 import { CHANGES } from "../content/flows.ts";
 import { drawers as copy, editing } from "../content/flow-drawers.ts";
 import {
@@ -107,6 +107,13 @@ export function placesIn(flow: FlowRead, tree: FlowTree): (readonly [place: stri
     ...tree.asides.map((path) => onPath(path)),
     ...falls.map(({ fall }) => [`fall:${fall.id}`, CHANGES[fall.happens]] as const),
   ];
+}
+
+/** The steps after one, each by its words: a flow never goes back. */
+export function laterThan(flow: FlowRead, from: string): (readonly [step: string, words: string])[] {
+  const { steps } = flow.definition;
+  const later = reachedFrom(new Map(steps.map((step) => [step.id, step])), from);
+  return steps.filter(({ id }) => later.has(id)).map(({ id }) => [id, placeWords(flow, id)]);
 }
 
 /** How late a message may still go, as a row of its own. */

@@ -3,13 +3,13 @@
 import { ReadRow, TextRow } from "@maneman/ui/RecordRows";
 import { TextButton } from "@maneman/ui/TextLink";
 import form from "@maneman/ui/forms.module.css";
-import { reachedFrom, type Fall, type FlowDefinition } from "@rules/policy/flows.ts";
+import type { Fall, type FlowDefinition } from "@rules/policy/flows.ts";
 import { changesOf } from "@rules/policy/flow-answers.ts";
 import type { ReactNode } from "react";
 import { drawers as copy } from "../content/flow-drawers.ts";
 import { CHANGES } from "../content/flows.ts";
 import { useIsPhone } from "../lib/media.ts";
-import { comingTo, fallLine, fallTo, thenWords, watchedWords } from "./drawer-words.ts";
+import { comingTo, fallLine, fallTo, laterThan, thenWords, watchedWords } from "./drawer-words.ts";
 import { PickRow, type Pick } from "./EditRows.tsx";
 import { asideNamed, BACK, fallChanged, freshId, ON, OWN, pathThen } from "./flow-edit.ts";
 import { isLost, pathOf, placeOf, stepsIn, type Drop, type Path } from "./flow-tree.ts";
@@ -39,10 +39,8 @@ function FallLink({ page, drop: { fall }, children }: { page: FlowPage; drop: Dr
 /** Where a path leads once its steps are done: on, or to a later step. */
 function ThenRow({ page, path }: { page: FlowPage; path: Path }) {
   const { flow } = page;
-  const { steps } = flow.definition;
   const [step = ""] = path.id.split(":");
   const from = step === "aside" ? path.to : step;
-  const later = reachedFrom(new Map(steps.map((each) => [each.id, each])), from);
   const last = path.steps.at(-1);
   return (
     <PickRow
@@ -52,9 +50,7 @@ function ThenRow({ page, path }: { page: FlowPage; path: Path }) {
       shown={thenWords(flow, path)}
       picks={[
         [ON, upper(copy.goesOn), pathThen(flow, path, ON)],
-        ...steps
-          .filter(({ id }) => later.has(id))
-          .map(({ id }): Pick => [id, placeWords(flow, id), pathThen(flow, path, id)]),
+        ...laterThan(flow, from).map(([id, words]): Pick => [id, words, pathThen(flow, path, id)]),
       ]}
     />
   );

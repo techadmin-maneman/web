@@ -1,5 +1,6 @@
 // What the drawers of a flow's page say: a row a line for the start, a step, a path or a fall-off, as it stands.
 
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { flowPage, tree } from "./flows.ts";
 
 const counted = (many: number, one: string, several: string): string => `${String(many)} ${many === 1 ? one : several}`;
@@ -106,6 +107,15 @@ export const editing = {
   length: (least: number, most: number) => `Enter a whole number from ${String(least)} to ${String(most)}.`,
   version: "Version",
   versions: { draft: "Draft", live: "Live" },
+  choose: "Choose",
+  orAnother: "Or another",
+  removeAsk: "Remove",
+  moves: (what: string) => ({
+    up: keptWhole(`Move up: ${what}`),
+    down: keptWhole(`Move down: ${what}`),
+    remove: keptWhole(`Remove: ${what}`),
+  }),
+  add: { condition: "Add condition", is: "Choose what happens." },
   remove: {
     step: "Remove step",
     asks: "Remove this step?",

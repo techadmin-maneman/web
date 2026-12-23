@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { placesIn, removingWords } from "../../../../apps/ops/src/flows/drawer-words.ts";
+import { asksFor, keyOf } from "../../../../apps/ops/src/flows/conditions.ts";
 import { editingOf } from "../../../../apps/ops/src/flows/editing.ts";
 import { latesOf, messageGoes, removed } from "../../../../apps/ops/src/flows/flow-edit.ts";
 import { treeOf } from "../../../../apps/ops/src/flows/flow-tree.ts";
@@ -29,7 +30,7 @@ const versionOf = ({ definition }: FlowRead, version: number, more: object) => (
   swapped: [],
   ...more,
 });
-const send = () => Promise.resolve(null);
+const send = () => Promise.resolve({ ok: true, body: null } as const);
 const editing = (flow: FlowRead, more: { locked?: boolean; step_locks?: StepLocks | null } = {}) =>
   editingOf(
     { mark: "m", locked: false, step_locks: {}, version: 1, versions: [versionOf(flow, 1, {})], ...more },
@@ -61,6 +62,26 @@ describe("what may be changed", () => {
     ];
     const flow = { mark: "m", locked: false, step_locks: {}, version: 2, versions };
     expect(editingOf(flow, later, send)?.release).toEqual(AFTER.definition);
+  });
+});
+
+describe("what a branch may ask", () => {
+  const branch = AFTER.definition.steps.find((step) => step.kind === "branch" && step.id === "which");
+  const nudge = AFTER.definition.steps.find((step) => step.kind === "branch" && step.paths.length > 1) ?? branch;
+  if (nudge?.kind !== "branch") throw new Error("no branch of several paths");
+  const taken = nudge.paths.flatMap(({ when }) => when.map(keyOf));
+
+  it("offers a new path only what none of the others asks", () => {
+    const offered = asksFor("after", nudge, -1).map(keyOf);
+    expect(offered.length).toBeGreaterThan(0);
+    expect(offered.filter((key) => taken.includes(key))).toEqual([]);
+  });
+
+  it("offers a path what it asks already, and nothing the flow cannot tell", () => {
+    const [first] = nudge.paths;
+    const offered = asksFor("after", nudge, 0).map(keyOf);
+    expect(offered).toEqual(expect.arrayContaining(first?.when.map(keyOf) ?? []));
+    expect(offered).not.toContain(keyOf({ fact: "review_asked" }));
   });
 });
 
