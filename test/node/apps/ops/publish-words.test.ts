@@ -149,6 +149,25 @@ describe("a draft's changes beside each other", () => {
     expect(others).not.toEqual(first);
   });
 
+  it("name a step by a path only while it is first on that path", () => {
+    const placed = moved(AFTER, "week_none", "may_follow");
+    if (placed === null) throw new Error("no such edit");
+    const said = lines(placed);
+    expect(said.join("\n")).not.toMatch(/to “WhatsApp about launches not given”/);
+    expect(said).toContainEqual(expect.stringMatching(/ to “7 days after the demo/));
+    expect(laterThan(AFTER, "two_days").map(([, words]) => words)).toContainEqual(
+      expect.stringMatching(/^WhatsApp about launches not given/),
+    );
+  });
+
+  it("tell two steps apart that paths of one name lead to", () => {
+    const to = (step: string) => lines(pathAdded(AFTER, "may_follow", { when: [{ fact: "fit_booked" }], to: step }));
+    const [week, day, booked] = [to("week_own"), to("day_own"), to("week_booked")];
+    expect(week).toEqual([expect.stringMatching(/ added, to “7 days after the demo, after They wear /)]);
+    expect(day).toEqual([expect.stringMatching(/ added, to “8 days after the demo, after They wear /)]);
+    expect(booked).toEqual([expect.stringMatching(/ added, to “7 days after the demo, after A fit is booked or /)]);
+  });
+
   it("name the way of those a wait is past for, where a step is put on it", () => {
     const credits = flowRead("credits");
     const now = moved(credits, "last_after", "path:first_days:past");
