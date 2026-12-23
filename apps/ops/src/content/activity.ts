@@ -430,7 +430,7 @@ export const activity = {
     hold: "Booking hold",
     kit_template: "Kit template",
     launch: "Launch",
-    lead_group: "Lead group",
+    lead_group: "Cohort",
     leave_request: "Leave",
     message_words: "Message",
     move_proposal: "Proposed move",
