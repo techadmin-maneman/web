@@ -12,7 +12,7 @@ export type Sent =
   { readonly ok: true; readonly body: unknown } | ({ readonly ok: false; readonly first?: string | null } & Failure);
 
 /** The words for a refused edit, by its code. */
-export const refusedWords = (first: string | null): Readonly<Record<string, string>> =>
+const refusedWords = (first: string | null): Readonly<Record<string, string>> =>
   first === null ? copy.errors : { ...copy.errors, superseded: supersededBy(first) };
 
 export interface Editing {

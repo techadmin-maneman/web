@@ -128,9 +128,7 @@ describe("a draft", () => {
 
 describe("the flows in force", () => {
   const rows = databaseThrough()
-    .prepare(
-      `SELECT flow_id, MAX(version), definition FROM flow_versions WHERE live_at IS NOT NULL GROUP BY flow_id`,
-    )
+    .prepare(`SELECT flow_id, MAX(version), definition FROM flow_versions WHERE live_at IS NOT NULL GROUP BY flow_id`)
     .all();
 
   it.each(rows.map((row) => [String(row.flow_id), String(row.definition)]))("%s asks for each yes", (_, text) => {

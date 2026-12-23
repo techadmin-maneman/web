@@ -121,7 +121,7 @@ test("says a fall-off ends, with nowhere to press, where it leads to an end", as
 
 test("draws a flow's steps with who is at each, a message, a call and what is off or locked", async ({ page }) => {
   await opened(page);
-  await expect(page.getByText(flows.inItNow(6))).toBeVisible();
+  await expect(page.getByText(flows.inItNow(6, 0))).toBeVisible();
   await expect(at(page, "few_hours")).toContainText(flows.waiting(1));
   await expect(at(page, "follow_up")).toContainText("Your demo is done. Any question, reply here.");
   await expect(at(page, "ring")).toContainText("How did your demo go?");

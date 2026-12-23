@@ -53,6 +53,7 @@ export const FOLDER_EDGES: readonly string[] = [
   "dispatch -> booking",
   "dispatch -> cities",
   "dispatch -> clients",
+  "dispatch -> flows",
   "dispatch -> messages",
   "dispatch -> platform",
   "dispatch -> privacy",

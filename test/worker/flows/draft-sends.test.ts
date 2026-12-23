@@ -12,9 +12,8 @@ import { messageStep } from "../../../src/domain/flows/step-kinds.ts";
 import { figuresOf, loadFlows, serveTimed } from "../../../src/domain/flows/timed.ts";
 import { createLogger } from "../../../src/log.ts";
 import { FlowDefinition } from "../../../src/policy/flows.ts";
-import { markDatabase } from "../basics.ts";
+import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
-import { captureLogs, NOW } from "../helpers.ts";
 import { changedDuring, FIGURES, minute, passOf } from "./timed-pass.ts";
 
 const FIRST = "11111111-1111-4111-8111-111111111111";

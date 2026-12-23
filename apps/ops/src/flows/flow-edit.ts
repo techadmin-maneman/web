@@ -101,7 +101,7 @@ function partsOf(length: Length): { unit: Unit; amount: number | SettingAmount }
   if ("days" in length) return { unit: "days", amount: length.days };
   return "hours" in length ? { unit: "hours", amount: length.hours } : { unit: "minutes", amount: length.minutes };
 }
-export const lengthIn = ({ unit, many }: Typed): Length =>
+const lengthIn = ({ unit, many }: Typed): Length =>
   ({ days: { days: many }, hours: { hours: many }, minutes: { minutes: many } })[unit];
 
 export function typedOf(flow: FlowRead, step: Wait): Typed | null {

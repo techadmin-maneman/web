@@ -8,9 +8,8 @@ import { moveAll } from "../../../src/domain/flows/moving.ts";
 import { EVENING_BEFORE, TWO_HOURS_BEFORE } from "../../../src/domain/flows/visit-day.ts";
 import { createLogger } from "../../../src/log.ts";
 import { ENGINE, FlowDefinition, type FlowStep } from "../../../src/policy/flows.ts";
-import { markDatabase, NOW } from "../basics.ts";
+import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
-import { captureLogs } from "../helpers.ts";
 import { opsPublish } from "./edits.ts";
 import { FIGURES, minute, passOf } from "./timed-pass.ts";
 
