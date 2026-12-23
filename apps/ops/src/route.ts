@@ -220,13 +220,14 @@ export const STOCK_VIEWS = ["on-hand", "expiring", "movements", "labels", "place
 export type StockView = (typeof STOCK_VIEWS)[number];
 
 /**
- * A page, as its path names it. Three sections have pages beneath them:
+ * A page, as its path names it. Three sections and Settings have pages beneath them:
  *
  *   /clients/:id/:tab       a client's page, a tab at a time
  *   /technicians/:id/:tab   a technician's page: their week, hours, leave, phones and kit
  *   /suppliers/:id/:tab     a supplier's page: its items, orders and claims
  *   /settings               on a phone, Settings' groups; at a desk, its first page
  *   /settings/:tab          one of Settings' pages
+ *   /settings/flows/:id     a flow's page, its id a word of ours, "after", never a uuid
  *   /more                   on a phone, the navigation the tab bar has no room for
  *
  * Anything else, "/" included, is where the console opens: Today, or the first page the person may open.
@@ -234,7 +235,7 @@ export type StockView = (typeof STOCK_VIEWS)[number];
 export type Route =
   | { readonly page: PlainPage }
   | { readonly page: "more" }
-  | { readonly page: "settings"; readonly tab: SettingsTab | null }
+  | { readonly page: "settings"; readonly tab: SettingsTab | null; readonly flowId?: string }
   | { readonly page: "clients"; readonly clientId: string | null; readonly tab: ClientTab }
   | { readonly page: "technicians"; readonly technicianId: string | null; readonly tab: TechnicianTab }
   | { readonly page: "suppliers"; readonly supplierId: string | null; readonly tab: SupplierTab }
@@ -248,7 +249,8 @@ export const SETTINGS_GROUPS_PATH = "/settings";
 const oneOf = (tabs: readonly string[]): string => `(${tabs.join("|")})`;
 const ID = "([0-9a-f-]{36})";
 const CLIENT_PATH = new RegExp(`^/clients(?:/${ID}(?:/${oneOf(CLIENT_TABS)})?)?$`);
-const SETTINGS_PATH = new RegExp(`^/settings(?:/${oneOf(SETTINGS_PAGES.map((each) => each.tab))})?$`);
+const SETTINGS_TAB = oneOf(SETTINGS_PAGES.map((each) => each.tab));
+const SETTINGS_PATH = new RegExp(`^/settings(?:/${SETTINGS_TAB}|/flows/([a-z][a-z0-9_-]{0,63}))?$`);
 const TECHNICIAN_PATH = new RegExp(`^/technicians(?:/${ID}(?:/${oneOf(TECHNICIAN_TABS)})?)?$`);
 const SUPPLIER_PATH = new RegExp(`^/suppliers(?:/${ID}(?:/${oneOf(SUPPLIER_TABS)})?)?$`);
 const STOCK_PATH = new RegExp(`^/stock(?:/${oneOf(STOCK_VIEWS.slice(1))})?$`);
@@ -306,6 +308,7 @@ function knownRoute(asked: string): Route | null {
   const client = CLIENT_PATH.exec(path);
   if (client !== null) return { page: "clients", clientId: client[1] ?? null, tab: clientTabOf(client[2]) };
   const setting = SETTINGS_PATH.exec(path);
+  if (setting?.[2] !== undefined) return { page: "settings", tab: "flows", flowId: setting[2] };
   if (setting !== null) return { page: "settings", tab: settingsTabOf(setting[1]) };
   const technician = TECHNICIAN_PATH.exec(path);
   if (technician !== null) {
@@ -324,6 +327,9 @@ function knownRoute(asked: string): Route | null {
 export const routeOf = (path: string): Route => knownRoute(path) ?? TODAY;
 
 export const settingsPath = (tab: SettingsTab): string => `/settings/${tab}`;
+
+/** A flow's page: its steps. */
+export const flowPath = (flowId: string): string => `${settingsPath("flows")}/${flowId}`;
 
 /** Settings' page that holds a rule. */
 export function rulePageOf(name: string): SettingsPage {
@@ -555,6 +561,6 @@ export function keyOf(route: Route): string {
   if (route.page === "clients") return `clients/${route.clientId ?? ""}`;
   if (route.page === "technicians") return `technicians/${route.technicianId ?? ""}`;
   if (route.page === "suppliers") return `suppliers/${route.supplierId ?? ""}`;
-  if (route.page === "settings") return `settings/${route.tab ?? ""}`;
+  if (route.page === "settings") return `settings/${route.tab ?? ""}/${route.flowId ?? ""}`;
   return route.page;
 }

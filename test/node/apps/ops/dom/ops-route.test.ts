@@ -21,6 +21,7 @@ import {
   rulePath,
   SECTION_NAMES,
   SECTIONS,
+  flowPath,
   settingsPath,
   stockPath,
   SETTINGS_PAGE_NAMES,
@@ -124,6 +125,16 @@ describe("the ops console’s routes", () => {
     expect(routeOf(stockPath("movements"))).toEqual({ page: "stock", view: "movements" });
     expect(routeOf("/stock/on-hand")).toEqual({ page: "today" });
     expect(routeOf(`/clients/${CLIENT}/photos`)).toEqual({ page: "clients", clientId: CLIENT, tab: "photos" });
+  });
+
+  it("opens a flow’s page at its own path, under Settings’ Flows", () => {
+    expect(routeOf(flowPath("after"))).toEqual({ page: "settings", tab: "flows", flowId: "after" });
+    expect(routeOf(settingsPath("flows"))).toEqual({ page: "settings", tab: "flows" });
+    for (const path of ["/settings/flows/", "/settings/flows/After", "/settings/flows/after/steps"]) {
+      expect(routeOf(path), path).toEqual({ page: "today" });
+    }
+    expect(keyOf(routeOf(flowPath("after")))).not.toBe(keyOf(routeOf(settingsPath("flows"))));
+    expect(keyOf(routeOf(flowPath("after")))).not.toBe(keyOf(routeOf(flowPath("fit"))));
   });
 
   it("links to a rule on the page of Settings that holds it", () => {
