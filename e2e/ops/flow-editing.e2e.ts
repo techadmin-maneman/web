@@ -97,7 +97,9 @@ test("shows the changes and checks as they are now where someone changed the flo
   await button(page, words.publish.button).click();
   const drawer = drawerOf(page, words.publish.button);
   await button(drawer, words.publish.yes).click();
-  await expect(drawer).toContainText(words.publish.movedBy("Neha", theirs.draft_state?.edited_at ?? ""));
+  await expect(drawer.getByRole("alert")).toContainText(
+    words.publish.movedBy("Neha", theirs.draft_state?.edited_at ?? ""),
+  );
   await expect(drawer).toContainText(words.faults.approved(OPEN.name));
   await expect(button(drawer, words.publish.yes)).toBeDisabled();
 });
@@ -106,7 +108,7 @@ test("says on the page that someone else published the draft, with no drawer lef
   await open(page, drafted(), (on) => ({ "POST /api/flows/{id}/publish": takes(on, OPEN, "superseded") }));
   await button(page, words.publish.button).click();
   await button(drawerOf(page, words.publish.button), words.publish.yes).click();
-  await expect(page.getByText(words.publish.gone)).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: words.publish.gone })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
@@ -128,8 +130,10 @@ test("switches a flow off, those in it stopped too where asked, and on again", a
   await button(drawer, words.turn.off).click();
   await expect(drawer).toHaveCount(0);
   await expect(page.getByText(flows.status.off, { exact: true })).toBeVisible();
+  await expect(page.getByText(words.turn.done.off)).toBeVisible();
   await button(page, words.turn.on).click();
   await expect(button(page, words.turn.off)).toBeVisible();
+  await expect(page.getByText(words.turn.done.on)).toBeVisible();
   expect(server.sent).toEqual([
     { on: false, stop_them: true },
     { on: true, stop_them: false },
