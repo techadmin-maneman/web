@@ -109,6 +109,8 @@ export const AFTER_THE_DEMO: Flow = {
   locked: false,
   problems: [],
   in_it: 6,
+  mark: "mark-1",
+  draft_state: null,
   step_locks: { going_ahead: "all" },
   version: 1,
   versions: [VERSION],
@@ -193,6 +195,7 @@ const AFTER_LISTED: Listed = {
   published_at: "2027-08-30T06:00:00.000Z",
   published_by: null,
   draft: null,
+  draft_changes: null,
 };
 
 export const FLOWS: OpsReply<"/api/flows"> = {
