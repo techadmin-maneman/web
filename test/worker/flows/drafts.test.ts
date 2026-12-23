@@ -136,6 +136,22 @@ describe("a draft", () => {
     expect((await read()).draft_state).toBeNull();
   });
 
+  it("may not ask what nothing in its flow can tell", async () => {
+    const flow = await read();
+    const asking = (fact: "booked_since" | "fit_booked") =>
+      withStep(definitionOf(flow), "still_going_ahead", (step) =>
+        step.kind === "branch"
+          ? { ...step, paths: [...step.paths, { when: [{ not: fact }], next: step.otherwise }] }
+          : step,
+      );
+    expect(await refusal(await write("draft", flow.mark, asking("booked_since")))).toEqual([
+      400,
+      "invalid_request",
+      "booked_since is not known in this flow",
+    ]);
+    expect((await write("draft", flow.mark, asking("fit_booked"))).status).toBe(200);
+  });
+
   it("may not be made of a flow no one may change, nor of none", async () => {
     const payments = await read("payments");
     expect(await refusal(await write("draft", payments.mark, definitionOf(payments), "payments"))).toEqual([

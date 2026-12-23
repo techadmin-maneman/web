@@ -5,6 +5,7 @@
 import type { Rows } from "../../lib/rows.ts";
 import { storedJson } from "../../lib/stored-json.ts";
 import type { PublishFault } from "../../policy/flow-checks.ts";
+import { unansweredIn } from "../../policy/flow-answers.ts";
 import { flowChanges } from "../../policy/flow-diff.ts";
 import { editProblems } from "../../policy/flow-edits.ts";
 import { FlowDefinition, StepLocks } from "../../policy/flows.ts";
@@ -107,6 +108,12 @@ function discard(db: D1Database, edit: Edit, draft: NonNullable<Standing["draft"
   });
 }
 
+/** Why an edit of a flow may not stand beside the version in force; empty where it may. */
+const refusedBy = (id: string, { live, locks }: Standing, now: FlowDefinition): string[] => [
+  ...editProblems(live.definition, now, locks),
+  ...unansweredIn(id, live.definition, now),
+];
+
 /** Keeps an edit as the flow's draft. One that says what the version in force says leaves no draft. */
 export async function saveDraft(
   db: D1Database,
@@ -114,8 +121,8 @@ export async function saveDraft(
 ): Promise<{ readonly kind: "done" } | Refused | { readonly kind: "refused"; readonly problems: string[] }> {
   const standing = await standingOf(db, edit);
   if ("kind" in standing) return standing;
-  const { locks, live, draft } = standing;
-  const problems = editProblems(live.definition, edit.definition, locks);
+  const { live, draft } = standing;
+  const problems = refusedBy(edit.id, standing, edit.definition);
   if (problems.length > 0) return { kind: "refused", problems };
   const changes = flowChanges(live.definition, edit.definition).length;
   if (changes === 0) return draft === null ? { kind: "done" } : landedOr(await discard(db, edit, draft));
@@ -166,7 +173,7 @@ export async function publishDraft(
   if (definition === null) return { kind: "faults", faults: [{ check: "whole", problem: "it cannot be read" }] };
   const faults: PublishFault[] = [
     ...(await faultsNow(db, definition, { locks, valueOf: await settingValues(db) })),
-    ...editProblems(live.definition, definition, locks).map((problem) => ({ check: "whole" as const, problem })),
+    ...refusedBy(edit.id, standing, definition).map((problem) => ({ check: "whole" as const, problem })),
   ];
   if (faults.length > 0) return { kind: "faults", faults };
   const at = edit.now.toISOString();

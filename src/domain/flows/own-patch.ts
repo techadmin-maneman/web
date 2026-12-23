@@ -23,12 +23,20 @@ const FIRST_SERVICE = {
   also: firstOwnPatchSql("a"),
 } as const;
 
+/** Read however a run began, so that what ops ask or watch for is known of everyone in the flow. */
+const FACTS = {
+  own_patch: wearsTheirOwnSql("p.id"),
+  visit_booked_or_own_service_done: visitBookedOrServicedSql("p.id"),
+  person_lost: "EXISTS (SELECT 1 FROM person_attribution pa WHERE pa.person_id = p.id AND pa.lost_reason IS NOT NULL)",
+  agreed_to_launches: agreedToOwnPatchSql("p.id"),
+};
+
 /** The care guide, a few hours after our first service of it. */
 export const OWN_PATCH_CARE: Source = {
   ...OWN,
   waits: ["few_hours"],
   starts: doneIn(FIRST_SERVICE),
-  reads: () => ({ ...readDone(FIRST_SERVICE), facts: {} }),
+  reads: () => ({ ...readDone(FIRST_SERVICE), facts: FACTS }),
 };
 
 /** The nudge to book that service, from the reminder hour in the client's city. */
@@ -51,13 +59,7 @@ export const OWN_PATCH_NUDGE: Source = {
     about: "r.person_id",
     moment: { name: "trigger" },
     sent: "m.person_id = r.person_id",
-    facts: {
-      own_patch: wearsTheirOwnSql("p.id"),
-      visit_booked_or_own_service_done: visitBookedOrServicedSql("p.id"),
-      person_lost:
-        "EXISTS (SELECT 1 FROM person_attribution pa WHERE pa.person_id = p.id AND pa.lost_reason IS NOT NULL)",
-      agreed_to_launches: agreedToOwnPatchSql("p.id"),
-    },
+    facts: FACTS,
     // One still to go, or that failed, leaves the run where it is.
     known: {
       step: "welcome",
