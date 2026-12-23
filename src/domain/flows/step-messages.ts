@@ -1,11 +1,11 @@
 // What the messages of a flow say, to show to staff: the words that go now, filled with made-up samples.
 
-import { approvedParams, type ApprovedTemplate } from "../../config/approved-templates.ts";
+import { approvedParams, type TemplateForm } from "../../config/approved-templates.ts";
 import { isKnownTemplate } from "../../config/message-templates.ts";
 import { consentOfMessage, type MessageConsent } from "../../policy/consents.ts";
 import type { FlowDefinition } from "../../policy/flows.ts";
 import { templatesToShow } from "../messages/template-rows.ts";
-import { samplesOf } from "../messages/template-samples.ts";
+import { samplesOf, wordedSamplesOf } from "../messages/template-samples.ts";
 
 interface Words {
   readonly body: string;
@@ -28,9 +28,9 @@ export interface StepMessage {
   readonly hi_approved: boolean;
 }
 
-function wordsOf(form: ApprovedTemplate | null): Words | null {
+function wordsOf(form: TemplateForm | null, samples: readonly string[]): Words | null {
   if (form === null || form.body === "") return null;
-  const params = approvedParams(form, samplesOf(form.name, form.language)) ?? [];
+  const params = approvedParams(form, samples) ?? [];
   const labels = form.buttons.flatMap((button) => ("label" in button ? [button] : []));
   return {
     body: form.body.replace(/\{\{(\d+)\}\}/g, (variable, position: string) => params[Number(position) - 1] ?? variable),
@@ -45,12 +45,16 @@ export async function stepMessages(db: D1Database, versions: readonly FlowDefini
     steps.flatMap((step) => (step.kind === "message" ? step.template : [])),
   );
   const templates = await templatesToShow(db, [...new Set(named)].filter(isKnownTemplate));
-  return [...templates].map(([template, { approved, forms, awaitingHindi }]) => ({
+  return [...templates].map(([template, { name, approved, forms, worded, awaitingHindi }]) => ({
     template,
-    approved,
+    approved: approved || worded !== null,
     consent: consentOfMessage(template),
-    en: wordsOf(forms.en),
-    hi: wordsOf(forms.hi ?? awaitingHindi),
-    hi_approved: forms.hi !== null,
+    en:
+      worded === null ? wordsOf(forms.en, samplesOf(name, "en")) : wordsOf(worded.en, wordedSamplesOf(template, "en")),
+    hi:
+      worded === null
+        ? wordsOf(forms.hi ?? awaitingHindi, samplesOf(name, "hi"))
+        : wordsOf(worded.hi, wordedSamplesOf(template, "hi")),
+    hi_approved: forms.hi !== null || worded !== null,
   }));
 }

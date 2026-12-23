@@ -182,7 +182,9 @@
     // Where YouCam fetches each look's reference photograph: public, so production's host for staging too, whose
     // own sits behind Access. The path ends in the references' version (src/config/presets.ts).
     "TRYON_REFS_URL": "http://localhost:4321/refs/v1",
-    "MESSAGING_ENABLED": "true"
+    "MESSAGING_ENABLED": "true",
+    // Whether the words ops give a message go to WhatsApp for approval (docs/decisions/0442-new-wording-goes-to-whatsapp.md).
+    "MESSAGE_WORDS_SUBMITTED": "false"
   },
   "env": {
     "staging": {
@@ -365,7 +367,10 @@
         // Where YouCam fetches each look's reference photograph: public, so production's host for staging too, whose
         // own sits behind Access. The path ends in the references' version (src/config/presets.ts).
         "TRYON_REFS_URL": "https://maneman.in/refs/v1",
-        "MESSAGING_ENABLED": "true"
+        "MESSAGING_ENABLED": "true",
+        // Whether the words ops give a message go to WhatsApp for approval (docs/decisions/0442-new-wording-goes-to-whatsapp.md):
+        // off, so a trial of words here sends WhatsApp nothing.
+        "MESSAGE_WORDS_SUBMITTED": "false"
       }
     },
     "production": {
@@ -558,7 +563,10 @@
         // Where YouCam fetches each look's reference photograph: public, so production's host for staging too, whose
         // own sits behind Access. The path ends in the references' version (src/config/presets.ts).
         "TRYON_REFS_URL": "https://maneman.in/refs/v1",
-        "MESSAGING_ENABLED": "true"
+        "MESSAGING_ENABLED": "true",
+        // Whether the words ops give a message go to WhatsApp for approval: not until the console has the screen for
+        // them (docs/decisions/0442-new-wording-goes-to-whatsapp.md).
+        "MESSAGE_WORDS_SUBMITTED": "false"
       }
     }
   }

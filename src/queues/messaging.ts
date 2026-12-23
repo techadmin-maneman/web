@@ -52,7 +52,7 @@ import { composeVisitMessage, paidInApp } from "../domain/messages/visit-message
 import { composeTechnicianUpdate } from "../domain/messages/technician-updates.ts";
 import { alertFailed } from "./message-failed.ts";
 import { resultContent } from "./result-message.ts";
-import { inItsTemplate, sendContent, type Said } from "./send-content.ts";
+import { inItsTemplate, sendInItsWords, type Said } from "./send-content.ts";
 import { messageInChat } from "../domain/care/automatic-messages.ts";
 import { chatLeavesNumber } from "../domain/care/chat-opened.ts";
 import { composeMoveProposed } from "../domain/messages/move-proposal-text.ts";
@@ -72,7 +72,7 @@ import { composeUpiReceived } from "../domain/money/upi-payments.ts";
 import { composeCustomOrderPaid } from "../domain/money/custom-order-payments.ts";
 import { composeCustomOrderRefunded } from "../domain/money/custom-order-refunds.ts";
 import { composePaymentLink } from "../domain/money/pay-links.ts";
-import type { ApprovedTemplate } from "../config/approved-templates.ts";
+import type { TemplateForm } from "../config/approved-templates.ts";
 
 const RETRY_DELAY_SECONDS = 30;
 /** A send claimed longer ago than this is taken to have died, and may be claimed again. */
@@ -151,6 +151,8 @@ interface MessageRow {
   kind: MessageKind;
   subject_id: string;
   person_id: string;
+  /** What it went as, where it was sent before; null for one never sent. */
+  template_version: string | null;
   mobile_e164: string;
   name: string;
   /** One of our own scripts' records, or a staging test's (src/policy/staging-test-records.ts). */
@@ -169,7 +171,7 @@ export interface Sendable {
   readonly hindi?: HindiParams;
   readonly language?: ChatLanguage;
   /** The template's approved form in that language (src/domain/messages/template-rows.ts); null for one never submitted. */
-  readonly form?: ApprovedTemplate | null;
+  readonly form?: TemplateForm | null;
   readonly media?: { readonly url: () => Promise<string>; readonly type: ImageType };
   /**
    * The same news as a message with buttons, its image above them, to someone who wrote to us today; the template goes
@@ -312,7 +314,7 @@ async function markSent(
     readonly messageId: string;
     readonly providerMessageId: string | null;
     readonly said: Said | null;
-    readonly templateVersion: TemplateName | null;
+    readonly templateVersion: string | null;
     readonly at: Date;
   },
 ): Promise<void> {
@@ -384,17 +386,20 @@ export async function sendMessage({
   if (!messaging.enabled) return skip("messaging is off");
   if (messageHeldBack(messaging, row)) return skip("number not on the allowlist");
   const paysInApp = config.settings.payBeforeFit && takesPaymentsOnline(deps.payments);
-  const composed = await contentOf(db, config, row, { now, paysInApp });
-  if ("skip" in composed) return skip(composed.skip);
+  const says = await contentOf(db, config, row, { now, paysInApp });
+  if ("skip" in says) return skip(says.skip);
   const stopLink = await stopLinkOf(config, row, now);
-  const content = await inItsTemplate({ db, deps, log, messaging }, row.person_id, { ...composed, stopLink });
+  const composed = { ...says, stopLink };
+  const sending = { db, deps, log, messaging };
+  const content = await inItsTemplate(sending, row.person_id, composed);
   if ("skip" in content) return skip(content.skip);
 
   const claim = await claimSend(db, messageId, now);
   if (claim === null) return {};
 
   const wording = await messageWording(db, content.template, stopLink !== undefined);
-  const { result, said, templateVersion } = await sendContent(deps, row.mobile_e164, {
+  const to = { personId: row.person_id, mobileE164: row.mobile_e164 };
+  const { result, said, templateVersion } = await sendInItsWords(sending, to, composed, {
     ...content,
     ...(sendsToApp(content.template) ? { appLink: CLIENT_ORIGIN[config.environment] } : {}),
     ...(wording === undefined ? {} : { wording }),
@@ -404,7 +409,8 @@ export async function sendMessage({
     const { providerMessageId } = result;
     await markSent(db, row, { messageId, providerMessageId, said, templateVersion, at: deps.now() });
     log.info("message_sent", { attempts: claim.attempts });
-    if (row.kind === "consultation_confirmation") {
+    // Once: one put back on the queue after it was sent keeps the name of the template it went as.
+    if (row.kind === "consultation_confirmation" && row.template_version === null) {
       const { environment, settings } = config;
       const chat = { db, messaging: deps.messaging, environment, settings, log, now: deps.now() };
       await afterConfirmation(chat, row.subject_id);
@@ -437,7 +443,8 @@ export async function sendMessage({
 function messageRowOf(db: D1Database, messageId: string): Promise<MessageRow | null> {
   return db
     .prepare(
-      `SELECT m.state, m.attempts, m.created_at, m.kind, m.subject_id, m.person_id, p.mobile_e164, p.name, p.test_record, p.erased_at
+      `SELECT m.state, m.attempts, m.created_at, m.kind, m.subject_id, m.person_id, m.template_version, p.mobile_e164,
+         p.name, p.test_record, p.erased_at
        FROM outbound_messages m JOIN people p ON p.id = m.person_id
        WHERE m.id = ?1`,
     )

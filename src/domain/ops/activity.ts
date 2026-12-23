@@ -3,7 +3,9 @@
 // days it fell on (docs/decisions/0394-activity-by-person-area-and-action.md), with each person and each record named
 // as the console knows them. A page at a time, each going on from the last.
 
+import { inForce } from "../../config/approved-templates.ts";
 import type { Surface } from "../../config/environments.ts";
+import { isKnownTemplate } from "../../config/message-templates.ts";
 import { recordsOfSql, standingRecordSql } from "../../lib/second-numbers.ts";
 import { instantsOf } from "../../lib/india-time.ts";
 import { AUDIT_ACTIONS, type AuditAction, type AuditActor } from "../platform/audit.ts";
@@ -316,6 +318,10 @@ function wordsPlace(key: string): string | null {
   return line === undefined ? null : `${line.group}, ${line.where}`;
 }
 
+/** A message ops gave new words, by the name the Words page has for it or for its version in force. */
+const messagePlace = (message: string): string | null =>
+  wordsPlace(`message:${message}`) ?? (isKnownTemplate(message) ? wordsPlace(`message:${inForce(message)}`) : null);
+
 /** A price by its service, else the late fee it is. */
 const priceLabel = (item: string, read: string | null): string | null => read ?? LATE_FEES[item] ?? null;
 
@@ -342,6 +348,7 @@ function labelOf(
   if (kind === "city") return cityLabel(id, read, detail);
   if (kind === "spend") return read === null ? null : channelNamed(read);
   if (kind === "word") return wordsPlace(id);
+  if (kind === "message_words") return messagePlace(id);
   return read;
 }
 

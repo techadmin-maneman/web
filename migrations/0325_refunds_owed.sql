@@ -1,4 +1,4 @@
--- Migration number: 0324
+-- Migration number: 0325
 -- What the system owes back of a payment with no other record of it (docs/decisions/0100-a-refund-is-made-once.md): an
 -- add-on taken off, a cancelled fit's advance, a visit closed with its work not done. A cancel's is on visit_changes and
 -- a no-show ruling's on no_show_refunds.

@@ -11,6 +11,7 @@ import { CLIENT_ROUTES } from "./client-routes.ts";
 import type { TaskGroup } from "./tasks.ts";
 import { alertArea, TASK_AREAS } from "./areas.ts";
 import { LINK_ROUTES } from "./link-routes.ts";
+import { WORDS_ROUTES } from "./words-routes.ts";
 export { NAMING_A_LINKS_PEOPLE } from "./link-routes.ts";
 import { inOwnAreas, inOwnPlaces, need, orGrowthsLead, readFromAnyPlace, RULES, type RouteNeed } from "./route-need.ts";
 
@@ -291,10 +292,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/spend/{id}/remove": need("growth", "manage"),
   "GET /api/flows": need("growth", "view"),
   "GET /api/flows/{id}": need("growth", "view"),
-  "GET /api/words": need("growth", "view"),
-  "GET /api/words/history": need("growth", "view"),
-  "POST /api/words": need("growth", "manage"),
-  "POST /api/words/publish": need("growth", "manage"),
+  ...WORDS_ROUTES,
   "POST /api/referral-channels": need("settings_growth", "manage"),
   "PATCH /api/referral-channels/{id}": need("settings_growth", "manage"),
   "POST /api/referral-channels/{id}/pause": need("settings_growth", "manage"),
