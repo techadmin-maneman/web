@@ -143,6 +143,12 @@ export const FLOW_FACTS = [
 ] as const;
 const Fact = z.enum(FLOW_FACTS);
 
+/** Who a flow may be for besides: where they are with us, one at a time, and what the visit it is about is for. */
+export const FLOW_AUDIENCE = ["lead", "consulted", "fitted", "active", "a_fit", "a_service"] as const;
+/** One thing true of everyone a flow takes; `came_by` is the campaign link they came by. */
+const OnlyFor = z.union([Fact, z.enum(FLOW_AUDIENCE), z.strictObject({ came_by: z.string().min(1).max(64) })]);
+export type OnlyFor = z.infer<typeof OnlyFor>;
+
 /** A link to the setting that holds a number, and what is added to it, for a wait that ends that long after another. */
 const Link = z.strictObject({
   setting: z.string().min(1),
@@ -307,7 +313,7 @@ const Often = z.enum(["every_time", "anew", "once_a_subject", "once_a_person"]);
 export const FlowDefinition = z.strictObject({
   starts: z.array(z.strictObject({ event: Event, often: Often })).min(1),
   /** Who it takes: all of these true of them. */
-  only_for: z.array(Fact),
+  only_for: z.array(OnlyFor),
   /** When a run ends early, for good: any of these true as a step is reached. Only for what cannot come undone. */
   leaves: z.array(Fact),
   steps: z.array(Step).min(1),

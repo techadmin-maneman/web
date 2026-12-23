@@ -6,6 +6,7 @@ import { dayClock } from "@maneman/web-kit/dates";
 import {
   ASKS,
   ASKS_WITHIN,
+  AUDIENCE,
   AWAITED,
   COUNTED_MESSAGE,
   COUNTED_VISIT,
@@ -239,8 +240,8 @@ export const oftenWords = ({ event, often }: FlowDefinition["starts"][number]): 
   (often === "once_a_subject" ? ONCE_FOR[event] : undefined) ?? OFTEN[often];
 
 const onlyFor = (flow: FlowRead): { starts: string; who: string } | undefined => {
-  const [only] = flow.definition.only_for;
-  return only !== undefined && only in flowPage.onlyFor
+  const [only, ...others] = flow.definition.only_for;
+  return typeof only === "string" && others.length === 0 && only in flowPage.onlyFor
     ? flowPage.onlyFor[only as keyof typeof flowPage.onlyFor]
     : undefined;
 };
@@ -252,11 +253,16 @@ export function startWords(flow: FlowRead): string {
   return flowPage.startsWhen(onlyFor(flow)?.starts ?? EVENTS[first.event]);
 }
 
-/** Who a flow takes. */
+function audienceWords(only: FlowDefinition["only_for"][number]): string {
+  if (typeof only !== "string") return flowPage.cameByLink;
+  return only in AUDIENCE ? AUDIENCE[only as keyof typeof AUDIENCE] : FACTS[only as keyof typeof FACTS];
+}
+
+/** Who a flow takes: all of these are true of them. */
 export function whoWords(flow: FlowRead): string {
   const { only_for: only } = flow.definition;
   if (only.length === 0) return flowPage.everyone;
-  return onlyFor(flow)?.who ?? eitherWords(only.map((fact) => FACTS[fact]));
+  return onlyFor(flow)?.who ?? only.map(audienceWords).join(", ");
 }
 
 /** When a message goes and how late it still may, on its card; null for one that always goes at once. */
