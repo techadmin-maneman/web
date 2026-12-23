@@ -8,6 +8,7 @@ import { approveWording, inParams, setWording } from "../../../src/domain/messag
 import { giveUpWording, goBack } from "../../../src/domain/messages/wordings-let-go.ts";
 import { readAnswers, submitApproved } from "../../../src/domain/messages/wordings-at-whatsapp.ts";
 import { messageWords, wordingsOf, wordingStandings } from "../../../src/domain/messages/wordings.ts";
+import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { listUrl, SUBMIT_URL } from "../../../src/providers/messaging/msg91-templates.ts";
 import { captureLogs, fakeFetch, json, markDatabase, NOW } from "../basics.ts";
 import { log } from "./visit-messages-fixtures.ts";
@@ -98,7 +99,16 @@ function msg91(meanwhile: { submitting?: () => Promise<unknown>; listing?: () =>
       return json({ status: "success", hasError: false, data: [{ name, category: "UTILITY", languages }] });
     },
   });
-  const context = { db: env.DB, msg91: settings, environment: "production", fetch, now: () => NOW, log } as const;
+  const budget = createCallBudget(40);
+  const context = {
+    db: env.DB,
+    msg91: settings,
+    environment: "production",
+    fetch,
+    now: () => NOW,
+    log,
+    budget,
+  } as const;
   return { context, submitted: () => submitted };
 }
 
@@ -213,10 +223,34 @@ describe("going back", () => {
     expect((await wordingsOf(env.DB, DEMO)).map(({ isLetGo }) => isLetGo)).toEqual([false, false]);
   });
 
-  it("leaves newer words on their way as they are", async () => {
+  it.each([
+    ["with_whatsapp", "with_whatsapp"],
+    ["passed", "with_whatsapp"],
+    ["asked", "approved"],
+    ["approved", "approved"],
+  ])("holds should WhatsApp pass newer words after, at %s and %s, until ops approve others", async (en, hi) => {
+    const first = await english();
     await version("passed");
-    await version("with_whatsapp");
+    await version(en, hi);
+    expect(await back()).toBe("let_go");
+    expect((await now()).next).toBeNull();
+    const { context, submitted } = msg91();
+    expect([await submitApproved(context), submitted()]).toEqual([0, 0]);
+    await mark("passed");
+    expect(await english()).toBe(first);
+    await version("passed");
+    expect(await english()).not.toBe(first);
+  });
+
+  it("leaves newer words that reach nobody by themselves: a draft, and ones WhatsApp refused", async () => {
+    await version("passed");
+    await edit();
     expect(await back()).toBe("let_go");
     expect((await now()).next?.version).toBe(2);
+    await approve();
+    await mark("passed");
+    await version("passed", "refused");
+    expect(await back()).toBe("let_go");
+    expect((await now()).next?.texts.hi?.status).toBe("refused");
   });
 });

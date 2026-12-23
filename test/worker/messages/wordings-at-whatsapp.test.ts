@@ -10,7 +10,10 @@ import { readAnswers, submitApproved, type AtWhatsApp } from "../../../src/domai
 import { approveWording, inParams, setWording } from "../../../src/domain/messages/wording-edits.ts";
 import { messageWords, NOT_RECEIVED } from "../../../src/domain/messages/wordings.ts";
 import { listUrl, SUBMIT_URL } from "../../../src/providers/messaging/msg91-templates.ts";
-import { captureLogs, fakeFetch, json, markDatabase, NOW } from "../basics.ts";
+import { createCallBudget } from "../../../src/lib/call-budget.ts";
+import type { CronContext } from "../../../src/scheduled/cron.ts";
+import { FLOW_JOBS } from "../../../src/scheduled/flow-jobs.ts";
+import { captureLogs, fakeDependencies, fakeFetch, json, LOCAL_CONFIG, markDatabase, NOW } from "../helpers.ts";
 import { log } from "./visit-messages-fixtures.ts";
 import { changed, ENDING, words } from "./wording-fixtures.ts";
 
@@ -25,6 +28,8 @@ type Stands = { readonly status: string; readonly reason?: string };
 interface Msg91 {
   /** MSG91's answer to a submission. */
   submit: () => Response;
+  /** Its answer in place of the list, where it gives none. */
+  list?: () => Response;
   /** Where each language stands in its list; a language left out is not in it. */
   holds: Partial<Record<ChatLanguage, Stands>>;
   category: string | null;
@@ -54,6 +59,7 @@ function context(changes: Partial<AtWhatsApp> = {}, submitsWords = true) {
   const { fetch, calls } = fakeFetch({
     [SUBMIT_URL]: () => msg91.submit(),
     [listUrl(NUMBER)]: async () => {
+      if (msg91.list !== undefined) return msg91.list();
       const languages = Object.entries(msg91.holds).map(([language, stands]) => ({ language, ...stands }));
       return json({
         hasError: false,
@@ -63,7 +69,7 @@ function context(changes: Partial<AtWhatsApp> = {}, submitsWords = true) {
   });
   const settings = { authKey: "key", integratedNumber: NUMBER, webhookToken: null, submitsWords };
   const production = { db: env.DB, msg91: settings, environment: "production", fetch, now: () => NOW, log } as const;
-  const at: AtWhatsApp = { ...production, ...changes };
+  const at: AtWhatsApp = { ...production, budget: createCallBudget(40), ...changes };
   return { at, calls };
 }
 
@@ -150,6 +156,7 @@ describe("the words we approved", () => {
       throw new DOMException("late", "TimeoutError");
     };
     expect(await submit()).toBe(0);
+    expect(await submit()).toBe(0);
     expect(await standing()).toEqual({ en: ["asked", null], hi: ["asked", null] });
     const again = context();
     await submitApproved(again.at);
@@ -163,9 +170,27 @@ describe("the words we approved", () => {
     await approved();
     msg91.submit = () => json({}, 502);
     await submit();
+    await submit();
     expect(await read(59)).toBe(0);
     expect(await read(60)).toBe(2);
     expect(await standing()).toEqual({ en: ["refused", NOT_RECEIVED], hi: ["refused", NOT_RECEIVED] });
+  });
+
+  it("wait for the next run after an answer that can't be read", async () => {
+    await approved();
+    msg91.submit = () => new Response("<html>", { status: 200 });
+    const { at, calls } = context();
+    await submitApproved(at);
+    expect(calls).toHaveLength(1);
+    expect(await standing()).toEqual({ en: ["asked", null], hi: ["approved", null] });
+  });
+
+  it("wait for the next run where this one has no calls left", async () => {
+    await approved();
+    const { at, calls } = context({ budget: createCallBudget(1) });
+    expect(await submitApproved(at)).toBe(1);
+    expect(calls).toHaveLength(1);
+    expect(await standing()).toEqual({ en: ["with_whatsapp", null], hi: ["approved", null] });
   });
 
   it("wait for the next run where our key is refused", async () => {
@@ -198,6 +223,47 @@ describe("the words we approved", () => {
       expect(logs.lines()).toContainEqual(expect.objectContaining({ event: "message_words_refused" }));
     },
   );
+});
+
+describe("the job", () => {
+  /** A run of it with this many outside calls left: what it asked MSG91, by address. */
+  const runJob = async (left: number): Promise<string[]> => {
+    const { at, calls } = context();
+    const messaging = { ...LOCAL_CONFIG.settings.messaging, msg91: at.msg91 };
+    const job = {
+      env,
+      deps: fakeDependencies({ fetch: at.fetch, now: () => later(15) }),
+      config: { ...LOCAL_CONFIG, settings: { ...LOCAL_CONFIG.settings, messaging } },
+      log,
+      budget: createCallBudget(left),
+    } as unknown as CronContext;
+    await FLOW_JOBS.find(({ name }) => name === "message_words")?.run(job);
+    return calls.map(({ url }) => url);
+  };
+
+  // WhatsApp has the English, and the Hindi waits to be sent.
+  beforeEach(async () => {
+    await approved();
+    await submitApproved(context({ budget: createCallBudget(1) }).at);
+    msg91.holds = { en: { status: "PENDING" } };
+  });
+
+  it("reads WhatsApp's answers, then sends what waits", async () => {
+    expect(await runJob(2)).toEqual([listUrl(NUMBER), SUBMIT_URL]);
+    expect((await standing()).hi).toEqual(["with_whatsapp", null]);
+  });
+
+  it("makes no more calls than its run has left", async () => {
+    expect(await runJob(0)).toEqual([]);
+    expect(await runJob(1)).toEqual([listUrl(NUMBER)]);
+    expect((await standing()).hi).toEqual(["approved", null]);
+  });
+
+  it("sends nothing after a list it cannot read", async () => {
+    msg91.list = () => json({}, 502);
+    expect(await runJob(5)).toEqual([listUrl(NUMBER)]);
+    expect((await standing()).hi).toEqual(["approved", null]);
+  });
 });
 
 describe("words taken back, changed and approved again", () => {

@@ -15,7 +15,8 @@ import {
   setWording,
 } from "../../domain/messages/wording-edits.ts";
 import { messageWords, standingOf, WORDING_STANDINGS, wordingStandings } from "../../domain/messages/wordings.ts";
-import { submitApproved } from "../../domain/messages/wordings-at-whatsapp.ts";
+import { AT_ONCE, submitApproved } from "../../domain/messages/wordings-at-whatsapp.ts";
+import { createCallBudget } from "../../lib/call-budget.ts";
 import { giveUpWording, goBack } from "../../domain/messages/wordings-let-go.ts";
 import { afterResponse } from "../../http/after-response.ts";
 import { actorOf } from "../../http/audit.ts";
@@ -325,7 +326,8 @@ async function sendApproved(c: Ops): Promise<void> {
   const { msg91 } = config.settings.messaging;
   if (msg91 === null) return;
   const { environment } = config;
-  const sent = submitApproved({ db: c.env.DB, msg91, environment, fetch: deps.fetch, now: deps.now, log });
+  const budget = createCallBudget(AT_ONCE);
+  const sent = submitApproved({ db: c.env.DB, msg91, environment, fetch: deps.fetch, now: deps.now, log, budget });
   await afterResponse(
     c,
     sent.catch((error: unknown) => {

@@ -59,12 +59,13 @@ async function flowChangesJob({ env, deps, log, inputs }: CronContext): Promise<
 const flowPlacesJob = async ({ env, deps, log, inputs }: CronContext): Promise<void> =>
   moveAll({ db: env.DB, now: deps.now(), log }, await inputs());
 
-async function messageWordsJob({ env, deps, config, log }: CronContext): Promise<void> {
+/** Sends nothing where the answers could not be read: MSG91's answer to it would likely be lost too. */
+async function messageWordsJob({ env, deps, config, log, budget }: CronContext): Promise<void> {
   const { msg91 } = config.settings.messaging;
   if (msg91 === null) return;
-  const context = { db: env.DB, msg91, environment: config.environment, fetch: deps.fetch, now: deps.now, log };
-  await readAnswers(context);
-  await submitApproved(context);
+  const { environment } = config;
+  const context = { db: env.DB, msg91, environment, fetch: deps.fetch, now: deps.now, log, budget };
+  if ((await readAnswers(context)) !== null) await submitApproved(context);
 }
 
 /** The flows' calls. While messages are off, one that would follow a call waits, as every message of a flow does. */

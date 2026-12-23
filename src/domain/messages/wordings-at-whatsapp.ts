@@ -8,6 +8,7 @@ import type { TemplateForm } from "../../config/approved-templates.ts";
 import { PUBLIC_ORIGIN, type EnvironmentName } from "../../config/environments.ts";
 import { isKnownTemplate } from "../../config/message-templates.ts";
 import type { Msg91Settings } from "../../config/msg91.ts";
+import type { CallBudget } from "../../lib/call-budget.ts";
 import type { Logger } from "../../log.ts";
 import { createMsg91Templates, type HeldTemplate, type Submitted } from "../../providers/messaging/msg91-templates.ts";
 import { templatePayload } from "../../providers/messaging/template-payload.ts";
@@ -23,10 +24,12 @@ export interface AtWhatsApp {
   readonly fetch: typeof fetch;
   readonly now: () => Date;
   readonly log: Logger;
+  /** The outside calls left to the run, or to the request. */
+  readonly budget: CallBudget;
 }
 
 /** The most sent in one go, so a run ends in its time; the next takes the rest. */
-const AT_ONCE = 6;
+export const AT_ONCE = 6;
 /** How long a template whose answer was lost may be missing from MSG91's list before it is taken as never received. */
 const LOST_AFTER_MS = 60 * 60 * 1000;
 /** How long one MSG91 took may be missing from its list: never in it, it was not received; in it once, it was deleted. */
@@ -87,6 +90,7 @@ export async function submitApproved(context: AtWhatsApp): Promise<number> {
       log.error("message_words_broken", { wording: result.wording_id, error: row.error });
       continue;
     }
+    if (!context.budget.spend(1)) break;
     const { wording_id: id, language, name } = row.data;
     const claimed = await db
       .prepare(
@@ -103,7 +107,8 @@ export async function submitApproved(context: AtWhatsApp): Promise<number> {
     if (answer.outcome === "refused")
       log.warn("message_words_refused", { template: name, language, said: answer.said });
     const next = after(answer);
-    if (next === null) continue;
+    // No answer we can read: the rest wait for the next run, rather than be claimed and lost too.
+    if (next === null) break;
     await db
       .prepare(
         `UPDATE message_wording_texts SET status = ?3, reason = ?4
@@ -170,9 +175,10 @@ function unlisted({ status, asked_at, read_at, missing_at }: Waiting, readAt: Da
 
 /**
  * Reads where WhatsApp stands on the words it has, in one request, and none where it has none; says how many changed.
- * An answer asked for before the one kept changes nothing.
+ * Null where the run has no call left for it, or MSG91 gave no list we can read. An answer asked for before the one kept
+ * changes nothing.
  */
-export async function readAnswers(context: AtWhatsApp): Promise<number> {
+export async function readAnswers(context: AtWhatsApp): Promise<number | null> {
   const { db, msg91, now, log } = context;
   const { results } = await db
     .prepare(
@@ -189,9 +195,10 @@ export async function readAnswers(context: AtWhatsApp): Promise<number> {
     if (!row.success) log.error("message_words_broken", { wording: result.wording_id, error: row.error });
     return row.data ?? [];
   });
+  if (!context.budget.spend(1)) return null;
   const readAt = now();
   const held = await createMsg91Templates(msg91, context).list();
-  if (held === null) return 0;
+  if (held === null) return null;
 
   /** An answer that settles nothing changes nothing but that WhatsApp has the text; one we cannot place is logged. */
   const standingOf = (text: Waiting, answer: HeldTemplate): Standing => {
