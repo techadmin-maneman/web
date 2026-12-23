@@ -192,7 +192,7 @@ describe("an add-on taken off", () => {
       get(db, key) {
         if (key !== "batch") return Reflect.get(db, key, db) as unknown;
         return async (statements: D1PreparedStatement[]) => {
-          paidId = (await linkPaid(DYE.code, DYE.price.amount)).razorpay_payment_id ?? "";
+          if (paidId === "") paidId = (await linkPaid(DYE.code, DYE.price.amount)).razorpay_payment_id ?? "";
           return db.batch(statements);
         };
       },
@@ -201,8 +201,8 @@ describe("an add-on taken off", () => {
     expect(await takeOffAddOn(paidFirst, { ...fakeDependencies({ payments }), log: createLogger() }, asked)).toBe(true);
     expect(payments.made.refunds).toEqual([{ paymentId: paidId, amount: DYE.price.amount }]);
     expect(payments.made.cancelledLinks).toEqual([]);
-    const refunded = logs.lines().filter((line) => line.event === "add_on_refunded");
-    expect(refunded).toMatchObject([{ appointment_id: JOB }]);
+    const refunded = logs.lines().filter((line) => line.event === "owed_refund_sent");
+    expect(refunded).toMatchObject([{ kind: "add_on_link", appointment_id: JOB }]);
   });
 
   it("booked and paid with the visit gives back its own part of that payment, once", async () => {
@@ -404,24 +404,22 @@ describe("an add-on taken off", () => {
   const openAlerts = async () =>
     (await env.DB.prepare("SELECT key, unanswered, count FROM alerts WHERE resolved_at IS NULL").all()).results;
 
-  // Razorpay may refuse a payment already refunded before it reads the receipt.
-  it("stays one to check where a tap made again is refused after one with no answer", async () => {
+  it("is Finance's to check after a refund with no answer, and no tap made again asks for it", async () => {
     await theVisit(DYE.code);
     await theyAgree(DYE.code, DYE.price.amount);
     const { id = "" } = await linkPaid(DYE.code, DYE.price.amount);
     const refund = vi.spyOn(payments, "refund");
     refund.mockRejectedValue(new PaymentUnanswered("refund", new Error("The operation timed out.")));
     expect((await takeOff(DYE.code)).status).toBe(204);
-    refund.mockRejectedValue(new ProviderError(400, "BAD_REQUEST_ERROR", "fully refunded already"));
+    const asks = refund.mock.calls.length;
     expect((await takeOff(DYE.code)).status).toBe(204);
-    const key = `add_on_refund:p-${id}`;
-    expect(await openAlerts()).toEqual([{ key, unanswered: 1, count: 2 }]);
+    expect(await openAlerts()).toEqual([{ key: `add_on_refund:p-${id}`, unanswered: 1, count: 1 }]);
 
-    // Ops looked and closed it, so a refusal since is one, however often it is said.
+    // Finance looked and closed it, having sent it by hand or found it made.
     await env.DB.prepare("UPDATE alerts SET resolved_at = ?1").bind(NOW.toISOString()).run();
     expect((await takeOff(DYE.code)).status).toBe(204);
-    expect((await takeOff(DYE.code)).status).toBe(204);
-    expect(await openAlerts()).toEqual([{ key, unanswered: 0, count: 2 }]);
+    expect(await openAlerts()).toEqual([]);
+    expect(refund).toHaveBeenCalledTimes(asks);
   });
 
   it("is one to check where ops' own refund of it had no answer and this one is refused", async () => {

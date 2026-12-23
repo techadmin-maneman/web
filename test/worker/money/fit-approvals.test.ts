@@ -501,8 +501,7 @@ describe("a visit that fitted nothing", () => {
     );
   });
 
-  // Razorpay may refuse a payment already refunded before it reads the receipt.
-  it("stays one to check where a close sent again is refused after one with no answer", async () => {
+  it("is Finance's to check after a refund with no answer, and a close sent again does not ask for it", async () => {
     const { job, client, payments } = await visit();
     await job.workTo("piece");
     await ask(job, NATURAL.tier);
@@ -512,19 +511,23 @@ describe("a visit that fitted nothing", () => {
       checkout: { order_id: string; amount: number };
     }>();
     await paid(checkout.order_id, checkout.amount);
-    const givenBack = async (error: Error) => {
-      payments.refund = () => Promise.reject(error);
-      const fit = { appointmentId: JOB, razorpayPaymentId: "pay_fit_1" };
-      await giveBackInFull(env.DB, fakeDependencies({ payments }), fit, NOW);
+    let asks = 0;
+    payments.refund = () => {
+      asks += 1;
+      return Promise.reject(new PaymentUnanswered("refund", new Error("The operation timed out.")));
     };
-    await givenBack(new PaymentUnanswered("refund", new Error("The operation timed out.")));
-    await givenBack(new Error("The payment has been fully refunded already."));
+    const fit = { appointmentId: JOB, razorpayPaymentId: "pay_fit_1" };
+    await giveBackInFull(env.DB, fakeDependencies({ payments }), fit, NOW);
+    const asked = asks;
+    expect(asked).toBeGreaterThan(0);
+    await giveBackInFull(env.DB, fakeDependencies({ payments }), fit, NOW);
+    expect(asks).toBe(asked);
     const open = await env.DB.prepare(
       "SELECT unanswered, count FROM alerts WHERE key = 'fit_refund:' || ?1 AND resolved_at IS NULL",
     )
       .bind(JOB)
       .all();
-    expect(open.results).toEqual([{ unanswered: 1, count: 2 }]);
+    expect(open.results).toEqual([{ unanswered: 1, count: 1 }]);
   });
 
   it("leaves a payment for a fit booked for later to ops, on the Tasks board", async () => {

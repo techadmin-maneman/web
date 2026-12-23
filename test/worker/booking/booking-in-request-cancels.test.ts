@@ -4,7 +4,9 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { creditBalance, grantCredits } from "../../../src/domain/money/credits.ts";
+import { oweLeftAdvances } from "../../../src/domain/money/advance-links.ts";
 import { settleOwedRefunds } from "../../../src/domain/money/cancel-refunds.ts";
+import { settleRefundsOwed } from "../../../src/domain/money/refunds-owed.ts";
 import { recordRefund } from "../../../src/domain/money/payments.ts";
 import {
   changeableVisit,
@@ -224,9 +226,13 @@ describe("a visit cancelled, when something fails after it is cancelled", () => 
       .bind(VISIT)
       .first<{ refund_settled_at: string | null }>();
 
-  /** The cron's cancel_refunds pass, `minutes` after NOW. */
-  const refundPass = (deps: TestDependencies, minutes: number) =>
-    settleOwedRefunds(env.DB, { ...deps, budget: createCallBudget(40), log: createLogger() }, at(minutes * 60));
+  /** The cron's cancel_refunds pass, `minutes` after NOW: how many cancels' and advances' refunds it settled. */
+  const refundPass = async (deps: TestDependencies, minutes: number) => {
+    const asking = { ...deps, budget: createCallBudget(40), log: createLogger() };
+    const cancels = await settleOwedRefunds(env.DB, asking, at(minutes * 60));
+    await oweLeftAdvances(env.DB, at(minutes * 60));
+    return cancels + (await settleRefundsOwed(env.DB, asking, at(minutes * 60)));
+  };
 
   const queueThatRefuses = () => ({ ...fakeQueue(), send: () => Promise.reject(new Error("Queue send failed")) });
 
@@ -308,7 +314,7 @@ describe("a visit cancelled, when something fails after it is cancelled", () => 
     expect(deps.alerts).toEqual([]);
   });
 
-  it("an advance whose refund Razorpay refused is ops' while its alert is open, and asked again once ops resolve it", async () => {
+  it("an advance whose refund Razorpay refused is Finance's, and not asked again once they resolve its alert", async () => {
     const { payment } = await anAdvance({ person_id: PERSON, fit_id: VISIT, razorpay_payment_id: "pay_advance" });
     const stub = createStubPayments();
     let advanceAsks = 0;
@@ -335,13 +341,11 @@ describe("a visit cancelled, when something fails after it is cancelled", () => 
     expect(await refundPass(deps, 16)).toBe(0);
     expect(advanceAsks).toBe(1);
 
+    // They may have sent it by hand, so one asked now could be a second.
     refusing = false;
     await resolveAlertStatement(env.DB, key, at(17 * 60)).run();
-    expect(await refundPass(deps, 21)).toBe(1);
-    expect(advanceAsks).toBe(2);
-    expect(stub.made.refunds).toContainEqual({ paymentId: "pay_advance", amount: 600_000 });
-    expect(await refundPass(deps, 26)).toBe(0);
-    expect(advanceAsks).toBe(2);
+    expect(await refundPass(deps, 21)).toBe(0);
+    expect(advanceAsks).toBe(1);
   });
 
   describe("an advance whose refund ops sent before the cancel failed", () => {
