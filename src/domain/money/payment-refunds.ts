@@ -139,6 +139,12 @@ export const REFUND_OWED_LET_GO = `SELECT 'payment_to_refund' AS "group", p.id A
    WHERE ${LET_GO}`;
 
 /**
+ * Whether the refund `e` may make good one that failed before it. An add-on's and a dispute's never do: each is owed for
+ * itself, so sending it leaves the other still to send (migration 0318).
+ */
+const makesGood = (e: string) => `${e}.left_closed IS NULL AND COALESCE(${e}.gave_back, 'other') = 'other'`;
+
+/**
  * What the payment `p`'s refunds leave owed, one row for each run of them up to the last: a refund made takes its
  * amount off, and one that fails puts it back, so one that made another again and failed too is owed once. The largest
  * run is what is owed, and starts at the failure it is owed since. What Finance closed for less is out of it
@@ -146,7 +152,7 @@ export const REFUND_OWED_LET_GO = `SELECT 'payment_to_refund' AS "group", p.id A
  */
 const OWED_RUNS = `SELECT at, SUM(owed) OVER (ORDER BY at DESC, owed DESC, id ROWS UNBOUNDED PRECEDING) AS run
     FROM (SELECT e.id, e.created_at AS at, -e.amount AS owed FROM refunds e
-           WHERE e.payment_id = p.id AND e.left_closed IS NULL
+           WHERE e.payment_id = p.id AND ${makesGood("e")}
           UNION ALL
           SELECT e.id, MAX(e.updated_at, e.created_at), e.amount FROM refunds e
            WHERE e.payment_id = p.id AND e.status = 'failed' AND e.left_closed IS NOT 'failed')`;
@@ -170,7 +176,7 @@ export const STILL_TO_SEND = `IIF(r.left_closed = 'failed', 0, MAX(0, MIN(r.amou
 
 /** What was sent of the payment `o` since its refund failed, by `of` its refunds. */
 const sentSince = (of: string) => `(SELECT ${of} FROM refunds s
-    WHERE s.payment_id = o.id AND s.status <> 'failed' AND s.left_closed IS NULL AND s.created_at > o.failed_at)`;
+    WHERE s.payment_id = o.id AND s.status <> 'failed' AND ${makesGood("s")} AND s.created_at > o.failed_at)`;
 
 /**
  * And a payment whose refund Razorpay failed, until as much has been sent as failed, or Finance close it for less: what

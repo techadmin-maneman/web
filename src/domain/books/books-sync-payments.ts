@@ -214,7 +214,7 @@ interface PaymentToApply {
  * An add-on taken off gave back part of the payment `p`, and Books does not have every refund of it yet: one still on
  * its way or not recorded there, or one that failed with some of it still to send.
  */
-const waitsOnAddOnRefund = `EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id AND r.for_add_on = 1)
+const waitsOnAddOnRefund = `EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id AND r.gave_back = 'add_on')
     AND (EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id AND r.status <> 'failed' AND r.books_refund_id IS NULL)
       OR ${LEFT_TO_SEND} > 0)`;
 

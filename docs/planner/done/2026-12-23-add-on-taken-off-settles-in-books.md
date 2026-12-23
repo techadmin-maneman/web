@@ -35,4 +35,4 @@ A client pays for a visit and an add-on together, the add-on is taken off, and i
 
 ## Open
 
-- Nothing. Each refund now keeps whether it gave back an add-on (`refunds.for_add_on`), from the receipt it was asked for under. One made before that is told by its sum, once (`src/domain/money/older-add-on-refunds.ts`), so an older goodwill refund of exactly an add-on's sum, on a visit with that add-on taken off, still counts as the add-on's.
+- Nothing. Each refund now keeps what it gave back, an add-on or not (`refunds.gave_back`), from the receipt it was asked for under. One made before that is told by its sum, once (`src/domain/money/older-add-on-refunds.ts`), so an older goodwill refund of exactly an add-on's sum, on a visit with that add-on taken off, still counts as the add-on's.

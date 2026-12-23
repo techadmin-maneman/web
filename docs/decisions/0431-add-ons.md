@@ -53,8 +53,8 @@ it time on the day or put it on an invoice, and building each extra on its own w
    the add-ons booked with it; an add-on's own link's payment is its line's (`src/domain/books/books-sold.ts`).
    A custom order fitted at the visit is a line after them, as goods (ADR 0428).
    An add-on booked and paid with the visit, then taken off, gives its part of the visit's payment back, and the Books
-   sync sets the rest of that payment against the visit's invoice by itself. Each refund keeps whether it gave back an
-   add-on (`refunds.for_add_on`, migration 0318), from the receipt it was asked for under; one made before that was kept
+   sync sets the rest of that payment against the visit's invoice by itself. Each refund keeps what it gave back, an
+   add-on or not (`refunds.gave_back`, migration 0318), from the receipt it was asked for under; one made before that was kept
    is told by its sum, once (`src/domain/money/older-add-on-refunds.ts`). The payment waits, with nobody told, until
    Books has every refund of it and nothing that failed is still to send (ADR 0434): what ops send again makes good the
    add-on's refund that failed. Closed for less, the rest is set and ops are told of what is left over. Any other part

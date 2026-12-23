@@ -216,9 +216,9 @@ describe("why a payment is not yet in Books", () => {
       .run();
     const paymentId =
       (await env.DB.prepare("SELECT id FROM payments WHERE reference = 'MM-R-42'").first<string>("id")) ?? "";
-    await aRefund({ payment_id: paymentId, amount: 80_000, status: "processed", for_add_on: 1 });
+    await aRefund({ payment_id: paymentId, amount: 80_000, status: "processed", gave_back: "add_on" });
     expect(await booksOf("MM-R-42")).toMatchObject({ books: "next_sync" });
-    await aRefund({ payment_id: paymentId, amount: 10_000, status: "processed", for_add_on: 0 });
+    await aRefund({ payment_id: paymentId, amount: 10_000, status: "processed", gave_back: "other" });
     await env.DB.prepare("UPDATE payments SET refunded_amount = 90000 WHERE id = ?1").bind(paymentId).run();
     expect(await booksOf("MM-R-42")).toMatchObject({ books: "by_hand" });
   });

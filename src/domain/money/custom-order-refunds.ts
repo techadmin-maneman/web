@@ -206,8 +206,8 @@ function handRefundWrites(db: D1Database, order: PaidRow & { paymentId: string }
     db
       .prepare(
         `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, created_at, processed_at, updated_at,
-           for_add_on)
-         SELECT ?1, p.id, ?2, p.amount, 'processed', ?3, ?3, ?4, 0 FROM payments p
+           gave_back)
+         SELECT ?1, p.id, ?2, p.amount, 'processed', ?3, ?3, ?4, 'other' FROM payments p
          WHERE p.razorpay_payment_id = ?5
            AND EXISTS (SELECT 1 FROM custom_orders WHERE id = ?6 AND razorpay_refund_id = ?2)`,
       )

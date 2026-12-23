@@ -32,12 +32,18 @@ type RefundFor =
 
 const NO_SHOW_RECEIPTS = { waived: "nw", charged: "nc", "refunded on dispute": "nd" } as const;
 
-/** The receipts of add-ons taken off, told by their first letters from every other refund's. */
-const ADD_ON_RECEIPT = "ao-";
+const ADD_ON_RECEIPT = "ao";
 
-/** Whether the refund under the receipt gave back an add-on taken off, as `refunds.for_add_on` keeps it. */
-export const givesBackAddOn = (receipt: string | null | undefined): 0 | 1 =>
-  receipt?.startsWith(ADD_ON_RECEIPT) === true ? 1 : 0;
+/**
+ * What the refund under the receipt gave back, as `refunds.gave_back` keeps it, told by the receipt's first letters. An
+ * add-on's and a dispute's are each owed for themselves; every other is worked out from what is left of the payment,
+ * so it makes good one that failed before it (./payment-refunds.ts).
+ */
+export function gaveBack(receipt: string | null | undefined): "add_on" | "dispute" | "other" {
+  if (receipt?.startsWith(`${ADD_ON_RECEIPT}-`) === true) return "add_on";
+  if (receipt?.startsWith(`${NO_SHOW_RECEIPTS["refunded on dispute"]}-`) === true) return "dispute";
+  return "other";
+}
 
 /** The refund's receipt: a letter or two for what it is for, then its ID, within the 40 characters a receipt takes. */
 export function refundReceipt(refund: RefundFor): string {
@@ -57,7 +63,7 @@ export function refundReceipt(refund: RefundFor): string {
     case "not_fitted":
       return `nf-${refund.appointmentId}`;
     case "add_on":
-      return `${ADD_ON_RECEIPT}${refund.key}`;
+      return `${ADD_ON_RECEIPT}-${refund.key}`;
   }
 }
 
@@ -83,11 +89,11 @@ async function recordAsked(record: RefundRecord, razorpayPaymentId: string, refu
   const at = record.now.toISOString();
   await record.db
     .prepare(
-      `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, created_at, updated_at, for_add_on)
+      `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, created_at, updated_at, gave_back)
        SELECT ?1, p.id, ?2, ?3, 'created', ?4, ?4, ?6 FROM payments p WHERE p.razorpay_payment_id = ?5
-       ON CONFLICT (razorpay_refund_id) DO UPDATE SET for_add_on = excluded.for_add_on`,
+       ON CONFLICT (razorpay_refund_id) DO UPDATE SET gave_back = excluded.gave_back`,
     )
-    .bind(crypto.randomUUID(), refundId, asked.amount, at, razorpayPaymentId, givesBackAddOn(asked.receipt))
+    .bind(crypto.randomUUID(), refundId, asked.amount, at, razorpayPaymentId, gaveBack(asked.receipt))
     .run();
 }
 

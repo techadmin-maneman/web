@@ -206,6 +206,23 @@ describe("a visit's payment an add-on taken off gave part of back", () => {
     expect(told).toEqual([]);
   });
 
+  it("waits for one add-on's failed refund though another's, for more, was sent after it", async () => {
+    await takenOff(DYE);
+    await takenOff(SCALP);
+    await paid(VISIT_PRICE + DYE.price.amount + SCALP.price.amount);
+    await refunded("add_on", SCALP.price.amount, 1, "failed");
+    await refunded("add_on", DYE.price.amount, 2);
+    for (let run = 0; run < 3; run += 1) await pass();
+    expect(books.made.invoices).toHaveLength(1);
+    expect(applied()).toEqual([]);
+    expect(told).toEqual([]);
+
+    await refunded("goodwill", SCALP.price.amount, 10);
+    for (let run = 0; run < 2; run += 1) await pass();
+    expect(applied()).toEqual([VISIT_PRICE]);
+    expect(await leftOver()).toEqual({ owed: 0, unset: 0 });
+  });
+
   it("is set for the invoice where Finance closed a failed refund for less, and Finance is told of the rest", async () => {
     await takenOff(DYE);
     await paid(VISIT_PRICE + DYE.price.amount);
@@ -229,16 +246,16 @@ describe("a visit's payment an add-on taken off gave part of back", () => {
     await takenOff(DYE);
     await paid(VISIT_PRICE + DYE.price.amount);
     await heard("rfnd_first", DYE.price.amount, "processed", 1, refundReceipt({ kind: "add_on", key: "unheard" }));
-    const marked = () => env.DB.prepare("SELECT for_add_on FROM refunds").first("for_add_on");
-    expect(await marked()).toBe(1);
+    const marked = () => env.DB.prepare("SELECT gave_back FROM refunds").first("gave_back");
+    expect(await marked()).toBe("add_on");
 
     await env.DB.prepare("DELETE FROM refunds").run();
     const early = { ...payments, refund: () => Promise.resolve({ id: "rfnd_early" }) };
     await heard("rfnd_early", DYE.price.amount, "processed", 1);
-    expect(await marked()).toBe(0);
+    expect(await marked()).toBe("other");
     const asked = { amount: DYE.price.amount, receipt: refundReceipt({ kind: "add_on", key: "early" }), notes: {} };
     await askRefund(early, "pay_dye", asked, { record: { db: env.DB, now: NOW } });
-    expect(await marked()).toBe(1);
+    expect(await marked()).toBe("add_on");
   });
 });
 
@@ -273,13 +290,13 @@ describe("a payment already waiting on ops to settle it", () => {
     await settledByHand(env.DB, `books_unapplied:${PAYMENT}`, NOW)?.run();
     for (let run = 0; run < 3; run += 1) await pass();
     expect(applied()).toEqual([]);
-    expect(await env.DB.prepare("SELECT for_add_on FROM refunds").first("for_add_on")).toBeNull();
+    expect(await env.DB.prepare("SELECT gave_back FROM refunds").first("gave_back")).toBeNull();
   });
 
   it("is left alone once settled by hand, though its refund says it was for an add-on", async () => {
     await waiting();
     await env.DB.batch([
-      env.DB.prepare("UPDATE refunds SET for_add_on = 1"),
+      env.DB.prepare("UPDATE refunds SET gave_back = 'add_on'"),
       env.DB.prepare("UPDATE payments SET books_settled_at = ?1").bind(NOW.toISOString()),
     ]);
     for (let run = 0; run < 3; run += 1) await pass();
@@ -293,10 +310,10 @@ describe("a payment already waiting on ops to settle it", () => {
       ...{ created_at: AFTER.toISOString() },
     });
     await tellOlderAddOnRefunds(env.DB, 10);
-    const marks = await env.DB.prepare("SELECT id, for_add_on FROM refunds ORDER BY created_at").all();
+    const marks = await env.DB.prepare("SELECT id, gave_back FROM refunds ORDER BY created_at").all();
     expect(marks.results).toEqual([
-      { id: "older", for_add_on: 1 },
-      { id: "same-sum", for_add_on: 0 },
+      { id: "older", gave_back: "add_on" },
+      { id: "same-sum", gave_back: "other" },
     ]);
     expect(await left()).toBe(VISIT_PRICE);
   });

@@ -1811,7 +1811,7 @@ export interface Rows {
     readonly books_refused: string | null;
     readonly books_settled_at: string | null;
     readonly left_closed: string | null;
-    readonly for_add_on: number | null;
+    readonly gave_back: string | null;
   };
   readonly remedies: {
     readonly id: string;

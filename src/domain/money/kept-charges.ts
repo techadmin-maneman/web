@@ -20,7 +20,7 @@ const partRefundedNothingKept = `p.status = 'partially_refunded' AND NOT (${kept
 
 /** No more went back of the payment than its refunds for add-ons come to, one that failed and ops sent again included. */
 const withinAddOns = `p.refunded_amount <= (SELECT COALESCE(SUM(g.amount), 0) FROM refunds g
-    WHERE g.payment_id = p.id AND g.for_add_on = 1)`;
+    WHERE g.payment_id = p.id AND g.gave_back = 'add_on')`;
 
 /**
  * All that went back of the payment was for add-ons taken off its visit, whose invoice leaves them out: the sync sets
