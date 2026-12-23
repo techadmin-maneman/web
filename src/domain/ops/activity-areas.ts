@@ -64,6 +64,7 @@ const GROUP_AREAS: Readonly<Record<GroupOf<OwnAction>, ActivityArea>> = {
   demand_event: "stock",
   discount_code: "discount_codes",
   dispatch: "visits",
+  flow: "settings",
   grievance: "clients",
   gst_registration: "cities",
   hair_profile: "clients",
