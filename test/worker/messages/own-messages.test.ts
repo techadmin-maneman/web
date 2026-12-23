@@ -163,6 +163,12 @@ describe("a message given another kind", () => {
       const words = { message: id, language: "en", text, labels, revision: next, sentBy: AT } as const;
       return (await setWording(db, { ...words, ...(own && { own }) }, ASHA)).outcome;
     };
+    const rename = async () => {
+      const { revision } = await now();
+      return changeOwnMessage(env.DB, { id, name: "Any day", kind: "promotional", revision }, ASHA);
+    };
+    expect(await toVisits(beatenBy(rename))).toBe("conflict");
+    expect((await now()).row).toMatchObject({ name: "Any day", kind: "promotional" });
     expect(await toVisits(beatenBy(() => write(env.DB, "Hi {{1}}, any day.")))).toBe("conflict");
     expect((await messageWords(env.DB, id)).next?.texts.en?.form.body).toBe("Hi {{1}}, any day.");
     expect(await toVisits(beatenBy(() => sentBy(id, 90)))).toBe("conflict");

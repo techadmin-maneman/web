@@ -110,6 +110,7 @@ describe("the words of a call", () => {
       "set",
     ]);
     expect(await approve(read ?? "")).toBe("conflict");
+    expect(await set(saying("Three."), read)).toBe("conflict");
     const next = (await newest()) ?? "";
     expect((await Promise.all([approve(next), approve(next)])).filter((each) => each === "approved")).toHaveLength(1);
     expect((await audited()).filter((action) => action === "call_words.approve")).toHaveLength(1);
