@@ -3,13 +3,14 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { startsFrom } from "../../../src/domain/flows/event-starts.ts";
 import { serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
 import { passOf } from "../../../src/domain/flows/timed.ts";
 import { meterDatabase } from "../../../src/lib/d1-meter.ts";
 import { createLogger } from "../../../src/log.ts";
 import { ENGINE } from "../../../src/policy/flows.ts";
 import { markDatabase } from "../basics.ts";
-import { aConsent, aLead, aPerson } from "../fixtures/index.ts";
+import { aConsent, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { merge } from "../merging/merged.ts";
 import { FIGURES, minute } from "./timed-pass.ts";
 
@@ -166,6 +167,40 @@ describe("a flow ops made", () => {
     // The row alone, which the consumer skips: nothing of the flow counts as sent.
     expect(await env.DB.prepare("SELECT result FROM flow_steps_done").first("result")).toBe("not_sent");
     expect((await runs()).map(({ who }) => who)).toEqual([ONE]);
+  });
+
+  it("takes whose visit was cancelled, once a visit, and nobody whose visit was moved", async () => {
+    await aFlow("rebook", [{ event: "visit_cancelled", often: "once_a_subject" }]);
+    await aTechnician({ id: "t1" });
+    const change = async (person: string, kind: "cancelled" | "moved", start: string) => {
+      const { id = "" } = await aVisit({ person_id: person, technician_id: "t1", window_start: start });
+      await run(
+        `INSERT INTO visit_changes (id, appointment_id, person_id, kind, notice, was_start, now_start, created_at)
+         VALUES (?1, ?1, ?2, ?3, 'free', ?4, ?5, ?6)`,
+        id,
+        person,
+        kind,
+        start,
+        kind === "moved" ? "2026-10-06T04:30:00.000Z" : null,
+        later(-1).toISOString(),
+      );
+    };
+    await change(ONE, "cancelled", "2026-10-05T04:30:00.000Z");
+    await change(TWO, "moved", "2026-10-05T08:30:00.000Z");
+    await looks();
+    await looks(later(1));
+    expect(await runs()).toEqual([{ who: ONE, event: "visit_cancelled", step: "day" }]);
+  });
+
+  it("finds each record that starts one by its time", async () => {
+    const starts = ["number_left", "messaged_us", "visit_cancelled"].map((event) => ({ event, often: "every_time" }));
+    const read = startsFrom({ starts, only_for: [] } as Parameters<typeof startsFrom>[0], NOW);
+    const { results } = await env.DB.prepare(`EXPLAIN QUERY PLAN ${read?.sql ?? ""}`)
+      .bind("rebook", null, null, null, ...(read?.values ?? []))
+      .all<{ detail: string }>();
+    const plan = results.map(({ detail }) => detail);
+    expect(plan.filter((line) => /^SCAN (l|c)\b/.test(line))).toEqual([]);
+    expect(plan.filter((line) => line.includes("(created_at>?)"))).toHaveLength(starts.length);
   });
 
   it("takes nobody while it is for some alone, which is not asked yet", async () => {

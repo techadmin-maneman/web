@@ -16,6 +16,8 @@ const RECORDS: Readonly<Partial<Record<StartEvent, string>>> = {
   // Someone new alone: whoever we know already is made no lead by writing.
   messaged_us: `SELECT l.person_id, 'lead' AS subject_kind, l.id AS subject_id, l.created_at AS came_at
     FROM leads l WHERE l.created_at >= ?5 AND l.source = 'whatsapp'`,
+  visit_cancelled: `SELECT c.person_id, 'appointment' AS subject_kind, c.appointment_id AS subject_id, c.created_at AS came_at
+    FROM visit_changes c WHERE c.created_at >= ?5 AND c.kind = 'cancelled'`,
 };
 
 const hadRun = (which: string): string =>

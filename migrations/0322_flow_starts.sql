@@ -39,3 +39,6 @@ BEGIN
   INSERT INTO flow_events (id, person_id, event, at)
   VALUES (lower(hex(randomblob(16))), NEW.person_id, 'wrote', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
 END;
+
+-- What starts a flow, found by when it was recorded (src/domain/flows/event-starts.ts).
+CREATE INDEX visit_changes_by_time ON visit_changes (created_at);
