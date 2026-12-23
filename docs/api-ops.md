@@ -70174,7 +70174,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "How many clients are in it now; null for a flow nobody stays in, as it waits for nothing."
+      "description": "How many clients are in it now; null for a flow that holds nobody, whose messages go at once."
     },
     "starts": {
       "type": "array",
@@ -70420,7 +70420,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "How many clients are in it now; null for a flow nobody stays in, as it waits for nothing."
+      "description": "How many clients are in it now; null for a flow that holds nobody, whose messages go at once."
     },
     "step_locks": {
       "anyOf": [
@@ -73403,7 +73403,9 @@ Request body:
           "enum": [
             "whatsapp_visits",
             "whatsapp_launches",
-            "contact"
+            "contact",
+            "contact_and_launches",
+            "launches_if_asked"
           ]
         },
         {

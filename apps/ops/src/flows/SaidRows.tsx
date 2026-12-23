@@ -11,7 +11,7 @@ import { useState, type ReactNode } from "react";
 import { drawers as copy } from "../content/flow-drawers.ts";
 import { afterWhat, howLate } from "./drawer-words.ts";
 import { messageOf, wordsOf, type Flow, type FlowView } from "./flow-view.ts";
-import { goesWords, hourWords, whenWords } from "./step-words.ts";
+import { goesWords, hourWords } from "./step-words.ts";
 import styles from "./step-drawer.module.css";
 
 type Message = Extract<FlowStep, { kind: "message" }>;
@@ -86,7 +86,6 @@ export function MessageRows({ flow, step }: { flow: FlowView; step: Message }) {
       <div className={form.record}>
         <ReadRow label={copy.goes} value={goesWords(flow, step)} />
         <ReadRow label={copy.howLate} value={howLate(flow, step)} />
-        {step.unless !== undefined && <ReadRow label={copy.notSentIf} value={whenWords(flow, step.unless)} />}
         <ReadRow label={copy.comesAfter} value={afterWhat(flow, step.id)} />
         {said !== undefined && (
           <>

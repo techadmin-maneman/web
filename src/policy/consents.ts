@@ -51,8 +51,6 @@ export function isTransactional(template: string): boolean {
 
 /** The messages that ask for or announce more than a visit does, so they need the consent about launches. */
 const LAUNCH_TEMPLATES: ReadonlySet<string> = new Set([
-  "waitlist_listed_alert_v1",
-  "launch_alert_v1",
   "fit_nudge_v1",
   "fit_last_nudge_v1",
   "review_request_v1",
@@ -80,14 +78,26 @@ const OWED_TEMPLATES: ReadonlySet<string> = new Set([
   "referral_rejected_referrer_v1",
 ]);
 
-/** What a message of a flow may need a yes to: one of the two purposes above, or being contacted about a request. */
-export const MESSAGE_CONSENTS = [...MESSAGE_PURPOSES, "contact"] as const;
+/**
+ * What a message of a flow may need a yes to: one of the two purposes above, or being contacted about a request, or the
+ * waitlist's own two. `contact_and_launches` is a yes to both. `launches_if_asked` is a yes to launches or, from someone
+ * never asked about them, to being contacted or to their visits (src/domain/booking/city-waitlist.ts).
+ */
+export const MESSAGE_CONSENTS = [...MESSAGE_PURPOSES, "contact", "contact_and_launches", "launches_if_asked"] as const;
 export type MessageConsent = (typeof MESSAGE_CONSENTS)[number];
+
+/** The messages of the waitlist, each asked its own way (src/domain/booking/waitlist.ts). */
+const WAITLIST_CONSENTS: ReadonlyMap<string, MessageConsent> = new Map([
+  ["waitlist_listed_v1", "contact"],
+  ["waitlist_listed_alert_v1", "contact_and_launches"],
+  ["launch_alert_v1", "launches_if_asked"],
+]);
 
 /** The consent a message of a flow goes under, to show to staff; null for one that needs none. Its sender asks for it. */
 export function consentOfMessage(template: string): MessageConsent | null {
   if (isTransactional(template) || OWED_TEMPLATES.has(template)) return null;
-  if (template === "waitlist_listed_v1") return "contact";
+  const ofWaitlist = WAITLIST_CONSENTS.get(template);
+  if (ofWaitlist !== undefined) return ofWaitlist;
   return LAUNCH_TEMPLATES.has(template) ? "whatsapp_launches" : "whatsapp_visits";
 }
 

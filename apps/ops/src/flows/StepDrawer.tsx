@@ -51,7 +51,7 @@ function WaitRows({ flow, step }: { flow: FlowView; step: Of<"wait"> }) {
       <ReadRow label={copy.waitsFor} value={waitWords(flow, step)} />
       {past !== null && <ReadRow label={copy.ifPast} value={past} />}
       <ReadRow label={copy.comesAfter} value={afterWhat(flow, step.id)} />
-      <ReadRow label={copy.waitingNow} value={copy.clients(flow.waiting[step.id] ?? 0)} />
+      {flow.in_it !== null && <ReadRow label={copy.waitingNow} value={copy.clients(flow.waiting[step.id] ?? 0)} />}
     </div>
   );
 }

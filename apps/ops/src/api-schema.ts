@@ -41031,7 +41031,7 @@ export interface components {
             locked: boolean;
             /** @description What is wrong with it, for whoever mends it; empty for one that can be walked from its start to an end. */
             problems: string[];
-            /** @description How many clients are in it now; null for a flow nobody stays in, as it waits for nothing. */
+            /** @description How many clients are in it now; null for a flow that holds nobody, whose messages go at once. */
             in_it: number | null;
             /** @description What starts the version in force, or the draft where none is published; so with the next two. */
             starts: ("number_left" | "messaged_us" | "tryon_done" | "area_not_served" | "area_opened" | "site_booking_answered" | "visit_booked" | "visit_moved" | "move_proposed" | "visit_cancelled" | "booking_given_back" | "technician_on_the_way" | "technician_at_gate" | "technician_running_late" | "technician_arrived" | "client_not_home" | "no_show_ruled" | "dispute_ruled" | "demo_done" | "fit_done" | "service_done" | "own_patch_service_done" | "service_due" | "payment_asked" | "payment_made" | "nothing_to_pay" | "refund_made" | "credits_ending" | "friend_fitted" | "referral_ruled" | "own_patch_marked" | "batch_recalled" | "code_asked" | "concern_raised" | "concern_answered" | "deletion_asked" | "deletion_ruled")[];
@@ -41062,7 +41062,7 @@ export interface components {
             locked: boolean;
             /** @description What is wrong with it, for whoever mends it; empty for one that can be walked from its start to an end. */
             problems: string[];
-            /** @description How many clients are in it now; null for a flow nobody stays in, as it waits for nothing. */
+            /** @description How many clients are in it now; null for a flow that holds nobody, whose messages go at once. */
             in_it: number | null;
             /** @description The steps no edit may change: all of one, or its place alone. Null where they cannot be read, so none may be. */
             step_locks: {
@@ -41462,7 +41462,7 @@ export interface components {
             /** @description Whether WhatsApp has approved it; one it has not is not sent. */
             approved: boolean;
             /** @description What the client must have said yes to for it to go; null where nothing is needed. */
-            consent: ("whatsapp_visits" | "whatsapp_launches" | "contact") | null;
+            consent: ("whatsapp_visits" | "whatsapp_launches" | "contact" | "contact_and_launches" | "launches_if_asked") | null;
             /** @description Null for a sign-in code, whose words are WhatsApp's own. */
             en: components["schemas"]["FlowMessageWords"] | null;
             /** @description Null where no Hindi is written. */

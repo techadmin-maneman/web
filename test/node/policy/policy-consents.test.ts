@@ -47,18 +47,18 @@ describe("the consent a message of a flow goes under", () => {
     [...new Set(sent.filter((template) => consentOfMessage(template) === consent))].sort();
 
   // Each as its own sender asks (src/domain).
-  it("is about launches for the alerts and the nudges, and being contacted for the waitlist's own", () => {
+  it("is about launches for the nudges, and being contacted for the waitlist's own", () => {
     expect(under("whatsapp_launches")).toEqual([
       "fit_last_nudge_v1",
       "fit_nudge_v1",
-      "launch_alert_v1",
       "own_patch_nudge_v1",
       "own_patch_welcome_v1",
       "referral_nudge_v1",
       "review_request_v1",
-      "waitlist_listed_alert_v1",
     ]);
     expect(under("contact")).toEqual(["waitlist_listed_v1"]);
+    expect(under("contact_and_launches")).toEqual(["waitlist_listed_alert_v1"]);
+    expect(under("launches_if_asked")).toEqual(["launch_alert_v1"]);
   });
 
   it("is none for money, and for what a person asked for or is owed", () => {

@@ -22,7 +22,7 @@ const flowFields = {
   locked: z.boolean().openapi({ description: "Whether no one may change it (docs/decisions/0437-locked-flows.md)." }),
   problems: ProblemsSchema,
   in_it: z.union([z.number().int(), z.null()]).openapi({
-    description: "How many clients are in it now; null for a flow nobody stays in, as it waits for nothing.",
+    description: "How many clients are in it now; null for a flow that holds nobody, whose messages go at once.",
   }),
 };
 

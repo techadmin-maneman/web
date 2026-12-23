@@ -226,12 +226,12 @@ describe("the flows", () => {
       );
     }
     const counts = Object.fromEntries((await flows()).map(({ id, in_it, calls }) => [id, [in_it, calls]]));
-    // The second waits for nothing, so nobody stays in it to be counted.
-    expect([counts.after, counts.recall, counts.fit]).toEqual([
+    expect([counts.after, counts.fit]).toEqual([
       [3, 0],
-      [null, 0],
       [0, 0],
     ]);
+    // The engine holds nobody in these, though three of them wait: a count would say nobody waits.
+    for (const id of ["recall", "moves", "referrals", "account"]) expect(counts[id]).toEqual([null, 0]);
     expect(await flow("after")).toMatchObject({ in_it: 3, waiting: { week: 1, nudge: 1 } });
     expect(await flow("recall")).toMatchObject({ in_it: null, waiting: {} });
   });

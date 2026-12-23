@@ -8,6 +8,7 @@ import type { Logger } from "../../log.ts";
 import { linksOf, outOfOrder, type SettingLink } from "../../policy/flow-lengths.ts";
 import { FlowDefinition, problemsOf, StepLocks } from "../../policy/flows.ts";
 import { settingStates } from "../platform/ops-settings.ts";
+import { TIMED_SOURCES } from "./sources.ts";
 import { stepMessages, type StepMessage } from "./step-messages.ts";
 
 interface FlowVersion {
@@ -35,7 +36,7 @@ export interface Flow {
   readonly draft: FlowVersion | null;
   /** What is wrong with the flow as it stands, its draft aside. */
   readonly problems: string[];
-  /** How many clients are in it now; null for a flow nobody stays in, as it waits for nothing. */
+  /** How many clients are in it now; null for a flow that holds nobody (`TIMED_SOURCES`), whose messages go at once. */
   readonly in_it: number | null;
 }
 
@@ -103,7 +104,7 @@ function flowOf(
   const draft = versions.find((each) => each.published_at === null) ?? null;
   // With nothing published, a draft that cannot be read is all there is to show of the flow.
   const told = inForce ?? (draft?.definition === null ? draft : null);
-  const waits = inForce?.definition?.steps.some(({ kind }) => kind === "wait") === true;
+  const holds = TIMED_SOURCES.some(({ flow }) => flow === first.id);
   return {
     id: first.id,
     name: first.name,
@@ -116,7 +117,7 @@ function flowOf(
       ...(locks === null ? ["its locks cannot be read"] : []),
       ...(versions.length === 0 ? ["it has no version"] : (told?.problems ?? [])),
     ],
-    in_it: waits || clients > 0 ? clients : null,
+    in_it: holds || clients > 0 ? clients : null,
     versions,
   };
 }
