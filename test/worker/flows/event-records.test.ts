@@ -40,7 +40,7 @@ async function startsOf(event: StartEvent, minutes = HOUR) {
     hourly: minutes > HOUR,
   });
   const { results } = await env.DB.prepare(read?.sql ?? "")
-    .bind("made", null, null, null, ...(read?.values ?? []))
+    .bind("made", 1, null, null, ...(read?.values ?? []))
     .all<{ person_id: string; subject_id: string; counted_from: string }>();
   return results.map((row) => ({ who: `${row.person_id}: ${row.subject_id}`, counted_from: row.counted_from }));
 }
@@ -77,6 +77,11 @@ beforeEach(async () => {
     { id: "made", name: "Made", position: 90, is_on: 1, locked: 0, step_locks: "{}" },
     { begins_at: ago(60 * 24 * 60), made_at: ago(60 * 24 * 60) },
   );
+  await writeRow(
+    "flow_versions",
+    { flow_id: "made", version: 1, definition: "{}", engine: ENGINE },
+    { live_at: ago(60 * 24 * 60) },
+  );
 });
 
 describe("a start told by its message alone", () => {
@@ -86,7 +91,6 @@ describe("a start told by its message alone", () => {
     ["booking_given_back", ["booking_refunded"]],
     ["site_booking_answered", ["consultation_exists", "book_in_app", "address_on_account", "address_not_served"]],
   ])("%s takes who was sent it, and not whom a flow sent it", async (event, kinds) => {
-    await writeRow("flow_versions", { flow_id: "made", version: 1, definition: "{}", engine: ENGINE }, {});
     await writeRow(
       "flow_runs",
       { id: "run", flow_id: "made", version: 1, person_id: "bina", subject_kind: "lead", subject_id: "l", event: "x" },

@@ -52,6 +52,7 @@ export const entering = (db: D1Database, flow: EnteredFlow, starts: Starts, now:
        FROM (${starts.sql}) s
        WHERE NOT EXISTS (SELECT 1 FROM flow_runs r WHERE r.flow_id = ?1 AND r.subject_id = s.subject_id
          AND r.counted_from = s.counted_from AND r.outcome IS NOT 'superseded')
+         AND EXISTS (SELECT 1 FROM flows f WHERE f.id = ?1 AND (f.is_on = 1 OR s.came_at < f.takes_until))
          AND (s.came_at >= (SELECT f.begins_at FROM flows f WHERE f.id = ?1)
            OR EXISTS (SELECT 1 FROM flow_runs had WHERE had.flow_id = ?1 AND had.subject_id = s.subject_id))
        LIMIT ?4
@@ -63,7 +64,7 @@ export const entering = (db: D1Database, flow: EnteredFlow, starts: Starts, now:
 
 /**
  * Enters a run for each start that has none, where it came about once the engine had the flow or the flow has had a run
- * about the same subject. One about that subject that counts from another time is superseded; one superseded before is
+ * about the same subject; into a flow switched off, only one that came about before it was. One about that subject that counts from another time is superseded; one superseded before is
  * opened again where its start stands once more, with the steps it had done.
  */
 export async function enterRuns(db: D1Database, flow: EnteredFlow, starts: Starts, now: Date): Promise<number> {

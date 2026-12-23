@@ -551,7 +551,7 @@ Indexes:
 
 Each visit, mirrored from FSM or booked without it: when, with whom, of what type and in what state, and what we have learnt of each since, such as the window asked for and its invoice. `fsm_id` is FSM's ID for a visit FSM holds, otherwise the row's own (ADR 0032, ADR 0110).
 
-Made by `0011_fsm_mirror.sql`; changed by `0012_fsm_reconciliation.sql`, `0029_invoice_checks.sql`, `0030_invoice_issued.sql`, `0034_leave_and_asked_window.sql`, `0037_cron_indexes.sql`, `0041_vendor_correctness.sql`, `0044_hand_offs_and_messages.sql`, `0048_done_visits.sql`, `0050_services.sql`, `0053_balances_and_last_visits.sql`, `0056_task_owners.sql`, `0059_no_show_charges_and_disputes.sql`, `0060_flat_task_reads.sql`, `0061_one_visit.sql`, `0063_discount_codes.sql`, `0066_client_note_in_fsm.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0090_board_version.sql`, `0098_checkin_waivers.sql`, `0099_retention.sql`, `0104_fsm_columns_expand.sql`, `0158_visits_left_open.sql`, `0168_upkeep_out_of_triggers.sql`, `0169_visits_whole.sql`, `0173_fsm_columns_read_the_new.sql`, `0207_safety.sql`, `0208_kit_and_reschedule_requests.sql`, `0209_tech_alerts.sql`, `0215_made_to_order_asks.sql`, `0229_technician_draft.sql`, `0230_drafts_untold_and_chosen.sql`, `0284_leads_for_growth.sql`, `0317_flow_places.sql`.
+Made by `0011_fsm_mirror.sql`; changed by `0012_fsm_reconciliation.sql`, `0029_invoice_checks.sql`, `0030_invoice_issued.sql`, `0034_leave_and_asked_window.sql`, `0037_cron_indexes.sql`, `0041_vendor_correctness.sql`, `0044_hand_offs_and_messages.sql`, `0048_done_visits.sql`, `0050_services.sql`, `0053_balances_and_last_visits.sql`, `0056_task_owners.sql`, `0059_no_show_charges_and_disputes.sql`, `0060_flat_task_reads.sql`, `0061_one_visit.sql`, `0063_discount_codes.sql`, `0066_client_note_in_fsm.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0090_board_version.sql`, `0098_checkin_waivers.sql`, `0099_retention.sql`, `0104_fsm_columns_expand.sql`, `0158_visits_left_open.sql`, `0168_upkeep_out_of_triggers.sql`, `0169_visits_whole.sql`, `0173_fsm_columns_read_the_new.sql`, `0207_safety.sql`, `0208_kit_and_reschedule_requests.sql`, `0209_tech_alerts.sql`, `0215_made_to_order_asks.sql`, `0229_technician_draft.sql`, `0230_drafts_untold_and_chosen.sql`, `0284_leads_for_growth.sql`, `0317_flow_places.sql`, `0324_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -594,16 +594,19 @@ Made by `0011_fsm_mirror.sql`; changed by `0012_fsm_reconciliation.sql`, `0029_i
 Indexes:
 
 - `appointments_asked_unchecked`: on (`window_start`), where `asked_checked_at IS NULL AND fsm_work_order_id IS NOT NULL AND deleted_at IS NULL AND status IN ('scheduled', 'dispatched', 'in_progress')`
+- `appointments_by_first_seen`: on (`first_seen_at`)
 - `appointments_by_person`: on (`person_id`, `window_start`)
 - `appointments_by_technician`: on (`technician_id`, `window_start`)
 - `appointments_by_window_end`: on (`window_end`)
 - `appointments_by_window_start`: on (`window_start`)
+- `appointments_done_by_time`: on (`synced_at`), where `status = 'completed'`
 - `appointments_done_visits`: on (`window_start`), where `status = 'completed' AND type IN ('first_fit', 'service', 'replacement') AND deleted_at IS NULL`
 - `appointments_drafts`: on (`window_start`), where `technician_draft = 1`
 - `appointments_drafts_held`: on (`window_start`), where `status = 'completed' AND invoice_issued_at IS NULL AND books_invoice_id IS NOT NULL AND deleted_at IS NULL`
 - `appointments_held_drafts`: on (`window_start`), where `status = 'completed' AND invoice_issued_at IS NULL AND fsm_invoice_id IS NOT NULL AND deleted_at IS NULL`
 - `appointments_live_by_person`: on (`person_id`), where `status IN ('scheduled', 'dispatched', 'in_progress') AND deleted_at IS NULL`
 - `appointments_live_by_start`: on (`window_start`), where `status IN ('scheduled', 'dispatched', 'in_progress') AND deleted_at IS NULL`
+- `appointments_nothing_owed`: on (`nothing_owed_at`), where `nothing_owed_at IS NOT NULL`
 - `appointments_to_bill`: on (`window_start`), where `status = 'completed' AND invoice_issued_at IS NULL AND deleted_at IS NULL AND type IN ('first_fit', 'service', 'replacement') AND one_visit IS NOT 'declined'`
 - `appointments_to_invoice`: on (`window_start`), where `status = 'completed' AND invoice_issued_at IS NULL AND fsm_work_order_id IS NOT NULL AND deleted_at IS NULL`
 - A `UNIQUE` constraint: unique on (`fsm_id`)
@@ -693,7 +696,7 @@ Indexes:
 
 Each AI call a flow makes: its tries, what it came to, what was said, the note and the answers asked for; no recording and no number (ADR 0441).
 
-Made by `0321_calls.sql`; changed by `0322_flow_starts.sql`.
+Made by `0321_calls.sql`; changed by `0324_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -940,7 +943,7 @@ Indexes:
 
 Each "I have arrived", passed or not, with the distance measured and the radius in force (ADR 0065); an erasure blanks where the phone was (ADR 0094).
 
-Made by `0026_field_operations.sql`; changed by `0035_checkin_times_and_distance.sql`, `0037_cron_indexes.sql`, `0057_consent_sources_and_checkin_coordinates.sql`, `0085_checkin_job_event.sql`, `0098_checkin_waivers.sql`, `0099_retention.sql`.
+Made by `0026_field_operations.sql`; changed by `0035_checkin_times_and_distance.sql`, `0037_cron_indexes.sql`, `0057_consent_sources_and_checkin_coordinates.sql`, `0085_checkin_job_event.sql`, `0098_checkin_waivers.sql`, `0099_retention.sql`, `0324_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -965,6 +968,7 @@ Indexes:
 - `checkins_by_address`: on (`address_id`), where `address_id IS NOT NULL`
 - `checkins_by_appointment`: on (`appointment_id`, `at`)
 - `checkins_one_per_job_event`: unique on (`job_event_id`), where `job_event_id IS NOT NULL`
+- `checkins_passed_by_time`: on (`created_at`), where `passed = 1`
 - `checkins_with_coordinates`: on (`created_at`), where `lat IS NOT NULL`
 
 ## checklist_items
@@ -1335,7 +1339,7 @@ Indexes:
 
 The Care inbox: one thread for each number that writes to our WhatsApp number, each account that writes to us on Instagram, and each client we have written to, with what Care's phones last rang for it (ADR 0129, ADR 0388, ADR 0414).
 
-Made by `0114_conversations.sql`; changed by `0115_chat_replies.sql`, `0124_care_numbers_indexes.sql`, `0179_chat_archives.sql`, `0264_whatsapp_menu.sql`, `0271_every_message_in_the_chat.sql`, `0274_leads_from_whatsapp.sql`, `0285_instagram.sql`, `0322_flow_starts.sql`.
+Made by `0114_conversations.sql`; changed by `0115_chat_replies.sql`, `0124_care_numbers_indexes.sql`, `0179_chat_archives.sql`, `0264_whatsapp_menu.sql`, `0271_every_message_in_the_chat.sql`, `0274_leads_from_whatsapp.sql`, `0285_instagram.sql`, `0324_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1577,7 +1581,7 @@ Made by `0068_cron_runs.sql`.
 
 The hair patch a person wears that we did not supply, a row each time it is recorded, the last standing: its brand, its type, the month it was fitted and the month it is due to be replaced, which Growth's call comes two weeks before, when another place last serviced it, where it was recorded, and that they asked not to be called (ADR 0407, ADR 0425).
 
-Made by `0282_current_patch.sql`; changed by `0288_other_current_patch.sql`, `0293_patch_brand.sql`, `0296_patch_answers.sql`, `0317_flow_places.sql`.
+Made by `0282_current_patch.sql`; changed by `0288_other_current_patch.sql`, `0293_patch_brand.sql`, `0296_patch_answers.sql`, `0317_flow_places.sql`, `0324_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1598,6 +1602,7 @@ Made by `0282_current_patch.sql`; changed by `0288_other_current_patch.sql`, `02
 
 Indexes:
 
+- `current_patches_by_time`: on (`recorded_at`)
 - `current_patches_ending`: on (`ends_month`), where `replaced_at IS NULL AND calls_stopped_at IS NULL AND ends_month IS NOT NULL`
 - `current_patches_last_service`: on (`last_service_date`), where `replaced_at IS NULL AND last_service_date IS NOT NULL`
 - `current_patches_now`: unique on (`person_id`), where `replaced_at IS NULL`
@@ -1609,7 +1614,7 @@ Triggers: `flow_events_own_patch`, `flow_events_own_patch_changed`.
 
 Each hair system made for one client to their exact spec: the spec, supplier and price, its payment link and payment, and the order it was bought on (ADR 0174).
 
-Made by `0147_custom_orders.sql`; changed by `0149_custom_refunds.sql`, `0160_custom_order_money.sql`, `0299_custom_order_free_and_by_hand.sql`, `0310_custom_order_invoiced_fit.sql`, `0317_flow_places.sql`.
+Made by `0147_custom_orders.sql`; changed by `0149_custom_refunds.sql`, `0160_custom_order_money.sql`, `0299_custom_order_free_and_by_hand.sql`, `0310_custom_order_invoiced_fit.sql`, `0317_flow_places.sql`, `0324_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1651,6 +1656,7 @@ Indexes:
 - `custom_orders_awaiting_payment`: on (`link_sent_at`), where `state = 'awaiting_payment' AND razorpay_link_id IS NOT NULL`
 - `custom_orders_by_person`: on (`person_id`)
 - `custom_orders_open`: on (`number`), where `state <> 'cancelled'`
+- `custom_orders_refunded`: on (`refunded_at`), where `refunded_at IS NOT NULL`
 - A `UNIQUE` constraint: unique on (`number`)
 - A `UNIQUE` constraint: unique on (`razorpay_link_id`)
 
@@ -1780,7 +1786,7 @@ Indexes:
 
 Every move ops make on the dispatch board: from where to where, by whom, why, what FSM said, and whether the client was told (ADR 0069).
 
-Made by `0026_field_operations.sql`; changed by `0040_dispatch_claims.sql`, `0060_flat_task_reads.sql`, `0090_board_version.sql`, `0094_dispatch_move_blackout_reason.sql`, `0104_fsm_columns_expand.sql`, `0172_retention_reaches_every_table.sql`, `0173_fsm_columns_read_the_new.sql`.
+Made by `0026_field_operations.sql`; changed by `0040_dispatch_claims.sql`, `0060_flat_task_reads.sql`, `0090_board_version.sql`, `0094_dispatch_move_blackout_reason.sql`, `0104_fsm_columns_expand.sql`, `0172_retention_reaches_every_table.sql`, `0173_fsm_columns_read_the_new.sql`, `0324_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1806,6 +1812,7 @@ Indexes:
 
 - `dispatch_moves_by_appointment`: on (`appointment_id`, `created_at`)
 - `dispatch_moves_by_message`: on (`message_id`), where `message_id IS NOT NULL`
+- `dispatch_moves_by_time`: on (`created_at`)
 - `dispatch_moves_not_told`: on (`now_start`), where `write_state = 'written' AND told_at IS NULL`
 - `dispatch_moves_one_at_a_time`: unique on (`appointment_id`), where `fsm_write_state = 'pending'`
 - `dispatch_moves_one_waiting`: unique on (`appointment_id`), where `write_state = 'pending'`
@@ -2013,7 +2020,7 @@ Indexes:
 
 Each step a run has done or waits on, once: what it came to, what it made, and when the run goes on without a result (ADR 0439).
 
-Made by `0316_flow_runs.sql`; changed by `0322_flow_starts.sql`.
+Made by `0316_flow_runs.sql`; changed by `0324_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2057,7 +2064,7 @@ Indexes:
 
 Each flow of messages to clients: whether it is on, and what of it is locked (ADR 0436, ADR 0437).
 
-Made by `0314_flows.sql`; changed by `0316_flow_runs.sql`, `0322_flow_starts.sql`.
+Made by `0314_flows.sql`; changed by `0316_flow_runs.sql`, `0324_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2069,6 +2076,7 @@ Made by `0314_flows.sql`; changed by `0316_flow_runs.sql`, `0322_flow_starts.sql
 | `step_locks` | TEXT | no |  |  | The steps no edit may change, by ID (JSON): "all" of one, or its "place". |
 | `begins_at` | TEXT | yes |  |  | When the engine took the flow over. Only what is recorded from then on starts it; empty, nothing does. |
 | `made_at` | TEXT | yes |  |  | When ops made the flow; NULL for one a release brought, whose starts its own code reads. |
+| `takes_until` | TEXT | yes |  |  | When it was switched off with those in it left to finish: who started it before then is in it too, though the job that enters them comes later. NULL while it is on, and where those in it were stopped. |
 
 ## forecast_accuracy
 
@@ -2760,7 +2768,7 @@ Indexes:
 
 A move to another day ops asked a client to confirm: where the visit would go, until when, and whether it was accepted, taken back or made moot (ADR 0115).
 
-Made by `0105_move_proposals.sql`; changed by `0189_proposal_starts_at.sql`.
+Made by `0105_move_proposals.sql`; changed by `0189_proposal_starts_at.sql`, `0324_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2783,13 +2791,14 @@ Made by `0105_move_proposals.sql`; changed by `0189_proposal_starts_at.sql`.
 
 Indexes:
 
+- `move_proposals_by_time`: on (`created_at`)
 - `move_proposals_open`: unique on (`appointment_id`), where `answered_at IS NULL`
 
 ## no_show_cases
 
 The evidence a no-show is ruled on, the ruling, and what a charge cost the client (ADR 0065, ADR 0072, ADR 0096).
 
-Made by `0026_field_operations.sql`; changed by `0042_no_show_reasons.sql`, `0044_hand_offs_and_messages.sql`, `0054_policies_in_the_console.sql`, `0059_no_show_charges_and_disputes.sql`, `0065_dispute_window.sql`, `0172_retention_reaches_every_table.sql`, `0194_no_show_evidence.sql`.
+Made by `0026_field_operations.sql`; changed by `0042_no_show_reasons.sql`, `0044_hand_offs_and_messages.sql`, `0054_policies_in_the_console.sql`, `0059_no_show_charges_and_disputes.sql`, `0065_dispute_window.sql`, `0172_retention_reaches_every_table.sql`, `0194_no_show_evidence.sql`, `0324_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2821,13 +2830,15 @@ Indexes:
 - `no_show_cases_by_appointment`: on (`appointment_id`, `created_at`)
 - `no_show_cases_by_decision`: on (`decision`, `created_at`)
 - `no_show_cases_by_message`: on (`message_id`), where `message_id IS NOT NULL`
+- `no_show_cases_by_ruling`: on (`decided_at`), where `decided_at IS NOT NULL`
+- `no_show_cases_by_time`: on (`created_at`)
 - A `UNIQUE` constraint: unique on (`checkin_id`)
 
 ## no_show_disputes
 
 A client's dispute of a no-show's charge, one a charge, and ops' ruling on it, refunded or upheld, with their reason (ADR 0096).
 
-Made by `0059_no_show_charges_and_disputes.sql`.
+Made by `0059_no_show_charges_and_disputes.sql`; changed by `0324_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2845,6 +2856,7 @@ Made by `0059_no_show_charges_and_disputes.sql`.
 Indexes:
 
 - `no_show_disputes_by_person`: on (`person_id`)
+- `no_show_disputes_by_ruling`: on (`ruled_at`), where `ruled_at IS NOT NULL`
 - `no_show_disputes_open`: on (`created_at`), where `ruling IS NULL`
 - A `UNIQUE` constraint: unique on (`case_id`)
 
@@ -3124,7 +3136,7 @@ Indexes:
 
 Each payment link sent on WhatsApp, under the random token maneman.in/pay/<token> sends on to Razorpay by while it is open: the link, its amount, what it pays for and until when (ADR 0300).
 
-Made by `0233_pay_links.sql`; changed by `0304_advance_links.sql`.
+Made by `0233_pay_links.sql`; changed by `0304_advance_links.sql`, `0324_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3142,6 +3154,7 @@ Indexes:
 
 - `pay_links_by_person`: on (`person_id`)
 - `pay_links_by_subject`: on (`subject_kind`, `subject_id`, `made_at`)
+- `pay_links_by_time`: on (`made_at`)
 
 ## payment_links
 
@@ -3189,7 +3202,7 @@ Indexes:
 
 The mirror of Razorpay's payments, and where each stands in Books (ADR 0044).
 
-Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0020_visit_changes.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0096_payments_to_refund.sql`, `0099_retention.sql`, `0201_trigger_clocks.sql`, `0216_razorpay_settlements.sql`, `0279_two_records_one_client.sql`, `0300_books_refused.sql`, `0304_advance_links.sql`, `0309_books_set_against_nothing.sql`, `0311_books_settled_by_hand.sql`.
+Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0020_visit_changes.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0096_payments_to_refund.sql`, `0099_retention.sql`, `0201_trigger_clocks.sql`, `0216_razorpay_settlements.sql`, `0279_two_records_one_client.sql`, `0300_books_refused.sql`, `0304_advance_links.sql`, `0309_books_set_against_nothing.sql`, `0311_books_settled_by_hand.sql`, `0324_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3232,6 +3245,7 @@ Indexes:
 - `payments_by_appointment`: on (`appointment_id`)
 - `payments_by_order`: on (`razorpay_order_id`)
 - `payments_by_person`: on (`person_id`, `created_at`)
+- `payments_by_time`: on (`null`)
 - `payments_refunded_visits`: on (`appointment_id`), where `status = 'refunded' AND kind = 'visit'`
 - `payments_unbooked`: on (`razorpay_order_id`), where `status = 'captured' AND appointment_id IS NULL`
 - A `UNIQUE` constraint: unique on (`reference`)
@@ -3244,7 +3258,7 @@ Triggers: `people_client_by_payment`, `people_client_by_payment_given`.
 
 One row per person, keyed by mobile number. D1 owns the identity; the CRM's and Books' IDs are only references (ADR 0011, ADR 0110).
 
-Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0279_two_records_one_client.sql`, `0284_leads_for_growth.sql`, `0291_birth_year.sql`, `0301_client_service_interval.sql`, `0317_flow_places.sql`, `0322_flow_starts.sql`.
+Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0279_two_records_one_client.sql`, `0284_leads_for_growth.sql`, `0291_birth_year.sql`, `0301_client_service_interval.sql`, `0317_flow_places.sql`, `0324_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3761,7 +3775,7 @@ Indexes:
 
 Each lot recalled: why, who raised it and when, and when it was closed once dealt with (ADR 0187).
 
-Made by `0155_recalls.sql`.
+Made by `0155_recalls.sql`; changed by `0324_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3776,6 +3790,7 @@ Made by `0155_recalls.sql`.
 
 Indexes:
 
+- `recalls_by_time`: on (`raised_at`)
 - `recalls_one_open`: unique on (`lot_id`), where `closed_at IS NULL`
 - A `UNIQUE` constraint: unique on (`number`)
 
@@ -3835,7 +3850,7 @@ Indexes:
 
 A person who came through an invite, to the first invite they used, what became of its grant, and who attached it and why where ops did (ADR 0048, ADR 0089).
 
-Made by `0021_referrals.sql`; changed by `0037_cron_indexes.sql`, `0044_hand_offs_and_messages.sql`, `0051_invites_ops_attach.sql`, `0060_flat_task_reads.sql`, `0062_referral_reward_kept.sql`, `0073_invite_told_notice.sql`.
+Made by `0021_referrals.sql`; changed by `0037_cron_indexes.sql`, `0044_hand_offs_and_messages.sql`, `0051_invites_ops_attach.sql`, `0060_flat_task_reads.sql`, `0062_referral_reward_kept.sql`, `0073_invite_told_notice.sql`, `0324_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3866,8 +3881,10 @@ Indexes:
 
 - `referral_attributions_by_code`: on (`code`, `created_at`)
 - `referral_attributions_by_first_fit`: on (`first_fit_appointment_id`), where `first_fit_appointment_id IS NOT NULL`
+- `referral_attributions_granted`: on (`updated_at`), where `grant_state IN ('granted', 'approved')`
 - `referral_attributions_held`: on (`code`), where `grant_state = 'held'`
 - `referral_attributions_pending`: on (`referred_person_id`), where `grant_state = 'pending'`
+- `referral_attributions_ruled`: on (`reviewed_at`), where `reviewed_at IS NOT NULL`
 - A `UNIQUE` constraint: unique on (`referred_person_id`)
 
 ## referral_channels
@@ -3944,7 +3961,7 @@ Indexes:
 
 The mirror of Razorpay's refunds, and where each stands in Books (ADR 0044).
 
-Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0037_cron_indexes.sql`, `0096_payments_to_refund.sql`, `0309_books_set_against_nothing.sql`, `0315_refund_recorded_by_hand.sql`, `0318_refund_left_closed.sql`, `0319_refund_gave_back.sql`.
+Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0037_cron_indexes.sql`, `0096_payments_to_refund.sql`, `0309_books_set_against_nothing.sql`, `0315_refund_recorded_by_hand.sql`, `0318_refund_left_closed.sql`, `0319_refund_gave_back.sql`, `0324_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3968,6 +3985,7 @@ Indexes:
 
 - `refunds_books_unrecorded`: on (`created_at`), where `status = 'processed' AND books_refund_id IS NULL`
 - `refunds_by_payment`: on (`payment_id`)
+- `refunds_by_time`: on (`created_at`)
 - `refunds_failed`: on (`payment_id`), where `status = 'failed'`
 - A `UNIQUE` constraint: unique on (`razorpay_refund_id`)
 
@@ -5198,7 +5216,7 @@ Triggers: `technician_leave_board_added`, `technician_leave_board_changed`.
 
 A technician's word to the client from the job card: on the way, at the gate, or running late, sent from our number (ADR 0145).
 
-Made by `0125_technician_updates.sql`.
+Made by `0125_technician_updates.sql`; changed by `0324_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -5212,6 +5230,7 @@ Made by `0125_technician_updates.sql`.
 
 Indexes:
 
+- `technician_updates_by_time`: on (`created_at`)
 - `technician_updates_by_visit`: on (`appointment_id`, `written_at`)
 
 ## technicians
@@ -5547,7 +5566,7 @@ Made by `0002_lead_path.sql`; changed by `0054_policies_in_the_console.sql`.
 
 Each move or cancel a client made, and each cancel ops made, with its notice and what it cost (ADR 0046).
 
-Made by `0020_visit_changes.sql`; changed by `0037_cron_indexes.sql`, `0082_ops_cancel_and_close.sql`, `0084_cancel_refund_settled.sql`, `0279_two_records_one_client.sql`, `0322_flow_starts.sql`.
+Made by `0020_visit_changes.sql`; changed by `0037_cron_indexes.sql`, `0082_ops_cancel_and_close.sql`, `0084_cancel_refund_settled.sql`, `0279_two_records_one_client.sql`, `0324_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -5699,7 +5718,7 @@ Indexes:
 
 Someone waiting for us to reach their pincode, or their city, and whether they were told it launched (ADR 0424).
 
-Made by `0021_referrals.sql`; changed by `0037_cron_indexes.sql`, `0292_waitlist_by_city.sql`.
+Made by `0021_referrals.sql`; changed by `0037_cron_indexes.sql`, `0292_waitlist_by_city.sql`, `0324_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -5718,6 +5737,7 @@ Indexes:
 - A `UNIQUE` constraint: unique on (`pincode`, `person_id`)
 - `waitlist_entries_by_person`: on (`person_id`)
 - `waitlist_entries_by_pincode`: on (`pincode`, `created_at`)
+- `waitlist_entries_by_time`: on (`created_at`)
 - `waitlist_entries_once_a_city`: unique on (`city`, `person_id`), where `pincode IS NULL`
 
 ## word_versions

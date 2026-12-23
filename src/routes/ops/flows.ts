@@ -1,11 +1,13 @@
 // The WhatsApp flows as they stand, behind Access (Growth; docs/decisions/0436-flows-as-data.md). Read only.
 
 import { z } from "@hono/zod-openapi";
+import { actorOf } from "../../http/audit.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { flowInFull, listFlows, type Flow } from "../../domain/flows/flows.ts";
+import { deleteFlow } from "../../domain/flows/publishing.ts";
 import { stepMessages } from "../../domain/flows/step-messages.ts";
 import { MESSAGE_CONSENTS } from "../../policy/consents.ts";
 import { FLOW_EVENTS, FlowDefinition, StepLocks } from "../../policy/flows.ts";
@@ -160,6 +162,18 @@ const flowRoute = opsRoute({
   },
 });
 
+const deleteRoute = opsRoute({
+  method: "delete",
+  path: "/api/flows/{id}",
+  summary: "Delete a flow never published, which nobody was ever in",
+  request: { params: z.object({ id: z.string().min(1).max(64) }) },
+  responses: {
+    204: { description: "Deleted" },
+    404: errorResponse("not_found"),
+    409: errorResponse("not_changeable: it was published once, or a release brought it; switch it off instead"),
+  },
+});
+
 const shownOf = ({ in_force, draft }: Flow): FlowDefinition | null => (in_force ?? draft)?.definition ?? null;
 
 function summaryOf(flow: Flow, unapproved: ReadonlySet<string>) {
@@ -202,5 +216,12 @@ export function registerOpsFlows(app: App): void {
     const { in_force, draft: _, ...shown } = flow;
     const version = in_force?.version ?? null;
     return c.json({ flow: { ...shown, version } }, 200);
+  });
+
+  app.openapi(deleteRoute, async (c) => {
+    const by = { actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() };
+    const deleted = await deleteFlow(c.env.DB, { id: c.req.valid("param").id, ...by });
+    if (deleted === "deleted") return c.body(null, 204);
+    return refuse(c, deleted === "gone" ? "not_found" : "not_changeable");
   });
 }

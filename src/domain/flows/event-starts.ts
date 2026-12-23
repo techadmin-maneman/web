@@ -19,8 +19,13 @@ async function recordsOf(event: string, pass: Pass, hourly: boolean): Promise<re
   return (RECORDS as Readonly<Partial<Record<string, readonly string[]>>>)[event] ?? [];
 }
 
+/** Since flow ?1 went on, and while its version ?2 was in force: whoever comes about under another is that one's. */
+const IN_ITS_TIME = `r.came_at >= (SELECT f.begins_at FROM flows f WHERE f.id = ?1)
+  AND r.came_at >= (SELECT v.live_at FROM flow_versions v WHERE v.flow_id = ?1 AND v.version = ?2)
+  AND r.came_at < COALESCE((SELECT MIN(v.live_at) FROM flow_versions v WHERE v.flow_id = ?1 AND v.version > ?2 AND v.live_at IS NOT NULL), '9')`;
+
 /**
- * Who starts flow ?1 by what was recorded from `from` on, and since its first publish. Once a person, or once a
+ * Who starts flow ?1 by what was recorded from `from` on, while version ?2 was in force. Once a person, or once a
  * subject, is once in the flow, whichever of its starts they came by. Whoever it is for is asked as they stand
  * now. Null where nothing it starts from is read.
  */
@@ -44,7 +49,7 @@ export async function startsFrom(
           WHEN 'once_a_subject' THEN 'subject ' || r.subject_id
           ELSE r.event || ' ' || r.subject_id || ' ' || r.counted_from END ORDER BY r.came_at, r.subject_id) AS nth
         FROM (${read.join(" UNION ALL ")}) r JOIN people p ON p.id = r.person_id ${VISIT_JOIN}
-        WHERE ${isHeldSql("p")} AND r.came_at >= (SELECT f.begins_at FROM flows f WHERE f.id = ?1) AND r.came_at <= ?6 AND ${forThem}
+        WHERE ${isHeldSql("p")} AND ${IN_ITS_TIME} AND r.came_at <= ?6 AND ${forThem}
           AND NOT (r.often = 'once_a_person' AND ${hadRun("person_id")})
           AND NOT (r.often = 'once_a_subject' AND ${hadRun("subject_id")})) n
       WHERE n.nth = 1`,

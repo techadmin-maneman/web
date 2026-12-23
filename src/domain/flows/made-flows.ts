@@ -10,7 +10,7 @@ import { MADE_FACTS, VISIT_JOIN } from "./made-facts.ts";
 import { openRuns, type NotYet, type RunReads } from "./open-runs.ts";
 import { doOpen, type FlowToRun, type Pass, type Source } from "./pass.ts";
 import { enterRuns } from "./runs.ts";
-import { loadFlows, type TimedDone } from "./timed.ts";
+import { loadFlows, type Loaded, type TimedDone } from "./timed.ts";
 
 const HOUR_MS = 3_600_000;
 /** How far back a minute looks for what starts a flow, and one minute of each hour, for a record written late. */
@@ -42,9 +42,11 @@ const sourceOf = (flow: string): Source => ({
   closesBefore: () => null,
 });
 
-/** Every flow ops made. Without one, this is all a minute reads. */
+/** Every flow ops made and published. Without one, this is all a minute reads. */
 export async function madeSources(db: D1Database): Promise<Source[]> {
-  const { results } = await db.prepare("SELECT id FROM flows WHERE made_at IS NOT NULL").all<{ id: string }>();
+  const { results } = await db
+    .prepare("SELECT id FROM flows WHERE made_at IS NOT NULL AND begins_at IS NOT NULL")
+    .all<{ id: string }>();
   return results.map(({ id }) => sourceOf(id));
 }
 
@@ -61,13 +63,26 @@ function notYet(flow: FlowToRun, { now, valueOf }: Pass): NotYet[] {
   );
 }
 
-async function serveMade(pass: Pass, flow: FlowToRun, source: Source): Promise<string[]> {
-  const { db, now } = pass;
+/** Enters who came about since `from`, each on the version in force as they did. */
+async function enterMade(
+  pass: Pass,
+  { flow, lives }: { readonly flow: FlowToRun; readonly lives: Loaded["lives"] },
+  look: { readonly from: Date; readonly hourly: boolean },
+): Promise<void> {
+  const inForceThen = lives.findIndex((each) => each.from <= look.from.toISOString());
+  const since = inForceThen === -1 ? lives : lives.slice(0, inForceThen + 1);
+  for (const { version } of since.toReversed()) {
+    const { starts = [], only_for = [] } = flow.versions.get(version) ?? {};
+    const started = await startsFrom({ starts, only_for }, pass, look);
+    if (started !== null) await enterRuns(pass.db, { ...flow, version }, started, pass.now);
+  }
+}
+
+async function serveMade(pass: Pass, { flow, lives }: Loaded & { flow: FlowToRun }, source: Source): Promise<string[]> {
+  const { now } = pass;
   const hourly = now.getUTCMinutes() === FAR_BACK_AT_MINUTE;
   const from = new Date(now.getTime() - (hourly ? LOOKS_FAR_BACK_MS : LOOKS_BACK_MS));
-  const { starts = [], only_for = [] } = flow.versions.get(flow.version) ?? {};
-  const started = await startsFrom({ starts, only_for }, pass, { from, hourly });
-  if (started !== null) await enterRuns(db, flow, started, now);
+  await enterMade(pass, { flow, lives }, { from, hourly });
   const runs = await openRuns(pass, source, { notYet: notYet(flow, pass) });
   return doOpen(pass, flow, { runs, gone: source.gone, serves: () => true });
 }
@@ -83,8 +98,9 @@ export async function serveMadeFlows(db: D1Database, makePass: () => Promise<Pas
   );
   const messages: string[] = [];
   for (const source of sources) {
-    const flow = flows.find(({ id }) => id === source.flow)?.flow ?? null;
-    if (flow !== null) messages.push(...(await serveMade(pass, flow, source)));
+    const found = flows.find(({ id }) => id === source.flow);
+    const flow = found?.flow ?? null;
+    if (found !== undefined && flow !== null) messages.push(...(await serveMade(pass, { ...found, flow }, source)));
   }
   return { messages, flows: flows.map(({ id, name, problems }) => ({ id, name, problems })) };
 }

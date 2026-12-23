@@ -217,6 +217,7 @@ const ACTIVITY_SQL = `
                               WHERE l.id = a.subject_id)
       WHEN 'piece_return' THEN (SELECT piece_code FROM piece_returns WHERE id = a.subject_id)
       WHEN 'spend' THEN (SELECT channel FROM spend_entries WHERE id = a.subject_id)
+      WHEN 'flow' THEN COALESCE((SELECT name FROM flows WHERE id = a.subject_id), ${KEPT_NAME})
       WHEN 'quick_reply' THEN (SELECT title FROM quick_replies WHERE id = a.subject_id)
       WHEN 'recall' THEN (SELECT 'RC-' || printf('%04d', number) FROM recalls WHERE id = a.subject_id)
       WHEN 'supplier_claim' THEN (SELECT 'CL-' || printf('%04d', number) FROM supplier_claims WHERE id = a.subject_id)

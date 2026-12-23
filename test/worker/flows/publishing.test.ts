@@ -1,0 +1,305 @@
+// A flow ops made put in force beside the others, and one never published deleted (src/domain/flows/publishing.ts,
+// src/domain/flows/sharing.ts). Everyone is made up. NOW is Monday 21 September 2026, 6 pm in India.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { AFTER_DEMO } from "../../../src/domain/flows/after-visit.ts";
+import { listFlows } from "../../../src/domain/flows/flows.ts";
+import { serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
+import { deleteFlow, putInForce } from "../../../src/domain/flows/publishing.ts";
+import type { Others } from "../../../src/domain/flows/sharing.ts";
+import { passOf } from "../../../src/domain/flows/timed.ts";
+import { createLogger } from "../../../src/log.ts";
+import { FlowDefinition } from "../../../src/policy/flows.ts";
+import { markDatabase } from "../basics.ts";
+import { aConsent, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { request } from "../helpers.ts";
+import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
+import { FIGURES, passOf as serve } from "./timed-pass.ts";
+
+const ONE = "11111111-1111-4111-8111-111111111111";
+const TWO = "22222222-2222-4222-8222-222222222222";
+const NOW = new Date("2026-09-21T12:30:00.000Z");
+const later = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
+const by = (now = NOW) => ({
+  actor: { kind: "staff" as const, id: "growth@maneman.in" },
+  requestId: "publishing",
+  now,
+});
+
+const run = (sql: string, ...values: unknown[]) =>
+  env.DB.prepare(sql)
+    .bind(...values)
+    .run();
+const looks = (now = NOW) =>
+  serveMadeFlows(env.DB, () =>
+    Promise.resolve(passOf({ db: env.DB, now, log: createLogger(), hours: 18, figures: FIGURES })),
+  );
+
+const defined = (events: readonly string[], onlyFor: readonly string[] = []): FlowDefinition =>
+  FlowDefinition.parse({
+    starts: events.map((event) => ({ event, often: "every_time" })),
+    only_for: onlyFor,
+    leaves: [],
+    steps: [
+      { id: "day", kind: "wait", until: { after: "trigger", by: { days: 1 } }, next: "end" },
+      { id: "end", kind: "end", outcome: "done" },
+    ],
+    falls: [],
+  });
+
+/** A draft of a flow ops made, the flow with it where it is new. */
+async function drafted(id: string, definition: FlowDefinition, version = 1) {
+  await run(
+    `INSERT INTO flows (id, name, position, is_on, locked, step_locks, made_at) VALUES (?1, ?1, 90, 0, 0, '{}', ?2)
+     ON CONFLICT DO NOTHING`,
+    id,
+    later(-600).toISOString(),
+  );
+  const text = JSON.stringify(definition);
+  await run("INSERT INTO flow_versions (flow_id, version, definition) VALUES (?1, ?2, ?3)", id, version, text);
+  return { version, text, definition };
+}
+
+/** A flow drafted and put in force for the first time. */
+async function published(id: string, definition: FlowDefinition, now = NOW, others: Others = {}) {
+  const draft = await drafted(id, definition);
+  return putInForce(env.DB, { ...by(now), id, draft, live: null, others });
+}
+
+/** The same, where the test is about what comes after. */
+async function up(...given: Parameters<typeof published>): Promise<void> {
+  expect(await published(...given)).toEqual({ kind: "done" });
+}
+
+const leadAt = (who: string, at: Date) => aLead(who, { source: "form", created_at: at.toISOString() });
+const rows = async (sql: string) => (await env.DB.prepare(sql).all()).results;
+const runs = () => rows("SELECT flow_id AS flow, person_id AS who FROM flow_runs ORDER BY flow_id, person_id");
+const on = () => rows("SELECT id, is_on FROM flows WHERE made_at IS NOT NULL ORDER BY id");
+const audited = () =>
+  rows("SELECT action, subject_id AS flow FROM audit_log WHERE subject_kind = 'flow' ORDER BY rowid");
+
+beforeEach(async () => {
+  await markDatabase();
+  for (const id of [ONE, TWO]) {
+    await aPerson({ id });
+    await aConsent(id);
+  }
+});
+
+describe("a flow never published", () => {
+  it("takes nobody, tells ops of nothing wrong and shows no version in force", async () => {
+    await drafted("one", defined(["number_left"]));
+    await leadAt(ONE, later(-1));
+    expect(await looks()).toEqual({ messages: [], flows: [] });
+    expect(await runs()).toEqual([]);
+    const shown = (await listFlows(env.DB, NOW, createLogger())).find(({ id }) => id === "one");
+    expect(shown).toMatchObject({ on: false, in_force: null, draft: { version: 1 } });
+  });
+
+  it("takes who comes about from its first publish on, and nobody from before", async () => {
+    await leadAt(ONE, later(-1));
+    expect(await published("one", defined(["number_left"]))).toEqual({ kind: "done" });
+    await leadAt(TWO, NOW);
+    await looks(later(1));
+    expect(await runs()).toEqual([{ flow: "one", who: TWO }]);
+    expect(await audited()).toEqual([{ action: "flow.publish", flow: "one" }]);
+  });
+
+  it("is not put in force by words that changed since, nor twice", async () => {
+    const draft = await drafted("one", defined(["number_left"]));
+    const given = { ...by(), id: "one", live: null, others: {} };
+    expect(await putInForce(env.DB, { ...given, draft: { ...draft, text: "{}" } })).toEqual({ kind: "moved" });
+    expect(await on()).toEqual([{ id: "one", is_on: 0 }]);
+    expect(await audited()).toEqual([]);
+    expect(await putInForce(env.DB, { ...given, draft })).toEqual({ kind: "done" });
+    expect(await putInForce(env.DB, { ...given, draft, now: later(5) })).toEqual({ kind: "moved" });
+    expect(await env.DB.prepare("SELECT begins_at FROM flows WHERE id = 'one'").first("begins_at")).toBe(
+      NOW.toISOString(),
+    );
+    expect(await audited()).toHaveLength(1);
+  });
+});
+
+describe("two flows with one start", () => {
+  const LEFT = defined(["number_left"]);
+
+  it("asks of the first as the second is published, and publishes nothing till it is answered", async () => {
+    await up("one", LEFT, later(-60));
+    await up("other", defined(["no_show_ruled"]), later(-60));
+    expect(await published("two", LEFT)).toEqual({ kind: "unchosen", flows: ["one"] });
+    expect(await on()).toContainEqual({ id: "two", is_on: 0 });
+  });
+
+  it("asks nothing where nobody can be who both are for, nor of one that is off or locked", async () => {
+    await up("off", LEFT, later(-60));
+    await run("UPDATE flows SET is_on = 0 WHERE id = 'off'");
+    await up("locked", LEFT, later(-60));
+    await run("UPDATE flows SET locked = 1 WHERE id = 'locked'");
+    await up("one", defined(["number_left"], ["active"]), later(-60));
+    expect(await published("two", defined(["number_left"], ["lead"]))).toEqual({ kind: "done" });
+  });
+
+  it("has them in both where the first is kept on", async () => {
+    await up("one", LEFT, later(-60));
+    expect(await published("two", LEFT, NOW, { one: "on" })).toEqual({ kind: "done" });
+    await leadAt(ONE, later(1));
+    await looks(later(2));
+    expect(await runs()).toEqual([
+      { flow: "one", who: ONE },
+      { flow: "two", who: ONE },
+    ]);
+  });
+
+  it("has each of them in one alone where the first is switched off, whoever came just before it among them", async () => {
+    await up("one", LEFT, later(-60));
+    await leadAt(ONE, new Date(NOW.getTime() - 1));
+    expect(await published("two", LEFT, NOW, { one: "off" })).toEqual({ kind: "done" });
+    await leadAt(TWO, NOW);
+    await looks(later(1));
+    expect(await runs()).toEqual([
+      { flow: "one", who: ONE },
+      { flow: "two", who: TWO },
+    ]);
+    expect(await on()).toEqual([
+      { id: "one", is_on: 0 },
+      { id: "two", is_on: 1 },
+    ]);
+    expect((await audited()).slice(1)).toEqual([
+      { action: "flow.publish", flow: "two" },
+      { action: "flow.off", flow: "one" },
+    ]);
+  });
+
+  it("lets whoever is in the first finish it once it is off", async () => {
+    await up("one", LEFT, later(-60));
+    await leadAt(ONE, later(-2));
+    await looks(later(-1));
+    await up("two", LEFT, NOW, { one: "off" });
+    await looks(later(24 * 60 + 1));
+    expect(await rows("SELECT flow_id AS flow, outcome FROM flow_runs")).toEqual([{ flow: "one", outcome: "done" }]);
+  });
+
+  it("does so for a flow a release brought, which takes them hours later", async () => {
+    await aTechnician({ id: "t1" });
+    const demo = (who: string, at: Date) =>
+      aVisit({
+        ...{ person_id: who, type: "consultation", status: "completed", technician_id: "t1" },
+        ...{ window_start: later(-300).toISOString(), synced_at: at.toISOString() },
+      });
+    await run("UPDATE flows SET begins_at = ?1", later(-600).toISOString());
+    await demo(ONE, later(-200));
+    expect(await published("two", defined(["demo_done"]), later(-190), { after: "off" })).toEqual({ kind: "done" });
+    await demo(TWO, later(-180));
+    await looks(later(-179));
+    await serve([AFTER_DEMO], later(24 * 60));
+    expect(await runs()).toEqual([
+      { flow: "after", who: ONE },
+      { flow: "two", who: TWO },
+    ]);
+  });
+
+  it("puts one of two in force where both are published at once, as neither was asked of the other", async () => {
+    const drafts = [await drafted("one", LEFT), await drafted("two", LEFT)];
+    const done = await Promise.all(
+      ["one", "two"].map((id, at) =>
+        putInForce(env.DB, { ...by(), id, draft: drafts[at] ?? expect.fail(), live: null, others: {} }),
+      ),
+    );
+    expect(done.map(({ kind }) => kind).toSorted()).not.toEqual(["done", "done"]);
+    expect((await on()).filter((flow) => flow.is_on === 1)).toHaveLength(1);
+  });
+
+  it("is not done on a choice about a flow that shares nothing any more", async () => {
+    await up("one", LEFT, later(-60));
+    await run("UPDATE flows SET is_on = 0 WHERE id = 'one'");
+    expect(await published("two", LEFT, NOW, { one: "on" })).toEqual({ kind: "moved" });
+  });
+});
+
+describe("a start added to a flow in force", () => {
+  const WAS = defined(["no_show_ruled"]);
+  const live = { version: 1, definition: WAS };
+  const change = async (now: Date, others: Others, definition = defined(["no_show_ruled", "number_left"])) =>
+    putInForce(env.DB, { ...by(now), id: "two", draft: await drafted("two", definition, 2), live, others });
+
+  it("is asked of the flow that has it, and takes nobody from before the change", async () => {
+    await up("one", defined(["number_left"]), later(-60));
+    await up("two", WAS, later(-50));
+    expect(await change(NOW, {})).toEqual({ kind: "unchosen", flows: ["one"] });
+    await run("DELETE FROM flow_versions WHERE flow_id = 'two' AND version = 2");
+    await leadAt(ONE, later(-1));
+    expect(await change(NOW, { one: "off" })).toEqual({ kind: "done" });
+    await leadAt(TWO, NOW);
+    await looks(later(1));
+    expect(await runs()).toEqual([
+      { flow: "one", who: ONE },
+      { flow: "two", who: TWO },
+    ]);
+  });
+
+  it("has whoever came before the change in by the version then in force", async () => {
+    await up("two", defined(["number_left"]), later(-50));
+    await leadAt(ONE, later(-1));
+    const now = defined(["no_show_ruled"]);
+    const was = { version: 1, definition: defined(["number_left"]) };
+    const draft = await drafted("two", now, 2);
+    expect(await putInForce(env.DB, { ...by(), id: "two", draft, live: was, others: {} })).toEqual({ kind: "done" });
+    await looks(later(1));
+    expect(await rows("SELECT person_id AS who, version FROM flow_runs")).toEqual([{ who: ONE, version: 1 }]);
+  });
+
+  it("asks nothing again of a flow both were kept on with, nor for one that is off", async () => {
+    await up("one", defined(["no_show_ruled"]), later(-60));
+    await up("two", WAS, later(-50), { one: "on" });
+    expect(await change(NOW, {})).toEqual({ kind: "done" });
+    await run("UPDATE flows SET is_on = 0 WHERE id = 'two'");
+    const draft = await drafted("two", defined(["no_show_ruled", "messaged_us"]), 3);
+    await up("three", defined(["messaged_us"]), later(1));
+    const was = { version: 2, definition: defined(["no_show_ruled", "number_left"]) };
+    const off = { ...by(later(2)), id: "two", draft, live: was, others: {} };
+    expect(await putInForce(env.DB, off)).toEqual({ kind: "done" });
+    expect(await on()).toContainEqual({ id: "two", is_on: 0 });
+  });
+});
+
+describe("deleting a flow", () => {
+  const remove = (id: string) => deleteFlow(env.DB, { ...by(), id });
+
+  it("takes one never published away whole, once, and keeps its name in the log", async () => {
+    await drafted("one", defined(["number_left"]));
+    expect((await Promise.all([remove("one"), remove("one")])).toSorted()).toEqual(["deleted", "gone"]);
+    expect(await on()).toEqual([]);
+    expect(await rows("SELECT 1 FROM flow_versions WHERE flow_id = 'one'")).toEqual([]);
+    expect(await rows("SELECT action, detail FROM audit_log WHERE subject_kind = 'flow'")).toEqual([
+      { action: "flow.delete", detail: '{"name":"one"}' },
+    ]);
+  });
+
+  it("leaves one published, though off since, and one a release brought", async () => {
+    await up("one", defined(["number_left"]));
+    await run("UPDATE flows SET is_on = 0 WHERE id = 'one'");
+    await run("UPDATE flows SET begins_at = NULL WHERE id = 'after'");
+    expect([await remove("one"), await remove("after"), await remove("none")]).toEqual([
+      "published",
+      "published",
+      "gone",
+    ]);
+    expect(await rows("SELECT id FROM flows WHERE id IN ('one', 'after') ORDER BY id")).toHaveLength(2);
+    expect(await rows("SELECT 1 FROM flow_versions WHERE flow_id = 'after'")).not.toEqual([]);
+  });
+
+  it("is Growth's to do, at Manage", async () => {
+    await enforce();
+    await listStaff("asha@maneman.test", ["growth:manage:national"]);
+    await listStaff("ravi@maneman.test", ["growth:view:national"]);
+    await drafted("one", defined(["number_left"]));
+    const how = { method: "DELETE", headers: { Origin: "https://maneman.test" } };
+    const asked = async (who: string, id: string) =>
+      (await request(opsAs(person(`${who}@maneman.test`)), `/api/flows/${id}`, how)).status;
+    expect(await asked("ravi", "one")).toBe(403);
+    expect(await asked("asha", "one")).toBe(204);
+    expect(await asked("asha", "one")).toBe(404);
+    expect(await asked("asha", "after")).toBe(409);
+  });
+});

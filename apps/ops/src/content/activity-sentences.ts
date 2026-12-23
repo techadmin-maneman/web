@@ -271,6 +271,7 @@ export const CONSOLE_CALLS: Readonly<Record<string, string>> = {
   "POST /api/visits/{id}/lost-reason": "recorded why a lead was lost for {name}",
   "POST /api/visits/{id}/send-back": "sent a visit back for {name}",
   "POST /api/visits/{id}/upi-payment": "recorded a UPI payment for {name}",
+  "DELETE /api/flows/{id}": "deleted a flow",
   "POST /api/words": "changed the site’s words",
   "POST /api/words/publish": "published the site",
   "POST /api/zones": "added a zone",
@@ -646,5 +647,9 @@ export const DONE: Readonly<Record<ActivityAction, string>> = {
   "staff.role_take": "took a role back from {name}",
   "access.roles_use": "switched access to roles",
   "access.roles_back": "switched access back to grants",
+  "flow.delete": "deleted the flow {name}",
+  "flow.off": "switched off the flow {name}",
+  "flow.on": "switched on the flow {name}",
+  "flow.publish": "published the flow {name}",
   "staff.delete": "removed {name} from staff",
 };

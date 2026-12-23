@@ -32,21 +32,23 @@ export function figuresOf(given: TimedFigures): ValueOf {
 }
 
 /** A flow a job asked for: as it is run, null while it is off or cannot be, and why it cannot. */
-interface Loaded {
+export interface Loaded {
   readonly id: string;
   /** As the console names it. */
   readonly name: string;
   readonly flow: FlowToRun | null;
+  /** When each version came into force, the newest first. */
+  readonly lives: readonly { readonly version: number; readonly from: string }[];
   readonly problems: readonly string[];
 }
 
-type VersionRow = Pick<Rows["flow_versions"], "version" | "definition">;
-type FlowRow = Pick<Rows["flows"], "id" | "name" | "is_on" | "made_at">;
+type VersionRow = Pick<Rows["flow_versions"], "version" | "definition" | "live_at">;
+type FlowRow = Pick<Rows["flows"], "id" | "name" | "is_on" | "made_at" | "takes_until">;
 /** The version is null together, for a flow with none published. */
-type LoadedRow = FlowRow & (VersionRow | { readonly version: null; readonly definition: null });
+type LoadedRow = FlowRow & (VersionRow | { readonly version: null; readonly definition: null; readonly live_at: null });
 
 /** A version's steps, or what is wrong with it. Who may edit its steps is not asked: a run only walks them. */
-function stepsOf({ version, definition: text }: VersionRow): FlowDefinition | string[] {
+function stepsOf({ version, definition: text }: Omit<VersionRow, "live_at">): FlowDefinition | string[] {
   let definition: FlowDefinition;
   try {
     definition = storedJson(FlowDefinition, text, "flow_versions.definition");
@@ -76,8 +78,8 @@ function loaded(id: string, found: readonly LoadedRow[]): Loaded {
   const rows = found.filter((row) => row.version !== null);
   const name = found[0]?.name ?? id;
   const [newest] = rows;
-  if (newest === undefined) return { id, name, flow: null, problems: ["it has no published version"] };
-  if (newest.is_on === 0) return { id, name, flow: null, problems: [] };
+  if (newest === undefined) return { id, name, flow: null, lives: [], problems: ["it has no published version"] };
+  if (newest.is_on === 0 && newest.takes_until === null) return { id, name, flow: null, lives: [], problems: [] };
   const versions = new Map<number, FlowDefinition>();
   const problems: string[] = [];
   for (const row of rows) {
@@ -86,13 +88,14 @@ function loaded(id: string, found: readonly LoadedRow[]): Loaded {
     else versions.set(row.version, row.made_at === null ? steps : dueFromTheStart(steps));
   }
   const { version } = newest;
-  return { id, name, flow: versions.has(version) ? { id, version, versions } : null, problems };
+  const lives = rows.flatMap((row) => (row.live_at === null ? [] : [{ version: row.version, from: row.live_at }]));
+  return { id, name, flow: versions.has(version) ? { id, version, versions } : null, lives, problems };
 }
 
 export async function loadFlows(db: D1Database, ids: readonly string[]): Promise<Loaded[]> {
   const { results } = await db
     .prepare(
-      `SELECT f.id, f.name, f.is_on, f.made_at, v.version, v.definition FROM flows f
+      `SELECT f.id, f.name, f.is_on, f.made_at, f.takes_until, v.version, v.definition, v.live_at FROM flows f
        LEFT JOIN flow_versions v ON v.flow_id = f.id AND v.live_at IS NOT NULL AND v.engine <= ?2
        WHERE f.id IN (SELECT value FROM json_each(?1)) ORDER BY f.id, v.version DESC`,
     )

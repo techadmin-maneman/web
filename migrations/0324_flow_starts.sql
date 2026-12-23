@@ -1,6 +1,10 @@
 -- When ops made the flow; NULL for one a release brought, whose starts its own code reads.
 ALTER TABLE flows ADD COLUMN made_at TEXT;
 
+-- When it was switched off with those in it left to finish: who started it before then is in it too, though the job that
+-- enters them comes later. NULL while it is on, and where those in it were stopped.
+ALTER TABLE flows ADD COLUMN takes_until TEXT;
+
 -- What the calls still needed (docs/decisions/0441-calls-in-the-flows.md).
 
 -- The last moment the call of a step may be placed, such as the evening before the visit it is about; NULL for none.

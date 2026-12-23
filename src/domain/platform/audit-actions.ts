@@ -372,5 +372,10 @@ export const AUDIT_ACTIONS = [
   // and access control turned on; or, within a week, grants decide again.
   "access.roles_use",
   "access.roles_back",
+  // The WhatsApp flows (docs/decisions/0436-flows-as-data.md): a flow's draft kept, taken back, or put in force.
+  "flow.delete",
+  "flow.off",
+  "flow.on",
+  "flow.publish",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
