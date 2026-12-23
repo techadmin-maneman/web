@@ -21283,7 +21283,7 @@ Request body:
 }
 ```
 
-**409**: superseded: someone changed the words first; template_awaiting: WhatsApp has the last ones; not_changeable: the message is locked
+**409**: superseded: someone changed the words first; template_awaiting: WhatsApp has the last ones; not_changeable: the message is locked, or its new words cannot be read and are given up first
 
 ```json
 {
@@ -21450,7 +21450,339 @@ Request body:
 }
 ```
 
-**409**: superseded: the words changed, or were approved, since they were read; not_changeable: the message is locked
+**409**: superseded: the words changed, or were approved, since they were read; not_changeable: the message is locked, or its new words cannot be read and are given up first
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable",
+                "superseded"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/message-words/{message}/give-up
+
+Give up a message's new words, whatever WhatsApp has done with them: the ones going out go on
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/MessageWordsGiveUp"
+}
+```
+
+**200**: The message as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/MessageWordsAnswer"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no flow sends it
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: the words changed, or WhatsApp passed them, since they were read; not_changeable: the message is locked
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable",
+                "superseded"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/message-words/{message}/go-back
+
+Go back from a message's words to the ones that went out before them, at once and without WhatsApp
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/MessageWordsGoBack"
+}
+```
+
+**200**: The message as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/MessageWordsAnswer"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no flow sends it
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: others go out since they were read; not_changeable: the message is locked
 
 ```json
 {
@@ -74413,14 +74745,15 @@ Request body:
             "approved",
             "with_whatsapp",
             "not_received",
-            "refused"
+            "refused",
+            "unreadable"
           ]
         },
         {
           "type": "null"
         }
       ],
-      "description": "Where its new words stand. draft: ours to approve. approved: by us, and not sent to WhatsApp yet. not_received: they never reached WhatsApp. refused: by WhatsApp in a language, filed as promotional included. Null where it has none but those going out."
+      "description": "Where its new words stand. draft: ours to approve. approved: by us, and not sent to WhatsApp yet. not_received: they never reached WhatsApp. refused: by WhatsApp in a language, filed as promotional included. unreadable: what is kept of them cannot be read, and they are given up before any others are begun. Null where it has none but those going out."
     }
   },
   "required": [
@@ -74472,14 +74805,15 @@ Request body:
             "approved",
             "with_whatsapp",
             "not_received",
-            "refused"
+            "refused",
+            "unreadable"
           ]
         },
         {
           "type": "null"
         }
       ],
-      "description": "Where its new words stand. draft: ours to approve. approved: by us, and not sent to WhatsApp yet. not_received: they never reached WhatsApp. refused: by WhatsApp in a language, filed as promotional included. Null where it has none but those going out."
+      "description": "Where its new words stand. draft: ours to approve. approved: by us, and not sent to WhatsApp yet. not_received: they never reached WhatsApp. refused: by WhatsApp in a language, filed as promotional included. unreadable: what is kept of them cannot be read, and they are given up before any others are begun. Null where it has none but those going out."
     },
     "going": {
       "type": "object",
@@ -74528,12 +74862,25 @@ Request body:
             }
           ],
           "description": "Who approved them, and when; null where they are the ones the app came with."
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What going back from them names; null where they are the ones the app came with, with none before."
         }
       },
       "required": [
         "en",
         "hi",
-        "approved"
+        "approved",
+        "revision"
       ],
       "additionalProperties": false,
       "description": "The words in force, in both languages until WhatsApp passes the new ones in both. The Hindi goes to clients only for the messages up to the demo; a later one goes in English."
@@ -74613,7 +74960,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "The new words; a language that is null has none written, and they cannot be approved until it has."
+      "description": "The new words; a language that is null has none written, and they cannot be approved until it has. Null where there are none, or where `standing` is unreadable."
     },
     "hindi_buttons": {
       "anyOf": [
@@ -74879,7 +75226,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "Who gave these words, and when; null where this language has the words going out."
+      "description": "Who gave these words, and when; null where they are carried over from the ones then going out."
     }
   },
   "required": [
@@ -74952,6 +75299,44 @@ Request body:
     "revision": {
       "type": "string",
       "format": "uuid"
+    }
+  },
+  "required": [
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+### MessageWordsGiveUp
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "revision": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The new words' `revision`."
+    }
+  },
+  "required": [
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+### MessageWordsGoBack
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "revision": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The `revision` of the words going out."
     }
   },
   "required": [
@@ -75331,6 +75716,8 @@ Request body:
         "word.set",
         "message_words.set",
         "message_words.approve",
+        "message_words.give_up",
+        "message_words.go_back",
         "chat.reply",
         "chat.note",
         "chat.close",

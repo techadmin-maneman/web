@@ -132,12 +132,11 @@ describe("an edit", () => {
     expect(await hasNoneNew(DEMO)).toBe(true);
   });
 
-  it("back to the words going out takes back an approval, so nothing of it is left to send", async () => {
+  it("back to the words going out lets approved ones go, which are then never sent", async () => {
     await edit(DEMO, "en");
     await approve(DEMO);
     await putBack(DEMO, "en");
-    const [dropped] = await wordingsOf(env.DB, DEMO);
-    expect([dropped?.texts.en?.status, dropped?.texts.hi?.status]).toEqual(["draft", "draft"]);
+    expect((await wordingsOf(env.DB, DEMO))[0]?.isLetGo).toBe(true);
   });
 
   it("keeps words clients once got, though they are let go", async () => {

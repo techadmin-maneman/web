@@ -1,0 +1,84 @@
+// Words ops let go (docs/decisions/0442-new-wording-goes-to-whatsapp.md): new ones given up, whatever WhatsApp has done
+// with them, or the ones going out left for those before. Words let go never go out again, whatever WhatsApp answers
+// later. The rows stay: clients may have had them, and no version's number is given twice.
+
+import type { TemplateName } from "../../config/message-templates.ts";
+import { auditStatementWhen, opsEntry, type AuditEntry, type Written } from "../platform/audit.ts";
+import type { SentBy } from "./flow-messages.ts";
+import { inForceSql, passedSql } from "./wording-in-force.ts";
+import { messageWords } from "./wordings.ts";
+
+/** What letting a version go is held to as it is written, and what the log keeps of it. */
+interface LettingGo {
+  readonly message: TemplateName;
+  /** The version as it was read: someone else's change since makes this one lose. */
+  readonly revision: string;
+  /** What else must still hold, in SQL on `message_wordings`. */
+  readonly holds: string;
+  readonly entry: AuditEntry;
+  readonly now: Date;
+}
+
+/**
+ * Lets a version go, and with it every one before it that WhatsApp has not passed, or the last of those would be the new
+ * one again. Says whether it did.
+ */
+export async function letGo(db: D1Database, { message, revision, holds, entry, now }: LettingGo): Promise<boolean> {
+  const made = crypto.randomUUID();
+  const at = now.toISOString();
+  const [first] = await db.batch([
+    db
+      .prepare(
+        `UPDATE message_wordings SET let_go_at = ?1, revision = ?2
+         WHERE revision = ?3 AND let_go_at IS NULL AND ${holds}`,
+      )
+      .bind(at, made, revision),
+    db
+      .prepare(
+        `UPDATE message_wordings SET let_go_at = ?1
+         WHERE message = ?2 AND let_go_at IS NULL AND NOT ${passedSql("message_wordings.id")}
+           AND version < (SELECT n.version FROM message_wordings n WHERE n.revision = ?3)`,
+      )
+      .bind(at, message, made),
+    auditStatementWhen(db, entry, now, {
+      sql: "EXISTS (SELECT 1 FROM message_wordings WHERE revision = ?10)",
+      binds: [made],
+    }),
+  ]);
+  return first?.meta.changes === 1;
+}
+
+interface Named {
+  readonly message: TemplateName;
+  readonly revision: string;
+  readonly sentBy: SentBy;
+}
+export type WordsLetGo = { readonly outcome: "let_go" | "conflict" };
+
+const entryOf = (
+  { message, sentBy: { flow, step } }: Named,
+  action: "message_words.give_up" | "message_words.go_back",
+  written: Written,
+): AuditEntry => opsEntry(written, action, { kind: "message_words", id: message }, { flow, step });
+
+/** Gives up a message's new words at any time, WhatsApp having them included; not once it has passed them meanwhile. */
+export async function giveUpWording(db: D1Database, named: Named, written: Written): Promise<WordsLetGo> {
+  const { next } = await messageWords(db, named.message);
+  if (next?.revision !== named.revision) return { outcome: "conflict" };
+  // Ones that cannot be read are given up even where WhatsApp passed them: no client gets them.
+  const holds = next.isUnread ? "TRUE" : `NOT ${passedSql("message_wordings.id")}`;
+  const entry = entryOf(named, "message_words.give_up", written);
+  return { outcome: (await letGo(db, { ...named, holds, entry, now: written.now })) ? "let_go" : "conflict" };
+}
+
+/**
+ * Leaves the words going out for the ones that did before them, at once: WhatsApp has passed those, or they are the
+ * code's. Newer words on their way stay as they are.
+ */
+export async function goBack(db: D1Database, named: Named, written: Written): Promise<WordsLetGo> {
+  const { goingRevision } = await messageWords(db, named.message);
+  if (goingRevision !== named.revision) return { outcome: "conflict" };
+  const holds = `id = ${inForceSql("message_wordings.message")}`;
+  const entry = entryOf(named, "message_words.go_back", written);
+  return { outcome: (await letGo(db, { ...named, holds, entry, now: written.now })) ? "let_go" : "conflict" };
+}

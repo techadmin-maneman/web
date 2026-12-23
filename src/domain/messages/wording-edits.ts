@@ -6,8 +6,9 @@ import { hindiButtons, renumbered, type ApprovedButton, type TemplateForm } from
 import type { TemplateName } from "../../config/message-templates.ts";
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
 import { addsAddress, isWrittenIn, wordRefusal, type WordRefusal } from "../../policy/word-checks.ts";
-import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
+import { auditStatementWhen, opsEntry, type AuditEntry, type Written } from "../platform/audit.ts";
 import type { SentBy } from "./flow-messages.ts";
+import { letGo } from "./wordings-let-go.ts";
 import { hasEnded, isDraft, isUnsent, messageWords, type Did, type Forms, type Wording } from "./wordings.ts";
 
 /** The longest a message may be, in characters. */
@@ -72,7 +73,8 @@ export interface WordsGiven {
   readonly sentBy: SentBy;
 }
 
-export type WordsSet = { readonly outcome: "set" | "conflict" | "with_whatsapp" | WordingRefusal };
+/** `unreadable`: a row of the new words cannot be read, so they are given up before any others are begun. */
+export type WordsSet = { readonly outcome: "set" | "conflict" | "with_whatsapp" | "unreadable" | WordingRefusal };
 
 const saidBy = (form: TemplateForm | null): string =>
   form === null ? "" : [inParams(form), ...form.buttons.map(labelOf)].join("\n");
@@ -99,6 +101,7 @@ export async function setWording(db: D1Database, given: WordsGiven, written: Wri
   const { message, language } = given;
   const { going, next, newestVersion } = await messageWords(db, message);
   if ((next?.revision ?? null) !== given.revision) return { outcome: "conflict" };
+  if (next?.isUnread === true) return { outcome: "unreadable" };
   const ended = next !== null && hasEnded(next);
   if (next !== null && !isUnsent(next) && !ended) return { outcome: "with_whatsapp" };
   const from: Forms = next === null ? going : { en: next.texts.en?.form ?? null, hi: next.texts.hi?.form ?? null };
@@ -121,7 +124,7 @@ export async function setWording(db: D1Database, given: WordsGiven, written: Wri
   const batch = { db, given, written, next, setBy, revision: crypto.randomUUID() };
   if (sameWords(forms.en, going.en) && sameWords(forms.hi, going.hi)) {
     // Back at the words going out: there are no new ones.
-    return next === null ? { outcome: "set" } : letGo({ ...batch, next });
+    return next === null ? { outcome: "set" } : backToGoing(batch, next);
   }
   return next !== null && !ended
     ? intoDraft({ ...batch, next }, form)
@@ -143,22 +146,23 @@ const textValues = ({ body, takes, buttons }: TemplateForm) => [body, JSON.strin
 
 const idsOf = ({ flow, step }: SentBy) => ({ flow, step });
 
+const setEntry = ({ message, sentBy, language }: Batch["given"], written: Written): AuditEntry =>
+  opsEntry(
+    written,
+    "message_words.set",
+    { kind: "message_words", id: message },
+    {
+      ...idsOf(sentBy),
+      language,
+    },
+  );
+
 /** The entry for a write that held: its revision is kept. */
 const audited = ({ db, given, written, revision }: Batch): D1PreparedStatement =>
-  auditStatementWhen(
-    db,
-    opsEntry(
-      written,
-      "message_words.set",
-      { kind: "message_words", id: given.message },
-      {
-        ...idsOf(given.sentBy),
-        language: given.language,
-      },
-    ),
-    written.now,
-    { sql: "EXISTS (SELECT 1 FROM message_wordings WHERE revision = ?10)", binds: [revision] },
-  );
+  auditStatementWhen(db, setEntry(given, written), written.now, {
+    sql: "EXISTS (SELECT 1 FROM message_wordings WHERE revision = ?10)",
+    binds: [revision],
+  });
 
 /** In SQL, whether a language of a version, its ID given as SQL, stands at one of these. */
 const anyAt = (id: string, statuses: string): string =>
@@ -244,38 +248,22 @@ function asNext(
   ]);
 }
 
-/**
- * Lets new words go that WhatsApp does not have, and with them every version of the message's that ended, or the last of
- * those would be the new one again. The rows stay: clients may have had one, and no number is given twice.
- */
-const letGo = (batch: Batch & { readonly next: Wording }): Promise<WordsSet> => {
-  const { db, given, written, next, revision } = batch;
-  const at = written.now.toISOString();
-  return held(db, [
-    db
-      .prepare(
-        `UPDATE message_wordings SET let_go_at = ?1, revision = ?2
-         WHERE id = ?3 AND revision = ?4 AND (NOT ${anyAt("?3", SENT)} OR ${anyAt("?3", ENDED)})`,
-      )
-      .bind(at, revision, next.id, next.revision),
-    db
-      .prepare(
-        `UPDATE message_wording_texts SET status = 'draft'
-         WHERE wording_id = (SELECT id FROM message_wordings WHERE revision = ?1) AND status = 'approved'`,
-      )
-      .bind(revision),
-    db
-      .prepare(
-        `UPDATE message_wordings SET let_go_at = ?1
-         WHERE message = ?2 AND let_go_at IS NULL AND ${anyAt("message_wordings.id", ENDED)}
-           AND EXISTS (SELECT 1 FROM message_wordings n WHERE n.revision = ?3)`,
-      )
-      .bind(at, given.message, revision),
-    audited(batch),
-  ]);
-};
+/** Lets new words go that an edit brought back to the ones going out, while WhatsApp does not have them. */
+async function backToGoing({ db, given, written }: Batch, next: Wording): Promise<WordsSet> {
+  const id = "message_wordings.id";
+  const isLetGo = await letGo(db, {
+    message: given.message,
+    revision: next.revision,
+    holds: `(NOT ${anyAt(id, SENT)} OR ${anyAt(id, ENDED)})`,
+    entry: setEntry(given, written),
+    now: written.now,
+  });
+  return { outcome: isLetGo ? "set" : "conflict" };
+}
 
-export type WordingApproved = { readonly outcome: "approved" | "conflict" | "nothing_new" | "language_missing" };
+export type WordingApproved = {
+  readonly outcome: "approved" | "conflict" | "nothing_new" | "language_missing" | "unreadable";
+};
 
 /**
  * Approves a message's new words, both languages at once, under a name of their own at WhatsApp. Its end is random:
@@ -288,7 +276,9 @@ export async function approveWording(
 ): Promise<WordingApproved> {
   const { next } = await messageWords(db, message);
   if (next === null) return { outcome: "nothing_new" };
-  if (next.revision !== revision || !isDraft(next)) return { outcome: "conflict" };
+  if (next.revision !== revision) return { outcome: "conflict" };
+  if (next.isUnread) return { outcome: "unreadable" };
+  if (!isDraft(next)) return { outcome: "conflict" };
   if (next.texts.en === undefined || next.texts.hi === undefined) return { outcome: "language_missing" };
   const name = `${message}_w${String(next.version)}_${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`;
   const at = written.now.toISOString();

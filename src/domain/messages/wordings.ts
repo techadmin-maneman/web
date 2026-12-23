@@ -8,6 +8,7 @@ import type { TemplateName } from "../../config/message-templates.ts";
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
 import { FORM_COLUMNS, formOf, numbersItsVariables } from "./template-form.ts";
 import { templateBefore } from "./template-rows.ts";
+import { passedSql } from "./wording-in-force.ts";
 
 /**
  * Where a language of a version stands: ours to approve, approved, claimed to be sent with no answer yet, with WhatsApp,
@@ -16,17 +17,23 @@ import { templateBefore } from "./template-rows.ts";
 const STATUSES = ["draft", "approved", "asked", "with_whatsapp", "passed", "refused", "promotional"] as const;
 export type WordingStatus = (typeof STATUSES)[number];
 
-const Row = z
+/** What a version is without its words, which its columns' own rules in the database keep readable. */
+const Version = z.object({
+  id: z.string(),
+  message: z.string(),
+  version: z.int(),
+  name: z.string().nullable(),
+  revision: z.string(),
+  approved_by: z.string().nullable(),
+  approved_at: z.string().nullable(),
+  went_out_at: z.string().nullable(),
+  let_go_at: z.string().nullable(),
+  is_passed: z.int(),
+});
+
+const Text = z
   .object({
     ...FORM_COLUMNS,
-    id: z.string(),
-    version: z.int(),
-    name: z.string().nullable(),
-    revision: z.string(),
-    approved_by: z.string().nullable(),
-    approved_at: z.string().nullable(),
-    went_out_at: z.string().nullable(),
-    let_go_at: z.string().nullable(),
     status: z.enum(STATUSES),
     reason: z.string().nullable(),
     set_by: z.string().nullable(),
@@ -57,52 +64,66 @@ export interface Wording {
   readonly approved: Did | null;
   /** When clients first got it; null where they never did. */
   readonly wentOutAt: string | null;
-  /** Whether ops went back to the words going out, so these are no longer new ones. */
+  /** Whether ops let these words go: they are no longer new ones, and never go out again. */
   readonly isLetGo: boolean;
+  /** Whether WhatsApp has passed both languages: only then do clients get either. */
+  readonly isPassed: boolean;
+  /** Whether a row of it cannot be read: `texts` is then empty, and all there is to do with it is give it up. */
+  readonly isUnread: boolean;
   readonly texts: Readonly<Partial<Record<ChatLanguage, WordingText>>>;
 }
 
-/** Every version of a message's new words, newest first. Throws on a row that cannot be read. */
-export async function wordingsOf(db: D1Database, message: TemplateName): Promise<Wording[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT w.id, w.version, w.name, w.category, w.image_header, w.revision, w.approved_by, w.approved_at, w.went_out_at,
-              w.let_go_at, t.language, t.body, t.takes, t.buttons, t.status, t.reason, t.set_by, t.set_at
-       FROM message_wordings w JOIN message_wording_texts t ON t.wording_id = w.id
-       WHERE w.message = ?1 ORDER BY w.version DESC`,
-    )
-    .bind(message)
-    .all();
-  const rows = results.map((result) => Row.parse(result));
-  return [...Map.groupBy(rows, ({ id }) => id).entries()].flatMap(([id, texts]) =>
-    texts.slice(0, 1).map((first) => ({
-      id,
-      version: first.version,
-      revision: first.revision,
-      approved: didOf(first.approved_by, first.approved_at),
-      wentOutAt: first.went_out_at,
-      isLetGo: first.let_go_at !== null,
-      texts: Object.fromEntries(
-        texts.map((row) => {
-          const form = formOf({ ...row, name: row.name ?? message });
-          const set = didOf(row.set_by, row.set_at);
-          return [row.language, { form, status: row.status, reason: row.reason, set } satisfies WordingText];
-        }),
-      ),
-    })),
-  );
+/** In SQL, what a version of a message's words is read from, a row a language. */
+const READ = `SELECT w.id, w.message, w.version, w.name, w.category, w.image_header, w.revision, w.approved_by,
+    w.approved_at, w.went_out_at, w.let_go_at, ${passedSql("w.id")} AS is_passed,
+    t.language, t.body, t.takes, t.buttons, t.status, t.reason, t.set_by, t.set_at
+  FROM message_wordings w JOIN message_wording_texts t ON t.wording_id = w.id`;
+
+/** A version by its rows, one a language. */
+function wordingOf(version: z.infer<typeof Version>, rows: readonly unknown[]): Wording {
+  const texts = rows.map((row) => Text.safeParse(row));
+  const isUnread = texts.some(({ success }) => !success);
+  return {
+    id: version.id,
+    version: version.version,
+    revision: version.revision,
+    approved: didOf(version.approved_by, version.approved_at),
+    wentOutAt: version.went_out_at,
+    isLetGo: version.let_go_at !== null,
+    isPassed: version.is_passed === 1,
+    isUnread,
+    texts: Object.fromEntries(
+      texts.flatMap(({ data }) => {
+        if (data === undefined || isUnread) return [];
+        const form = formOf({ ...data, name: version.name ?? version.message });
+        const set = didOf(data.set_by, data.set_at);
+        const text: WordingText = { form, status: data.status, reason: data.reason, set };
+        return [[data.language, text]];
+      }),
+    ),
+  };
 }
 
-/** Whether WhatsApp has passed both languages: only then do clients get either. */
-const hasPassed = ({ texts }: Wording): boolean => texts.en?.status === "passed" && texts.hi?.status === "passed";
+const wordingsIn = (results: readonly unknown[]): (Wording & { readonly message: string })[] =>
+  [...Map.groupBy(results, (row) => Version.parse(row).id).values()].map((rows) => {
+    const version = Version.parse(rows[0]);
+    return { ...wordingOf(version, rows), message: version.message };
+  });
+
+/** Every version of a message's new words, newest first. */
+export async function wordingsOf(db: D1Database, message: TemplateName): Promise<Wording[]> {
+  const { results } = await db.prepare(`${READ} WHERE w.message = ?1 ORDER BY w.version DESC`).bind(message).all();
+  return wordingsIn(results);
+}
 
 const isOver = (text: Stands | undefined): boolean => text?.status === "refused" || text?.status === "promotional";
 /** Whether WhatsApp refused either language, or filed it as promotional, so these words will reach nobody. */
 export const hasEnded = ({ texts }: Wording): boolean => isOver(texts.en) || isOver(texts.hi);
-export const isDraft = ({ texts }: Wording): boolean => Object.values(texts).every(({ status }) => status === "draft");
+export const isDraft = ({ texts, isUnread }: Wording): boolean =>
+  !isUnread && Object.values(texts).every(({ status }) => status === "draft");
 /** Whether WhatsApp was sent neither language: these words may be changed, their approval taken back with it. */
-export const isUnsent = ({ texts }: Wording): boolean =>
-  Object.values(texts).every(({ status }) => status === "draft" || status === "approved");
+export const isUnsent = ({ texts, isUnread }: Wording): boolean =>
+  !isUnread && Object.values(texts).every(({ status }) => status === "draft" || status === "approved");
 
 /** The reason kept for a text that never reached WhatsApp, and stands as refused. */
 export const NOT_RECEIVED = "NOT_RECEIVED";
@@ -110,38 +131,40 @@ type Stands = Pick<WordingText, "status" | "reason">;
 export const neverReached = ({ status, reason }: Stands): boolean => status === "refused" && reason === NOT_RECEIVED;
 
 /** Where a message's newest words stand as a whole. */
-export const WORDING_STANDINGS = ["draft", "approved", "with_whatsapp", "not_received", "refused"] as const;
+export const WORDING_STANDINGS = [
+  "draft",
+  "approved",
+  "with_whatsapp",
+  "not_received",
+  "refused",
+  "unreadable",
+] as const;
 export type WordingStanding = (typeof WORDING_STANDINGS)[number];
 
 /** Where words stand by each language of them; null once WhatsApp has passed both, as they are the ones going out. */
-export function standingBy(texts: readonly Stands[]): WordingStanding | null {
+export function standingOf(wording: Wording): WordingStanding | null {
+  if (wording.isUnread) return "unreadable";
+  const texts = Object.values(wording.texts);
   const over = texts.filter(isOver);
   if (over.length > 0) return over.every(neverReached) ? "not_received" : "refused";
   const statuses = texts.map(({ status }) => status);
   if (statuses.includes("draft")) return "draft";
   if (statuses.every((status) => status === "approved")) return "approved";
-  return statuses.length === 2 && statuses.every((status) => status === "passed") ? null : "with_whatsapp";
+  return wording.isPassed ? null : "with_whatsapp";
 }
-
-const Standing = z.object({ message: z.string(), status: z.enum(STATUSES), reason: z.string().nullable() });
 
 /** Where the newest words of each message stand; one with none, or whose newest go out now, is left out. */
 export async function wordingStandings(db: D1Database): Promise<ReadonlyMap<string, WordingStanding>> {
   const { results } = await db
     .prepare(
-      `SELECT w.message, t.status, t.reason FROM message_wordings w JOIN message_wording_texts t ON t.wording_id = w.id
-       WHERE w.version = (SELECT MAX(n.version) FROM message_wordings n
-                          WHERE n.message = w.message AND n.let_go_at IS NULL)`,
+      `${READ} WHERE w.version = (SELECT MAX(n.version) FROM message_wordings n
+                                  WHERE n.message = w.message AND n.let_go_at IS NULL)`,
     )
     .all();
-  const texts = Map.groupBy(
-    results.map((result) => Standing.parse(result)),
-    ({ message }) => message,
-  );
   const standings = new Map<string, WordingStanding>();
-  for (const [message, rows] of texts) {
-    const standing = standingBy(rows);
-    if (standing !== null) standings.set(message, standing);
+  for (const wording of wordingsIn(results)) {
+    const standing = standingOf(wording);
+    if (standing !== null) standings.set(wording.message, standing);
   }
   return standings;
 }
@@ -153,7 +176,9 @@ export interface MessageWords {
   readonly going: Forms;
   /** Who approved the words going out; null where they are the code's. */
   readonly goingApproved: Did | null;
-  /** The newest words not let go, while they are not the ones going out. */
+  /** The revision of the words going out, which going back from them names; null where they are the code's. */
+  readonly goingRevision: string | null;
+  /** The newest words not let go, while they are not the ones going out: ones that cannot be read never are. */
   readonly next: Wording | null;
   /** The last number a version was given, let go or not. */
   readonly newestVersion: number;
@@ -162,12 +187,15 @@ export interface MessageWords {
 /** What a message says now, and the words that are to take over. */
 export async function messageWords(db: D1Database, message: TemplateName): Promise<MessageWords> {
   const [wordings, before] = await Promise.all([wordingsOf(db, message), templateBefore(db, message)]);
-  const inForce = wordings.find(hasPassed);
-  const newest = wordings.find(({ isLetGo }) => !isLetGo);
+  const [newest] = wordings.filter(({ isLetGo }) => !isLetGo);
+  const newestPassed = wordings.find(({ isLetGo, isPassed }) => isPassed && !isLetGo);
+  // A send falls back past every version of ops' own, not to the one before, where it cannot read the newest.
+  const inForce = newestPassed?.isUnread === true ? undefined : newestPassed;
   return {
     going:
       inForce === undefined ? before.forms : { en: inForce.texts.en?.form ?? null, hi: inForce.texts.hi?.form ?? null },
     goingApproved: inForce?.approved ?? null,
+    goingRevision: inForce?.revision ?? null,
     next: newest === undefined || newest === inForce ? null : newest,
     newestVersion: wordings[0]?.version ?? 0,
   };

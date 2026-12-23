@@ -11,9 +11,15 @@ import { FORM_COLUMNS, formOf, issueOf, numbersItsVariables } from "./template-f
 export const passedSql = (id: string): string =>
   `(SELECT COUNT(*) FROM message_wording_texts p WHERE p.wording_id = ${id} AND p.status = 'passed') = 2`;
 
-/** In SQL, whether a message, given as SQL, has new words going out. */
+/** In SQL, whether a message, given as SQL, has new words going out: words let go never do. */
 export const hasWordsSql = (message: string): string =>
-  `EXISTS (SELECT 1 FROM message_wordings v WHERE v.message = ${message} AND ${passedSql("v.id")})`;
+  `EXISTS (SELECT 1 FROM message_wordings v
+           WHERE v.message = ${message} AND v.let_go_at IS NULL AND ${passedSql("v.id")})`;
+
+/** In SQL, the ID of the version a message, given as SQL, goes out in. */
+export const inForceSql = (message: string): string =>
+  `(SELECT v.id FROM message_wordings v WHERE v.message = ${message} AND v.let_go_at IS NULL AND ${passedSql("v.id")}
+    ORDER BY v.version DESC LIMIT 1)`;
 
 const Row = z
   .object({ ...FORM_COLUMNS, name: z.string() })
@@ -25,9 +31,7 @@ export const wordsStatement = (db: D1Database, messages: readonly TemplateName[]
     .prepare(
       `SELECT w.message, w.name, w.category, w.image_header, t.language, t.body, t.takes, t.buttons
        FROM json_each(?1) m
-       JOIN message_wordings w ON w.id = (SELECT v.id FROM message_wordings v
-                                          WHERE v.message = m.value AND ${passedSql("v.id")}
-                                          ORDER BY v.version DESC LIMIT 1)
+       JOIN message_wordings w ON w.id = ${inForceSql("m.value")}
        JOIN message_wording_texts t ON t.wording_id = w.id`,
     )
     .bind(JSON.stringify(messages));

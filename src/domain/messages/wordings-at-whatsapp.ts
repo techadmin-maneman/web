@@ -32,8 +32,8 @@ const LOST_AFTER_MS = 60 * 60 * 1000;
 /** How long one MSG91 took may never have been in its list before it is taken as never received. */
 const UNLISTED_AFTER_MS = 24 * 60 * 60 * 1000;
 
-/** In SQL, whether neither language of version `w` was refused or filed as promotional. */
-const STILL_OPEN = `NOT EXISTS (SELECT 1 FROM message_wording_texts o
+/** In SQL, whether version `w` was not let go, and neither language of it refused or filed as promotional. */
+const STILL_OPEN = `w.let_go_at IS NULL AND NOT EXISTS (SELECT 1 FROM message_wording_texts o
   WHERE o.wording_id = w.id AND o.status IN ('refused', 'promotional'))`;
 
 const Approved = z.object({
@@ -92,10 +92,8 @@ export async function submitApproved(context: AtWhatsApp): Promise<number> {
       .prepare(
         // By the name read with the words: an approval since taken back has words of its own, under another.
         `UPDATE message_wording_texts SET status = 'asked', asked_at = ?3
-         WHERE wording_id = (SELECT id FROM message_wordings WHERE id = ?1 AND name = ?4)
-           AND language = ?2 AND status = 'approved'
-           AND NOT EXISTS (SELECT 1 FROM message_wording_texts o
-             WHERE o.wording_id = ?1 AND o.status IN ('refused', 'promotional'))`,
+         WHERE wording_id = (SELECT w.id FROM message_wordings w WHERE w.id = ?1 AND w.name = ?4 AND ${STILL_OPEN})
+           AND language = ?2 AND status = 'approved'`,
       )
       .bind(id, language, now().toISOString(), name)
       .run();
@@ -176,7 +174,8 @@ export async function readAnswers(context: AtWhatsApp): Promise<number> {
       // Of a version one language of which ended, the other is still read until WhatsApp has answered it too.
       `SELECT t.wording_id, t.language, t.status, t.asked_at, t.read_at, w.name, w.category
        FROM message_wording_texts t JOIN message_wordings w ON w.id = t.wording_id
-       WHERE t.status IN ('asked', 'with_whatsapp') OR (t.status = 'passed' AND ${STILL_OPEN})`,
+       WHERE w.let_go_at IS NULL
+         AND (t.status IN ('asked', 'with_whatsapp') OR (t.status = 'passed' AND ${STILL_OPEN}))`,
     )
     .all();
   if (results.length === 0) return 0;
@@ -215,7 +214,8 @@ export async function readAnswers(context: AtWhatsApp): Promise<number> {
     db
       .prepare(
         `UPDATE message_wordings SET went_out_at = ?2
-         WHERE id IN (SELECT value ->> '$.id' FROM json_each(?1)) AND went_out_at IS NULL AND ${passedSql("id")}`,
+         WHERE id IN (SELECT value ->> '$.id' FROM json_each(?1)) AND went_out_at IS NULL
+           AND let_go_at IS NULL AND ${passedSql("id")}`,
       )
       .bind(JSON.stringify(answers), readAt.toISOString()),
   ]);

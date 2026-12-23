@@ -34,6 +34,8 @@ export const AUDIT_ACTIONS = [
   // (docs/decisions/0442-new-wording-goes-to-whatsapp.md).
   "message_words.set",
   "message_words.approve",
+  "message_words.give_up",
+  "message_words.go_back",
   // A reply, a note or a chat closed in the Care inbox (docs/decisions/0130-replies-from-the-care-inbox.md).
   "chat.reply",
   "chat.note",
