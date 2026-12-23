@@ -30,4 +30,15 @@ describe("a rule refused against another", () => {
     const words = ruleRefusal(calls, "figures_conflict", ["call_hours.closes", "call_hours.opens"]);
     expect(words?.replaceAll("\u00a0", " ")).toBe("“Calls until” must be after “Calls from”.");
   });
+
+  it("says that one time can't be before another where the same time is let be", () => {
+    const care = { ...ruleNamed("care_times", "Customer Care hours"), unit: MINUTE_OF_DAY } as OpsSetting;
+    const said = (field: string, reached: string) =>
+      ruleRefusal(care, "figures_conflict", [`care_times.${field}`, `care_times.${reached}`])?.replaceAll(
+        "\u00a0",
+        " ",
+      );
+    expect(said("answered_by", "opens")).toBe("“After-hours messages answered by” can’t be before “Care opens”.");
+    expect(said("closes", "answered_by")).toBe("“Care closes” must be after “After-hours messages answered by”.");
+  });
 });
