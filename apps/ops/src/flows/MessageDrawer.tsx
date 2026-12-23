@@ -23,6 +23,7 @@ import { backAsks, pastOf, shownOf, standsIn, standsOf, wordsFrom, type MessageW
 import { SaidHistory } from "./SaidHistory.tsx";
 import { ApprovedRow, SaidTop } from "./SaidTop.tsx";
 import { LANGUAGES, type Language, type StepSaid } from "./said.ts";
+import { TestMessage } from "./TestMessage.tsx";
 import { useMessageWords } from "./useMessageWords.ts";
 import styles from "./said.module.css";
 
@@ -180,6 +181,51 @@ function History(props: { words: Words; message: MessageWords; chosen: Language 
   );
 }
 
+/** What may be done with the words, and what came of the last of it. */
+function Foot(props: {
+  readonly words: Words;
+  /** Who the last test went to; null where none has. */
+  readonly sentTo: string | null;
+  readonly remove: ReactNode;
+  readonly onTest: () => void;
+}) {
+  const { words, sentTo, remove, onTest } = props;
+  const { words: message, approve, refusal } = words;
+  return (
+    <>
+      {approve !== null && (
+        <Button
+          variant="primary"
+          size="small"
+          disabled={words.busy}
+          onClick={() => {
+            words.openApproval(true);
+          }}
+        >
+          {copy.approve.title}
+        </Button>
+      )}
+      {words.mayTest && (
+        <Button
+          variant="outline"
+          size="small"
+          icon={ACTION_ICONS.send}
+          disabled={words.busy}
+          onClick={() => {
+            onTest();
+          }}
+        >
+          {copy.test.title}
+        </Button>
+      )}
+      {message !== null && <Discard words={words} message={message} />}
+      {remove}
+      {sentTo !== null && <InlineMessage tone="saved">{copy.test.sent(sentTo)}</InlineMessage>}
+      {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
+    </>
+  );
+}
+
 interface Props {
   readonly page: FlowPage;
   readonly said: Said;
@@ -196,6 +242,8 @@ export function MessageDrawer({ page, said, title, above, rows, remove }: Props)
   const words = useMessageWords(said.template, page.reread);
   const { loaded, words: message, approve, late, refusal } = words;
   const [chosen, setChosen] = useState<Language | null>(null);
+  const [isTesting, setTesting] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
   if (message !== null && approve !== null && words.isApproving) {
     return (
       <Approval
@@ -211,26 +259,34 @@ export function MessageDrawer({ page, said, title, above, rows, remove }: Props)
       />
     );
   }
+  if (message !== null && words.mayTest && isTesting) {
+    return (
+      <TestMessage
+        name={title}
+        message={message}
+        onSent={(who) => {
+          setSentTo(who);
+          setTesting(false);
+        }}
+        onClose={() => {
+          setTesting(false);
+        }}
+      />
+    );
+  }
   const foot = (
-    <>
-      {approve !== null && (
-        <Button
-          variant="primary"
-          size="small"
-          disabled={words.busy}
-          onClick={() => {
-            words.openApproval(true);
-          }}
-        >
-          {copy.approve.title}
-        </Button>
-      )}
-      {message !== null && <Discard words={words} message={message} />}
-      {remove}
-      {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
-    </>
+    <Foot
+      words={words}
+      sentTo={sentTo}
+      remove={remove}
+      onTest={() => {
+        setSentTo(null);
+        setTesting(true);
+      }}
+    />
   );
-  const hasFoot = approve !== null || words.discard !== null || remove !== undefined || refusal !== null;
+  const hasFoot =
+    words.mayTest || approve !== null || words.discard !== null || remove !== undefined || refusal !== null;
   return (
     <FormDrawer
       title={title}

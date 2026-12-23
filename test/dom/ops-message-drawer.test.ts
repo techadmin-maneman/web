@@ -65,6 +65,8 @@ let sent: { call: string; body: unknown }[];
 let kept: MessageWords;
 /** What a write comes to: the message as it leaves it, or its refusal. */
 let write: () => Response;
+/** Who on the team has a mobile. */
+let testers: string[];
 const reread = vi.fn(() => Promise.resolve());
 
 const refused = (code: string, status: number, fields?: string[]) =>
@@ -78,10 +80,12 @@ beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   openDialogsAsJsdomCan();
   sent = [];
+  testers = ["neha.kapoor@maneman.test"];
   reread.mockClear();
   const answers = (url: string, init?: RequestInit) => {
     const { pathname } = new URL(url, "https://ops.maneman.test");
     if (pathname === "/api/whoami") return Promise.resolve(refused("internal_error", 500));
+    if (pathname === "/api/step-testers") return Promise.resolve(Response.json({ people: testers }));
     if ((init?.method ?? "GET") === "GET") return Promise.resolve(Response.json({ message: kept }));
     sent.push({
       call: `${init?.method ?? ""} ${pathname.split("after_demo_v1")[1] ?? ""}`.trim(),
@@ -292,5 +296,50 @@ describe("a message's words left for the ones before", () => {
     await open({ ...had, locked: true });
     expect(text()).toContain(copy.history.title);
     expect(use()).toHaveLength(0);
+  });
+});
+
+describe("a test of the words going out", () => {
+  const choose = (value: string) => {
+    const box = document.querySelector("select");
+    if (box === null) throw new Error("no select");
+    act(() => {
+      box.value = value;
+      box.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  };
+
+  it("names who gets it and the words as read, never a number, and says so once sent", async () => {
+    write = () => new Response(null, { status: 204 });
+    await open(live);
+    await press(copy.test.title);
+    await press(copy.test.send);
+    expect(text()).toContain(copy.test.missing);
+    expect(sent).toEqual([]);
+    choose("neha.kapoor@maneman.test");
+    await press(copy.test.send);
+    expect(sent).toEqual([
+      { call: "POST /test", body: { to: "neha.kapoor@maneman.test", language: "en", going_revision: GOING } },
+    ]);
+    expect(text()).toContain(copy.test.sent("Neha Kapoor"));
+  });
+
+  it("says why it did not go", async () => {
+    write = () => refused("number_in_use", 409);
+    await open(live);
+    await press(copy.test.title);
+    choose("neha.kapoor@maneman.test");
+    await press(copy.test.send);
+    expect(text()).toContain(copy.test.errors.number_in_use);
+  });
+
+  it("has no one to go to while nobody has a mobile, and is not offered over words not passed", async () => {
+    testers = [];
+    await open(live);
+    await press(copy.test.title);
+    expect(text()).toContain(copy.test.nobody);
+    expect(buttonsOf(copy.test.send)).toEqual([]);
+    await open(draft);
+    expect(buttonsOf(copy.test.title)).toEqual([]);
   });
 });

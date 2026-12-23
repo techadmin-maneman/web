@@ -14,6 +14,9 @@ export const messageWordsApi = {
     client.post("/api/message-words/{message}/approve", { path: { message }, body: { revision } }),
   discard: (message: string, revision: string) =>
     client.post("/api/message-words/{message}/give-up", { path: { message }, body: { revision } }),
+  testers: () => client.get("/api/step-testers"),
+  test: (message: string, given: components["schemas"]["MessageWordsTest"]) =>
+    client.post("/api/message-words/{message}/test", { path: { message }, body: given }),
   goBack: (message: string, revision: string) =>
     client.post("/api/message-words/{message}/go-back", { path: { message }, body: { revision } }),
 };

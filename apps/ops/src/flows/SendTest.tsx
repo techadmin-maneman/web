@@ -43,6 +43,15 @@ export function SendTest({ name, people, languages, send, sending, onSent, onClo
       if (why === null) onSent(who);
       else setRefusal(why);
     });
+  if (people.length === 0) {
+    return (
+      <FormDrawer title={copy.test.title} sub={name} foot={<CancelButton onClick={onClose} />} onClose={onClose}>
+        <div className={styles.note}>
+          <Notice tone="warning">{copy.test.nobody}</Notice>
+        </div>
+      </FormDrawer>
+    );
+  }
   const foot = (
     <>
       <Button variant="primary" size="small" busy={busy} onClick={() => void submit()}>

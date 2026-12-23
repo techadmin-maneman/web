@@ -116,6 +116,9 @@ export function useMessageWords(message: string, reread: () => Promise<void>) {
     discard: isOpen && standing !== null && mayCall("POST /api/message-words/{message}/give-up") ? discard : null,
     goBack:
       isOpen && words.going.revision !== null && mayCall("POST /api/message-words/{message}/go-back") ? goBack : null,
+    // New words are tried once WhatsApp has passed them; till then a test would go in the old.
+    mayTest:
+      isOpen && (standing === null || standing === "unreadable") && mayCall("POST /api/message-words/{message}/test"),
     // Approved or discarded by someone else meanwhile, there is nothing left to approve.
     isApproving: isApproving && canApprove,
     openApproval: (isOn: boolean) => {
