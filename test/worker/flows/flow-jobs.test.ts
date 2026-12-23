@@ -70,7 +70,11 @@ it("sees to the calls of the minute though a flow ops made could not be served",
        VALUES ('left', ?1, 'credits', 'first', 1, 'due', 0, 1, ?2, ?2)`,
     ).bind(id, at),
   ]);
-  const figures = { ...FIGURES, callTimes: { opens: 540, closes: 1260 }, personLimits: { talks: 1, promotions: 1 } };
+  const figures = {
+    ...FIGURES,
+    callTimes: { opens: 540, closes: 1260 },
+    personLimits: { talks: 1, unanswered: 3, promotions: 1 },
+  };
   const inputs = vi.fn().mockRejectedValueOnce(new Error("not read")).mockResolvedValue(figures);
   const job = FLOW_JOBS.find(({ name }) => name === "flow_calls");
   const context = {

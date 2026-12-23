@@ -239,6 +239,8 @@ export interface Rows {
     readonly created_at: string;
     readonly ended_at: string | null;
     readonly number_left_at: string | null;
+    readonly missed: number;
+    readonly missed_on: string | null;
   };
   readonly campaign_links: {
     readonly id: string;

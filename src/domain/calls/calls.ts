@@ -4,11 +4,11 @@
 import { statusIn, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
 import { askedNotSql } from "../../lib/asked-not.ts";
 import { DAY_MS, MINUTE_MS } from "../../lib/durations.ts";
-import { indiaDate, indiaInstant } from "../../lib/india-time.ts";
+import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { hasNumberSql } from "../../lib/mobile.ts";
 import type { Rows } from "../../lib/rows.ts";
 import type { SqlValue } from "../../lib/sql.ts";
-import type { CallTimes } from "../../policy/calls.ts";
+import { isUnanswered, type CallTimes } from "../../policy/calls.ts";
 import { ENGINE, ENGINE_OF_CALLS } from "../../policy/flows.ts";
 import type { PersonLimits } from "../../policy/person-limits.ts";
 import type { CallNews, EndedCall } from "../../providers/calling/index.ts";
@@ -25,6 +25,8 @@ const ASK_AGAIN_MS = 2 * 60_000;
 const ASKED_OFTEN_MS = 60 * 60_000;
 /** How long after it was placed a call is asked about at all: from then only its provider's news has it read. */
 const ASKED_FOR_MS = 3 * DAY_MS;
+/** The day in India a call was placed on. */
+const PLACED_ON = "date(placed_at, '+330 minutes')";
 /** How long a call that is not known to be over keeps the same person's next one waiting. */
 const HOLDS_NEXT_MS = 60 * 60_000;
 
@@ -35,8 +37,8 @@ export interface Served {
   readonly limits: CallLimits;
 }
 
-/** What ops set for the calls: when any is placed, and how many talks with one person a day may have. */
-export type CallLimits = CallTimes & Pick<PersonLimits, "talks">;
+/** What ops set for the calls: when any is placed, and how many talks with one person, and tries nobody took, a day may have. */
+export type CallLimits = CallTimes & Pick<PersonLimits, "talks" | "unanswered">;
 
 /** The values of a statement, the first of them given, and what binds the next. */
 function binding(...first: SqlValue[]): { readonly values: SqlValue[]; readonly bind: Bind } {
@@ -96,12 +98,22 @@ const mayStillGoSql = (c: string, served: Served, bind: Bind): string =>
   `${isWantedSql(c, served.pass.now, bind)} AND ${runStandsSql(c, served, bind)}
    AND EXISTS (SELECT 1 FROM flow_runs r WHERE r.id = ${c}.flow_run_id AND r.ended_at IS NULL AND ${stepOf("r")} IS ${c}.flow_step)`;
 
+/** That the person of call `c` had as many tries nobody took as a day may have, on a day of India's from `since` on. */
+const missedTheirFillSql = (c: string, since: string, { limits }: Served, bind: Bind): string =>
+  `EXISTS (SELECT 1 FROM calls o WHERE o.person_id = ${c}.person_id AND o.missed_on >= ${bind(since)}
+     GROUP BY o.missed_on HAVING SUM(o.missed) >= ${bind(limits.unanswered)})`;
+
 /**
  * That it may be placed at this time of India's day: its flow is on, nothing told of its person is yet to be looked at, no
  * other call of theirs is under way, none was answered with nobody able to tell what they said, the day has room for
- * another talk with them, and both its step's hours and those ops set have come and are not over.
+ * another talk with them and another try nobody takes, and both its step's hours and those ops set have come and are not
+ * over.
  */
-function mayGoNowSql(c: string, { pass: { now }, limits }: Served, bind: Bind): string {
+function mayGoNowSql(c: string, served: Served, bind: Bind): string {
+  const {
+    pass: { now },
+    limits,
+  } = served;
   const midnight = indiaInstant(indiaDate(now), "00:00");
   const minute = bind(Math.floor((now.getTime() - midnight.getTime()) / MINUTE_MS));
   return `EXISTS (SELECT 1 FROM flows f WHERE f.id = ${c}.flow_id AND f.is_on = 1)
@@ -111,6 +123,7 @@ function mayGoNowSql(c: string, { pass: { now }, limits }: Served, bind: Bind): 
    AND NOT EXISTS (SELECT 1 FROM calls o WHERE o.person_id = ${c}.person_id AND o.id <> ${c}.id AND ${holdsNextSql("o")})
    AND (SELECT COUNT(*) FROM calls o WHERE o.person_id = ${c}.person_id AND ${talkedSql("o")}
      AND o.placed_at >= ${bind(midnight.toISOString())}) < ${bind(limits.talks)}
+   AND NOT ${missedTheirFillSql(c, indiaDate(now), served, bind)}
    AND ${minute} >= MAX(60 * (${stepSql(c)} ->> '$.hours.from'), ${bind(limits.opens)})
    AND ${minute} < MIN(60 * (${stepSql(c)} ->> '$.hours.to'), ${bind(limits.closes)})`;
 }
@@ -142,6 +155,26 @@ export const makeCalls = (db: D1Database, now: Date) =>
     )
     .bind(now.toISOString())
     .run();
+
+/**
+ * Gives no answer to each step whose wait for a call is over while its person had as many tries nobody took as a day may
+ * have, that day or the one before: they would have had another otherwise.
+ */
+export function endUnanswered(served: Served) {
+  const { db, now } = served.pass;
+  const { values, bind } = binding(now.toISOString());
+  const over = "MIN(w.due_at, COALESCE(w.place_by, w.due_at))";
+  return db
+    .prepare(
+      `UPDATE flow_steps_done SET state = 'done', result = 'no_answer', at = MIN(due_at, COALESCE(place_by, due_at))
+       WHERE state = 'waiting' AND (run_id, step) IN (SELECT w.run_id, w.step FROM calls c
+         CROSS JOIN flow_steps_done w ON w.run_id = c.flow_run_id AND w.step = c.flow_step AND w.made_id = c.id
+         WHERE c.state = 'due' AND w.state = 'waiting' AND ${over} <= ?1
+           AND ${missedTheirFillSql("c", addDays(indiaDate(now), -1), served, bind)})`,
+    )
+    .bind(...values)
+    .run();
+}
 
 /** Ends each call due that is wanted no longer: dropped where it was never placed, else as its last try left it. */
 export function dropCalls({ db, now }: Pass) {
@@ -207,7 +240,10 @@ export const askAgain = (db: D1Database, call: Try & { readonly placed_at: strin
     .run();
 };
 
-/** What a try came to, kept: due again in so many hours, or, with none, the end of the call. */
+/**
+ * What a try came to, kept: due again in so many hours, or, with none, the end of the call. One placed that nobody took
+ * counts among those of the day it was placed.
+ */
 export function endTry(
   db: D1Database,
   call: Try & { readonly from: "placing" | "placed" },
@@ -218,7 +254,9 @@ export function endTry(
   return db
     .prepare(
       `UPDATE calls SET state = ?4, due_at = ?5, result = ?6, seconds = ?7, transcript = ?8, note = ?9, answers = ?10,
-         ended_at = ?11, ask_at = NULL WHERE id = ?1 AND tries = ?2 AND state = ?3`,
+         ended_at = ?11, ask_at = NULL,
+         missed = CASE WHEN ?12 = 0 THEN missed WHEN missed_on IS ${PLACED_ON} THEN missed + 1 ELSE 1 END,
+         missed_on = IIF(?12 = 0, missed_on, ${PLACED_ON}) WHERE id = ?1 AND tries = ?2 AND state = ?3`,
     )
     .bind(
       call.id,
@@ -232,6 +270,7 @@ export function endTry(
       note,
       Object.keys(answers).length === 0 ? null : JSON.stringify(answers),
       now.toISOString(),
+      call.from === "placed" && isUnanswered(ended) ? 1 : 0,
     );
 }
 

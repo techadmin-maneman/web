@@ -725,6 +725,8 @@ Made by `0321_calls.sql`; changed by `0326_flow_starts.sql`.
 | `created_at` | TEXT | no |  |  |  |
 | `ended_at` | TEXT | yes |  |  |  |
 | `number_left_at` | TEXT | yes |  |  | When the number a call's last try rang stopped being its person's, so that a wrong number is not rung again and the next one may be. Kept by the database, since a number changes in many places. NULL while the number is still theirs. |
+| `missed` | INTEGER | no | `0` |  | How many tries of a call nobody took on the last day it had one, and that day in India, for how many a person may have in a day across the flows. |
+| `missed_on` | TEXT | yes |  |  |  |
 
 Indexes:
 

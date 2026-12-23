@@ -22,6 +22,7 @@ import {
   claimCall,
   dropCalls,
   endTry,
+  endUnanswered,
   giveResults,
   makeCalls,
   referenceOf,
@@ -136,6 +137,7 @@ export async function serveCalls(
   const pass = await makePass();
   const { now } = pass;
   const served = { pass, sources, limits: await calling.limits() };
+  if (open) await endUnanswered(served);
   await letGo(pass);
   if (provider !== null)
     await each(pass, await callsToRead(served, provider.name), (call) =>

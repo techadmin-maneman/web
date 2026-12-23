@@ -106,7 +106,7 @@ export const CLIENT_SETTINGS = [
   {
     name: "person_limits",
     title: "Limits for one person",
-    note: "Conversations by phone and promotional messages one person has in a day, across every flow.",
+    note: "Conversations by phone, calls not answered and promotional messages one person has in a day, across every flow.",
     unit: "a day",
     min: 1,
     max: 5,

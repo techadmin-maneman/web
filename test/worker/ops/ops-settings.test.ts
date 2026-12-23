@@ -252,8 +252,9 @@ describe("the next visit's days", () => {
       ["call_hours", { opens: 539, closes: 1260 }, ["call_hours.opens"], 400],
       ["call_hours", { opens: 540, closes: 1261 }, ["call_hours.closes"], 400],
       ["call_hours", { opens: 720, closes: 720 }, ["call_hours.closes", "call_hours.opens"], 422],
-      ["person_limits", { talks: 0, promotions: 1 }, ["person_limits.talks"], 400],
-      ["person_limits", { talks: 1, promotions: 6 }, ["person_limits.promotions"], 400],
+      ["person_limits", { talks: 0, unanswered: 3, promotions: 1 }, ["person_limits.talks"], 400],
+      ["person_limits", { talks: 1, unanswered: 6, promotions: 1 }, ["person_limits.unanswered"], 400],
+      ["person_limits", { talks: 1, unanswered: 3, promotions: 6 }, ["person_limits.promotions"], 400],
     ] as const) {
       const answer = await post(`/api/settings/${name}`, { value });
       expect(answer.status, JSON.stringify(value)).toBe(status);
@@ -261,7 +262,9 @@ describe("the next visit's days", () => {
       expect((await named(name)).set_by).toBeNull();
     }
     expect((await post("/api/settings/call_hours", { value: { opens: 600, closes: 1170 } })).status).toBe(200);
-    expect((await post("/api/settings/person_limits", { value: { talks: 5, promotions: 2 } })).status).toBe(200);
+    expect(
+      (await post("/api/settings/person_limits", { value: { talks: 5, unanswered: 5, promotions: 2 } })).status,
+    ).toBe(200);
   });
 
   // With services every 60 days and a horizon of 45, Home offered a day the sheet could not show.

@@ -18,6 +18,11 @@ ALTER TABLE flow_steps_done ADD COLUMN ahead_of TEXT;
 -- next one may be. Kept by the database, since a number changes in many places. NULL while the number is still theirs.
 ALTER TABLE calls ADD COLUMN number_left_at TEXT;
 
+-- How many tries of a call nobody took on the last day it had one, and that day in India, for how many a person may have in
+-- a day across the flows.
+ALTER TABLE calls ADD COLUMN missed INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE calls ADD COLUMN missed_on TEXT;
+
 CREATE TRIGGER calls_left_their_number AFTER UPDATE OF mobile_e164 ON people
 WHEN NEW.mobile_e164 <> OLD.mobile_e164
 BEGIN

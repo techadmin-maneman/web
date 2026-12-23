@@ -13,7 +13,7 @@ export const NOW = new Date("2026-10-05T06:00:00Z");
 export const after = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
 
 /** What ops set for the calls, as it is before anybody sets it. */
-export const LIMITS = { ...CALL_TIMES, talks: 1 };
+export const LIMITS = { ...CALL_TIMES, talks: 1, unanswered: 3 };
 export const limits = () => Promise.resolve(LIMITS);
 
 export const FLOW = FlowDefinition.parse({

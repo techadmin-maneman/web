@@ -102,6 +102,15 @@ describe("the minute's jobs", () => {
       expect(line.asked).toHaveLength(placed);
     });
 
+    it("rings no more where as many went unanswered as a day may have", async () => {
+      const line = LINES[0][1]();
+      await setRule("person_limits", { talks: 1, unanswered: 1, promotions: 1 });
+      await runJob(NOW, line);
+      line.ends(line.asked[0]?.reference ?? "", { result: "no_answer" });
+      for (const at of [3, 125]) await runJob(after(at), line);
+      expect(line.asked).toHaveLength(1);
+    });
+
     it("talks with one person as often as a day may have", async () => {
       const visit = { id: "demo-2", person_id: PERSON, type: "consultation", status: "completed" } as const;
       await aTechnician({ id: "t2" });
@@ -112,7 +121,7 @@ describe("the minute's jobs", () => {
            counted_from, moment_at, started_at FROM flow_runs`,
       );
       const line = LINES[0][1]();
-      await setRule("person_limits", { talks: 2, promotions: 1 });
+      await setRule("person_limits", { talks: 2, unanswered: 3, promotions: 1 });
       await runJob(NOW, line);
       line.ends(line.asked[0]?.reference ?? "", { result: "done", seconds: 20 });
       await runJob(after(3), line);

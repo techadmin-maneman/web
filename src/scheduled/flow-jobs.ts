@@ -90,7 +90,7 @@ async function placeCalls(context: CronContext, made: readonly Source[]): Promis
   const { calling: settings } = config.settings;
   const limits = async () => {
     const { callTimes, personLimits } = await inputs();
-    return { ...callTimes, talks: personLimits.talks };
+    return { ...callTimes, talks: personLimits.talks, unanswered: personLimits.unanswered };
   };
   const calling = { provider: deps.calling, settings, budget, requestId: "flow-calls", limits };
   const done = await serveCalls(env.DB, passOfMinute(context), [...TIMED_SOURCES, ...made], calling);

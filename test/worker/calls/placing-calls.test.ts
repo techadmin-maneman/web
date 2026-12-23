@@ -399,6 +399,21 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
       expect(line.asked).toHaveLength(1);
     });
 
+    it("comes to no answer that evening where as many went unanswered as the day may have", async () => {
+      await work(EVENING, 0);
+      await run(
+        `INSERT INTO calls (id, person_id, flow_run_id, flow_id, flow_step, flow_version, state, tries, tries_most, due_at,
+           created_at, result, missed, missed_on)
+         SELECT 'another', person_id, flow_run_id, flow_id, 'another', flow_version, 'ended', 3, 3, due_at, created_at,
+           'no_answer', 3, '2026-10-05' FROM calls`,
+      );
+      await work(EVENING + 1);
+      expect(await theStep()).toEqual({ state: "waiting", result: null });
+      await work(EVENING + 60);
+      expect(line.asked).toEqual([]);
+      expect(await theStep()).toEqual({ state: "done", result: "no_answer" });
+    });
+
     it("goes on past the end of its hours once it rings", async () => {
       const stop = vi.spyOn(line.provider, "stop");
       await work(EVENING + 58);
@@ -461,6 +476,49 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
       };
       await serve(after(3), by);
       expect(line.asked).toHaveLength(2);
+    });
+
+    describe("where nobody takes them", () => {
+      const at = (when: number, unanswered: number) =>
+        serve(after(when), {
+          ...{ provider: line.provider, settings: null, requestId: "calls" },
+          limits: () => Promise.resolve({ ...LIMITS, unanswered }),
+        });
+      const nobodyTakes = (nth: number) => {
+        line.ends(line.asked[nth]?.reference ?? "", { result: "no_answer" });
+      };
+
+      it("waits for another day once as many went unanswered as a day may have, tries of both counted", async () => {
+        await at(0, 3);
+        nobodyTakes(0);
+        await at(3, 3);
+        nobodyTakes(1);
+        for (const when of [6, 130]) await at(when, 3);
+        expect(line.asked).toHaveLength(3);
+        nobodyTakes(2);
+        for (const when of [133, 260, 400]) await at(when, 3);
+        expect(line.asked).toHaveLength(3);
+        // Half past ten in the morning after.
+        await at(1380, 3);
+        expect(line.asked).toHaveLength(4);
+      });
+
+      it("comes to no answer where the wait for it is over first", async () => {
+        const steps = FLOW.steps.map((step) => (step.id === "first" ? { ...step, longest: { hours: 3 } } : step));
+        const text = JSON.stringify({ ...FLOW, steps });
+        await run("UPDATE flow_versions SET definition = ?1 WHERE flow_id = 'credits' AND version = 3", text);
+        await at(0, 1);
+        nobodyTakes(0);
+        for (const when of [3, 130, 181]) await at(when, 1);
+        expect(line.asked).toHaveLength(1);
+        const { results } = await env.DB.prepare("SELECT result FROM flow_steps_done WHERE step = 'first'").all();
+        expect(results).toEqual([{ result: "no_answer" }, { result: "no_answer" }]);
+        const rung = env.DB.prepare("SELECT state, tries FROM calls ORDER BY tries");
+        expect((await rung.all()).results).toEqual([
+          { state: "dropped", tries: 0 },
+          { state: "ended", tries: 1 },
+        ]);
+      });
     });
 
     it("waits until that one is over, and is not held by one nobody took", async () => {

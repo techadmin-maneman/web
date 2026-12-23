@@ -45,12 +45,15 @@ export const SAID_RESULTS = [
 /** The results of a call that reached nobody. */
 const UNREACHED: ReadonlySet<CallResult> = new Set<CallResult>(["no_answer", "busy", "voicemail", "failed"]);
 
-/** Whether a call is tried again. One that failed after somebody spoke never is. */
-export const isTriedAgain = (
-  ended: { readonly result: CallResult; readonly seconds: number },
-  tries: { readonly made: number; readonly most: number },
-): boolean =>
-  UNREACHED.has(ended.result) && (ended.result !== "failed" || ended.seconds === 0) && tries.made < tries.most;
+type Came = { readonly result: CallResult; readonly seconds: number };
+
+/** Whether nobody took a call. One that failed after somebody spoke was taken. */
+export const isUnanswered = ({ result, seconds }: Came): boolean =>
+  UNREACHED.has(result) && (result !== "failed" || seconds === 0);
+
+/** Whether a call is tried again. */
+export const isTriedAgain = (ended: Came, tries: { readonly made: number; readonly most: number }): boolean =>
+  isUnanswered(ended) && tries.made < tries.most;
 
 const LONGEST_NOTE = 240;
 
