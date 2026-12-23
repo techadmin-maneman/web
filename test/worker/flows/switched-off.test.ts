@@ -56,6 +56,13 @@ it("is left unsent while its flow is off", async () => {
   expect(await sentNow()).toMatchObject(LEFT);
 });
 
+it("is still told of in the client's app, as with WhatsApp off", async () => {
+  await stepOff(NOW.toISOString());
+  await sentNow();
+  const alerts = await env.DB.prepare("SELECT kind, subject_id FROM client_app_alerts WHERE person_id = 'p'").all();
+  expect(alerts.results).toEqual([{ kind: "tryon_result", subject_id: "job" }]);
+});
+
 it.each([
   ["its step is locked", `UPDATE flows SET step_locks = '{"result":"all"}' WHERE id = 'tryon'`],
   ["its flow is locked", "UPDATE flows SET locked = 1 WHERE id = 'tryon'"],
