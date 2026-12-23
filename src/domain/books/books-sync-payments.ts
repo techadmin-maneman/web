@@ -23,6 +23,7 @@ import { MANUAL_MARK, paidOutsideRazorpay, referenceOutside } from "../../policy
 import type { NewBooksPayment } from "../../providers/books/index.ts";
 import { onlyAddOnsGivenBack, refundedInPartWithNothingKept } from "../money/kept-charges.ts";
 import { LEFT_TO_SEND } from "../money/payment-refunds.ts";
+import { ASKED_BACK, GIVEN_BACK } from "../money/refund-asks.ts";
 import { invoicedVisit } from "../money/payment-invoice.ts";
 
 // ---------------------------------------------------------------------------
@@ -211,10 +212,12 @@ interface PaymentToApply {
 }
 
 /**
- * An add-on taken off gave back part of the payment `p`, and Books does not have every refund of it yet: one still on
- * its way or not recorded there, or one that failed with some of it still to send.
+ * Some of the payment `p` is still to go back: we owe a refund of it not yet sent, or an add-on taken off gave part of
+ * it back and Books does not have every refund of it yet, one still on its way or not recorded there, or one that
+ * failed with some of it still to send.
  */
-const waitsOnAddOnRefund = `EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id AND r.gave_back = 'add_on')
+const waitsOnRefund = `${GIVEN_BACK} > ${ASKED_BACK}
+    OR EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id AND r.gave_back = 'add_on')
     AND (EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id AND r.status <> 'failed' AND r.books_refund_id IS NULL)
       OR ${LEFT_TO_SEND} > 0)`;
 
@@ -232,7 +235,7 @@ export async function paymentsToApply(pass: Pass): Promise<PaymentToApply[]> {
        FROM payments p JOIN appointments a ON a.id = ${invoicedVisit}
        WHERE p.books_payment_id IS NOT NULL AND p.books_applied_at IS NULL AND a.books_invoice_id IS NOT NULL
          AND p.books_settled_at IS NULL AND (${paidAtVisit("p")} OR p.kind = 'advance')
-         AND (p.status = 'captured' OR (${onlyAddOnsGivenBack})) AND NOT (${waitsOnAddOnRefund})
+         AND (p.status = 'captured' OR (${onlyAddOnsGivenBack})) AND NOT (${waitsOnRefund})
          AND (p.books_checked_at IS NULL OR p.books_checked_at < ?1)
        ORDER BY p.captured_at LIMIT ?2`,
     )
