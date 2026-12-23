@@ -4699,6 +4699,32 @@
    "added": "2026-12-23",
    "ref": "test/worker/money/razorpay-hook.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M441",
+   "class": "async",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "a refusal that keeps its drawer open still moved the server on: the page reads itself again behind it, or the next drawer opens on the old state and is refused",
+   "source": "PR 43 review round 1, logic",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/clients-money.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M442",
+   "class": "tests",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "a statement whose WHERE has several clauses: each clause taken out alone fails a test of its own, shown in a log, not said",
+   "source": "PR 43 review round 1, logic",
+   "added": "2026-12-23",
+   "ref": "test/worker/money/payment-refunds.test.ts",
+   "automate": "test"
   }
  ]
 }
