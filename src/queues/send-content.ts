@@ -93,25 +93,42 @@ async function endedAsGone({ db, log }: Sending, { form }: Sendable, { result }:
   return true;
 }
 
-const isErased = async (db: D1Database, personId: string): Promise<boolean> =>
-  (await db.prepare("SELECT 1 FROM people WHERE id = ?1 AND erased_at IS NULL").bind(personId).first()) === null;
+/** Who a message goes to, and what it is about. */
+interface Reader {
+  readonly personId: string;
+  readonly mobileE164: string;
+  readonly subjectId: string;
+}
+
+/** In SQL, whether the friend a referral's message names to whoever invited them, by its `subject`, was erased. */
+export const friendErased = (subject: string): string =>
+  `EXISTS (SELECT 1 FROM referral_attributions r JOIN people f ON f.id = r.referred_person_id
+     WHERE r.id = ${subject} AND f.erased_at IS NOT NULL)`;
+
+/** Whether the message's reader was erased, or the friend it names. */
+const isErased = async (db: D1Database, { personId, subjectId }: Reader): Promise<boolean> =>
+  (await db
+    .prepare(`SELECT 1 FROM people WHERE id = ?1 AND erased_at IS NULL AND NOT ${friendErased("?2")}`)
+    .bind(personId, subjectId)
+    .first()) === null;
 
 /**
  * Sends the message, and once more where WhatsApp no longer has the words ops gave it: those end, and it goes in the
- * ones before, `composed` afresh in them, unless its reader was erased meanwhile. `content` is the message in its
- * template, as the first try sends it.
+ * ones before, `composed` afresh in them, unless its reader or the friend it names was erased meanwhile. `content` is
+ * the message in its template, as the first try sends it.
  */
 export async function sendInItsWords(
   context: Sending,
-  { personId, mobileE164 }: { readonly personId: string; readonly mobileE164: string },
+  reader: Reader,
   composed: Sendable,
   content: Sendable,
 ): Promise<Handed> {
   const { deps } = context;
+  const { personId, mobileE164 } = reader;
   const first = await sendContent(deps, mobileE164, content);
   if (!(await endedAsGone(context, content, first))) return first;
   const before = await inItsTemplate(context, personId, composed);
-  if ("skip" in before || before.form?.name === content.form?.name || (await isErased(context.db, personId)))
+  if ("skip" in before || before.form?.name === content.form?.name || (await isErased(context.db, reader)))
     return first;
   // WhatsApp refused the message with buttons before it was asked for the template.
   const { inChat: _refused, ...again } = { ...content, ...before };

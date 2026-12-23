@@ -52,7 +52,7 @@ import { composeVisitMessage, paidInApp } from "../domain/messages/visit-message
 import { composeTechnicianUpdate } from "../domain/messages/technician-updates.ts";
 import { alertFailed } from "./message-failed.ts";
 import { resultContent } from "./result-message.ts";
-import { inItsTemplate, sendInItsWords, type Said } from "./send-content.ts";
+import { friendErased, inItsTemplate, sendInItsWords, type Said } from "./send-content.ts";
 import { messageInChat } from "../domain/care/automatic-messages.ts";
 import { chatLeavesNumber } from "../domain/care/chat-opened.ts";
 import { composeMoveProposed } from "../domain/messages/move-proposal-text.ts";
@@ -324,8 +324,7 @@ async function markSent(
   // None of it where its reader, or the friend it names to whoever invited them, was erased as it went.
   const unlessErased = (words: string) =>
     `(SELECT ${words} FROM people p WHERE p.id = outbound_messages.person_id AND p.erased_at IS NULL
-        AND NOT EXISTS (SELECT 1 FROM referral_attributions r JOIN people f ON f.id = r.referred_person_id
-          WHERE r.id = outbound_messages.subject_id AND f.erased_at IS NOT NULL))`;
+        AND NOT ${friendErased("outbound_messages.subject_id")})`;
   const marked = db
     .prepare(
       `UPDATE outbound_messages SET state = 'sent', provider_message_id = ?2, sent_at = ?3, last_error = NULL,
@@ -399,7 +398,7 @@ export async function sendMessage({
   if (claim === null) return {};
 
   const wording = await messageWording(db, content.template, composed.stopLink !== undefined);
-  const to = { personId: row.person_id, mobileE164: row.mobile_e164 };
+  const to = { personId: row.person_id, mobileE164: row.mobile_e164, subjectId: row.subject_id };
   const { result, said, templateVersion } = await sendInItsWords(sending, to, composed, {
     ...content,
     ...(sendsToApp(content.template) ? { appLink: CLIENT_ORIGIN[config.environment] } : {}),
