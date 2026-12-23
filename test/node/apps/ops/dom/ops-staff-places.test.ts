@@ -11,6 +11,7 @@ const LEAD: StaffPerson = {
   added_at: "2026-10-01T06:30:00.000Z",
   changed_by: null,
   changed_at: null,
+  mobile: null,
 };
 
 describe("a role's place in the console", () => {
