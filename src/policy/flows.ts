@@ -4,6 +4,7 @@
 
 import { z } from "zod";
 
+import { CALL_RESULTS } from "./calls.ts";
 import { FLOW_CHANGES } from "./flow-changes.ts";
 
 const Id = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/);
@@ -172,25 +173,22 @@ const Moment = z.union([z.enum(["trigger", "visit", "service_due", "credits_end"
 /** What each kind of step can come to. A branch reads these of the steps before it. */
 const STEP_RESULTS = {
   message: ["sent", "not_sent", "replied"],
-  call: [
-    "done",
-    "asked_for_person",
-    "asked_not_to_be_called",
-    "call_later",
-    "wrong_number",
-    "no_answer",
-    "busy",
-    "voicemail",
-    "failed",
-  ],
+  call: CALL_RESULTS,
   wait: ["came", "nothing_came"],
   branch: [],
   end: [],
 } as const satisfies Record<string, readonly string[]>;
 type StepKind = keyof typeof STEP_RESULTS;
 
+/**
+ * What this release can run, and what any release still in use can: 1 is messages, waits, checks and fall-offs, 2 calls
+ * too, 3 what ops publish, with waits of their own.
+ */
+export const ENGINE = 3;
+export const ENGINE_BEFORE = 1;
+
 /** The kinds this release can run. A flow with any other is read and shown, and refused at publishing. */
-const RUNNABLE: ReadonlySet<StepKind> = new Set<StepKind>(["message", "wait", "branch", "end"]);
+const RUNNABLE: ReadonlySet<StepKind> = new Set<StepKind>(["message", "call", "wait", "branch", "end"]);
 
 /** One question of a branch. An answer that is missing, or does not fit its type, meets none of them. */
 const Condition = z.union([
@@ -218,6 +216,8 @@ const Ask = z.discriminatedUnion("type", [
     options: z.array(z.string().min(1)).min(2),
   }),
 ]);
+export type Ask = z.infer<typeof Ask>;
+export const ASK_TYPES = ["yes_no", "day", "number", "words", "one_of"] as const satisfies readonly Ask["type"][];
 
 const Message = z.strictObject({
   id: Id,
@@ -232,16 +232,20 @@ const Message = z.strictObject({
   off: z.literal(true).optional(),
   next: Id,
 });
+/** The most times one call is tried. */
+export const MOST_TRIES = 10;
 const Call = z.strictObject({
   id: Id,
   kind: z.literal("call"),
   /** What it says; empty in a language not written yet. */
   script: z.strictObject({ en: z.string(), hi: z.string() }),
   asks: z.array(Ask),
-  tries: z.int().min(1).max(10),
-  /** The hours of the day in India it may be placed between. */
+  tries: z.int().min(1).max(MOST_TRIES),
+  /** How long after a try that reached nobody the next one is due. */
+  hours_apart: z.int().min(1).max(72),
+  /** The hours of the day in India it may be placed between: from 9 am to 9 pm at the widest. */
   hours: z
-    .strictObject({ from: z.int().min(0).max(23), to: z.int().min(1).max(24) })
+    .strictObject({ from: z.int().min(9), to: z.int().max(21) })
     .refine(({ from, to }) => from < to, "the hours end before they start"),
   /** The longest the flow waits for its result, and what follows without one. */
   longest: Length,
@@ -448,7 +452,11 @@ function fallProblems(flow: FlowDefinition): string[] {
   const falls = fallsOf(flow);
   const { steps, asides = [] } = flow;
   if (flow.falls === undefined)
-    return falls.length + asides.length === 0 ? [] : ["it has fall-offs, and does not say it holds a place"];
+    return [
+      ...(falls.length + asides.length === 0 ? [] : ["it has fall-offs, and does not say it holds a place"]),
+      // What leaves it by a fact is asked as a message is written, and never of a call planned already.
+      ...(steps.some(({ kind }) => kind === "call") ? ["it calls, and does not say it holds a place"] : []),
+    ];
   return [
     ...(flow.leaves.length === 0 ? [] : ["it holds a place, and leaves by a fact and no fall-off"]),
     ...steps

@@ -335,6 +335,7 @@ describe("the client erased", () => {
         requestId: "erase",
       },
       payments: fakeDependencies().payments,
+      calling: null,
       alertOnce: fakeDependencies().alertOnce,
       requestId: "erase",
       now: later(1),

@@ -32,6 +32,7 @@ function creditReminderDay(lastDay: string, givenOn: string, today: string, remi
     facts: new Set(),
     done: new Map(),
     waiting: new Set(),
+    answers: new Map(),
     sentAt: () => null,
     gone: (_step, came) => remindedOn !== null && evening(remindedOn) >= came,
   };

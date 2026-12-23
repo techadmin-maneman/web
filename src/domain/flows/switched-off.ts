@@ -2,6 +2,8 @@
 // its whole flow, in the version in force as the message goes. What is locked is never off. A message a run wrote is not
 // asked about here: the run goes by the version its client started on (./pass.ts).
 
+import { ENGINE } from "../../policy/flows.ts";
+
 export async function isSwitchedOff(
   db: D1Database,
   { messageId, template }: { readonly messageId: string; readonly template: string },
@@ -10,7 +12,7 @@ export async function isSwitchedOff(
     .prepare(
       `SELECT 1 AS off FROM flows f
        JOIN flow_versions v ON v.flow_id = f.id AND v.version = (SELECT MAX(p.version) FROM flow_versions p
-         WHERE p.flow_id = f.id AND p.in_force_at IS NOT NULL)
+         WHERE p.flow_id = f.id AND p.live_at IS NOT NULL AND p.engine <= ${String(ENGINE)})
        JOIN json_each(v.definition, '$.steps') s
        WHERE s.value ->> '$.template' = ?2 AND (f.is_on = 0 OR s.value ->> '$.off' = 1) AND f.locked = 0
          AND NOT EXISTS (SELECT 1 FROM json_each(f.step_locks) l WHERE l.key = s.value ->> '$.id' AND l.value = 'all')

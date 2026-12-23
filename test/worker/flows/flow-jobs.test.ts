@@ -41,14 +41,14 @@ it("sends nothing of a flow that cannot be walked, tells ops, and closes the ale
   });
   expect(resolveAlert.mock.calls).toEqual([["flow_stopped:after"]]);
 
-  await env.DB.prepare("UPDATE flow_versions SET in_force_at = NULL WHERE flow_id = 'fit'").run();
+  await env.DB.prepare("UPDATE flow_versions SET live_at = NULL WHERE flow_id = 'fit'").run();
   await serve();
   expect(alertOnce).toHaveBeenLastCalledWith({
     key: "flow_stopped:fit",
     message: expect.stringMatching(/the "After a fit" WhatsApp flow.*it has no published version/) as string,
   });
 
-  await env.DB.prepare("UPDATE flow_versions SET in_force_at = ?1 WHERE flow_id = 'fit'").bind(NOW.toISOString()).run();
+  await env.DB.prepare("UPDATE flow_versions SET live_at = ?1 WHERE flow_id = 'fit'").bind(NOW.toISOString()).run();
   await define(kept);
   expect(await serve()).toBe(1);
   expect(resolveAlert).toHaveBeenCalledWith("flow_stopped:fit");

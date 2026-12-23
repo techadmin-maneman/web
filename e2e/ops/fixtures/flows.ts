@@ -39,6 +39,7 @@ const DEFINITION: Definition = {
         { key: "when", name: "When to call", type: "one_of", options: ["Morning", "Evening"] },
       ],
       tries: 3,
+      hours_apart: 2,
       hours: { from: 10, to: 19 },
       longest: { days: 1 },
       if_none: "two_days",

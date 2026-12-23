@@ -7,7 +7,10 @@ import { empty, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
 import { closing, kindsListed, NO_ALERTS, open } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 
-/** Two erasures Care finish in Zoho: one whose lead is named, and one that never reached Zoho. */
+/** Two tries at calling the first, the later by the ID its provider gave. */
+const CALLS = ["provider 7c000000-0000-4000-8000-000000000001.1", "provider 8d000000-0000-4000-8000-000000000001"];
+
+/** Two erasures Care finish by hand: one called, whose lead is named, and one that never reached Zoho. */
 export const ERASURE_BOARD: OpsReply<"/api/tasks"> = {
   overdue: 0,
   truncated: false,
@@ -26,7 +29,12 @@ export const ERASURE_BOARD: OpsReply<"/api/tasks"> = {
         {
           id: "99000000-0000-4000-8000-000000000001",
           person: { id: "11000000-0000-4000-8000-000000000001", name: "Erased" },
-          facts: { group: "erasure_follow_up", lead: "610500000001", person: "11000000-0000-4000-8000-000000000001" },
+          facts: {
+            group: "erasure_follow_up",
+            lead: "610500000001",
+            person: "11000000-0000-4000-8000-000000000001",
+            calls: CALLS,
+          },
           detail: "610500000001",
           since: "2027-09-21T06:00:00.000Z",
           due: "2027-09-21T14:00:00.000Z",
@@ -35,7 +43,7 @@ export const ERASURE_BOARD: OpsReply<"/api/tasks"> = {
         {
           id: "99000000-0000-4000-8000-000000000002",
           person: { id: "11000000-0000-4000-8000-000000000002", name: "Erased" },
-          facts: { group: "erasure_follow_up", lead: null, person: "11000000-0000-4000-8000-000000000002" },
+          facts: { group: "erasure_follow_up", lead: null, person: "11000000-0000-4000-8000-000000000002", calls: [] },
           detail: null,
           since: "2027-09-21T07:00:00.000Z",
           due: "2027-09-21T15:00:00.000Z",
@@ -56,10 +64,10 @@ test("lists an erasure's leftovers in Zoho, naming the lead, and closes one once
     },
   });
   await expect.poll(() => kindsListed(page)).toEqual([opsCopy.tasks.groups.erasure_follow_up]);
-  const lead = opsCopy.tasks.subs.erasure_follow_up("610500000001", "11000000-0000-4000-8000-000000000001");
+  const lead = opsCopy.tasks.subs.erasure_follow_up("610500000001", "11000000-0000-4000-8000-000000000001", CALLS);
   await expect(page.getByText(lead)).toBeVisible();
   await expect(
-    page.getByText(opsCopy.tasks.subs.erasure_follow_up(null, "11000000-0000-4000-8000-000000000002")),
+    page.getByText(opsCopy.tasks.subs.erasure_follow_up(null, "11000000-0000-4000-8000-000000000002", [])),
   ).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 
@@ -85,7 +93,7 @@ test("lists an erasure's leftovers in Zoho, naming the lead, and closes one once
 // A request about a client's own data runs on a time the law sets (docs/decisions/0307-the-people-rulings.md).
 test("offers no Snooze on an erasure's leftovers, whose group the board says cannot be snoozed", async ({ page }) => {
   await open(page, ERASURE_BOARD, NO_ALERTS);
-  const lead = opsCopy.tasks.subs.erasure_follow_up("610500000001", "11000000-0000-4000-8000-000000000001");
+  const lead = opsCopy.tasks.subs.erasure_follow_up("610500000001", "11000000-0000-4000-8000-000000000001", CALLS);
   await page.getByRole("button", { name: lead }).click();
   const drawer = page.getByRole("dialog", { name: ERASURE_BOARD.groups[0]?.tasks[0]?.person?.name ?? "" });
   await expect(drawer.getByRole("button", { name: opsCopy.tasks.close.erasureFollowUp.open })).toBeVisible();

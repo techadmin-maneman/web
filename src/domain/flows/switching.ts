@@ -3,6 +3,7 @@
 // came about while it was off stays unsent.
 
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
+import { NO_PLACE } from "./runs.ts";
 
 interface Switch extends Written {
   readonly id: string;
@@ -41,7 +42,7 @@ export async function switchFlow(
       ? [
           db
             .prepare(
-              `UPDATE flow_runs SET ended_at = ?2, outcome = 'left', step = NULL, step_left = NULL, step_since = NULL
+              `UPDATE flow_runs SET ended_at = ?2, outcome = 'left', ${NO_PLACE}
                WHERE flow_id = ?1 AND ended_at IS NULL AND (SELECT f.is_on FROM flows f WHERE f.id = ?1) = 0`,
             )
             .bind(id, at),

@@ -3,7 +3,7 @@
 
 import { storedJson } from "../../lib/stored-json.ts";
 import { cameAt, type ValueOf } from "../../policy/flow-times.ts";
-import { FlowDefinition, type FlowStep } from "../../policy/flows.ts";
+import { ENGINE, FlowDefinition, type FlowStep } from "../../policy/flows.ts";
 
 function stepsOf(text: string): readonly FlowStep[] {
   try {
@@ -25,7 +25,7 @@ export async function waitEndsAt(
 ): Promise<Date | null> {
   const text = await db
     .prepare(
-      `SELECT definition FROM flow_versions WHERE flow_id = ?1 AND in_force_at IS NOT NULL
+      `SELECT definition FROM flow_versions WHERE flow_id = ?1 AND live_at IS NOT NULL AND engine <= ${String(ENGINE)}
        ORDER BY version DESC LIMIT 1`,
     )
     .bind(flow)

@@ -129,7 +129,7 @@ describe("a draft", () => {
 describe("the flows in force", () => {
   const rows = databaseThrough()
     .prepare(
-      `SELECT flow_id, MAX(version), definition FROM flow_versions WHERE in_force_at IS NOT NULL GROUP BY flow_id`,
+      `SELECT flow_id, MAX(version), definition FROM flow_versions WHERE live_at IS NOT NULL GROUP BY flow_id`,
     )
     .all();
 

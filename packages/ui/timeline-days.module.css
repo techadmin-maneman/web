@@ -125,6 +125,17 @@
     text-decoration: none;
   }
 
+  /* A line whose record opens over the page: a button that reads as the link does. */
+  .opener {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+
   /* The whole line opens the record its link names. */
   .link::after {
     content: "";
@@ -137,7 +148,7 @@
     background: var(--ui-ground);
   }
 
-  .line:hover .link {
+  .line:hover .named {
     text-decoration: underline;
     text-underline-offset: var(--sp-4);
   }

@@ -11,6 +11,7 @@ import { flowChanges } from "../../policy/flow-diff.ts";
 import { settingStates } from "../platform/ops-settings.ts";
 import { comingInto, type Coming, type ComingReads } from "./coming.ts";
 import { draftState, faultsOf, markOf, type DraftState } from "./draft-state.ts";
+import { stepOf, versionOf as runVersionOf } from "./runs.ts";
 import { TIMED_SOURCES } from "./sources.ts";
 import { stepMessages, type StepMessage } from "./step-messages.ts";
 
@@ -54,9 +55,9 @@ type FlowRow = Pick<Rows["flows"], "id" | "name" | "is_on" | "locked" | "step_lo
   readonly definition: string | null;
 } & Pick<Rows["flow_versions"], "published_at" | "published_by">;
 
-// A version is in force from `in_force_at`; its other date is for the release before (docs/decisions/0440-flows-move-by-events.md).
+// A version is in force from `live_at`; its other dates are for the releases before (docs/decisions/0441-calls-in-the-flows.md).
 const FIELDS = `f.id, f.name, f.is_on, f.locked, f.step_locks,
-  v.version, v.definition, v.in_force_at AS published_at, v.published_by`;
+  v.version, v.definition, v.live_at AS published_at, v.published_by`;
 
 /** What a column holds, or null and a line in the log where it cannot be read. */
 function readable<T>(read: () => T, about: { readonly flow: string; readonly column: string }, log: Logger): T | null {
@@ -150,8 +151,8 @@ function comingOf(reads: ComingReads, { id, on, in_force }: Omit<Flow, "in_it">)
 export async function listFlows(db: D1Database, now: Date, log: Logger): Promise<Flow[]> {
   const rows = db
     .prepare(
-      `SELECT ${FIELDS} FROM flows f LEFT JOIN flow_versions v ON v.flow_id = f.id AND (v.in_force_at IS NULL OR
-         v.version = (SELECT MAX(p.version) FROM flow_versions p WHERE p.flow_id = f.id AND p.in_force_at IS NOT NULL))
+      `SELECT ${FIELDS} FROM flows f LEFT JOIN flow_versions v ON v.flow_id = f.id AND (v.live_at IS NULL OR
+         v.version = (SELECT MAX(p.version) FROM flow_versions p WHERE p.flow_id = f.id AND p.live_at IS NOT NULL))
        ORDER BY f.position, f.id, v.version DESC`,
     )
     .all<FlowRow>();
@@ -221,8 +222,8 @@ export async function flowInFull(db: D1Database, id: string, now: Date, log: Log
     .all<FlowRow>();
   const open = db
     .prepare(
-      `SELECT person_id, subject_id, step, COALESCE(walked_version, version) AS version FROM flow_runs
-       WHERE flow_id = ?1 AND ended_at IS NULL`,
+      `SELECT r.person_id, r.subject_id, ${stepOf("r")} AS step, ${runVersionOf("r")} AS version FROM flow_runs r
+       WHERE r.flow_id = ?1 AND r.ended_at IS NULL`,
     )
     .bind(id)
     .all<OpenRun>();

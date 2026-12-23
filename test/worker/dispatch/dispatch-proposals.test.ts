@@ -182,7 +182,7 @@ describe("a move to another day ops ask the client to confirm", () => {
     await waits("INSERT INTO flow_versions (flow_id, version, definition) SELECT 'moves', 2,", 3);
     expect(await expires()).toBe(TUESDAY["09:00"]);
     await env.DB.prepare(
-      "UPDATE flow_versions SET in_force_at = ?1, published_at = ?1 WHERE flow_id = 'moves' AND version = 2",
+      "UPDATE flow_versions SET live_at = ?1, published_at = ?1 WHERE flow_id = 'moves' AND version = 2",
     )
       .bind(NOW.toISOString())
       .run();

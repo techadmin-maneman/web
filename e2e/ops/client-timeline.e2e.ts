@@ -6,16 +6,20 @@ import { clients, states } from "../../apps/ops/src/content.ts";
 import { timeline as copy } from "../../apps/ops/src/content/timeline.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
-import { openClient, READ_RECORD, READ_TIMELINE } from "./clients-fixtures.ts";
+import { openClient, READ_RECORD, READ_TIMELINE, READ_TRANSCRIPT } from "./clients-fixtures.ts";
 import { CLIENT, fails, json, NEW_RECORD, type Answers } from "./fixtures.ts";
 import {
+  CALL_TASKS_STORY,
+  CALLS_STORY,
   LEAD_STORY,
   longStory,
   MONEY_STORY,
+  SAID_ON_A_CALL,
   STORY,
   TASKS_CLOSED_STORY,
   TIMELINE_READ_AT,
 } from "./fixtures/timeline.ts";
+import { allBut } from "./fixtures/whoami.ts";
 
 const HERE = `/clients/${CLIENT.id}`;
 
@@ -95,6 +99,18 @@ test("says how each task closed and who cleared it, the system where nobody did"
   ]);
 });
 
+test("leads nowhere from a closed task about a call of our assistant’s, whose record is here", async ({ page }) => {
+  await openStory(page, { [READ_TIMELINE]: json(CALL_TASKS_STORY) });
+  await expect(lines(page)).toHaveCount(CALL_TASKS_STORY.lines.length);
+  expect(await told(page)).toEqual([
+    ["Task opened: Asked for a person9:15 am", "/tasks"],
+    ["Task closed: Call not confirmed · NehaCall logged · Opened Mon 20 Sep, 11:30 am12 pm", null],
+    ["Task closed: Asked for a person · Farah AliCall logged · Opened Mon 20 Sep, 11:30 am11 am", null],
+    ["Task opened: Call not confirmed11:30 am", null],
+    ["Task opened: Asked for a person11:30 am", null],
+  ]);
+});
+
 test("tells a lead’s calls, follow-ups, losses and how they reached us", async ({ page }) => {
   await openStory(page, { [READ_RECORD]: json(NEW_RECORD), [READ_TIMELINE]: json(LEAD_STORY) });
   await expect(lines(page)).toHaveCount(LEAD_STORY.lines.length);
@@ -124,6 +140,111 @@ test("tells a late fee, an order given back, crores, and the visits that did not
     "Service visit: not home · Imran Qureshi12:15 pm",
     "Service visit not done · Imran Qureshi12:15 pm",
   ]);
+});
+
+const openCalls = (page: Page, over: Answers = {}) =>
+  openStory(page, { [READ_TIMELINE]: json(CALLS_STORY), [READ_TRANSCRIPT]: json(SAID_ON_A_CALL), ...over });
+const callLine = (page: Page, words: string) => story(page).getByRole("button", { name: words });
+const drawer = (page: Page) => page.getByRole("dialog", { name: copy.call.title });
+
+/** A drawer's words, its rows and its turns alike. */
+const drawn = async (page: Page) =>
+  (await drawer(page).locator("[data-roomed] > span, dt, dd, h3").allTextContents()).map((words) =>
+    words.replaceAll("\u00a0", " "),
+  );
+
+test("tells what each of our assistant’s calls came to, under the contacts", async ({ page }) => {
+  await openCalls(page);
+  await expect(lines(page)).toHaveCount(CALLS_STORY.lines.length);
+  expect(await told(page)).toEqual([
+    ["Assistant’s call, not confirmed · New lead10:12 am", null],
+    ["Assistant’s call, spoke to them · New leadWants a demo on Saturday morning. Works on weekdays.10:12 am", null],
+    [
+      "Assistant’s call, asked for a person · New leadWants to ask someone about the price before a demo.10:12 am",
+      null,
+    ],
+    [
+      "Assistant’s call, asked not to be called · New leadAsked us not to call again. Calls and messages have stopped.10:12 am",
+      null,
+    ],
+    ["Assistant’s call, no answer · New lead10:12 am", null],
+    [
+      "Assistant’s call, answered, result not known · New leadThey answered, and the line dropped as we asked about a demo.10:12 am",
+      null,
+    ],
+  ]);
+  await expect(filter(page, copy.kinds.contact)).toHaveText(/6$/);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("opens a call with what was found out and said, and gives the keyboard back to its line", async ({ page }) => {
+  await openCalls(page);
+  const line = callLine(page, "spoke to them");
+  await line.focus();
+  await page.keyboard.press("Enter");
+  await expect(drawer(page)).toContainText("Hello, am I speaking to Rohit?");
+  expect(await drawn(page)).toEqual([
+    ...["Result", "Spoke to them", "Flow", "New lead, First call", "When", "Mon 20 Sep, 10:12 am"],
+    ...["Length", "1 min 48 sec", "Tries", "2 of 3"],
+    ...["Note", "Wants a demo on Saturday morning. Works on weekdays."],
+    ...[copy.call.found, "Wants a demo", "Yes", "Day that suits", "Sat 25 Sep", "Asked about", "Not known"],
+    ...[copy.call.transcript, "Assistant", "Hello, am I speaking to Rohit?", "Rohit", "Yes, who is this?"],
+    ...["Assistant", "This is the assistant from Mane Man. You left us your number. Is now a good time?"],
+  ]);
+  expect(await axeViolations(page)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(drawer(page)).toHaveCount(0);
+  await expect(line).toBeFocused();
+});
+
+test("leaves out of a call what it has none of", async ({ page }) => {
+  await openCalls(page);
+  await callLine(page, "no answer").click();
+  expect(await drawn(page)).toEqual([
+    ...["Result", "No answer", "Flow", "New lead, First call", "When", "Fri 17 Sep, 10:12 am", "Tries", "3 of 3"],
+  ]);
+  await page.keyboard.press("Escape");
+  await callLine(page, "asked for a person").click();
+  await expect(drawer(page)).toContainText("New lead, Second call");
+  await expect(drawer(page).getByRole("heading", { name: copy.call.transcript })).toBeVisible();
+  await expect(drawer(page).getByRole("heading", { name: copy.call.found })).toHaveCount(0);
+});
+
+test("opens a call nobody can say was made with when it was tried, and asks for nothing said on it", async ({
+  page,
+}) => {
+  const asked: string[] = [];
+  page.on("request", (request) => asked.push(new URL(request.url()).pathname));
+  await openCalls(page);
+  await callLine(page, "not confirmed").click();
+  expect(await drawn(page)).toEqual([
+    ...["Result", "Not confirmed", "Flow", "New lead, First call", "When", "Tue 21 Sep, 10:12 am", "Tries", "2 of 3"],
+  ]);
+  expect(await axeViolations(page)).toEqual([]);
+  expect(asked.filter((path) => path.endsWith("/transcript"))).toEqual([]);
+});
+
+test("asks again for what was said on a call when it does not come", async ({ page }) => {
+  await openCalls(page, { [READ_TRANSCRIPT]: fails(503, "unavailable") });
+  await callLine(page, "spoke to them").click();
+  await expect(drawer(page).getByRole("alert")).toContainText(states.failed);
+  await page.route(`**/api/clients/${CLIENT.id}/calls/call-1/transcript`, json(SAID_ON_A_CALL));
+  await drawer(page).getByRole("button", { name: states.retry }).click();
+  await expect(drawer(page)).toContainText("Yes, who is this?");
+});
+
+test("shows a call without what was said to someone who may not read their chats, and never asks for it", async ({
+  page,
+}) => {
+  const asked: string[] = [];
+  page.on("request", (request) => asked.push(new URL(request.url()).pathname));
+  await openCalls(page, {
+    "GET /api/whoami": allBut((call) => call === "GET /api/clients/{id}/calls/{call_id}/transcript"),
+  });
+  await callLine(page, "spoke to them").click();
+  await expect(drawer(page).getByRole("heading", { name: copy.call.found })).toBeVisible();
+  await expect(drawer(page).getByRole("heading", { name: copy.call.transcript })).toHaveCount(0);
+  expect(asked.filter((path) => path.endsWith("/transcript"))).toEqual([]);
 });
 
 for (const { who, width, over } of [

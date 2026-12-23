@@ -8,7 +8,7 @@ import type { PublishFault } from "../../policy/flow-checks.ts";
 import { unansweredIn } from "../../policy/flow-answers.ts";
 import { flowChanges } from "../../policy/flow-diff.ts";
 import { editProblems } from "../../policy/flow-edits.ts";
-import { FlowDefinition, StepLocks } from "../../policy/flows.ts";
+import { ENGINE, FlowDefinition, StepLocks } from "../../policy/flows.ts";
 import { auditStatementWhen, opsEntry, type AuditAction, type Written } from "../platform/audit.ts";
 import { faultsNow, markOf } from "./draft-state.ts";
 import { settingValues } from "./flows.ts";
@@ -35,7 +35,7 @@ interface Standing {
 }
 
 type Row = Pick<Rows["flows"], "locked" | "step_locks"> &
-  Pick<Rows["flow_versions"], "version" | "definition" | "in_force_at">;
+  Pick<Rows["flow_versions"], "version" | "definition" | "live_at">;
 
 function read<T>(parse: () => T): T | null {
   try {
@@ -49,18 +49,18 @@ function read<T>(parse: () => T): T | null {
 async function standingOf(db: D1Database, { id, based_on }: Edit): Promise<Standing | Refused> {
   const { results } = await db
     .prepare(
-      `SELECT f.locked, f.step_locks, v.version, v.definition, v.in_force_at FROM flows f
+      `SELECT f.locked, f.step_locks, v.version, v.definition, v.live_at FROM flows f
        JOIN flow_versions v ON v.flow_id = f.id WHERE f.id = ?1 ORDER BY v.version DESC`,
     )
     .bind(id)
     .all<Row>();
   const [first] = results;
   if (first === undefined) return { kind: "gone" };
-  const live = results.find((row) => row.in_force_at !== null);
+  const live = results.find((row) => row.live_at !== null);
   const definition =
     live === undefined ? null : read(() => storedJson(FlowDefinition, live.definition, "flow_versions.definition"));
   if (first.locked === 1 || live === undefined || definition === null) return { kind: "locked" };
-  const draft = results.find((row) => row.in_force_at === null) ?? null;
+  const draft = results.find((row) => row.live_at === null) ?? null;
   if ((await markOf((draft ?? live).definition)) !== based_on) return { kind: "moved" };
   return {
     locks: read(() => storedJson(StepLocks, first.step_locks, "flows.step_locks")),
@@ -70,7 +70,7 @@ async function standingOf(db: D1Database, { id, based_on }: Edit): Promise<Stand
 }
 
 /** Whether the version in force is still the one the edit was held against, for a write's WHERE. */
-const STILL_LIVE = `(SELECT MAX(l.version) FROM flow_versions l WHERE l.flow_id = ?1 AND l.in_force_at IS NOT NULL)`;
+const STILL_LIVE = `(SELECT MAX(l.version) FROM flow_versions l WHERE l.flow_id = ?1 AND l.live_at IS NOT NULL)`;
 
 /** True right after a change that landed: another's, which left the rows as this one would have, writes no entry here. */
 const ITS_OWN = { sql: "changes() = 1", binds: [] };
@@ -99,9 +99,7 @@ const landedOr = (landed: boolean): { readonly kind: "done" } | Refused => ({ ki
 function discard(db: D1Database, edit: Edit, draft: NonNullable<Standing["draft"]>): Promise<boolean> {
   return wrote(db, edit, {
     change: db
-      .prepare(
-        "DELETE FROM flow_versions WHERE flow_id = ?1 AND version = ?2 AND in_force_at IS NULL AND definition = ?3",
-      )
+      .prepare("DELETE FROM flow_versions WHERE flow_id = ?1 AND version = ?2 AND live_at IS NULL AND definition = ?3")
       .bind(edit.id, draft.version, draft.text),
     action: "flow.discard",
     detail: { version: draft.version },
@@ -139,7 +137,7 @@ export async function saveDraft(
       : db
           .prepare(
             `UPDATE flow_versions SET definition = ?3
-             WHERE flow_id = ?1 AND version = ?2 AND in_force_at IS NULL AND definition = ?4`,
+             WHERE flow_id = ?1 AND version = ?2 AND live_at IS NULL AND definition = ?4`,
           )
           .bind(edit.id, draft.version, text, draft.text);
   return landedOr(
@@ -159,7 +157,8 @@ export async function discardDraft(db: D1Database, edit: Edit): Promise<{ readon
 
 /**
  * Puts the draft in force, held once more to the locks and to every check, as they stand now. A client part-way goes on
- * by the version they started on.
+ * by the version they started on.  Its engine is this release's, whatever it holds: the one before serves only its
+ * own versions' waits, so it passes over this one (docs/decisions/0441-calls-in-the-flows.md).
  */
 export async function publishDraft(
   db: D1Database,
@@ -181,8 +180,8 @@ export async function publishDraft(
     await wrote(db, edit, {
       change: db
         .prepare(
-          `UPDATE flow_versions SET in_force_at = ?4, published_at = ?4, published_by = ?5
-           WHERE flow_id = ?1 AND version = ?2 AND in_force_at IS NULL AND definition = ?3 AND ?6 = ${STILL_LIVE}`,
+          `UPDATE flow_versions SET live_at = ?4, published_at = ?4, published_by = ?5, engine = ${String(ENGINE)}
+           WHERE flow_id = ?1 AND version = ?2 AND live_at IS NULL AND definition = ?3 AND ?6 = ${STILL_LIVE}`,
         )
         .bind(edit.id, draft.version, draft.text, at, edit.actor.id, live.version),
       action: "flow.publish",

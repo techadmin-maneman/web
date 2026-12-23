@@ -8,6 +8,7 @@
 import { leadGroupNameSql } from "../../policy/lead-groups.ts";
 import { numbersOfSql, recordsOfSql } from "../../lib/second-numbers.ts";
 import { WORTH_BEFORE_GST } from "../attribution/conversion-upkeep.ts";
+import { stepSql } from "../calls/calls.ts";
 import { archivedMessages } from "../care/chat-archive.ts";
 import { exportedProfiles } from "../clients/hair-profiles.ts";
 import { allViews } from "../field/photo-views.ts";
@@ -202,6 +203,9 @@ export const EXPORT_QUERIES = {
     FROM flow_runs r JOIN flows f ON f.id = r.flow_id JOIN flow_steps_done s ON s.run_id = r.id
       LEFT JOIN outbound_messages m ON m.id = s.made_id
     WHERE r.person_id = ?1 AND (s.kind <> 'message' OR m.id IS NOT NULL) ORDER BY s.at, s.run_id, s.step`,
+  calls: `SELECT f.name, c.state, c.placed_at, c.ended_at, c.tries, c.seconds, c.result, c.note, c.answers, c.transcript
+    FROM calls c JOIN flows f ON f.id = c.flow_id WHERE c.person_id = ?1 ORDER BY c.created_at, c.id`,
+  call_stops: "SELECT source, at FROM call_stops WHERE person_id = ?1 ORDER BY at, id",
   grievances:
     "SELECT text, state, response, resolved_at, created_at FROM grievances WHERE person_id = ?1 ORDER BY created_at",
   number_changes: `SELECT new_mobile_e164, replaced_mobile_e164, state, old_verified_at, new_verified_at, decided_at, reason,
@@ -212,6 +216,14 @@ export const EXPORT_QUERIES = {
   sessions: `SELECT device_label, created_at, last_seen_at, expires_at, revoked_at FROM sessions
     WHERE subject_kind = 'client' AND subject_id IN ${THEIR_RECORDS} ORDER BY created_at`,
 } as const;
+
+/** The answers and the words of each call in `calls`, in its order, as their person reads them. */
+const CALLS_IN_WORDS = `SELECT
+    (SELECT group_concat((a.value ->> '$.name') || ': ' || CASE g.type WHEN 'true' THEN 'Yes' WHEN 'false' THEN 'No' ELSE g.value END, char(10))
+      FROM json_each(${stepSql("c")}, '$.asks') a CROSS JOIN json_each(c.answers) g ON g.key = a.value ->> '$.key') AS answers,
+    (SELECT group_concat(IIF(t.value ->> '$.who' = 'assistant', 'Assistant: ', 'You: ') || (t.value ->> '$.said'), char(10))
+      FROM json_each(c.transcript) t) AS transcript
+  FROM calls c WHERE c.person_id = ?1 ORDER BY c.created_at, c.id`;
 
 type ExportQuery = keyof typeof EXPORT_QUERIES;
 
@@ -224,7 +236,10 @@ export async function readPersonData(
   personId: string,
 ): Promise<Record<string, unknown>> {
   const queries = Object.keys(EXPORT_QUERIES) as ExportQuery[];
-  const answers = await db.batch(queries.map((query) => db.prepare(EXPORT_QUERIES[query]).bind(personId)));
+  const statements = [CALLS_IN_WORDS, ...queries.map((query) => EXPORT_QUERIES[query])];
+  const [inWords, ...answers] = await db.batch<Record<string, unknown>>(
+    statements.map((sql) => db.prepare(sql).bind(personId)),
+  );
   const parts: Record<string, unknown> = {};
   queries.forEach((query, index) => {
     const rows = answers[index]?.results ?? [];
@@ -232,6 +247,7 @@ export async function readPersonData(
   });
   return {
     ...parts,
+    calls: (parts.calls as Record<string, unknown>[]).map((call, index) => ({ ...call, ...inWords?.results[index] })),
     chats: await withArchivedChats(db, archive, personId, (parts.chats ?? []) as ChatLine[]),
     photo_views: await allViews(db, personId),
     hair_profile: await exportedProfiles(db, personId),

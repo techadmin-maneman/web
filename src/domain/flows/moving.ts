@@ -4,7 +4,8 @@
 
 import type { Logger } from "../../log.ts";
 import { holdsPlace } from "../../policy/flow-place.ts";
-import { doOpen, openRuns, type FlowToRun, type Pass, type Which } from "./pass.ts";
+import { openRuns, type Which } from "./open-runs.ts";
+import { doOpen, type FlowToRun, type Pass } from "./pass.ts";
 import { closeRuns } from "./runs.ts";
 import { TIMED_SOURCES } from "./sources.ts";
 import { figuresOf, loadFlows, type TimedFigures } from "./timed.ts";

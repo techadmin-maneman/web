@@ -14,22 +14,34 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { timeline as copy } from "../content/timeline.ts";
+import { CallDrawer } from "./CallDrawer.tsx";
 import { clientsApi } from "./clients-api.ts";
-import { drawnOf, headingOf, type About, type Line } from "./timeline-words.ts";
+import { drawnOf, headingOf, type About, type Line, type Of } from "./timeline-words.ts";
 
 const PART = 50;
 
 type Kind = keyof typeof copy.kinds;
 const KINDS = Object.keys(copy.kinds) as Kind[];
 
-/** The filter a line is under: a follow-up set is one of the contacts. */
-const kindOf = (line: Line): Kind => (line.kind === "follow_up" ? "contact" : line.kind);
+/** The filter a line is under: a follow-up set is one of the contacts, as is a call of the assistant's. */
+const kindOf = (line: Line): Kind => (line.kind === "follow_up" || line.kind === "call" ? "contact" : line.kind);
 
-function daysOf(shown: readonly Line[], about: About): TimelineDay[] {
+type Call = Of<"call">;
+
+function daysOf(shown: readonly Line[], about: About, onCall: (call: Call) => void): TimelineDay[] {
   const days = Map.groupBy(shown, (line) => indiaDate(line.at));
   return [...days].map(([day, lines]) => ({
     ...{ key: day, heading: headingOf(day, about.today) },
-    lines: lines.map((line) => drawnOf(line, about)),
+    lines: lines.map((line) => {
+      const drawn = drawnOf(line, about);
+      if (line.kind !== "call") return drawn;
+      return {
+        ...drawn,
+        onOpen: () => {
+          onCall(line);
+        },
+      };
+    }),
   }));
 }
 
@@ -37,6 +49,7 @@ function Story({ about }: { readonly about: About }) {
   const { lines } = about;
   const [kind, setKind] = useState<Kind>("all");
   const [parts, setParts] = useState(1);
+  const [call, setCall] = useState<Call | null>(null);
   const log = useRef<HTMLDivElement>(null);
   const counts = KINDS.map((each) => ({
     ...{ kind: each, name: copy.kinds[each] },
@@ -64,7 +77,7 @@ function Story({ about }: { readonly about: About }) {
         }}
       />
       <TimelineDays
-        days={daysOf(shown, about)}
+        days={daysOf(shown, about, setCall)}
         foot={
           shown.length < asked.length && (
             <Button
@@ -80,6 +93,15 @@ function Story({ about }: { readonly about: About }) {
           )
         }
       />
+      {call !== null && (
+        <CallDrawer
+          call={call}
+          about={about}
+          onClose={() => {
+            setCall(null);
+          }}
+        />
+      )}
     </div>
   );
 }

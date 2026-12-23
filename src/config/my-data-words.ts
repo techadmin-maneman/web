@@ -22,6 +22,27 @@ export const RUN_ENDS = {
   superseded: "Replaced by a newer one",
 } satisfies Readonly<Record<string, string>>;
 
+/** How a call of our assistant's stands. */
+export const CALL_STATES = {
+  due: "To be made",
+  placing: "Being made",
+  placed: "Being made",
+  ended: "Made",
+  dropped: "Not made",
+} satisfies Readonly<Record<string, string>>;
+
+export const CALL_ENDS = {
+  done: "We spoke",
+  asked_for_person: "You asked for a person",
+  asked_not_to_be_called: "You asked us not to call",
+  call_later: "You asked us to call later",
+  wrong_number: "Wrong number",
+  no_answer: "No answer",
+  busy: "Busy",
+  voicemail: "Voicemail",
+  failed: "No result",
+} satisfies Readonly<Record<string, string>>;
+
 /** What became of a message, or of a step of one of them that sent none. */
 export const STEP_RESULTS = {
   waiting: "On its way",
@@ -46,6 +67,7 @@ export const CODE_WORDS = {
   no_answer: "No answer",
   wrong: "Wrong number",
   whatsapp_stop: "A STOP reply on WhatsApp",
+  on_call: "What you said on a call",
   told_staff: "You told our staff",
   message_link: "The link in a message",
   app_share_sheet: "Sharing from the app",

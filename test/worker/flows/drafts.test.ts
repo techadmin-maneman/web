@@ -51,10 +51,10 @@ const off = (definition: FlowDefinition, id: string) =>
   withStep(definition, id, (step) => (step.kind === "message" ? { ...step, off: true } : step));
 const rows = (id = "after") =>
   env.DB.prepare(
-    "SELECT version, definition, in_force_at, published_by FROM flow_versions WHERE flow_id = ?1 ORDER BY version",
+    "SELECT version, definition, live_at, published_by FROM flow_versions WHERE flow_id = ?1 ORDER BY version",
   )
     .bind(id)
-    .all<{ version: number; definition: string; in_force_at: string | null; published_by: string | null }>()
+    .all<{ version: number; definition: string; live_at: string | null; published_by: string | null }>()
     .then(({ results }) => results);
 const logged = () =>
   env.DB.prepare("SELECT action, detail FROM audit_log WHERE subject_kind = 'flow' ORDER BY rowid")
@@ -171,7 +171,7 @@ describe("publishing", () => {
     const now = await read();
     expect(now).toMatchObject({ version: 3, draft_state: null });
     expect(definitionOf(now)).toEqual(edit);
-    expect((await rows())[2]?.in_force_at).toBe(NOW.toISOString());
+    expect((await rows())[2]?.live_at).toBe(NOW.toISOString());
     expect((await rows())[2]?.published_by).not.toBeNull();
     expect((await logged()).at(-1)).toEqual(["flow.publish", { version: 3, changes: 1 }]);
   });

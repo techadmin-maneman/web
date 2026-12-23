@@ -61,6 +61,13 @@ second service, Visit day, Next service, Own hair patch and Free service visits 
     follows the person. An erasure deletes what was told of them with their runs.
 14. **A flow switched off closes its runs once their moment is past,** at the day's look, so they are deleted two years later as
     any other. It moves nobody.
+15. **A run that stands at a message has the checks since the wait before it asked again** at each look, as what they found
+    may have changed while it waited for its hour. So a fall-off that leads straight to a message does not send it where
+    the check above that message says no: a fall-off is best led to the check.
+16. **A run superseded loses its place.** Opened again, as for a visit moved and moved back, it begins at the first step
+    and passes what it had done.
+17. **A step only a wait's `if_past` leads to has that wait asked again.** A free visit used up and then given back was
+    there before the first reminder's day after all, so that reminder goes.
 
 ## Consequences
 
@@ -82,6 +89,8 @@ second service, Visit day, Next service, Own hair patch and Free service visits 
   trigger watches.
 - **A write that counts its rows exactly must not be on a table with such a trigger,** or must count by `RETURNING`: the count
   has the trigger's row in it. None is today, and the same test holds it.
+  It reads one file at a time: a count added up in one file of a write made by a function in another is not seen by it,
+  and is for the review to find.
 - While it is rolled back, the API's read of the flows gives each new version as a draft it cannot read. No page shows it,
   and nothing is sent from it.
 - The release before does not clear `flow_events`. Its rows wait, those of a client erased meanwhile included, until this

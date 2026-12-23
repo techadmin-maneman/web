@@ -5,7 +5,8 @@
 import { statusIn, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
 import { hasHairQuestionsSql } from "../clients/hair-profiles.ts";
 import { firstOwnPatchSql } from "../visits/own-patch-messages.ts";
-import type { RunReads, Source } from "./pass.ts";
+import type { RunReads } from "./open-runs.ts";
+import type { Source } from "./pass.ts";
 import type { Starts } from "./runs.ts";
 
 const STILL_BOOKED = statusIn("a.status", VISIT_NOT_BEGUN);

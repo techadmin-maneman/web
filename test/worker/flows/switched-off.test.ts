@@ -16,7 +16,7 @@ const flowOff = () => run("UPDATE flows SET is_on = 0 WHERE id = 'tryon'");
 /** A second version of the try-on's flow with its message off, published or a draft. */
 const stepOff = (published: string | null) =>
   run(
-    `INSERT INTO flow_versions (flow_id, version, definition, in_force_at, published_at)
+    `INSERT INTO flow_versions (flow_id, version, definition, live_at, published_at)
      SELECT 'tryon', 2, replace(definition, '"id":"result",', '"id":"result","off":true,'), ?1, ?1
      FROM flow_versions WHERE flow_id = 'tryon' AND version = 1`,
     published,

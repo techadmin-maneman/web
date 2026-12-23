@@ -5,6 +5,7 @@
 
 import { indiaDate } from "../lib/india-time.ts";
 import { cameAt, cameIfBefore, hadCome, openSpan, type Late, type Length, type ValueOf } from "./flow-times.ts";
+import type { Answers } from "./calls.ts";
 import type { FLOW_EVENTS, FLOW_FACTS, FlowStep } from "./flows.ts";
 
 type Of<Kind extends FlowStep["kind"]> = Extract<FlowStep, { kind: Kind }>;
@@ -52,6 +53,8 @@ export interface RunNow {
   readonly done: ReadonlyMap<string, { readonly result: string; readonly at: Date }>;
   /** The steps begun whose result is not in. */
   readonly waiting: ReadonlySet<string>;
+  /** What the calls found out, by step. */
+  readonly answers: ReadonlyMap<string, Answers>;
   /** When the message of a step last went about the same subject, in any run or before runs were kept. */
   readonly sentAt: (step: string) => Date | null;
   /** Whether what a step sends went outside this run, for a step whose time came at `came`. */
@@ -96,7 +99,11 @@ export function isMet(
     });
   }
   if ("result" in condition) return run.done.get(condition.step)?.result === condition.result;
-  // An answer's words, and how long since the event, are read by no flow whose messages wait for a time.
+  if ("answer" in condition) {
+    const answer = run.answers.get(condition.step)?.[condition.answer];
+    return answer !== undefined && ("known" in condition || answer === condition.is);
+  }
+  // How long since the event is read by no flow whose messages wait for a time.
   return false;
 }
 
@@ -117,7 +124,7 @@ export function momentOf({ until }: Wait, run: RunNow): Date | null {
 }
 
 /** No wait at all, from what started the run or from an earlier step's result: how a step with none before it is judged. */
-const atOnce = (from: "trigger" | { readonly step: string }, id: string): Wait => ({
+export const atOnce = (from: "trigger" | { readonly step: string }, id: string): Wait => ({
   id,
   kind: "wait",
   until: { after: from, by: { minutes: 0 } },

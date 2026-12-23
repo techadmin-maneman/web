@@ -98,6 +98,43 @@ it("keeps a call that reached them, and closes the tasks it dealt with and no ot
   ]);
 });
 
+async function assistantCalled(came: object): Promise<void> {
+  await serviced(PERSON);
+  const step = { flow_id: "credits", flow_step: "first", flow_version: 1, tries: 1, tries_most: 2 };
+  const when = { due_at: YESTERDAY, placed_at: YESTERDAY, created_at: YESTERDAY };
+  await writeRow("calls", { id: "call-1", person_id: PERSON, provider: "ours", ...step, ...when, ...came }, {});
+}
+
+it.each([
+  // Ten in the morning: the same afternoon.
+  ["asked_for_person", { state: "ended", ended_at: YESTERDAY, result: "asked_for_person" }, "2026-09-20T08:30:00.000Z"],
+  // A day from when nobody could say, half an hour after a call that got no answer and a day after one that did.
+  ["call_not_known", { state: "placing" }, "2026-09-21T05:00:00.000Z"],
+  ["call_not_known", { state: "placed", provider_call_id: "theirs-1" }, "2026-09-22T04:30:00.000Z"],
+])("gives Care the number to call for %s, and the time to do it in", async (group, came, due) => {
+  await assistantCalled(came);
+  const board = await (
+    await request(ops, `/api/tasks?person=${PERSON}`)
+  ).json<{ groups: { group: string; tasks: { due: string; person: { mobile?: string } }[] }[] }>();
+  expect(board.groups.map((each) => [each.group, each.tasks[0]?.due, each.tasks[0]?.person.mobile])).toEqual([
+    [group, due, expect.stringMatching(/^\+91/)],
+  ]);
+});
+
+it.each([
+  ["asked_for_person", { state: "ended", ended_at: YESTERDAY, result: "asked_for_person" }],
+  ["call_not_known", { state: "placing" }],
+])("closes what our assistant's call left Care to do: %s", async (group, came) => {
+  await assistantCalled(came);
+  expect(await open()).toEqual([`${group}:call-1`]);
+  expect((await call({ outcome: "no_answer" })).status).toBe(204);
+  expect(await open()).toEqual([`${group}:call-1`]);
+  expect((await call({ outcome: "spoke", tasks: [{ group, id: "call-1" }] })).status).toBe(204);
+  expect(await open()).toEqual([]);
+  const kept = await env.DB.prepare("SELECT task_group, subject_id, reason FROM task_closures").all();
+  expect(kept.results).toEqual([{ task_group: group, subject_id: "call-1", reason: null }]);
+});
+
 it("raises a recall call again for a recall after the call, which another call closes", async () => {
   await serviced(PERSON);
   await recalled(PERSON, "1", YESTERDAY);

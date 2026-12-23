@@ -1,0 +1,99 @@
+# The assistant's calls
+
+Part of the [runbook](../runbook.md), whose opening says how its commands are written.
+
+A flow can call a person beside messaging them ([ADR 0441](../decisions/0441-calls-in-the-flows.md)). Our code decides who is called, when, with which words and what the result means. A provider only places the call. The first is Bolna, whose name is nowhere but its own file (`src/providers/calling/bolna.ts`), `CALLING_PROVIDER` and this page.
+
+## Switching it on
+
+It is off (`CALLING_PROVIDER` is `none` in `wrangler.jsonc`) in every environment. While it is off nobody is called: a flow's call step waits its longest and goes on as if nobody answered.
+
+1. **The agent, in Bolna.** Make one agent for each environment. It holds no words of ours. Its prompt is four variables, which each call brings: `{reference}`, `{language}`, `{script}` and `{questions}`. Tell it to follow the script in that language and to ask the questions, one a line.
+2. **What it hands back.** Set its extracted data to two fields: `result`, one of the words in `SAID_RESULTS` (`src/policy/calls.ts`), and `answers`, an object with a key for each question, as `{questions}` names them. Turn the call summary on: it is the note on the Timeline. Leave recording off, for we keep none.
+3. **Its webhook.** `https://<the environment's API>/api/hooks/calls`, with the header `Authorization: Bearer <CALLING_WEBHOOK_TOKEN>`. Bolna does not sign what it sends, so this token is the only proof, and the webhook only says that there is news: the call is then read back from Bolna.
+4. **The secrets**, as [provisioning.md](../provisioning.md) sets any other:
+
+   | Name                    | What it is                                                                                       |
+   | ----------------------- | ------------------------------------------------------------------------------------------------ |
+   | `CALLING_API_KEY`       | Bolna's API key                                                                                  |
+   | `CALLING_AGENT_ID`      | The agent made above                                                                             |
+   | `CALLING_WEBHOOK_TOKEN` | Ours, 32 characters or more. Without it the webhook answers 404 and each call is read on a timer |
+   | `CALLING_FROM_NUMBER`   | The number calls come from. Optional: without it Bolna's own is used                             |
+   | `CALLING_ALLOWLIST`     | The only numbers that may be called. Staging does not start without it                           |
+
+5. **The switch.** First give a stop to whoever asked us to stop while a release from before `call_stops` ran, in a deploy or a rollback. It can be run again at any time:
+
+   ```sql
+   INSERT INTO call_stops (id, person_id, source, at)
+   SELECT 'stop-0321-' || k.person_id, k.person_id, k.source, MAX(k.created_at)
+   FROM consents k JOIN people p ON p.id = k.person_id
+   WHERE k.granted = 0 AND k.source IN ('whatsapp_stop', 'told_staff') AND p.erased_at IS NULL
+   GROUP BY k.person_id
+   ON CONFLICT (id) DO UPDATE SET at = excluded.at, source = excluded.source;
+   ```
+
+   Then `CALLING_PROVIDER` to `bolna`, in `wrangler.jsonc`, by a pull request. Production only with the owner's yes.
+
+6. **Calls to a staff phone** before anybody else's, on staging. Our tests answer in the words of Bolna's documentation, so only a real call proves each of these. Read what came back with `GET https://api.bolna.ai/executions/<id>`:
+   - **Our reference comes back:** the call is on their Timeline with its result.
+   - **The header arrives as set:** Workers Logs has no `401` on `/api/hooks/calls`.
+   - **A webhook sent twice** changes nothing.
+   - **The shape of `extracted_data`:** `result` and `answers` at its top, not one level down. Where it differs, each call ends as "Answered, result not known" and is a task for Care.
+   - **A rejected call, and voicemail:** which `status` and `termination_reason` each has. Reject one, and let one go to voicemail: each is tried again, and is no task for Care.
+   - **Whether a voicemail's greeting is in the transcript as `user`:** if it is not, a person's words on a call that ended as voicemail, busy or no answer can be told from a greeting, and such a call should go to Care. Until that is built it is rung again, unless its `result` is `asked_not_to_be_called`.
+   - **`conversation_duration`:** it counts the talk in seconds, not the ringing, and is there on every call that was answered.
+   - **The transcript's speakers:** lines begin `assistant:` and `user:`. Any other name, and the call has no turns.
+   - **Stopping a call that already rings:** whether `POST /call/<id>/stop` ends it, or only one still queued.
+   - **"rescheduled":** whether Bolna rings again by itself. If it does, turn its retries off: how often we call is the step's own.
+   - **The shared number:** that it refuses to call a number not verified in the dashboard, and with which status.
+
+7. **Before production, agree with Bolna how long it keeps a call.** It holds the number, the transcript and its summary. Its documentation gives no period and no way to delete one call, and says to ask support@bolna.ai. Agree there too that it deletes the calls an erasure names ([erasure.md](erasure.md)).
+
+Bolna's shared number may call only numbers verified by a code in its dashboard. A number of our own lifts that.
+
+## Switching it off
+
+Set `CALLING_PROVIDER` to `none` and release. Calls under way are not cut short, and their results are not read. Each becomes a **Call not confirmed** task for Care a day later. To stop one flow alone, switch that flow off.
+
+## Rolling back past the calls
+
+Once `calls` has a row, do not go back to a release from before that table (migration 0321). That release deletes a flow's runs and does not know that a call names one, so the database refuses. The night's clearing of old rows then fails whole, and so does the erasure of anyone who was called: they stay as they are, not erased. `SELECT COUNT(*) FROM calls;` says whether there is a row; there is none until a provider is switched on.
+
+Switch the provider off instead. If that release must come back all the same, let the calls go of their runs right after:
+
+```sql
+UPDATE calls SET flow_run_id = NULL;
+```
+
+Clearing and erasures then work, but an erasure leaves the calls and what was said on them. After each one, and once more when the newer release is back, first list every try of theirs. Bolna is to delete its copy of each ([erasure.md](erasure.md)). A name that ends in a dot and a number is our own reference, for a try whose ID we no longer hold:
+
+```sql
+SELECT c.provider, COALESCE(CASE WHEN t.value = c.tries THEN c.provider_call_id END, c.id || '.' || t.value) AS call
+FROM calls c JOIN json_each('[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]') t ON t.value <= c.tries
+WHERE c.provider IS NOT NULL AND c.person_id IN (SELECT id FROM people WHERE erased_at IS NOT NULL);
+```
+
+Then delete them:
+
+```sql
+DELETE FROM calls WHERE person_id IN (SELECT id FROM people WHERE erased_at IS NOT NULL);
+DELETE FROM call_stops WHERE person_id IN (SELECT id FROM people WHERE erased_at IS NOT NULL);
+```
+
+## Calls that are not confirmed
+
+**Call not confirmed** on the Tasks board means one of two things. They answered and nobody can tell what they said, which may have been not to be called again: no other call of ours goes to them until Care have reached them. Or we asked for a call and cannot say what became of it: half an hour with no word that it was placed, or a day with no result. It is never placed again by itself, for the person may have been called. Care calls them, and logging a call that reached them closes the task. Their Timeline has the first as **answered, result not known**, and the second as **not confirmed**, with its flow and when it was tried; that line changes by itself if the result comes later.
+
+Several at once point at the provider:
+
+```sql
+SELECT state, provider, COUNT(*) AS calls, MIN(placed_at) AS oldest FROM calls WHERE state IN ('placing', 'placed') GROUP BY state, provider;
+```
+
+- **All `placing`:** Bolna does not answer when asked to call. Look at its status page, and in Workers Logs at `call_not_known` and at `vendor_call` lines whose vendor is `calling`.
+- **All `placed`:** results are not being read. Check the webhook's address and token. The timer reads each call without the webhook, so look at the same log lines too.
+- **Each ends as "Couldn’t connect" (`failed`):** the key, the agent or the balance was refused. The `call_refused` line holds the status Bolna answered with.
+
+## Changing the provider
+
+Write its file in `src/providers/calling/`, add its name to the factory in `index.ts`, and add it to `LINES` in `test/worker/calls/two-providers.ts`, so the same tests run on it. The script, the hours, the results and the answers stay as they are. A call still open with the old provider is not read from the new one, and becomes a **Call not confirmed** task. To avoid those, switch once no call is open (the query above finds none).

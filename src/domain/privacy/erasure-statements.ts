@@ -8,12 +8,28 @@ import { letGoOfRuns } from "../messages/queued-messages.ts";
 import { recordConsent } from "./consents.ts";
 import { goneNumberSql } from "../../lib/mobile.ts";
 import { numbersOfSql, recordsOfSql } from "../../lib/second-numbers.ts";
+import { MOST_TRIES } from "../../policy/flows.ts";
 
 /** Of the person's addresses, one a technician's check-in was measured against. */
 const MEASURED_AGAINST = "EXISTS (SELECT 1 FROM checkins c WHERE c.address_id = addresses.id)";
 /** Their own record and each merged into it, which keeps what only it did (docs/decisions/0397-merging-two-clients.md). */
 const THEIR_RECORDS = recordsOfSql("?1");
 const THEIR_NUMBERS = numbersOfSql("?1");
+
+/**
+ * Each try at calling them, as its provider knows it: the last by the ID the provider gave, and any other by our reference
+ * for it, which is all that is kept (docs/decisions/0441-calls-in-the-flows.md).
+ */
+const THEIR_CALLS = `SELECT json_group_array(c.provider || ' ' ||
+    COALESCE(CASE WHEN t.value = c.tries THEN c.provider_call_id END, c.id || '.' || t.value))
+  FROM calls c JOIN json_each('${JSON.stringify(Array.from({ length: MOST_TRIES }, (_, at) => at + 1))}') t ON t.value <= c.tries
+ WHERE c.person_id = ?1 AND c.provider IS NOT NULL`;
+
+/** What Care finish by hand, in the CRM and with the calls' provider: a task on the board names it until they close it. */
+const leftToCare = (db: D1Database, personId: string, at: string): D1PreparedStatement =>
+  db
+    .prepare(`INSERT OR IGNORE INTO erasure_follow_ups (person_id, erased_at, calls) VALUES (?1, ?2, (${THEIR_CALLS}))`)
+    .bind(personId, at);
 
 /**
  * Everything else the batch changes, in an order the foreign keys allow: what
@@ -44,8 +60,7 @@ export async function personalDataStatements(
   );
 
   return [
-    // What Care finish by hand, in the CRM, which a task on the board names until they close it.
-    db.prepare("INSERT OR IGNORE INTO erasure_follow_ups (person_id, erased_at) VALUES (?1, ?2)").bind(personId, at),
+    leftToCare(db, personId, at),
     // Expired jobs stop any render storing its result; the files go after the batch.
     db
       .prepare(
@@ -164,6 +179,9 @@ function careRecords(db: D1Database, personId: string, at: string): D1PreparedSt
     db.prepare("DELETE FROM cohort_sends WHERE person_id = ?1").bind(personId),
     // Nor does any flow of messages go on (docs/decisions/0439-the-flow-engine.md): each message lets go of its run first.
     letGoOfRuns(db, personId),
+    // The calls go with what was said on them.
+    db.prepare("DELETE FROM calls WHERE person_id = ?1").bind(personId),
+    db.prepare("DELETE FROM call_stops WHERE person_id = ?1").bind(personId),
     db
       .prepare("DELETE FROM flow_steps_done WHERE run_id IN (SELECT id FROM flow_runs WHERE person_id = ?1)")
       .bind(personId),

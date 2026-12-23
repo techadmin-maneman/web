@@ -88,6 +88,19 @@ describe("the reminders that free service visits are running out", () => {
     expect(await remindOfCredits(evening("2026-09-25"), 18, days)).toEqual([]);
   });
 
+  it("are both sent where the visits first given were used up as the later ones came, and then given back", async () => {
+    await grant("o1");
+    const entry = `INSERT INTO credit_ledger (id, person_id, kind, visits, grant_id, source_kind, source_id, created_at)
+      SELECT ?1, person_id, ?1, ?2, id, 'appointment', 'b1', ?3 FROM credit_ledger WHERE source_id = 'o1'`;
+    await run(entry, "redeem", -1, NOW.toISOString());
+    await grant("o2", PERSON, evening("2026-09-24"));
+    expect(await remindOfCredits(evening("2026-09-24", 1))).toEqual([]);
+    await run(entry, "restore", 1, evening("2026-09-25").toISOString());
+    expect(await remindOfCredits(evening("2026-09-25", 1))).toHaveLength(1);
+    expect(await remindOfCredits(evening("2026-09-26"))).toEqual([]);
+    expect(await remindOfCredits(evening("2026-10-14"))).toHaveLength(1);
+  });
+
   it("are twenty a pass, the first and the last together, and go in the clients' order", async () => {
     const owed = async (count: number, from: number, ends: Date) => {
       for (let each = from; each < from + count; each += 1) {
