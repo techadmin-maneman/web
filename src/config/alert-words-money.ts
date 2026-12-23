@@ -33,7 +33,7 @@ export const MONEY_ALERT_WORDS = {
         `${a.what}. Refund it by hand only if no refund of ${rupees(a.amount)} is there.`,
   /** A refund we owe and have not sent for an hour, `what` as in refund_left; still sent by itself once it can be. */
   refund_waiting: (a: { readonly what: string; readonly payment: string | null }) =>
-    `Send no refund by hand${a.payment === null ? "" : ` of payment ${a.payment}`}: the refund of ${a.what} has ` +
+    `Do not refund ${a.payment === null ? "" : `payment ${a.payment} `}by hand: the refund of ${a.what} has ` +
     `waited over an hour, and is tried again every 15 minutes. Tell the developer if this is still open in two hours.`,
   hold_refund_failed: (a: {
     readonly outcome: "refused" | "unanswered";
