@@ -26,7 +26,7 @@ export interface Try {
 export const referenceOf = ({ id, tries }: Try): string => `${id}.${String(tries)}`;
 
 /** The definition of the step call `c` is of. */
-const stepSql = (c: string): string =>
+export const stepSql = (c: string): string =>
   `(SELECT s.value FROM flow_versions v, json_each(v.definition, '$.steps') s
     WHERE v.flow_id = ${c}.flow_id AND v.version = ${c}.flow_version AND s.value ->> '$.id' = ${c}.flow_step)`;
 

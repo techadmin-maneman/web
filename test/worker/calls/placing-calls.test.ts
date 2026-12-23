@@ -9,6 +9,7 @@ import { goOn, type Pass, type Source } from "../../../src/domain/flows/pass.ts"
 import { callStep, messageStep } from "../../../src/domain/flows/step-kinds.ts";
 import { readOpsInputs } from "../../../src/domain/platform/ops-settings.ts";
 import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
+import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { createLogger } from "../../../src/log.ts";
 import { ENGINE, FlowDefinition, problemsOf } from "../../../src/policy/flows.ts";
 import type { CronContext } from "../../../src/scheduled/cron.ts";
@@ -317,6 +318,22 @@ it("makes no call while nobody places them, and the flow goes on by its longest"
   expect(await theCall()).toBeNull();
   expect(await serve(after(1440), off)).toHaveLength(1);
   expect(await theStep()).toEqual({ state: "done", result: "nothing_came" });
+});
+
+it("is given to its person in words", async () => {
+  const line = LINES[0][1]();
+  const calling = { provider: line.provider, settings: null, requestId: "calls" };
+  await serve(NOW, calling);
+  const said = [
+    { who: "assistant", said: "Do you wear a patch?" },
+    { who: "person", said: "I do." },
+  ] as const;
+  line.ends(`${await idOfCall()}.1`, { result: "done", seconds: 9, said, answers: { bald: true } });
+  await serve(after(3), calling);
+  const { calls } = await readPersonData(env.DB, env.BACKUPS, PERSON);
+  expect(calls).toMatchObject([
+    { answers: "Whether they wear a patch: Yes", transcript: "Assistant: Do you wear a patch?\nYou: I do." },
+  ]);
 });
 
 it("reads each minute only the runs a result may move on", async () => {

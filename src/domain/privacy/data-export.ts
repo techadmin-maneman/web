@@ -8,6 +8,7 @@
 import { leadGroupNameSql } from "../../policy/lead-groups.ts";
 import { numbersOfSql, recordsOfSql } from "../../lib/second-numbers.ts";
 import { WORTH_BEFORE_GST } from "../attribution/conversion-upkeep.ts";
+import { stepSql } from "../calls/calls.ts";
 import { archivedMessages } from "../care/chat-archive.ts";
 import { exportedProfiles } from "../clients/hair-profiles.ts";
 import { allViews } from "../field/photo-views.ts";
@@ -216,6 +217,14 @@ export const EXPORT_QUERIES = {
     WHERE subject_kind = 'client' AND subject_id IN ${THEIR_RECORDS} ORDER BY created_at`,
 } as const;
 
+/** The answers and the words of each call in `calls`, in its order, as their person reads them. */
+const CALLS_IN_WORDS = `SELECT
+    (SELECT group_concat((a.value ->> '$.name') || ': ' || CASE g.type WHEN 'true' THEN 'Yes' WHEN 'false' THEN 'No' ELSE g.value END, char(10))
+      FROM json_each(${stepSql("c")}, '$.asks') a CROSS JOIN json_each(c.answers) g ON g.key = a.value ->> '$.key') AS answers,
+    (SELECT group_concat(IIF(t.value ->> '$.who' = 'assistant', 'Assistant: ', 'You: ') || (t.value ->> '$.said'), char(10))
+      FROM json_each(c.transcript) t) AS transcript
+  FROM calls c WHERE c.person_id = ?1 ORDER BY c.created_at, c.id`;
+
 type ExportQuery = keyof typeof EXPORT_QUERIES;
 
 /** The parts that are one row, or nothing; every other query's part is a list. */
@@ -227,7 +236,10 @@ export async function readPersonData(
   personId: string,
 ): Promise<Record<string, unknown>> {
   const queries = Object.keys(EXPORT_QUERIES) as ExportQuery[];
-  const answers = await db.batch(queries.map((query) => db.prepare(EXPORT_QUERIES[query]).bind(personId)));
+  const statements = [CALLS_IN_WORDS, ...queries.map((query) => EXPORT_QUERIES[query])];
+  const [inWords, ...answers] = await db.batch<Record<string, unknown>>(
+    statements.map((sql) => db.prepare(sql).bind(personId)),
+  );
   const parts: Record<string, unknown> = {};
   queries.forEach((query, index) => {
     const rows = answers[index]?.results ?? [];
@@ -235,6 +247,7 @@ export async function readPersonData(
   });
   return {
     ...parts,
+    calls: (parts.calls as Record<string, unknown>[]).map((call, index) => ({ ...call, ...inWords?.results[index] })),
     chats: await withArchivedChats(db, archive, personId, (parts.chats ?? []) as ChatLine[]),
     photo_views: await allViews(db, personId),
     hair_profile: await exportedProfiles(db, personId),
