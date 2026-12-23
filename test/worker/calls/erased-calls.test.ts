@@ -34,10 +34,10 @@ const audit = {
   requestId: null,
 } as const;
 
-const erase = (calling: CallingProvider) => {
+const erase = (calling: CallingProvider, db = env.DB) => {
   const { payments, alertOnce } = fakeDependencies();
   const options = { audit, payments, alertOnce, calling, requestId: "r", now: NOW, log: createLogger() };
-  return eraseAndQueue({ ...env, CRM_QUEUE: fakeQueue() }, PERSON, options);
+  return eraseAndQueue({ ...env, DB: db, CRM_QUEUE: fakeQueue() }, PERSON, options);
 };
 
 describe.each(LINES)("someone erased, called by %s", (_name, make) => {
@@ -50,6 +50,21 @@ describe.each(LINES)("someone erased, called by %s", (_name, make) => {
     expect(await erase(provider)).not.toBeNull();
     expect(stop.mock.calls).toEqual([["theirs-open"]]);
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM calls").first("n")).toBe(0);
+  });
+
+  it("has a call stopped that was placed as the erasure was about to be written", async () => {
+    const { provider } = make();
+    const stop = vi.spyOn(provider, "stop");
+    await aCall("late", "placing", provider.name);
+    const db = {
+      prepare: (sql: string) => env.DB.prepare(sql),
+      batch: async (statements: D1PreparedStatement[]) => {
+        await env.DB.prepare("UPDATE calls SET state = 'placed' WHERE id = 'late'").run();
+        return env.DB.batch(statements);
+      },
+    } as unknown as D1Database;
+    expect(await erase(provider, db)).not.toBeNull();
+    expect(stop.mock.calls).toEqual([["theirs-late"]]);
   });
 
   it("leaves Care every call the provider was asked for, to have its own copy deleted", async () => {

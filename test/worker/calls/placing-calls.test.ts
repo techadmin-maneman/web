@@ -13,6 +13,7 @@ import { readOpsInputs } from "../../../src/domain/platform/ops-settings.ts";
 import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
 import { erasePerson } from "../../../src/domain/privacy/erasure.ts";
 import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
+import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { ENGINE, FlowDefinition, problemsOf } from "../../../src/policy/flows.ts";
 import type { CronContext } from "../../../src/scheduled/cron.ts";
@@ -82,8 +83,10 @@ const passAt = (now: Date): Pass => ({
 });
 
 /** One minute's work, answering the messages it wrote. */
-const serve = async (now: Date, calling: Calling, sources = [SOURCE]): Promise<readonly string[]> =>
-  (await serveCalls(env.DB, () => Promise.resolve(passAt(now)), sources, calling)).messages;
+const serve = async (now: Date, by: Omit<Calling, "budget">, sources = [SOURCE], calls = 40) => {
+  const calling = { ...by, budget: createCallBudget(calls) };
+  return (await serveCalls(env.DB, () => Promise.resolve(passAt(now)), sources, calling)).messages;
+};
 
 const run = (sql: string, ...values: (string | number)[]) =>
   env.DB.prepare(sql)
@@ -117,8 +120,8 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
   beforeEach(() => {
     line = make();
   });
-  const minute = (at: number, allowlist: readonly string[] = [], sources = [SOURCE]) =>
-    serve(after(at), { provider: line.provider, settings: { allowlist }, requestId: "calls" }, sources);
+  const minute = (at: number, allowlist: readonly string[] = [], sources = [SOURCE], calls = 40) =>
+    serve(after(at), { provider: line.provider, settings: { allowlist }, requestId: "calls" }, sources, calls);
   const reference = async (tries = 1) => `${await idOfCall()}.${String(tries)}`;
 
   it("is placed once, read back, and followed by what they said", async () => {
@@ -231,6 +234,35 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     expect(line.asked).toHaveLength(1);
     await minute(120);
     expect(await theCall()).toMatchObject({ state: "ended", tries: 2, result: "failed" });
+  });
+
+  it("waits a minute, to be placed or read, where the minute has no outside call left", async () => {
+    await minute(0, [], [SOURCE], 0);
+    expect(line.asked).toEqual([]);
+    expect(await theCall()).toMatchObject({ state: "due", tries: 0 });
+    await minute(1);
+    line.ends(await reference(), { result: "done", seconds: 70 });
+    await minute(4, [], [SOURCE], 0);
+    expect(await theCall()).toMatchObject({ state: "placed" });
+    await minute(5);
+    expect(await theCall()).toMatchObject({ state: "ended", result: "done" });
+  });
+
+  it("stops the calls of the record they were merged into while it was read back", async () => {
+    const kept = "55555555-5555-4555-8555-5555555555c5";
+    await insertPerson(kept, "+919810000066", "Karan Bhatia");
+    await minute(0);
+    line.ends(await reference(), { result: "asked_not_to_be_called", seconds: 9 });
+    const read = line.provider.read.bind(line.provider);
+    const merged = vi.spyOn(line.provider, "read").mockImplementationOnce(async (id) => {
+      expect(await merge(kept, PERSON, after(2))).toBe("merged");
+      return read(id);
+    });
+    await minute(3);
+    expect(merged).toHaveBeenCalledOnce();
+    expect(await env.DB.prepare("SELECT person_id, source FROM call_stops").all()).toMatchObject({
+      results: [{ person_id: kept, source: "on_call" }],
+    });
   });
 
   it("waits for its hours", async () => {
@@ -481,6 +513,7 @@ describe("the minute's jobs", () => {
       config,
       log: createLogger(),
       inputs: () => readOpsInputs(env.DB, now, createLogger()),
+      budget: createCallBudget(40),
     } as unknown as CronContext;
     for (const job of FLOW_JOBS.filter(({ every }) => every === 1)) await job.run(context);
     return sent;

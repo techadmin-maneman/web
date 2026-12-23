@@ -3,7 +3,9 @@
 // half done the next makes good.
 
 import { mayCallNumber, type CallingSettings } from "../../config/calling-settings.ts";
+import type { CallBudget } from "../../lib/call-budget.ts";
 import { indiaHour } from "../../lib/india-time.ts";
+import { standingRecord } from "../../lib/second-numbers.ts";
 import { answersOf, isTriedAgain, keptNote, type CallResult } from "../../policy/calls.ts";
 import type { Ask, FlowStep } from "../../policy/flows.ts";
 import type { CallingProvider } from "../../providers/calling/index.ts";
@@ -35,17 +37,24 @@ export interface Calling {
   readonly provider: CallingProvider | null;
   readonly settings: Pick<CallingSettings, "allowlist"> | null;
   readonly requestId: string;
+  /** The minute's outside calls, shared with its other jobs: one refused waits for the next minute. */
+  readonly budget: CallBudget;
 }
 
 type CallStep = Extract<FlowStep, { kind: "call" }>;
 
-async function readBack(pass: Pass, provider: CallingProvider, requestId: string, call: PlacedCallRow): Promise<void> {
+async function readBack(
+  pass: Pass,
+  { provider, requestId, budget }: Calling & { readonly provider: CallingProvider },
+  call: PlacedCallRow,
+): Promise<void> {
   const { db, now, log } = pass;
+  if (!budget.spend(1)) return;
   const found = await provider.read(call.provider_call_id);
   const isOurs = found.state === "ended" && (found.reference === null || found.reference === referenceOf(call));
   if (!isOurs) {
     if (found.state === "ended") log.error("call_not_ours", { call: call.id });
-    if (found.state === "under_way" && call.may_go === 0) await provider.stop(call.provider_call_id);
+    if (found.state === "under_way" && call.may_go === 0 && budget.spend(1)) await provider.stop(call.provider_call_id);
     await askAgain(db, call, now);
     return;
   }
@@ -57,7 +66,8 @@ async function readBack(pass: Pass, provider: CallingProvider, requestId: string
     { ...found, note: keptNote(found.note), answers, again: isAgain ? call.hours_apart : null },
     now,
   );
-  const { person_id: personId } = call;
+  // Merged while the provider was asked: what they said is the kept record's.
+  const personId = (await standingRecord(db, call.person_id)) ?? call.person_id;
   const stops =
     found.result === "asked_not_to_be_called"
       ? [
@@ -75,7 +85,8 @@ const REACHED_NOBODY = { result: "failed" as CallResult, seconds: 0, transcript:
 
 async function place(served: Served, calling: Calling & { readonly provider: CallingProvider }, due: Try) {
   const { db, now, log } = served.pass;
-  const { provider, settings } = calling;
+  const { provider, settings, budget } = calling;
+  if (!budget.spend(1)) return;
   const call: Claimed | null = await claimCall(served, due, { provider: provider.name, hour: hourOf(now) });
   if (call === null) return;
   const { script, asks, hours_apart: hoursApart } = JSON.parse(call.step) as CallStep;
@@ -119,7 +130,7 @@ export async function serveCalls(
   sources: readonly Source[],
   calling: Calling,
 ): Promise<TimedDone> {
-  const { provider, requestId } = calling;
+  const { provider } = calling;
   const { flows: ids, open } = await callsToLookAt(db);
   if (ids.length === 0 && !open) return { messages: [], flows: [] };
   const pass = await makePass();
@@ -127,7 +138,9 @@ export async function serveCalls(
   const served = { pass, sources };
   await letGo(pass);
   if (provider !== null)
-    await each(pass, await callsToRead(served, provider.name), (call) => readBack(pass, provider, requestId, call));
+    await each(pass, await callsToRead(served, provider.name), (call) =>
+      readBack(pass, { ...calling, provider }, call),
+    );
   await giveResults(db);
   const messages: string[] = [];
   const flows = await loadFlows(db, ids);

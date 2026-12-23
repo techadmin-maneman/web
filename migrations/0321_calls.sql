@@ -23,7 +23,7 @@ CREATE TABLE calls (
   ask_at TEXT,
   provider TEXT,
   provider_call_id TEXT,
-  -- What it came to; while it is due again, what the last try did.
+  -- What it came to; until the next try has come to something, what the last one did.
   result TEXT CHECK (result IN ('done', 'asked_for_person', 'asked_not_to_be_called', 'call_later', 'wrong_number',
     'no_answer', 'busy', 'voicemail', 'failed')),
   -- How long they spoke.
@@ -52,6 +52,14 @@ CREATE TABLE call_stops (
   at TEXT NOT NULL
 );
 CREATE INDEX call_stops_by_person ON call_stops (person_id, at);
+
+-- Whoever sent STOP or told staff before this table was there: a STOP ended our messages alone, and ends calls too now.
+-- backfill: one read of the noes said so, a row for each person found, dated at their last.
+INSERT INTO call_stops (id, person_id, source, at)
+SELECT 'stop-0321-' || k.person_id, k.person_id, k.source, MAX(k.created_at)
+FROM consents k JOIN people p ON p.id = k.person_id
+WHERE k.granted = 0 AND k.source IN ('whatsapp_stop', 'told_staff') AND p.erased_at IS NULL
+GROUP BY k.person_id;
 
 -- The calls an erased person had, for Care to have the provider delete its copy of each: a JSON list, one a try, of the
 -- provider's name and its ID for the call, or our own reference where it gave none that is kept.

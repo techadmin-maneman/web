@@ -54,7 +54,7 @@ const mayStillGoSql = (c: string, { pass, sources }: Served, bind: Bind): string
   `${standsSql(pass, sources, { id: `${c}.flow_run_id`, flow: `${c}.flow_id` }, bind)} AND EXISTS (SELECT 1 FROM flow_steps_done d JOIN flow_runs r ON r.id = d.run_id
      JOIN flow_versions v ON v.flow_id = r.flow_id AND v.version = ${versionOf("r")} JOIN people p ON p.id = r.person_id
      WHERE d.run_id = ${c}.flow_run_id AND d.step = ${c}.flow_step AND d.made_id = ${c}.id AND d.state = 'waiting'
-       AND r.ended_at IS NULL AND (v.definition -> '$.falls' IS NULL OR ${stepOf("r")} IS d.step)
+       AND r.ended_at IS NULL AND ${stepOf("r")} IS d.step
        AND p.erased_at IS NULL AND ${hasNumberSql("p.mobile_e164")} AND NOT ${askedNotSql("p.id")} AND ${mayBeCalledSql("p.id")})`;
 
 /**
@@ -210,7 +210,8 @@ export interface Claimed extends Try {
 
 /**
  * Claims a call before its provider is asked, every rule asked again as it is; null where it may not go or another job has
- * it. One claimed is never claimed again unless the provider said it was not placed.
+ * it. One claimed is never claimed again unless the provider said it was not placed. What the try before came to stays
+ * until this one has come to something.
  */
 export async function claimCall(
   served: Served,
@@ -222,8 +223,7 @@ export async function claimCall(
   const [claim, read] = await db.batch<Claimed>([
     db
       .prepare(
-        `UPDATE calls SET state = 'placing', tries = tries + 1, placed_at = ?3, provider = ?4, provider_call_id = NULL,
-           result = NULL, seconds = NULL, transcript = NULL, note = NULL, answers = NULL, ended_at = NULL
+        `UPDATE calls SET state = 'placing', tries = tries + 1, placed_at = ?3, provider = ?4, provider_call_id = NULL
          WHERE id = ?1 AND tries = ?2 AND state = 'due' AND ${mayGoNowSql("calls", "?5", now, bind)}
            AND ${mayStillGoSql("calls", served, bind)}`,
       )

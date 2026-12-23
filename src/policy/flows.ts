@@ -452,7 +452,11 @@ function fallProblems(flow: FlowDefinition): string[] {
   const falls = fallsOf(flow);
   const { steps, asides = [] } = flow;
   if (flow.falls === undefined)
-    return falls.length + asides.length === 0 ? [] : ["it has fall-offs, and does not say it holds a place"];
+    return [
+      ...(falls.length + asides.length === 0 ? [] : ["it has fall-offs, and does not say it holds a place"]),
+      // What leaves it by a fact is asked as a message is written, and never of a call planned already.
+      ...(steps.some(({ kind }) => kind === "call") ? ["it calls, and does not say it holds a place"] : []),
+    ];
   const ids = new Set(steps.map(({ id }) => id));
   return [
     ...(flow.leaves.length === 0 ? [] : ["it holds a place, and leaves by a fact and no fall-off"]),

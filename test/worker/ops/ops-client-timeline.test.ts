@@ -169,6 +169,16 @@ describe("GET /api/clients/{id}/timeline", () => {
     ]);
     expect(JSON.stringify(await timeline())).not.toContain("speaking to Rohit");
 
+    // Its next try under way, the line still tells of the last; with no word of that one, of none but it.
+    const tryAgain = (at: string) =>
+      run(`UPDATE calls SET state = 'placing', tries = 2, note = 'Rang out', placed_at = '${at}' WHERE id = 'call-2'`);
+    const secondOf = async () => (await of("call")).find((line) => "id" in line && line.id === "call-2");
+    await tryAgain(new Date().toISOString());
+    expect(await secondOf()).toMatchObject({ at: "2026-09-02T04:44:00.000Z", result: "no_answer", tries: 1 });
+    await tryAgain("2026-09-05T04:42:00.000Z");
+    const lost = { at: "2026-09-05T04:42:00.000Z", result: "not_confirmed", tries: 2, text: null, seconds: 0 };
+    expect(await secondOf()).toMatchObject(lost);
+
     const read = (call: string, who = PERSON) => request(ops, `/api/clients/${who}/calls/${call}/transcript`);
     expect(await (await read("call-1")).json()).toEqual({ turns: said });
     expect(await (await read("call-2")).json()).toEqual({ turns: [] });

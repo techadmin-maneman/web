@@ -52,6 +52,13 @@ export interface ErasureSummary {
   readonly visitPhotosDeleted: number;
   readonly sessionsEnded: number;
   readonly addressesRemoved: number;
+  /** The calls to them a provider still had. */
+  readonly openCalls: readonly OpenCall[];
+}
+
+interface OpenCall {
+  readonly provider: string;
+  readonly id: string;
 }
 
 export interface ErasureBlockers {
@@ -218,16 +225,6 @@ async function cancelOpenLinks(linkIds: readonly string[], options: EraseOptions
   }
 }
 
-/** The IDs of the calls to them the provider still has. */
-async function openCallIds(db: D1Database, personId: string, provider: CallingProvider | null): Promise<string[]> {
-  if (provider === null) return [];
-  const { results } = await db
-    .prepare("SELECT provider_call_id AS id FROM calls WHERE person_id = ?1 AND state = 'placed' AND provider = ?2")
-    .bind(personId, provider.name)
-    .all<{ id: string }>();
-  return results.map(({ id }) => id);
-}
-
 /** Every booking of theirs not yet a visit is let go, its time freed, so that nothing books one for nobody. */
 function letGoOfBookings(db: D1Database, personId: string, at: string): D1PreparedStatement[] {
   return [
@@ -277,12 +274,16 @@ export async function erasePerson({
   if (counts === null) return null;
 
   const at = now.toISOString();
-  const outcome = await db.batch([
+  const [cancelled, calls] = await db.batch([
     db
       .prepare(
         `UPDATE outbound_messages SET state = 'skipped', last_error = 'person erased'
          WHERE person_id = ?1 AND state IN ('waiting', 'queued') RETURNING id`,
       )
+      .bind(personId),
+    // In the batch that deletes them, so none is placed between the two.
+    db
+      .prepare("SELECT provider, provider_call_id AS id FROM calls WHERE person_id = ?1 AND state = 'placed'")
       .bind(personId),
     // That each message went stays, and its words go; so do those that told whoever invited them of them, by name.
     db
@@ -315,10 +316,11 @@ export async function erasePerson({
     erasedAt: at,
     photosDeleted: counts.photos,
     resultsDeleted: counts.results,
-    messagesCancelled: outcome[0]?.results.length ?? 0,
+    messagesCancelled: cancelled?.results.length ?? 0,
     visitPhotosDeleted: counts.visit_photos,
     sessionsEnded: counts.sessions,
     addressesRemoved: counts.addresses,
+    openCalls: (calls?.results ?? []) as OpenCall[],
   };
 }
 
@@ -337,7 +339,6 @@ export async function eraseAndQueue(
   await moveLateRowsTo(env.DB, personId, now);
   // Read before the batch, which lets go of the bookings they belong to.
   const linkIds = await openLinkIds(env.DB, personId, now);
-  const callIds = await openCallIds(env.DB, personId, options.calling);
   const summary = await erasePerson({
     env,
     personId,
@@ -362,7 +363,8 @@ export async function eraseAndQueue(
   });
   await queueOutsideErasure(env, summary.personId, options);
   await cancelOpenLinks(linkIds, options);
-  for (const id of callIds) await options.calling?.stop(id);
+  for (const { provider, id } of summary.openCalls)
+    if (provider === options.calling?.name) await options.calling.stop(id);
   return summary;
 }
 

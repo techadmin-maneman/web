@@ -709,7 +709,7 @@ Made by `0321_calls.sql`.
 | `ask_at` | TEXT | yes |  |  |  |
 | `provider` | TEXT | yes |  |  |  |
 | `provider_call_id` | TEXT | yes |  |  |  |
-| `result` | TEXT | yes |  |  | What it came to; while it is due again, what the last try did. |
+| `result` | TEXT | yes |  |  | What it came to; until the next try has come to something, what the last one did. |
 | `seconds` | INTEGER | yes |  |  | How long they spoke. |
 | `transcript` | TEXT | yes |  |  | What was said, as JSON: [{ who: assistant or person, said }]. |
 | `note` | TEXT | yes |  |  |  |

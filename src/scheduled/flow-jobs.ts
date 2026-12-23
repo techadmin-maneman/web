@@ -58,14 +58,14 @@ const flowPlacesJob = async ({ env, deps, log, inputs }: CronContext): Promise<v
   moveAll({ db: env.DB, now: deps.now(), log }, await inputs());
 
 /** The flows' calls. While messages are off, one that would follow a call waits, as every message of a flow does. */
-async function flowCallsJob({ env, deps, config, log, inputs }: CronContext): Promise<void> {
+async function flowCallsJob({ env, deps, config, log, inputs, budget }: CronContext): Promise<void> {
   const makePass = async (): Promise<Pass> => {
     const figures = await inputs();
     const hours = await hoursOf(env.DB, figures.reminderHour);
     const pass = passOf({ db: env.DB, now: deps.now(), log, hours, figures });
     return config.settings.messaging.enabled ? pass : { ...pass, kinds: { call: callStep } };
   };
-  const calling = { provider: deps.calling, settings: config.settings.calling, requestId: "flow-calls" };
+  const calling = { provider: deps.calling, settings: config.settings.calling, requestId: "flow-calls", budget };
   const done = await serveCalls(env.DB, makePass, TIMED_SOURCES, calling);
   const count = await finish({ env, deps, log }, done, calling.requestId);
   if (count > 0) log.info("messages_after_calls_queued", { count });

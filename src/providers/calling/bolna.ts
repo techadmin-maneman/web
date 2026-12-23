@@ -21,8 +21,13 @@ const UNDER_WAY: ReadonlySet<string> = new Set([
   "in-progress",
   "call-disconnected",
 ]);
-/** The final statuses that say how a call ended by themselves; any other but "completed" is a failure. */
-const ENDED: Readonly<Record<string, CallResult>> = { "no-answer": "no_answer", busy: "busy" };
+/** What a call that is over came to, by its final status; "completed" does not say. */
+const ENDED: ReadonlyMap<string, CallResult | null> = new Map([
+  ["completed", null],
+  ["no-answer", "no_answer"],
+  ["busy", "busy"],
+  ...["failed", "canceled", "stopped", "error", "balance-low"].map((status) => [status, "failed"] as const),
+]);
 
 const Placed = z.object({ execution_id: z.string().min(1) });
 const Execution = z.object({
@@ -78,7 +83,8 @@ const referenceOf = ({ context_details }: Pick<Execution, "context_details">): s
 function resultOf(call: Execution, seconds: number, said: CallResult | null): CallResult {
   if (said === "asked_not_to_be_called") return said;
   if (/voice ?-?_?mail/i.test(call.termination_reason ?? "")) return "voicemail";
-  if (call.status !== "completed") return ENDED[call.status] ?? "failed";
+  const ended = ENDED.get(call.status) ?? null;
+  if (ended !== null) return ended;
   return seconds === 0 ? "no_answer" : (said ?? "failed");
 }
 
@@ -146,7 +152,13 @@ export function createBolnaCalling(
       const response = await ask("read", `/executions/${encodeURIComponent(id)}`);
       if (response instanceof VendorUnreachable || !response.ok) return { state: "unread" };
       const call = Execution.safeParse(await read(response));
-      return call.success && call.data.id === id ? callNow(call.data) : { state: "unread" };
+      if (!call.success || call.data.id !== id) return { state: "unread" };
+      // A status not known here may be of a call still going on: taken for its end, they would be rung again.
+      if (!UNDER_WAY.has(call.data.status) && !ENDED.has(call.data.status)) {
+        deps.log.error("call_status_not_known", { status: call.data.status.slice(0, 40) });
+        return { state: "unread" };
+      }
+      return callNow(call.data);
     },
     newsOf: (body) => {
       const call = Execution.pick({ id: true, context_details: true }).safeParse(body);

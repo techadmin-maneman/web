@@ -28,14 +28,17 @@ provider and may move to another.
 3. **A release that meets a run on a version past it does the same by itself,** so a later engine needs no more columns.
 4. **One interface, and our own words behind it** (`src/providers/calling/`): place, stop, read. Results, answers, hours
    and scripts are ours (`src/policy/calls.ts`), so a change of provider is one file and one setting. The same tests run
-   on two of them, one made up.
+   on two of them, one made up. A status of theirs we do not know is no result: read as an end, it could have them rung
+   twice.
 5. **A call is one row whatever its tries** (`calls`); how many, how far apart and in which hours are the step's own. The
    job that runs each minute makes it, and claims it before the provider is asked. An answer lost on the way leaves it claimed: it is never placed again, and Care are asked to call.
+   While a try is under way, the Timeline tells of the one before.
 6. **The webhook is believed only for there being news.** It proves itself by our token, and the call is then read back
    from the provider. A call no webhook tells of is read on a timer.
 7. **Whether they may be called stands beside the message consents.** They may unless a `call_stops` row is newer than
    their last yes to `contact`. A STOP on WhatsApp, a word to staff and a word on a call each stop calls and messages.
-   Both rules, the hours and where the run stands are asked again as the call is claimed.
+   Both rules, the hours and where the run stands are asked again as the call is claimed. Whoever had sent STOP or told
+   staff before the table was there has a row from then.
 8. **The number is read as the call is placed,** and `calls` keeps none, so a changed number moves nothing.
 9. **An assistant's call is not a logged contact.** It clears no waiting chat and closes no task. Someone who asked for a
    person, and a call nobody can confirm, are each a task for Care, which a logged call that reached them closes. The second is on the Timeline as not confirmed
@@ -45,6 +48,10 @@ provider and may move to another.
 11. **An erasure takes the calls at once, and Care finish the provider's copy by hand.** A call still with the provider is
     stopped. The task the erasure opens names each try, by the provider's ID or by our reference, for the provider's API
     has no way to delete one call.
+
+12. **What calls off a call already planned is a fall-off,** or its run standing no more. The checks that led to it are
+    not asked again, where those before a message held for its hour are: a call may have had a try by then. So a version
+    that calls must hold a place (`falls`), and what should call one off, a fit booked, is a fall-off of its path.
 
 ## Alternatives
 

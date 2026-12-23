@@ -78,6 +78,19 @@ describe("our own provider", () => {
     const settings = { apiKey: "a-key", agentId: "an-agent", fromNumber: null };
     return createBolnaCalling(settings, { fetch, log: createLogger() }).read("exec-1");
   };
+
+  it.each(["completed", "no-answer", "busy", "failed", "canceled", "stopped", "error", "balance-low"])(
+    "takes a call %s as over",
+    async (status) => {
+      expect(await readAs({ status, conversation_duration: 0 })).toMatchObject({ state: "ended" });
+    },
+  );
+
+  // Taken for the end of a call still going on, it would be placed again.
+  it("does not take a status it does not know as the end of a call", async () => {
+    expect(await readAs({ status: "on-hold", conversation_duration: 0 })).toEqual({ state: "unread" });
+  });
+
   const STOP = { extracted_data: { result: "asked_not_to_be_called" } };
 
   it.each([
