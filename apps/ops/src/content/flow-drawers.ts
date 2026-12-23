@@ -16,7 +16,6 @@ export const drawers = {
     arrived: "Locked: a no-show ruling relies on this message.",
     money: "Locked: it tells of money.",
     others: "Locked: a message that goes at once depends on it.",
-    words: "Locked: the message after it says when it goes.",
     place: "Goes the moment it happens, so its time and place are locked.",
   },
   comesAfter: "Comes after",
@@ -174,6 +173,8 @@ export const editing = {
     leads: "Every path and fall-off leads somewhere",
     approved: "WhatsApp has approved every message in English",
   },
+  /** Met on the way to WhatsApp's approval, once no new words are left for us to approve. */
+  ours: "Every message is approved",
   faults: {
     waits: (wait: string, before: string) => `“${before}” comes before “${wait}”. Put the waits in order.`,
     launches: (message: string) => `“${message}” is about launches. Put it on a path of those who said yes.`,
@@ -182,6 +183,18 @@ export const editing = {
     fall: (on: string, change: string) => `On “${on}”, the fall-off “${change}” leads nowhere. Choose where they go.`,
     unreached: (step: string) => `Nothing leads to “${step}”. Remove it.`,
     approved: (message: string) => `WhatsApp hasn’t approved “${message}” yet.`,
+    words: {
+      draft: (message: string) => `“${message}” has words to approve.`,
+      approved: (message: string) => `“${message}” is going to WhatsApp.`,
+      with_whatsapp: (message: string) => `“${message}” is with WhatsApp.`,
+      not_received: (message: string) => `The new words of “${message}” never reached WhatsApp. Approve them again.`,
+      refused: (message: string) => `WhatsApp refused the new words of “${message}”. Change or discard them.`,
+      unreadable: (message: string) => `The new words of “${message}” can’t be read. Discard them.`,
+    },
+    untrue: (message: string, word: string, goes: string) =>
+      `“${message}” says “${word}”, and now goes ${goes}. Change its words or the wait.`,
+    untrueNow: (message: string, word: string) =>
+      `“${message}” says “${word}”, and now goes at another time. Change its words or when it goes.`,
     whole: "The flow doesn’t join up. Discard the changes and start again.",
   },
   publish: {

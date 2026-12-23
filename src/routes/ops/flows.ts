@@ -14,6 +14,7 @@ import { changesIn, flowInFull, listFlows, type Flow } from "../../domain/flows/
 import { stepMessages } from "../../domain/flows/step-messages.ts";
 import { MESSAGE_CONSENTS } from "../../policy/consents.ts";
 import { FLOW_EVENTS, FlowDefinition, StepLocks } from "../../policy/flows.ts";
+import { WORDING_STANDINGS } from "../../policy/wording-standings.ts";
 
 const ProblemsSchema = z.array(z.string()).openapi({
   description:
@@ -142,6 +143,8 @@ const FaultSchema = z
     z.object({ check: z.literal("waits"), step: Named, before: Named }).strict(),
     z.object({ check: z.literal("nowhere"), of: z.enum(["step", "fall", "aside"]), id: Named }).strict(),
     z.object({ check: z.enum(["unreached", "launches", "approved"]), step: Named }).strict(),
+    z.object({ check: z.literal("words"), step: Named, standing: z.enum(WORDING_STANDINGS) }).strict(),
+    z.object({ check: z.literal("untrue"), step: Named, word: z.string(), wait: z.union([Named, z.null()]) }).strict(),
     z.object({ check: z.literal("whole"), problem: z.string() }).strict(),
   ])
   .openapi("FlowFault");
@@ -387,7 +390,7 @@ export function registerOpsFlows(app: App): void {
 
   app.openapi(listRoute, async (c) => {
     const flows = await listFlows(c.env.DB, c.var.deps.now(), c.var.log);
-    const said = await stepMessages(
+    const { messages: said } = await stepMessages(
       c.env.DB,
       flows.flatMap((flow) => shownOf(flow) ?? []),
     );

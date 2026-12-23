@@ -13,6 +13,7 @@ import { comingInto, type Coming, type ComingReads } from "./coming.ts";
 import { draftState, faultsOf, markOf, type DraftState } from "./draft-state.ts";
 import { stepOf, versionOf as runVersionOf } from "./runs.ts";
 import { TIMED_SOURCES } from "./sources.ts";
+import { wordingStandings } from "../messages/wordings.ts";
 import { stepMessages, type StepMessage } from "./step-messages.ts";
 
 interface FlowVersion {
@@ -241,10 +242,8 @@ export async function flowInFull(db: D1Database, id: string, now: Date, log: Log
   const { here = [], older = [] } = Object.groupBy(standing, ({ version }) =>
     version === flow.in_force?.version ? "here" : "older",
   );
-  const messages = await stepMessages(
-    db,
-    [flow.in_force, flow.draft].flatMap((version) => version?.definition ?? []),
-  );
+  const versions = [flow.in_force, flow.draft].flatMap((version) => version?.definition ?? []);
+  const [said, standings] = await Promise.all([stepMessages(db, versions), wordingStandings(db)]);
   const [was, draft] = [flow.in_force?.definition ?? null, flow.draft?.definition ?? null];
   const edited = results.find((row) => row.version === (flow.draft ?? flow.in_force)?.version)?.definition ?? null;
   const byStep = Map.groupBy([...here, ...coming], ({ step }) => step);
@@ -254,12 +253,12 @@ export async function flowInFull(db: D1Database, id: string, now: Date, log: Log
     on_older: clientsIn(id, older) ?? 0,
     links: linksNow(flow.versions, valueOf),
     reminder_hour: valueOf({ setting: "reminder_hour" }),
-    messages,
+    messages: said.messages,
     mark: edited === null ? null : await markOf(edited),
     draft_state: await draftState(db, id, {
       was,
       now: draft,
-      faults: draft === null ? [] : faultsOf(draft, messages, { locks: flow.step_locks, valueOf }),
+      faults: draft === null ? [] : faultsOf(draft, { ...said, standings }, { locks: flow.step_locks, valueOf, was }),
     }),
     waiting: Object.fromEntries(
       [...byStep].flatMap(([step, at]) => (step === null ? [] : [[step, clientsIn(id, at) ?? 0] as const])),

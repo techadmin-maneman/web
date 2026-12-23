@@ -42800,6 +42800,18 @@ export interface components {
             step: string;
         } | {
             /** @enum {string} */
+            check: "words";
+            step: string;
+            /** @enum {string} */
+            standing: "draft" | "approved" | "with_whatsapp" | "not_received" | "refused" | "unreadable";
+        } | {
+            /** @enum {string} */
+            check: "untrue";
+            step: string;
+            word: string;
+            wait: string | null;
+        } | {
+            /** @enum {string} */
             check: "whole";
             problem: string;
         };

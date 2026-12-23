@@ -1,9 +1,7 @@
 // What an edit of a flow may not do (src/policy/flow-edits.ts).
 
 import { describe, expect, it } from "vitest";
-import { TEMPLATES } from "../../../src/config/message-templates.ts";
-import { TIMED_KINDS } from "../../../src/domain/flows/step-kinds.ts";
-import { editProblems, fromTheHour, isHeldToWords, NAMES_A_TIME } from "../../../src/policy/flow-edits.ts";
+import { editProblems, fromTheHour } from "../../../src/policy/flow-edits.ts";
 import type { FlowDefinition, FlowStep, StepLocks } from "../../../src/policy/flows.ts";
 
 const message = (id: string, next: string): Extract<FlowStep, { kind: "message" }> => ({
@@ -273,92 +271,6 @@ describe("an edit of a flow", () => {
     expect(editProblems(was, was, null)).toEqual(["its locks cannot be read"]);
     const turned = was.steps.map((step) => Object.fromEntries(Object.entries(step).toReversed()) as FlowStep);
     expect(editProblems(was, flow(turned), LOCKS)).toEqual([]);
-  });
-});
-
-describe("a message whose words name a time", () => {
-  const names = (template: string, next: string) => ({ ...message("reminder", next), template }) as const;
-  const before = (days: number, next: string): FlowStep => ({
-    id: "evening",
-    kind: "wait",
-    until: { before: "visit", by: { days } },
-    next,
-  });
-  const reminded = flow([before(1, "reminder"), names("visit_reminder_v1", "end"), end]);
-  const refused = ["reminder names the time it goes, which may not change"];
-
-  it("keeps its wait and its hour, whichever way they would change", () => {
-    const waits: FlowStep = {
-      id: "hours",
-      kind: "wait",
-      until: { before: "visit", by: { hours: 5 } },
-      next: "reminder",
-    };
-    // From another time, so it may end after the evening before.
-    const booked: FlowStep = {
-      id: "since",
-      kind: "wait",
-      until: { after: "trigger", by: { days: 3 } },
-      next: "evening",
-    };
-    const [evening, reminder] = [before(1, "reminder"), names("visit_reminder_v1", "end")];
-    const changed: FlowStep[][] = [
-      [before(3, "reminder"), reminder, end],
-      [before(1, "hours"), waits, reminder, end],
-      [booked, evening, reminder, end],
-      [evening, { ...reminder, goes: "any_time" }, end],
-      [evening, { ...reminder, late: "same_day" }, end],
-      // Switched off too: it would go so once it is on again.
-      [before(3, "reminder"), { ...reminder, off: true }, end],
-    ];
-    for (const steps of changed)
-      expect(editProblems(reminded, flow(steps), {})).toEqual(expect.arrayContaining(refused));
-    const other = flow([before(1, "reminder"), names("fit_nudge_v1", "end"), end]);
-    expect(editProblems(other, flow([before(3, "reminder"), names("fit_nudge_v1", "end"), end]), {})).toEqual([]);
-  });
-
-  it("may be switched off, moved by the same wait, and have steps before that wait or after it", () => {
-    const which: FlowStep = {
-      id: "which",
-      kind: "branch",
-      paths: [{ when: [{ fact: "demo" }], next: "end" }],
-      otherwise: "reminder",
-    };
-    const sooner = { ...before(5, "evening"), id: "sooner" };
-    const reminder = names("visit_reminder_v1", "end");
-    for (const steps of [
-      [before(1, "reminder"), { ...reminder, off: true as const }, end],
-      [before(1, "which"), which, reminder, end],
-      [sooner, before(1, "reminder"), reminder, end],
-      [before(1, "reminder"), { ...reminder, next: "later" }, { ...before(0, "end"), id: "later" }, end],
-    ])
-      expect(editProblems(reminded, flow(steps), {})).toEqual([]);
-    expect(isHeldToWords(reminded, "evening")).toBe(true);
-    expect(isHeldToWords(flow([sooner, ...reminded.steps]), "sooner")).toBe(false);
-  });
-
-  it("holds the wait that counts from the message itself, as for one sent again to a visit moved", () => {
-    const again: FlowStep = {
-      id: "again",
-      kind: "wait",
-      until: { after: { step: "reminder" }, by: { hours: 4 } },
-      next: "reminder",
-    };
-    const which: FlowStep = {
-      id: "which",
-      kind: "branch",
-      paths: [{ when: [{ fact: "demo" }], next: "again" }],
-      otherwise: "reminder",
-    };
-    const reminder = names("visit_reminder_v1", "end");
-    expect(isHeldToWords(flow([before(1, "which"), which, again, reminder, end]), "again")).toBe(true);
-  });
-
-  it("is every timed one that says today, tomorrow, soon or weeks on", () => {
-    const says = Object.keys(TIMED_KINDS).filter((name) =>
-      /\b(today|tonight|tomorrow|soon|weeks on)\b/i.test(TEMPLATES[name as keyof typeof TIMED_KINDS]),
-    );
-    expect(says.toSorted()).toEqual([...NAMES_A_TIME].toSorted());
   });
 });
 

@@ -163,6 +163,25 @@ describe("the checks before publishing", () => {
     expect(launches?.words).toMatch(/^“.+” is about launches\. Take it off the path “.+”\.$/);
   });
 
+  it("say whose new words hold it, and that ours are approved once only WhatsApp is left", () => {
+    const held = (standing: "draft" | "with_whatsapp") =>
+      checksOf(AFTER, [{ check: "words", step: message.id, standing }]).map(({ isMet, words }) => [isMet, words]);
+    expect(held("draft")[0]).toEqual([false, expect.stringMatching(/^“.+” has words to approve\.$/)]);
+    expect(held("draft")).toHaveLength(4);
+    expect(held("with_whatsapp").slice(0, 2)).toEqual([
+      [false, expect.stringMatching(/^“.+” is with WhatsApp\.$/)],
+      [true, "Every message is approved"],
+    ]);
+  });
+
+  it("say which words a wait makes untrue", () => {
+    const wait = AFTER.definition.steps.find(({ kind }) => kind === "wait")?.id ?? "";
+    const said = (by: string | null) =>
+      checksOf(AFTER, [{ check: "untrue", step: message.id, word: "tomorrow", wait: by }]).find(({ isMet }) => !isMet);
+    expect(said(wait)?.words).toMatch(/^“.+” says “tomorrow”, and now goes \d.+\. Change its words or the wait\.$/);
+    expect(said(null)?.words).toMatch(/ goes at another time\. Change its words or when it goes\.$/);
+  });
+
   it("say first what is wrong, in place of the check it fails", () => {
     const checks = checksOf(AFTER, [
       { check: "approved", step: message.id },

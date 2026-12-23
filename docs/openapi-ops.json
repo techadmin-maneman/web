@@ -23448,6 +23448,71 @@
               "check": {
                 "type": "string",
                 "enum": [
+                  "words"
+                ]
+              },
+              "step": {
+                "type": "string"
+              },
+              "standing": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "approved",
+                  "with_whatsapp",
+                  "not_received",
+                  "refused",
+                  "unreadable"
+                ]
+              }
+            },
+            "required": [
+              "check",
+              "step",
+              "standing"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "check": {
+                "type": "string",
+                "enum": [
+                  "untrue"
+                ]
+              },
+              "step": {
+                "type": "string"
+              },
+              "word": {
+                "type": "string"
+              },
+              "wait": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "check",
+              "step",
+              "word",
+              "wait"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "check": {
+                "type": "string",
+                "enum": [
                   "whole"
                 ]
               },

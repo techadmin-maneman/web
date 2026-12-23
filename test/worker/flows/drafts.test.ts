@@ -13,6 +13,7 @@ import type { PublishFault } from "../../../src/policy/flow-checks.ts";
 import type { FlowChange } from "../../../src/policy/flow-diff.ts";
 import type { FlowDefinition, FlowStep } from "../../../src/policy/flows.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { words } from "../messages/wording-fixtures.ts";
 import { post } from "../ops/staff-fixtures.ts";
 import { changedDuring } from "./timed-pass.ts";
 
@@ -236,6 +237,42 @@ describe("publishing", () => {
          (SELECT name FROM message_template_versions WHERE message = 'consultation_follow_up_v3')`,
     ).run();
     await refused(waits(live, "two_days", 3), ["approved"]);
+  });
+});
+
+describe("a draft whose messages' words hold it", () => {
+  const publish = async (id: string) => refusal(await write("publish", (await read(id)).mark, undefined, id));
+  const faults = async (id: string) => (await read(id)).draft_state?.faults;
+  const status = (language: string, to: string) =>
+    env.DB.prepare("UPDATE message_wording_texts SET status = ?2 WHERE language = ?1").bind(language, to).run();
+
+  it("waits for WhatsApp to pass new words in both languages", async () => {
+    await words({ message: "consultation_follow_up_v3", en: "passed", hi: "with_whatsapp" });
+    const flow = await read();
+    expect((await write("draft", flow.mark, waits(definitionOf(flow), "two_days", 3))).status).toBe(200);
+    expect(await publish("after")).toEqual([409, "not_ready", "words"]);
+    expect(await faults("after")).toEqual([{ check: "words", step: "follow_up", standing: "with_whatsapp" }]);
+    await status("hi", "passed");
+    expect((await write("publish", (await read()).mark)).status).toBe(200);
+  });
+
+  it("is refused where a wait makes them untrue, until they name no day", async () => {
+    const flow = await read("day");
+    const sooner = withStep(definitionOf(flow), "evening_before", (step) =>
+      step.kind === "wait" ? { ...step, until: { before: "visit", by: { days: 3 } } } : step,
+    );
+    expect((await write("draft", flow.mark, sooner, "day")).status).toBe(200);
+    expect(await publish("day")).toEqual([409, "not_ready", "untrue"]);
+    expect(await faults("day")).toContainEqual({
+      check: "untrue",
+      step: "reminder",
+      word: "tomorrow",
+      wait: "evening_before",
+    });
+    for (const message of ["visit_reminder_v1", "visit_reminder_questions_v1", "own_patch_reminder_v1"] as const)
+      await words({ message, buttons: '[{"kind":"stop","label":"Stop messages"}]' });
+    expect(await faults("day")).toEqual([]);
+    expect((await write("publish", (await read("day")).mark, undefined, "day")).status).toBe(200);
   });
 });
 

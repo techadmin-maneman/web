@@ -9,7 +9,7 @@ import { afterWhat, fallTo, howLate, ifPast, stepName, tellApart, watchedWords }
 import { allPaths, dropOf, pathOf, stepsIn, treeOf } from "./flow-tree.ts";
 import { goesWords, lower, placeWords, waitWords, type FlowRead } from "./step-words.ts";
 
-const { changes: copy, faults: wrong, checks: right } = editing;
+const { changes: copy, faults: wrong, checks: right, ours } = editing;
 
 interface StepChange {
   readonly change: "until" | "goes" | "late" | "off" | "moved";
@@ -166,6 +166,13 @@ function faultWords(flow: FlowRead, fault: PublishFault): string {
         ? wrong.whole
         : wrong.fall(watchedWords(flow, found.path), CHANGES[found.drop.fall.happens]);
     }
+    case "words":
+      return wrong.words[fault.standing](named(flow, fault.step));
+    case "untrue": {
+      const message = named(flow, fault.step);
+      if (fault.wait === null) return wrong.untrueNow(message, fault.word);
+      return wrong.untrue(message, fault.word, lower(named(flow, fault.wait)));
+    }
     case "whole":
       return wrong.whole;
     case "unreached":
@@ -174,7 +181,7 @@ function faultWords(flow: FlowRead, fault: PublishFault): string {
   }
 }
 
-/** Which of the checks a fault fails. */
+/** Which of the checks a fault fails; null for one that is only told where it is wrong. */
 const CHECK_OF = {
   waits: "waits",
   launches: "launches",
@@ -182,7 +189,9 @@ const CHECK_OF = {
   unreached: "leads",
   whole: "leads",
   approved: "approved",
-} as const satisfies Record<PublishFault["check"], keyof typeof right>;
+  words: "approved",
+  untrue: null,
+} as const satisfies Record<PublishFault["check"], keyof typeof right | null>;
 
 export interface Check {
   readonly isMet: boolean;
@@ -191,10 +200,13 @@ export interface Check {
 
 /** Every check in words: what is wrong first, then each that is met. */
 export function checksOf(flow: FlowRead, faults: readonly PublishFault[]): Check[] {
-  const failed = new Set<string>(faults.map(({ check }) => CHECK_OF[check]));
+  const failed = new Set<string | null>(faults.map(({ check }) => CHECK_OF[check]));
   const bad = [...new Set(faults.map((fault) => faultWords(flow, fault)))];
+  const held = faults.flatMap((fault) => (fault.check === "words" ? [fault.standing] : []));
+  const isWithWhatsApp = held.length > 0 && held.every((each) => each === "approved" || each === "with_whatsapp");
   return [
     ...bad.map((words) => ({ isMet: false, words })),
+    ...(isWithWhatsApp ? [{ isMet: true, words: ours }] : []),
     ...Object.entries(right).flatMap(([check, words]) => (failed.has(check) ? [] : [{ isMet: true, words }])),
   ];
 }

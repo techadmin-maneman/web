@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { TemplateForm } from "../../config/approved-templates.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
+import type { WordingStanding } from "../../policy/wording-standings.ts";
 import { FORM_COLUMNS, formOf, numbersItsVariables } from "./template-form.ts";
 import { templateBefore } from "./template-rows.ts";
 import { passedSql } from "./wording-in-force.ts";
@@ -129,17 +130,6 @@ export const isUnsent = ({ texts, isUnread }: Wording): boolean =>
 export const NOT_RECEIVED = "NOT_RECEIVED";
 type Stands = Pick<WordingText, "status" | "reason">;
 export const neverReached = ({ status, reason }: Stands): boolean => status === "refused" && reason === NOT_RECEIVED;
-
-/** Where a message's newest words stand as a whole. */
-export const WORDING_STANDINGS = [
-  "draft",
-  "approved",
-  "with_whatsapp",
-  "not_received",
-  "refused",
-  "unreadable",
-] as const;
-export type WordingStanding = (typeof WORDING_STANDINGS)[number];
 
 /** Where words stand by each language of them; null once WhatsApp has passed both, as they are the ones going out. */
 export function standingOf(wording: Wording): WordingStanding | null {

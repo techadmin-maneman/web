@@ -1,6 +1,6 @@
 // What an edit of a flow may not do (docs/decisions/0437-locked-flows.md): what starts it and whom it is for stay as they
-// are, a message is neither added nor given another text, none is left to go in the night or at a time its words deny,
-// and a locked step keeps what its lock names.
+// are, a message is neither added nor given another text, none is left to go in the night, and a locked step keeps
+// what its lock names. A time its words deny is told before it is published (./flow-timing.ts).
 
 import { linkedIn, timeOf } from "./flow-lengths.ts";
 import { momentless } from "./flow-moments.ts";
@@ -139,65 +139,6 @@ export function fromTheHour(was: FlowDefinition, now: FlowDefinition): FlowDefin
   return { ...now, steps };
 }
 
-/**
- * The messages whose words name a time, "tomorrow", "today", "soon" or "a few weeks on": at another they would be wrong,
- * or not sent, as the senders hold those of a day to it (../domain/messages/visit-messages.ts, ../domain/visits/follow-ups.ts).
- * Until ops can change words with a wait, the waits before one, the hour it goes from and how late it may go stay as
- * they are. This is the one place that says so.
- */
-export const NAMES_A_TIME: ReadonlySet<string> = new Set([
-  "visit_reminder_v1",
-  "visit_reminder_questions_v1",
-  "own_patch_reminder_v1",
-  "consultation_soon_v1",
-  "own_patch_care_v1",
-  "second_check_in_v3",
-]);
-
-type Message = Extract<FlowStep, { kind: "message" }>;
-const namingATime = ({ steps }: FlowDefinition): Message[] =>
-  steps.filter((step): step is Message => step.kind === "message" && NAMES_A_TIME.has(step.template));
-
-/**
- * The waits that say when a message goes: those it is judged by, and any other on the way that counts from something
- * else, as nothing says which of those ends last.
- */
-function heldBy(flow: FlowDefinition, message: Message): Wait[] {
-  const byId = new Map(flow.steps.map((step) => [step.id, step]));
-  const before = waitsBefore(flow, message.id);
-  const countsOf = ({ until }: Wait) => {
-    if ("events" in until) return textOf(until.events);
-    return textOf("before" in until ? until.before : until.after);
-  };
-  const from = new Set(before.map(countsOf));
-  const others = flow.steps.filter(
-    (step): step is Wait =>
-      step.kind === "wait" && reachedFrom(byId, step.id).has(message.id) && !from.has(countsOf(step)),
-  );
-  return [...before, ...others];
-}
-
-/** When a message goes: its hour, how late it still may, and those waits. */
-function goesBy(flow: FlowDefinition, message: Message): string {
-  const times = heldBy(flow, message).map(({ until }) =>
-    textOf("events" in until ? until : { ...until, if_past: undefined }),
-  );
-  return textOf([message.goes, message.late, [...new Set(times)].toSorted()]);
-}
-
-/** The messages that name a time and would go at another. */
-function retimed(was: FlowDefinition, now: FlowDefinition): string[] {
-  const old = new Map(namingATime(was).map((message) => [message.id, goesBy(was, message)]));
-  return namingATime(now).flatMap((message) => {
-    const before = old.get(message.id);
-    return before === undefined || before === goesBy(now, message) ? [] : [message.id];
-  });
-}
-
-/** Whether a wait is one a message that names a time goes by, for the page to say why it is fixed. */
-export const isHeldToWords = (flow: FlowDefinition, wait: string): boolean =>
-  namingATime(flow).some((message) => heldBy(flow, message).some(({ id }) => id === wait));
-
 const untilsOf = ({ steps }: FlowDefinition): Wait["until"][] =>
   steps.flatMap((step) => (step.kind === "wait" ? [step.until] : []));
 
@@ -230,7 +171,6 @@ export function editProblems(was: FlowDefinition, now: FlowDefinition, locks: St
     ...spoken.map(({ id }) => `${id} has words the flow did not have`),
     ...unsent(was, now).map(({ id }) => `${id} has no wait before it`),
     ...newInTheNight(was, now).map((id) => `${id} goes at once after a wait in days`),
-    ...retimed(was, now).map((id) => `${id} names the time it goes, which may not change`),
     ...endless(was, now).map((id) => `${id} waits with no longest`),
     ...momentless(was, now).map((id) => `${id} counts from what not everyone there has`),
     ...lockedProblems(was, now, locks),

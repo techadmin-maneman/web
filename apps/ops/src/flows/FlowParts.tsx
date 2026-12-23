@@ -7,7 +7,6 @@ import { classes } from "@maneman/ui/classes";
 import { Icon } from "@maneman/ui/Icon";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Pressable } from "@maneman/ui/Pressable";
-import { isHeldToWords } from "@rules/policy/flow-edits.ts";
 import type { Fall, FlowStep } from "@rules/policy/flows.ts";
 import { CHANGES, flowPage as copy, flows } from "../content/flows.ts";
 import { isLost, placeOf, splits, stepsIn, type Drop, type Path } from "./flow-tree.ts";
@@ -29,7 +28,7 @@ export const STEP_ICONS = {
 /** The lock of a step no one may change, where the flow is not locked whole: its head says that. */
 export function Lock({ page, step }: { page: FlowPage; step: string }) {
   const { flow } = page;
-  if (flow.locked || (lockOf(flow, step) !== "all" && !isHeldToWords(flow.definition, step))) return null;
+  if (flow.locked || lockOf(flow, step) !== "all") return null;
   return (
     <span className={styles.lock} role="img" aria-label={copy.locked} title={copy.locked}>
       <Icon d={ACTION_ICONS.lock} size="xs" />

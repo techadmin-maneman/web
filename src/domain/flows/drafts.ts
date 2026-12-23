@@ -176,7 +176,7 @@ export async function publishDraft(
   if (definition === null) return { kind: "faults", faults: [{ check: "whole", problem: "it cannot be read" }] };
   const valueOf = await settingValues(db);
   const faults: PublishFault[] = [
-    ...(await faultsNow(db, definition, { locks, valueOf })),
+    ...(await faultsNow(db, definition, { locks, valueOf, was: live.definition })),
     ...refusedBy(edit.id, standing, definition).map((problem) => ({ check: "whole" as const, problem })),
   ];
   if (faults.length > 0) return { kind: "faults", faults };

@@ -4,6 +4,7 @@ import { approvedParams, type TemplateForm } from "../../config/approved-templat
 import { isKnownTemplate } from "../../config/message-templates.ts";
 import { consentOfMessage, type MessageConsent } from "../../policy/consents.ts";
 import type { FlowDefinition } from "../../policy/flows.ts";
+import { timesNamed, type TimeSaid } from "../../policy/time-words.ts";
 import { templatesToShow } from "../messages/template-rows.ts";
 import { samplesOf, wordedSamplesOf } from "../messages/template-samples.ts";
 
@@ -39,13 +40,19 @@ function wordsOf(form: TemplateForm | null, samples: readonly string[]): Words |
   };
 }
 
+export interface StepMessages {
+  readonly messages: StepMessage[];
+  /** The times the words going out name, in either language, by template. */
+  readonly times: ReadonlyMap<string, TimeSaid[]>;
+}
+
 /** The messages these versions send, each once. */
-export async function stepMessages(db: D1Database, versions: readonly FlowDefinition[]): Promise<StepMessage[]> {
+export async function stepMessages(db: D1Database, versions: readonly FlowDefinition[]): Promise<StepMessages> {
   const named = versions.flatMap(({ steps }) =>
     steps.flatMap((step) => (step.kind === "message" ? step.template : [])),
   );
   const templates = await templatesToShow(db, [...new Set(named)].filter(isKnownTemplate));
-  return [...templates].map(([template, { name, approved, forms, worded, awaitingHindi }]) => ({
+  const messages = [...templates].map(([template, { name, approved, forms, worded, awaitingHindi }]) => ({
     template,
     approved: approved || worded !== null,
     consent: consentOfMessage(template),
@@ -57,4 +64,11 @@ export async function stepMessages(db: D1Database, versions: readonly FlowDefini
         : wordsOf(worded.hi, wordedSamplesOf(template, "hi")),
     hi_approved: forms.hi !== null || worded !== null,
   }));
+  const times = new Map(
+    [...templates].map(([template, { forms, worded }]) => {
+      const { en, hi } = worded ?? forms;
+      return [template, [en, hi].flatMap((form) => timesNamed(form?.body ?? ""))] as const;
+    }),
+  );
+  return { messages, times };
 }

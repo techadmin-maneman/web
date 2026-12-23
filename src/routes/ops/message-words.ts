@@ -14,7 +14,8 @@ import {
   LONGEST_MESSAGE,
   setWording,
 } from "../../domain/messages/wording-edits.ts";
-import { messageWords, standingOf, WORDING_STANDINGS, wordingStandings } from "../../domain/messages/wordings.ts";
+import { messageWords, standingOf, wordingStandings } from "../../domain/messages/wordings.ts";
+import { WORDING_STANDINGS } from "../../policy/wording-standings.ts";
 import { AT_ONCE, submitApproved } from "../../domain/messages/wordings-at-whatsapp.ts";
 import { createCallBudget } from "../../lib/call-budget.ts";
 import { giveUpWording, goBack } from "../../domain/messages/wordings-let-go.ts";
