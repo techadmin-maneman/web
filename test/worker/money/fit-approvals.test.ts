@@ -9,8 +9,10 @@ import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { alertUnpaidFits } from "../../../src/domain/money/fit-approvals.ts";
 import { composeFitRefunded } from "../../../src/domain/money/payment-links-paid.ts";
+import { giveBackInFull } from "../../../src/domain/money/visit-given-back.ts";
 import { renderMessage } from "../../../src/config/message-templates.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
+import { PaymentUnanswered } from "../../../src/providers/provider-error.ts";
 import { make } from "../booking/discount-code-entries-fixtures.ts";
 import { aHold, anAdvance, anOutcome, aPackage, aVisit } from "../fixtures/index.ts";
 import { useOnNewHold } from "../../../src/domain/money/discount-code-holds.ts";
@@ -497,6 +499,32 @@ describe("a visit that fitted nothing", () => {
     expect("template" in composed && renderMessage(composed.template, composed.params)).toContain(
       "We've refunded Rs. 45,000 for your Mane Man Natural hair patch",
     );
+  });
+
+  // Razorpay may refuse a payment already refunded before it reads the receipt.
+  it("stays one to check where a close sent again is refused after one with no answer", async () => {
+    const { job, client, payments } = await visit();
+    await job.workTo("piece");
+    await ask(job, NATURAL.tier);
+    const { checkout } = await (
+      await client(`/api/visits/${JOB}/fit-approval/pay`)
+    ).json<{
+      checkout: { order_id: string; amount: number };
+    }>();
+    await paid(checkout.order_id, checkout.amount);
+    const givenBack = async (error: Error) => {
+      payments.refund = () => Promise.reject(error);
+      const fit = { appointmentId: JOB, razorpayPaymentId: "pay_fit_1" };
+      await giveBackInFull(env.DB, fakeDependencies({ payments }), fit, NOW);
+    };
+    await givenBack(new PaymentUnanswered("refund", new Error("The operation timed out.")));
+    await givenBack(new Error("The payment has been fully refunded already."));
+    const open = await env.DB.prepare(
+      "SELECT unanswered, count FROM alerts WHERE key = 'fit_refund:' || ?1 AND resolved_at IS NULL",
+    )
+      .bind(JOB)
+      .all();
+    expect(open.results).toEqual([{ unanswered: 1, count: 2 }]);
   });
 
   it("leaves a payment for a fit booked for later to ops, on the Tasks board", async () => {

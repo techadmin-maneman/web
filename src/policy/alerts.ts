@@ -57,6 +57,8 @@ const URGENT_KINDS = [
   "fit_paid_off_order",
   "fit_refund",
   "add_on_refund",
+  "payment_refund",
+  "custom_order_refund",
   "refund_failed",
   "hold_refund_failed",
   "cancel_refund_failed",
@@ -138,6 +140,8 @@ const FINANCE_KINDS = [
   "fit_paid_off_order",
   "fit_refund",
   "add_on_refund",
+  "payment_refund",
+  "custom_order_refund",
   "razorpay_event_failing",
   "payout_fee",
 ];

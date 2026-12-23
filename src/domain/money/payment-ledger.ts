@@ -8,6 +8,7 @@ import type { PlacesReached } from "../../policy/access.ts";
 import { reachBinding, withinReach } from "../clients/places.ts";
 import { keptCharge, refundedInPartWithNothingKept } from "./kept-charges.ts";
 import { invoicedVisit } from "./payment-invoice.ts";
+import { REFUNDS_SO_FAR, type RefundsSoFar } from "./refund-asks.ts";
 
 /**
  * Where Books stands with a payment: all done, as an advance on a fit is once recorded
@@ -31,6 +32,7 @@ export interface LedgerPayment {
   readonly amount: number;
   /** In paise. */
   readonly refunded_amount: number;
+  readonly refunds: RefundsSoFar;
   readonly created_at: string;
   readonly captured_at: string | null;
   readonly books: InBooks;
@@ -51,7 +53,7 @@ export interface UnpaidLink {
   readonly closes_at: string | null;
 }
 
-interface PaymentRow extends Omit<LedgerPayment, "person" | "books"> {
+interface PaymentRow extends Omit<LedgerPayment, "person" | "books" | "refunds">, RefundsSoFar {
   readonly person_id: string | null;
   readonly person_name: string | null;
   readonly erased: number;
@@ -125,7 +127,7 @@ export async function ledgerPayments(
     .prepare(
       `SELECT p.id, p.reference, p.person_id, pe.name AS person_name, pe.erased_at IS NOT NULL AS erased,
          CASE WHEN ${paysForCustomOrder} THEN 'custom_order' ELSE p.kind END AS kind,
-         p.method, p.status, p.amount, p.refunded_amount, p.created_at, p.captured_at,
+         p.method, p.status, p.amount, p.refunded_amount, p.created_at, p.captured_at, ${REFUNDS_SO_FAR},
          p.books_payment_id IS NOT NULL AS recorded, p.books_applied_at IS NOT NULL AS applied, p.books_refused,
          p.books_unapplied_at IS NOT NULL AS unapplied, p.books_settled_at IS NOT NULL AS settled,
          (SELECT r.books_refused FROM refunds r WHERE r.payment_id = p.id AND r.books_refused IS NOT NULL
@@ -159,6 +161,7 @@ export async function ledgerPayments(
       status: row.status,
       amount: row.amount,
       refunded_amount: row.refunded_amount,
+      refunds: { given_back: row.given_back, sent: row.sent, failed: row.failed, asked: row.asked },
       created_at: row.created_at,
       captured_at: row.captured_at,
       books,

@@ -199,6 +199,7 @@ describe("money owed back on a hold", () => {
     expect(deps.alerts).toEqual([
       expect.stringContaining("dashboard first: Razorpay did not say whether it refunded its Rs. 2,000."),
     ]);
+    expect(await env.DB.prepare("SELECT unanswered FROM alerts").first("unanswered")).toBe(1);
   });
 
   it("refunds what a partial refund in Razorpay's dashboard left when the hold is given back", async () => {

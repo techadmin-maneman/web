@@ -21,6 +21,7 @@ import { capped, More } from "../../http/paging.ts";
 import { routeReach } from "../../http/staff-access.ts";
 import { narrowedTo } from "../../policy/access.ts";
 import { CityAsked } from "../schemas/city.ts";
+import { RefundsSoFarSchema } from "../schemas/refunds-so-far.ts";
 import { addDays, indiaDate } from "../../lib/india-time.ts";
 
 /** As many lines as the board can usefully hold; past this the day is not one to read on a card. */
@@ -109,6 +110,7 @@ const LedgerPaymentSchema = z
     status: z.string(),
     amount: paise("What was paid."),
     refunded_amount: paise("What has gone back of it."),
+    refunds: RefundsSoFarSchema,
     created_at: z.iso.datetime(),
     captured_at: z.union([z.iso.datetime(), z.null()]),
     books: z

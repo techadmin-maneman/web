@@ -20,6 +20,7 @@ import { activity } from "../../../../apps/ops/src/content/activity.ts";
 import { clients } from "../../../../apps/ops/src/content/clients.ts";
 import { settings } from "../../../../apps/ops/src/content/settings.ts";
 import { shell } from "../../../../apps/ops/src/content/shell.ts";
+import { needsAHand } from "../../../../apps/ops/src/content/tasks.ts";
 import { alertTitle } from "../../../../apps/ops/src/lib/alert-title.ts";
 import {
   CONSOLE_CALLS,
@@ -264,6 +265,26 @@ describe("an entry as a sentence", () => {
     );
     expect(said({ action: "alert.resolve", detail: { kind: "message_failed" } })).toBe(
       `Ops Lead ${DONE["alert.resolve"].replace("{name}", alertTitle("message_failed"))}`,
+    );
+  });
+
+  it("names every alert of a refund that did not go through the same way", () => {
+    for (const kind of [
+      "refund_failed",
+      "hold_refund_failed",
+      "payment_refund",
+      "custom_order_refund",
+      "add_on_refund",
+      "fit_refund",
+    ])
+      expect(alertTitle(kind), kind).toBe(alertTitle("cancel_refund_failed"));
+  });
+
+  it("names an alert of a refund Razorpay gave no answer to as one to check, not as one that failed", () => {
+    expect(alertTitle("payment_refund", true)).toBe(needsAHand.refundToCheck);
+    const said = entry({ action: "alert.resolve", detail: { kind: "payment_refund", unanswered: true } });
+    expect(sentenceText(sentenceOf(said))).toBe(
+      `Ops Lead ${DONE["alert.resolve"].replace("{name}", needsAHand.refundToCheck)}`,
     );
   });
 

@@ -5052,6 +5052,123 @@
    "added": "2026-12-23",
    "ref": "test/node/flows/runbook-queries.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M468",
+   "class": "async",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "a refusal that keeps its drawer open still moved the server on: the page reads itself again once it closes, or the next drawer opens on the old state and is refused",
+   "source": "PR 43 review round 1, logic",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/clients-money.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M469",
+   "class": "tests",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "a statement whose WHERE has several clauses: each clause taken out alone fails a test of its own, shown in a log, not said",
+   "source": "PR 43 review round 1, logic",
+   "added": "2026-12-23",
+   "ref": "test/worker/money/payment-refunds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M470",
+   "class": "money",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "an alert of money that may have moved has a key of its own: a later alert of the same payment, with another outcome, must not take its place or its words",
+   "source": "PR 43 review round 2, logic",
+   "added": "2026-12-23",
+   "ref": "test/worker/money/payment-refunds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M471",
+   "class": "money",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "a rule for how one path asks Razorpay (a receipt, a claim) is held by every path that refunds that payment, the jobs included, and a job never asks again by itself for one that failed",
+   "source": "PR 43 review round 2, logic",
+   "added": "2026-12-23",
+   "ref": "test/worker/booking/booking-in-request-cancels.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M472",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a row that shows its own state is looked at just after the action on it, with the list read again as changed, at 1440, 1024 and 390: nothing said twice, nothing past its panel",
+   "source": "PR 43 review round 2, ui",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/ledger.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M473",
+   "class": "money",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "a rule on what failed, closed or landed since a moment compares when that happened, never when the row was made: its test makes the row before the moment and has it fail after",
+   "source": "PR 43 review round 3, logic",
+   "added": "2026-12-23",
+   "ref": "test/worker/booking/booking-in-request-cancels.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M474",
+   "class": "money",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "a vendor's silence is never the end of an ask: what it may have made holds the thing until its word is likely in, tested with the first call made and its answer lost, then asked again under another key",
+   "source": "PR 43 audit of 72b8dd51a, item 3",
+   "added": "2026-12-23",
+   "ref": "test/worker/money/payment-refunds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M475",
+   "class": "ui",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "every way into a refusal is read in the words it gives there, listed from the conditions that refuse and not from the case reported: a line that says something changed is true only where the page the person sees has changed, so the words are chosen by what the page shows, and the state is drawn with its list as it then stands",
+   "source": "PR 43 review rounds 5 and 6, ui",
+   "added": "2026-12-23",
+   "ref": "test/worker/money/payment-refunds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M476",
+   "class": "logic",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "a check that nothing has changed since a page opened compares only what cannot come back to what it was: a sum of several parts can, as one part falls and another rises, so each part that moves by itself is compared, or a number that only grows; and the model that runs the code is given every way a part can move",
+   "source": "PR 43 review round 7, logic",
+   "added": "2026-12-23",
+   "ref": "test/worker/money/payment-refunds.test.ts",
+   "automate": "test"
   }
  ]
 }

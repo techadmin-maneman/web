@@ -6,7 +6,7 @@ import { readFile } from "node:fs/promises";
 import type { Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, json, type OpsReply } from "./answer.ts";
+import { answer, changedBy, fails, json, type OpsReply } from "./answer.ts";
 import { DAY_MONEY, TASKS } from "./fixtures.ts";
 import { expectBadgeInColumn, expectTableFits, expectTotals } from "./table-fits.ts";
 import { today } from "../../apps/ops/src/content/today.ts";
@@ -30,6 +30,7 @@ const LEDGER = {
       status: "captured",
       amount: 3_200_000,
       refunded_amount: 0,
+      refunds: { given_back: 0, sent: 0, failed: 0, asked: 0 },
       created_at: "2026-09-20T05:00:00.000Z",
       captured_at: "2026-09-20T05:00:00.000Z",
       books: "refused" as const,
@@ -44,6 +45,7 @@ const LEDGER = {
       status: "partially_refunded",
       amount: 220_000,
       refunded_amount: 20_000,
+      refunds: { given_back: 20_000, sent: 20_000, failed: 0, asked: 0 },
       created_at: "2026-09-18T05:00:00.000Z",
       captured_at: "2026-09-18T05:00:00.000Z",
       books: "applied" as const,
@@ -210,25 +212,149 @@ test("adds up what was paid, less a payment that failed, and what the links woul
 });
 
 // Finance own refunds but reach a client's page only with Customer Care's access: the refund is on the ledger's row.
-test("refunds what is left of a payment from its ledger row, with why", async ({ page }) => {
-  const paid = LEDGER.payments[1];
-  const sent: unknown[] = [];
+// Once sent, the row's status says it is on its way, and nothing beside it says so again.
+for (const { what, rupeesSent, sums, left } of [
+  {
+    what: "what is left",
+    rupeesSent: "2,000",
+    sums: { given_back: 220_000, sent: 220_000, failed: 0, asked: 1 },
+    left: 0,
+  },
+  { what: "a part", rupeesSent: "500", sums: { given_back: 70_000, sent: 70_000, failed: 0, asked: 1 }, left: 1 },
+] as const) {
+  test(`refunds ${what} of a payment from its ledger row, with why, and says so once`, async ({ page }) => {
+    const [first, paid] = LEDGER.payments;
+    const amount = sums.given_back - 20_000;
+    const ledger = changedBy(LEDGER, { ...LEDGER, payments: [first, { ...paid, refunds: sums }] }, json({ amount }));
+    const sent: unknown[] = [];
+    await answer(page, {
+      "GET /api/payments/ledger": ledger.read,
+      [`POST /api/payments/${paid?.id ?? ""}/refund`]: (route: Route) => {
+        sent.push(route.request().postDataJSON());
+        return ledger.write(route);
+      },
+    });
+    await page.goto("/ledger");
+    const payments = page.getByRole("region", { name: copy.payments.title, exact: true });
+    const row = payments.getByRole("row").filter({ hasText: "Rohit Malhotra" });
+    await row.getByRole("button", { name: clients.payments.refundLabel("Rs. 2,000") }).click();
+    const drawer = page.getByRole("dialog", { name: clients.payments.refundLabel("Rs. 2,000") });
+    await drawer.getByRole("textbox", { name: clients.payments.refundReason }).fill("Paid twice through the app");
+    await drawer.getByLabel(clients.payments.refundAmount).fill(rupeesSent.replace(",", ""));
+    await drawer.getByRole("button", { name: clients.payments.refundConfirm(`Rs. ${rupeesSent}`) }).click();
+    await expect(row).toContainText(`${copy.payments.refundProcessing}Rs. ${rupeesSent}`);
+    await expect(row.getByRole("status")).toHaveCount(0);
+    await expect(row.getByRole("button", { name: clients.payments.refundLabel("Rs. 1,500") })).toHaveCount(left);
+    await expect(payments.getByRole("heading", { name: copy.payments.title })).toBeFocused();
+    const part = left === 0 ? {} : { amount };
+    const reason = "Paid twice through the app";
+    expect(sent).toEqual([{ reason, ...part, key: expect.any(String), seen: paid?.refunds }]);
+    await expectTableFits(page, payments.getByRole("table"), { to: 1024 });
+  });
+}
+
+// A filter by status keeps to it once the list is read again, so the row it no longer fits goes, and its new one finds it.
+test("moves a payment refunded under a status filter to the status it then has", async ({ page }) => {
+  const [first, paid] = LEDGER.payments;
+  const sent = { ...paid, refunds: { given_back: 220_000, sent: 220_000, failed: 0, asked: 1 } };
+  const ledger = changedBy(LEDGER, { ...LEDGER, payments: [first, sent] }, json({ amount: 200_000 }));
   await answer(page, {
-    "GET /api/payments/ledger": json(LEDGER),
-    [`POST /api/payments/${paid?.id ?? ""}/refund`]: (route: Route) => {
-      sent.push(route.request().postDataJSON());
-      return json({ amount: 200_000 })(route);
-    },
+    "GET /api/payments/ledger": ledger.read,
+    [`POST /api/payments/${paid?.id ?? ""}/refund`]: ledger.write,
   });
   await page.goto("/ledger");
   const payments = page.getByRole("region", { name: copy.payments.title, exact: true });
+  const status = payments.getByRole("combobox", { name: copy.payments.columns[7] });
   const row = payments.getByRole("row").filter({ hasText: "Rohit Malhotra" });
+  await status.selectOption({ label: copy.statuses.partially_refunded });
   await row.getByRole("button", { name: clients.payments.refundLabel("Rs. 2,000") }).click();
   const drawer = page.getByRole("dialog", { name: clients.payments.refundLabel("Rs. 2,000") });
   await drawer.getByRole("textbox", { name: clients.payments.refundReason }).fill("Paid twice through the app");
   await drawer.getByRole("button", { name: clients.payments.refundConfirm("Rs. 2,000") }).click();
-  await expect(row.getByRole("status")).toHaveText(clients.payments.refundAsked("Rs. 2,000"));
-  expect(sent).toEqual([{ reason: "Paid twice through the app" }]);
+  await expect(row).toHaveCount(0);
+  await expect(payments.getByText(tables.none)).toBeVisible();
+  await expect(payments.getByRole("heading", { name: copy.payments.title })).toBeFocused();
+
+  await status.selectOption({ label: copy.payments.refundProcessing });
+  await expect(row).toContainText(`${copy.payments.refundProcessing}Rs. 2,000`);
+});
+
+// Another drawer's refund went first: nothing more is sent, and the row shows what is left now.
+for (const { code, what, sums, left } of [
+  {
+    code: "terms_changed",
+    what: "another was sent",
+    sums: { given_back: 70_000, sent: 70_000, failed: 0, asked: 1 },
+    left: 1,
+  },
+  {
+    code: "refund_not_due",
+    what: "all of it went back",
+    sums: { given_back: 220_000, sent: 220_000, failed: 0, asked: 1 },
+    left: 0,
+  },
+] as const) {
+  test(`refuses a refund where ${what} since its drawer opened, and shows the latest`, async ({ page }) => {
+    const [first, paid] = LEDGER.payments;
+    const moved = { ...LEDGER, payments: [first, { ...paid, refunds: sums }] };
+    const ledger = changedBy(LEDGER, moved, fails(409, code));
+    await answer(page, {
+      "GET /api/payments/ledger": ledger.read,
+      [`POST /api/payments/${paid?.id ?? ""}/refund`]: ledger.write,
+    });
+    await page.goto("/ledger");
+    const payments = page.getByRole("region", { name: copy.payments.title, exact: true });
+    const row = payments.getByRole("row").filter({ hasText: "Rohit Malhotra" });
+    await row.getByRole("button", { name: clients.payments.refundLabel("Rs. 2,000") }).click();
+    const drawer = page.getByRole("dialog", { name: clients.payments.refundLabel("Rs. 2,000") });
+    await drawer.getByRole("textbox", { name: clients.payments.refundReason }).fill("Paid twice through the app");
+    await drawer.getByRole("button", { name: clients.payments.refundConfirm("Rs. 2,000") }).click();
+    await expect(page.getByRole("main").getByText(clients.payments.refundErrors[code])).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(row.getByRole("button", { name: clients.payments.refundLabel("Rs. 2,000") })).toHaveCount(0);
+    await expect(row.getByRole("button", { name: clients.payments.refundLabel("Rs. 1,500") })).toHaveCount(left);
+    // The page is drawn again, so its own heading has the keyboard.
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  });
+}
+
+// A payment wholly on its way back read "Paid" with no Refund button, and nothing found it.
+test("says a refund is on its way, how much, and finds it by its state", async ({ page }) => {
+  const [first, paid] = LEDGER.payments;
+  // A try that took no money: what its visit owes back is another payment's.
+  const none = {
+    ...first,
+    ...{ id: "6a000000-0000-4000-8000-000000000003", reference: "MM-R-3", status: "failed", captured_at: null },
+    refunds: { given_back: 50_000, sent: 50_000, failed: 0, asked: 0 },
+  };
+  const whole = { ...first, refunds: { given_back: 3_200_000, sent: 3_200_000, failed: 0, asked: 1 } };
+  const part = { ...paid, refunds: { given_back: 70_000, sent: 70_000, failed: 0, asked: 1 } };
+  await answer(page, { "GET /api/payments/ledger": json({ ...LEDGER, payments: [none, whole, part] }) });
+  await page.goto("/ledger");
+  const payments = page.getByRole("region", { name: copy.payments.title, exact: true });
+  const rows = payments.locator("tbody tr");
+  const processing = copy.payments.refundProcessing;
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).not.toContainText(processing);
+  const status = payments.getByRole("cell").filter({ hasText: processing });
+  await expect(status).toHaveText([`${processing}Rs. 32,000`, `${processing}Rs. 500`]);
+
+  await payments.getByRole("combobox", { name: copy.payments.columns[7] }).selectOption({ label: processing });
+  await expect(rows).toHaveCount(2);
+
+  await rows
+    .nth(1)
+    .getByRole("button", { name: /MM-R-1/ })
+    .click();
+  await expect(page.getByRole("dialog", { name: "Rohit Malhotra" })).toContainText(`${processing}Rs. 500`);
+  await page.getByRole("dialog").getByRole("button", { name: CLOSE }).click();
+
+  const saving = page.waitForEvent("download");
+  await page.getByRole("button", { name: copy.export }).click();
+  const text = await readFile(await (await saving).path(), "utf8");
+  expect(text.split(processing)).toHaveLength(3);
+  expect(text).toContain(`${processing} Rs. 32,000`);
+  expect(text).toContain(`${processing} Rs. 500`);
 });
 
 test("keeps each Books badge whole in a column of its own at every width, its longest words included", async ({

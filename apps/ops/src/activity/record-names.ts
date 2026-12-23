@@ -70,7 +70,7 @@ function targetNamed({ subject }: Touched): string | null {
 const KNOWN_BY: Readonly<Partial<Record<string, (touched: Touched) => string | null>>> = {
   alert: ({ detail }) => {
     const kind = textOf(detail?.kind);
-    return kind === null ? null : alertTitle(kind);
+    return kind === null ? null : alertTitle(kind, detail?.unanswered === true);
   },
   blackout: daysClosed,
   consent: ({ detail }) => wordsFor(clients.consents.purposes, detail?.purpose),

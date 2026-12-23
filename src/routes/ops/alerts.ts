@@ -41,6 +41,9 @@ const AlertSchema = z
     send_again: z.boolean().openapi({
       description: "Its work can be sent again from here: a message, a lead to the CRM, or an erasure there.",
     }),
+    unanswered: z.boolean().openapi({
+      description: "About a refund Razorpay gave no answer to, so it may have been made: look there before refunding.",
+    }),
   })
   .strict()
   .openapi("OpenAlert");
@@ -109,6 +112,7 @@ const shown = (alert: OpenAlert & { readonly about: string | null }) => ({
   told_at: alert.toldAt,
   last_seen_at: alert.lastSeenAt,
   send_again: maySendAgain(alert.kind),
+  unanswered: alert.unanswered,
 });
 
 function auditOf(c: Context<AppEnv>, alert: OpenAlert, action: AuditAction): AuditEntry {
@@ -118,7 +122,7 @@ function auditOf(c: Context<AppEnv>, alert: OpenAlert, action: AuditAction): Aud
     action,
     subject: { kind: "alert", id: alert.id },
     requestId: c.var.requestId,
-    detail: { kind: alert.kind },
+    detail: { kind: alert.kind, ...(alert.unanswered && { unanswered: true }) },
   };
 }
 

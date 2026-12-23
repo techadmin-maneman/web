@@ -40,6 +40,8 @@ export interface RaisedAlert {
   readonly link?: string;
   /** How many times it must happen before anyone is told. Once, unless a single failure is to be expected. */
   readonly after?: number;
+  /** The refund it is about had no answer from Razorpay, so it may have been made. */
+  readonly unanswered?: boolean;
 }
 
 export type AlertOnce = (raised: RaisedAlert) => Promise<void>;
@@ -118,13 +120,13 @@ export function createAlertOnce(deps: {
     return told;
   };
 
-  return async ({ key, message, link, after = 1 }) => {
+  return async ({ key, message, link, after = 1, unanswered = false }) => {
     const alert = tell(key);
     const text = link === undefined ? message : `${message} ${OPS_ORIGIN[environment]}${link}`;
     const at = now();
     let sighting: Sighting;
     try {
-      sighting = await countSighting(db, { key, message, link: link ?? null }, at);
+      sighting = await countSighting(db, { key, message, link: link ?? null, unanswered }, at);
       if (!isTellingDue(sighting, after, retellAfterMs(key), at)) return;
       if (!(await markTold(db, sighting, at))) return;
     } catch (error) {
@@ -224,18 +226,19 @@ export const resolveAlertStatement = (db: D1Database, key: string, now: Date): D
 /** Opens the key's alert, or counts one more sighting of the open one. */
 async function countSighting(
   db: D1Database,
-  alert: { key: string; message: string; link: string | null },
+  alert: { key: string; message: string; link: string | null; unanswered: boolean },
   now: Date,
 ): Promise<Sighting> {
   const row = await db
     .prepare(
-      `INSERT INTO alerts (id, key, message, link, count, first_seen_at, last_seen_at)
-       VALUES (?1, ?2, ?3, ?4, 1, ?5, ?5)
+      `INSERT INTO alerts (id, key, message, link, count, first_seen_at, last_seen_at, unanswered)
+       VALUES (?1, ?2, ?3, ?4, 1, ?5, ?5, ?6)
        ON CONFLICT (key) WHERE resolved_at IS NULL DO UPDATE SET
-         count = count + 1, message = excluded.message, link = excluded.link, last_seen_at = excluded.last_seen_at
+         count = count + 1, message = excluded.message, link = excluded.link, last_seen_at = excluded.last_seen_at,
+         unanswered = excluded.unanswered
        RETURNING id, count, first_seen_at, last_told_at`,
     )
-    .bind(crypto.randomUUID(), alert.key, alert.message, alert.link, now.toISOString())
+    .bind(crypto.randomUUID(), alert.key, alert.message, alert.link, now.toISOString(), alert.unanswered ? 1 : 0)
     .first<{ id: string; count: number; first_seen_at: string; last_told_at: string | null }>();
   if (row === null) throw new Error("the alert was not kept");
   return { id: row.id, count: row.count, firstSeenAt: row.first_seen_at, lastToldAt: row.last_told_at };
