@@ -19,12 +19,21 @@ import {
   thenWords,
   watchedWords,
 } from "../../../../apps/ops/src/flows/drawer-words.ts";
-import { branchAdded, fallAdded, ON, OWN, removed, waitAdded } from "../../../../apps/ops/src/flows/flow-edit.ts";
+import {
+  branchAdded,
+  fallAdded,
+  moved,
+  ON,
+  OWN,
+  removed,
+  waitAdded,
+} from "../../../../apps/ops/src/flows/flow-edit.ts";
 import { placeWords } from "../../../../apps/ops/src/flows/step-words.ts";
 import { CHANGES } from "../../../../apps/ops/src/content/flows.ts";
 import { allPaths, dropOf, pathOf, pathsOfStep, treeOf } from "../../../../apps/ops/src/flows/flow-tree.ts";
 import type { FlowView } from "../../../../apps/ops/src/flows/flow-view.ts";
 import type { FlowRead } from "../../../../apps/ops/src/flows/step-words.ts";
+import { answersOf } from "../../../../src/policy/flow-answers.ts";
 import type { FlowStep } from "../../../../src/policy/flows.ts";
 import { FLOW_READS, flowRead } from "./flow-reads.ts";
 
@@ -187,6 +196,21 @@ describe("the drawers of a flow", () => {
     expect(comesAfter(flow, "wait_1")).toBe(new Map(placesIn(flow, treeOf(flow))).get("week_own"));
     for (const id of ["few_hours", "still_going_ahead", "lost_wait"])
       expect(comesAfter(after, id)).toBe(afterWhat(after, id));
+  });
+
+  it("say where a step stands by words no other place it could go to has", () => {
+    expect(comesAfter(after, "week_none")).toBe("Nudge them? WhatsApp about launches not given");
+    expect(comesAfter(after, "two_days")).toBe("Fit booked already?");
+    // The steps of a flow whose messages go at once are not moved.
+    for (const flow of FLOW_READS.filter(({ id }) => answersOf(id).length > 0))
+      for (const { id, kind } of flow.definition.steps) {
+        if (kind === "end") continue;
+        const others = placesIn(flow, treeOf(flow)).filter(
+          ([place]) => place !== id && moved(flow, id, place) !== null,
+        );
+        const alike = others.filter(([, words]) => words === comesAfter(flow, id));
+        expect(alike, `${flow.id} ${id}`).toEqual([]);
+      }
   });
 
   it("name an end as an end, though a path aside has nothing before it", () => {

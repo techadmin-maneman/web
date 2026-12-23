@@ -5,7 +5,18 @@ import type { FlowChange, PutOn } from "@rules/policy/flow-diff.ts";
 import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
 import { drawers, editing } from "../content/flow-drawers.ts";
 import { CHANGES, steps, tree } from "../content/flows.ts";
-import { afterWhat, fallTo, goalWords, howLate, ifPast, placeCalled, tellApart, watchedWords } from "./drawer-words.ts";
+import {
+  afterWhat,
+  comesAfter,
+  fallTo,
+  goalWords,
+  howLate,
+  ifPast,
+  placeCalled,
+  putWords,
+  tellApart,
+  watchedWords,
+} from "./drawer-words.ts";
 import { allPaths, dropOf, otherWay, pathOf, stepsIn, treeOf } from "./flow-tree.ts";
 import { goesWords, lower, placeWords, waitWords, type FlowRead } from "./step-words.ts";
 
@@ -26,35 +37,6 @@ function kindWords(flow: FlowRead, id: string): string {
   if (step === undefined) return named(flow, id);
   const name = named(flow, id);
   return step.kind === "branch" ? copy.kinds.branch(name, step.paths.length + 1) : copy.kinds[step.kind](name);
-}
-
-/** The place a step was put on, as its drawer names it. */
-function putWords(flow: FlowRead, on: PutOn): string | undefined {
-  if ("aside" in on) return placeCalled(flow, `path:aside:${on.aside}`);
-  if ("fall" in on) return placeCalled(flow, `fall:${on.fall}`);
-  if (on.step === null) return placeCalled(flow, "start");
-  const path = on.path ?? (stepIn(flow, on.step)?.kind === "branch" ? "else" : null);
-  return placeCalled(flow, path === null ? on.step : `path:${on.step}:${String(path)}`);
-}
-
-/** Every place one step alone is led to from. */
-function placesOf({ definition: { steps, asides = [] } }: FlowRead, id: string): PutOn[] {
-  return [
-    ...(steps[0]?.id === id ? [{ step: null, path: null }] : []),
-    ...steps.flatMap((step): PutOn[] => {
-      if (step.kind === "end") return [];
-      if (step.kind !== "branch") return step.next === id ? [{ step: step.id, path: null }] : [];
-      const paths = step.paths.flatMap(({ next }, path) => (next === id ? [{ step: step.id, path }] : []));
-      return [...paths, ...(step.otherwise === id ? [{ step: step.id, path: null }] : [])];
-    }),
-    ...asides.flatMap(({ id: aside, next }) => (next === id ? [{ aside }] : [])),
-  ];
-}
-
-/** What a step moved came after: the one place that led to it, else where the several met. */
-function cameAfter(flow: FlowRead, id: string): string {
-  const [only, ...others] = placesOf(flow, id);
-  return (only !== undefined && others.length === 0 ? putWords(flow, only) : undefined) ?? afterWhat(flow, id);
 }
 
 /** Each path of a branch, everyone else's last, by its words and where it leads. */
@@ -229,7 +211,7 @@ export function changeWords(was: FlowRead, now: FlowRead, change: FlowChange): s
       const place = (change.on === null ? undefined : putWords(now, change.on)) ?? afterWhat(now, change.step);
       return nowWords(
         named(now, change.step),
-        [copy.after(cameAfter(was, change.step)), copy.after(place)],
+        [copy.after(comesAfter(was, change.step)), copy.after(place)],
         [onPath(was, change.step), onPath(now, change.step)],
       );
     }

@@ -2,6 +2,7 @@
 // (../content/flow-drawers.ts): why it is locked, what it comes after and where it leads.
 
 import { isHeldToWords, NAMES_A_TIME } from "@rules/policy/flow-edits.ts";
+import type { PutOn } from "@rules/policy/flow-diff.ts";
 import { fallsOf, reachedFrom, type Fall, type FlowDefinition, type FlowStep } from "@rules/policy/flows.ts";
 import { CHANGES } from "../content/flows.ts";
 import { drawers as copy, editing } from "../content/flow-drawers.ts";
@@ -148,11 +149,42 @@ export function placeCalled(flow: FlowRead, place: string): string | undefined {
   return places.get(place);
 }
 
-/** What a step comes after, as its row says it: where one step alone leads to it, by the name that is chosen by. */
+/** The place a step was put on, as its drawer names it. */
+export function putWords(flow: FlowRead, on: PutOn): string | undefined {
+  if ("aside" in on) return placeCalled(flow, `path:aside:${on.aside}`);
+  if ("fall" in on) return placeCalled(flow, `fall:${on.fall}`);
+  if (on.step === null) return placeCalled(flow, "start");
+  const path = on.path ?? (flow.definition.steps.find(({ id }) => id === on.step)?.kind === "branch" ? "else" : null);
+  return placeCalled(flow, path === null ? on.step : `path:${on.step}:${String(path)}`);
+}
+
+/** Every place one step alone is led to from. */
+function placesOf({ definition: { steps, asides = [] } }: FlowRead, id: string): PutOn[] {
+  return [
+    ...(steps[0]?.id === id ? [{ step: null, path: null }] : []),
+    ...steps.flatMap((step): PutOn[] => {
+      if (step.kind === "end") return [];
+      if (step.kind !== "branch") return step.next === id ? [{ step: step.id, path: null }] : [];
+      const paths = step.paths.flatMap(({ next }, path) => (next === id ? [{ step: step.id, path }] : []));
+      return [...paths, ...(step.otherwise === id ? [{ step: step.id, path: null }] : [])];
+    }),
+    ...asides.flatMap(({ id: aside, next }) => (next === id ? [{ aside }] : [])),
+  ];
+}
+
+/**
+ * What a step comes after, by the name that place is chosen by: the one place that leads to it; or, where several ways
+ * meet at it, what they all come from, and never one of them, which is a place of its own.
+ */
 export function comesAfter(flow: FlowRead, id: string): string {
-  const [only, ...others] = flow.definition.steps.filter((step) => leadsTo(step).includes(id));
-  const isAlone = only !== undefined && others.length === 0;
-  return (isAlone ? placeCalled(flow, only.id) : undefined) ?? afterWhat(flow, id);
+  const { steps } = flow.definition;
+  const [only, ...others] = placesOf(flow, id);
+  const words = afterWhat(flow, id);
+  if (only === undefined) return words;
+  if (others.length === 0) return putWords(flow, only) ?? words;
+  const parted = partedAt(steps, id);
+  const isPlace = steps.some((step) => placeCalled(flow, step.id) === words);
+  return (isPlace && parted !== undefined ? placeCalled(flow, parted.id) : undefined) ?? words;
 }
 
 /** Where a way leads: by the path it is first on, or, where that or its own words are another's too, as a place is. */
