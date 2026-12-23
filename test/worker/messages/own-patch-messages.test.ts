@@ -230,8 +230,7 @@ describe("the nudge", () => {
     const approved = { awaiting: new Set<never>(), reviewLink: null };
     expect(await nudge(evening(), HOUR, approved)).toEqual([]);
     await env.DB.prepare("DELETE FROM current_patches").run();
-    // The welcome was the day's one promotional message.
-    expect(await nudge(evening(), HOUR, approved)).toEqual([]);
+    // The welcome, or it is the day's one promotional message.
     await env.DB.prepare("DELETE FROM outbound_messages").run();
     expect(await nudge(evening(), HOUR, approved)).toHaveLength(1);
   });

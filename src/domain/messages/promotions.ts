@@ -2,7 +2,7 @@
 // (src/config/message-templates.ts, `STOP_LINKS`). A cohort's message is Growth's own, and no flow's.
 
 import type { MessageKind } from "../../config/message-kinds.ts";
-import { PROMOTIONS_APART_MS } from "../../policy/promotions.ts";
+import { indiaDate, indiaInstant } from "../../lib/india-time.ts";
 
 /** The ones a flow's step sends. */
 export const PROMOTIONAL_STEPS: ReadonlySet<MessageKind> = new Set<MessageKind>([
@@ -15,10 +15,10 @@ export const PROMOTIONAL_STEPS: ReadonlySet<MessageKind> = new Set<MessageKind>(
 /** With the one that goes at once, whatever went before it. */
 const PROMOTIONAL = [...PROMOTIONAL_STEPS, "own_patch_welcome"].map((kind) => `'${kind}'`).join(", ");
 
-/** Since when a promotional message counts towards the day's. */
-export const promotionsSince = (now: Date): string => new Date(now.getTime() - PROMOTIONS_APART_MS).toISOString();
+/** Since when a promotional message counts towards the day's: midnight in India. */
+export const promotionsSince = (now: Date): string => indiaInstant(indiaDate(now), "00:00").toISOString();
 
-/** How many of them went to `person`, or are about to, after `since`, each a piece of the SQL around it. */
+/** How many of them went to `person`, or are about to, from `since` on, each a piece of the SQL around it. */
 export const promotionsSql = (person: string, since: string): string =>
   `(SELECT COUNT(*) FROM outbound_messages promo INDEXED BY outbound_messages_by_person WHERE promo.person_id = ${person}
-     AND promo.kind IN (${PROMOTIONAL}) AND promo.created_at > ${since} AND promo.state NOT IN ('skipped', 'failed'))`;
+     AND promo.kind IN (${PROMOTIONAL}) AND promo.created_at >= ${since} AND promo.state NOT IN ('skipped', 'failed'))`;

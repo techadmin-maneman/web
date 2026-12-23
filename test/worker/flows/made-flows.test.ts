@@ -147,6 +147,64 @@ describe("a flow ops made", () => {
     expect(results).toHaveLength(often === "once_a_subject" ? 1 : 2);
   });
 
+  it.each([
+    ["half an hour apart", 30],
+    ["a minute apart", 1],
+    ["in one minute", 0.5],
+  ])("starts one anew for good where their visit is moved twice, %s", async (_, apart) => {
+    await aFlow("moved", [{ event: "visit_moved", often: "anew" }], later(-10), [
+      { id: "hour", kind: "wait", until: { after: "trigger", by: { hours: 1 } }, next: "told" },
+      { id: "told", kind: "message", template: "first_check_in_v1", goes: "any_time", late: "any", next: "end" },
+      { id: "end", kind: "end", outcome: "done" },
+    ]);
+    await aTechnician({ id: "t1" });
+    await aVisit({ id: "v", person_id: ONE, technician_id: "t1", window_start: "2026-10-05T04:30:00.000Z" });
+    const moved = (id: string, at: Date) =>
+      run(
+        `INSERT INTO visit_changes (id, appointment_id, person_id, kind, notice, was_start, now_start, created_at)
+         VALUES (?1, 'v', ?2, 'moved', 'free', '2026-10-05T04:30:00.000Z', '2026-10-06T04:30:00.000Z', ?3)`,
+        ...[id, ONE, at.toISOString()],
+      );
+    // Every minute for two hours, past the longer look at minute 17.
+    const swaps: string[] = [];
+    for (let at = 0; at <= 120; at += 1) {
+      if (at === 1) await moved("first", later(0.2));
+      if (at === Math.ceil(apart + 0.2)) await moved("second", later(apart + 0.2));
+      await looks(later(at));
+      const open = await env.DB.prepare("SELECT counted_from FROM flow_runs WHERE ended_at IS NULL").first(
+        "counted_from",
+      );
+      if (typeof open === "string" && open !== swaps.at(-1)) swaps.push(open);
+    }
+    const second = later(apart + 0.2).toISOString();
+    expect(swaps).toEqual(apart < 1 ? [second] : [later(0.2).toISOString(), second]);
+    expect(await kinds()).toEqual(["first_check_in"]);
+  });
+
+  it("ends by a start told of late only what began before it", async () => {
+    await aFlow("both", [
+      { event: "visit_cancelled", often: "anew" },
+      { event: "visit_moved", often: "every_time" },
+    ]);
+    await aTechnician({ id: "t1" });
+    await aVisit({ id: "v", person_id: ONE, technician_id: "t1", window_start: "2026-10-05T04:30:00.000Z" });
+    const change = (kind: "moved" | "cancelled", at: Date) =>
+      run(
+        `INSERT INTO visit_changes (id, appointment_id, person_id, kind, notice, was_start, now_start, created_at)
+         VALUES (?1, 'v', ?2, ?1, 'free', '2026-10-05T04:30:00.000Z', ?3, ?4)`,
+        ...[kind, ONE, kind === "moved" ? "2026-10-06T04:30:00.000Z" : null, at.toISOString()],
+      );
+    await change("moved", later(-1));
+    await looks();
+    await change("cancelled", later(-2));
+    await looks(later(1));
+    const { results } = await env.DB.prepare("SELECT event, outcome FROM flow_runs ORDER BY event").all();
+    expect(results).toEqual([
+      { event: "visit_cancelled", outcome: null },
+      { event: "visit_moved", outcome: null },
+    ]);
+  });
+
   it("takes a person each time where it says so", async () => {
     await aFlow("each-time", [{ event: "number_left", often: "every_time" }]);
     await leadAt(ONE, later(-3));
@@ -285,21 +343,55 @@ describe("promotional messages of the flows", () => {
     await leadAt(ONE, later(-1));
   });
 
-  it("reach a person once a day, whichever flow they are of, and the next a day after", async () => {
+  /** Of each flow, how its run ended and what became of its message. */
+  const became = async () =>
+    (
+      await env.DB.prepare(
+        `SELECT r.outcome, d.result FROM flow_runs r LEFT JOIN flow_steps_done d ON d.run_id = r.id ORDER BY d.result`,
+      ).all()
+    ).results;
+
+  it("reach a person once a day, whichever flow they are of, and the second is dropped at once", async () => {
     await looks();
-    await looks(later(1));
     expect(await promoted()).toHaveLength(1);
-    await looks(later(24 * 60 - 1));
-    expect(await promoted()).toHaveLength(1);
+    expect(await became()).toEqual([
+      { outcome: "done", result: "not_sent" },
+      { outcome: "done", result: "sent" },
+    ]);
     await looks(later(24 * 60));
-    expect((await promoted()).map(({ flow }) => flow).toSorted()).toEqual(["offer-a", "offer-b"]);
-    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM flow_runs WHERE outcome = 'done'").first("n")).toBe(2);
+    expect(await promoted()).toHaveLength(1);
   });
 
-  it("reach them once where two passes chose before either wrote, and the other flow's still goes a day after", async () => {
-    // Read at a day's limit of none, so both are in their flow and neither was sent anything.
-    const pass = passOf({ db: env.DB, now: NOW, log: createLogger(), hours: 18, figures: FIGURES });
-    await serveMadeFlows(env.DB, () => Promise.resolve({ ...pass, promotionsADay: 0 }));
+  it("drop the second alone: what follows it goes on that minute", async () => {
+    const next = { ...PROMOTES[0], id: "visit", template: "own_patch_care_v1" };
+    await run("DELETE FROM flow_versions WHERE flow_id = 'offer-b'");
+    await run("DELETE FROM flows WHERE id = 'offer-b'");
+    await aFlow("offer-b", LEAD_STARTS, later(-10), [{ ...PROMOTES[0], next: "visit" }, next, ...PROMOTES.slice(1)]);
+    await looks();
+    await looks(later(1));
+    expect((await kinds()).toSorted()).toEqual(["own_patch_care", "own_patch_nudge"]);
+  });
+
+  // 11.55 at night, and a minute past twelve.
+  it.each([
+    [355, 0],
+    [361, 1],
+  ])("count by the date in India: one sent at 11.50 pm, %i minutes after six leaves room for %i", async (at, room) => {
+    await run(
+      `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
+       VALUES ('late', ?2, ?1, 'own_patch_welcome', 'person', ?1, 'sent', ?2)`,
+      ...[ONE, later(350).toISOString()],
+    );
+    await run("UPDATE leads SET created_at = ?1", later(at - 1).toISOString());
+    await looks(later(at));
+    expect(await promoted()).toHaveLength(room);
+  });
+
+  it("reach them once where two passes chose before either wrote, and the other is dropped at the next look", async () => {
+    // Read before their hour had come, so both are in their flow and neither was sent anything.
+    await run("UPDATE flow_versions SET definition = replace(definition, 'any_time', 'from_reminder_hour')");
+    const pass = passOf({ db: env.DB, now: NOW, log: createLogger(), hours: 23, figures: FIGURES });
+    await serveMadeFlows(env.DB, () => Promise.resolve(pass));
     const { results } = await env.DB.prepare("SELECT id FROM flow_runs").all<{ id: string }>();
     expect(results).toHaveLength(2);
     const choices = results.map(({ id: runId }) => {
@@ -309,10 +401,10 @@ describe("promotional messages of the flows", () => {
     });
     const written = await Promise.all(choices.map((choice) => writePass(env.DB, choice, NOW)));
     expect(written.flatMap(({ messages }) => messages)).toHaveLength(1);
-    expect(await promoted()).toHaveLength(1);
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM flow_runs WHERE ended_at IS NULL").first("n")).toBe(1);
-    await looks(later(24 * 60));
-    expect(await promoted()).toHaveLength(2);
+    await looks(later(1));
+    expect(await promoted()).toHaveLength(1);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM flow_runs WHERE ended_at IS NULL").first("n")).toBe(0);
   });
 
   it("count one a release's flow sent, and not one that never went", async () => {
@@ -324,12 +416,14 @@ describe("promotional messages of the flows", () => {
         later(-60).toISOString(),
         ONE,
       );
-    await sent("sent");
+    await sent("skipped");
     await looks();
-    expect(await promoted()).toHaveLength(0);
-    await run("UPDATE outbound_messages SET state = 'skipped'");
-    await looks(later(1));
     expect(await promoted()).toHaveLength(1);
+    await run("DELETE FROM outbound_messages");
+    await sent("sent");
+    await aFlow("offer-c", LEAD_STARTS, later(-10), PROMOTES);
+    await looks(later(1));
+    expect(await promoted()).toHaveLength(0);
   });
 
   it("hold back no message about their visits", async () => {
@@ -348,7 +442,7 @@ describe("promotional messages of the flows", () => {
 
 describe("a flow ops made, on its page", () => {
   it("counts who is in it, and nobody where nobody is", async () => {
-    await aFlow("new-lead", LEAD_STARTS, later(-10), PROMOTES);
+    await aFlow();
     const page = async () => {
       const [flow, listed] = await Promise.all([
         flowInFull(env.DB, "new-lead", NOW, createLogger()),
@@ -358,16 +452,8 @@ describe("a flow ops made, on its page", () => {
       return [flow?.in_it, flow?.waiting];
     };
     expect(await page()).toEqual([0, {}]);
-    await aConsent(ONE, { purpose: "whatsapp_launches" });
     await leadAt(ONE, later(-1));
-    await run(
-      `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
-       VALUES ('w1', ?2, ?1, 'own_patch_welcome', 'person', ?1, 'sent', ?2)`,
-      ONE,
-      later(-60).toISOString(),
-    );
     await looks();
-    // Held back for the day at its first step.
-    expect(await page()).toEqual([1, { offer: 1 }]);
+    expect(await page()).toEqual([1, { day: 1 }]);
   });
 });

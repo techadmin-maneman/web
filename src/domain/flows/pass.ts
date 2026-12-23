@@ -205,7 +205,13 @@ export async function doOpen(
     for (const { step, after } of open) {
       if (!given.serves(after) || !taking.hasRoom(step)) continue;
       const answer = (await kinds[step.kind]?.ask(step, run.reach)) ?? "held";
-      if (answer === "held" || (answer === "goes" && promotions.holds(run, step))) continue;
+      if (answer === "held") continue;
+      if (answer === "goes" && promotions.holds(run, step)) {
+        // Dropped with no message at all: one written would go.
+        settled.push({ runId: run.id, step: step.id, kind: "message", result: "not_sent", message: null, ...stood });
+        came.set(step.id, "not_sent");
+        continue;
+      }
       if (taking.add({ run, step, id: crypto.randomUUID(), answer }) && answer === "goes") promotions.add(run, step);
     }
     for (const { step, id, answer } of taking.taken.filter((each) => each.run === run)) {
