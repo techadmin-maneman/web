@@ -4,7 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { renderMessage, type TemplateName } from "../../../src/config/message-templates.ts";
+import { renderMessage } from "../../../src/config/message-templates.ts";
 import { confirmBooking } from "../../../src/domain/booking/bookings.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { REMINDER_DAY_MOVED, visitMessage } from "../../../src/domain/messages/visit-messages.ts";
@@ -36,7 +36,7 @@ import {
 } from "./visit-messages-fixtures.ts";
 
 function recordingProvider() {
-  const sent: { to: string; template: TemplateName; params: readonly string[]; media: OutboundMessage["media"] }[] = [];
+  const sent: (Pick<OutboundMessage, "to" | "template" | "params"> & { media: OutboundMessage["media"] })[] = [];
   const provider: MessagingProvider = {
     send: ({ to, template, params, media }) => {
       sent.push({ to, template, params, media });

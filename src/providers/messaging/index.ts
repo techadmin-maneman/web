@@ -2,8 +2,9 @@
 // consumer, the login codes and the word that an account is deleted
 // (src/queues/messaging.ts); none of them knows which BSP is behind it.
 
-import { type TemplateName, type Wording } from "../../config/message-templates.ts";
+import type { Wording } from "../../config/message-templates.ts";
 import type { TemplateForm } from "../../config/approved-templates.ts";
+import type { WordedMessage } from "../../policy/own-messages.ts";
 import type { ImageType } from "../../lib/image-bytes.ts";
 import type { Logger } from "../../log.ts";
 import type { TemplateGone } from "../../policy/message-refusals.ts";
@@ -42,8 +43,8 @@ export type PhotoRead =
 export interface OutboundMessage {
   /** The recipient, as E.164. */
   readonly to: string;
-  /** A template in src/config/message-templates.ts. */
-  readonly template: TemplateName;
+  /** A template in src/config/message-templates.ts, or a message ops wrote, which goes in its `form` alone. */
+  readonly template: WordedMessage;
   /** The template's {{1}}, {{2}}, …, in order. */
   readonly params: readonly string[];
   /** The language it goes in, English where left out. MSG91 alone sends Hindi: the bridge has the English words only. */

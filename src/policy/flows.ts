@@ -182,9 +182,9 @@ type StepKind = keyof typeof STEP_RESULTS;
 
 /**
  * What this release can run, and what any release still in use can: 1 is messages, waits, checks and fall-offs, 2 calls
- * too, 3 what ops publish, with waits of their own.
+ * too, 3 the messages ops write themselves, 4 what ops publish, with waits of their own.
  */
-export const ENGINE = 3;
+export const ENGINE = 4;
 export const ENGINE_BEFORE = 1;
 
 /** The kinds this release can run. A flow with any other is read and shown, and refused at publishing. */
@@ -253,6 +253,9 @@ const Call = z.strictObject({
   off: z.literal(true).optional(),
   next: Id,
 });
+/** What of a call is approved: all that its person hears or is asked, how often they are rung and how long it waits. */
+export const CallWords = Call.pick({ script: true, asks: true, tries: true, hours_apart: true, longest: true });
+export type CallWords = z.infer<typeof CallWords>;
 const Wait = z.strictObject({
   id: Id,
   kind: z.literal("wait"),

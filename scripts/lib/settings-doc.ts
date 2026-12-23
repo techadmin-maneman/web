@@ -122,7 +122,7 @@ export function settingsDoc(): string {
     "| --- | --- | --- | --- |",
     ...opsRows(),
     "",
-    `A flow's own waits are not set there but on the flow's page, Settings · Flows (docs/decisions/0443-ops-change-the-flows.md): ${IN_FLOWS}. A wait not changed there yet still reads the figure last set here.`,
+    `A flow's own waits are not set there but on the flow's page, Settings · Flows (docs/decisions/0444-ops-change-the-flows.md): ${IN_FLOWS}. A wait not changed there yet still reads the figure last set here.`,
     "",
     "## Dated tables",
     "",

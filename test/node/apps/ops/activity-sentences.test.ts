@@ -89,9 +89,15 @@ describe("Activity's words for the records the log names", () => {
     ),
   );
 
+  /** The kinds the log reads a record's name for, however the code that writes them gives them. */
+  const named = [
+    ...readFileSync(join(ROOT, "src/domain/ops/activity.ts"), "utf8").matchAll(/WHEN '([a-z_]+)' THEN/g),
+  ].map((match) => match[1] ?? "");
+
   it("has a word for each kind", () => {
     expect(kinds.size).toBeGreaterThan(40);
-    expect([...kinds].filter((kind) => !Object.hasOwn(activity.kinds, kind))).toEqual([]);
+    expect(named.length).toBeGreaterThan(20);
+    expect([...kinds, ...named].filter((kind) => !Object.hasOwn(activity.kinds, kind))).toEqual([]);
   });
 
   it("names a message given new words as the Flows page names it, else as the Words page does", () => {

@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Source } from "../../../src/domain/flows/pass.ts";
-import { TIMED_KINDS } from "../../../src/domain/flows/step-kinds.ts";
+import { TIMED_KINDS } from "../../../src/policy/timed-messages.ts";
 import { figuresOf } from "../../../src/domain/flows/timed.ts";
 import { settle, type Place } from "../../../src/policy/flow-place.ts";
 import { walk, type Action, type Clock, type FlowFact, type RunNow } from "../../../src/policy/flow-walk.ts";

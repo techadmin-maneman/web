@@ -1,4 +1,4 @@
-# 0443. Ops change the flows
+# 0444. Ops change the flows
 
 - Status: accepted
 - Date: 2026-12-23
@@ -25,7 +25,7 @@ one, and a mistake must neither send anything nor lose anyone who is part-way.
 5. **Whoever is part-way finishes on the version they started.** A start that came about before a publish is entered on the
    version before it, just before the new one goes live. The page says how many are still on an older one; its steps count
    those on the version in force alone.
-6. **What ops publish is of engine 3** ([0441](0441-calls-in-the-flows.md), point 1), so the release before passes over it.
+6. **What ops publish is of engine 4** ([0441](0441-calls-in-the-flows.md), point 1), so the release before passes over it.
 7. **A wait of any length, anywhere, is served.** The engine works out from the version which waits lead to a message, in
    place of a list kept with each sender, and a flow's runs close only after its last wait.
 8. **A flow switched off takes nobody new.** Whoever is in it finishes, or is stopped there and then where ops say so, and
@@ -36,7 +36,7 @@ one, and a mistake must neither send anything nor lose anyone who is part-way.
 9. **A wait is set in its flow and nowhere else.** The check-in days, the credit reminders, the hours to answer a move, the
    own patch nudge and the service reminder's days are gone from Settings; Find a setting leads to the step. The stored
    values stay, as the versions a release brought still link to them. "At risk after the due date" stays in Settings for
-   the reports and tasks that read it, and migration 0326 puts the figure in force into Next service in its place.
+   the reports and tasks that read it, and migration 0327 puts the figure in force into Next service in its place.
 10. **Only what a flow can tell may be asked in it.** Conditions and fall-offs offer the facts its engine reads of the people
     in it (`src/policy/flow-answers.ts`), and the server refuses any other.
 11. **Growth at Manage changes the flows.** Clients & Care at Manage reads them and changes nothing.

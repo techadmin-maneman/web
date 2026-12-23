@@ -10,11 +10,12 @@ import { isKnownTemplate } from "../../config/message-templates.ts";
 import type { Msg91Settings } from "../../config/msg91.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";
 import type { Logger } from "../../log.ts";
+import { isOwnMessage, type WordedMessage } from "../../policy/own-messages.ts";
 import { createMsg91Templates, type HeldTemplate, type Submitted } from "../../providers/messaging/msg91-templates.ts";
 import { templatePayload } from "../../providers/messaging/template-payload.ts";
 import { FORM_COLUMNS, formOf } from "./template-form.ts";
 import { wordedSamplesOf } from "./template-samples.ts";
-import { passedSql } from "./wording-in-force.ts";
+import { passedSql, sentAsSql } from "./wording-in-force.ts";
 import { NOT_RECEIVED, type WordingStatus } from "./wordings.ts";
 
 export interface AtWhatsApp {
@@ -39,10 +40,13 @@ const UNLISTED_AFTER_MS = 24 * 60 * 60 * 1000;
 const STILL_OPEN = `w.let_go_at IS NULL AND NOT EXISTS (SELECT 1 FROM message_wording_texts o
   WHERE o.wording_id = w.id AND o.status IN ('refused', 'promotional'))`;
 
+const isWorded = (message: string): message is WordedMessage => isKnownTemplate(message) || isOwnMessage(message);
+
 const Approved = z.object({
   ...FORM_COLUMNS,
   wording_id: z.string(),
-  message: z.string().refine(isKnownTemplate, "not a message the code knows"),
+  /** The message its details are of: the one it was copied from, where it was. */
+  message: z.string().refine(isWorded, "not a message the code knows, nor one of ops' own"),
   name: z.string(),
 });
 type Approved = z.infer<typeof Approved>;
@@ -77,8 +81,10 @@ export async function submitApproved(context: AtWhatsApp): Promise<number> {
   if (msg91.submitsWords !== true) return 0;
   const { results } = await db
     .prepare(
-      `SELECT t.wording_id, t.language, t.body, t.takes, t.buttons, w.message, w.name, w.category, w.image_header
+      `SELECT t.wording_id, t.language, t.body, t.takes, t.buttons, COALESCE(m.copied_from, w.message) AS message, w.name,
+         w.category, w.image_header
        FROM message_wording_texts t JOIN message_wordings w ON w.id = t.wording_id
+         LEFT JOIN flow_messages m ON m.id = w.message
        WHERE t.status = 'approved' AND ${STILL_OPEN} ORDER BY w.approved_at, t.language LIMIT ${String(AT_ONCE)}`,
     )
     .all();
@@ -183,7 +189,7 @@ export async function readAnswers(context: AtWhatsApp): Promise<number | null> {
   const { results } = await db
     .prepare(
       // Of a version one language of which ended, the other is still read until WhatsApp has answered it too.
-      `SELECT t.wording_id, t.language, t.status, t.asked_at, t.read_at, t.missing_at, w.name, w.category
+      `SELECT t.wording_id, t.language, t.status, t.asked_at, t.read_at, t.missing_at, ${sentAsSql("w")} AS name, w.category
        FROM message_wording_texts t JOIN message_wordings w ON w.id = t.wording_id
        WHERE w.let_go_at IS NULL
          AND (t.status IN ('asked', 'with_whatsapp') OR (t.status = 'passed' AND ${STILL_OPEN}))`,

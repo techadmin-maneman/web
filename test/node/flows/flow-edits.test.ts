@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { TEMPLATES } from "../../../src/config/message-templates.ts";
-import { TIMED_KINDS } from "../../../src/domain/flows/step-kinds.ts";
+import { TIMED_KINDS } from "../../../src/policy/timed-messages.ts";
 import { editProblems, fromTheHour, isHeldToWords, NAMES_A_TIME } from "../../../src/policy/flow-edits.ts";
 import type { FlowDefinition, FlowStep, StepLocks } from "../../../src/policy/flows.ts";
 

@@ -279,6 +279,12 @@ export const TEMPLATES = {
 /** A template's name: a misspelt one is a type error, never a message that does not go. */
 export type TemplateName = keyof typeof TEMPLATES;
 
+/** The ID of a message ops wrote, which a flow's step names it by: no template of the code's begins so. */
+export type OwnMessageId = `own_${string}`;
+
+/** A message whose words ops may give: one of the code's, or one they wrote. */
+export type WordedMessage = TemplateName | OwnMessageId;
+
 /** The templates Growth may send a cohort's members, each under the launch alert's consent (`cohort_message`). */
 export const COHORT_TEMPLATES = ["cohort_consultation_v1", "cohort_app_v1"] as const satisfies readonly TemplateName[];
 export type CohortTemplate = (typeof COHORT_TEMPLATES)[number];
@@ -302,9 +308,10 @@ export interface Wording {
   readonly stop?: string;
 }
 
-/** The text with its params filled in, or null for an unknown template or a missing param. */
-export function renderMessage(name: TemplateName, params: readonly string[], wording?: string): string | null {
-  const template: string = wording ?? TEMPLATES[name];
+/** The text with its params filled in, or null for one the code has no text of or a missing param. */
+export function renderMessage(name: WordedMessage, params: readonly string[], wording?: string): string | null {
+  const template = wording ?? (isKnownTemplate(name) ? TEMPLATES[name] : null);
+  if (template === null) return null;
 
   const positions = [...template.matchAll(PARAM)].map((match) => Number(match[1]));
   if (positions.some((position) => params[position - 1] === undefined)) return null;
@@ -314,8 +321,8 @@ export function renderMessage(name: TemplateName, params: readonly string[], wor
 const PARAM = /\{\{(\d+)\}\}/g;
 
 /** Whether a message sends the client to the app, "the Mane Man app" or "in the app", and so ends with its address. */
-export const sendsToApp = (name: TemplateName): boolean =>
-  name !== "app_link_v1" && /\bthe (?:Mane Man )?app\b/.test(TEMPLATES[name]);
+export const sendsToApp = (name: WordedMessage): boolean =>
+  isKnownTemplate(name) && name !== "app_link_v1" && /\bthe (?:Mane Man )?app\b/.test(TEMPLATES[name]);
 
 /** What a message's text may end with, and the words set for it: the app's address, and the link that stops it. */
 export interface TextExtras {
@@ -329,7 +336,7 @@ export interface TextExtras {
  * it where the message carries a stop link.
  */
 export function renderWithStopLink(
-  name: TemplateName,
+  name: WordedMessage,
   params: readonly string[],
   { stopLink, appLink, wording = {} }: TextExtras = {},
 ): string | null {
@@ -443,6 +450,7 @@ export const MESSAGE_CLASSES: Readonly<Record<MessageKind, MessageClass>> = {
   own_patch_nudge: "automatic", // scheduled
   own_patch_care: "automatic", // scheduled
   cohort_message: "automatic", // Growth's send to a cohort, not the client's own action
+  flow_message: "automatic", // a flow's, in its own time
 };
 
 /** A kind's class, defaulting to automatic for one this table does not name, so an unsure case is never open. */

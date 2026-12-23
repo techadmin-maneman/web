@@ -236,6 +236,37 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     expect(await theCall()).toMatchObject({ state: "ended", tries: 2, result: "failed" });
   });
 
+  describe("of a script that says their first name", () => {
+    const change = (step: object) =>
+      run(
+        "UPDATE flow_versions SET definition = ?1 WHERE flow_id = 'credits' AND version = 3",
+        JSON.stringify({
+          ...FLOW,
+          steps: FLOW.steps.map((each) => (each.id === "first" ? { ...each, ...step } : each)),
+        }),
+      );
+    beforeEach(() => change({ script: { en: "Hello, is this {{1}}?", hi: "" } }));
+
+    it("says it", async () => {
+      await minute(0);
+      expect(line.asked).toMatchObject([{ script: "Hello, is this Karan?" }]);
+    });
+
+    it("is not placed where we have none, and has failed", async () => {
+      await run("UPDATE people SET name = '' WHERE id = ?1", PERSON);
+      await minute(0);
+      await minute(1);
+      expect(line.asked).toEqual([]);
+      expect(await theCall()).toMatchObject({ state: "ended", result: "failed" });
+    });
+
+    it("is not placed where its step is off, and the flow goes on without it", async () => {
+      await change({ off: true });
+      expect(await minute(0)).toHaveLength(1);
+      expect([line.asked, await theCall()]).toEqual([[], null]);
+    });
+  });
+
   it("waits a minute, to be placed or read, where the minute has no outside call left", async () => {
     await minute(0, [], [SOURCE], 0);
     expect(line.asked).toEqual([]);
