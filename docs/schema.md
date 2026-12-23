@@ -66,6 +66,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Pay sent to Frappe HR's payroll | `hr_payroll_sends`, `hr_reimbursements`, `hr_payroll_postings` | A month sent since shows on Technician pay as not sent, and an expense report paid since may go in a later month | Sending the month again from Technician pay, which replaces what Frappe holds for it |
 | The database's identity, and the restore's own switch | `deployment_identity`, `maintenance` | The identity is the same at every minute. Going back undoes the switch, so the steps turn it on again | Nothing |
 | The words ops gave the messages | `message_wordings`, `message_wording_texts` | Words given a message since are lost, and one WhatsApp passed since goes in the words before; one sent to WhatsApp since is known by a name we no longer hold | Giving the words and approving them again, which sends them to WhatsApp under a new name |
+| The messages and calls ops wrote for the flows | `flow_messages`, `call_wordings` | One written since is gone, and what was approved of a call since is as it was; a flow published since goes back with it | Writing it and approving it again |
 
 ## Tables
 
@@ -85,6 +86,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [audit_log](#audit_log): Every ops action that reads or changes a client's data, and who took it. An entry is never changed (ADR 0031).
 - [board_version](#board_version): One row: a number that triggers raise whenever a visit, a move, leave, a technician or the day's slot times change, so the open dispatch board reads itself again only then (ADR 0069).
 - [call_stops](#call_stops): Each time someone asked us not to call them, which stands until they agree anew to be contacted (ADR 0441).
+- [call_wordings](#call_wordings): Each version of what a flow's call says and finds out, how often it tries and how long it waits, and who approved it.
 - [calls](#calls): Each AI call a flow makes: its tries, what it came to, what was said, the note and the answers asked for; no recording and no number (ADR 0441).
 - [campaign_links](#campaign_links): Growth's campaign links: a society activation's or an offer's short link, its tags, code and discount for the first fit, and when it was retired (ADR 0288).
 - [care_leave](#care_leave): Leave for a Care team member, from one date to another; their chats are covered meanwhile (ADR 0134).
@@ -140,6 +142,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [fit_approvals](#fit_approvals): A one visit's hair system the technician chose, for the client to approve and pay for in their app before the fit starts: one row a visit, asked, asked for another, paid, free by a code, or withdrawn, with Checkout's order and the payment that paid it (ADR 0358).
 - [fit_sign_offs](#fit_sign_offs): The client's sign-off of a fit, one row a visit: asked, flagged with their words, signed in their app, or declined with the technician's why, which opens a Tasks row (ADR 0254).
 - [flow_events](#flow_events): What changed about a person that may move them in a flow, kept until their runs are looked at (ADR 0440).
+- [flow_messages](#flow_messages): Each message ops wrote themselves for a flow: its name, what kind it is, and what it was copied from; its words are in message_wordings.
 - [flow_runs](#flow_runs): Each person's way through a flow: what started it and what it is about, the instant its waits count from, the step it stands at and the one it left, and how it ended (ADR 0439, ADR 0440).
 - [flow_steps_done](#flow_steps_done): Each step a run has done or waits on, once: what it came to, what it made, and when the run goes on without a result (ADR 0439).
 - [flow_versions](#flow_versions): Each version of a flow: what starts it, whom it is for, when they leave it, and its steps; the newest that came into force is run, and one that has not is the draft (ADR 0436, ADR 0440).
@@ -692,6 +695,29 @@ Made by `0321_calls.sql`.
 Indexes:
 
 - `call_stops_by_person`: on (`person_id`, `at`)
+
+## call_wordings
+
+Each version of what a flow's call says and finds out, how often it tries and how long it waits, and who approved it.
+
+Made by `0326_own_messages.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `flow_id` | TEXT | no |  | → `flows.id` |  |
+| `step` | TEXT | no |  |  | The step that calls, by its ID in the flow's versions. |
+| `version` | INTEGER | no |  |  |  |
+| `words` | TEXT | no |  |  | The script in both languages, what to find out, the tries, the hours apart and the longest wait (JSON). |
+| `revision` | TEXT | no |  |  |  |
+| `set_by` | TEXT | no |  |  |  |
+| `set_at` | TEXT | no |  |  |  |
+| `approved_by` | TEXT | yes |  |  | One approval for both languages; NULL until someone gives it. |
+| `approved_at` | TEXT | yes |  |  |  |
+
+Indexes:
+
+- A `UNIQUE` constraint: unique on (`flow_id`, `step`, `version`)
 
 ## calls
 
@@ -1973,6 +1999,25 @@ Indexes:
 
 - `flow_events_by_person`: on (`person_id`)
 
+## flow_messages
+
+Each message ops wrote themselves for a flow: its name, what kind it is, and what it was copied from; its words are in message_wordings.
+
+Made by `0326_own_messages.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key | 'own_' and a random end, which no template of the code's begins with. |
+| `name` | TEXT | no |  |  |  |
+| `kind` | TEXT | no |  |  | What ops say it is, which its consent follows from (src/policy/own-messages.ts). |
+| `about_visit` | INTEGER | no |  |  | Whether the flow it is for is about a visit, so its words may say the visit's day. |
+| `copied_from` | TEXT | yes |  |  | The code's message it was copied from, whose details its words say and which it goes as; NULL for one of ops' own. |
+| `revision` | TEXT | no |  |  | New at each change, so a change made over an older one is refused. |
+| `made_by` | TEXT | no |  |  |  |
+| `made_at` | TEXT | no |  |  |  |
+| `changed_by` | TEXT | yes |  |  |  |
+| `changed_at` | TEXT | yes |  |  |  |
+
 ## flow_runs
 
 Each person's way through a flow: what started it and what it is about, the instant its waits count from, the step it stands at and the one it left, and how it ended (ADR 0439, ADR 0440).
@@ -2778,7 +2823,7 @@ Made by `0324_message_wordings.sql`.
 
 Each set of new words ops give a WhatsApp message: its number, its name at WhatsApp, and who approved it and when (ADR 0442).
 
-Made by `0324_message_wordings.sql`.
+Made by `0324_message_wordings.sql`; changed by `0326_own_messages.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2794,6 +2839,7 @@ Made by `0324_message_wordings.sql`.
 | `went_out_at` | TEXT | yes |  |  | When both languages had passed, so clients first got them; kept where WhatsApp has since taken one back. |
 | `let_go_at` | TEXT | yes |  |  | When ops went back to the words going out, so these are no longer new ones; the row and its number are kept. |
 | `created_at` | TEXT | no |  |  |  |
+| `sent_as` | TEXT | yes |  |  | The template WhatsApp passed these words as, where they were copied with it; NULL where that is their own name. |
 
 Indexes:
 
@@ -3040,7 +3086,7 @@ Indexes:
 
 Each WhatsApp message, from queued to sent, delivered and read, with its words and buttons as it went (ADR 0041, ADR 0388).
 
-Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`, `0252_whatsapp_only_nudges.sql`, `0260_cohort_sends.sql`, `0271_every_message_in_the_chat.sql`, `0294_own_patch_messages.sql`, `0304_advance_links.sql`, `0313_message_templates.sql`, `0316_flow_runs.sql`.
+Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`, `0252_whatsapp_only_nudges.sql`, `0260_cohort_sends.sql`, `0271_every_message_in_the_chat.sql`, `0294_own_patch_messages.sql`, `0304_advance_links.sql`, `0313_message_templates.sql`, `0316_flow_runs.sql`, `0326_own_messages.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |

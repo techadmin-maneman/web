@@ -4,11 +4,11 @@
 
 import { z } from "zod";
 import type { TemplateForm } from "../../config/approved-templates.ts";
-import type { TemplateName } from "../../config/message-templates.ts";
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
+import { isOwnMessage, type WordedMessage } from "../../policy/own-messages.ts";
 import { FORM_COLUMNS, formOf, numbersItsVariables } from "./template-form.ts";
 import { templateBefore } from "./template-rows.ts";
-import { passedSql } from "./wording-in-force.ts";
+import { passedSql, sentAsSql } from "./wording-in-force.ts";
 
 /**
  * Where a language of a version stands: ours to approve, approved, claimed to be sent with no answer yet, with WhatsApp,
@@ -74,7 +74,7 @@ export interface Wording {
 }
 
 /** In SQL, what a version of a message's words is read from, a row a language. */
-const READ = `SELECT w.id, w.message, w.version, w.name, w.category, w.image_header, w.revision, w.approved_by,
+const READ = `SELECT w.id, w.message, w.version, ${sentAsSql("w")} AS name, w.category, w.image_header, w.revision, w.approved_by,
     w.approved_at, w.went_out_at, w.let_go_at, ${passedSql("w.id")} AS is_passed,
     t.language, t.body, t.takes, t.buttons, t.status, t.reason, t.set_by, t.set_at
   FROM message_wordings w JOIN message_wording_texts t ON t.wording_id = w.id`;
@@ -111,7 +111,7 @@ const wordingsIn = (results: readonly unknown[]): (Wording & { readonly message:
   });
 
 /** Every version of a message's new words, newest first. */
-export async function wordingsOf(db: D1Database, message: TemplateName): Promise<Wording[]> {
+export async function wordingsOf(db: D1Database, message: WordedMessage): Promise<Wording[]> {
   const { results } = await db.prepare(`${READ} WHERE w.message = ?1 ORDER BY w.version DESC`).bind(message).all();
   return wordingsIn(results);
 }
@@ -172,30 +172,40 @@ export async function wordingStandings(db: D1Database): Promise<ReadonlyMap<stri
 export type Forms = Readonly<Record<ChatLanguage, TemplateForm | null>>;
 
 export interface MessageWords {
-  /** What clients get now; no Hindi where the message goes in English alone. */
+  /** What clients get now: no Hindi where it goes in English alone, and neither for one ops wrote and WhatsApp has not passed. */
   readonly going: Forms;
   /** Who approved the words going out; null where they are the code's. */
   readonly goingApproved: Did | null;
   /** The revision of the words going out, which going back from them names; null where they are the code's. */
   readonly goingRevision: string | null;
+  /** What going back from the words going out leaves; null for none, as before the first words of a message ops wrote. */
+  readonly before: Forms | null;
   /** The newest words not let go, while they are not the ones going out: ones that cannot be read never are. */
   readonly next: Wording | null;
   /** The last number a version was given, let go or not. */
   readonly newestVersion: number;
 }
 
+/** What a message said before ops gave it words: one they wrote had none. */
+const formsBefore = async (db: D1Database, message: WordedMessage): Promise<Forms> =>
+  isOwnMessage(message) ? { en: null, hi: null } : (await templateBefore(db, message)).forms;
+
+const formsIn = ({ texts }: Wording): Forms => ({ en: texts.en?.form ?? null, hi: texts.hi?.form ?? null });
+
 /** What a message says now, and the words that are to take over. */
-export async function messageWords(db: D1Database, message: TemplateName): Promise<MessageWords> {
-  const [wordings, before] = await Promise.all([wordingsOf(db, message), templateBefore(db, message)]);
+export async function messageWords(db: D1Database, message: WordedMessage): Promise<MessageWords> {
+  const [wordings, first] = await Promise.all([wordingsOf(db, message), formsBefore(db, message)]);
   const [newest] = wordings.filter(({ isLetGo }) => !isLetGo);
-  const newestPassed = wordings.find(({ isLetGo, isPassed }) => isPassed && !isLetGo);
+  const [newestPassed, passedBefore] = wordings.filter(({ isLetGo, isPassed }) => isPassed && !isLetGo);
   // A send falls back past every version of ops' own, not to the one before, where it cannot read the newest.
   const inForce = newestPassed?.isUnread === true ? undefined : newestPassed;
+  const firstBefore = first.en === null ? null : first;
+  const before = passedBefore === undefined ? firstBefore : formsIn(passedBefore);
   return {
-    going:
-      inForce === undefined ? before.forms : { en: inForce.texts.en?.form ?? null, hi: inForce.texts.hi?.form ?? null },
+    going: inForce === undefined ? first : formsIn(inForce),
     goingApproved: inForce?.approved ?? null,
     goingRevision: inForce?.revision ?? null,
+    before: inForce === undefined ? null : before,
     next: newest === undefined || newest === inForce ? null : newest,
     newestVersion: wordings[0]?.version ?? 0,
   };

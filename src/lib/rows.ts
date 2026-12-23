@@ -216,6 +216,18 @@ export interface Rows {
     readonly source: string;
     readonly at: string;
   };
+  readonly call_wordings: {
+    readonly id: string;
+    readonly flow_id: string;
+    readonly step: string;
+    readonly version: number;
+    readonly words: string;
+    readonly revision: string;
+    readonly set_by: string;
+    readonly set_at: string;
+    readonly approved_by: string | null;
+    readonly approved_at: string | null;
+  };
   readonly calls: {
     readonly id: string;
     readonly person_id: string;
@@ -865,6 +877,18 @@ export interface Rows {
     readonly at: string;
     readonly looked_at: string | null;
   };
+  readonly flow_messages: {
+    readonly id: string;
+    readonly name: string;
+    readonly kind: string;
+    readonly about_visit: number;
+    readonly copied_from: string | null;
+    readonly revision: string;
+    readonly made_by: string;
+    readonly made_at: string;
+    readonly changed_by: string | null;
+    readonly changed_at: string | null;
+  };
   readonly flow_runs: {
     readonly id: string;
     readonly flow_id: string;
@@ -1265,6 +1289,7 @@ export interface Rows {
     readonly went_out_at: string | null;
     readonly let_go_at: string | null;
     readonly created_at: string;
+    readonly sent_as: string | null;
   };
   readonly move_proposals: {
     readonly id: string;

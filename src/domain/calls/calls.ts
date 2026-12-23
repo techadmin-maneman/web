@@ -74,7 +74,7 @@ const mayGoNowSql = (c: string, hour: string, now: Date, bind: Bind): string =>
 export async function callsToLookAt(db: D1Database): Promise<{ flows: string[]; open: boolean }> {
   const found = await db
     .prepare(
-      `SELECT (SELECT json_group_array(DISTINCT v.flow_id) FROM flow_versions v WHERE v.live_at IS NOT NULL AND v.engine = ?1) AS flows,
+      `SELECT (SELECT json_group_array(DISTINCT v.flow_id) FROM flow_versions v WHERE v.live_at IS NOT NULL AND v.engine BETWEEN 2 AND ?1) AS flows,
          EXISTS (SELECT 1 FROM calls WHERE state IN ('due', 'placing', 'placed')) AS open`,
     )
     .bind(ENGINE)
@@ -206,6 +206,7 @@ export interface Claimed extends Try {
   readonly tries_most: number;
   readonly person_id: string;
   readonly mobile_e164: string;
+  readonly name: string;
   /** Its step, as JSON. */
   readonly step: string;
 }
@@ -232,7 +233,7 @@ export async function claimCall(
       .bind(...values),
     db
       .prepare(
-        `SELECT c.id, c.tries, c.tries_most, c.person_id, p.mobile_e164, ${stepSql("c")} AS step
+        `SELECT c.id, c.tries, c.tries_most, c.person_id, p.mobile_e164, p.name, ${stepSql("c")} AS step
          FROM calls c JOIN people p ON p.id = c.person_id WHERE c.id = ?1`,
       )
       .bind(call.id),

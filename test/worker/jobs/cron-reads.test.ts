@@ -90,6 +90,9 @@ const HISTORY = [
   `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at, sent_at)
    SELECT 'm-' || i, '${AGO}', 'p-' || i, 'visit_reminder', 'appointment', 'a-' || i, 'sent', '${AGO}', '${AGO}'
    FROM n`,
+  // A message ops wrote each, in no flow.
+  `INSERT INTO flow_messages (id, name, kind, about_visit, revision, made_by, made_at)
+   SELECT printf('own_%024x', i), 'Message ' || i, 'visit', 0, 'fm-' || i, 'ops@team.test', '${AGO}' FROM n`,
   // A flow gone through each, its one step done (docs/decisions/0439-the-flow-engine.md).
   `INSERT INTO flow_runs (id, flow_id, version, person_id, subject_kind, subject_id, event, counted_from, moment_at,
      started_at, ended_at, outcome)

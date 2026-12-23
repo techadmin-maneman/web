@@ -4,7 +4,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { fails, IMRAN, json, STOCK, type Answers, type OpsReply } from "./fixtures.ts";
+import { changedBy, fails, IMRAN, json, STOCK, type Answers, type OpsReply } from "./fixtures.ts";
 import { allBut } from "./fixtures/whoami.ts";
 import { heldBack } from "./form-drawer.ts";
 import { open, posted, showView } from "./stock-fixtures.ts";
@@ -38,7 +38,8 @@ const bottles = stock.record.inUnit(stock.record.quantity, "bottles");
 const loose = stock.record.inUnit(stock.record.loose, "ml");
 
 test("writes off a lot from its row, all that is left of it filled in", async ({ page }) => {
-  const panel = await openExpiring(page, { "POST /api/stock/write-offs": json(STOCK) });
+  const lots = changedBy(EXPIRING, STOCK);
+  const panel = await openExpiring(page, { "GET /api/stock": lots.read, "POST /api/stock/write-offs": lots.write });
   await expect(panel.getByRole("row").filter({ hasText: "TS-0910" })).toContainText(words.expired);
   await panel.getByRole("button", { name: words.writeOff("SV-0930", "Imran Qureshi") }).click();
   const drawer = drawerOf(page);

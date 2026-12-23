@@ -14,6 +14,10 @@ export const FLOW_PURPOSES = {
     "Each set of new words ops give a WhatsApp message: its number, its name at WhatsApp, and who approved it and when (ADR 0442).",
   message_wording_texts:
     "Those words in English and in Hindi: who gave them, and where WhatsApp stands on them (ADR 0442).",
+  flow_messages:
+    "Each message ops wrote themselves for a flow: its name, what kind it is, and what it was copied from; its words are in message_wordings.",
+  call_wordings:
+    "Each version of what a flow's call says and finds out, how often it tries and how long it waits, and who approved it.",
   calls:
     "Each AI call a flow makes: its tries, what it came to, what was said, the note and the answers asked for; no recording and no number (ADR 0441).",
   call_stops:

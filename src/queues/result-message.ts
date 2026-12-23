@@ -13,7 +13,7 @@ import { lookInChat } from "../domain/whatsapp/look-in-chat.ts";
 import { typeOfKey } from "../lib/image-bytes.ts";
 import { firstNameOf } from "../lib/names.ts";
 import { signToken } from "../lib/signed-token.ts";
-import type { Sendable } from "./messaging.ts";
+import type { Sendable } from "./send-content.ts";
 
 interface ResultRow {
   readonly subject_id: string;

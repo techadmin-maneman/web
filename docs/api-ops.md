@@ -21118,7 +21118,7 @@ One message's words in each language: those going out, and the new ones
 }
 ```
 
-**404**: not_found: no flow sends it
+**404**: not_found: no flow sends it, and ops did not write it
 
 ```json
 {
@@ -21174,7 +21174,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.hair_system, text.price, text.visits, text.placeholder, text.length, text.first_line, text.starts_on_detail, text.ends_on_detail, text.link (a web or an email address, a UPI ID or a phone number typed in), text.language (Hindi in the English, or English in the Hindi), labels.locked, labels.length, labels.holes, labels.hair_system, labels.price, labels.visits, labels.placeholder, labels.link or labels.language
+**400**: invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.hair_system, text.price, text.visits, text.placeholder, text.length, text.first_line, text.starts_on_detail, text.visit_day (in a message a flow about no visit has), text.link_space (words against the booking link), text.ends_on_detail, text.link (a web or an email address, a UPI ID or a phone number typed in), text.language (Hindi in the English, or English in the Hindi), labels.locked, labels.stop (the stop button's on another), labels.length, labels.holes, labels.hair_system, labels.price, labels.visits, labels.placeholder, labels.link or labels.language
 
 ```json
 {
@@ -21248,7 +21248,7 @@ Request body:
 }
 ```
 
-**404**: not_found: no flow sends it
+**404**: not_found: no flow sends it, and ops did not write it
 
 ```json
 {
@@ -21342,7 +21342,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names hi where no Hindi is written
+**400**: invalid_request: fields names hi where no Hindi is written, buttons where the two languages have not as many, or text.visit_day where they say a visit's day and a flow that has the message is about none
 
 ```json
 {
@@ -21415,7 +21415,7 @@ Request body:
 }
 ```
 
-**404**: not_found: no flow sends it
+**404**: not_found: no flow sends it, and ops did not write it
 
 ```json
 {
@@ -21581,7 +21581,7 @@ Request body:
 }
 ```
 
-**404**: not_found: no flow sends it
+**404**: not_found: no flow sends it, and ops did not write it
 
 ```json
 {
@@ -21617,7 +21617,7 @@ Request body:
 }
 ```
 
-**409**: superseded: the words changed, or WhatsApp passed them, since they were read; not_changeable: the message is locked
+**409**: superseded: the words changed, or WhatsApp passed them, since they were read; not_changeable: the message is locked, or ops wrote it and it has no words but these
 
 ```json
 {
@@ -21671,6 +21671,350 @@ Request body:
 ```json
 {
   "$ref": "#/components/schemas/MessageWordsAnswer"
+}
+```
+
+**400**: invalid_request: fields names text.visit_day where the ones before say a visit's day and a flow that has the message is about none
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no flow sends it, and ops did not write it
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: others go out since they were read; not_changeable: the message is locked, or ops wrote it and it had none before
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable",
+                "superseded"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/flow-messages
+
+Every message ops wrote themselves for a flow, with its kind and the consent that brings
+
+**200**: The messages, the first made first
+
+```json
+{
+  "$ref": "#/components/schemas/OwnMessages"
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/flow-messages
+
+Add a message with its first words, which nobody gets until they are approved and a flow sends it
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/OwnMessageAdd"
+}
+```
+
+**201**: The message added
+
+```json
+{
+  "$ref": "#/components/schemas/OwnMessageAnswer"
+}
+```
+
+**400**: invalid_request: fields names the language and what is wrong in it, en.text.price or hi.labels.length, as a change of a message's words does
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: there is no such flow
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/flow-messages/copy
+
+Copy a message under a name of its own, with versions of its own from the start
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/OwnMessageCopy"
+}
+```
+
+**201**: The copy
+
+```json
+{
+  "$ref": "#/components/schemas/OwnMessageAnswer"
 }
 ```
 
@@ -21747,7 +22091,7 @@ Request body:
 }
 ```
 
-**404**: not_found: no flow sends it
+**404**: not_found: no such message, or one of the app's own that goes at once and is not copied
 
 ```json
 {
@@ -21783,7 +22127,590 @@ Request body:
 }
 ```
 
-**409**: superseded: others go out since they were read; not_changeable: the message is locked
+### PATCH /api/flow-messages/{message}
+
+Rename a message ops wrote, or give it another kind
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/OwnMessageSet"
+}
+```
+
+**200**: The message as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/OwnMessageAnswer"
+}
+```
+
+**400**: invalid_request: fields names kind for a copy of one of the app's own, which keeps its kind
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: ops wrote no such message
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: someone changed it, or its words, first; not_changeable: the message is locked, or its new words cannot be read and are given up first; in_use: a flow that is on sends it, so its kind stays
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable",
+                "superseded",
+                "in_use"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/flows/{id}/calls/{step}/words
+
+The words of a flow's call: those approved, and those to approve
+
+**200**: The call's words as they now stand
+
+```json
+{
+  "$ref": "#/components/schemas/CallWordsAnswer"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: there is no such flow
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### PATCH /api/flows/{id}/calls/{step}/words
+
+Give a flow's call new words, which it is published with only once they are approved
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CallWordsSet"
+}
+```
+
+**200**: The call's words as they now stand
+
+```json
+{
+  "$ref": "#/components/schemas/CallWordsAnswer"
+}
+```
+
+**400**: invalid_request: fields names what is wrong, and where. en or hi, with empty, holes (a detail that is not the first name), hair_system, price, visits, placeholder, length, link or language, as en.price. The place of the thing to find out, from 0, with one of those, line_break, asked_twice or too_many (of its answers), as asks.1.asked_twice. Or asks.too_many
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: there is no such flow
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: someone changed the words first; not_changeable: the flow or the step is locked
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable",
+                "superseded"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/flows/{id}/calls/{step}/words/approve
+
+Approve a call's new words in both languages at once
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CallWordsApprove"
+}
+```
+
+**200**: The call's words as they now stand
+
+```json
+{
+  "$ref": "#/components/schemas/CallWordsAnswer"
+}
+```
+
+**400**: invalid_request: fields names hi where no Hindi is written
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: there is no such flow
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: the words changed, or were approved, since they were read; not_changeable: the flow or the step is locked
 
 ```json
 {
@@ -75711,6 +76638,708 @@ Request body:
 }
 ```
 
+### OwnMessages
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "messages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/OwnMessage"
+      }
+    }
+  },
+  "required": [
+    "messages"
+  ],
+  "additionalProperties": false
+}
+```
+
+### OwnMessage
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "message": {
+      "type": "string",
+      "description": "Its ID, as a flow's step names it in `template`."
+    },
+    "name": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "visit",
+        "promotional"
+      ],
+      "description": "visit: about their visit. promotional: anything else."
+    },
+    "kind_locked": {
+      "type": "boolean",
+      "description": "Whether its kind may not change, as it is a copy of one of the app's own."
+    },
+    "consent": {
+      "type": "string",
+      "enum": [
+        "whatsapp_visits",
+        "whatsapp_launches"
+      ],
+      "description": "What the client must have said yes to for it to go: its kind says which, and no one chooses it."
+    },
+    "about_visit": {
+      "type": "boolean",
+      "description": "Whether the flows that send it are about a visit, so that words ops wrote may say its day. What a copy of the app's own may say is in `details`, with its words."
+    },
+    "copied_from": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The app's own message it was copied from, and goes as; null for one ops wrote."
+    },
+    "locked": {
+      "type": "boolean",
+      "description": "Whether no one may change it, as a flow it is in is locked."
+    },
+    "revision": {
+      "type": "string",
+      "description": "The message as it stands, which a change names."
+    }
+  },
+  "required": [
+    "message",
+    "name",
+    "kind",
+    "kind_locked",
+    "consent",
+    "about_visit",
+    "copied_from",
+    "locked",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+### OwnMessageAnswer
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "message": {
+      "$ref": "#/components/schemas/OwnMessage"
+    }
+  },
+  "required": [
+    "message"
+  ],
+  "additionalProperties": false
+}
+```
+
+### OwnMessageAdd
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "flow": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "description": "The flow it is for: only one about a visit has a visit's day to say."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "visit",
+        "promotional"
+      ],
+      "description": "visit: about their visit. promotional: anything else."
+    },
+    "words": {
+      "type": "object",
+      "properties": {
+        "en": {
+          "$ref": "#/components/schemas/OwnMessageWords"
+        },
+        "hi": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/OwnMessageWords"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null until it is written."
+        }
+      },
+      "required": [
+        "en",
+        "hi"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "flow",
+    "name",
+    "kind",
+    "words"
+  ],
+  "additionalProperties": false,
+  "description": "A promotional one is given its stop button. Its consent follows its kind, and is never given."
+}
+```
+
+### OwnMessageWords
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string",
+      "maxLength": 4000,
+      "description": "Its details by their number: {{1}} the first name, {{2}} the visit's day, {{3}} the booking link."
+    },
+    "button": {
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 200
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The label of the button that opens the booking page; null for none."
+    }
+  },
+  "required": [
+    "text",
+    "button"
+  ],
+  "additionalProperties": false
+}
+```
+
+### OwnMessageCopy
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "from": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    }
+  },
+  "required": [
+    "from",
+    "name"
+  ],
+  "additionalProperties": false
+}
+```
+
+### OwnMessageSet
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "visit",
+        "promotional"
+      ],
+      "description": "visit: about their visit. promotional: anything else."
+    },
+    "revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    }
+  },
+  "required": [
+    "name",
+    "kind",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallWordsAnswer
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "call": {
+      "$ref": "#/components/schemas/CallWordings"
+    }
+  },
+  "required": [
+    "call"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallWordings
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "locked": {
+      "type": "boolean",
+      "description": "Whether no one may change them, as the flow or the step is locked."
+    },
+    "approved": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/CallWording"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The words a flow may be published with; null where no one has approved any."
+    },
+    "draft": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/CallWording"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The words after them, to approve; null where there are none."
+    },
+    "revision": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The newest words as they stand, which a change or an approval names; null where there are none."
+    },
+    "longest": {
+      "type": "object",
+      "properties": {
+        "script": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "script",
+        "name"
+      ],
+      "additionalProperties": false,
+      "description": "The longest a script, and the name of something to find out, may be, in characters."
+    }
+  },
+  "required": [
+    "locked",
+    "approved",
+    "draft",
+    "revision",
+    "longest"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallWording
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "integer"
+    },
+    "words": {
+      "$ref": "#/components/schemas/CallWords"
+    },
+    "set": {
+      "type": "object",
+      "properties": {
+        "by": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "by",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "approved": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "by": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "by",
+            "at"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Who approved both languages, and when; null until someone does."
+    }
+  },
+  "required": [
+    "version",
+    "words",
+    "set",
+    "approved"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallWords
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "script": {
+      "type": "object",
+      "properties": {
+        "en": {
+          "type": "string"
+        },
+        "hi": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "en",
+        "hi"
+      ],
+      "additionalProperties": false
+    },
+    "asks": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "yes_no",
+                  "day",
+                  "number",
+                  "words"
+                ]
+              }
+            },
+            "required": [
+              "key",
+              "name",
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "one_of"
+                ]
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 2
+              }
+            },
+            "required": [
+              "key",
+              "name",
+              "type",
+              "options"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "tries": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10
+    },
+    "hours_apart": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 72
+    },
+    "longest": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "days": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 365
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "setting": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "key": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "plus": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 30
+                    }
+                  },
+                  "required": [
+                    "setting"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "required": [
+            "days"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "hours": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 365
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "setting": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "key": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "plus": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 30
+                    }
+                  },
+                  "required": [
+                    "setting"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "required": [
+            "hours"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "minutes": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 365
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "setting": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "key": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "plus": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 30
+                    }
+                  },
+                  "required": [
+                    "setting"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "required": [
+            "minutes"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "required": [
+    "script",
+    "asks",
+    "tries",
+    "hours_apart",
+    "longest"
+  ],
+  "additionalProperties": false,
+  "description": "The script says the first name as {{1}}. Its Hindi is empty until it is written."
+}
+```
+
+### CallWordsSet
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "words": {
+      "$ref": "#/components/schemas/CallWords"
+    },
+    "revision": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The `revision` they were written over."
+    }
+  },
+  "required": [
+    "words",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallWordsApprove
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "revision": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### Words
 
 ```json
@@ -76079,6 +77708,11 @@ Request body:
         "channel.pause",
         "channel.resume",
         "word.set",
+        "flow_message.add",
+        "flow_message.set",
+        "flow_message.copy",
+        "call_words.set",
+        "call_words.approve",
         "message_words.set",
         "message_words.approve",
         "message_words.give_up",

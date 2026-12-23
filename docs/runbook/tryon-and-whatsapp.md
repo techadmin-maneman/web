@@ -138,6 +138,12 @@ Search again, for each flow, and place who should be:
 
 ## Rolling back a release of the flows
 
+- **From the release with messages ops write (ADR 0443) to the one before it.** First switch off each flow whose call says a
+  first name ([Rolling back past the scripts that say a name](calls.md#rolling-back-past-the-scripts-that-say-a-name)).
+  A flow with one of ops' messages goes on in the newest version that has none, by the steps' IDs. So where that message's
+  step has an ID of its own, a client who had it can be sent the app's message it took the place of too. Once the newer
+  release is back, a message the older one queued and had not sent is skipped where its step now sends one of ops', and
+  that step counts as sent. Nothing is to be cleared by hand.
 - **From the release where flows can call (ADR 0441) to the one before it.** Not once anyone has been called: that release
   could then erase nobody who was ([Rolling back past the calls](calls.md#rolling-back-past-the-calls)). Before that, nothing
   is to be done.

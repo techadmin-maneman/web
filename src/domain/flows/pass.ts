@@ -19,7 +19,7 @@ import type { FlowDefinition, FlowStep } from "../../policy/flows.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
 import { openRuns, type Bind, type Later, type OpenRun, type RunReads } from "./open-runs.ts";
 import { closeRuns, enterRuns, letGoPastLongest, recordResult, writePass, type Starts, type Stood } from "./runs.ts";
-import { messageKindOf, type StepKind } from "./step-kinds.ts";
+import { messageKindOf, onceBy, type StepKind } from "./step-kinds.ts";
 
 /** How many messages of a kind a pass writes, whichever waits they follow, well inside a cron run's 50 outside calls; one held back takes no place. */
 const PER_PASS = 20;
@@ -32,6 +32,11 @@ const ONE_A_PASS: ReadonlySet<MessageKind> = new Set<MessageKind>([
   "referral_nudge",
   "own_patch_nudge",
 ]);
+/** Ops' own promotional ones too, each by its step. */
+function isOneAPass(step: Action): boolean {
+  const kind = messageKindOf(step);
+  return kind === "flow_message" ? step.own?.kind === "promotional" : kind !== null && ONE_A_PASS.has(kind);
+}
 
 /** A version as it is run: one with fall-offs holds each run at a place, and any other is walked from its start. */
 type Version = Walkable & Partial<Pick<FlowDefinition, "falls" | "asides">>;
@@ -80,12 +85,12 @@ interface Taken {
 }
 
 /** What a run's walk reads, `also` the steps this pass has done for it. */
-function nowOf(
+export function nowOf(
   run: OpenRun,
   { flow, gone, now }: { readonly flow: Walkable; readonly gone: Source["gone"]; readonly now: Date },
   also: ReadonlyMap<string, string> = new Map(),
 ): RunNow {
-  const kinds = new Map(flow.steps.map((step) => [step.id, messageKindOf(step as Action)]));
+  const kinds = new Map(flow.steps.map((step) => [step.id, onceBy(step as Action)]));
   const lastOf = (step: string) => run.lastSent.get(kinds.get(step) ?? "") ?? null;
   const done = new Map(run.now.done);
   for (const [step, result] of also) done.set(step, { result, at: now });
@@ -110,17 +115,17 @@ class Taking {
   readonly #once = new Set<string>();
 
   hasRoom(step: Action): boolean {
-    return (this.#count.get(messageKindOf(step) ?? step.id) ?? 0) < PER_PASS;
+    return (this.#count.get(onceBy(step) ?? step.id) ?? 0) < PER_PASS;
   }
 
   add(taken: Taken): void {
-    const kind = messageKindOf(taken.step);
-    if (kind !== null) {
-      const key = `${kind} ${ONE_A_PASS.has(kind) ? taken.run.personId : taken.run.about.id}`;
+    const once = onceBy(taken.step);
+    if (once !== null) {
+      const key = `${once} ${isOneAPass(taken.step) ? taken.run.personId : taken.run.about.id}`;
       if (this.#once.has(key)) return;
       this.#once.add(key);
     }
-    const counted = kind ?? taken.step.id;
+    const counted = once ?? taken.step.id;
     this.#count.set(counted, (this.#count.get(counted) ?? 0) + 1);
     this.taken.push(taken);
   }

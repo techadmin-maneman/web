@@ -4,7 +4,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, fails, json, type Answers } from "./fixtures.ts";
+import { answer, changedBy, fails, json, keeping, type Answers } from "./fixtures.ts";
 import { TOOL_RECORD, TOOLS, toolsWith, uncosted } from "./fixtures/kits.ts";
 import { allBut } from "./fixtures/whoami.ts";
 import { posted } from "./stock-fixtures.ts";
@@ -199,11 +199,11 @@ test("opens a tool's record with whom it was bought from and what became of it",
 });
 
 test("moves a tool: at once to a place, and sent to a technician until they receive it", async ({ page }) => {
-  await open(page, {
-    "POST /api/tools/{id}/move": json(
-      toolsWith("T-0001", { status: "on_its_way", place: { id: "t-s", kind: "kit", name: "Sandeep Yadav" } }),
-    ),
-  });
+  const tools = changedBy(
+    TOOLS,
+    toolsWith("T-0001", { status: "on_its_way", place: { id: "t-s", kind: "kit", name: "Sandeep Yadav" } }),
+  );
+  await open(page, { "GET /api/tools": tools.read, "POST /api/tools/{id}/move": tools.write });
   const record = await recordOf(page, "Cordless clipper", "T-0001");
   await record.getByRole("button", { name: copy.move.open }).click();
   const to = record.getByLabel(copy.move.to);
@@ -245,14 +245,16 @@ test("marks a tool lost with what happened, and says so where it has moved since
 
 test("sends a tool to repair from its status, and finds one that was missing", async ({ page }) => {
   let wrong: string | null = null;
+  const tools = keeping(TOOLS);
   await open(page, {
+    "GET /api/tools": tools.read,
     "GET /api/tools/{id}": (route) => {
       const repair = { at: "2027-09-21T06:00:00.000Z", what: "in_repair", place: null, template: null, note: wrong };
       return json({ ...TOOL_RECORD, history: [...TOOL_RECORD.history, ...(wrong === null ? [] : [repair])] })(route);
     },
     "PATCH /api/tools/{id}": (route) => {
       wrong = (route.request().postDataJSON() as { note: string }).note;
-      return json(toolsWith("T-0001", { status: "in_repair" }))(route);
+      return tools.to(toolsWith("T-0001", { status: "in_repair" }))(route);
     },
     "POST /api/tools/{id}/found": json(toolsWith("T-0003", { status: "in_use" })),
   });
