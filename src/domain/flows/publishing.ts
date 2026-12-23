@@ -8,8 +8,8 @@ import {
   BESIDE,
   choicesRefused,
   flowsSharing,
+  leftToOthers,
   switchingOff,
-  tookAlready,
   withHadBy,
   type Others,
   type Unchosen,
@@ -67,6 +67,8 @@ export async function putInForce(db: D1Database, given: Publishing): Promise<Pub
     binds: [id, version, at],
   };
   const detail = { version, ...(changes === null ? {} : { changes }) };
+  const made = flow.made_at !== null;
+  const left = goesOn ? await leftToOthers(db, { id, made, goesOn: false }, others, now) : [];
   const [done] = await db.batch([
     db
       .prepare(
@@ -94,7 +96,7 @@ export async function putInForce(db: D1Database, given: Publishing): Promise<Pub
       .prepare(
         `UPDATE flows SET had_by = ${withHadBy("?2")} WHERE id = ?1 AND json_array_length(?2) > 0 AND ${landed.sql(3)}`,
       )
-      .bind(id, JSON.stringify(goesOn ? await tookAlready(db, id, others, now) : []), ...landed.binds),
+      .bind(id, JSON.stringify(left), ...landed.binds),
     ...switchingOff(db, given, others, landed),
     ...entries,
   ]);

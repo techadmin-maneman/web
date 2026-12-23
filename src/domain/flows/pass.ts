@@ -21,6 +21,7 @@ import type { FlowDefinition, FlowStep } from "../../policy/flows.ts";
 import { PERSON_LIMITS } from "../../policy/person-limits.ts";
 import { monthsBefore, SENT_MESSAGE_MONTHS } from "../../policy/retention.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
+import { RemindedToday } from "./once-an-evening.ts";
 import { openRuns, type Bind, type Later, type OpenRun, type RunReads } from "./open-runs.ts";
 import { closeRuns, enterRuns, letGoPastLongest, recordResult, writePass, type Starts } from "./runs.ts";
 import { servedBy, sourcesOf } from "./served.ts";
@@ -198,6 +199,7 @@ export async function doOpen(
   const { now, kinds, promotionsADay = PERSON_LIMITS.promotions } = pass;
   const { taking = new Taking() } = given;
   const promotions = new Promotions(promotionsADay);
+  const reminded = new RemindedToday(pass, flow.id, given.runs);
   const settled: Parameters<typeof writePass>[1]["settled"][number][] = [];
   const begun: (NonNullable<Parameters<typeof writePass>[1]["begun"]>[number] & { readonly madeId: string })[] = [];
   const standing: NonNullable<Parameters<typeof writePass>[1]["standing"]>[number][] = [];
@@ -215,27 +217,25 @@ export async function doOpen(
     };
     const first = lookAt(steps, nowOf(run, { flow: steps, gone: given.gone, now }), place, pass);
     const { open, gone, passed } = first;
-    const came = new Map(gone.map((step) => [step, "sent"]));
+    const came = new Map<string, string>();
     const wrote = new Set<string>();
     // Another pass may have promoted to them since this one read, and then the step is still to do.
     const once: string[] = [];
     type Settled = (typeof settled)[number];
-    const settles = (step: string, kind: Settled["kind"], result: string, message: Settled["message"] = null) =>
+    const settles = (step: string, kind: Settled["kind"], result: string, message: Settled["message"] = null) => {
       settled.push({ runId: run.id, step, kind, result, message, ...stood });
-    for (const step of gone) settles(step, "message", "sent");
-    for (const { id: step, kind, longest } of passed) {
-      const result = longest === undefined ? "not_sent" : "failed";
-      settles(step, kind as FlowStep["kind"], result);
       came.set(step, result);
-    }
+    };
+    for (const step of gone) settles(step, "message", "sent");
+    for (const { id: step, kind, longest } of passed)
+      settles(step, kind as FlowStep["kind"], longest === undefined ? "not_sent" : "failed");
     for (const { step, after } of open) {
       if (!given.serves(after) || !taking.hasRoom(step)) continue;
       const answer = (await kinds[step.kind]?.ask(step, run.reach)) ?? "held";
       if (answer === "held") continue;
-      if (answer === "goes" && promotions.holds(run, step)) {
+      if (answer === "goes" && (promotions.holds(run, step) || (await reminded.holds(run, step, steps.steps)))) {
         // Dropped with no message at all: one written would go.
         settles(step.id, "message", "not_sent");
-        came.set(step.id, "not_sent");
         continue;
       }
       if (taking.add({ run, step, id: crypto.randomUUID(), answer }) && answer === "goes") promotions.add(run, step);
@@ -249,7 +249,6 @@ export async function doOpen(
       }
       const message = started.message === null ? null : { id, kind: started.message, subject: run.about };
       settles(step.id, step.kind as FlowStep["kind"], started.result, message);
-      came.set(step.id, started.result);
       if (answer === "goes" && isPromotional(step)) once.push(step.id);
       if (message !== null) wrote.add(message.kind);
     }

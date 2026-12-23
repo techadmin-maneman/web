@@ -298,6 +298,34 @@ describe("two flows with one start", () => {
       expect(await rows(open)).toEqual([{ flow: "two" }]);
     });
 
+    it.each([
+      ["by the one that went off, where that looks first", "off", ["two", "day"], ["two"]],
+      ["by the one in its place, where that does", "off", ["day", "two"], ["day"]],
+      ["by each, where ops keep both on", "on", ["two", "day"], ["day", "two"]],
+    ] as const)("is reminded of once an evening, %s", async (_, stays, order, reminds) => {
+      const definition = FlowDefinition.parse({
+        ...defined(["visit_booked"]),
+        steps: [
+          { id: "eve", kind: "wait", until: { before: "visit", by: { days: 1 } }, next: "tell" },
+          {
+            ...{ id: "tell", kind: "message", template: "first_check_in_v1", next: "end" },
+            ...{ goes: "from_reminder_hour", late: "any" },
+          },
+          { id: "end", kind: "end", outcome: "done" },
+        ],
+      });
+      const others = { booking: "on", day: "off" } as const;
+      expect(await published("two", definition, later(-400), others)).toEqual({ kind: "done" });
+      await looks(later(-299));
+      expect(await switched("day", true, -200, { two: stays })).toEqual({ kind: "done" });
+      await moveTo(19, -100);
+      for (const [turn, flow] of order.entries()) {
+        await (flow === "two" ? looks(later(17 + turn)) : serve([EVENING_BEFORE], later(17 + turn)));
+      }
+      const told = `SELECT DISTINCT r.flow_id AS flow FROM outbound_messages m JOIN flow_runs r ON r.id = m.flow_run_id`;
+      expect(await rows(`${told} ORDER BY flow`)).toEqual(reminds.map((flow) => ({ flow })));
+    });
+
     it("is left to one ops made by another on again since", async () => {
       expect(await published("one", starts("every_time"), later(-60), { moves: "on", day: "off" })).toEqual({
         kind: "done",

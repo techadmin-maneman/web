@@ -39,7 +39,11 @@ export const placeSet = (step: string, left: string): string =>
 /** What an ended run's place is set to. */
 export const NO_PLACE = "step = NULL, step_left = NULL, on_step = NULL, on_left = NULL, step_since = NULL";
 
-/** When another flow had a start while one was off, as `flows.had_by` keeps it: from `from`, until `to`. */
+/**
+ * A flow whose people by a start are left to it, as `flows.had_by` keeps it: those it took, or who came, from `from`, when
+ * this one went off, until `to`, when it went on or was published. Being in it is what tells them from those it did not
+ * take, whatever starts it had when.
+ */
 export interface HadBy {
   readonly flow: string;
   readonly event: string;
@@ -54,18 +58,19 @@ export const WORKED_OUT = ["service_due", "credits_ending"] as const;
 const BY_DAY = `(${WORKED_OUT.map((event) => `'${event}'`).join(", ")})`;
 
 /**
- * Whether the start `s` is a visit moved that the run `o` of a flow ops made goes on with: one still open follows its visit
- * wherever it is moved (./following-visits.ts), though it took an earlier move alone. One whose version starts by no move
+ * Whether the start `s` is a visit moved that the run `o` of a flow ops made goes on with: one open as it is moved follows it
+ * wherever that is (./following-visits.ts), though it took an earlier move alone. One whose version starts by no move
  * leaves the move to others. A visit moved is one booked to a flow a release brought that has had no run of it
  * (./visit-day.ts).
  */
 const followsMove = (o: string, s: string): string =>
-  `(${s}.event IN ('visit_booked', 'visit_moved') AND ${o}.ended_at IS NULL AND ${o}.subject_id = ${s}.subject_id
+  `(${s}.event IN ('visit_booked', 'visit_moved') AND ${o}.subject_id = ${s}.subject_id
+    AND (${o}.ended_at IS NULL OR ${o}.ended_at >= ${s}.came_at)
     AND EXISTS (SELECT 1 FROM flows ff JOIN flow_versions fv ON fv.flow_id = ff.id
       JOIN json_each(fv.definition, '$.starts') ON json_each.value ->> '$.event' = 'visit_moved'
       WHERE ff.id = ${o}.flow_id AND ff.made_at IS NOT NULL AND fv.version = ${versionOf(o)}))`;
 
-/** Whether the time `at` is in a stretch another flow had a start, as `flows.had_by` keeps it. */
+/** Whether the time `at` is in the stretch `flows.had_by` keeps. */
 const whileHad = (at: string): string =>
   `(${at} >= json_each.value ->> '$.from' AND ${at} <= json_each.value ->> '$.to')`;
 
@@ -80,10 +85,9 @@ export const tookBesideSql = (s: string): string =>
      ON o.flow_id = json_each.value ->> '$.flow' AND o.person_id = ${s}.person_id
      WHERE me.id = ?1 AND (json_each.value ->> '$.event' = ${s}.event OR (json_each.value ->> '$.alike' = 0
          AND json_each.value ->> '$.event' = 'visit_moved' AND ${s}.event = 'visit_booked'))
-       AND ((${whileHad("o.started_at")} AND (o.started_at >= ${s}.came_at OR ${s}.event IN ${BY_DAY}))
-         OR ((${whileHad("o.started_at")} OR ${whileHad("o.moment_at")}) AND ${followsMove("o", s)})
-         OR (${s}.event NOT IN ${BY_DAY}
-           AND ${s}.came_at >= json_each.value ->> '$.from' AND ${s}.came_at < json_each.value ->> '$.to'))
+       AND (${whileHad("o.started_at")}
+         OR (${s}.event NOT IN ${BY_DAY} AND (${whileHad(`${s}.came_at`)} OR ${whileHad("o.moment_at")})))
+       AND (o.started_at >= ${s}.came_at OR ${s}.event IN ${BY_DAY} OR ${followsMove("o", s)})
        AND (o.event = ${s}.event OR ${s}.event IN ('visit_booked', 'visit_moved'))
        AND (o.counted_from = ${s}.counted_from OR ${followsMove("o", s)} OR (json_each.value ->> '$.alike' = 0
          AND (o.subject_id = ${s}.subject_id OR ${s}.event = 'own_patch_marked'
@@ -104,7 +108,8 @@ const TAKEN_BY_MADE = `(EXISTS (SELECT 1 FROM flow_runs o JOIN flows f ON f.id =
 /** Whether the start `s` may be entered into flow ?1 now (`enterRuns`); ?3 is now. */
 export const MAY_ENTER = `NOT EXISTS (SELECT 1 FROM flow_runs r WHERE r.flow_id = ?1 AND r.subject_id = s.subject_id
     AND r.counted_from = s.counted_from AND r.outcome IS NOT 'superseded')
-  AND (EXISTS (SELECT 1 FROM flows f WHERE f.id = ?1 AND (f.is_on = 1 OR s.came_at < f.takes_until))
+  AND (EXISTS (SELECT 1 FROM flows f WHERE f.id = ?1
+      AND (f.is_on = 1 OR (s.came_at < f.takes_until AND s.event NOT IN ${BY_DAY})))
     OR (EXISTS (SELECT 1 FROM flow_runs still JOIN flows f ON f.id = still.flow_id AND f.made_at IS NULL
       WHERE still.flow_id = ?1 AND still.subject_id = s.subject_id AND still.ended_at IS NULL) AND NOT ${TAKEN_BY_MADE}))
   AND (s.came_at >= (SELECT f.begins_at FROM flows f WHERE f.id = ?1)
@@ -133,7 +138,8 @@ export const entering = (db: D1Database, flow: EnteredFlow, starts: Starts, now:
 
 /**
  * Enters a run for each start that has none, where it came about once the engine had the flow or the flow has had a run
- * about the same subject; into a flow that is off, only one that came about before it was, or, in one a release brought,
+ * about the same subject; into a flow that is off, only one that came about before it was, and none by a day that is worked
+ * out, as ops' figures may bring that to before it (whoever had come was entered as it went off), or, in one a release brought,
  * whose run is still open, as a visit moved starts another, unless a flow in its place takes that start: in one ops made
  * they finish what they are in. What another flow took while it was off stays there. One about that subject that counts
  * from another time is superseded; one superseded before is opened again where its start stands once more, with the steps

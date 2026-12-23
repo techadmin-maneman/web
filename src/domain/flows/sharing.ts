@@ -32,7 +32,8 @@ interface Beside {
   readonly beside: string;
 }
 
-function definitionOf(text: string): FlowDefinition | null {
+/** A version as it is kept; null for one that cannot be read. */
+export function definitionOf(text: string): FlowDefinition | null {
   try {
     return storedJson(FlowDefinition, text, "flow_versions.definition");
   } catch {
@@ -81,77 +82,6 @@ export async function flowsSharing(
   };
 }
 
-interface Switched {
-  readonly flow: string;
-  readonly action: "flow.on" | "flow.off";
-  readonly at: string;
-}
-interface Span {
-  readonly from: string;
-  readonly to: string;
-}
-
-const inBoth = (one: Span, other: Span): Span => ({
-  from: one.from > other.from ? one.from : other.from,
-  to: one.to < other.to ? one.to : other.to,
-});
-
-/** When a flow was on, up to `at`: from its first publish, and between the times the activity log has it switched. */
-function timesOn(
-  { is_on, begins_at }: { readonly is_on: number; readonly begins_at: string },
-  switched: readonly Switched[],
-  at: string,
-): Span[] {
-  const [first] = switched;
-  const wasOn = first === undefined ? is_on === 1 : first.action === "flow.off";
-  const turns = [...(wasOn ? [{ action: "flow.on", at: begins_at }] : []), ...switched];
-  return turns.flatMap((turn, index) =>
-    turn.action === "flow.on" ? [{ from: turn.at, to: turns[index + 1]?.at ?? at }] : [],
-  );
-}
-
-/**
- * When other flows had which starts since one that is off went off, up to `at`, by each version they had in force: what
- * they took then is theirs (`flows.had_by`), whether or not this one still has that start.
- */
-export async function hadByOthers(
-  db: D1Database,
-  id: string,
-  { made, at }: { readonly made: boolean; readonly at: Date },
-): Promise<HadBy[]> {
-  const now = at.toISOString();
-  const [versions, log] = await Promise.all([
-    db
-      .prepare(
-        `SELECT f.id, f.locked, f.made_at, f.is_on, f.begins_at, v.definition,
-           IIF(LAG(v.version) OVER (PARTITION BY f.id ORDER BY v.version) IS NULL, f.begins_at, v.live_at) AS since,
-           COALESCE(LEAD(v.live_at) OVER (PARTITION BY f.id ORDER BY v.version), ?2) AS until
-         FROM flows f JOIN flow_versions v ON v.flow_id = f.id AND v.live_at IS NOT NULL
-         WHERE f.id <> ?1 AND f.begins_at IS NOT NULL ORDER BY f.id, v.version`,
-      )
-      .bind(id, now)
-      .all<OtherFlow & Readonly<{ is_on: number; begins_at: string; since: string; until: string }>>(),
-    db
-      .prepare(
-        `SELECT subject_id AS flow, action, at FROM audit_log
-         WHERE subject_kind = 'flow' AND action IN ('flow.on', 'flow.off') ORDER BY at, rowid`,
-      )
-      .all<Switched>(),
-  ]);
-  const switched = Map.groupBy(log.results, ({ flow }) => flow);
-  const wentOff = switched.get(id)?.findLast(({ action }) => action === "flow.off")?.at ?? "";
-  const had = versions.results.flatMap((version) => {
-    const starts = askedOf(made, version)?.starts ?? [];
-    const inForce = inBoth({ from: version.since, to: version.until }, { from: wentOff, to: now });
-    const spans = timesOn(version, switched.get(version.id) ?? [], now)
-      .map((on) => inBoth(on, inForce))
-      .filter(({ from, to }) => from < to);
-    const alike = made && version.made_at !== null;
-    return spans.flatMap((span) => starts.map(({ event }) => ({ flow: version.id, event, ...span, alike })));
-  });
-  return had.toSorted((one, other) => (one.to < other.to ? -1 : 1));
-}
-
 /** Why the choices made do not stand: a flow nothing was said of, or one named that shares no start now. */
 export function choicesRefused(
   sharing: readonly string[],
@@ -166,25 +96,39 @@ export function choicesRefused(
 export const goingOff = (others: Others): string[] =>
   Object.entries(others).flatMap(([id, stays]) => (stays === "off" ? [id] : []));
 
+const BY_DAY: ReadonlySet<string> = new Set(WORKED_OUT);
+
 /**
- * What a flow going on leaves to each that ever had a start by a day that is worked out, but for those ops keep on beside
- * it: whoever they took already, which it may count from a later hour of the same day, or from a later day once ops'
- * figures change.
+ * What a flow leaves to every other that ever had a start of its own (`flows.had_by`): as it goes on, whoever they took
+ * since it went off; and then and at a publish, whoever they ever took by a day that is worked out, which it may count from
+ * a later hour of the same day, or a later day once ops' figures change, but for those ops keep on beside it.
  */
-export async function tookAlready(db: D1Database, id: string, others: Others, now: Date): Promise<HadBy[]> {
+export async function leftToOthers(
+  db: D1Database,
+  { id, made, goesOn }: { readonly id: string; readonly made: boolean; readonly goesOn: boolean },
+  others: Others,
+  now: Date,
+): Promise<HadBy[]> {
   const { results } = await db
     .prepare(
-      `SELECT DISTINCT f.id AS flow, s.value ->> '$.event' AS event
+      `SELECT DISTINCT f.id AS flow, s.value ->> '$.event' AS event, f.made_at,
+         (SELECT MAX(a.at) FROM audit_log a
+           WHERE a.subject_kind = 'flow' AND a.subject_id = ?1 AND a.action = 'flow.off') AS went_off
        FROM flows f JOIN flow_versions v ON v.flow_id = f.id AND v.live_at IS NOT NULL
          JOIN json_each(v.definition, '$.starts') s
-       WHERE f.id <> ?1 AND f.begins_at IS NOT NULL AND s.value ->> '$.event' IN (SELECT value FROM json_each(?2))
+       WHERE f.id <> ?1 AND f.begins_at IS NOT NULL AND f.locked = 0 AND (?2 OR f.made_at IS NOT NULL)
+         AND s.value ->> '$.event' IN (SELECT mine.value ->> '$.event' FROM flow_versions m
+           JOIN json_each(m.definition, '$.starts') mine WHERE m.flow_id = ?1)
        ORDER BY f.id, event`,
     )
-    .bind(id, JSON.stringify(WORKED_OUT))
-    .all<Pick<HadBy, "flow" | "event">>();
-  return results
-    .filter(({ flow }) => others[flow] !== "on")
-    .map((had) => ({ ...had, from: "", to: now.toISOString(), alike: false }));
+    .bind(id, made ? 1 : 0)
+    .all<Pick<HadBy, "flow" | "event"> & { readonly made_at: string | null; readonly went_off: string | null }>();
+  return results.flatMap(({ flow, event, made_at, went_off }) => {
+    const isEver = BY_DAY.has(event) && others[flow] !== "on";
+    if (!isEver && !goesOn) return [];
+    const alike = made && made_at !== null && !BY_DAY.has(event);
+    return [{ flow, event, from: isEver ? "" : (went_off ?? ""), to: now.toISOString(), alike }];
+  });
 }
 
 /** `flows.had_by` with the JSON list `param` added. */

@@ -379,6 +379,27 @@ describe("a flow switched off", () => {
     expect(await rows("SELECT person_id AS who FROM flow_runs WHERE flow_id = 'after'")).toEqual([{ who: ONE }]);
   });
 
+  it("keeps whoever it took as it went on again, though it had lost that start by then", async () => {
+    await made("one");
+    await made("two");
+    expect(await write("one", "publish")).toEqual([200]);
+    now = later(1);
+    expect(await write("two", "publish", { others: { one: "off" } })).toEqual([200]);
+    now = later(5);
+    expect(await turn("two", false)).toEqual([200]);
+    await leadAt(ONE, later(10));
+    now = later(20);
+    expect(await write("two", "draft", { definition: defined("messaged_us") })).toEqual([200]);
+    expect(await write("two", "publish")).toEqual([200]);
+    now = later(30);
+    expect(await turn("two", true)).toEqual([200]);
+    await looks(later(31));
+    now = later(40);
+    expect(await turn("one", true)).toEqual([200]);
+    await looks(later(41));
+    expect(await runs()).toEqual([{ flow: "two", who: ONE }]);
+  });
+
   it("took nothing after it, so a visit it once held, moved since, is taken by one on again", async () => {
     await run("UPDATE flows SET begins_at = ?1", later(-600).toISOString());
     await aTechnician({ id: "t1" });

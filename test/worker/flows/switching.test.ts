@@ -13,12 +13,13 @@ import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW } from "../helpers.ts";
 import { post } from "../ops/staff-fixtures.ts";
 import { opsPublish } from "./edits.ts";
-import { passOf, remindOfTomorrow } from "./timed-pass.ts";
+import { FIGURES, passOf, remindOfTomorrow } from "./timed-pass.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 const HOUR = 3_600_000;
 let ops: App;
 
+const run = (sql: string) => env.DB.prepare(sql).run();
 const switched = async (on: boolean, stop_them = false, id = "after") =>
   (await post(ops, `/api/flows/${id}/switch`, { on, stop_them })).status;
 const runs = async () =>
@@ -166,6 +167,22 @@ it.each([
   await switched(true, false, id);
   await passOf([source], evening());
   expect(await open()).toHaveLength(1);
+});
+
+it("takes nobody while it is off, though ops' figures come to say they started before it was", async () => {
+  await run("UPDATE flows SET begins_at = '2026-01-01T00:00:00.000Z'");
+  await run("UPDATE people SET service_every_days = 30");
+  const days = (count: number) => new Date(NOW.getTime() + count * 24 * HOUR);
+  await grantCredits(env.DB, {
+    ...{ personId: PERSON, visits: 1, source: "ops", sourceId: "grant", now: days(-9), expiresAt: days(34) },
+  }).run();
+  const done = days(-18).toISOString();
+  await aVisit({ person_id: PERSON, status: "completed", window_start: done, synced_at: done });
+  expect([await switched(false, false, "credits"), await switched(false, false, "next")]).toEqual([200, 200]);
+  const nextVisitDays = { ...FIGURES.nextVisitDays, reminder_before_due: 14 };
+  const figures = { creditReminderDays: { ...FIGURES.creditReminderDays, first: 40 }, nextVisitDays };
+  expect(await passOf([CREDITS_ENDING, NEXT_SERVICE], evening(), { figures })).toEqual([]);
+  expect(await runs()).toEqual([]);
 });
 
 it("goes off though whoever started it cannot be entered", async () => {

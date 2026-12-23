@@ -45,12 +45,15 @@ promoted to by each.
    a release brought still does while it holds them, so that they are reminded.
    A visit moved again stays with the flow of ops' own that follows it, though that one starts once a visit or is off by
    then, whichever flow is on.
+   A visit is reminded of once an evening: where another flow has sent a message by a wait of days before the visit that
+   day, a step by such a wait is dropped, as the one switched off may still hold a visit the other took as it was moved.
+   Where ops keep both flows on each says its own, but the reminder itself (`visit_reminder`) goes once.
    A flow switched on again takes whoever started meanwhile, one of ops' own up to 48 hours back, but for those another
-   flow took: those in a run of it, by a start it had, in the version then in force, while it was on, or as it went on
-   (`flows.had_by`). Whoever it was not for, or who came while it had no such start, is taken. A service due and free
-   visits ending have a day that is worked out and moves with ops' figures, so for those it is when the other flow took
-   them that counts; as one flow takes over from another, whoever the first has by such a day stays its own, though it
-   went off before the other was published. One stopped as it goes off takes nobody told of late.
+   flow took: those in a run of it by the same start, whatever starts it had when (`flows.had_by`). Whoever no other took
+   is taken. A service due and free visits ending have a day that is worked out and moves with ops' figures, so for those
+   it is when the other flow took them that counts; as one flow takes over from another, whoever the first has by such a
+   day stays its own, though it went off before the other was published; and a flow that is off takes nobody by such a
+   day, as whoever had come was entered as it went off. One stopped as it goes off takes nobody told of late.
    The moment is that of ops' request. Whoever a pass enters in the instant before the write lands may be in both.
 10. A flow never published has no version in force and can be deleted. One that was published is only ever switched off,
     as people have been in it.
