@@ -120,6 +120,23 @@ export const editing = {
     fall: "Add fall-off",
     is: "Choose what happens.",
     to: "Choose where they go.",
+    here: "Add here",
+    step: "Add step",
+    kinds: { wait: "Wait", branch: "Branch", fall: "Fall-off", end: "End" },
+    wait: "Add wait",
+    branch: "Add branch",
+    otherwise: tree.everyoneElse,
+  },
+  end: {
+    asks: "End the flow here?",
+    steps: (steps: number) => {
+      if (steps === 0) return "Whoever comes here leaves the flow.";
+      return steps === 1
+        ? "The step below goes from the draft."
+        : `The ${String(steps)} steps below go from the draft.`;
+    },
+    yes: "End here",
+    keep: "Keep them",
   },
   remove: {
     step: "Remove step",

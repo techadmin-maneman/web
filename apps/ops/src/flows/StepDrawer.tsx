@@ -1,15 +1,18 @@
 // What was pressed on a flow's page, in the drawer at its right: the start, a step, a path or a fall-off, each a row a
 // line, changed where it reads by whoever may.
 
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { Button } from "@maneman/ui/Button";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Notice } from "@maneman/ui/Notice";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import form from "@maneman/ui/forms.module.css";
 import type { FlowStep } from "@rules/policy/flows.ts";
 import type { ReactNode } from "react";
-import { drawers as copy } from "../content/flow-drawers.ts";
+import { drawers as copy, editing as words } from "../content/flow-drawers.ts";
 import { EVENTS } from "../content/flows.ts";
 import { endsIf, lockNote } from "./drawer-words.ts";
+import { partsOpen } from "./adding.ts";
 import { dropOf, pathOf } from "./flow-tree.ts";
 import type { Chosen, FlowPage, FlowView } from "./flow-view.ts";
 import { BranchRows } from "./BranchRows.tsx";
@@ -61,16 +64,40 @@ function openedOf(page: FlowPage, chosen: Chosen): { title: string; note?: strin
   };
 }
 
+/** A path takes another fall-off, and may be taken out as anything else opened may. */
+function footOf(page: FlowPage, chosen: Chosen): ReactNode {
+  const { editing, flow } = page;
+  const without = removing(page, chosen);
+  const takesFall = chosen.kind === "path" && editing !== null && partsOpen({ flow, editing }).includes(chosen.id);
+  if (!takesFall && without === null) return undefined;
+  return (
+    <>
+      {takesFall && (
+        <Button
+          variant="outline"
+          size="small"
+          icon={ACTION_ICONS.plus}
+          onClick={() => {
+            page.add({ kind: "fall", place: `path:${chosen.id}` });
+          }}
+        >
+          {words.add.fall}
+        </Button>
+      )}
+      {without !== null && <Remove page={page} removing={without} />}
+    </>
+  );
+}
+
 export function StepDrawer({ page, chosen }: { page: FlowPage; chosen: Chosen }) {
   const opened = openedOf(page, chosen);
   if (opened === null) return null;
   const { title, note = null, rows } = opened;
-  const without = removing(page, chosen);
   return (
     <FormDrawer
       title={title}
       sub={page.flow.name}
-      foot={without === null ? undefined : <Remove page={page} removing={without} />}
+      foot={footOf(page, chosen)}
       onClose={() => {
         page.choose(null);
       }}

@@ -7,6 +7,7 @@ import { Icon } from "@maneman/ui/Icon";
 import { Panel } from "@maneman/ui/Panel";
 import { Pressable } from "@maneman/ui/Pressable";
 import { flowPage as copy, flows } from "../content/flows.ts";
+import { AddStep } from "./AddMenu.tsx";
 import { FallRow, fallWords, Folded, Held, lineOf, Lock, PathHead, STEP_ICONS, StepBadge } from "./FlowParts.tsx";
 import { otherWay, type Drop, type Path, type TreeNode, type WorkStep } from "./flow-tree.ts";
 import { isChosen, isSwapped, type FlowPage } from "./flow-view.ts";
@@ -168,6 +169,7 @@ export function FlowRows({ page }: { page: FlowPage }) {
           </div>
         )}
         <Rows page={page} nodes={tree.steps} />
+        <AddStep page={page} />
       </div>
     </Panel>
   );

@@ -4,6 +4,7 @@
 import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
 import type { components } from "../api-schema.ts";
 import { flowPage } from "../content/flows.ts";
+import type { Adding, AddKind } from "./adding.ts";
 import type { Editing } from "./editing.ts";
 import type { FlowTree } from "./flow-tree.ts";
 
@@ -71,6 +72,11 @@ export interface FlowPage {
   readonly chosen: Chosen | null;
   /** Opens it; null closes what is open. */
   readonly choose: (chosen: Chosen | null) => void;
+  /** What each place takes, by the place; empty where the page only reads. */
+  readonly adds: ReadonlyMap<string, readonly AddKind[]>;
+  readonly adding: Adding | null;
+  /** Opens the drawer of what is to be added, in place of what is open; null closes it. */
+  readonly add: (adding: Adding | null) => void;
   /** The paths folded, by id. */
   readonly folded: ReadonlySet<string>;
   readonly fold: (path: string) => void;

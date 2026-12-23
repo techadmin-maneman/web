@@ -77,3 +77,9 @@
 .addCondition {
   margin-block: var(--sp-12) var(--sp-16);
 }
+
+/* A new branch's path: what it asks and where it leads, under a line of its own. */
+.asked {
+  padding-top: var(--sp-12);
+  border-top: var(--hairline) solid var(--ui-line);
+}

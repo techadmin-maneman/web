@@ -119,6 +119,10 @@ export function endingAt({ flow, editing }: Omit<AddTo, "tree">, place: string):
   return editing.allows(now) ? now : null;
 }
 
+/** Sends the flow with something added; one it would not take goes nowhere. */
+export const sendAdded = (editing: Editing, now: FlowDefinition | null): ReturnType<Editing["send"]> =>
+  editing.allows(now) ? editing.send(now) : Promise.resolve({ ok: false, code: "unknown" });
+
 /** The kinds that may be added at a place. None in a flow whose messages go at once: nobody waits in it for the next. */
 export function addsAt(to: AddTo, place: string): AddKind[] {
   const { flow, editing } = to;

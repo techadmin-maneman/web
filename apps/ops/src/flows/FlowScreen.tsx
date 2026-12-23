@@ -14,6 +14,8 @@ import { useRecordHead, useRecordTitle } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useIsPhone } from "../lib/media.ts";
 import { settingsPath } from "../route.ts";
+import { AddDrawer } from "./AddDrawer.tsx";
+import { addsIn, type Adding, type AddKind } from "./adding.ts";
 import { FlowCanvas } from "./FlowCanvas.tsx";
 import { FlowRows } from "./FlowRows.tsx";
 import type { Editing } from "./editing.ts";
@@ -46,10 +48,14 @@ interface Pressed {
   readonly wasOnCard: boolean;
 }
 
+const NOTHING: ReadonlyMap<string, readonly AddKind[]> = new Map();
+
 /** What of the flow is open, folded and gone to. */
 function useFlowPage(flow: FlowView, editing: Editing | null) {
   const tree = useMemo(() => treeOf(flow), [flow]);
   const [chosen, choose] = useState<Chosen | null>(null);
+  const adds = useMemo(() => (editing === null ? NOTHING : addsIn({ flow, tree, editing })), [flow, tree, editing]);
+  const [adding, setAdding] = useState<Adding | null>(null);
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => foldedAtFirst(tree.steps));
   // Each press goes there again, so the step is held in an object of its own.
   const [gone, setGone] = useState<{ readonly to: string } | null>(null);
@@ -77,6 +83,12 @@ function useFlowPage(flow: FlowView, editing: Editing | null) {
     editing,
     chosen,
     choose,
+    adds,
+    adding,
+    add: (what) => {
+      choose(null);
+      setAdding(what);
+    },
     folded,
     fold: (path) => {
       const head = `path:${path}`;
@@ -105,6 +117,7 @@ function Steps({ flow, editing }: { flow: FlowView; editing: Editing | null }) {
     <>
       {isPhone ? <FlowRows page={page} /> : <FlowCanvas page={page} foldAll={foldAll} />}
       {page.chosen !== null && <StepDrawer key={JSON.stringify(page.chosen)} page={page} chosen={page.chosen} />}
+      {page.adding !== null && <AddDrawer key={JSON.stringify(page.adding)} page={page} adding={page.adding} />}
     </>
   );
 }

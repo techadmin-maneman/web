@@ -130,7 +130,7 @@ export function FlowCanvas({ page, foldAll }: { page: FlowPage; foldAll: (isShut
       >
         <div ref={tree} className={styles.tree}>
           <Start page={page} />
-          <Column page={page} nodes={page.tree.steps} />
+          <Column page={page} nodes={page.tree.steps} first="start" />
         </div>
       </div>
       <FlowMap canvas={canvas} tree={tree} drawn={`${String(zoom)} ${[...folded].join(" ")}`} />
