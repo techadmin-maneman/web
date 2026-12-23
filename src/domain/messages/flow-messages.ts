@@ -1,15 +1,27 @@
 // Which messages ops may give new words (docs/decisions/0441-new-wording-goes-to-whatsapp.md): those a flow sends, the
-// locked ones to read alone (docs/decisions/0437-flows-in-the-database.md).
+// locked ones to read alone (docs/decisions/0437-locked-flows.md).
 
 import { isKnownTemplate, type TemplateName } from "../../config/message-templates.ts";
-import type { Flow } from "../flows/flows.ts";
+import type { FlowDefinition, StepLocks } from "../../policy/flows.ts";
+
+interface Version {
+  readonly definition: FlowDefinition | null;
+}
+/** What is asked of a flow here, as src/domain/flows/flows.ts reads one. */
+interface LockedFlow {
+  readonly locked: boolean;
+  /** Null where they cannot be read. */
+  readonly step_locks: StepLocks | null;
+  readonly in_force: Version | null;
+  readonly draft: Version | null;
+}
 
 /** Whether a step's words are locked: in a flow no one may change, or one whose locks cannot be read, or by itself. */
-const isLocked = ({ locked, step_locks: locks }: Flow, step: string): boolean =>
+const isLocked = ({ locked, step_locks: locks }: LockedFlow, step: string): boolean =>
   locked || locks === null || locks[step] === "all";
 
 /** Each message the flows send, now or in a draft, and whether its words are locked: a lock in any flow holds in all. */
-export function flowMessages(flows: readonly Flow[]): ReadonlyMap<TemplateName, { readonly locked: boolean }> {
+export function flowMessages(flows: readonly LockedFlow[]): ReadonlyMap<TemplateName, { readonly locked: boolean }> {
   const messages = new Map<TemplateName, { readonly locked: boolean }>();
   for (const flow of flows) {
     const steps = [flow.in_force, flow.draft].flatMap((version) => version?.definition?.steps ?? []);

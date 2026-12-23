@@ -1,0 +1,300 @@
+// New words for the messages the flows send, behind Access (Growth;
+// docs/decisions/0441-new-wording-goes-to-whatsapp.md): given, approved, and where WhatsApp stands on them.
+
+import { z } from "@hono/zod-openapi";
+import type { Context } from "hono";
+import type { ApprovedButton, TemplateForm } from "../../config/approved-templates.ts";
+import { isKnownTemplate, type TemplateName } from "../../config/message-templates.ts";
+import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
+import { listFlows } from "../../domain/flows/flows.ts";
+import { flowMessages } from "../../domain/messages/flow-messages.ts";
+import { reasonInWords } from "../../domain/messages/wording-reasons.ts";
+import {
+  approveWording,
+  inParams,
+  labelIsLocked,
+  LONGEST_LABEL,
+  LONGEST_MESSAGE,
+  messageWords,
+  setWording,
+  standingBy,
+  WORDING_STANDINGS,
+  wordingStandings,
+  type WordingStatus,
+  type WordingText,
+} from "../../domain/messages/wordings.ts";
+import { submitApproved } from "../../domain/messages/wordings-at-whatsapp.ts";
+import { afterResponse } from "../../http/after-response.ts";
+import { actorOf } from "../../http/audit.ts";
+import type { App, AppEnv } from "../../http/context.ts";
+import { errorResponse, refuse } from "../../http/errors.ts";
+import { json } from "../../http/openapi.ts";
+import { opsRoute } from "../../http/session-routes.ts";
+
+const StandingSchema = z.union([z.enum(WORDING_STANDINGS), z.null()]).openapi({
+  description:
+    "Where its new words stand: ours to approve, with WhatsApp, or refused by it, filed as promotional included. " +
+    "Null where it has none but those going out.",
+});
+
+const wordsFields = {
+  text: z.string().openapi({
+    description:
+      'Its details by their number in the message, "{{5}}". Empty for a sign-in code, whose words are WhatsApp\'s.',
+  }),
+  buttons: z.array(
+    z
+      .object({
+        label: z.string().openapi({ description: "Empty for a sign-in code's button, whose label is WhatsApp's." }),
+        locked: z.boolean().openapi({ description: "Whether its label may not change." }),
+      })
+      .strict(),
+  ),
+};
+const GoingSchema = z.object(wordsFields).strict().openapi("MessageWordsGoing");
+
+const NewSchema = z
+  .object({
+    ...wordsFields,
+    status: z.enum(["draft", "approved", "with_whatsapp", "passed", "refused", "promotional"]).openapi({
+      description:
+        "approved: by us, and not sent to WhatsApp yet. promotional: WhatsApp files it as that, so it is not sent.",
+    }),
+    reason: z.union([z.string(), z.null()]).openapi({
+      description: 'Why WhatsApp refused it, to follow "WhatsApp refused the Hindi:"; null where it gave no reason.',
+    }),
+    set: z.union([z.object({ by: z.string(), at: z.iso.datetime() }).strict(), z.null()]).openapi({
+      description: "Who gave these words, and when; null where this language still has the words before.",
+    }),
+  })
+  .strict()
+  .openapi("MessageWordsNew");
+
+const inBoth = <Schema extends z.ZodType>(schema: Schema) =>
+  z.object({ en: z.union([schema, z.null()]), hi: z.union([schema, z.null()]) }).strict();
+
+const MessageWordsSchema = z
+  .object({
+    message: z.string().openapi({ description: "The message, as a flow's step names it in `template`." }),
+    locked: z.boolean().openapi({ description: "Whether no one may change its words, as a flow it is in is locked." }),
+    standing: StandingSchema,
+    going: inBoth(GoingSchema).openapi({
+      description: "What clients get now, in both languages until WhatsApp passes the new words in both.",
+    }),
+    new: z.union([inBoth(NewSchema), z.null()]).openapi({
+      description: "The new words; a language that is null has none written, and they cannot be approved until it has.",
+    }),
+    revision: z.union([z.uuid(), z.null()]).openapi({
+      description: "The new words as they stand, which a change or an approval names; null where there are none.",
+    }),
+    longest: z.object({ text: z.number().int(), label: z.number().int() }).strict().openapi({
+      description: "The longest a text and a button's label may be, in characters.",
+    }),
+    submits: z.boolean().openapi({
+      description: "Whether approved words go to WhatsApp from here; where they do not, they stay approved.",
+    }),
+  })
+  .strict()
+  .openapi("MessageWords");
+
+const answer = {
+  description: "The message as it now stands",
+  ...json(z.object({ message: MessageWordsSchema }).strict().openapi("MessageWordsAnswer")),
+};
+const params = z.object({ message: z.string().min(1).max(100) });
+const PATH = "/api/message-words/{message}";
+
+const listRoute = opsRoute({
+  method: "get",
+  path: "/api/message-words",
+  summary: "Every message the flows send, with where its new words stand",
+  responses: {
+    200: {
+      description: "The messages, in the flows' order",
+      ...json(
+        z
+          .object({
+            messages: z.array(
+              z
+                .object({ message: z.string(), locked: z.boolean(), standing: StandingSchema })
+                .strict()
+                .openapi("MessageWordsSummary"),
+            ),
+          })
+          .strict()
+          .openapi("MessageWordsList"),
+      ),
+    },
+  },
+});
+
+const oneRoute = opsRoute({
+  method: "get",
+  path: PATH,
+  summary: "One message's words in each language: those going out, and the new ones",
+  request: { params },
+  responses: { 200: answer, 404: errorResponse("not_found: no flow sends it") },
+});
+
+const setRoute = opsRoute({
+  method: "patch",
+  path: PATH,
+  summary: "Give a message new words in one language, which nobody gets until WhatsApp passes both",
+  request: {
+    params,
+    body: {
+      required: true,
+      ...json(
+        z
+          .object({
+            language: z.enum(["en", "hi"]),
+            text: z.string().max(4000),
+            labels: z.array(z.string().max(200)).max(10).openapi({
+              description: "Every button's label in order, the locked ones as they are.",
+            }),
+            revision: z.union([z.uuid(), z.null()]).openapi({ description: "The `revision` they were written over." }),
+          })
+          .strict()
+          .openapi("MessageWordsSet"),
+      ),
+    },
+  },
+  responses: {
+    200: answer,
+    400: errorResponse(
+      "invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.price, text.visits, " +
+        "text.placeholder, text.length, text.first_line, text.ends_on_detail, labels.locked or labels.length",
+    ),
+    404: errorResponse("not_found: no flow sends it"),
+    409: errorResponse(
+      "superseded: someone changed the words first; template_awaiting: WhatsApp has the last ones; not_changeable: " +
+        "the message is locked",
+    ),
+  },
+});
+
+const approveRoute = opsRoute({
+  method: "post",
+  path: `${PATH}/approve`,
+  summary: "Approve a message's new words in both languages at once, and send them to WhatsApp",
+  request: {
+    params,
+    body: { required: true, ...json(z.object({ revision: z.uuid() }).strict().openapi("MessageWordsApprove")) },
+  },
+  responses: {
+    200: answer,
+    400: errorResponse("invalid_request: fields names hi where no Hindi is written"),
+    404: errorResponse("not_found: no flow sends it"),
+    409: errorResponse(
+      "superseded: the words changed, or were approved, since they were read; not_changeable: the message is locked",
+    ),
+  },
+});
+
+const wordsOf = (form: TemplateForm) => ({
+  text: inParams(form),
+  buttons: form.buttons.map((button: ApprovedButton) => ({
+    label: "label" in button ? button.label : "",
+    locked: button.kind === "copy_code" || labelIsLocked(button),
+  })),
+});
+
+/** A claimed text may have reached WhatsApp, so it is told as with it. */
+const statusOf = (status: WordingStatus) => (status === "asked" ? ("with_whatsapp" as const) : status);
+
+const newOf = (text: WordingText | undefined, language: ChatLanguage) =>
+  text === undefined
+    ? null
+    : {
+        ...wordsOf(text.form),
+        status: statusOf(text.status),
+        reason: reasonInWords(text.reason, language),
+        set: text.set,
+      };
+
+type Ops = Context<AppEnv>;
+
+/** A message a flow sends, and whether its words are locked; null for any other. */
+async function inFlows(c: Ops, message: string): Promise<{ message: TemplateName; locked: boolean } | null> {
+  if (!isKnownTemplate(message)) return null;
+  const held = flowMessages(await listFlows(c.env.DB, c.var.log)).get(message);
+  return held === undefined ? null : { message, locked: held.locked };
+}
+
+async function asItStands(c: Ops, { message, locked }: { readonly message: TemplateName; readonly locked: boolean }) {
+  const { going, next } = await messageWords(c.env.DB, message);
+  return {
+    message,
+    locked,
+    standing: next === null ? null : standingBy(Object.values(next.texts).map(({ status }) => status)),
+    going: {
+      en: going.en === null ? null : wordsOf(going.en),
+      hi: going.hi === null ? null : wordsOf(going.hi),
+    },
+    new: next === null ? null : { en: newOf(next.texts.en, "en"), hi: newOf(next.texts.hi, "hi") },
+    revision: next?.revision ?? null,
+    longest: { text: LONGEST_MESSAGE, label: LONGEST_LABEL },
+    submits: c.var.config.settings.messaging.msg91?.submitsWords === true,
+  };
+}
+
+const writtenBy = (c: Ops) => ({ actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() });
+
+/** Sends the words just approved to WhatsApp once ops have their answer; what fails here the job takes up. */
+async function sendApproved(c: Ops): Promise<void> {
+  const { config, deps, log } = c.var;
+  const { msg91 } = config.settings.messaging;
+  if (msg91 === null) return;
+  const { environment } = config;
+  const sent = submitApproved({ db: c.env.DB, msg91, environment, fetch: deps.fetch, now: deps.now, log });
+  await afterResponse(
+    c,
+    sent.catch((error: unknown) => {
+      log.error("message_words_submit_failed", { error });
+    }),
+  );
+}
+
+export function registerOpsMessageWords(app: App): void {
+  app.openapi(listRoute, async (c) => {
+    const [flows, standings] = await Promise.all([listFlows(c.env.DB, c.var.log), wordingStandings(c.env.DB)]);
+    const messages = [...flowMessages(flows)].map(([message, { locked }]) => ({
+      message,
+      locked,
+      standing: standings.get(message) ?? null,
+    }));
+    return c.json({ messages }, 200);
+  });
+
+  app.openapi(oneRoute, async (c) => {
+    const held = await inFlows(c, c.req.valid("param").message);
+    if (held === null) return refuse(c, "not_found");
+    return c.json({ message: await asItStands(c, held) }, 200);
+  });
+
+  app.openapi(setRoute, async (c) => {
+    const held = await inFlows(c, c.req.valid("param").message);
+    if (held === null) return refuse(c, "not_found");
+    if (held.locked) return refuse(c, "not_changeable");
+    const { outcome } = await setWording(c.env.DB, { message: held.message, ...c.req.valid("json") }, writtenBy(c));
+    if (outcome === "conflict") return refuse(c, "superseded");
+    if (outcome === "with_whatsapp") return refuse(c, "template_awaiting");
+    if (outcome === "button_locked") return refuse(c, "invalid_request", ["labels.locked"]);
+    if (outcome === "button_length") return refuse(c, "invalid_request", ["labels.length"]);
+    if (outcome !== "set") return refuse(c, "invalid_request", [`text.${outcome}`]);
+    return c.json({ message: await asItStands(c, held) }, 200);
+  });
+
+  app.openapi(approveRoute, async (c) => {
+    const held = await inFlows(c, c.req.valid("param").message);
+    if (held === null) return refuse(c, "not_found");
+    if (held.locked) return refuse(c, "not_changeable");
+    const { revision } = c.req.valid("json");
+    const { outcome } = await approveWording(c.env.DB, { message: held.message, revision }, writtenBy(c));
+    if (outcome === "language_missing") return refuse(c, "invalid_request", ["hi"]);
+    if (outcome !== "approved") return refuse(c, "superseded");
+    const message = await asItStands(c, held);
+    await sendApproved(c);
+    return c.json({ message }, 200);
+  });
+}

@@ -20862,6 +20862,510 @@ One flow, with the steps of every version it has had
 }
 ```
 
+### GET /api/message-words
+
+Every message the flows send, with where its new words stand
+
+**200**: The messages, in the flows' order
+
+```json
+{
+  "$ref": "#/components/schemas/MessageWordsList"
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/message-words/{message}
+
+One message's words in each language: those going out, and the new ones
+
+**200**: The message as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/MessageWordsAnswer"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no flow sends it
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### PATCH /api/message-words/{message}
+
+Give a message new words in one language, which nobody gets until WhatsApp passes both
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/MessageWordsSet"
+}
+```
+
+**200**: The message as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/MessageWordsAnswer"
+}
+```
+
+**400**: invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.price, text.visits, text.placeholder, text.length, text.first_line, text.ends_on_detail, labels.locked or labels.length
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request",
+                "taken"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no flow sends it
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: someone changed the words first; template_awaiting: WhatsApp has the last ones; not_changeable: the message is locked
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable",
+                "superseded",
+                "template_awaiting"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/message-words/{message}/approve
+
+Approve a message's new words in both languages at once, and send them to WhatsApp
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/MessageWordsApprove"
+}
+```
+
+**200**: The message as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/MessageWordsAnswer"
+}
+```
+
+**400**: invalid_request: fields names hi where no Hindi is written
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no flow sends it
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: the words changed, or were approved, since they were read; not_changeable: the message is locked
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable",
+                "superseded"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/words
 
 Every line of the site and every WhatsApp message to a client, with the wording in force
@@ -73364,6 +73868,426 @@ Request body:
     "only_for",
     "leaves",
     "steps"
+  ],
+  "additionalProperties": false
+}
+```
+
+### MessageWordsList
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "messages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/MessageWordsSummary"
+      }
+    }
+  },
+  "required": [
+    "messages"
+  ],
+  "additionalProperties": false
+}
+```
+
+### MessageWordsSummary
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "message": {
+      "type": "string"
+    },
+    "locked": {
+      "type": "boolean"
+    },
+    "standing": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "draft",
+            "with_whatsapp",
+            "refused"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Where its new words stand: ours to approve, with WhatsApp, or refused by it, filed as promotional included. Null where it has none but those going out."
+    }
+  },
+  "required": [
+    "message",
+    "locked",
+    "standing"
+  ],
+  "additionalProperties": false
+}
+```
+
+### MessageWordsAnswer
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "message": {
+      "$ref": "#/components/schemas/MessageWords"
+    }
+  },
+  "required": [
+    "message"
+  ],
+  "additionalProperties": false
+}
+```
+
+### MessageWords
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "message": {
+      "type": "string",
+      "description": "The message, as a flow's step names it in `template`."
+    },
+    "locked": {
+      "type": "boolean",
+      "description": "Whether no one may change its words, as a flow it is in is locked."
+    },
+    "standing": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "draft",
+            "with_whatsapp",
+            "refused"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Where its new words stand: ours to approve, with WhatsApp, or refused by it, filed as promotional included. Null where it has none but those going out."
+    },
+    "going": {
+      "type": "object",
+      "properties": {
+        "en": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MessageWordsGoing"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hi": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MessageWordsGoing"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "en",
+        "hi"
+      ],
+      "additionalProperties": false,
+      "description": "What clients get now, in both languages until WhatsApp passes the new words in both."
+    },
+    "new": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "en": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/MessageWordsNew"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "hi": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/MessageWordsNew"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "en",
+            "hi"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The new words; a language that is null has none written, and they cannot be approved until it has."
+    },
+    "revision": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The new words as they stand, which a change or an approval names; null where there are none."
+    },
+    "longest": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "integer"
+        },
+        "label": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "text",
+        "label"
+      ],
+      "additionalProperties": false,
+      "description": "The longest a text and a button's label may be, in characters."
+    },
+    "submits": {
+      "type": "boolean",
+      "description": "Whether approved words go to WhatsApp from here; where they do not, they stay approved."
+    }
+  },
+  "required": [
+    "message",
+    "locked",
+    "standing",
+    "going",
+    "new",
+    "revision",
+    "longest",
+    "submits"
+  ],
+  "additionalProperties": false
+}
+```
+
+### MessageWordsGoing
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string",
+      "description": "Its details by their number in the message, \"{{5}}\". Empty for a sign-in code, whose words are WhatsApp's."
+    },
+    "buttons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "Empty for a sign-in code's button, whose label is WhatsApp's."
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "Whether its label may not change."
+          }
+        },
+        "required": [
+          "label",
+          "locked"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "text",
+    "buttons"
+  ],
+  "additionalProperties": false
+}
+```
+
+### MessageWordsNew
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string",
+      "description": "Its details by their number in the message, \"{{5}}\". Empty for a sign-in code, whose words are WhatsApp's."
+    },
+    "buttons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "Empty for a sign-in code's button, whose label is WhatsApp's."
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "Whether its label may not change."
+          }
+        },
+        "required": [
+          "label",
+          "locked"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "approved",
+        "with_whatsapp",
+        "passed",
+        "refused",
+        "promotional"
+      ],
+      "description": "approved: by us, and not sent to WhatsApp yet. promotional: WhatsApp files it as that, so it is not sent."
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Why WhatsApp refused it, to follow \"WhatsApp refused the Hindi:\"; null where it gave no reason."
+    },
+    "set": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "by": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "by",
+            "at"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Who gave these words, and when; null where this language still has the words before."
+    }
+  },
+  "required": [
+    "text",
+    "buttons",
+    "status",
+    "reason",
+    "set"
+  ],
+  "additionalProperties": false
+}
+```
+
+### MessageWordsSet
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "language": {
+      "type": "string",
+      "enum": [
+        "en",
+        "hi"
+      ]
+    },
+    "text": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "labels": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 200
+      },
+      "maxItems": 10,
+      "description": "Every button's label in order, the locked ones as they are."
+    },
+    "revision": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The `revision` they were written over."
+    }
+  },
+  "required": [
+    "language",
+    "text",
+    "labels",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+### MessageWordsApprove
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "revision": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "revision"
   ],
   "additionalProperties": false
 }

@@ -15654,6 +15654,364 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/message-words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every message the flows send, with where its new words stand */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The messages, in the flows' order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessageWordsList"];
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/message-words/{message}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One message's words in each language: those going out, and the new ones */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    message: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The message as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessageWordsAnswer"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no flow sends it */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Give a message new words in one language, which nobody gets until WhatsApp passes both */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    message: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MessageWordsSet"];
+                };
+            };
+            responses: {
+                /** @description The message as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessageWordsAnswer"];
+                    };
+                };
+                /** @description invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.price, text.visits, text.placeholder, text.length, text.first_line, text.ends_on_detail, labels.locked or labels.length */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request" | "taken";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no flow sends it */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description superseded: someone changed the words first; template_awaiting: WhatsApp has the last ones; not_changeable: the message is locked */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_changeable" | "superseded" | "template_awaiting";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/message-words/{message}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a message's new words in both languages at once, and send them to WhatsApp */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    message: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MessageWordsApprove"];
+                };
+            };
+            responses: {
+                /** @description The message as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessageWordsAnswer"];
+                    };
+                };
+                /** @description invalid_request: fields names hi where no Hindi is written */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no flow sends it */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description superseded: the words changed, or were approved, since they were read; not_changeable: the message is locked */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_changeable" | "superseded";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/words": {
         parameters: {
             query?: never;
@@ -41459,6 +41817,91 @@ export interface components {
                     back: true;
                 })[];
             }[];
+        };
+        MessageWordsList: {
+            messages: components["schemas"]["MessageWordsSummary"][];
+        };
+        MessageWordsSummary: {
+            message: string;
+            locked: boolean;
+            /** @description Where its new words stand: ours to approve, with WhatsApp, or refused by it, filed as promotional included. Null where it has none but those going out. */
+            standing: ("draft" | "with_whatsapp" | "refused") | null;
+        };
+        MessageWordsAnswer: {
+            message: components["schemas"]["MessageWords"];
+        };
+        MessageWords: {
+            /** @description The message, as a flow's step names it in `template`. */
+            message: string;
+            /** @description Whether no one may change its words, as a flow it is in is locked. */
+            locked: boolean;
+            /** @description Where its new words stand: ours to approve, with WhatsApp, or refused by it, filed as promotional included. Null where it has none but those going out. */
+            standing: ("draft" | "with_whatsapp" | "refused") | null;
+            /** @description What clients get now, in both languages until WhatsApp passes the new words in both. */
+            going: {
+                en: components["schemas"]["MessageWordsGoing"] | null;
+                hi: components["schemas"]["MessageWordsGoing"] | null;
+            };
+            /** @description The new words; a language that is null has none written, and they cannot be approved until it has. */
+            new: {
+                en: components["schemas"]["MessageWordsNew"] | null;
+                hi: components["schemas"]["MessageWordsNew"] | null;
+            } | null;
+            /** @description The new words as they stand, which a change or an approval names; null where there are none. */
+            revision: string | null;
+            /** @description The longest a text and a button's label may be, in characters. */
+            longest: {
+                text: number;
+                label: number;
+            };
+            /** @description Whether approved words go to WhatsApp from here; where they do not, they stay approved. */
+            submits: boolean;
+        };
+        MessageWordsGoing: {
+            /** @description Its details by their number in the message, "{{5}}". Empty for a sign-in code, whose words are WhatsApp's. */
+            text: string;
+            buttons: {
+                /** @description Empty for a sign-in code's button, whose label is WhatsApp's. */
+                label: string;
+                /** @description Whether its label may not change. */
+                locked: boolean;
+            }[];
+        };
+        MessageWordsNew: {
+            /** @description Its details by their number in the message, "{{5}}". Empty for a sign-in code, whose words are WhatsApp's. */
+            text: string;
+            buttons: {
+                /** @description Empty for a sign-in code's button, whose label is WhatsApp's. */
+                label: string;
+                /** @description Whether its label may not change. */
+                locked: boolean;
+            }[];
+            /**
+             * @description approved: by us, and not sent to WhatsApp yet. promotional: WhatsApp files it as that, so it is not sent.
+             * @enum {string}
+             */
+            status: "draft" | "approved" | "with_whatsapp" | "passed" | "refused" | "promotional";
+            /** @description Why WhatsApp refused it, to follow "WhatsApp refused the Hindi:"; null where it gave no reason. */
+            reason: string | null;
+            /** @description Who gave these words, and when; null where this language still has the words before. */
+            set: {
+                by: string;
+                /** Format: date-time */
+                at: string;
+            } | null;
+        };
+        MessageWordsSet: {
+            /** @enum {string} */
+            language: "en" | "hi";
+            text: string;
+            /** @description Every button's label in order, the locked ones as they are. */
+            labels: string[];
+            /** @description The `revision` they were written over. */
+            revision: string | null;
+        };
+        MessageWordsApprove: {
+            /** Format: uuid */
+            revision: string;
         };
         Words: {
             words: components["schemas"]["Word"][];

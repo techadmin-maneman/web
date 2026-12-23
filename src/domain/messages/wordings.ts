@@ -81,13 +81,45 @@ export async function wordingsOf(db: D1Database, message: TemplateName): Promise
 }
 
 /** Whether WhatsApp has passed both languages: only then do clients get either. */
-export const hasPassed = ({ texts }: Wording): boolean =>
-  texts.en?.status === "passed" && texts.hi?.status === "passed";
+const hasPassed = ({ texts }: Wording): boolean => texts.en?.status === "passed" && texts.hi?.status === "passed";
 
 const isOver = (text: WordingText | undefined): boolean => text?.status === "refused" || text?.status === "promotional";
 /** Whether WhatsApp refused either language, or filed it as promotional, so these words will reach nobody. */
-export const hasEnded = ({ texts }: Wording): boolean => isOver(texts.en) || isOver(texts.hi);
+const hasEnded = ({ texts }: Wording): boolean => isOver(texts.en) || isOver(texts.hi);
 const isDraft = ({ texts }: Wording): boolean => Object.values(texts).every(({ status }) => status === "draft");
+
+/** Where a message's newest words stand as a whole: ours to approve, with WhatsApp, or refused by it. */
+export const WORDING_STANDINGS = ["draft", "with_whatsapp", "refused"] as const;
+export type WordingStanding = (typeof WORDING_STANDINGS)[number];
+
+/** Where words stand by each language's status; null once WhatsApp has passed both, as they are the ones going out. */
+export function standingBy(statuses: readonly WordingStatus[]): WordingStanding | null {
+  if (statuses.some((status) => status === "refused" || status === "promotional")) return "refused";
+  if (statuses.includes("draft")) return "draft";
+  return statuses.length === 2 && statuses.every((status) => status === "passed") ? null : "with_whatsapp";
+}
+
+const Standing = z.object({ message: z.string(), status: z.enum(STATUSES) });
+
+/** Where the newest words of each message stand; one with none, or whose newest go out now, is left out. */
+export async function wordingStandings(db: D1Database): Promise<ReadonlyMap<string, WordingStanding>> {
+  const { results } = await db
+    .prepare(
+      `SELECT w.message, t.status FROM message_wordings w JOIN message_wording_texts t ON t.wording_id = w.id
+       WHERE w.version = (SELECT MAX(n.version) FROM message_wordings n WHERE n.message = w.message)`,
+    )
+    .all();
+  const texts = Map.groupBy(
+    results.map((result) => Standing.parse(result)),
+    ({ message }) => message,
+  );
+  const standings = new Map<string, WordingStanding>();
+  for (const [message, rows] of texts) {
+    const standing = standingBy(rows.map(({ status }) => status));
+    if (standing !== null) standings.set(message, standing);
+  }
+  return standings;
+}
 
 type Forms = Readonly<Record<ChatLanguage, TemplateForm | null>>;
 
@@ -120,7 +152,7 @@ export const inParams = ({ body, takes }: Pick<TemplateForm, "body" | "takes">):
 export const labelIsLocked = ({ kind }: ApprovedButton): boolean => kind === "stop" || kind === "reply";
 const labelOf = (button: ApprovedButton): string => ("label" in button ? button.label : "");
 
-export type WordingRefusal = WordRefusal | "button_locked" | "button_length";
+type WordingRefusal = WordRefusal | "button_locked" | "button_length";
 
 /** The buttons with the labels given them, in order; or why they may not have them. */
 function relabelled(buttons: readonly ApprovedButton[], labels: readonly string[]): ApprovedButton[] | WordingRefusal {

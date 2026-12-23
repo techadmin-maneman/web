@@ -52,8 +52,9 @@ function context(changes: Partial<AtWhatsApp> = {}, submitsWords = true) {
     },
   });
   const settings = { authKey: "key", integratedNumber: NUMBER, webhookToken: null, submitsWords };
-  const given = { db: env.DB, msg91: settings, environment: "production", fetch, now: () => NOW, log, ...changes };
-  return { at: given satisfies AtWhatsApp as AtWhatsApp, calls };
+  const production = { db: env.DB, msg91: settings, environment: "production", fetch, now: () => NOW, log } as const;
+  const at: AtWhatsApp = { ...production, ...changes };
+  return { at, calls };
 }
 
 /** The demo's message given new words in both languages, and approved by us. */
@@ -230,6 +231,14 @@ describe("WhatsApp's answer", () => {
     await read(30);
     msg91.holds = bothAre("REJECTED");
     await read(15);
+    expect(await goesNew()).toBe(true);
+  });
+
+  it("takes no pass back where it comes out of order, as still being read", async () => {
+    msg91.holds = bothAre("APPROVED");
+    await read(15);
+    msg91.holds = { en: { status: "APPROVED" }, hi: { status: "PENDING" } };
+    expect(await read(30)).toBe(0);
     expect(await goesNew()).toBe(true);
   });
 

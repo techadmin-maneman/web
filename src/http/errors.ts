@@ -69,7 +69,8 @@ export const ERROR_CODES = [
   // one is still to come, or a payment link is open for one.
   "already_booked",
   // Moving or cancelling a visit (docs/decisions/0046-moving-and-cancelling.md): it has started, passed or gone;
-  // or the 24 hours ran out between showing the terms and confirming them.
+  // or the 24 hours ran out between showing the terms and confirming them. And new words for a message in a locked flow
+  // (docs/decisions/0441-new-wording-goes-to-whatsapp.md).
   "not_changeable",
   "terms_changed",
   // A referral card without the client's consent to photographs on referral cards (docs/decisions/0048-referrals.md).
@@ -141,7 +142,8 @@ export const ERROR_CODES = [
   "already_served",
   "already_scheduled",
   // A cohort's message in a template WhatsApp has not approved, where MSG91 would send it; or confirmed, with no one
-  // left to send it to (docs/decisions/0367-messaging-a-cohort.md).
+  // left to send it to (docs/decisions/0367-messaging-a-cohort.md). And new words for a message whose last ones WhatsApp
+  // still has.
   "template_awaiting",
   "nobody_to_send",
   // The services clients book (docs/decisions/0085-services-ops-can-edit.md): another service has the name, or its

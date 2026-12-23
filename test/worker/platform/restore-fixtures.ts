@@ -88,6 +88,12 @@ export const ROWS_AT_T: readonly string[] = [
      VALUES ('fr1', 'after', 1, 'p1', 'appointment', 'a1', 'demo_done', '${AT}', '${AT}', 'two_days', '${AT}')`,
   `INSERT INTO flow_steps_done (run_id, step, kind, state, result, made_id, at)
      VALUES ('fr1', 'follow_up', 'message', 'done', 'sent', 'm1', '${AT}')`,
+  // New words for a flow's message, approved, and with WhatsApp in one language.
+  `INSERT INTO message_wordings (id, message, version, name, category, image_header, revision, approved_by, approved_at, created_at)
+     VALUES ('mw1', 'fit_nudge_v1', 1, 'fit_nudge_v1_w1_0a1b2c3d4e5f', 'marketing', 0, 'r1', 'ops@example.com', '${AT}', '${AT}')`,
+  `INSERT INTO message_wording_texts (wording_id, language, body, takes, buttons, set_by, set_at, status, asked_at)
+     VALUES ('mw1', 'en', 'Hi {{1}}.', '[1]', '[]', 'ops@example.com', '${AT}', 'with_whatsapp', '${AT}'),
+            ('mw1', 'hi', 'Namaste {{1}}.', '[1]', '[]', NULL, NULL, 'approved', NULL)`,
   // The issue the client raised, which PostHog hears nothing of, as they turned measurement off.
   `INSERT INTO usage_events (id, event, subject_id, person_id, occurred_at, state, error, created_at)
      VALUES ('ue1', 'issue_raised', 'r1', 'p1', '${AT}', 'skipped', 'not_measured', '${AT}')`,
@@ -481,6 +487,12 @@ export const WRITTEN_SINCE_T: readonly string[] = [
   `INSERT INTO hair_profiles (id, person_id, staff, created_at, norwood_stage) VALUES ('hp2', 'p3', 'ops@example.com', '${SINCE}', '3')`,
   `INSERT INTO discount_code_uses (id, code_id, person_id, appointment_id, given_by, given_by_id, created_at)
      VALUES ('du2', 'dc1', 'p3', 'ap4', 'ops', 'ops@example.com', '${SINCE}')`,
+  // WhatsApp refused the new words in one language, and ops wrote the next.
+  `UPDATE message_wording_texts SET status = 'refused', reason = 'SCAM', read_at = '${SINCE}' WHERE language = 'en'`,
+  `INSERT INTO message_wordings (id, message, version, category, image_header, revision, created_at)
+     VALUES ('mw2', 'fit_nudge_v1', 2, 'marketing', 0, 'r2', '${SINCE}')`,
+  `INSERT INTO message_wording_texts (wording_id, language, body, takes, buttons, set_by, set_at, status)
+     VALUES ('mw2', 'en', 'Hello {{1}}.', '[1]', '[]', 'ops@example.com', '${SINCE}', 'draft')`,
   // Their other record merged into this one, and the fitted client's name corrected.
   `UPDATE people SET merged_into = 'p3' WHERE id = 'p4'`,
   ...["consents", "terms_acceptances", "usage_choices", "credit_ledger"].map(
