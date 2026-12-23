@@ -292,8 +292,14 @@ describe("a message ops wrote, once queued, is not sent", () => {
     expect((await sending()).state).toBe("sent");
   });
 
+  it("nor to someone stopped by a switch that began before it was written and landed after", async () => {
+    await switchedOff("next", true, new Date(NOW.getTime() - 1000));
+    expect(await sending()).toMatchObject({ ...SKIPPED, why: "they were stopped with its flow" });
+  });
+
   it("and to whoever is in it anew, its flow having stopped others before", async () => {
     await switchedOff("next", true, new Date(NOW.getTime() - 60_000));
+    await run("UPDATE flow_runs SET ended_at = NULL, outcome = NULL");
     expect((await sending()).state).toBe("sent");
   });
 
