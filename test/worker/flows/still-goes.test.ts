@@ -362,7 +362,10 @@ const NAMED: Readonly<Record<Goes, readonly [codes: boolean, ops: boolean]>> = {
 };
 
 describe.each(STEPS.map((step) => [`${step.flow}: ${step.step}`, step] as const))("%s", (_name, step) => {
-  it.each(step.cases)("%s: %s", async (_what, goes, change = null, sentAfter = 10 * MINUTE) => {
+  const cases = step.cases.map(
+    ([what, goes, change = null, sentAfter = 10 * MINUTE]) => [what, goes, { change, sentAfter }] as const,
+  );
+  it.each(cases)("%s: %s", async (_what, goes, { change, sentAfter }) => {
     const wrote = step.at ?? EVENING;
     const answers = [];
     for (const [id, mobile] of [
