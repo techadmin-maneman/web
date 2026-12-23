@@ -27,16 +27,18 @@ and the other old.
    and a random end, kept before anything is sent: staging and production may share a number, and a name that could be
    guessed might find the other's template and take its answer.
 3. **Each language is submitted once.** It is claimed first. Where MSG91's answer is lost it is not sent again: the
-   check finds it by its name, and one not found within an hour is told as refused, to be approved again under a new
-   name. A refused key or a busy MSG91 gives the claim back, and the job tries again.
-4. **A job reads WhatsApp's answers every 15 minutes,** in one request, and only while a version waits or is in force.
+   check finds it by its name, and one not found within an hour is told as never received, to be approved again under a
+   new name. So is one MSG91 took and has not listed once in a day. A refused key or a busy MSG91 gives the claim back,
+   and the job tries again.
+4. **A job reads WhatsApp's answers every 15 minutes,** in one request, and only while a text waits or is in force.
    An answer asked for before the one kept changes nothing; nor does a status we do not know, or a template missing
    from the list.
 5. **The newest version with both languages passed is in force,** worked out at each read: so both change over
    together, and both go back together to the words before should WhatsApp pause, disable or re-file one.
 6. **A refusal, and words WhatsApp files as promotional where we asked for utility, end that version.** The old words
-   go on, and the reason is kept. Words cannot be changed while WhatsApp has them; once refused, an edit starts the next
-   version from them.
+   go on, and the reason is kept; the other language's answer is still read. Words cannot be changed while WhatsApp has
+   them; once refused, a save starts the next version from them, even of the same words. Words approved and sent in
+   neither language may be changed, which takes the approval back: they are approved again, under another name.
 7. **What may be changed:** the words, held to the Words page's checks against the words going out, and the label of a
    button that opens an address. The stop button and a reply button stay as they are: the law needs the one, and the
    chat reads the other by its label. Only a message a flow sends has new words; a flow locked whole, and a step locked,
