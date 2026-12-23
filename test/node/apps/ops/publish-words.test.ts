@@ -6,6 +6,7 @@ import {
   branchAdded,
   fallAdded,
   messageGoes,
+  moved,
   ON,
   pathAdded,
   pathMoved,
@@ -100,6 +101,39 @@ describe("a draft's changes beside each other", () => {
   it("say where a fall-off led and that it leads nowhere now", () => {
     const without = removed(AFTER.definition, "two_days");
     expect(lines(without)).toContainEqual(expect.stringMatching(/^Fall-off “.+”: to “.+”, now nowhere$/));
+  });
+
+  it("name the path where a step moved comes after one thing still, and where a wait skips to", () => {
+    const day = flowRead("day");
+    const of = (now: FlowDefinition | null) => {
+      if (now === null) throw new Error("no such edit");
+      return changesSaid(day, readAs(day, now), flowChanges(day.definition, now));
+    };
+    const moves = of(moved(day, "reminder", "path:which_reminder:0")).filter((line) => line.includes(": after "));
+    expect(moves).toHaveLength(1);
+    expect(moves[0]).toMatch(/: after “.+”, now after “.+”$/);
+    const [before, after] = (moves[0] ?? "").split(": after ")[1]?.split(", now after ") ?? [];
+    expect(before).not.toBe(after);
+    const skips = (if_past: string) => ({
+      ...AFTER.definition,
+      steps: steps.map((step) =>
+        step.id === "few_hours" && step.kind === "wait" && "by" in step.until
+          ? { ...step, until: { ...step.until, if_past } }
+          : step,
+      ),
+    });
+    const was = readAs(AFTER, skips("two_days"));
+    const now = skips("week");
+    expect(changesSaid(was, readAs(AFTER, now), flowChanges(was.definition, now))).toEqual([
+      expect.stringMatching(/, if it’s already past: goes to: 2 days after the demo, now goes to: 7 days after/),
+    ]);
+  });
+
+  it("say a path aside came or went", () => {
+    const { asides = [], ...without } = AFTER.definition;
+    const its = asides.map(({ id }) => ({ change: "aside_leads" as const, aside: id }));
+    expect(changesSaid(AFTER, readAs(AFTER, without), its)).toEqual(["Removed: Path, Lost"]);
+    expect(changesSaid(readAs(AFTER, without), AFTER, its)).toEqual(["Added: Path, Lost"]);
   });
 
   it("count no end among the steps that go", () => {
