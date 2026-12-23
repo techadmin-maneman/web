@@ -19483,13 +19483,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Close a visit left partly done, an at-risk client or a City matter without doing its thing, with why; it leaves the board and stays closed */
+        /** Close a visit left partly done, an at-risk client, a City matter or what a failed refund still has to send without doing its thing, with why; it leaves the board and stays closed */
         post: {
             parameters: {
                 query?: never;
                 header?: never;
                 path: {
-                    group: "erasure_follow_up" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "at_risk_client" | "patch_ending" | "city_matter" | "reschedule_request" | "made_to_order_ask" | "message_undelivered";
+                    group: "erasure_follow_up" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "at_risk_client" | "patch_ending" | "city_matter" | "reschedule_request" | "made_to_order_ask" | "message_undelivered" | "payment_to_refund";
                     id: string;
                 };
                 cookie?: never;
@@ -19507,7 +19507,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description invalid_request: no reason, a group whose tasks close only when their thing is done, or a failure_reason on a task not a guarantee claim, not on the failure list, or for a fit with no hair system on record */
+                /** @description invalid_request: no reason, a group whose tasks close only when their thing is done, or a failure_reason on a task not a guarantee claim, not on the failure list, or for a fit with no hair system on record; or left missing on a payment to refund, or given on any other task */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -19525,7 +19525,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description access_required: no Access token, or a service token, which names no member of staff */
+                /** @description access_required: no Access token, or a service token, which names no member of staff; not_permitted: a payment to refund closed without Manage on Money, which sending a refund asks too */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -19534,7 +19534,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "access_required";
+                                code: "access_required" | "not_permitted";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -19553,6 +19553,24 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description terms_changed: a payment to refund with another sum left than the one given, or nothing sent since it failed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "terms_changed";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -37382,7 +37400,7 @@ export interface components {
             custom_order: boolean;
             /** @enum {string} */
             status: "created" | "processed" | "failed";
-            /** @description A failed refund made again since, as another entry; false for any other refund. */
+            /** @description A failed refund of which all was sent again since, as other entries; false for any other refund. */
             made_again: boolean;
             /** @description Where the money goes back to: the payment's method. */
             destination: string | null;
@@ -42951,10 +42969,22 @@ export interface components {
             group: "payment_to_refund";
             /** @enum {string} */
             why: "let_go" | "refund_failed" | "not_fitted";
-            /** @description Owed back, in paise. */
+            /** @description Owed back, in paise: of a refund that failed, what is still to send of it. */
             amount: number;
             /** @description The Razorpay payment to refund it from. */
             payment: string;
+            /** @description What failed, in paise, and when; null for a payment no refund failed of. */
+            failed: {
+                amount: number;
+                /** Format: date-time */
+                at: string;
+            } | null;
+            /** @description What was sent since it failed, in paise, and when last; null while nothing was, when it cannot be closed. */
+            sent: {
+                amount: number;
+                /** Format: date-time */
+                at: string;
+            } | null;
         };
         TaskOwner: {
             /** @description The Access e-mail of the member of staff it is theirs; null while it is nobody's. */
@@ -42969,6 +42999,8 @@ export interface components {
             reason: string;
             /** @description A guarantee claim's alone, where the hair system was at fault: why it failed, by a code of the job sheet's failure_reasons; the piece its fit put on is marked failed today (ADR 0273). */
             failure_reason?: string;
+            /** @description A payment to refund's alone, and always given with one: what was still to send as the closer saw it, in paise. */
+            left?: number;
         };
         StaffTaskId: {
             /** Format: uuid */

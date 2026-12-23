@@ -76,6 +76,12 @@ export async function detail(page: Page, heading: string) {
   return page.getByRole("dialog", { name: heading });
 }
 
+/** The drawer a task is closed in, over its own. */
+export const closing = (page: Page) => page.getByRole("dialog", { name: tasks.close.confirm });
+
+/** The drawer a task is given to someone in, over its own. */
+export const assigning = (page: Page) => page.getByRole("dialog", { name: tasks.owner.title });
+
 /** The kinds of task listed, each once: the first line of each row's name. */
 export async function kindsListed(page: Page): Promise<string[]> {
   const kinds = await rows(page).getByRole("rowheader").locator("button > span:first-child").allTextContents();

@@ -99,7 +99,13 @@ export const tasks = {
     hairPatch: "Hair patch",
     visit: "Visit",
     why: "Why",
+    refundFailed: "Refund failed",
+    sentSince: "Sent since",
+    leftToSend: "Left to send",
   },
+  /** Beneath a form's title: "Manoj Iyer, Rs. 2,000 not sent", or whom and which task. */
+  formSub: (subject: string, what: string) => keptWhole(`${subject}, ${what}`),
+  notSent: (amount: string) => `${amount} not sent`,
   /** Why a technician asked for items: "Used extra: two long refits this week". */
   itemsAsked: {
     reasons: {
@@ -599,6 +605,9 @@ export const tasks = {
      */
     payment_to_refund: (amount: string, payment: string, why: string) =>
       keptWhole(`${amount} to refund on ${payment} · ${REFUND_WHY[why] ?? "refund refused"}`),
+    /** "Rs. 2,000 of Rs. 5,000 left to refund on pay_Q1x": a refund failed, and some of it was sent since. */
+    refundLeft: (left: string, failed: string, payment: string) =>
+      keptWhole(`${left} of ${failed} left to refund on ${payment}`),
     // A held grant whose fraud signals were not recorded.
     unknown: "Held for review",
   },
@@ -638,6 +647,8 @@ export const tasks = {
     take: "Take",
     handBack: "Hand back",
     give: "Assign…",
+    /** The drawer's title. */
+    title: "Assign task",
     giveTo: "Assign to",
     /** The choice in the list that hands someone else's task back. */
     giveNobody: "No one",
@@ -696,6 +707,24 @@ export const tasks = {
     reschedule: { open: "Close", label: "What was agreed" },
     /** A hair system made to order closes once it is ordered, paid for and the fitting booked with the client. */
     madeToOrder: { open: "Ordered", label: "What was ordered and booked" },
+    /** What a failed refund still has to send closes for less, or for a reason in Finance's own words. */
+    refundLeft: {
+      open: "Close",
+      label: "Why",
+      choose: "Choose",
+      agreed: "Agreed for less",
+      other: "Other",
+      ownWords: "In your words",
+      errors: {
+        not_permitted: NOT_PERMITTED,
+        not_found: changed("Already refunded or closed."),
+        terms_changed: changed("What’s left to send has changed."),
+        invalid_request: "Give a reason.",
+        offline: OFFLINE,
+        unconfirmed: UNCONFIRMED,
+        unknown: FAILED,
+      },
+    },
     confirm: "Close task",
     closing: "Closing…",
     errors: {

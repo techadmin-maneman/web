@@ -34,11 +34,22 @@ async function state(): Promise<unknown> {
   };
 }
 
+/** Every migration, the rows it writes as if at the moment given: a table or a trigger keeps its own 'now'. */
+const appliedAt = (moment: string) =>
+  env.TEST_MIGRATIONS.map((migration) => ({
+    ...migration,
+    queries: migration.queries.map((sql) =>
+      /^(?:\s|--[^\n]*\n)*CREATE\b/i.test(sql) ? sql : sql.replaceAll("'now'", `'${moment}'`),
+    ),
+  }));
+
 describe("the migrated database the Worker tests start from", () => {
   it("is what applying every migration in D1 leaves", async () => {
     const fromSnapshot = await state();
+    const madeAt = await env.DB.prepare("SELECT updated_at FROM services WHERE tier = 'own_patch'").first("updated_at");
     await reset();
-    await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
+    // A price starts on the day its migration ran: replayed past midnight, it would start a day after the snapshot's.
+    await applyD1Migrations(env.DB, appliedAt(String(madeAt)));
     expect(await state()).toEqual(fromSnapshot);
   }, 120_000);
 });

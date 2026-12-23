@@ -38,5 +38,7 @@ export const inOwnAreas = (level: Level): RouteNeed => ({ area: AREAS, level, ow
 export const WAIVING_A_NO_SHOW: RouteNeed = inOwnPlaces("money", "manage");
 /** Refunding a disputed charge, where upholding it keeps the money, in the dispute's city. */
 export const REFUNDING_A_DISPUTE: RouteNeed = inOwnPlaces("money", "manage");
+/** Closing what a failed refund left to send gives up a client's money, so it asks what sending it does. */
+export const CLOSING_A_REFUND_FOR_LESS: RouteNeed = inOwnPlaces("money", "manage");
 /** A technician with no city is seen only nationally, so leaving them without one asks Dispatch MANAGE nationally. */
 export const GIVING_NO_CITY: RouteNeed = need("dispatch", "manage");

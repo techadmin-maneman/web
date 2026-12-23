@@ -267,8 +267,19 @@ export const TaskFactsSchema = z
     facts("no_show_dispute", { kept: paise.nullable().openapi({ description: "What the charge kept, in paise." }) }),
     facts("payment_to_refund", {
       why: z.enum(["let_go", "refund_failed", "not_fitted"]),
-      amount: paise.openapi({ description: "Owed back, in paise." }),
+      amount: paise.openapi({
+        description: "Owed back, in paise: of a refund that failed, what is still to send of it.",
+      }),
       payment: z.string().openapi({ description: "The Razorpay payment to refund it from." }),
+      failed: z
+        .object({ amount: paise, at: z.iso.datetime() })
+        .strict()
+        .nullable()
+        .openapi({ description: "What failed, in paise, and when; null for a payment no refund failed of." }),
+      sent: z.object({ amount: paise, at: z.iso.datetime() }).strict().nullable().openapi({
+        description:
+          "What was sent since it failed, in paise, and when last; null while nothing was, when it cannot be closed.",
+      }),
     }),
   ])
   .openapi("TaskFacts", { description: "What the task turns on, by its group." });

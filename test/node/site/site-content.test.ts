@@ -465,6 +465,16 @@ describe("the legal pages", () => {
     expect(terms).toContain("these Terms prevail over the terms of any promotional offer");
     expect(terms).toContain("https://maneman.in/offer-terms");
   });
+
+  it("keep the hair patch dry for as long in the terms' guarantee as in the aftercare policy", () => {
+    const hours = (page: site.LegalPage, said: RegExp) => said.exec(textOf(page))?.[1];
+    const guarantee = hours(
+      site.legalPages.terms,
+      /sweating heavily within the first ([^)]*?) hours of adhesive bonding/,
+    );
+    expect(guarantee).toBe("48");
+    expect(hours(site.legalPages.aftercare, /your scalp dry for ([^:]*?) hours after it is bonded/)).toBe(guarantee);
+  });
 });
 
 describe("the publish gate", () => {

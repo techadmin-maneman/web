@@ -279,7 +279,7 @@ async function erasedRecord(db: D1Database, person: { id: string; erasedAt: stri
   const personId = person.id;
   const [visits, payments, links, invoices] = await Promise.all([
     recordVisits(db, personId, now, jobSheet(db)),
-    paymentEntries(db, personId, now),
+    paymentEntries(db, personId, now, "ops"),
     paymentLinksOf(db, personId, now),
     visitInvoicesOf(db, personId),
   ]);
@@ -345,7 +345,7 @@ export function registerOpsClientRecord(app: App): void {
       creditBalance(db, id, now),
       recordVisits(db, id, now, sheet),
       stageDays(c).then((days) => clientStage(db, id, days)),
-      paymentEntries(db, id, now),
+      paymentEntries(db, id, now, "ops"),
       paymentLinksOf(db, id, now),
       visitInvoicesOf(db, id),
       clientHistory(db, id),

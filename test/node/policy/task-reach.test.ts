@@ -14,10 +14,23 @@ const REFERS_TO: Readonly<Record<string, string>> = {
   visit_id: "appointments",
 };
 
+/** What is between the brackets of the subselect a query calls `alias`. */
+function subselectNamed(sql: string, alias: string): string | undefined {
+  const end = sql.search(new RegExp(`\\) ${alias}\\b`));
+  let open = 0;
+  for (let at = end; at >= 0; at--) {
+    if (sql[at] === ")") open++;
+    if (sql[at] === "(" && --open === 0) return sql.slice(at + 1, end);
+  }
+  return undefined;
+}
+
 function tableNamed(sql: string): string | undefined {
-  const [, alias = "", column = ""] = /(\w+)\.(\w+) AS id/.exec(sql) ?? [];
+  const [, alias = "", column = "id"] = /(\w+)\.(?:(\w+) AS id\b|id,)/.exec(sql) ?? [];
+  if (alias === "") return undefined;
   if (column !== "id") return REFERS_TO[column];
-  return new RegExp(`(?:FROM|JOIN) (\\w+) ${alias}\\b`).exec(sql)?.[1];
+  const table = new RegExp(`(?:FROM|JOIN) (\\w+) ${alias}\\b`).exec(sql)?.[1];
+  return table ?? tableNamed(subselectNamed(sql, alias) ?? "");
 }
 
 describe("the city a task is in", () => {
@@ -29,4 +42,13 @@ describe("the city a task is in", () => {
       expect(read).toBe(tableNamed(sql));
     },
   );
+
+  it("is looked up by the row a queue's subselect takes its id from, not by another it joins", () => {
+    const owed = (id: string) =>
+      `SELECT o.id AS id FROM (SELECT ${id}, (SELECT MAX(at) FROM events) AS at
+         FROM payments p JOIN refunds r ON r.payment_id = p.id) o JOIN people pe ON pe.id = o.person_id`;
+    expect(tableNamed(owed("p.id"))).toBe("payments");
+    expect(tableNamed(owed("r.id"))).toBe("refunds");
+    expect(tableNamed(owed("p.person_id AS id"))).toBe("people");
+  });
 });

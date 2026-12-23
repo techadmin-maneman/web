@@ -1,7 +1,8 @@
 // The terms and conditions, as counsel drafted it, with its blanks filled and its brackets settled (docs/open-points.md, item 188).
 // Version 1.01 takes out paying Mane Man by UPI outside Razorpay (docs/decisions/0257-razorpay-only.md). Version 1.02
 // has a fit ordered on a Free Visit paid in the app before it begins (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).
-// Version 1.03 says "hair patch" (docs/decisions/0387-hair-patch.md).
+// Version 1.03 says "hair patch" (docs/decisions/0387-hair-patch.md). Version 1.04 has the guarantee's clause name the
+// 48 hours the aftercare policy keeps the hair patch dry for (aftercare.ts).
 
 import type { LegalPage } from "./legal.ts";
 
@@ -10,8 +11,8 @@ export const termsAndConditions: LegalPage = {
   approved: true,
   title: "Terms and Conditions",
   version: {
-    number: "1.03",
-    date: "13 December 2026",
+    number: "1.04",
+    date: "23 December 2026",
   },
   intro: [
     "These terms and conditions (“Terms”) govern the use of services made available on or through https://maneman.in and https://app.maneman.in (the “Platform”, and together with the services made available on or through the Platform, the “Services”). These Terms also include our privacy policy, available at https://maneman.in/privacy (“Privacy Policy”), and any guidelines, additional, or supplemental terms, policies, and disclaimers made available or issued by us from time to time (“Supplemental Terms”). The Privacy Policy and the Supplemental Terms form an integral part of these Terms. In the event of a conflict between these Terms and the Supplemental Terms with respect to applicable Services, the Supplemental Terms will prevail, except that these Terms prevail over the terms of any promotional offer, including our offer terms, available at https://maneman.in/offer-terms.",
@@ -43,7 +44,7 @@ export const termsAndConditions: LegalPage = {
           text: "",
           items: [
             {
-              text: "In the event that the fit of the hair patch is not satisfactory to you, in your own judgment, in your first fitting of a Customer (that is, this refund guarantee will only apply when you try the hair patch for the first time, and not during routine maintenance, re-bonding, or subsequent service appointments), you may notify us through the Platform within {guarantee_days} days from the date when the hair patch is fitted for the first time for a Customer of the initial fit. We will, at your option, either arrange for a Technician to re-fit the hair patch at no additional charge to you, or provide a full refund of the Fees paid by you for that specific booking, in accordance with the refund mechanisms set out in these Terms (including restoration of any Mane Man Credits, if applicable). Notwithstanding anything set out in this paragraph, this refund guarantee will not apply: (a) in the event that the fit of the hair patch is affected due to abnormal wear, misuse, tampering, failure to follow post-fit curing and aftercare instructions, set out in our aftercare policy, available at https://maneman.in/aftercare (such as wetting the scalp or sweating heavily within the first 24 to 48 hours of adhesive bonding), self-removal, or interference by a third-party barber / salon; and (b) unless the hair patch is removed and retrieved by our Technician, for which we will confirm a booking slot at the earliest date reasonably possible.",
+              text: "In the event that the fit of the hair patch is not satisfactory to you, in your own judgment, in your first fitting of a Customer (that is, this refund guarantee will only apply when you try the hair patch for the first time, and not during routine maintenance, re-bonding, or subsequent service appointments), you may notify us through the Platform within {guarantee_days} days from the date when the hair patch is fitted for the first time for a Customer of the initial fit. We will, at your option, either arrange for a Technician to re-fit the hair patch at no additional charge to you, or provide a full refund of the Fees paid by you for that specific booking, in accordance with the refund mechanisms set out in these Terms (including restoration of any Mane Man Credits, if applicable). Notwithstanding anything set out in this paragraph, this refund guarantee will not apply: (a) in the event that the fit of the hair patch is affected due to abnormal wear, misuse, tampering, failure to follow post-fit curing and aftercare instructions, set out in our aftercare policy, available at https://maneman.in/aftercare (such as wetting the scalp or sweating heavily within the first 48 hours of adhesive bonding), self-removal, or interference by a third-party barber / salon; and (b) unless the hair patch is removed and retrieved by our Technician, for which we will confirm a booking slot at the earliest date reasonably possible.",
             },
             {
               text: "You expressly acknowledge and agree that a re-fit or a refund of the Fees in accordance with this Clause 1.6 shall be your sole and exclusive remedy in respect of an unsatisfactory fit. Upon the removal and retrieval of the hair patch pursuant to this Clause 1.6, Mane Man shall have no liability or obligation to you whatsoever (whether for reputational harm, emotional distress, corrective grooming costs, or otherwise) arising out of the fact that your natural scalp hair was shaved, buzzed, thinned, or cut to prepare your scalp and blend the hair patch during the fitting.",

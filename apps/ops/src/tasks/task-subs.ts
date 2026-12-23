@@ -190,7 +190,10 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
   no_show_dispute: (facts) =>
     copy.no_show_dispute(facts.kept !== null && facts.kept > 0 ? rupees(facts.kept) : copy.disputedCredit),
   // What is owed back, the Razorpay payment to refund it from, and why.
-  payment_to_refund: (facts) => copy.payment_to_refund(rupees(facts.amount), facts.payment, facts.why),
+  payment_to_refund: (facts) =>
+    facts.sent !== null && facts.failed !== null
+      ? copy.refundLeft(rupees(facts.amount), rupees(facts.failed.amount), facts.payment)
+      : copy.payment_to_refund(rupees(facts.amount), facts.payment, facts.why),
   // What needs doing, as it was written.
   staff_task_operations: (_, task) => task.detail ?? tasks.unknown,
   staff_task_customer_care: (_, task) => task.detail ?? tasks.unknown,
@@ -202,3 +205,12 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
 /** The second line of a task. */
 export const subOf = (task: Task, now: Date): string =>
   (SUBS[task.facts.group] as (facts: Facts, task: Task, now: Date) => string)(task.facts, task, now);
+
+/** Beneath the title of a form over the task: whom it is about, and what is not sent of a failed refund or the task. */
+export const formSubOf = ({ facts }: Task, subject: string): string =>
+  tasks.formSub(
+    subject,
+    facts.group === "payment_to_refund" && facts.failed !== null
+      ? tasks.notSent(rupees(facts.amount))
+      : tasks.groups[facts.group],
+  );

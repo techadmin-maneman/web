@@ -13,7 +13,7 @@ export interface CareCardSection {
 export const careCard = {
   title: "Caring for your hair patch",
   /** The Aftercare Policy it was made from (site/src/content/site/aftercare.ts). */
-  policy: { number: "1.01", date: "13 December 2026" },
+  policy: { number: "1.02", date: "23 December 2026" },
   policyName: "Aftercare Policy",
   link: "https://maneman.in/aftercare",
   scan: "Scan for the full policy",

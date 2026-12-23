@@ -64,7 +64,10 @@ interface RefundRow extends VisitColumns, RateColumns, HeldColumns {
   created_at: string;
   amount: number;
   status: "created" | "processed" | "failed";
-  made_again: 0 | 1;
+  /** What a failed one still has to send, in paise. */
+  still_to_send: number;
+  /** A failed one Finance closed for less than it was. */
+  closed_for_less: 0 | 1;
   speed: string | null;
   method: string | null;
 }
@@ -88,7 +91,8 @@ const PAYMENT_QUERY = `SELECT p.id, p.reference, p.created_at, p.amount, p.amoun
   WHERE p.person_id = ?1 AND p.status != 'failed'`;
 
 const REFUND_QUERY = `SELECT r.id, r.payment_id, r.created_at, r.amount, r.status, r.speed, p.method, p.gst_percent,
-    r.status = 'failed' AND ${STILL_TO_SEND} <= 0 AS made_again,
+    IIF(r.status = 'failed', ${STILL_TO_SEND}, 0) AS still_to_send,
+    r.status = 'failed' AND r.left_closed IS 'failed' AS closed_for_less,
     p.kind, p.razorpay_payment_id, a.id AS appointment_id, a.window_start, a.type, ${HELD_COLUMNS}
   FROM refunds r JOIN payments p ON p.id = r.payment_id ${VISIT_JOIN}
   WHERE p.person_id = ?1`;
@@ -229,10 +233,16 @@ const refundOf = (row: RefundRow, orderGst: OrderGst) => ({
   payment_id: row.payment_id,
   ...moneyOf(row, orderGst),
   status: row.status,
-  made_again: row.made_again === 1,
+  made_again: row.status === "failed" && row.still_to_send <= 0 && row.closed_for_less === 0,
   destination: row.method,
   speed: row.speed,
 });
+
+/** The refund as its client reads it: a delayed one for what is still to send of it, none once closed for less. */
+function clientRefundOf(row: RefundRow): RefundRow | null {
+  if (row.closed_for_less === 1) return null;
+  return row.still_to_send > 0 ? { ...row, amount: row.still_to_send } : row;
+}
 
 /**
  * A payment's refunds still on their way, or delayed, for what is still to send of them, oldest first: its own state
@@ -259,8 +269,11 @@ const noShowsOf = (db: D1Database, rows: readonly PaymentRow[], now: Date) =>
     now,
   );
 
-/** A person's payments and refunds as one list, newest first. Ops read the same list on the client's page. */
-export async function paymentEntries(db: D1Database, personId: string, now: Date) {
+/**
+ * A person's payments and refunds as one list, newest first. Ops read the same list on the client's page, each refund
+ * at the amount asked for, one closed for less among them.
+ */
+export async function paymentEntries(db: D1Database, personId: string, now: Date, reader: "client" | "ops") {
   const [payments, refunds, codes, orderGst] = await Promise.all([
     db.prepare(PAYMENT_QUERY).bind(personId).all<PaymentRow>(),
     db.prepare(REFUND_QUERY).bind(personId).all<RefundRow>(),
@@ -268,9 +281,10 @@ export async function paymentEntries(db: D1Database, personId: string, now: Date
     customOrderGst(db, personId, now),
   ]);
   const notes = { noShows: await noShowsOf(db, payments.results, now), codes, orderGst };
+  const read = reader === "ops" ? refunds.results : refunds.results.map(clientRefundOf).filter((row) => row !== null);
   return [
     ...payments.results.map((row) => ({ at: row.created_at, entry: paymentOf(row, notes) })),
-    ...refunds.results.map((row) => ({ at: row.created_at, entry: refundOf(row, orderGst) })),
+    ...read.map((row) => ({ at: row.created_at, entry: refundOf(row, orderGst) })),
   ]
     .sort((a, b) => b.at.localeCompare(a.at))
     .map(({ entry }) => entry);
@@ -364,7 +378,8 @@ export async function paymentEntry(db: D1Database, personId: string, id: string,
       documents: { invoice, invoice_comes, fitted_on, receipt },
     };
   }
-  const refund = await db.prepare(`${REFUND_QUERY} AND r.id = ?2`).bind(personId, id).first<RefundRow>();
+  const row = await db.prepare(`${REFUND_QUERY} AND r.id = ?2`).bind(personId, id).first<RefundRow>();
+  const refund = row === null ? null : clientRefundOf(row);
   return refund === null ? null : refundOf(refund, orderGst);
 }
 

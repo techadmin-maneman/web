@@ -16,8 +16,20 @@ export const keptCharge = `p.appointment_id IS NOT NULL AND (
       AND n.decision = 'charged' AND n.kept_amount > 0
       AND NOT EXISTS (SELECT 1 FROM no_show_disputes d WHERE d.case_id = n.id AND d.ruling = 'refunded')))`;
 
+const partRefundedNothingKept = `p.status = 'partially_refunded' AND NOT (${keptCharge})`;
+
+/** No more went back of the payment than its refunds for add-ons come to, one that failed and ops sent again included. */
+const withinAddOns = `p.refunded_amount <= (SELECT COALESCE(SUM(g.amount), 0) FROM refunds g
+    WHERE g.payment_id = p.id AND g.gave_back = 'add_on')`;
+
 /**
- * The sync sets only a payment still whole against its invoice, and keeps a part-refunded one's rest only as a charge
- * kept: any other is ops'.
+ * All that went back of the payment was for add-ons taken off its visit, whose invoice leaves them out: the sync sets
+ * the rest against it.
  */
-export const refundedInPartWithNothingKept = `p.status = 'partially_refunded' AND NOT (${keptCharge})`;
+export const onlyAddOnsGivenBack = `${partRefundedNothingKept} AND ${withinAddOns}`;
+
+/**
+ * The sync sets a payment still whole against its invoice, or one only add-ons were given back of, and keeps another
+ * part-refunded one's rest only as a charge kept: any other is ops'.
+ */
+export const refundedInPartWithNothingKept = `${partRefundedNothingKept} AND NOT (${withinAddOns})`;

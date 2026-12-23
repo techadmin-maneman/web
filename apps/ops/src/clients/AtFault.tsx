@@ -17,6 +17,7 @@ export function AtFault(props: {
   readonly value: string;
   readonly disabled?: boolean;
   readonly error?: string | null;
+  readonly className?: string | undefined;
   readonly onChange: (reason: string) => void;
 }) {
   const { clientId, onChange } = props;
@@ -24,7 +25,7 @@ export function AtFault(props: {
   const [loaded] = useLoad(load);
   if (loaded.state !== "loaded" || loaded.value.failure_reasons.length === 0) return null;
   return (
-    <Field label={copy.label} error={props.error ?? null}>
+    <Field label={copy.label} error={props.error ?? null} className={props.className}>
       {(control) => (
         <Select
           {...control}

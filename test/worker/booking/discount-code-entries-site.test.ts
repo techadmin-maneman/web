@@ -152,7 +152,7 @@ describe("the site's form, for a consultation and fit in one visit", () => {
     await paid("pay-fit", booked, "visit");
     await paid("pay-fee", booked, "late_fee");
 
-    const entries = await paymentEntries(env.DB, booked.personId, NOW);
+    const entries = await paymentEntries(env.DB, booked.personId, NOW, "client");
     const codeOf = (id: string) => entries.find((entry) => entry.id === id);
     expect(codeOf("pay-fit")).toMatchObject({ discount_code: { code: "TENPC", amount_off: 300_000 } });
     expect(codeOf("pay-fee")).toMatchObject({ discount_code: null });

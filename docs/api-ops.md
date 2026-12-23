@@ -26114,7 +26114,7 @@ Request body:
 
 ### POST /api/tasks/{group}/{id}/close
 
-Close a visit left partly done, an at-risk client or a City matter without doing its thing, with why; it leaves the board and stays closed
+Close a visit left partly done, an at-risk client, a City matter or what a failed refund still has to send without doing its thing, with why; it leaves the board and stays closed
 
 Request body:
 
@@ -26126,7 +26126,7 @@ Request body:
 
 **204**: Closed, under the member of staff who closed it
 
-**400**: invalid_request: no reason, a group whose tasks close only when their thing is done, or a failure_reason on a task not a guarantee claim, not on the failure list, or for a fit with no hair system on record
+**400**: invalid_request: no reason, a group whose tasks close only when their thing is done, or a failure_reason on a task not a guarantee claim, not on the failure list, or for a fit with no hair system on record; or left missing on a payment to refund, or given on any other task
 
 ```json
 {
@@ -26162,7 +26162,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access token, or a service token, which names no member of staff
+**403**: access_required: no Access token, or a service token, which names no member of staff; not_permitted: a payment to refund closed without Manage on Money, which sending a refund asks too
 
 ```json
 {
@@ -26179,7 +26179,8 @@ Request body:
             "code": {
               "type": "string",
               "enum": [
-                "access_required"
+                "access_required",
+                "not_permitted"
               ]
             }
           },
@@ -26216,6 +26217,42 @@ Request body:
               "type": "string",
               "enum": [
                 "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: terms_changed: a payment to refund with another sum left than the one given, or nothing sent since it failed
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "terms_changed"
               ]
             }
           },
@@ -53365,7 +53402,7 @@ Request body:
     },
     "made_again": {
       "type": "boolean",
-      "description": "A failed refund made again since, as another entry; false for any other refund."
+      "description": "A failed refund of which all was sent again since, as other entries; false for any other refund."
     },
     "destination": {
       "anyOf": [
@@ -79602,18 +79639,62 @@ Request body:
         },
         "amount": {
           "type": "integer",
-          "description": "Owed back, in paise."
+          "description": "Owed back, in paise: of a refund that failed, what is still to send of it."
         },
         "payment": {
           "type": "string",
           "description": "The Razorpay payment to refund it from."
+        },
+        "failed": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "amount": {
+              "type": "integer"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "amount",
+            "at"
+          ],
+          "additionalProperties": false,
+          "description": "What failed, in paise, and when; null for a payment no refund failed of."
+        },
+        "sent": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "amount": {
+              "type": "integer"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "amount",
+            "at"
+          ],
+          "additionalProperties": false,
+          "description": "What was sent since it failed, in paise, and when last; null while nothing was, when it cannot be closed."
         }
       },
       "required": [
         "group",
         "why",
         "amount",
-        "payment"
+        "payment",
+        "failed",
+        "sent"
       ],
       "additionalProperties": false
     }
@@ -79693,6 +79774,11 @@ Request body:
       "minLength": 1,
       "maxLength": 64,
       "description": "A guarantee claim's alone, where the hair system was at fault: why it failed, by a code of the job sheet's failure_reasons; the piece its fit put on is marked failed today (ADR 0273)."
+    },
+    "left": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "description": "A payment to refund's alone, and always given with one: what was still to send as the closer saw it, in paise."
     }
   },
   "required": [
