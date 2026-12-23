@@ -1,7 +1,9 @@
 // Whoever places the calls (src/providers/calling/), asked the same of two of them.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createLogger } from "../../../src/log.ts";
 import { CALL_RESULTS, type CallResult } from "../../../src/policy/calls.ts";
+import { createBolnaCalling } from "../../../src/providers/calling/bolna.ts";
 import { LINES } from "./two-providers.ts";
 
 beforeEach(() => {
@@ -69,5 +71,31 @@ describe("our own provider", () => {
     expect(await provider.read(idOf(CALL.reference))).toMatchObject({ result: "no_answer" });
     ends(CALL.reference, { result: "a thing it made up" as CallResult, seconds: 20 });
     expect(await provider.read(idOf(CALL.reference))).toMatchObject({ result: "failed", seconds: 20 });
+  });
+
+  const readAs = (execution: Readonly<Record<string, unknown>>) => {
+    const fetch = vi.fn(() => Promise.resolve(Response.json({ id: "exec-1", ...execution })));
+    const settings = { apiKey: "a-key", agentId: "an-agent", fromNumber: null };
+    return createBolnaCalling(settings, { fetch, log: createLogger() }).read("exec-1");
+  };
+  const STOP = { extracted_data: { result: "asked_not_to_be_called" } };
+
+  it.each([
+    ["with no length given", { status: "completed", transcript: "user: Do not call me again" }],
+    ["on a call that then broke", { status: "error", conversation_duration: 40 }],
+    ["on one that failed", { status: "failed", conversation_duration: 40 }],
+    ["on one it took for voicemail", { status: "completed", termination_reason: "voicemail_detected" }],
+  ])("keeps a wish not to be called, said %s", async (_when, execution) => {
+    expect(await readAs({ ...execution, ...STOP })).toMatchObject({ result: "asked_not_to_be_called" });
+  });
+
+  it("takes them to have spoken where no length is given and the transcript has them", async () => {
+    const spoke = { status: "completed", transcript: "assistant: Hello\nuser: Yes?" };
+    expect(await readAs({ ...spoke, extracted_data: { result: "done" } })).toMatchObject({
+      result: "done",
+      seconds: 1,
+    });
+    expect(await readAs(spoke)).toMatchObject({ result: "failed", seconds: 1 });
+    expect(await readAs({ status: "completed" })).toMatchObject({ result: "no_answer", seconds: 0 });
   });
 });

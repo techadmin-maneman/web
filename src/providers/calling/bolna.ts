@@ -71,25 +71,40 @@ function turnsOf(transcript: string): Turn[] {
 const referenceOf = ({ context_details }: Pick<Execution, "context_details">): string | null =>
   context_details?.recipient_data?.reference ?? null;
 
-/** What a final status comes to. A rejected call may be "completed" too, so that alone never counts as done. */
+/**
+ * What a final status comes to. A wish not to be called again counts however the call ended. A rejected call may be
+ * "completed" too, so that alone never counts as done.
+ */
 function resultOf(call: Execution, seconds: number, said: CallResult | null): CallResult {
+  if (said === "asked_not_to_be_called") return said;
   if (/voice ?-?_?mail/i.test(call.termination_reason ?? "")) return "voicemail";
   if (call.status !== "completed") return ENDED[call.status] ?? "failed";
   return seconds === 0 ? "no_answer" : (said ?? "failed");
 }
 
+/** How long they spoke: at least a second where the transcript has them, or where a result is named and no length given. */
+function secondsOf(
+  { conversation_duration: given }: Execution,
+  turns: readonly Turn[],
+  said: CallResult | null,
+): number {
+  const hasSpoken = turns.some(({ who }) => who === "person") || (typeof given !== "number" && said !== null);
+  return Math.max(hasSpoken ? 1 : 0, Math.round(given ?? 0));
+}
+
 function callNow(call: Execution): CallNow {
   if (UNDER_WAY.has(call.status)) return { state: "under_way" };
-  const seconds = Math.max(0, Math.round(call.conversation_duration ?? 0));
   const extracted = Extracted.safeParse(call.extracted_data);
   const { result = null, answers = null } = extracted.success ? extracted.data : {};
+  const transcript = turnsOf(call.transcript ?? "");
+  const seconds = secondsOf(call, transcript, result);
   const note = call.summary?.trim() ?? "";
   return {
     state: "ended",
     reference: referenceOf(call),
     result: resultOf(call, seconds, result),
     seconds,
-    transcript: turnsOf(call.transcript ?? ""),
+    transcript,
     note: note === "" ? null : note,
     answers: answers ?? {},
   };
