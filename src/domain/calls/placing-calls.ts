@@ -37,6 +37,7 @@ export interface Calling {
   readonly provider: CallingProvider | null;
   readonly settings: Pick<CallingSettings, "allowlist"> | null;
   readonly requestId: string;
+  readonly mostADay: number;
   /** The minute's outside calls, shared with its other jobs: one refused waits for the next minute. */
   readonly budget: CallBudget;
 }
@@ -130,12 +131,12 @@ export async function serveCalls(
   sources: readonly Source[],
   calling: Calling,
 ): Promise<TimedDone> {
-  const { provider } = calling;
+  const { provider, mostADay } = calling;
   const { flows: ids, open } = await callsToLookAt(db);
   if (ids.length === 0 && !open) return { messages: [], flows: [] };
   const pass = await makePass();
   const { now } = pass;
-  const served = { pass, sources };
+  const served = { pass, sources, mostADay };
   await letGo(pass);
   if (provider !== null)
     await each(pass, await callsToRead(served, provider.name), (call) =>

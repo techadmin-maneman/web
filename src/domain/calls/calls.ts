@@ -2,6 +2,7 @@
 // at once, and does nothing the second time: each asks the state it changes from, and the try it is about.
 
 import { askedNotSql } from "../../lib/asked-not.ts";
+import { indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { hasNumberSql } from "../../lib/mobile.ts";
 import type { Rows } from "../../lib/rows.ts";
 import type { SqlValue } from "../../lib/sql.ts";
@@ -12,7 +13,7 @@ import { standsSql, type Bind } from "../flows/open-runs.ts";
 import type { Pass, Source } from "../flows/pass.ts";
 import { stepOf, versionOf } from "../flows/runs.ts";
 import { mayBeCalledSql } from "../messages/call-stops.ts";
-import { holdsNextSql } from "./call-tasks.ts";
+import { holdsNextSql, talkedSql } from "./call-tasks.ts";
 
 /** How many a minute asks the provider about, and how many it places. */
 const PER_MINUTE = 10;
@@ -26,6 +27,8 @@ const HOLDS_NEXT_MS = 60 * 60_000;
 export interface Served {
   readonly pass: Pass;
   readonly sources: readonly Source[];
+  /** How many talks with one person a day may have. */
+  readonly mostADay: number;
 }
 
 /** The values of a statement, the first of them given, and what binds the next. */
@@ -67,14 +70,17 @@ const mayStillGoSql = (c: string, { pass, sources }: Served, bind: Bind): string
 
 /**
  * That it may be placed in this hour of India's: its flow is on, nothing told of its person is yet to be looked at, no
- * other call of theirs is under way, and none was answered with nobody able to tell what they said.
+ * other call of theirs is under way, none was answered with nobody able to tell what they said, and the day has room for
+ * another talk with them.
  */
-const mayGoNowSql = (c: string, hour: string, now: Date, bind: Bind): string =>
+const mayGoNowSql = (c: string, hour: string, { pass: { now }, mostADay }: Served, bind: Bind): string =>
   `EXISTS (SELECT 1 FROM flows f WHERE f.id = ${c}.flow_id AND f.is_on = 1)
    AND NOT EXISTS (SELECT 1 FROM flow_events e WHERE e.person_id = ${c}.person_id AND e.looked_at IS NULL)
    AND NOT EXISTS (SELECT 1 FROM calls o WHERE o.person_id = ${c}.person_id AND o.id <> ${c}.id
      AND o.state IN ('placing', 'placed') AND o.placed_at > ${bind(new Date(now.getTime() - HOLDS_NEXT_MS).toISOString())})
    AND NOT EXISTS (SELECT 1 FROM calls o WHERE o.person_id = ${c}.person_id AND o.id <> ${c}.id AND ${holdsNextSql("o")})
+   AND (SELECT COUNT(*) FROM calls o WHERE o.person_id = ${c}.person_id AND ${talkedSql("o")}
+     AND o.placed_at >= ${bind(indiaInstant(indiaDate(now), "00:00").toISOString())}) < ${bind(mostADay)}
    AND ${hour} >= MAX(${stepSql(c)} ->> '$.hours.from', ${String(CALL_HOURS.from)})
    AND ${hour} < MIN(${stepSql(c)} ->> '$.hours.to', ${String(CALL_HOURS.to)})`;
 
@@ -203,7 +209,7 @@ export async function callsToPlace(served: Served, hour: number): Promise<Try[]>
   const { values, bind } = binding(now.toISOString(), hour, PER_MINUTE);
   const { results } = await db
     .prepare(
-      `SELECT c.id, c.tries FROM calls c WHERE c.state = 'due' AND c.due_at <= ?1 AND ${mayGoNowSql("c", "?2", now, bind)}
+      `SELECT c.id, c.tries FROM calls c WHERE c.state = 'due' AND c.due_at <= ?1 AND ${mayGoNowSql("c", "?2", served, bind)}
          AND ${mayStillGoSql("c", served, bind)} ORDER BY c.due_at LIMIT ?3`,
     )
     .bind(...values)
@@ -237,7 +243,7 @@ export async function claimCall(
       .prepare(
         `UPDATE calls SET state = 'placing', tries = tries + 1, placed_at = ?3, provider = ?4, provider_call_id = NULL,
            number_left_at = NULL
-         WHERE id = ?1 AND tries = ?2 AND state = 'due' AND ${mayGoNowSql("calls", "?5", now, bind)}
+         WHERE id = ?1 AND tries = ?2 AND state = 'due' AND ${mayGoNowSql("calls", "?5", served, bind)}
            AND ${mayStillGoSql("calls", served, bind)}`,
       )
       .bind(...values),

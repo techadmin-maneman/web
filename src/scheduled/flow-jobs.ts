@@ -7,6 +7,7 @@ import { ALERT_WORDS } from "../config/alert-words.ts";
 import type { MessagingMessage } from "../config/pipeline.ts";
 import type { ReminderHours } from "../domain/cities/city-rules.ts";
 import { serveCalls } from "../domain/calls/placing-calls.ts";
+import { TALKS_A_DAY } from "../policy/calls.ts";
 import { moveAll, moveTold } from "../domain/flows/moving.ts";
 import type { Pass, Source } from "../domain/flows/pass.ts";
 import { TIMED_SOURCES } from "../domain/flows/sources.ts";
@@ -65,7 +66,11 @@ async function flowCallsJob({ env, deps, config, log, inputs, budget }: CronCont
     const pass = passOf({ db: env.DB, now: deps.now(), log, hours, figures });
     return config.settings.messaging.enabled ? pass : { ...pass, kinds: { call: callStep } };
   };
-  const calling = { provider: deps.calling, settings: config.settings.calling, requestId: "flow-calls", budget };
+  const { calling: settings } = config.settings;
+  const calling = {
+    ...{ provider: deps.calling, settings, budget },
+    ...{ requestId: "flow-calls", mostADay: TALKS_A_DAY },
+  };
   const done = await serveCalls(env.DB, makePass, TIMED_SOURCES, calling);
   const count = await finish({ env, deps, log }, done, calling.requestId);
   if (count > 0) log.info("messages_after_calls_queued", { count });

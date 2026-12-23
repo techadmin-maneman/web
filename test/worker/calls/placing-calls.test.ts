@@ -124,7 +124,12 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     line = make();
   });
   const minute = (at: number, allowlist: readonly string[] = [], sources = [SOURCE], calls = 40) =>
-    serve(after(at), { provider: line.provider, settings: { allowlist }, requestId: "calls" }, sources, calls);
+    serve(
+      after(at),
+      { provider: line.provider, settings: { allowlist }, requestId: "calls", mostADay: 1 },
+      sources,
+      calls,
+    );
   const reference = async (tries = 1) => `${await idOfCall()}.${String(tries)}`;
 
   it("is placed once, read back, and followed by what they said", async () => {
@@ -456,11 +461,29 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
       );
     });
 
-    it("waits until that one is over", async () => {
+    it("waits for another day once they have talked on as many as a day may have", async () => {
+      await minute(0);
+      line.ends(line.asked[0]?.reference ?? "", { result: "done", seconds: 20 });
+      for (const at of [3, 400]) await minute(at);
+      expect(line.asked).toHaveLength(1);
+      // Half past ten in the morning after.
+      await minute(1380);
+      expect(line.asked).toHaveLength(2);
+    });
+
+    it("goes the same day where a day may have two", async () => {
+      await minute(0);
+      line.ends(line.asked[0]?.reference ?? "", { result: "done", seconds: 20 });
+      const by = { provider: line.provider, settings: null, requestId: "calls", mostADay: 2 };
+      await serve(after(3), by);
+      expect(line.asked).toHaveLength(2);
+    });
+
+    it("waits until that one is over, and is not held by one nobody took", async () => {
       await minute(0);
       await minute(1);
       expect(line.asked).toHaveLength(1);
-      line.ends(line.asked[0]?.reference ?? "", { result: "done", seconds: 20 });
+      line.ends(line.asked[0]?.reference ?? "", { result: "no_answer" });
       await minute(3);
       expect(line.asked).toHaveLength(2);
     });
@@ -482,7 +505,7 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
       expect(line.asked).toHaveLength(1);
       await logged("l2", "spoke", 150);
       await run("DELETE FROM flow_events");
-      await minute(160);
+      await minute(1380);
       expect(line.asked).toHaveLength(2);
     });
 
@@ -572,7 +595,7 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
       // Nothing told of them waits to be looked at, which alone would hold the call.
       await run("DELETE FROM flow_events");
       const by = { provider: line.provider.name, hour: 11 };
-      const served = { pass: passAt(NOW), sources: [SOURCE] };
+      const served = { pass: passAt(NOW), sources: [SOURCE], mostADay: 1 };
       expect(await claimCall(served, { id: await idOfCall(), tries: 0 }, by)).toBeNull();
       // Off, so that nothing but the call itself is looked at.
       await run("UPDATE flows SET is_on = 0 WHERE id = 'credits'");
@@ -626,7 +649,7 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
 });
 
 it("makes no call while nobody places them, and the flow goes on by its longest", async () => {
-  const off = { provider: null, settings: null, requestId: "calls" };
+  const off = { provider: null, settings: null, requestId: "calls", mostADay: 1 };
   await serve(NOW, off);
   expect(await theCall()).toBeNull();
   expect(await serve(after(1440), off)).toHaveLength(1);
@@ -635,7 +658,7 @@ it("makes no call while nobody places them, and the flow goes on by its longest"
 
 it("is given to its person in words", async () => {
   const line = LINES[0][1]();
-  const calling = { provider: line.provider, settings: null, requestId: "calls" };
+  const calling = { provider: line.provider, settings: null, requestId: "calls", mostADay: 1 };
   await serve(NOW, calling);
   const said = [
     { who: "assistant", said: "Do you wear a patch?" },
