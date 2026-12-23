@@ -75,7 +75,7 @@
     }
 
     /* At text a third larger, a phone's line is this short: a name's longest word is still whole. */
-    @media (max-width: 330px) {
+    @container page-lead (width < 12rem) {
       .lead .title {
         font-size: var(--fs-18);
       }
@@ -90,6 +90,7 @@
     .lead {
       --initials-size: var(--tap);
 
+      container: page-lead / inline-size;
       align-items: flex-start;
     }
   }
