@@ -71892,6 +71892,11 @@ Request body:
                 "minimum": 1,
                 "maximum": 10
               },
+              "hours_apart": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 72
+              },
               "hours": {
                 "type": "object",
                 "properties": {
@@ -72057,6 +72062,7 @@ Request body:
               "script",
               "asks",
               "tries",
+              "hours_apart",
               "hours",
               "longest",
               "if_none",

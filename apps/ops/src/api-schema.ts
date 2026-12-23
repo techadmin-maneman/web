@@ -41339,6 +41339,7 @@ export interface components {
                     options: string[];
                 })[];
                 tries: number;
+                hours_apart: number;
                 hours: {
                     from: number;
                     to: number;
