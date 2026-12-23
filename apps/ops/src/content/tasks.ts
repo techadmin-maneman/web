@@ -59,12 +59,6 @@ const DECIDE: Readonly<Partial<Record<Group, string>>> = {
   kit_to_issue: "Issue in Technicians",
 };
 
-/**
- * The Tasks queue. A task is not a record: it is a row in a queue the database
- * already keeps, read when ops look (src/policy/tasks.ts). The board draws four
- * groups, of which two have something behind them; the others here are queues
- * it does not draw (docs/open-points.md, item 61).
- */
 /** "Have provider delete calls 7c…, 8d….", for each that has any: a call is its provider's name, then its ID there. */
 function deleteCalls(calls: readonly string[]): string[] {
   const split = calls.map((call) => call.split(" "));
@@ -74,6 +68,12 @@ function deleteCalls(calls: readonly string[]): string[] {
   });
 }
 
+/**
+ * The Tasks queue. A task is not a record: it is a row in a queue the database
+ * already keeps, read when ops look (src/policy/tasks.ts). The board draws four
+ * groups, of which two have something behind them; the others here are queues
+ * it does not draw (docs/open-points.md, item 61).
+ */
 export const tasks = {
   title: "Tasks",
   // Not drawn: the list's heading, the tasks open, as the page's bar already says "Tasks".
