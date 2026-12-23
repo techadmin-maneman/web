@@ -4,12 +4,17 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { discardDraft, publishDraft, saveDraft } from "../../../src/domain/flows/drafts.ts";
+import { flowInFull } from "../../../src/domain/flows/flows.ts";
+import { switchFlow } from "../../../src/domain/flows/switching.ts";
 import type { App } from "../../../src/http/context.ts";
+import { createLogger } from "../../../src/log.ts";
 import type { PublishFault } from "../../../src/policy/flow-checks.ts";
 import type { FlowChange } from "../../../src/policy/flow-diff.ts";
 import type { FlowDefinition, FlowStep } from "../../../src/policy/flows.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { post } from "../ops/staff-fixtures.ts";
+import { changedDuring } from "./timed-pass.ts";
 
 interface Flow {
   version: number | null;
@@ -162,6 +167,31 @@ describe("a draft", () => {
   });
 });
 
+describe("who changed a draft", () => {
+  it("is whoever did last, whatever else was done to the flow since", async () => {
+    const by = (name: string, hours: number) => ({
+      id: "after",
+      actor: { kind: "staff", id: `${name}@example.com` } as const,
+      now: new Date(NOW.getTime() + hours * 3_600_000),
+      requestId: "test",
+    });
+    for (const [name, hours] of [
+      ["asha", 1],
+      ["neha", 2],
+    ] as const) {
+      const flow = await read();
+      const definition = waits(definitionOf(flow), "two_days", 2 + hours);
+      await saveDraft(env.DB, { ...by(name, hours), based_on: flow.mark, definition });
+    }
+    await switchFlow(env.DB, { ...by("ravi", 3), on: false, stop_them: false });
+    const flow = await flowInFull(env.DB, "after", NOW, createLogger());
+    expect(flow?.draft_state).toMatchObject({
+      edited_by: "neha@example.com",
+      edited_at: by("neha", 2).now.toISOString(),
+    });
+  });
+});
+
 describe("publishing", () => {
   it("puts the draft in force, by whoever published it", async () => {
     const flow = await read();
@@ -206,5 +236,46 @@ describe("publishing", () => {
          (SELECT name FROM message_template_versions WHERE message = 'consultation_follow_up_v3')`,
     ).run();
     await refused(waits(live, "two_days", 3), ["approved"]);
+  });
+});
+
+describe("a write another came before, between its reads and its own", () => {
+  const edit = { id: "after", actor: { kind: "staff", id: "ops@example.com" }, now: NOW, requestId: "test" } as const;
+  const text = (days: number, flow: FlowDefinition) => JSON.stringify(waits(flow, "two_days", days));
+  const FIRST = {
+    published:
+      "UPDATE flow_versions SET live_at = ?1, published_at = ?1, published_by = ?2 WHERE live_at IS NULL AND ?3 <> ''",
+    edited: "UPDATE flow_versions SET definition = ?3 WHERE live_at IS NULL AND flow_id = 'after' AND ?1 <> ?2",
+    released: `INSERT INTO flow_versions (flow_id, version, live_at, engine, definition)
+               SELECT 'after', 99, ?1, 1, ?3 WHERE ?2 <> ''`,
+  };
+
+  it.each([
+    ["kept", "published"],
+    ["kept", "edited"],
+    ["discarded", "published"],
+    ["discarded", "edited"],
+    ["published", "published"],
+    ["published", "edited"],
+    ["published", "released"],
+  ] as const)("is not %s where the draft was %s first, which stands", async (what, first) => {
+    const flow = await read();
+    const live = definitionOf(flow);
+    await write("draft", flow.mark, waits(live, "two_days", 3));
+    let left: unknown;
+    const db = changedDuring(async () => {
+      if (left !== undefined) return;
+      await env.DB.prepare(FIRST[first]).bind(NOW.toISOString(), "asha@example.com", text(4, live)).run();
+      left = await rows();
+    });
+    const mine = { ...edit, based_on: (await read()).mark };
+    const wrote = {
+      kept: () => saveDraft(db, { ...mine, definition: waits(live, "two_days", 5) }),
+      discarded: () => discardDraft(db, mine),
+      published: () => publishDraft(db, mine, createLogger()),
+    };
+    expect(await wrote[what]()).toEqual({ kind: "moved" });
+    expect(await rows()).toEqual(left);
+    expect((await logged()).map(([action]) => action)).toEqual(["flow.draft"]);
   });
 });

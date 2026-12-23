@@ -186,7 +186,14 @@ describe("a move to another day ops ask the client to confirm", () => {
     )
       .bind(NOW.toISOString())
       .run();
-    expect(await expires()).toBe(new Date(NOW.getTime() + 3 * 3_600_000).toISOString());
+    const threeHours = new Date(NOW.getTime() + 3 * 3_600_000).toISOString();
+    expect(await expires()).toBe(threeHours);
+    // Nor does a version only a later release can run.
+    await waits(
+      "INSERT INTO flow_versions (flow_id, version, live_at, engine, definition) SELECT 'moves', 3, live_at, 99,",
+      1,
+    );
+    expect(await expires()).toBe(threeHours);
   });
 
   it("sends nothing to a client who has not agreed to WhatsApp about visits, and ops call them", async () => {

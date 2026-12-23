@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { grantCredits } from "../../../src/domain/money/credits.ts";
 import { createLogger } from "../../../src/log.ts";
 import { flowInFull, listFlows } from "../../../src/domain/flows/flows.ts";
+import type { FlowDefinition } from "../../../src/policy/flows.ts";
 import { markDatabase, NOW } from "../basics.ts";
 import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { opsPublish } from "./edits.ts";
@@ -129,6 +130,25 @@ describe("who has started a flow", () => {
     expect(await counted("next")).toEqual([1, { before_due: 1 }]);
     await booked("service", NEXT_WEEK);
     expect(await counted("next")).toEqual([0, {}]);
+  });
+
+  it("is not entered as a version is published, where the service is not to be reminded of yet", async () => {
+    const start = "2026-08-29T04:30:00.000Z";
+    const visit = { type: "service", status: "completed", window_start: start, synced_at: start };
+    await aVisit({ person_id: PERSON, technician_id: "t1", ...visit });
+    const reminded = (days: number) => (flow: FlowDefinition) => ({
+      ...flow,
+      steps: flow.steps.map((step) =>
+        step.id === "before_due" && step.kind === "wait"
+          ? { ...step, until: { before: "service_due" as const, by: { days } } }
+          : step,
+      ),
+    });
+    const entered = () => env.DB.prepare("SELECT COUNT(*) AS n FROM flow_runs").first("n");
+    await opsPublish("next", reminded(6), new Date("2026-09-20T18:29:00.000Z"));
+    expect(await entered()).toBe(0);
+    await opsPublish("next", reminded(5), new Date("2026-09-22T06:30:00.000Z"));
+    expect(await entered()).toBe(1);
   });
 
   it("is in it from the welcome sent to one who wears their own patch, until they are erased", async () => {
