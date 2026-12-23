@@ -1,0 +1,236 @@
+// The tree the canvas and a phone's list draw of the flows the migrations bring (apps/ops/src/flows/flow-tree.ts).
+
+import { describe, expect, it } from "vitest";
+import {
+  allPaths,
+  foldable,
+  foldedAtFirst,
+  stepsIn,
+  stopsHere,
+  treeOf,
+  type FlowTree,
+  type Path,
+  type TreeNode,
+} from "../../../../apps/ops/src/flows/flow-tree.ts";
+import { FLOW_READS as FLOWS, flowRead } from "./flow-reads.ts";
+
+const drops = ({ falls, asides, steps }: FlowTree) => [
+  ...falls,
+  ...allPaths({ steps, falls, asides }).flatMap((path) => path.falls),
+];
+/** Every step drawn, wherever it is. */
+const drawnIn = (tree: FlowTree): string[] =>
+  [
+    ...stepsIn(tree.steps),
+    ...tree.asides.flatMap((aside) => stepsIn(aside.steps)),
+    ...drops(tree).flatMap((drop) => stepsIn(drop.steps ?? [])),
+  ].map(({ id }) => id);
+
+/** A run of steps as one line each, its paths indented under it. */
+const lines = (nodes: readonly TreeNode[], indent = ""): string[] =>
+  nodes.flatMap((node) => {
+    if (node.kind === "jump") return [`${indent}to ${node.id}`];
+    if (node.kind === "end") return [`${indent}${node.words}`];
+    return [
+      `${indent}${node.id}`,
+      ...node.paths.flatMap((path) => [`${indent}  [${path.label}]`, ...lines(path.steps, `${indent}    `)]),
+    ];
+  });
+
+describe("the tree of a flow", () => {
+  it.each(FLOWS.map((flow) => [flow.id, flow] as const))("draws every step of %s once", (_, flow) => {
+    const steps = flow.definition.steps.filter(({ kind }) => kind !== "end").map(({ id }) => id);
+    expect(drawnIn(treeOf(flow)).sort()).toEqual(steps.sort());
+  });
+
+  it("labels every path in words of its own", () => {
+    for (const flow of FLOWS) {
+      const labels = allPaths(treeOf(flow)).map(({ label }: Path) => label);
+      for (const label of labels) expect(label, flow.id).not.toMatch(/_|undefined|^$/);
+    }
+  });
+
+  it("brings the paths of a branch back together where they meet", () => {
+    const tree = treeOf(flowRead("after"));
+    expect(lines(tree.steps)).toMatchInlineSnapshot(`
+      [
+        "few_hours",
+        "may_follow",
+        "  [A fit was booked]",
+        "  [Everyone else]",
+        "    follow_up",
+        "two_days",
+        "going_ahead",
+        "  [They wear their own patch]",
+        "    week_own",
+        "  [A fit is booked or a patch is on order]",
+        "    week_booked",
+        "  [WhatsApp about launches not given]",
+        "    week_none",
+        "  [Everyone else]",
+        "    nudge",
+        "    week",
+        "still_going_ahead",
+        "  [They wear their own patch]",
+        "    day_own",
+        "    End",
+        "  [A fit is booked or a patch is on order]",
+        "    day_booked",
+        "    End",
+        "  [WhatsApp about launches not given]",
+        "    day_none",
+        "    End",
+        "  [Everyone else]",
+        "    last_nudge",
+        "    End",
+      ]
+    `);
+    expect(stopsHere(tree.steps)).toBe(true);
+    expect(tree.asides.map(({ label, steps }) => [label, lines(steps)])).toMatchInlineSnapshot(`
+      [
+        [
+          "Lost",
+          [
+            "lost_wait",
+            "End",
+          ],
+        ],
+      ]
+    `);
+  });
+
+  it("parts a flow by what started it, in the order of its starts", () => {
+    const [first] = treeOf(flowRead("day")).steps;
+    expect(first?.kind === "step" && first.paths.map(({ label }) => label)).toMatchInlineSnapshot(`
+      [
+        "A visit is booked or moved",
+        "The technician sets off",
+        "The technician is at the gate",
+        "The technician is running late",
+        "The technician arrives",
+      ]
+    `);
+  });
+
+  it("folds the paths that split again where a flow is wide, and none where it is not", () => {
+    const folded = FLOWS.map((flow) => {
+      const { steps } = treeOf(flow);
+      return [flow.id, foldable(steps).length, [...foldedAtFirst(steps)]];
+    });
+    expect(folded).toMatchInlineSnapshot(`
+      [
+        [
+          "account",
+          1,
+          [],
+        ],
+        [
+          "after",
+          0,
+          [],
+        ],
+        [
+          "booking",
+          1,
+          [],
+        ],
+        [
+          "code",
+          0,
+          [],
+        ],
+        [
+          "credits",
+          1,
+          [],
+        ],
+        [
+          "day",
+          3,
+          [
+            "what:3",
+            "demo_soon:0",
+          ],
+        ],
+        [
+          "fit",
+          0,
+          [],
+        ],
+        [
+          "moves",
+          6,
+          [
+            "what:1",
+            "what:2",
+            "what:3",
+            "what:4",
+          ],
+        ],
+        [
+          "next",
+          1,
+          [],
+        ],
+        [
+          "own",
+          2,
+          [
+            "may_welcome:1",
+          ],
+        ],
+        [
+          "payments",
+          6,
+          [
+            "what:else",
+            "what:0",
+            "what:1",
+            "what:3",
+          ],
+        ],
+        [
+          "recall",
+          0,
+          [],
+        ],
+        [
+          "referrals",
+          5,
+          [
+            "allowed:0",
+            "told_no:else",
+          ],
+        ],
+        [
+          "service",
+          0,
+          [],
+        ],
+        [
+          "site",
+          0,
+          [],
+        ],
+        [
+          "tryon",
+          0,
+          [],
+        ],
+        [
+          "waitlist",
+          3,
+          [
+            "what:0",
+          ],
+        ],
+      ]
+    `);
+  });
+
+  it("goes no further where a row is broken", () => {
+    const flow = flowRead("recall");
+    const steps = flow.definition.steps.map((step) => (step.kind === "message" ? { ...step, next: "gone" } : step));
+    expect(lines(treeOf({ ...flow, definition: { ...flow.definition, steps } }).steps).at(-1)).toBe("Nowhere");
+  });
+});

@@ -1,32 +1,14 @@
 // What the Flows page says of the steps the migrations bring (apps/ops/src/flows/step-words.ts).
 
 import { describe, expect, it } from "vitest";
-import {
-  askWords,
-  lateWords,
-  placeWords,
-  waitWords,
-  whenWords,
-  type FlowRead,
-} from "../../../../apps/ops/src/flows/step-words.ts";
-import { linksOf } from "../../../../src/policy/flow-lengths.ts";
-import { FlowDefinition } from "../../../../src/policy/flows.ts";
-import { databaseThrough } from "../../database/migrations.ts";
-
-const FLOWS = databaseThrough()
-  .prepare(`SELECT flow_id, MAX(version), definition FROM flow_versions WHERE in_force_at IS NOT NULL GROUP BY flow_id`)
-  .all()
-  .map((row): FlowRead => {
-    const definition = FlowDefinition.parse(JSON.parse(String(row.definition)));
-    const links = linksOf(definition).map((link) => ({ ...link, value: 3 }));
-    return { id: String(row.flow_id), definition, links, reminder_hour: 18 };
-  });
+import { askWords, lateWords, placeWords, waitWords, whenWords } from "../../../../apps/ops/src/flows/step-words.ts";
+import { FLOW_READS as FLOWS, flowRead } from "./flow-reads.ts";
 
 function stepOf(name: string) {
-  const [id, step] = name.split(".");
-  const flow = FLOWS.find((each) => each.id === id);
-  const found = flow?.definition.steps.find((each) => each.id === step);
-  if (flow === undefined || found === undefined) throw new Error(`no step ${name}`);
+  const [id = "", step] = name.split(".");
+  const flow = flowRead(id);
+  const found = flow.definition.steps.find((each) => each.id === step);
+  if (found === undefined) throw new Error(`no step ${name}`);
   return { flow, found };
 }
 

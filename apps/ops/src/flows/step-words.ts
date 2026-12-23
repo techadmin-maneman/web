@@ -109,12 +109,16 @@ function conditionWords(flow: FlowRead, asked: Condition): string {
   return copy.answered(name, asked.is ? copy.yes : copy.no);
 }
 
-/** A path's conditions as one line: "A fit is booked or a patch is on order". */
-export function whenWords(flow: FlowRead, when: readonly Condition[]): string {
-  const said = when.map((asked, at) => (at === 0 ? upper : lower)(conditionWords(flow, asked)));
+/** Several things as one line: "A fit is booked, they’re lost or a patch is on order". */
+export function eitherWords(all: readonly string[]): string {
+  const said = all.map((words, at) => (at === 0 ? upper : lower)(words));
   const last = said.pop() ?? "";
   return said.length === 0 ? last : `${said.join(", ")} or ${last}`;
 }
+
+/** A path's conditions as one line. */
+export const whenWords = (flow: FlowRead, when: readonly Condition[]): string =>
+  eitherWords(when.map((asked) => conditionWords(flow, asked)));
 
 /** Whether a branch parts the flow by what started it: its first step, asking of nothing else. */
 export const isByStart = ({ definition }: FlowRead, step: FlowStep): boolean =>

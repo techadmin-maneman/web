@@ -461,3 +461,13 @@ export const flows = {
   inItShort: (clients: number) => `${String(clients)} in it now`,
   waiting: (clients: number) => `${String(clients)} waiting`,
 };
+
+/** The labels of a step's ways out (src/flows/flow-tree.ts). */
+export const tree = {
+  yes: "Yes",
+  no: "No",
+  everyoneElse: "Everyone else",
+  whenItComes: "When it comes",
+  alreadyPast: "Already past",
+  ifItDoesnt: "If it doesn’t",
+};
