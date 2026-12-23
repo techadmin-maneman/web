@@ -264,7 +264,7 @@ export interface MessageStep {
 /** Every message whose words are ours to approve, each once: a draft, or ones that never reached WhatsApp. */
 export function stepsToApprove(flow: FlowRead, faults: readonly PublishFault[]): MessageStep[] {
   const found = faults.flatMap((fault) => {
-    if (fault.check !== "words" || (fault.standing !== "draft" && fault.standing !== "not_received")) return [];
+    if (fault.check !== "new_words" || (fault.standing !== "draft" && fault.standing !== "not_received")) return [];
     const step = stepIn(flow, fault.step);
     return step?.kind === "message" ? [{ template: step.template, name: named(flow, step.id) }] : [];
   });

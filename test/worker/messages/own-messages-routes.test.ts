@@ -39,6 +39,7 @@ interface Words {
   standing: string | null;
   going: { en: object | null; revision: string | null };
   new: { en: { text: string; buttons: { label: string; locked: boolean }[] } } | null;
+  history: object[];
   details: { name: string }[];
   revision: string | null;
 }
@@ -124,7 +125,7 @@ describe("a message ops add", () => {
     const { message } = await add();
     const { revision } = await wordsOf(message);
     const text = `${EN}\nSee you soon.`;
-    const given = { language: "en", text, labels: ["Pick a day", STOP.en], revision };
+    const given = { language: "en", text, labels: ["Pick a day", STOP.en], revision, going_revision: null };
     expect((await ask("PATCH", `message-words/${message}`, given)).status).toBe(200);
     const now = await wordsOf(message);
     expect(now.new?.en.text).toBe(text);
@@ -192,7 +193,8 @@ describe("a change of a message ops wrote", () => {
     const { revision, details } = await wordsOf(message);
     expect(details.map(({ name }) => name)).toContain("visit day");
     const given = { language: "en", text: "Hi {{1}}, sorry {{2}} went.\nPick another: {{3}}", labels: ["Pick a day"] };
-    expect((await ask("PATCH", `message-words/${message}`, { ...given, revision })).status).toBe(200);
+    const over = { revision, going_revision: null };
+    expect((await ask("PATCH", `message-words/${message}`, { ...given, ...over })).status).toBe(200);
   });
 
   it("to say the visit's day is refused once a flow about no visit sends it", async () => {
@@ -206,7 +208,7 @@ describe("a change of a message ops wrote", () => {
     expect(messages).toMatchObject([{ message, about_visit: false }]);
     const { revision, details } = await wordsOf(message);
     expect(details.map(({ name }) => name)).not.toContain("visit day");
-    const given = { language: "en", text: "Hi {{1}}, see you {{2}} then.", labels: [], revision };
+    const given = { language: "en", text: "Hi {{1}}, see you {{2}} then.", labels: [], revision, going_revision: null };
     const refused = await ask("PATCH", `message-words/${message}`, given);
     expect(await errorOf(refused)).toEqual([400, "invalid_request", ["text.visit_day"]]);
     const hindi = { ...given, language: "hi", text: "नमस्ते {{1}}, जल्द मिलते हैं।" };

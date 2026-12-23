@@ -106,7 +106,7 @@ describe("a copy's words", () => {
     const { id } = copied;
     await standAll(id, "draft");
     for (const language of ["en", "hi"] as const) {
-      const { going, next } = await messageWords(env.DB, id);
+      const { going, goingRevision, next } = await messageWords(env.DB, id);
       const form = next?.texts[language]?.form ?? next?.texts.en?.form ?? going.en;
       if (form === null) throw new Error("no words");
       const labels = form.buttons.map((button) => {
@@ -114,7 +114,7 @@ describe("a copy's words", () => {
         return "label" in button ? button.label : "";
       });
       const given = { message: id, language, text: changed(inParams(form), language), labels, sentBy: AT };
-      expect(await setWording(env.DB, { ...given, revision: next?.revision ?? null }, ASHA)).toEqual({
+      expect(await setWording(env.DB, { ...given, goingRevision, revision: next?.revision ?? null }, ASHA)).toEqual({
         outcome: "set",
       });
     }
