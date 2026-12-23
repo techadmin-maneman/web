@@ -3,6 +3,8 @@
 // path and fall-off once. Its counts are made up.
 
 import type { OpsReply } from "../answer.ts";
+import { flowChanges } from "../../../src/policy/flow-diff.ts";
+import { FlowDefinition } from "../../../src/policy/flows.ts";
 
 type Flow = OpsReply<"/api/flows/{id}">["flow"];
 type Definition = NonNullable<Flow["versions"][number]["definition"]>;
@@ -177,6 +179,31 @@ export const WITH_WHATSAPP: Flow = {
     said.template === "fit_last_nudge_v1" ? { ...said, approved: false } : said,
   ),
 };
+
+/** The same flow with nothing locked: the way to a locked step is locked with it, and this flow has one near its end. */
+export const OPEN: Flow = { ...AFTER_THE_DEMO, step_locks: {} };
+
+const DRAFT_DEFINITION: Definition = {
+  ...DEFINITION,
+  steps: DEFINITION.steps.map((step) =>
+    step.id === "two_days" && step.kind === "wait" ? { ...step, until: { after: "visit", by: { days: 3 } } } : step,
+  ),
+};
+
+type DraftState = NonNullable<Flow["draft_state"]>;
+
+/** The open flow with a draft that makes its two-day wait three, and what is wrong with it. */
+export const drafted = (faults: DraftState["faults"] = []): Flow => ({
+  ...OPEN,
+  mark: "mark-2",
+  draft_state: {
+    changes: flowChanges(FlowDefinition.parse(DEFINITION), FlowDefinition.parse(DRAFT_DEFINITION)),
+    faults,
+    edited_by: "neha@maneman.test",
+    edited_at: "2027-08-31T06:00:00.000Z",
+  },
+  versions: [{ ...VERSION, version: 2, published_at: null, definition: DRAFT_DEFINITION }, VERSION],
+});
 
 type Listed = OpsReply<"/api/flows">["flows"][number];
 

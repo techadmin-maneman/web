@@ -15,7 +15,7 @@ import { TextButton } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import form from "@maneman/ui/forms.module.css";
 import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EDITING } from "../content/common.ts";
 import { drawers as copy, editing as words } from "../content/flow-drawers.ts";
 import list from "../settings/list-editor.module.css";
@@ -29,6 +29,7 @@ import { pathsOfStep } from "./flow-tree.ts";
 import type { FlowPage } from "./flow-view.ts";
 import { KeySelect } from "./KeySelect.tsx";
 import { isByStart, upper, whenWords, type FlowRead } from "./step-words.ts";
+import { useAddedBox } from "./useAddedBox.ts";
 import styles from "./step-drawer.module.css";
 
 type Branch = Extract<FlowStep, { kind: "branch" }>;
@@ -42,10 +43,11 @@ function AskBoxes(props: {
   readonly asks: readonly Condition[];
 }) {
   const { flow, control, draft, type, asks } = props;
+  const last = useAddedBox<HTMLSpanElement>(draft.length);
   return (
     <span className={styles.boxes}>
       {draft.map((key, at) => (
-        <span key={String(at)} className={styles.pair}>
+        <span key={String(at)} className={styles.pair} ref={at === draft.length - 1 ? last : null}>
           <KeySelect
             control={at === 0 ? control : { "aria-label": copy.orIf }}
             value={key}
@@ -185,11 +187,18 @@ function AddCondition(props: {
 function AddRow({ page, step }: Omit<RowProps, "at">) {
   const { editing, flow } = page;
   const [adding, setAdding] = useState(false);
+  const holder = useRef<HTMLDivElement>(null);
+  const wasAdding = useRef(false);
+  // The button and the form stand in each other's place, so the keyboard goes to whichever has come.
+  useEffect(() => {
+    if (adding !== wasAdding.current) holder.current?.querySelector<HTMLElement>("select, button")?.focus();
+    wasAdding.current = adding;
+  }, [adding]);
   const [first] = asksFor(flow.id, step, -1);
   if (editing === null || first === undefined || isByStart(flow, step)) return null;
   if (!editing.allows(pathAdded(flow, step.id, { when: [first], to: ON }))) return null;
   return (
-    <div className={styles.addCondition}>
+    <div className={styles.addCondition} ref={holder}>
       {adding ? (
         <AddCondition
           page={page}

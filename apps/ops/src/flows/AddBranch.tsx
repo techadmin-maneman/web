@@ -9,13 +9,14 @@ import { classes } from "@maneman/ui/classes";
 import { Field } from "@maneman/ui/Field";
 import { IconButton } from "@maneman/ui/IconButton";
 import form from "@maneman/ui/forms.module.css";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type Ref } from "react";
 import { drawers as copy, editing as words } from "../content/flow-drawers.ts";
 import { asksOf, leadsAt, placesFor, sendAdded, type AddTo } from "./adding.ts";
 import { askChoices, keyOf } from "./conditions.ts";
 import { branchAdded, freshId, ON } from "./flow-edit.ts";
 import { KeySelect } from "./KeySelect.tsx";
 import { upper, type FlowRead } from "./step-words.ts";
+import { useAddedBox } from "./useAddedBox.ts";
 import styles from "./step-drawer.module.css";
 
 /** A path as its two boxes hold it: what it asks, by its key, empty until chosen, and where it leads. */
@@ -35,10 +36,11 @@ function PathBoxes(props: {
   readonly type: (next: Asked) => void;
   /** Null for the first, which a branch cannot be without. */
   readonly onRemove: (() => void) | null;
+  readonly holder: Ref<HTMLDivElement>;
 }) {
-  const { at, asked, asks, leads, type, onRemove } = props;
+  const { at, asked, asks, leads, type, onRemove, holder } = props;
   return (
-    <div className={classes(form.fields, form.wide, styles.asked)}>
+    <div className={classes(form.fields, form.wide, styles.asked)} ref={holder}>
       <Field label={at === 0 ? copy.if : copy.orIf} className={form.field} box={boxOf(at)}>
         {(control) => (
           <KeySelect
@@ -89,6 +91,7 @@ function Paths(props: {
   readonly setPaths: (next: readonly Asked[]) => void;
 }) {
   const { flow, paths, leads, setPaths } = props;
+  const last = useAddedBox<HTMLDivElement>(paths.length);
   const asks = asksOf(flow);
   const isAsked = (key: string) => paths.some(({ is }) => is === key);
   const removeAt = (at: number) => () => {
@@ -110,6 +113,7 @@ function Paths(props: {
             setPaths(paths.with(at, next));
           }}
           onRemove={at === 0 ? null : removeAt(at)}
+          holder={at === paths.length - 1 ? last : null}
         />
       ))}
       {paths.length < asks.length && !isAsked("") && (
