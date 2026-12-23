@@ -32,10 +32,12 @@ type Start = Omit<Coming, "step"> & { readonly moment_at: string };
 async function comingFrom(pass: Pass, flow: FlowToRun, source: Source): Promise<Coming[]> {
   const waits = source.waits.flatMap((wait) => {
     const span = spanOf(flow, wait, pass);
-    return span === null ? [] : [{ wait, from: span.from ?? "" }];
+    return span === null ? [] : [{ wait, from: span.from }];
   });
-  const [from] = waits.map((each) => each.from).toSorted();
-  if (from === undefined) return [];
+  if (waits.length === 0) return [];
+  // Null is no lower limit, and each source has its own way of reading it.
+  const froms = waits.flatMap((each) => each.from ?? []).toSorted();
+  const from = froms.length < waits.length ? null : (froms[0] ?? null);
   const to = new Date(pass.now.getTime() + AHEAD_MS).toISOString();
   const starts = await source.starts(pass, { from, to });
   const { results } = await pass.db
@@ -50,7 +52,7 @@ async function comingFrom(pass: Pass, flow: FlowToRun, source: Source): Promise<
     .bind(flow.id, pass.now.toISOString(), null, null, ...starts.values)
     .all<Start>();
   return results.flatMap(({ person_id, subject_id, moment_at: moment }) => {
-    const at = waits.find((each) => moment >= each.from);
+    const at = waits.find((each) => each.from === null || moment >= each.from);
     return at === undefined ? [] : [{ person_id, subject_id, step: at.wait }];
   });
 }

@@ -118,3 +118,28 @@ describe("who a flow does not count", () => {
     expect(await counted("after")).toEqual([0, {}]);
   });
 });
+
+describe("a flow whose messages go however late", () => {
+  const howeverLate = async (id: string) => {
+    const { definition } = (await flowInFull(env.DB, id, NOW, createLogger()))?.versions.at(0) ?? {};
+    const steps = definition?.steps.map((step) => (step.kind === "message" ? { ...step, late: "any" } : step));
+    const late = JSON.stringify({ ...definition, steps });
+    await run("UPDATE flow_versions SET definition = ?2 WHERE flow_id = ?1", id, late);
+  };
+
+  it("counts a service long due", async () => {
+    await howeverLate("next");
+    const start = "2026-01-05T04:30:00.000Z";
+    const visit = { type: "service", status: "completed", window_start: start, synced_at: start };
+    await aVisit({ person_id: PERSON, technician_id: "t1", ...visit });
+    await run("UPDATE flows SET begins_at = '2026-01-01T00:00:00.000Z' WHERE id = 'next'");
+    expect(await counted("next")).toEqual([1, { before_due: 1 }]);
+  });
+
+  it("leaves out a visit gone by that still stands as booked", async () => {
+    await howeverLate("day");
+    await booked("consultation", "2026-09-20T05:00:00.000Z");
+    await booked("consultation", NEXT_WEEK, OTHER);
+    expect(await counted("day")).toEqual([1, { evening_before: 1 }]);
+  });
+});
