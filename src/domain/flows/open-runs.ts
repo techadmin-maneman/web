@@ -7,7 +7,7 @@ import type { SqlValue } from "../../lib/sql.ts";
 import type { Answers } from "../../policy/calls.ts";
 import type { Span } from "../../policy/flow-times.ts";
 import type { FlowFact, RunNow } from "../../policy/flow-walk.ts";
-import { mayBeCalledSql } from "../calls/call-stops.ts";
+import { mayBeCalledSql } from "../messages/call-stops.ts";
 import { reminderHourCame } from "../cities/city-rules.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import type { Pass, Source } from "./pass.ts";

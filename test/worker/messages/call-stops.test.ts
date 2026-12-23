@@ -1,8 +1,8 @@
-// Whether someone may be called (src/domain/calls/call-stops.ts): a STOP ends calls with the messages, however it is said.
+// Whether someone may be called (src/domain/messages/call-stops.ts): a STOP ends calls with the messages, however it is said.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { mayBeCalledSql } from "../../../src/domain/calls/call-stops.ts";
+import { mayBeCalledSql } from "../../../src/domain/messages/call-stops.ts";
 import { stopBeforeKnown, stopByReply, toldToStop, withdraw } from "../../../src/domain/messages/stop-messages.ts";
 import { captureLogs, markDatabase } from "../helpers.ts";
 import { insertPerson } from "../tryon-fixtures.ts";

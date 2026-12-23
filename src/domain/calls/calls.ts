@@ -8,7 +8,7 @@ import { NEXT_TRY_MS } from "../../policy/calls.ts";
 import { ENGINE } from "../../policy/flows.ts";
 import type { CallNews, EndedCall } from "../../providers/calling/index.ts";
 import { stepOf, versionOf } from "../flows/runs.ts";
-import { mayBeCalledSql } from "./call-stops.ts";
+import { mayBeCalledSql } from "../messages/call-stops.ts";
 
 /** How many a minute asks the provider about, and how many it places. */
 const PER_MINUTE = 10;

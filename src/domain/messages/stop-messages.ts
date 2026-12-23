@@ -10,7 +10,7 @@ import { firstNameOf } from "../../lib/names.ts";
 import { hasName } from "../../lib/person-name.ts";
 import { signToken, verifyToken, type SigningSecret } from "../../lib/signed-token.ts";
 import { isMessagePurpose, MESSAGE_PURPOSES, type ConsentSource, type MessagePurpose } from "../../policy/consents.ts";
-import { stopCalls } from "../calls/call-stops.ts";
+import { stopCalls } from "./call-stops.ts";
 import { auditStatementIfWritten, type AuditActor } from "../platform/audit.ts";
 import { recordConsent, WITHDRAWAL_NOTICE, type ConsentRule } from "../privacy/consents.ts";
 import { queueMessage } from "./queued-messages.ts";

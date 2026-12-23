@@ -285,7 +285,7 @@ Everyone who reached us and was never fitted, whom Growth follow up (docs/decisi
 
 ### Messages
 
-- **Database work** (`src/domain/messages/`): `queued-messages`, `visit-messages`, `visit-message-text`, `technician-updates` (a word from the job card), `move-proposal-text`, `message-language` (English or Hindi), `template-rows` (the WhatsApp template a message goes as), `stop-messages`, `inbound` (what any provider reports, in one shape),
+- **Database work** (`src/domain/messages/`): `queued-messages`, `visit-messages`, `visit-message-text`, `technician-updates` (a word from the job card), `move-proposal-text`, `message-language` (English or Hindi), `template-rows` (the WhatsApp template a message goes as), `stop-messages`, `call-stops` (who asked not to be called), `inbound` (what any provider reports, in one shape),
   `paced-line`, `refusal-rates` (a kind of WhatsApp refused too often)
 - **Rules** (`src/policy/`): `message-pacing`, `message-refusals`, `hindi-messages`
 - **Data** (`src/config/`): `message-templates`, `hindi-templates`, `message-kinds`
@@ -396,7 +396,7 @@ docs/tracking.md).
 
 A flow's step that calls someone, whoever places it (docs/decisions/0441-calls-in-the-flows.md).
 
-- **Database work** (`src/domain/calls/`): `calls` (the writes), `placing-calls` (each minute's work: read back, then place), `call-stops` (who asked not to be called), `call-tasks` (what the calls leave Care)
+- **Database work** (`src/domain/calls/`): `calls` (the writes), `placing-calls` (each minute's work: read back, then place), `call-tasks` (what the calls leave Care)
 - **Rules** (`src/policy/`): `calls` (what a call can come to, its answers, and which are tried again)
 - **Routes** (`src/routes/`): `hooks/calls`
 - **Tests:** `test/worker/calls/`, `test/node/policy/calls.test.ts`
