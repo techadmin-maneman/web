@@ -4,12 +4,15 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { copyMessage } from "../../../src/domain/messages/own-messages.ts";
+import { wordedSamplesOf } from "../../../src/domain/messages/template-samples.ts";
 import type { App } from "../../../src/http/context.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createMsg91Messaging, SEND_URL } from "../../../src/providers/messaging/msg91.ts";
 import { fakeFetch, json, NOW } from "../basics.ts";
 import { aPerson } from "../fixtures/index.ts";
 import { appFor, fakeDependencies, LOCAL_SETTINGS, markDatabase, request } from "../helpers.ts";
+import { added, ASHA, passAll, standAll } from "./own-message-fixtures.ts";
 import { changed } from "./wording-fixtures.ts";
 
 const DEMO = "consultation_booked_v1";
@@ -148,6 +151,31 @@ describe("a test of a message", () => {
     expect(sent[0]?.payload.template.name).toMatch(/^consultation_booked_v\d+$/);
     expect(await errorOf(await test({ going_revision: crypto.randomUUID() }))).toEqual(["superseded"]);
     expect(sent).toHaveLength(1);
+  });
+
+  it("goes in the words ops wrote once WhatsApp has passed them, a copy's with the first's details", async () => {
+    await saveMobile(MOBILE);
+    const copy = await copyMessage(env.DB, { from: "visit_reminder_v1", name: "Reminder (copy)" }, ASHA);
+    if (copy.outcome !== "copied") throw new Error(copy.outcome);
+    const own = await added();
+    await env.DB.prepare("UPDATE message_wordings SET name = 'words_' || substr(message, 5, 4)").run();
+    await standAll(own, "with_whatsapp");
+    await passAll(copy.id);
+    const goingOf = async (id: string) => {
+      const answer = await request(ops, `/api/message-words/${id}`);
+      return (await answer.json<{ message: { going: { revision: string | null } } }>()).message.going.revision;
+    };
+    const tested = async (id: string) => test({ going_revision: await goingOf(id) }, id);
+    expect(await errorOf(await tested(own))).toEqual(["template_awaiting"]);
+    await passAll(own);
+    expect((await tested(own)).status).toBe(204);
+    expect((await tested(copy.id)).status).toBe(204);
+    const filled = sent.map(({ payload: { template } }) =>
+      Object.entries(template.to_and_components[0]?.components ?? {}).flatMap(([part, { value }]) =>
+        part.startsWith("body_") ? [value] : [],
+      ),
+    );
+    expect(filled).toEqual([["Rohit"], wordedSamplesOf("visit_reminder_v1", "en").slice(0, 5)]);
   });
 
   it("goes to nobody without a mobile, nobody switched off, and no client", async () => {
