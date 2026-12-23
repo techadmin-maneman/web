@@ -1,0 +1,148 @@
+// What a flow's draft changes and what stops it going live, each a line of words, for the drawer that publishes it.
+
+import type { PublishFault } from "@rules/policy/flow-checks.ts";
+import type { FlowChange } from "@rules/policy/flow-diff.ts";
+import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
+import { drawers, editing } from "../content/flow-drawers.ts";
+import { CHANGES } from "../content/flows.ts";
+import { afterWhat, fallTo, howLate, stepName, watchedWords } from "./drawer-words.ts";
+import { dropOf, pathOf, treeOf } from "./flow-tree.ts";
+import { goesWords, lower, placeWords, type FlowRead } from "./step-words.ts";
+
+const { changes: copy, faults: wrong, checks: right } = editing;
+
+type StepChange = Extract<FlowChange, { change: "until" | "goes" | "late" | "off" | "call" | "moved" }>;
+
+const stepIn = ({ definition }: FlowRead, id: string): FlowStep | undefined =>
+  definition.steps.find((step) => step.id === id);
+
+const named = (flow: FlowRead, id: string): string => {
+  const step = stepIn(flow, id);
+  return step === undefined ? placeWords(flow, id) : stepName(flow, step);
+};
+
+function kindWords(flow: FlowRead, id: string): string {
+  const step = stepIn(flow, id);
+  if (step === undefined) return named(flow, id);
+  const name = stepName(flow, step);
+  return step.kind === "branch" ? copy.kinds.branch(name, step.paths.length + 1) : copy.kinds[step.kind](name);
+}
+
+/** One part of a step, as a version has it. */
+function partWords(flow: FlowRead, { change, step: id }: StepChange): string {
+  if (change === "moved") return copy.after(afterWhat(flow, id));
+  const step = stepIn(flow, id);
+  if (step?.kind === "message" && change === "goes") return lower(goesWords(flow, step));
+  if (step?.kind === "message" && change === "late") return lower(howLate(flow, step));
+  if (change !== "off" || step === undefined) return named(flow, id);
+  return lower("off" in step && step.off === true ? drawers.off : drawers.on);
+}
+
+const pathLabel = (flow: FlowRead, step: string, key: number | "else"): string =>
+  pathOf(treeOf(flow), `${step}:${String(key)}`)?.label ?? "";
+
+/** Where a step, a branch's path or the flow's start leads now. */
+function leadsWords(now: FlowRead, { step: id, path }: Extract<FlowChange, { change: "leads" }>): string {
+  if (id === null) return copy.starts(named(now, now.definition.steps[0]?.id ?? ""));
+  const step = stepIn(now, id);
+  if (step?.kind === "branch") {
+    const to = path === null ? step.otherwise : (step.paths[path]?.next ?? "");
+    return copy.pathLeads(named(now, id), pathLabel(now, id, path ?? "else"), placeWords(now, to));
+  }
+  return copy.leads(named(now, id), placeWords(now, step !== undefined && "next" in step ? step.next : ""));
+}
+
+function fallWords(flow: FlowRead, { change, fall: id }: Extract<FlowChange, { fall: string }>): string {
+  const found = dropOf(treeOf(flow), id);
+  if (found === null) return "";
+  const happens = CHANGES[found.drop.fall.happens];
+  if (change === "fall_added") return copy.fallAdded(happens);
+  if (change === "fall_removed") return copy.fallRemoved(happens);
+  return copy.fall(happens, watchedWords(flow, found.path), lower(fallTo(flow, found.drop)));
+}
+
+/** One change, from the version in force to the draft. */
+export function changeWords(was: FlowRead, now: FlowRead, change: FlowChange): string {
+  switch (change.change) {
+    case "added":
+      return copy.added(kindWords(now, change.step));
+    case "removed":
+      return copy.removed(kindWords(was, change.step));
+    case "leads":
+      return leadsWords(now, change);
+    case "path_added":
+      return copy.pathAdded(named(now, change.step), pathLabel(now, change.step, change.path));
+    case "path_removed":
+      return copy.pathRemoved(named(was, change.step), pathLabel(was, change.step, change.path));
+    case "path_asks":
+      return copy.pathAsks(named(now, change.step), pathLabel(now, change.step, change.path));
+    case "paths_order":
+      return copy.order(named(now, change.step));
+    case "fall_removed":
+      return fallWords(was, change);
+    case "fall_added":
+    case "fall_changed":
+      return fallWords(now, change);
+    case "call":
+      return copy.call(named(now, change.step));
+    case "until":
+    case "goes":
+    case "late":
+    case "off":
+    case "moved": {
+      const what = change.change === "until" ? drawers.titles.wait : named(now, change.step);
+      return copy.now(what, partWords(was, change), partWords(now, change));
+    }
+  }
+}
+
+function faultWords(flow: FlowRead, fault: PublishFault): string {
+  switch (fault.check) {
+    case "waits":
+      return wrong.waits(named(flow, fault.step), named(flow, fault.before));
+    case "nowhere": {
+      if (fault.of === "step") return wrong.nowhere(named(flow, fault.id));
+      if (fault.of === "aside") {
+        return wrong.nowhere(flow.definition.asides?.find(({ id }) => id === fault.id)?.name ?? "");
+      }
+      const found = dropOf(treeOf(flow), fault.id);
+      return found === null
+        ? wrong.whole
+        : wrong.fall(watchedWords(flow, found.path), CHANGES[found.drop.fall.happens]);
+    }
+    case "whole":
+      return wrong.whole;
+    case "launches":
+    case "unreached":
+    case "approved":
+      return wrong[fault.check](named(flow, fault.step));
+  }
+}
+
+/** Which of the checks a fault fails. */
+const CHECK_OF = {
+  waits: "waits",
+  launches: "launches",
+  nowhere: "leads",
+  unreached: "leads",
+  whole: "leads",
+  approved: "approved",
+} as const satisfies Record<PublishFault["check"], keyof typeof right>;
+
+export interface Check {
+  readonly isMet: boolean;
+  readonly words: string;
+}
+
+/** Every check in words: what is wrong first, then each that is met. */
+export function checksOf(flow: FlowRead, faults: readonly PublishFault[]): Check[] {
+  const failed = new Set<string>(faults.map(({ check }) => CHECK_OF[check]));
+  const bad = [...new Set(faults.map((fault) => faultWords(flow, fault)))];
+  return [
+    ...bad.map((words) => ({ isMet: false, words })),
+    ...Object.entries(right).flatMap(([check, words]) => (failed.has(check) ? [] : [{ isMet: true, words }])),
+  ];
+}
+
+/** The version in force beside the draft, both read as the page reads a flow. */
+export const readAs = (flow: FlowRead, definition: FlowDefinition): FlowRead => ({ ...flow, definition });

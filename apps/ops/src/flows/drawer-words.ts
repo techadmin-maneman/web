@@ -20,7 +20,7 @@ import { askWords, lateWords, lower, nameWords, placeWords, upper, waitWords, ty
 type Of<Kind extends FlowStep["kind"]> = Extract<FlowStep, { kind: Kind }>;
 
 /** A step by its own name: a message's, a wait's length, a branch's question. */
-function stepName(flow: FlowRead, step: FlowStep): string {
+export function stepName(flow: FlowRead, step: FlowStep): string {
   if (step.kind === "wait") return waitWords(flow, step);
   if (step.kind === "branch") return askWords(flow, step.id);
   return step.kind === "end" ? placeWords(flow, step.id) : nameWords(flow, step);
