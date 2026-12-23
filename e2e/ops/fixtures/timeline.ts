@@ -221,3 +221,23 @@ export const TASKS_CLOSED_STORY: Timeline = {
     { ...TASK, id: "closed t-0", at: "2027-09-20T10:35:00.000Z", event: "closed", opened_at: SPAN },
   ],
 };
+
+/** The tasks our assistant's calls left: one of each kind closed, and one still open. */
+export const CALL_TASKS_STORY: Timeline = {
+  lines: [
+    {
+      ...{ ...TASK, id: "opened a-3", at: "2027-09-22T03:45:00.000Z", event: "opened", group: "asked_for_person" },
+      opened_at: "2027-09-22T03:45:00.000Z",
+    },
+    {
+      ...{ ...TASK, id: "closed a-2", at: "2027-09-21T06:30:00.000Z", event: "closed", opened_at: SPAN },
+      ...{ by: NEHA, group: "call_not_known", how: "call_logged" },
+    },
+    {
+      ...{ ...TASK, id: "closed a-1", at: "2027-09-21T05:30:00.000Z", event: "closed", opened_at: SPAN },
+      ...{ by: FARAH, group: "asked_for_person", how: "call_logged" },
+    },
+    { ...TASK, id: "opened a-2", at: SPAN, event: "opened", group: "call_not_known", opened_at: SPAN },
+    { ...TASK, id: "opened a-1", at: SPAN, event: "opened", group: "asked_for_person", opened_at: SPAN },
+  ],
+};

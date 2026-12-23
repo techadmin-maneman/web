@@ -95,8 +95,9 @@ const howWords = (how: NonNullable<Of<"task">["how"]>, reason: string | null): s
 function taskSaid(line: Of<"task">, { lines, today }: About): Said {
   const what = line.text ?? tasks.groups[line.group];
   const icon = ACTION_ICONS.squareCheck;
-  // One closed has left the Tasks page: it opens the tab it was about.
-  const closed = taskTabOf(line.group);
+  // One closed has left the Tasks page: it opens the tab it was about, unless that is this one.
+  const tab = taskTabOf(line.group);
+  const closed = tab === "timeline" ? null : tab;
   if (line.event === "closed") {
     const opened = copy.task.openedAt(momentOf(line.opened_at, today));
     // How it left, beside who cleared it: the system where an exit says nobody did; neither for one that left before.

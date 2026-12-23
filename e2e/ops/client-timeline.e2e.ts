@@ -9,6 +9,7 @@ import { expect, test } from "../support.ts";
 import { openClient, READ_RECORD, READ_TIMELINE, READ_TRANSCRIPT } from "./clients-fixtures.ts";
 import { CLIENT, fails, json, NEW_RECORD, type Answers } from "./fixtures.ts";
 import {
+  CALL_TASKS_STORY,
   CALLS_STORY,
   LEAD_STORY,
   longStory,
@@ -95,6 +96,18 @@ test("says how each task closed and who cleared it, the system where nobody did"
     "Task closed: Payment owed · RohitPayment recorded · Opened Mon 20 Sep, 11:30 am11 am",
     "Task closed: Address to confirm · NehaClosed by hand: Wrong number · Opened Mon 20 Sep, 11:30 am10 am",
     "Task closed: Address to confirmOpened Mon 20 Sep, 11:30 am4:05 pm",
+  ]);
+});
+
+test("leads nowhere from a closed task about a call of our assistant’s, whose record is here", async ({ page }) => {
+  await openStory(page, { [READ_TIMELINE]: json(CALL_TASKS_STORY) });
+  await expect(lines(page)).toHaveCount(CALL_TASKS_STORY.lines.length);
+  expect(await told(page)).toEqual([
+    ["Task opened: Asked for a person9:15 am", "/tasks"],
+    ["Task closed: Call not confirmed · NehaCall logged · Opened Mon 20 Sep, 11:30 am12 pm", null],
+    ["Task closed: Asked for a person · Farah AliCall logged · Opened Mon 20 Sep, 11:30 am11 am", null],
+    ["Task opened: Call not confirmed11:30 am", null],
+    ["Task opened: Asked for a person11:30 am", null],
   ]);
 });
 
