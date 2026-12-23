@@ -7,8 +7,10 @@ import type { Rows } from "../../lib/rows.ts";
 import type { Logger } from "../../log.ts";
 import { linksOf, swappedWaits, swappedWords, type SettingLink, type Swapped } from "../../policy/flow-lengths.ts";
 import { FlowDefinition, problemsOf, StepLocks } from "../../policy/flows.ts";
+import { flowChanges } from "../../policy/flow-diff.ts";
 import { settingStates } from "../platform/ops-settings.ts";
 import { comingInto, type Coming, type ComingReads } from "./coming.ts";
+import { draftState, faultsOf, markOf, type DraftState } from "./draft-state.ts";
 import { TIMED_SOURCES } from "./sources.ts";
 import { stepMessages, type StepMessage } from "./step-messages.ts";
 
@@ -69,7 +71,7 @@ function readable<T>(read: () => T, about: { readonly flow: string; readonly col
 /** The number a link stands at; null where it names none. */
 type ValueOf = (link: SettingLink) => number | null;
 
-async function settingValues(db: D1Database): Promise<ValueOf> {
+export async function settingValues(db: D1Database): Promise<ValueOf> {
   const states = new Map((await settingStates(db)).map(({ setting, value }) => [setting.name, value]));
   return ({ setting, key }) => {
     const held = states.get(setting);
@@ -169,6 +171,12 @@ export async function listFlows(db: D1Database, now: Date, log: Logger): Promise
   return Promise.all(listed);
 }
 
+/** How many changes a flow's draft holds; null without one, or where either version cannot be read. */
+export function changesIn({ in_force, draft }: Pick<Flow, "in_force" | "draft">): number | null {
+  const [was, now] = [in_force?.definition ?? null, draft?.definition ?? null];
+  return was === null || now === null ? null : flowChanges(was, now).length;
+}
+
 /** A setting a length links to, with the number it stands at now; null where it names none. */
 type LinkNow = SettingLink & { readonly value: number | null };
 
@@ -189,6 +197,10 @@ export interface FlowInFull extends Flow {
   readonly waiting: Readonly<Record<string, number>>;
   /** What the messages of the version in force and of the draft say now. */
   readonly messages: StepMessage[];
+  /** What an edit made now is made from: the draft, or the version in force without one; null with neither. */
+  readonly mark: string | null;
+  /** Null without a draft. */
+  readonly draft_state: DraftState | null;
 }
 
 interface OpenRun extends InIt {
@@ -223,16 +235,25 @@ export async function flowInFull(db: D1Database, id: string, now: Date, log: Log
   // A visit moved starts again: where its old time had it stand is over.
   const again = new Set(coming.map(({ subject_id }) => subject_id));
   const here = runs.results.filter((run) => run.version === flow.in_force?.version && !again.has(run.subject_id));
+  const messages = await stepMessages(
+    db,
+    [flow.in_force, flow.draft].flatMap((version) => version?.definition ?? []),
+  );
+  const [was, draft] = [flow.in_force?.definition ?? null, flow.draft?.definition ?? null];
+  const edited = results.find((row) => row.version === (flow.draft ?? flow.in_force)?.version)?.definition ?? null;
   const byStep = Map.groupBy([...here, ...coming], ({ step }) => step);
   return {
     ...flow,
     in_it: clientsIn(id, [...runs.results, ...coming]),
     links: linksNow(flow.versions, valueOf),
     reminder_hour: valueOf({ setting: "reminder_hour" }),
-    messages: await stepMessages(
-      db,
-      [flow.in_force, flow.draft].flatMap((version) => version?.definition ?? []),
-    ),
+    messages,
+    mark: edited === null ? null : await markOf(edited),
+    draft_state: await draftState(db, id, {
+      was,
+      now: draft,
+      faults: draft === null ? [] : faultsOf(draft, messages, { locks: flow.step_locks, valueOf }),
+    }),
     waiting: Object.fromEntries(
       [...byStep].flatMap(([step, at]) => (step === null ? [] : [[step, clientsIn(id, at) ?? 0] as const])),
     ),
