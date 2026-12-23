@@ -5,7 +5,7 @@ import type { FlowChange } from "@rules/policy/flow-diff.ts";
 import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
 import { drawers, editing } from "../content/flow-drawers.ts";
 import { CHANGES } from "../content/flows.ts";
-import { afterWhat, fallTo, howLate, stepName, watchedWords } from "./drawer-words.ts";
+import { afterWhat, fallTo, howLate, ifPast, stepName, watchedWords } from "./drawer-words.ts";
 import { dropOf, pathOf, treeOf } from "./flow-tree.ts";
 import { goesWords, lower, placeWords, type FlowRead } from "./step-words.ts";
 
@@ -86,6 +86,19 @@ export function changeWords(was: FlowRead, now: FlowRead, change: FlowChange): s
     case "fall_added":
     case "fall_changed":
       return fallWords(now, change);
+    case "aside_named": {
+      const nameIn = ({ definition }: FlowRead): string =>
+        definition.asides?.find(({ id }) => id === change.aside)?.name ?? "";
+      return copy.now(copy.path, nameIn(was), nameIn(now));
+    }
+    case "past": {
+      const pastIn = (flow: FlowRead): string => {
+        const step = stepIn(flow, change.step);
+        return (step?.kind === "wait" ? ifPast(flow, step) : null) ?? drawers.goesStraightOn;
+      };
+      return copy.now(copy.past(named(now, change.step)), lower(pastIn(was)), lower(pastIn(now)));
+    }
+    case "unless":
     case "call":
       return copy.call(named(now, change.step));
     case "until":

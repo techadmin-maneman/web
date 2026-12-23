@@ -142,6 +142,8 @@ export const editing = {
     },
     now: (what: string, before: string, now: string) => `${what}: ${before}, now ${now}`,
     after: (place: string) => `after “${place}”`,
+    path: "Path",
+    past: (wait: string) => `“${wait}”, if it’s already past`,
     call: (call: string) => `${call}: changed`,
     leads: (what: string, to: string) => `“${what}”: now goes to “${to}”`,
     starts: (first: string) => `Now starts with “${first}”`,

@@ -112,10 +112,23 @@ const ChangeSchema = z
   .union([
     z
       .object({
-        change: z.enum(["added", "removed", "moved", "until", "goes", "late", "off", "call", "paths_order"]),
+        change: z.enum([
+          "added",
+          "removed",
+          "moved",
+          "until",
+          "past",
+          "goes",
+          "late",
+          "unless",
+          "off",
+          "call",
+          "paths_order",
+        ]),
         step: Named,
       })
       .strict(),
+    z.object({ change: z.literal("aside_named"), aside: Named }).strict(),
     z
       .object({ change: z.literal("leads"), step: z.union([Named, z.null()]), path: z.union([Path, z.null()]) })
       .strict(),
