@@ -379,7 +379,7 @@ export async function recordRefund(
          WHERE id = ?1`,
       )
       .bind(payment.id, payment.amount, at),
-    ...(refund.receipt ? [askHeardOf(db, payment.id, refund.receipt, at)] : []),
+    ...(refund.receipt ? [askHeardOf(db, refund.payment_id, refund.receipt, at)] : []),
     // A first fit's payment refunded in full: its client leaves the Converted clients lists.
     audienceRefundStatement(db, payment.id),
     // Once processed, PostHog hears of it.

@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { oweLinksPaid, owePartOfVisit } from "../../../src/domain/money/add-on-refunds.ts";
 import { refundAdvancesOfFit } from "../../../src/domain/money/advance-links.ts";
 import { recordRefund } from "../../../src/domain/money/payments.ts";
+import { refundsSoFarOf } from "../../../src/domain/money/refund-asks.ts";
 import { settleOwedOf } from "../../../src/domain/money/refunds-owed.ts";
 import { giveBackInFull } from "../../../src/domain/money/visit-given-back.ts";
 import { settleNoShowRefund } from "../../../src/domain/no-shows/after-a-ruling.ts";
@@ -193,13 +194,78 @@ describe("a refund the system owes", () => {
       .bind(receipt, NOW.toISOString())
       .run();
     const refund = { id: "rfnd_1", payment_id: payment.razorpay_payment_id ?? "", amount, receipt, status: "failed" };
-    await recordRefund(env.DB, { ...refund, entity: "refund", currency: "INR", created_at: NOW.getTime() / 1000 }, NOW);
+    await recordRefund(env.DB, { ...refund, created_at: NOW.getTime() / 1000 }, NOW);
 
     await job(3);
     expect(payments.made.refunds).toEqual([]);
     expect(await env.DB.prepare("SELECT settled_at FROM refunds_owed").first("settled_at")).toBe(
       after(3).toISOString(),
     );
+  });
+});
+
+describe("a refund made, its debt not yet settled", () => {
+  /** The debt known by `key` was asked for, its Worker stopped, and Razorpay's webhook says the refund was made. */
+  async function madeAndCutOff(payment: Owing["payment"], key: string, amount: number): Promise<void> {
+    await env.DB.prepare(
+      `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, nth) VALUES (?1, ?2, ?3, ?1, ?4, 2)`,
+    )
+      .bind(key, payment.id ?? "", amount, NOW.toISOString())
+      .run();
+    const refund = { id: "rfnd_1", payment_id: payment.razorpay_payment_id ?? "", amount, receipt: key };
+    await recordRefund(env.DB, { ...refund, status: "created", created_at: NOW.getTime() / 1000 }, NOW);
+  }
+
+  const givenBack = async (payment: Owing["payment"]) =>
+    (await refundsSoFarOf(env.DB, person)).get(payment.id ?? "")?.given_back;
+
+  it.each(Object.keys(KINDS))("counts %s once", async (kind) => {
+    const { payment, amount, request } = await set(kind);
+    await drawerAsks(payment.id ?? "");
+    await request();
+    expect(await givenBack(payment)).toBe(amount);
+
+    const key = await env.DB.prepare("SELECT id FROM refunds_owed").first<string>("id");
+    await madeAndCutOff(payment, key ?? `nw-${VISIT}`, amount);
+    expect(await givenBack(payment)).toBe(amount);
+  });
+
+  it("counts a cancel's once", async () => {
+    await aVisit({ id: VISIT, person_id: person, status: "cancelled" });
+    const payment = await aPayment({ person_id: person, appointment_id: VISIT, amount: 300_000 });
+    await env.DB.prepare(
+      `INSERT INTO visit_changes (id, appointment_id, person_id, kind, notice, was_start, created_at, payment_id,
+         refund_amount) VALUES ('change-1', ?1, ?2, 'cancelled', 'free', ?3, ?3, ?4, 300000)`,
+    )
+      .bind(VISIT, person, NOW.toISOString(), payment.id ?? "")
+      .run();
+    expect(await givenBack(payment)).toBe(300_000);
+
+    await madeAndCutOff(payment, `c-${VISIT}`, 300_000);
+    expect(await givenBack(payment)).toBe(300_000);
+  });
+
+  it("leaves the rest of the payment to the next add-on taken off, though its Worker stopped before settling", async () => {
+    await aVisit({ id: VISIT, person_id: person });
+    await addOnTakenOff("booking");
+    const { amount } = DYE.price;
+    await aPayment({ person_id: person, appointment_id: VISIT, amount: amount * 2 });
+    const part = { appointmentId: VISIT, code: DYE.code, amount };
+    await owePartOfVisit(env.DB, { ...part, receipt: "ao-1" }, NOW.toISOString()).run();
+    await env.DB.prepare(
+      `CREATE TRIGGER settling_stops BEFORE UPDATE OF settled_at ON refunds_owed
+       BEGIN SELECT RAISE(ABORT, 'the Worker stopped'); END`,
+    ).run();
+    try {
+      await settleOwedOf(env.DB, depsAt(NOW), VISIT, NOW);
+    } finally {
+      await env.DB.prepare("DROP TRIGGER settling_stops").run();
+    }
+    expect(payments.made.refunds).toHaveLength(1);
+
+    await owePartOfVisit(env.DB, { ...part, receipt: "ao-2" }, NOW.toISOString()).run();
+    await job(3);
+    expect(payments.made.refunds.map((refund) => refund.amount)).toEqual([amount, amount]);
   });
 });
 

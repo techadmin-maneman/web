@@ -97,7 +97,8 @@ export async function settleNoShowRefund(
   const settle = (refundId: string | null) =>
     db
       .prepare(
-        `UPDATE no_show_refunds SET asked_at = COALESCE(asked_at, ?2), settled_at = ?2, razorpay_refund_id = ?3
+        `UPDATE no_show_refunds SET asked_at = COALESCE(asked_at, ?2), settled_at = ?2,
+           razorpay_refund_id = COALESCE(?3, razorpay_refund_id)
          WHERE id = ?1`,
       )
       .bind(owed.id, now.toISOString(), refundId);

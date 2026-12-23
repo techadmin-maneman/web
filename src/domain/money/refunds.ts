@@ -7,6 +7,7 @@ import { PaymentUnanswered } from "../../providers/provider-error.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 import { paidOutsideRazorpay } from "../../policy/upi.ts";
 import type { RaisedAlert } from "../platform/alerts.ts";
+import { askHeardOf } from "./refund-asks.ts";
 
 /** The most calls a refund makes: asked once, and once more at once when the first gave no answer. */
 export const ASKS = 2;
@@ -91,14 +92,14 @@ export interface RefundRecord {
  */
 async function recordAsked(record: RefundRecord, razorpayPaymentId: string, refundId: string, asked: RefundAsked) {
   const at = record.now.toISOString();
-  await record.db
+  const refund = record.db
     .prepare(
       `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, created_at, updated_at, gave_back)
        SELECT ?1, p.id, ?2, ?3, 'created', ?4, ?4, ?6 FROM payments p WHERE p.razorpay_payment_id = ?5
        ON CONFLICT (razorpay_refund_id) DO UPDATE SET gave_back = excluded.gave_back`,
     )
-    .bind(crypto.randomUUID(), refundId, asked.amount, at, razorpayPaymentId, gaveBack(asked.receipt))
-    .run();
+    .bind(crypto.randomUUID(), refundId, asked.amount, at, razorpayPaymentId, gaveBack(asked.receipt));
+  await record.db.batch([refund, askHeardOf(record.db, razorpayPaymentId, asked.receipt, at)]);
 }
 
 /**

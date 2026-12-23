@@ -11,6 +11,7 @@ import type { Logger } from "../../log.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import { queueMessageOnce } from "../messages/queued-messages.ts";
 import { paymentsTab, type AlertOnce } from "../platform/alerts.ts";
+import { RULING_KEY } from "./refund-asks.ts";
 import { ASKS, paymentRefundAlert, refundLeftToOps, refundReceipt } from "./refunds.ts";
 import { settleDebt, waitingAlert, type Debt, type RefundLeft } from "./system-refunds.ts";
 
@@ -47,7 +48,7 @@ interface OwedRow {
 }
 
 /** The debts not yet settled that `where` picks, SQL over the debt `o`, oldest first. */
-const unsettled = (where: string): string =>
+export const unsettled = (where: string): string =>
   `SELECT o.id, o.kind, o.payment_id, o.appointment_id, o.what, o.amount, a.person_id,
           pe.erased_at IS NOT NULL AS erased,
           EXISTS (SELECT 1 FROM alerts l WHERE l.key = 'fit_refund:' || o.appointment_id AND o.kind = 'not_fitted'
@@ -156,8 +157,8 @@ const ALL_WAITING = `
     FROM visit_changes c
    WHERE c.kind = 'cancelled' AND c.refund_settled_at IS NULL AND c.refund_amount > 0 AND c.razorpay_refund_id IS NULL
   UNION ALL
-  SELECT CASE n.why WHEN 'waived' THEN 'nw-' WHEN 'charged' THEN 'nc-' ELSE 'nd-' END || n.appointment_id, NULL,
-         n.amount, 'for the no-show of visit ' || n.appointment_id, n.created_at, n.appointment_id
+  SELECT ${RULING_KEY}, NULL, n.amount, 'for the no-show of visit ' || n.appointment_id, n.created_at,
+         n.appointment_id
     FROM no_show_refunds n WHERE n.settled_at IS NULL`;
 
 /** Finance told, once each, of a refund that has waited longer than an hour; it is still asked for by the job. */

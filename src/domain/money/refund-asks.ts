@@ -8,14 +8,25 @@ import { visitOwnPayment } from "../../config/statuses.ts";
 export const ASKED_BACK = `(p.refunded_amount
     + COALESCE((SELECT SUM(r.amount) FROM refunds r WHERE r.payment_id = p.id AND r.status = 'created'), 0))`;
 
-/** How much of it is refunded or on its way back, what the system owes and has not yet asked for too. */
+/** In SQL, the key a ruling's refund `n` of `no_show_refunds` is asked under, its receipt (refundReceipt, ./refunds.ts). */
+export const RULING_KEY =
+  "(CASE n.why WHEN 'waived' THEN 'nw-' WHEN 'charged' THEN 'nc-' ELSE 'nd-' END || n.appointment_id)";
+
+/** In SQL, the debt asked under the key is made, so its refund is in ASKED_BACK though the debt is not yet settled. */
+const MADE = (key: string): string =>
+  `EXISTS (SELECT 1 FROM refund_asks m WHERE m.drawer_key = ${key} AND m.answer = 'made')`;
+
+/** How much of it is refunded or on its way back, what the system owes and has not yet sent too. */
 export const GIVEN_BACK = `(${ASKED_BACK}
-    + COALESCE((SELECT SUM(o.amount) FROM refunds_owed o WHERE o.payment_id = p.id AND o.settled_at IS NULL), 0)
+    + COALESCE((SELECT SUM(o.amount) FROM refunds_owed o
+                 WHERE o.payment_id = p.id AND o.settled_at IS NULL AND NOT ${MADE("o.id")}), 0)
     + COALESCE((SELECT SUM(c.refund_amount) FROM visit_changes c
                  WHERE c.payment_id = p.id AND c.refund_amount > 0
-                   AND c.razorpay_refund_id IS NULL AND c.refund_settled_at IS NULL), 0)
+                   AND c.razorpay_refund_id IS NULL AND c.refund_settled_at IS NULL
+                   AND NOT ${MADE("'c-' || c.appointment_id")}), 0)
     + COALESCE((SELECT SUM(n.amount) FROM no_show_refunds n
-                 WHERE n.appointment_id = p.appointment_id AND ${visitOwnPayment("p")} AND n.settled_at IS NULL), 0))`;
+                 WHERE n.appointment_id = p.appointment_id AND ${visitOwnPayment("p")} AND n.settled_at IS NULL
+                   AND NOT ${MADE(RULING_KEY)}), 0))`;
 
 /** How many refunds of the payment `p` Razorpay took and then failed, in SQL. */
 export const FAILED = "(SELECT COUNT(*) FROM refunds r WHERE r.payment_id = p.id AND r.status = 'failed')";
@@ -208,14 +219,22 @@ export function endRefundAsk(
     .bind(ask.key, ask.at.toISOString(), ask.answer);
 }
 
-/** The ask of the payment under the receipt, with no answer till now, was made: Razorpay has told us of its refund. */
-export const askHeardOf = (db: D1Database, paymentId: string, receipt: string, at: string): D1PreparedStatement =>
+/**
+ * The ask under the receipt, with no answer till now, was made: Razorpay has told us of its refund. Written with the
+ * refund, so a debt is never counted beside its own refund.
+ */
+export const askHeardOf = (
+  db: D1Database,
+  razorpayPaymentId: string,
+  receipt: string,
+  at: string,
+): D1PreparedStatement =>
   db
     .prepare(
       `UPDATE refund_asks SET answer = 'made', ended_at = COALESCE(ended_at, ?3)
-       WHERE payment_id = ?1 AND receipt = ?2 AND answer IS NULL`,
+       WHERE payment_id = (SELECT id FROM payments WHERE razorpay_payment_id = ?1) AND receipt = ?2 AND answer IS NULL`,
     )
-    .bind(paymentId, receipt, at);
+    .bind(razorpayPaymentId, receipt, at);
 
 /**
  * What the drawer asked for already, in paise, and whether another drawer's ask since it opened may have been made (1);
