@@ -5607,6 +5607,19 @@
    "added": "2026-12-23",
    "ref": "test/node/apps/ops/flow-edit.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M511",
+   "class": "ui",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "a test over what an edit may touch asks every part of the flow after it, not the part added and the next: a wait that skips changes a step further on, whose place then read as another's, and the test of two parts passed",
+   "source": "PR-32-round-10",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/flow-drawer-words.test.ts",
+   "automate": "test"
   }
  ]
 }
