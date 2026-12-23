@@ -37,6 +37,19 @@ describe("a draft's changes in words", () => {
     ]);
   });
 
+  it("says where a wait now sends those it is past for, and a path's new name", () => {
+    const steps = AFTER.definition.steps.map((step) =>
+      step.id === "two_days" && step.kind === "wait" && "by" in step.until
+        ? { ...step, until: { ...step.until, if_past: "week" } }
+        : step,
+    );
+    expect(said({ ...AFTER.definition, steps })).toEqual([
+      expect.stringMatching(/^“.+”, if it’s already past: goes straight on, now \S/),
+    ]);
+    const asides = AFTER.definition.asides?.map((aside) => ({ ...aside, name: "Gone quiet" })) ?? [];
+    expect(said({ ...AFTER.definition, asides })).toEqual(["Path: Lost, now Gone quiet"]);
+  });
+
   it("names each step added or removed by its kind", () => {
     const counted = { side: "after", moment: "trigger" } as const;
     const wait = waitAdded(AFTER, "start", { id: "wait_1", counted, past: "on", unit: "days", many: 4 });
