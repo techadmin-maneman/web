@@ -32,7 +32,7 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "message_words.set": "Words changed",
   "message_words.approve": "Words approved",
   "message_words.give_up": "New words given up",
-  "message_words.go_back": "Last words back",
+  "message_words.go_back": "Old words back",
   "chat.reply": "Chat replied to",
   "chat.note": "Chat note added",
   "chat.close": "Chat closed",
