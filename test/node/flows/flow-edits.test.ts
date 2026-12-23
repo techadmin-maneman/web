@@ -415,6 +415,16 @@ describe("a message whose words name a time", () => {
     expect(editProblems(reminded, { ...reminded, asides: [aside] }, {})).not.toContain("two paths aside have one ID");
   });
 
+  it("may not name a path aside as everyone else's path is, nor give or lose the list of the flow's own fall-offs", () => {
+    const aside = { id: "else", name: "Lost", next: "end", falls: [] };
+    expect(editProblems(reminded, { ...reminded, asides: [aside] }, {})).toContain("a path aside may not be else");
+    const [{ falls: _, ...without }, held] = [reminded, { ...reminded, falls: [] }];
+    const refused = "its falls may not be brought or dropped";
+    expect(editProblems(without, held, {})).toContain(refused);
+    expect(editProblems(held, without, {})).toContain(refused);
+    expect(editProblems(held, held, {})).not.toContain(refused);
+  });
+
   it("is every timed one that says today, tomorrow, soon or weeks on", () => {
     const says = Object.keys(TIMED_KINDS).filter((name) =>
       /\b(today|tonight|tomorrow|soon|weeks on)\b/i.test(TEMPLATES[name as keyof typeof TIMED_KINDS]),

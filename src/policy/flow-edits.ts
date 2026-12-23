@@ -76,6 +76,8 @@ function shapeProblems({ steps, asides = [] }: FlowDefinition): string[] {
   return [
     ...(byId.size === steps.length ? [] : ["two steps have one ID"]),
     ...(new Set(asides.map(({ id }) => id)).size === asides.length ? [] : ["two paths aside have one ID"]),
+    // The page names everyone else's path so.
+    ...(asides.some(({ id }) => id === "else") ? ["a path aside may not be else"] : []),
     ...steps.filter(({ id }) => reachedFrom(byId, id).has(id)).map(({ id }) => `${id} leads back to itself`),
   ];
 }
@@ -244,6 +246,8 @@ export function editProblems(was: FlowDefinition, now: FlowDefinition, locks: St
     ...shapeProblems(now),
     ...namedLong(now),
     ...asked.map((part) => `its ${part} may not be changed`),
+    // Whether it has the list says how the flow is run.
+    ...((was.falls === undefined) === (now.falls === undefined) ? [] : ["its falls may not be brought or dropped"]),
     ...links.map(({ setting }) => `it links to ${setting}, which the flow did not`),
     ...spoken.map(({ id }) => `${id} has words the flow did not have`),
     ...unsent(was, now).map(({ id }) => `${id} has no wait before it`),

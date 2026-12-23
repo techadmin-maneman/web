@@ -49,7 +49,9 @@ one, and a mistake must neither send anything nor lose anyone who is part-way.
 14. **A run sends one kind of message once a day,** however its steps are ordered. A visit moved has a new run, so the
     reminder of the evening before is held by the visit: one an evening, whatever hour of the next day it is moved to.
 15. **A longer first wait takes in whoever it makes start before the flow began,** in the one batch that publishes it, so
-    both land or neither; for a flow that is off, in the one that switches it on. No other publish does.
+    both land or neither; for a flow that is off, in the one that switches it on. No other publish does. It takes in
+    whoever counts as started at that moment: one who counts again soon after, as a visit booked then is cancelled the
+    next day, is passed over while the new first day still falls before the flow began.
 16. **No run is held open past 24 months,** however long its waits.
 17. **The versions with a call have an index of their own,** as the look for calls is each minute and versions add up.
 
