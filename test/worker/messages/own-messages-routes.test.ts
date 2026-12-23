@@ -178,6 +178,20 @@ describe("a change of a message ops wrote", () => {
     expect((await errorOf(answer)).slice(0, 2)).toEqual([400, "invalid_request"]);
   });
 
+  it("to say the visit's day is taken once the flow that sends it starts from a visit, one cancelled too", async () => {
+    await startedBy("number_left");
+    const { message, about_visit: says } = await add({ kind: "visit" });
+    expect(says).toBe(false);
+    await inFlow(message, 0);
+    await startedBy("visit_cancelled");
+    const { messages } = await (await ask("GET", "flow-messages")).json<{ messages: Own[] }>();
+    expect(messages).toMatchObject([{ message, about_visit: true }]);
+    const { revision, details } = await wordsOf(message);
+    expect(details.map(({ name }) => name)).toContain("visit day");
+    const given = { language: "en", text: "Hi {{1}}, sorry {{2}} went.\nPick another: {{3}}", labels: ["Pick a day"] };
+    expect((await ask("PATCH", `message-words/${message}`, { ...given, revision })).status).toBe(200);
+  });
+
   it("to say the visit's day is refused once a flow about no visit sends it", async () => {
     const day = { en: { text: "Hi {{1}}, see you on {{2}} then.", button: null }, hi: null };
     await startedBy("visit_booked");

@@ -47,7 +47,11 @@ const OwnSchema = z
     consent: z.enum(MESSAGE_PURPOSES).openapi({
       description: "What the client must have said yes to for it to go: its kind says which, and no one chooses it.",
     }),
-    about_visit: z.boolean().openapi({ description: "Whether its words may say the day of a visit." }),
+    about_visit: z.boolean().openapi({
+      description:
+        "Whether the flows that send it are about a visit, so that words ops wrote may say its day. What a copy of " +
+        "the app's own may say is in `details`, with its words.",
+    }),
     copied_from: z.union([z.string(), z.null()]).openapi({
       description: "The app's own message it was copied from, and goes as; null for one ops wrote.",
     }),
@@ -189,14 +193,14 @@ const flowsNow = (c: Ops) => listFlows(c.env.DB, c.var.deps.now(), c.var.log);
 
 /**
  * How a message stands in the flows: locked, its words, name and kind, by one that has it or one that cannot be read; and
- * about a visit only where every one that sends it is.
+ * about a visit where every one that sends it is, or, in none yet, where the one it was added for was.
  */
 function inFlows(flows: Awaited<ReturnType<typeof flowsNow>>) {
   const sent = flowMessages(flows);
   const allLocked = flows.some(hidesALock);
   return ({ id, aboutVisit }: Pick<OwnMessageRow, "id" | "aboutVisit">) => {
     const flow = sent.get(id);
-    return { locked: flow?.locked ?? allLocked, about_visit: aboutVisit && flow?.aboutVisit !== false };
+    return { locked: flow?.locked ?? allLocked, about_visit: flow?.aboutVisit ?? aboutVisit };
   };
 }
 

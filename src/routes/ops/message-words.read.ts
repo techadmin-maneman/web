@@ -30,7 +30,7 @@ export const bookingPageOf = (c: Ops): string => `${PUBLIC_ORIGIN[c.var.config.e
 /** A message whose words the console reads and changes. */
 export interface Held {
   readonly message: WordedMessage;
-  /** What it is, for one ops wrote, about a visit only where every flow that sends it is; null for the app's own. */
+  /** What it is, for one ops wrote, about a visit where every flow that sends it is; null for the app's own. */
   readonly own: OwnMessageRow | null;
   /** The flow and the step that send it; null for one ops wrote that is in no flow yet. */
   readonly sentBy: SentBy | null;
@@ -47,10 +47,9 @@ export async function heldMessage(c: Ops, message: string): Promise<Held | null>
   ]);
   const sent = flowMessages(flows).get(message);
   if (own === null && (sent === undefined || isOwnMessage(message))) return null;
-  const aboutVisit = own?.aboutVisit === true && sent?.aboutVisit !== false;
   return {
     message,
-    own: own && { ...own, aboutVisit },
+    own: own && { ...own, aboutVisit: sent?.aboutVisit ?? own.aboutVisit },
     sentBy: sent ?? null,
     locked: sent?.locked ?? flows.some(hidesALock),
   };
