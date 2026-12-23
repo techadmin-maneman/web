@@ -1,34 +1,44 @@
 /* The canvas of a flow (./FlowCanvas.tsx): a dotted ground that scrolls both ways inside its frame. */
 
 .frame {
+  --local-card: var(--ops-tray); /* a step's card, and a path's head */
+  --local-lane: calc(var(--local-card) + var(--sp-16)); /* a path: a card with 8 px either side */
+  --local-reach: calc(var(--sp-12) + var(--sp-2)); /* a dashed line, from what it leaves to what it leads to */
+  --local-between: calc(var(--sp-12) / 2); /* half the room between two paths */
+  --local-tie: 90px; /* the dashed line from the start to what holds at any step */
+
   position: relative;
-  border: 1px solid var(--ui-line);
+  border: var(--hairline) solid var(--ui-line);
   border-radius: var(--ui-radius-box);
   background-color: var(--ui-wash);
-  background-image: radial-gradient(var(--ui-line) 1px, transparent 1px);
-  background-size: 20px 20px;
+  background-image: radial-gradient(var(--ui-line) var(--hairline), transparent var(--hairline));
+  background-size: var(--sp-20) var(--sp-20);
 }
 
 /* All the window leaves beneath the page's head, over the bar. */
 .canvas {
-  height: calc(100vh - 302px);
-  min-height: 480px;
+  --local-above: 302px; /* the page's head and the bar */
+  --local-above-notice: 368px; /* and the notice over them */
+
+  height: calc(100vh - var(--local-above));
+  min-height: calc(10 * var(--sp-48));
   overflow: auto;
 }
 
 .canvas.underNotice {
-  height: calc(100vh - 368px);
+  height: calc(100vh - var(--local-above-notice));
 }
 
 .tree {
   --zoom: 1;
+  --local-foot: 140px; /* room under the last step, clear of the map */
 
   zoom: var(--zoom);
   display: flex;
   flex-direction: column;
   align-items: center;
   min-width: max-content;
-  padding: 32px 12px 140px;
+  padding: var(--sp-32) var(--sp-12) var(--local-foot);
 }
 
 /* The zoom and the key stand in a strip under the canvas, so they never cover a step. */
@@ -38,7 +48,7 @@
   align-items: center;
   gap: var(--sp-12);
   padding: var(--sp-8) var(--sp-12);
-  border-top: 1px solid var(--ui-line);
+  border-top: var(--hairline) solid var(--ui-line);
   border-radius: 0 0 var(--ui-radius-box) var(--ui-radius-box);
   background: var(--ui-raised);
 }
@@ -54,13 +64,13 @@
   display: flex;
   align-items: center;
   gap: var(--sp-4);
-  border: 1px solid var(--ui-line);
+  border: var(--hairline) solid var(--ui-line);
   border-radius: var(--ui-radius-button);
   background: var(--ui-raised);
 }
 
 .tools {
-  padding: 2px var(--sp-12) 2px var(--sp-4);
+  padding: var(--sp-2) var(--sp-12) var(--sp-2) var(--sp-4);
 }
 
 .legend {
@@ -70,7 +80,7 @@
 }
 
 .zoom {
-  min-width: 44px;
+  min-width: var(--tap);
   color: var(--ui-text-muted);
   font-size: var(--fs-13);
   text-align: center;
@@ -85,19 +95,19 @@
 
 .link {
   position: relative;
-  width: 2px;
-  height: 44px;
+  width: var(--rule-strong);
+  height: var(--tap);
   background: var(--ui-line-control);
 }
 
 .link.short {
-  height: 20px;
+  height: var(--sp-20);
 }
 
 .says {
   position: absolute;
   top: 50%;
-  left: 20px;
+  left: var(--sp-20);
   width: max-content;
   transform: translateY(-50%);
   color: var(--ui-text-muted);
@@ -109,12 +119,12 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
-  width: 236px;
+  width: var(--local-card);
   padding: var(--sp-12);
-  border: 1px solid var(--ui-line-control);
+  border: var(--hairline) solid var(--ui-line-control);
   border-radius: var(--ui-radius-box);
   background: var(--ui-raised);
-  box-shadow: 0 1px 2px var(--ui-shade);
+  box-shadow: 0 var(--hairline) var(--sp-2) var(--ui-shade);
   color: var(--ui-text);
 }
 
@@ -129,8 +139,8 @@
 }
 
 .chosen {
-  outline: 2px solid var(--ui-accent);
-  outline-offset: 2px;
+  outline: var(--focus-width) solid var(--ui-accent);
+  outline-offset: var(--focus-offset);
 }
 
 .top {
@@ -167,10 +177,10 @@
 .held {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--sp-2);
   margin-top: var(--sp-4);
   padding-top: var(--sp-8);
-  border-top: 1px solid var(--ui-line);
+  border-top: var(--hairline) solid var(--ui-line);
   color: var(--ui-text-muted);
   font-size: var(--fs-13);
 }
@@ -182,17 +192,19 @@
 
 /* The small steps: a wait, an end and a step gone to are pills, not cards. */
 .pill {
+  --local-pill-leading: 1.35;
+
   display: inline-flex;
   align-items: center;
   gap: var(--sp-8);
-  max-width: 252px;
+  max-width: var(--local-lane);
   padding: var(--sp-4) var(--sp-12);
-  border: 1px solid var(--ui-line-control);
-  border-radius: 18px;
+  border: var(--hairline) solid var(--ui-line-control);
+  border-radius: calc(var(--sp-36) / 2);
   background: var(--ui-raised);
   color: var(--ui-text);
   font-size: var(--fs-13);
-  line-height: 1.35;
+  line-height: var(--local-pill-leading);
 }
 
 .pill > svg {
@@ -201,7 +213,7 @@
 
 .trigger {
   max-width: none;
-  border-left: 4px solid var(--ui-strong);
+  border-left: var(--sp-4) solid var(--ui-strong);
   white-space: nowrap;
 }
 
@@ -217,7 +229,7 @@
 .jump span {
   text-decoration: underline;
   text-decoration-color: var(--ui-line-control);
-  text-underline-offset: 3px;
+  text-underline-offset: var(--focus-offset-wide);
 }
 
 /* A branch: its paths side by side under one bar; those that go on run down to one bar under them. */
@@ -235,7 +247,7 @@
 .over,
 .under {
   position: absolute;
-  height: 2px;
+  height: var(--rule-strong);
   background: var(--ui-line-control);
 }
 
@@ -256,21 +268,21 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 0 6px;
+  padding: 0 var(--local-between);
 }
 
 .drop {
   flex: none;
-  width: 2px;
-  height: 16px;
-  margin: -1px 0;
+  width: var(--rule-strong);
+  height: var(--sp-16);
+  margin: calc(-1 * var(--hairline)) 0;
   background: var(--ui-line-control);
 }
 
 .tail {
   flex: 1;
-  width: 2px;
-  min-height: 20px;
+  width: var(--rule-strong);
+  min-height: var(--sp-20);
   background: var(--ui-line-control);
 }
 
@@ -280,19 +292,19 @@
   flex: 1;
   flex-direction: column;
   align-items: center;
-  min-width: 252px;
-  border: 1px dashed transparent;
+  min-width: var(--local-lane);
+  border: var(--hairline) dashed transparent;
   border-radius: var(--ui-radius-box);
 }
 
 .watched {
-  padding-top: 8px;
+  padding-top: var(--sp-8);
   border-color: var(--ui-line-control);
   background: var(--ui-raised);
 }
 
 .shut {
-  padding-bottom: 12px;
+  padding-bottom: var(--sp-12);
 }
 
 /* A fall-off's own steps, beside the path it leaves. */
@@ -300,7 +312,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 14px 6px 0;
+  padding: var(--local-reach) var(--local-between) 0;
 }
 
 .sideHead {
@@ -308,10 +320,10 @@
   display: flex;
   align-items: flex-start;
   gap: var(--sp-8);
-  width: 236px;
-  margin-top: 8px;
+  width: var(--local-card);
+  margin-top: var(--sp-8);
   padding: var(--sp-8);
-  border: 1px dashed var(--ui-line-control);
+  border: var(--hairline) dashed var(--ui-line-control);
   border-radius: var(--ui-radius-button);
   background: var(--ui-raised);
   font-size: var(--fs-13);
@@ -319,16 +331,16 @@
 
 .sideHead > svg {
   flex: none;
-  margin-top: 3px;
+  margin-top: var(--focus-offset-wide);
   color: var(--ui-text-muted);
 }
 
 .sideHead::before {
   position: absolute;
-  top: 18px;
+  top: calc(var(--sp-36) / 2);
   right: 100%;
-  width: 14px;
-  border-top: 2px dashed var(--ui-line-control);
+  width: var(--local-reach);
+  border-top: var(--rule-strong) dashed var(--ui-line-control);
   content: "";
 }
 
@@ -340,31 +352,33 @@
 
 .anyTime {
   position: absolute;
-  top: -4px;
-  left: max(calc(100% + 24px), calc(50% + 150px));
-  width: 236px;
-  border: 1px dashed var(--ui-line-control);
+  top: calc(-1 * var(--sp-4));
+  left: max(calc(100% + var(--sp-24)), calc(50% + var(--local-card) / 2 + var(--sp-32)));
+  width: var(--local-card);
+  border: var(--hairline) dashed var(--ui-line-control);
   border-radius: var(--ui-radius-button);
   background: var(--ui-raised);
   font-size: var(--fs-13);
 }
 
 .anyTime::before {
+  --local-behind: -1; /* under the start it is tied to */
+
   position: absolute;
-  z-index: -1;
-  top: 18px;
+  z-index: var(--local-behind);
+  top: calc(var(--sp-36) / 2);
   right: 100%;
-  width: 90px;
-  border-top: 2px dashed var(--ui-line-control);
+  width: var(--local-tie);
+  border-top: var(--rule-strong) dashed var(--ui-line-control);
   content: "";
 }
 
 .anyFar {
-  left: calc(50% + 288px);
+  left: calc(50% + var(--local-lane) + var(--sp-36));
 }
 
 .anyFar::before {
-  width: 180px;
+  width: calc(2 * var(--local-tie));
 }
 
 .anyHead {
@@ -375,30 +389,30 @@
 
 .aside {
   position: absolute;
-  top: calc(100% + 14px);
-  left: -9px;
+  top: calc(100% + var(--local-reach));
+  left: calc(-1 * (var(--sp-8) + var(--hairline)));
 }
 
 .aside::before {
   position: absolute;
   bottom: 100%;
   left: 50%;
-  height: 14px;
-  border-left: 2px dashed var(--ui-line-control);
+  height: var(--local-reach);
+  border-left: var(--rule-strong) dashed var(--ui-line-control);
   content: "";
 }
 
 /* The map, over the canvas's corner. */
 .map {
   position: absolute;
-  right: 24px;
-  bottom: 76px;
+  display: grid;
+  right: var(--sp-24);
+  bottom: calc(var(--sp-72) + var(--sp-4));
   padding: var(--sp-8);
-  border: 1px solid var(--ui-line-control);
+  border: var(--hairline) solid var(--ui-line-control);
   border-radius: var(--ui-radius-button);
   background: var(--ui-raised);
-  box-shadow: 0 1px 4px var(--ui-shade);
-  line-height: 0;
+  box-shadow: 0 var(--hairline) var(--sp-4) var(--ui-shade);
 }
 
 .mapStep {
@@ -408,5 +422,5 @@
 .mapView {
   fill: none;
   stroke: var(--ui-accent);
-  stroke-width: 2;
+  stroke-width: var(--rule-strong);
 }

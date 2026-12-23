@@ -14,24 +14,24 @@
 
 .row {
   display: grid;
-  grid-template-columns: 28px 1fr auto;
+  grid-template-columns: var(--sp-28) 1fr auto;
   align-items: start;
   gap: var(--sp-8);
   width: 100%;
   padding: var(--sp-12) 0;
-  border-bottom: 1px solid var(--ui-line);
+  border-bottom: var(--hairline) solid var(--ui-line);
 }
 
 .lit {
-  outline: 2px solid var(--ui-accent);
-  outline-offset: 2px;
+  outline: var(--focus-width) solid var(--ui-accent);
+  outline-offset: var(--focus-offset);
 }
 
 .icon {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: var(--sp-28);
+  height: var(--sp-28);
   border-radius: 50%;
   background: var(--ui-tint);
   color: var(--ui-text-soft);
@@ -76,9 +76,9 @@
 
 /* A path's steps, indented under its head; a fall-off's own, under a dashed line. */
 .path {
-  margin-left: 14px;
+  margin-left: calc(var(--sp-28) / 2);
   padding-left: var(--sp-12);
-  border-left: 2px solid var(--ui-line-control);
+  border-left: var(--rule-strong) solid var(--ui-line-control);
 }
 
 .dashed {
@@ -97,7 +97,7 @@
 
 .goesOn > svg {
   flex: none;
-  margin-top: 2px;
+  margin-top: var(--sp-2);
 }
 
 .sideHead {
@@ -106,7 +106,7 @@
   gap: var(--sp-8);
   margin-top: var(--sp-12);
   padding: var(--sp-8);
-  border: 1px dashed var(--ui-line-control);
+  border: var(--hairline) dashed var(--ui-line-control);
   border-radius: var(--ui-radius-button);
   background: var(--ui-raised);
   font-size: var(--fs-13);
@@ -114,7 +114,7 @@
 
 .sideHead > svg {
   flex: none;
-  margin-top: 3px;
+  margin-top: var(--focus-offset-wide);
   color: var(--ui-text-muted);
 }
 
@@ -128,7 +128,7 @@
 /* What holds at any step, and the paths only that leads to. */
 .anyTime {
   margin: var(--sp-12) 0;
-  border: 1px dashed var(--ui-line-control);
+  border: var(--hairline) dashed var(--ui-line-control);
   border-radius: var(--ui-radius-button);
   font-size: var(--fs-13);
 }
@@ -141,5 +141,5 @@
 
 .aside {
   padding: 0 var(--sp-8) var(--sp-8);
-  border-top: 1px dashed var(--ui-line-control);
+  border-top: var(--hairline) dashed var(--ui-line-control);
 }
