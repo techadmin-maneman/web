@@ -26,6 +26,7 @@ import {
   referenceOf,
   type Claimed,
   type PlacedCallRow,
+  type Served,
   type Try,
 } from "./calls.ts";
 
@@ -72,10 +73,10 @@ const hourOf = (now: Date): number => Number(indiaHour(now).slice(-2));
 
 const REACHED_NOBODY = { result: "failed" as CallResult, seconds: 0, transcript: [], note: null, answers: {} };
 
-async function place({ db, now, log }: Pass, calling: Calling & { readonly provider: CallingProvider }, due: Try) {
+async function place(served: Served, calling: Calling & { readonly provider: CallingProvider }, due: Try) {
+  const { db, now, log } = served.pass;
   const { provider, settings } = calling;
-  const hour = hourOf(now);
-  const call: Claimed | null = await claimCall(db, due, { provider: provider.name, hour, now });
+  const call: Claimed | null = await claimCall(served, due, { provider: provider.name, hour: hourOf(now) });
   if (call === null) return;
   const { script, asks, hours_apart: hoursApart } = JSON.parse(call.step) as CallStep;
   const theirs = (await readsHindi(db, call.person_id)) ? "hi" : "en";
@@ -123,9 +124,10 @@ export async function serveCalls(
   if (ids.length === 0 && !open) return { messages: [], flows: [] };
   const pass = await makePass();
   const { now } = pass;
+  const served = { pass, sources };
   await letGo(pass);
   if (provider !== null)
-    await each(pass, await callsToRead(db, provider.name, now), (call) => readBack(pass, provider, requestId, call));
+    await each(pass, await callsToRead(served, provider.name), (call) => readBack(pass, provider, requestId, call));
   await giveResults(db);
   const messages: string[] = [];
   const flows = await loadFlows(db, ids);
@@ -134,10 +136,10 @@ export async function serveCalls(
     if (flow !== null) messages.push(...(await goOn(pass, flow, own)));
   }
   if (provider !== null) await makeCalls(db, now);
-  await dropCalls(db, now);
+  await dropCalls(served);
   if (provider !== null) {
-    const due = await callsToPlace(db, hourOf(now), now);
-    await each(pass, due, (call) => place(pass, { ...calling, provider }, call));
+    const due = await callsToPlace(served, hourOf(now));
+    await each(pass, due, (call) => place(served, { ...calling, provider }, call));
   }
   return { messages, flows: flows.map(({ id, name, problems }) => ({ id, name, problems })) };
 }

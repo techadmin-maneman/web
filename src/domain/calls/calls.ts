@@ -4,8 +4,11 @@
 import { askedNotSql } from "../../lib/asked-not.ts";
 import { hasNumberSql } from "../../lib/mobile.ts";
 import type { Rows } from "../../lib/rows.ts";
+import type { SqlValue } from "../../lib/sql.ts";
 import { ENGINE } from "../../policy/flows.ts";
 import type { CallNews, EndedCall } from "../../providers/calling/index.ts";
+import { standsSql, type Bind } from "../flows/open-runs.ts";
+import type { Pass, Source } from "../flows/pass.ts";
 import { stepOf, versionOf } from "../flows/runs.ts";
 import { mayBeCalledSql } from "../messages/call-stops.ts";
 
@@ -14,6 +17,20 @@ const PER_MINUTE = 10;
 /** How soon a call not over is asked after again, and for how long before it is asked only each hour. */
 const ASK_AGAIN_MS = 2 * 60_000;
 const ASKED_OFTEN_MS = 60 * 60_000;
+/** How long a call that is not known to be over keeps the same person's next one waiting. */
+const HOLDS_NEXT_MS = 60 * 60_000;
+
+/** The minute's pass, and the sources of every flow, by which a call's run is known to stand. */
+export interface Served {
+  readonly pass: Pass;
+  readonly sources: readonly Source[];
+}
+
+/** The values of a statement, the first of them given, and what binds the next. */
+function binding(...first: SqlValue[]): { readonly values: SqlValue[]; readonly bind: Bind } {
+  const values = [...first];
+  return { values, bind: (value) => `?${String(values.push(value))}` };
+}
 
 /** One try of a call. */
 export interface Try {
@@ -29,18 +46,26 @@ export const stepSql = (c: string): string =>
   `(SELECT s.value FROM flow_versions v, json_each(v.definition, '$.steps') s
     WHERE v.flow_id = ${c}.flow_id AND v.version = ${c}.flow_version AND s.value ->> '$.id' = ${c}.flow_step)`;
 
-/** That call `c` may still be placed at all: its run waits for it where it stands, and its person may be called. */
-const mayStillGoSql = (c: string): string =>
-  `EXISTS (SELECT 1 FROM flow_steps_done d JOIN flow_runs r ON r.id = d.run_id
+/**
+ * That call `c` may still be placed at all: its run waits for it where it stands, what started that run still does, and
+ * its person may be called.
+ */
+const mayStillGoSql = (c: string, { pass, sources }: Served, bind: Bind): string =>
+  `${standsSql(pass, sources, { id: `${c}.flow_run_id`, flow: `${c}.flow_id` }, bind)} AND EXISTS (SELECT 1 FROM flow_steps_done d JOIN flow_runs r ON r.id = d.run_id
      JOIN flow_versions v ON v.flow_id = r.flow_id AND v.version = ${versionOf("r")} JOIN people p ON p.id = r.person_id
      WHERE d.run_id = ${c}.flow_run_id AND d.step = ${c}.flow_step AND d.made_id = ${c}.id AND d.state = 'waiting'
        AND r.ended_at IS NULL AND (v.definition -> '$.falls' IS NULL OR ${stepOf("r")} IS d.step)
        AND p.erased_at IS NULL AND ${hasNumberSql("p.mobile_e164")} AND NOT ${askedNotSql("p.id")} AND ${mayBeCalledSql("p.id")})`;
 
-/** That it may be placed in this hour of India's: its flow is on, and nothing told of its person is yet to be looked at. */
-const mayGoNowSql = (c: string, hour: string): string =>
+/**
+ * That it may be placed in this hour of India's: its flow is on, nothing told of its person is yet to be looked at, and
+ * no other call of theirs is under way.
+ */
+const mayGoNowSql = (c: string, hour: string, now: Date, bind: Bind): string =>
   `EXISTS (SELECT 1 FROM flows f WHERE f.id = ${c}.flow_id AND f.is_on = 1)
    AND NOT EXISTS (SELECT 1 FROM flow_events e WHERE e.person_id = ${c}.person_id AND e.looked_at IS NULL)
+   AND NOT EXISTS (SELECT 1 FROM calls o WHERE o.person_id = ${c}.person_id AND o.id <> ${c}.id
+     AND o.state IN ('placing', 'placed') AND o.placed_at > ${bind(new Date(now.getTime() - HOLDS_NEXT_MS).toISOString())})
    AND ${hour} >= ${stepSql(c)} ->> '$.hours.from' AND ${hour} < ${stepSql(c)} ->> '$.hours.to'`;
 
 /** The flows with a version that may call, and whether a call is open: all a minute reads while neither is there. */
@@ -72,14 +97,17 @@ export const makeCalls = (db: D1Database, now: Date) =>
     .run();
 
 /** Ends each call due that may no longer go: dropped where it was never placed, else as its last try left it. */
-export const dropCalls = (db: D1Database, now: Date) =>
-  db
+export function dropCalls(served: Served) {
+  const { db, now } = served.pass;
+  const { values, bind } = binding(now.toISOString());
+  return db
     .prepare(
       `UPDATE calls SET state = IIF(tries > 0 AND result IS NOT NULL, 'ended', 'dropped'), ended_at = COALESCE(ended_at, ?1)
-       WHERE state = 'due' AND NOT ${mayStillGoSql("calls")}`,
+       WHERE state = 'due' AND NOT (${mayStillGoSql("calls", served, bind)})`,
     )
-    .bind(now.toISOString())
+    .bind(...values)
     .run();
+}
 
 /** Gives each step that waits what its call came to. One never placed has failed: the list has no other word. */
 export const giveResults = (db: D1Database) =>
@@ -105,15 +133,17 @@ export interface PlacedCallRow extends Try {
 }
 
 /** The calls this provider has whose time to be asked after has come. */
-export async function callsToRead(db: D1Database, provider: string, now: Date): Promise<PlacedCallRow[]> {
+export async function callsToRead(served: Served, provider: string): Promise<PlacedCallRow[]> {
+  const { db, now } = served.pass;
+  const { values, bind } = binding(provider, now.toISOString(), PER_MINUTE);
   const { results } = await db
     .prepare(
       `SELECT c.id, c.tries, c.tries_most, c.person_id, c.provider_call_id, c.placed_at,
          COALESCE(${stepSql("c")} -> '$.asks', '[]') AS asks,
-         ${stepSql("c")} ->> '$.hours_apart' AS hours_apart, ${mayStillGoSql("c")} AS may_go
+         ${stepSql("c")} ->> '$.hours_apart' AS hours_apart, (${mayStillGoSql("c", served, bind)}) AS may_go
        FROM calls c WHERE c.state = 'placed' AND c.provider = ?1 AND c.ask_at <= ?2 ORDER BY c.ask_at LIMIT ?3`,
     )
-    .bind(provider, now.toISOString(), PER_MINUTE)
+    .bind(...values)
     .all<PlacedCallRow>();
   return results;
 }
@@ -156,13 +186,15 @@ export function endTry(
 }
 
 /** The calls that may be placed now, the longest due first. */
-export async function callsToPlace(db: D1Database, hour: number, now: Date): Promise<Try[]> {
+export async function callsToPlace(served: Served, hour: number): Promise<Try[]> {
+  const { db, now } = served.pass;
+  const { values, bind } = binding(now.toISOString(), hour, PER_MINUTE);
   const { results } = await db
     .prepare(
-      `SELECT c.id, c.tries FROM calls c WHERE c.state = 'due' AND c.due_at <= ?1 AND ${mayGoNowSql("c", "?2")}
-         AND ${mayStillGoSql("c")} ORDER BY c.due_at LIMIT ?3`,
+      `SELECT c.id, c.tries FROM calls c WHERE c.state = 'due' AND c.due_at <= ?1 AND ${mayGoNowSql("c", "?2", now, bind)}
+         AND ${mayStillGoSql("c", served, bind)} ORDER BY c.due_at LIMIT ?3`,
     )
-    .bind(now.toISOString(), hour, PER_MINUTE)
+    .bind(...values)
     .all<Try>();
   return results;
 }
@@ -181,18 +213,21 @@ export interface Claimed extends Try {
  * it. One claimed is never claimed again unless the provider said it was not placed.
  */
 export async function claimCall(
-  db: D1Database,
+  served: Served,
   call: Try,
-  by: { readonly provider: string; readonly hour: number; readonly now: Date },
+  by: { readonly provider: string; readonly hour: number },
 ): Promise<Claimed | null> {
+  const { db, now } = served.pass;
+  const { values, bind } = binding(call.id, call.tries, now.toISOString(), by.provider, by.hour);
   const [claim, read] = await db.batch<Claimed>([
     db
       .prepare(
         `UPDATE calls SET state = 'placing', tries = tries + 1, placed_at = ?3, provider = ?4, provider_call_id = NULL,
            result = NULL, seconds = NULL, transcript = NULL, note = NULL, answers = NULL, ended_at = NULL
-         WHERE id = ?1 AND tries = ?2 AND state = 'due' AND ${mayGoNowSql("calls", "?5")} AND ${mayStillGoSql("calls")}`,
+         WHERE id = ?1 AND tries = ?2 AND state = 'due' AND ${mayGoNowSql("calls", "?5", now, bind)}
+           AND ${mayStillGoSql("calls", served, bind)}`,
       )
-      .bind(call.id, call.tries, by.now.toISOString(), by.provider, by.hour),
+      .bind(...values),
     db
       .prepare(
         `SELECT c.id, c.tries, c.tries_most, c.person_id, p.mobile_e164, ${stepSql("c")} AS step

@@ -4,9 +4,11 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { claimCall, newsOfCall } from "../../../src/domain/calls/calls.ts";
 import { serveCalls, type Calling } from "../../../src/domain/calls/placing-calls.ts";
+import { AFTER_DEMO } from "../../../src/domain/flows/after-visit.ts";
 import { openRuns } from "../../../src/domain/flows/open-runs.ts";
 import { goOn, type Pass, type Source } from "../../../src/domain/flows/pass.ts";
 import { callStep, messageStep } from "../../../src/domain/flows/step-kinds.ts";
+import { EVENING_BEFORE } from "../../../src/domain/flows/visit-day.ts";
 import { readOpsInputs } from "../../../src/domain/platform/ops-settings.ts";
 import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
 import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
@@ -79,8 +81,8 @@ const passAt = (now: Date): Pass => ({
 });
 
 /** One minute's work, answering the messages it wrote. */
-const serve = async (now: Date, calling: Calling): Promise<readonly string[]> =>
-  (await serveCalls(env.DB, () => Promise.resolve(passAt(now)), [SOURCE], calling)).messages;
+const serve = async (now: Date, calling: Calling, sources = [SOURCE]): Promise<readonly string[]> =>
+  (await serveCalls(env.DB, () => Promise.resolve(passAt(now)), sources, calling)).messages;
 
 const run = (sql: string, ...values: (string | number)[]) =>
   env.DB.prepare(sql)
@@ -114,8 +116,8 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
   beforeEach(() => {
     line = make();
   });
-  const minute = (at: number, allowlist: readonly string[] = []) =>
-    serve(after(at), { provider: line.provider, settings: { allowlist }, requestId: "calls" });
+  const minute = (at: number, allowlist: readonly string[] = [], sources = [SOURCE]) =>
+    serve(after(at), { provider: line.provider, settings: { allowlist }, requestId: "calls" }, sources);
   const reference = async (tries = 1) => `${await idOfCall()}.${String(tries)}`;
 
   it("is placed once, read back, and followed by what they said", async () => {
@@ -241,6 +243,73 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     expect(await env.DB.prepare(no).bind(PERSON).first("n")).toBe(2);
   });
 
+  it.each([
+    [
+      "moves",
+      { flow: "day", source: EVENING_BEFORE, status: "scheduled" },
+      "window_start = '2026-10-12T06:00:00.000Z'",
+    ],
+    ["was not done after all", { flow: "after", source: AFTER_DEMO, status: "completed" }, "status = 'cancelled'"],
+  ] as const)("is not placed once the visit it is about %s", async (_when, { flow, source, status }, change) => {
+    const at = after(status === "completed" ? -180 : 600).toISOString();
+    await aTechnician({ id: "t1" });
+    await aVisit({
+      id: "demo-1",
+      person_id: PERSON,
+      type: "consultation",
+      status,
+      window_start: at,
+      technician_id: "t1",
+    });
+    await run(
+      `INSERT INTO flow_versions (flow_id, version, live_at, engine, definition)
+       SELECT ?1, 99, live_at, engine, definition FROM flow_versions WHERE flow_id = 'credits' AND version = 3`,
+      flow,
+    );
+    await run(
+      `UPDATE flow_runs SET flow_id = ?1, version = 1, on_version = 99, subject_kind = 'appointment', subject_id = 'demo-1',
+         counted_from = ?2`,
+      flow,
+      at,
+    );
+    await run("DELETE FROM flow_events");
+    await minute(-120, [], [source]);
+    expect(await theCall()).toMatchObject({ state: "due", tries: 0 });
+    await run(`UPDATE appointments SET ${change} WHERE id = 'demo-1'`);
+    await run("DELETE FROM flow_events");
+    await minute(0, [], [source]);
+    expect(line.asked).toEqual([]);
+    expect(await theCall()).toMatchObject({ state: "dropped", tries: 0 });
+  });
+
+  describe("beside another call of the same person's", () => {
+    beforeEach(async () => {
+      await run(
+        `INSERT INTO flow_runs (id, flow_id, version, on_version, person_id, subject_kind, subject_id, event, counted_from,
+           moment_at, started_at) SELECT 'run-2', flow_id, version, on_version, person_id, subject_kind, 'another', event,
+           counted_from, moment_at, started_at FROM flow_runs`,
+      );
+    });
+
+    it("waits until that one is over", async () => {
+      await minute(0);
+      await minute(1);
+      expect(line.asked).toHaveLength(1);
+      line.ends(line.asked[0]?.reference ?? "", { result: "done", seconds: 20 });
+      await minute(3);
+      expect(line.asked).toHaveLength(2);
+    });
+
+    it("waits an hour at most for one nobody can tell of", async () => {
+      line.answers = "lost";
+      await minute(0);
+      await minute(59);
+      expect(line.asked).toHaveLength(1);
+      await minute(60);
+      expect(line.asked).toHaveLength(2);
+    });
+  });
+
   describe("planned, and not placed yet", () => {
     beforeEach(async () => {
       await minute(-120);
@@ -270,8 +339,9 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
       await run(change, NOW.toISOString());
       // Nothing told of them waits to be looked at, which alone would hold the call.
       await run("DELETE FROM flow_events");
-      const by = { provider: line.provider.name, hour: 11, now: NOW };
-      expect(await claimCall(env.DB, { id: await idOfCall(), tries: 0 }, by)).toBeNull();
+      const by = { provider: line.provider.name, hour: 11 };
+      const served = { pass: passAt(NOW), sources: [SOURCE] };
+      expect(await claimCall(served, { id: await idOfCall(), tries: 0 }, by)).toBeNull();
       // Off, so that nothing but the call itself is looked at.
       await run("UPDATE flows SET is_on = 0 WHERE id = 'credits'");
       await minute(0);

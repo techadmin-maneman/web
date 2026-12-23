@@ -158,6 +158,22 @@ function whichSql(which: Which, moment: string, bind: Bind): string {
   return `${from === null ? "" : `r.moment_at >= ${bind(from)} AND `}r.moment_at < ${bind(to)}`;
 }
 
+/** Whether what started a run still stands, as any of the sources reads it. `run` names its columns in the SQL around it. */
+export function standsSql(
+  pass: Pass,
+  sources: readonly Source[],
+  run: { readonly id: string; readonly flow: string },
+  bind: Bind,
+): string {
+  const ways = new Map(sources.map((source) => [source.reads, source]));
+  const each = [...ways.values()].map((source) => {
+    const { joins = "", stands } = source.reads(pass, bind);
+    return `(${run.flow} = ${bind(source.flow)} AND EXISTS (SELECT 1 FROM flow_runs r JOIN people p ON p.id = r.person_id ${joins}
+      WHERE r.id = ${run.id} AND ${stands}))`;
+  });
+  return each.length === 0 ? "0" : `(${each.join(" OR ")})`;
+}
+
 /** The open runs that still stand, the earliest first and then by client, each with its facts as they are now. */
 export async function openRuns(pass: Pass, source: Source, which: Which): Promise<OpenRun[]> {
   const values: SqlValue[] = [];
