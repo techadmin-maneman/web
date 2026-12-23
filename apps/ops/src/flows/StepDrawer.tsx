@@ -11,7 +11,7 @@ import type { FlowStep } from "@rules/policy/flows.ts";
 import type { ReactNode } from "react";
 import { drawers as copy, editing as words } from "../content/flow-drawers.ts";
 import { EVENTS } from "../content/flows.ts";
-import { endsIf, lockNote } from "./drawer-words.ts";
+import { endsIf, lockNote, untrueNote } from "./drawer-words.ts";
 import { partsOpen } from "./adding.ts";
 import { dropOf, pathOf } from "./flow-tree.ts";
 import type { Chosen, FlowPage, FlowView } from "./flow-view.ts";
@@ -42,8 +42,17 @@ function StepRows({ page, step }: { page: FlowPage; step: Exclude<FlowStep, { ki
   return step.kind === "wait" ? <WaitRows page={page} step={step} /> : <BranchRows page={page} step={step} />;
 }
 
+interface Opened {
+  readonly title: string;
+  /** Why it may not be changed. */
+  readonly note?: string | null;
+  /** What it holds back from going live, for whoever may put it right. */
+  readonly warning?: string | null;
+  readonly rows: ReactNode;
+}
+
 /** What was pressed, by its title and its rows; null for one the flow does not hold. */
-function openedOf(page: FlowPage, chosen: Chosen): { title: string; note?: string | null; rows: ReactNode } | null {
+function openedOf(page: FlowPage, chosen: Chosen): Opened | null {
   const { flow, tree } = page;
   if (chosen.kind === "start") return { title: copy.titles.start, rows: <StartRows flow={flow} /> };
   if (chosen.kind === "path") {
@@ -60,6 +69,7 @@ function openedOf(page: FlowPage, chosen: Chosen): { title: string; note?: strin
   return {
     title: step.kind === "wait" || step.kind === "branch" ? titles[step.kind] : nameWords(flow, step),
     note: lockNote(flow, step),
+    warning: page.editing === null ? null : untrueNote(flow, step.id),
     rows: <StepRows page={page} step={step} />,
   };
 }
@@ -92,7 +102,7 @@ function footOf(page: FlowPage, chosen: Chosen): ReactNode {
 export function StepDrawer({ page, chosen }: { page: FlowPage; chosen: Chosen }) {
   const opened = openedOf(page, chosen);
   if (opened === null) return null;
-  const { title, note = null, rows } = opened;
+  const { title, note = null, warning = null, rows } = opened;
   return (
     <FormDrawer
       title={title}
@@ -105,6 +115,11 @@ export function StepDrawer({ page, chosen }: { page: FlowPage; chosen: Chosen })
       {note !== null && (
         <div className={styles.note}>
           <Notice tone="info">{note}</Notice>
+        </div>
+      )}
+      {warning !== null && (
+        <div className={styles.note}>
+          <Notice tone="warning">{warning}</Notice>
         </div>
       )}
       {rows}

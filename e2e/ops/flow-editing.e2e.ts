@@ -93,6 +93,18 @@ test("publishes nothing while a check is not met, and says which", async ({ page
   await expect(button(drawer, words.publish.yes)).toBeDisabled();
 });
 
+test("warns on the wait that makes a message's words untrue, and on no other step", async ({ page }) => {
+  await open(page, drafted([{ check: "untrue", step: "follow_up", word: "tomorrow", wait: "two_days" }]));
+  const warning = page.getByText(drawers.untrue.change(1));
+  await at(page, "two_days").click();
+  await expect(drawerOf(page, drawers.titles.wait)).toContainText("says “tomorrow”.");
+  await expect(warning).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+  await at(page, "few_hours").click();
+  await expect(drawerOf(page, drawers.titles.wait)).toContainText("3 hours after the demo");
+  await expect(warning).toHaveCount(0);
+});
+
 test("shows the changes and checks as they are now where someone changed the flow first", async ({ page }) => {
   const theirs: Flow = { ...drafted([{ check: "approved", step: "follow_up" }]), mark: "mark-3" };
   await open(page, drafted(), (on) => ({ "POST /api/flows/{id}/publish": takes(on, theirs, "superseded") }));

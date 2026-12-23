@@ -18,6 +18,11 @@ export const drawers = {
     others: "Locked: a message that goes at once depends on it.",
     place: "Goes the moment it happens, so its time and place are locked.",
   },
+  /** On a wait changed so that messages after it would go at a time their words deny. */
+  untrue: {
+    says: (message: string, word: string) => `“${message}” says “${word}”.`,
+    change: (messages: number) => `Change ${messages === 1 ? "its" : "their"} words before you publish.`,
+  },
   comesAfter: "Comes after",
   theStart: "The start",
   status: "Status",
