@@ -153,7 +153,7 @@ describe("a draft's changes beside each other", () => {
     const placed = moved(AFTER, "week_none", "may_follow");
     if (placed === null) throw new Error("no such edit");
     const said = lines(placed);
-    expect(said.join("\n")).not.toMatch(/to “WhatsApp about launches not given”/);
+    expect(said.join("\n")).not.toMatch(/ to “[^”]*WhatsApp about launches not given”/);
     expect(said).toContainEqual(expect.stringMatching(/ to “7 days after the demo/));
     expect(laterThan(AFTER, "two_days").map(([, words]) => words)).toContainEqual(
       expect.stringMatching(/^WhatsApp about launches not given/),
