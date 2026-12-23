@@ -488,7 +488,7 @@ test("offers no two places that read alike to a fall-off, new or there already",
     .locator("option")
     .evaluateAll((all) => all.map((each) => each.getAttribute("value")))) {
     await goes.selectOption(value);
-    expect(await isCut(goes), value).toBe(false);
+    expect(await isCut(goes), value ?? "").toBe(false);
   }
 });
 

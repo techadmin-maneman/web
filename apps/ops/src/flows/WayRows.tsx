@@ -157,7 +157,11 @@ export function FallRows({ page, drop, path }: { page: FlowPage; drop: Drop; pat
   const goes: Pick[] = [
     ...(comesByFall(definition, at) ? [[BACK, copy.whereTheyWere, changed(fall.happens, BACK)] as const] : []),
     [OWN, copy.ownSteps, changed(fall.happens, OWN)],
-    ...goals(flow, drop.steps === null ? leadsTo(fall) : undefined).map(({ id }): Pick => [id, goalWords(flow, id), changed(fall.happens, id)]),
+    ...goals(flow, drop.steps === null ? leadsTo(fall) : undefined).map(({ id }): Pick => [
+      id,
+      goalWords(flow, id),
+      changed(fall.happens, id),
+    ]),
   ];
   return (
     <div className={form.record}>
