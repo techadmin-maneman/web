@@ -22,6 +22,7 @@ import {
 import { messageWording } from "../domain/words/message-wording.ts";
 import type { ChatLanguage } from "../config/whatsapp-menu.ts";
 import type { HindiParams } from "../policy/hindi-messages.ts";
+import type { UntrueNow } from "../policy/time-words.ts";
 import type { ImageType } from "../lib/image-bytes.ts";
 import { MAX_SEND_ATTEMPTS } from "../config/pipeline.ts";
 import { type MessagingSettings } from "../config/settings.ts";
@@ -47,7 +48,7 @@ import { composeMessagesStopped, stopLink } from "../domain/messages/stop-messag
 import { composeCohortMessage } from "../domain/analytics/cohort-sends.ts";
 import { cohortMessageUsageEvent } from "../domain/attribution/usage-events.ts";
 import { composeLaunchAlert, composeWaitlistConfirmation } from "../domain/booking/waitlist.ts";
-import { isMessageStale, VISIT_MESSAGE_KINDS, type VisitMessageKind } from "../domain/messages/visit-messages.ts";
+import { stalenessOf, VISIT_MESSAGE_KINDS, type VisitMessageKind } from "../domain/messages/visit-messages.ts";
 import { composeVisitMessage, paidInApp } from "../domain/messages/visit-message-text.ts";
 import { composeTechnicianUpdate } from "../domain/messages/technician-updates.ts";
 import { alertFailed } from "./message-failed.ts";
@@ -154,6 +155,8 @@ interface MessageRow {
   person_id: string;
   /** What it went as, where it was sent before; null for one never sent. */
   template_version: string | null;
+  /** What the flow's run that sends it counts from, such as when its visit was; null for one no run sends. */
+  counted_from: string | null;
   mobile_e164: string;
   name: string;
   /** One of our own scripts' records, or a staging test's (src/policy/staging-test-records.ts). */
@@ -180,6 +183,8 @@ export interface Sendable {
    */
   readonly inChat?: Pick<ButtonsMessage, "text" | "buttons">;
   readonly stopLink?: string | undefined;
+  /** Why it would not be true now, by the times its words might name (./send-content.ts). */
+  readonly untrue?: UntrueNow;
   /** The words the Words page set for the text and its stop line (docs/decisions/0128-messages-with-the-words-set.md). */
   readonly wording?: Wording;
 }
@@ -212,9 +217,9 @@ async function visitContent(
 ): Promise<Content> {
   const composed = paidInApp(await composeVisitMessage(db, kind, row.subject_id, row.person_id), at.paysInApp);
   if ("skip" in composed) return composed;
-  const writtenAt = new Date(row.created_at);
-  const stale = await isMessageStale({ db, kind, appointmentId: row.subject_id, writtenAt, now: at.now });
-  return stale === null ? composed : { skip: stale };
+  const about = { appointmentId: row.subject_id, writtenAt: new Date(row.created_at), visitWas: row.counted_from };
+  const stale = await stalenessOf({ db, kind, ...about, now: at.now });
+  return "skip" in stale ? stale : { ...composed, ...stale };
 }
 
 /**
@@ -443,9 +448,9 @@ export async function sendMessage({
 function messageRowOf(db: D1Database, messageId: string): Promise<MessageRow | null> {
   return db
     .prepare(
-      `SELECT m.state, m.attempts, m.created_at, m.kind, m.subject_id, m.person_id, m.template_version, p.mobile_e164,
-         p.name, p.test_record, p.erased_at
-       FROM outbound_messages m JOIN people p ON p.id = m.person_id
+      `SELECT m.state, m.attempts, m.created_at, m.kind, m.subject_id, m.person_id, m.template_version, r.counted_from,
+         p.mobile_e164, p.name, p.test_record, p.erased_at
+       FROM outbound_messages m JOIN people p ON p.id = m.person_id LEFT JOIN flow_runs r ON r.id = m.flow_run_id
        WHERE m.id = ?1`,
     )
     .bind(messageId)

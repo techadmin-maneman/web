@@ -6,6 +6,7 @@
 import { indiaDate } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import type { MessageKind } from "../../config/message-kinds.ts";
+import type { UntrueNow } from "../../policy/time-words.ts";
 import { underVisitsConsent, type Composed } from "../messages/visit-message-text.ts";
 
 export type FollowUpKind = Extract<
@@ -26,20 +27,20 @@ export async function composeFollowUp(
     readonly origin: string;
   },
   now: Date,
-): Promise<Composed> {
+): Promise<Composed & { readonly untrue?: UntrueNow }> {
   const person = await db
     .prepare("SELECT name FROM people WHERE id = ?1 AND erased_at IS NULL")
     .bind(message.personId)
     .first<{ name: string }>();
   if (person === null) return { skip: "the client is erased" };
-  if (message.kind === "own_patch_care" && !(await wasToday(db, message.visitId, now)))
-    return { skip: "the visit was on an earlier day" };
-  const name = firstNameOf(person.name);
-  const composed = composedOf(message, name);
-  return "skip" in composed ? composed : underVisitsConsent(db, message.personId, composed);
+  const composed = composedOf(message, firstNameOf(person.name));
+  const says = "skip" in composed ? composed : await underVisitsConsent(db, message.personId, composed);
+  const holds = message.kind !== "own_patch_care" || "skip" in says || (await wasToday(db, message.visitId, now));
+  if (holds) return says;
+  return { ...says, untrue: { today: "the visit was on an earlier day" } };
 }
 
-/** Whether a visit is of today, in India: its thanks are for having us today. */
+/** Whether a visit is of today, in India: the care guide's thanks may be for having us today. */
 async function wasToday(db: D1Database, visitId: string, now: Date): Promise<boolean> {
   const start = await db
     .prepare("SELECT window_start FROM appointments WHERE id = ?1")

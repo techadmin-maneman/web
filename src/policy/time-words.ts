@@ -5,6 +5,9 @@
 export const TIMES_NAMED = ["tomorrow", "today", "soon", "since"] as const;
 export type TimeNamed = (typeof TIMES_NAMED)[number];
 
+/** Why a message would be untrue were it to go now, by the time its words might name; none for a time that holds. */
+export type UntrueNow = Partial<Readonly<Record<TimeNamed, string>>>;
+
 /** A time a text names, and the words it does so in, as they are written. */
 export interface TimeSaid {
   readonly time: TimeNamed;
@@ -30,3 +33,7 @@ export function timesNamed(text: string): TimeSaid[] {
     return word === undefined ? [] : [{ time, word }];
   });
 }
+
+/** Why a text is not sent now: the first time it names that no longer holds; undefined where all do. */
+export const untrueNow = (text: string, untrue: UntrueNow): string | undefined =>
+  timesNamed(text).flatMap(({ time }) => untrue[time] ?? [])[0];

@@ -11,7 +11,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { composeVisitMessage } from "../../../src/domain/messages/visit-message-text.ts";
-import { isMessageStale } from "../../../src/domain/messages/visit-messages.ts";
+import { stalenessOf } from "../../../src/domain/messages/visit-messages.ts";
 import { composeNudge, type NudgeKind } from "../../../src/domain/visits/nudges.ts";
 import { STOP_LINKS } from "../../../src/config/message-templates.ts";
 import { aConsent, aPerson, aTechnician, aVisit, dropTemplates, markTemplate } from "../fixtures/index.ts";
@@ -99,12 +99,15 @@ describe("a consultation's reminder", () => {
       status: "scheduled",
     });
     await remindOfDemosSoon(NOW, APPROVED.awaiting);
-    const check = { db: env.DB, kind: "consultation_soon" as const, appointmentId: soon, writtenAt: NOW, now: NOW };
-    expect(await isMessageStale(check)).toBeNull();
+    const about = { appointmentId: soon, writtenAt: NOW, visitWas: null, now: NOW };
+    const check = { db: env.DB, kind: "consultation_soon" as const, ...about };
+    expect(await stalenessOf(check)).toEqual({ untrue: {} });
     await env.DB.prepare("UPDATE appointments SET window_start = '2026-09-22T06:30:00.000Z' WHERE id = ?1")
       .bind(soon)
       .run();
-    expect(await isMessageStale(check)).toBe("the demo is no longer in two hours");
+    expect(await stalenessOf(check)).toEqual({
+      untrue: { soon: "the demo is no longer in two hours", today: "the demo is not today" },
+    });
   });
 
   it("is not written while its template awaits WhatsApp's approval", async () => {

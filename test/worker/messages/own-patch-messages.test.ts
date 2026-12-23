@@ -276,12 +276,14 @@ describe("the first service of their own hair patch", () => {
     expect(await due(evening())).toHaveLength(1);
     expect(await due(evening())).toEqual([]);
     const about = { kind: "own_patch_care", visitId: "first", personId: PERSON, origin: ORIGIN } as const;
-    expect(await composeFollowUp(env.DB, about, evening())).toEqual({
+    const says = {
       template: "own_patch_care_v1",
       params: ["Rohit", "https://maneman.in/guides/looking-after-a-hair-patch"],
-    });
-    // It thanks them for having us today.
-    expect(await composeFollowUp(env.DB, about, evening(1))).toEqual({ skip: "the visit was on an earlier day" });
+    };
+    expect(await composeFollowUp(env.DB, about, evening())).toEqual(says);
+    // Its words may thank them for having us today.
+    const untrue = { today: "the visit was on an earlier day" };
+    expect(await composeFollowUp(env.DB, about, evening(1))).toEqual({ ...says, untrue });
 
     await aVisit({ ...done, id: "second", window_start: "2026-10-21T06:30:00.000Z" });
     expect(await due(evening(30))).toEqual([]);

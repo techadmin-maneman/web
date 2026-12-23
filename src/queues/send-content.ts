@@ -1,8 +1,8 @@
 // A message handed to the provider (./messaging.ts): in the chat with its buttons, where it has them and WhatsApp takes
 // them; else as its template. What went is given back in words, for the client's chat to keep.
 
-import { approvedParams, approvedTemplate } from "../config/approved-templates.ts";
-import { renderMessage } from "../config/message-templates.ts";
+import { approvedParams, approvedTemplate, type TemplateForm } from "../config/approved-templates.ts";
+import { renderMessage, TEMPLATES } from "../config/message-templates.ts";
 import type { Dependencies } from "../dependencies.ts";
 import { buttonWords } from "../domain/care/automatic-messages.ts";
 import type { SendResult } from "../providers/messaging/index.ts";
@@ -11,6 +11,7 @@ import { inTheirLanguage } from "../domain/messages/message-language.ts";
 import { templateToSend } from "../domain/messages/template-rows.ts";
 import { endWording } from "../domain/messages/wording-gone.ts";
 import type { Logger } from "../log.ts";
+import { untrueNow } from "../policy/time-words.ts";
 import type { Content, Sendable } from "./messaging.ts";
 
 /** A message in the words the client reads, its buttons by their names: no address one opens, nor a key it carries. */
@@ -36,7 +37,7 @@ interface Sending {
 
 /**
  * A message through MSG91 in the words ops gave it, else its template's version in force, and its reader's language;
- * skipped while WhatsApp has approved neither. The bridge sends plain text of the Words page's or the code's, in
+ * skipped while WhatsApp has approved neither, or where they name a time that no longer holds. The bridge sends plain text of the Words page's or the code's, in
  * English alone, so it waits for no approval and takes no new words.
  */
 export async function inItsTemplate(context: Sending, personId: string, message: Sendable): Promise<Content> {
@@ -50,12 +51,17 @@ export async function inItsTemplate(context: Sending, personId: string, message:
       stopLink: message.stopLink !== undefined,
     },
   );
-  const content = { ...message, template: name };
-  if (messaging.msg91 === null) return { ...content, form: forms.en };
+  const { untrue = {}, ...says } = message;
+  const content = { ...says, template: name };
+  const inForm = (form: TemplateForm | null, given: Sendable): Content => {
+    const why = untrueNow(form?.body ?? TEMPLATES[name], untrue);
+    return why === undefined ? { ...given, form } : { skip: why };
+  };
+  if (messaging.msg91 === null) return inForm(forms.en, content);
   if (worded === null && !approved) return { skip: "template awaits approval" };
   const going = worded ?? forms;
   const inLanguage = await inTheirLanguage(db, personId, content, going.hi !== null);
-  return { ...inLanguage, form: going[inLanguage.language] };
+  return inForm(going[inLanguage.language], inLanguage);
 }
 
 /**
