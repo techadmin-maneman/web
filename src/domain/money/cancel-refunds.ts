@@ -9,7 +9,6 @@ import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import { paymentsTab, type AlertOnce } from "../platform/alerts.ts";
 import { ASKS, refundLeftToOps, refundReceipt } from "./refunds.ts";
 import { settleDebt, type Debt } from "./system-refunds.ts";
-import { refundLeftAdvances } from "./advance-links.ts";
 import { rupees } from "@maneman/web-kit/money";
 
 export interface RefundDeps {
@@ -106,9 +105,9 @@ async function settleRefund({
 const OWED_PER_PASS = 10;
 
 /**
- * Cancels whose refund the request that cancelled them did not settle, oldest first, then their fits' advances. Each is
- * asked for again and settled as the request would have, while the run's budget has the calls a refund can make; one
- * that throws, or still waits, is left for the next run. Returns how many were settled.
+ * Cancels whose refund the request that cancelled them did not settle, oldest first, each asked for again and settled as
+ * the request would have, while the run's budget has the calls a refund can make; one that throws, or still waits, is
+ * left for the next run. Returns how many were settled.
  */
 export async function settleOwedRefunds(
   db: D1Database,
@@ -120,7 +119,7 @@ export async function settleOwedRefunds(
     if (!deps.budget.spend(ASKS)) break;
     if (await refundAtOnce({ db, deps, owed, now, log: deps.log })) settled += 1;
   }
-  return settled + (await refundLeftAdvances(db, deps, now));
+  return settled;
 }
 
 /**

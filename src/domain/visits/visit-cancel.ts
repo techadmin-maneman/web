@@ -75,7 +75,7 @@ export async function cancelVisit({
   // The fit's advance goes back in full. One this request cannot reach stays kept on the cancelled fit, for the cron's
   // cancel_refunds job; the cancel stands.
   try {
-    await refundAdvancesOfFit(db, deps, terms.visit.id, now);
+    await refundAdvancesOfFit(db, { ...deps, log: options.log }, terms.visit.id, now);
   } catch (error) {
     options.log.error("cancel_advance_not_refunded", { appointment_id: terms.visit.id, error });
   }

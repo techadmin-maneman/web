@@ -26,8 +26,7 @@ import type { SettlementAccounts } from "../domain/books/books-settlements.ts";
 import { syncBooks } from "../domain/books/books-sync.ts";
 import type { BooksSyncOptions } from "../domain/books/books-pass.ts";
 import { closeStaleLowStock } from "../domain/inventory/low-stock.ts";
-import { settleOwedRefunds } from "../domain/money/cancel-refunds.ts";
-import { settleOwedNoShowRefunds } from "../domain/no-shows/after-a-ruling.ts";
+import { cancelRefundsJob } from "./refund-jobs.ts";
 import { retellUndelivered } from "../domain/platform/alerts.ts";
 import { jobsLastWell } from "../domain/platform/cron-runs.ts";
 import { alertAgedDeletions } from "../domain/privacy/deletion.ts";
@@ -230,14 +229,6 @@ async function unbookedHoldsJob({ env, deps, log, budget }: CronContext): Promis
   const pass = { ...deps, notify, budget, log };
   const booked = await bookUnbookedHolds(env.DB, pass, deps.now());
   if (booked > 0) log.warn("unbooked_holds_booked", { count: booked });
-}
-
-/** Refunds a request owed and did not settle: a cancel's, then a no-show ruling's. */
-async function cancelRefundsJob({ env, deps, log, budget }: CronContext): Promise<void> {
-  const settled = await settleOwedRefunds(env.DB, { ...deps, budget, log }, deps.now());
-  if (settled > 0) log.warn("cancel_refunds_settled", { count: settled });
-  const noShows = await settleOwedNoShowRefunds(env.DB, { ...deps, budget, log }, deps.now());
-  if (noShows > 0) log.warn("no_show_refunds_settled", { count: noShows });
 }
 
 async function booksErasuresJob({ env, deps, log, budget }: CronContext): Promise<void> {

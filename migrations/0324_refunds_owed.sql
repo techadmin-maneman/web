@@ -9,7 +9,7 @@ CREATE TABLE refunds_owed (
   kind TEXT NOT NULL CHECK (kind IN ('add_on', 'add_on_link', 'advance', 'not_fitted')),
   payment_id TEXT NOT NULL REFERENCES payments (id),
   appointment_id TEXT NOT NULL REFERENCES appointments (id),
-  -- As ops are told of it: "head wash at visit …".
+  -- As ops are told of it, after its sum: "for head wash at visit …".
   what TEXT NOT NULL,
   -- In paise; 0 where nothing was left of the payment.
   amount INTEGER NOT NULL CHECK (amount >= 0),

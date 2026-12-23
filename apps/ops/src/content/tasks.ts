@@ -833,6 +833,7 @@ export const needsAHand = {
     custom_order_refund: "Refund failed",
     add_on_refund: "Refund failed",
     fit_refund: "Refund failed",
+    refund_waiting: "Refund waiting over an hour",
     no_show_credit_not_back: "Free service visit not returned",
     payment_link: "Payment link not sent",
     payment_link_failed: "Payment link failed",

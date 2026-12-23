@@ -3,7 +3,15 @@
 // cancel_refunds job asks again.
 
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
-import { anotherUnanswered, beforeAsking, claimForSystem, endRefundAsk, type SystemAsk } from "./refund-asks.ts";
+import { resolveAlertStatement } from "../platform/alerts.ts";
+import {
+  anotherUnanswered,
+  beforeAsking,
+  claimForSystem,
+  endRefundAsk,
+  mayBeMade,
+  type SystemAsk,
+} from "./refund-asks.ts";
 import { askRefund, refundReceipt } from "./refunds.ts";
 
 /** Money the system owes back, and how it is settled once it is sent or left to Finance. */
@@ -19,6 +27,8 @@ export interface Debt {
   /** It was asked for before asks were kept, and may have been made. */
   readonly askedBefore?: boolean;
   readonly settle: (refundId: string | null) => D1PreparedStatement;
+  /** Written with it once the payment is on its way back whole, or nothing was left to send. */
+  readonly sent?: D1PreparedStatement;
   /** Finance told of one Razorpay did not make, before it is settled. */
   readonly tell: (left: RefundLeft) => Promise<void>;
 }
@@ -39,6 +49,9 @@ export type Settled =
   /** Another refund of the payment is or may be on its way: still owed. */
   | { readonly kind: "waits" };
 
+/** The alert of a debt that has waited too long, by the debt's key: over once it is sent or left to Finance. */
+export const waitingAlert = (key: string): string => `refund_waiting:${key}`;
+
 /**
  * Sends what is owed and settles it. The ask ends in the batch that settles the debt, after Finance are told, so no
  * other run asks for one that is theirs. One with no answer is not ended: it holds the payment until its webhook is
@@ -47,19 +60,21 @@ export type Settled =
 export async function settleDebt(db: D1Database, payments: PaymentsProvider, debt: Debt, now: Date): Promise<Settled> {
   const before = await beforeAsking(db, debt.paymentId, debt.key);
   const amount = before === null ? 0 : Math.min(debt.amount, before.amount - before.sent);
+  const over = resolveAlertStatement(db, waitingAlert(debt.key), now);
+  const sent = debt.sent === undefined ? [] : [debt.sent];
   // Made by an earlier ask of this debt, whose webhook has said so.
   if (before === null || before.answer === "made" || amount <= 0) {
-    await debt.settle(null).run();
+    await db.batch([debt.settle(null), over, ...sent]);
     return before?.answer === "made" ? { kind: "refunded", amount: debt.amount } : { kind: "nothing_left" };
   }
   // One cut off is asked again under the receipt it had, as it may have been made.
   const cutOff = before.receipt !== null && before.answer === null;
   const receipt =
     debt.receipt ??
-    (cutOff
-      ? before.receipt
-      : refundReceipt({ kind: "payment", paymentId: debt.paymentId, held: before.held }));
+    (cutOff ? before.receipt : refundReceipt({ kind: "payment", paymentId: debt.paymentId, held: before.held }));
   const { paymentId, key, stillOwed } = debt;
+  // Read before the claim, whose own ask has no answer yet.
+  const askedBefore = cutOff || debt.askedBefore === true || (await mayBeMade(db, paymentId, receipt));
   if (!(await claimForSystem(db, { paymentId, key, amount, receipt, before, stillOwed }, now)))
     return { kind: "waits" };
 
@@ -67,12 +82,12 @@ export async function settleDebt(db: D1Database, payments: PaymentsProvider, deb
     payments,
     before.razorpay_payment_id,
     { amount, receipt, notes: debt.notes },
-    { askedBefore: cutOff || debt.askedBefore === true, record: { db, now } },
+    { askedBefore, record: { db, now } },
   );
   const refundId = outcome.kind === "refunded" ? outcome.refundId : null;
   if (outcome.kind === "refunded") {
     const ended = refundId === null ? [] : [endRefundAsk(db, { key, at: now, answer: "made" })];
-    await db.batch([...ended, debt.settle(refundId)]);
+    await db.batch([...ended, debt.settle(refundId), over, ...sent]);
     return { kind: "refunded", amount };
   }
   // Read as the answer comes: another ask may have gone unanswered meanwhile.
@@ -83,6 +98,6 @@ export async function settleDebt(db: D1Database, payments: PaymentsProvider, deb
   };
   await debt.tell(left);
   const ended = outcome.kind === "refused" ? [endRefundAsk(db, { key, at: now, answer: "refused" })] : [];
-  await db.batch([...ended, debt.settle(null)]);
+  await db.batch([...ended, debt.settle(null), over]);
   return { kind: "left_to_finance", left };
 }
