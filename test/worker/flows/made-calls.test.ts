@@ -18,7 +18,7 @@ import { LINES, type Line } from "../calls/two-providers.ts";
 import { aConsent, aLead, aTechnician, aVisit } from "../fixtures/index.ts";
 import { askToChange, confirmChange } from "../merging/merged.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
-import { FIGURES } from "./timed-pass.ts";
+import { changedDuring, FIGURES } from "./timed-pass.ts";
 
 let line: Line;
 const passAt = (now: Date) => passOf({ db: env.DB, now, log: createLogger(), hours: 18, figures: FIGURES });
@@ -307,6 +307,37 @@ describe("ahead of a visit", () => {
       await until(8);
       expect(line.asked).toEqual([]);
       expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM flow_runs WHERE ended_at IS NULL").first("n")).toBe(0);
+    });
+
+    it("rings nobody whose flow goes off as they are brought back", async () => {
+      await goneOn();
+      await run("UPDATE appointments SET window_start = ?1", LATER);
+      let batches = 0;
+      // The first reads whom to look at; the second brings them back.
+      const db = changedDuring(async () => {
+        batches += 1;
+        if (batches === 2) await run("UPDATE flows SET is_on = 0");
+      });
+      await moveTold({ db, now: after(5), log: createLogger() }, () => Promise.resolve(FIGURES));
+      expect(batches).toBe(2);
+      expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM flow_runs WHERE ended_at IS NULL").first("n")).toBe(0);
+      expect((await theStep())?.state).toBe("done");
+    });
+
+    it("rings nobody whose reply stopped the call, though they were sent a message after it", async () => {
+      const falls = text([{ id: "wrote", happens: "replied", next: "quiet" }]);
+      await run("UPDATE flow_versions SET definition = json_set(definition, '$.falls', json(?1))", falls);
+      await look(0);
+      // Made, and waiting for its hour.
+      await calls(-120);
+      expect(await env.DB.prepare("SELECT state FROM calls").first("state")).toBe("due");
+      await fileInbound(env.DB, { mobileE164: MOBILE, text: "Can we move it?", providerMessageId: null, at: after(1) });
+      await moveTo(VISIT, 2);
+      for (const at of [2, 3, 4]) await minute(at);
+      expect(await ended()).toBe("done");
+      await moveTo(LATER, 5);
+      await until(8);
+      expect(line.asked).toEqual([]);
     });
 
     it.each([

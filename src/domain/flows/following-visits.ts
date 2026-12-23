@@ -78,7 +78,8 @@ const VISIT_TIME = "strftime('%Y-%m-%dT%H:%M:%fZ', a.window_start)";
 
 /**
  * The calls these people never had, as a visit since moved left them no time, in runs that are open or came to their end:
- * not one they were taken out of, or one whose flow is off.
+ * not one they were taken out of, or one whose flow is off. A call something else stopped, such as a reply, ended before
+ * its last moment.
  */
 async function uncalled(db: D1Database, people: readonly string[]): Promise<Uncalled[]> {
   const { results } = await db
@@ -90,7 +91,7 @@ async function uncalled(db: D1Database, people: readonly string[]): Promise<Unca
          JOIN flow_steps_done d ON d.run_id = r.id AND d.kind = 'call' AND d.state = 'done'
          JOIN appointments a ON a.id = r.subject_id AND a.deleted_at IS NULL AND ${statusIn("a.status", VISIT_NOT_BEGUN)}
        WHERE (r.ended_at IS NULL OR (f.is_on = 1 AND r.outcome NOT IN ('left', 'superseded')))
-         AND d.ahead_of <> ${VISIT_TIME}
+         AND d.ahead_of <> ${VISIT_TIME} AND d.at >= d.place_by
          AND NOT EXISTS (SELECT 1 FROM calls c WHERE c.id = d.made_id AND c.tries > 0)`,
     )
     .bind(JSON.stringify(people))
@@ -102,6 +103,11 @@ async function uncalled(db: D1Database, people: readonly string[]): Promise<Unca
 const startsAgain = ({ version, versions }: FlowToRun): boolean =>
   versions.get(version)?.starts?.some(({ event, often }) => event === "visit_moved" && !often.startsWith("once")) ===
   true;
+
+/** The run and the step of each one given whose run stands as it was read, its flow still on where that had ended. */
+const AS_READ = `SELECT g.value ->> '$.run', g.value ->> '$.step' FROM json_each(?1) g
+  JOIN flow_runs r ON r.id = g.value ->> '$.run' JOIN flows f ON f.id = r.flow_id
+  WHERE r.ended_at IS g.value ->> '$.ended' AND ${stepOf("r")} IS g.value ->> '$.stood' AND (r.ended_at IS NULL OR f.is_on = 1)`;
 
 /** Takes back to the wait before it whoever had no call of a visit that is now at a time with a moment for one. */
 export async function bringBack(
@@ -131,18 +137,20 @@ export async function bringBack(
   await db.batch([
     db
       .prepare(
-        `DELETE FROM flow_steps_done WHERE (run_id, step) IN (${GIVEN}) AND state = 'done'
+        `DELETE FROM flow_steps_done WHERE (run_id, step) IN (${AS_READ}) AND state = 'done'
            AND NOT EXISTS (SELECT 1 FROM calls c WHERE c.id = flow_steps_done.made_id AND c.tries > 0)`,
       )
       .bind(given),
     db
-      .prepare(`UPDATE calls SET flow_run_id = NULL WHERE (flow_run_id, flow_step) IN (${GIVEN}) AND state = 'dropped'`)
+      .prepare(
+        `UPDATE calls SET flow_run_id = NULL WHERE (flow_run_id, flow_step) IN (${AS_READ}) AND state = 'dropped'`,
+      )
       .bind(given),
     db
       .prepare(
         `UPDATE flow_runs SET ended_at = NULL, outcome = NULL, ${placeSet("b.value ->> '$.wait'", "NULL")}, step_since = ?2
          FROM json_each(?1) b WHERE flow_runs.id = b.value ->> '$.run'
-           AND flow_runs.ended_at IS b.value ->> '$.ended' AND ${stepOf("flow_runs")} IS b.value ->> '$.stood'`,
+           AND (flow_runs.id, b.value ->> '$.step') IN (${AS_READ})`,
       )
       .bind(JSON.stringify(first), now.toISOString()),
   ]);
