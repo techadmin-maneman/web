@@ -83,7 +83,7 @@ export function visitMessageOnce(
 export const messageState = (refundOwed: boolean): "waiting" | "queued" => (refundOwed ? "waiting" : "queued");
 
 /** The messages that say money went back, or may. */
-export const REFUND_KINDS = [
+const REFUND_KINDS = [
   "cancel_confirmation",
   "visit_cancelled",
   "no_show_decided",
@@ -103,6 +103,19 @@ export const refundTold = (
        WHERE subject_id = ?1 AND state = 'waiting' AND kind IN (SELECT value FROM json_each(?3))`,
     )
     .bind(appointmentId, now.toISOString(), JSON.stringify(kinds));
+
+/**
+ * Lets go each message kept until a refund was settled whose visit is not among `owing`, the visits still owed one: a
+ * debt settled by a Worker of the release before, which runs beside this one while it is let in and knows nothing of
+ * messages that wait. `owing` is SQL that selects their ids.
+ */
+export const letGoSettled = (db: D1Database, owing: string, now: Date): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE outbound_messages SET state = 'queued', queued_at = ?1
+       WHERE state = 'waiting' AND kind IN (SELECT value FROM json_each(?2)) AND subject_id NOT IN (${owing})`,
+    )
+    .bind(now.toISOString(), JSON.stringify(REFUND_KINDS));
 
 /**
  * visitMessage, written only if the visit change `changeId` is: for the batch whose first statement claims it. It waits

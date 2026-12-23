@@ -10,7 +10,7 @@ import { HOUR_MS } from "../../lib/durations.ts";
 import type { Logger } from "../../log.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import { queueMessageOnce } from "../messages/queued-messages.ts";
-import { REFUND_KINDS } from "../messages/visit-messages.ts";
+import { letGoSettled } from "../messages/visit-messages.ts";
 import { paymentsTab, resolveAlertStatement, type AlertOnce } from "../platform/alerts.ts";
 import { RULING_KEY } from "./refund-asks.ts";
 import { ASKS, paymentRefundAlert, refundLeftToOps, refundReceipt } from "./refunds.ts";
@@ -175,25 +175,10 @@ async function closeSettled(db: D1Database, now: Date): Promise<void> {
   if (results.length > 0) await db.batch(results.map(({ key }) => resolveAlertStatement(db, key, now)));
 }
 
-/**
- * Lets go each message whose visit's refund no longer waits: one settled by a Worker of the release before, which runs
- * beside this one while it is let in and knows nothing of messages that wait.
- */
-async function letGoSettled(db: D1Database, now: Date): Promise<void> {
-  await db
-    .prepare(
-      `UPDATE outbound_messages SET state = 'queued', queued_at = ?1
-       WHERE state = 'waiting' AND kind IN (SELECT value FROM json_each(?2))
-         AND subject_id NOT IN (SELECT w.appointment_id FROM (${ALL_WAITING}) w)`,
-    )
-    .bind(now.toISOString(), JSON.stringify(REFUND_KINDS))
-    .run();
-}
-
 /** Finance told, once each, of a refund that has waited longer than an hour; it is still asked for by the job. */
 export async function tellOfWaitingRefunds(db: D1Database, alertOnce: AlertOnce, now: Date): Promise<number> {
   await closeSettled(db, now);
-  await letGoSettled(db, now);
+  await letGoSettled(db, `SELECT w.appointment_id FROM (${ALL_WAITING}) w`, now).run();
   const { results } = await db
     .prepare(
       `SELECT w.key, w.amount, w.what, w.appointment_id, p.razorpay_payment_id, pe.id AS person_id,
