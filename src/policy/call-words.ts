@@ -7,7 +7,9 @@ import type { CallWords } from "./flows.ts";
 /** The longest a call's script may be, in characters. */
 export const LONGEST_SCRIPT = 1200;
 /** The longest the name of something to find out, or one of a list's answers, may be. */
-const LONGEST_NAME = 100;
+export const LONGEST_NAME = 100;
+/** The most a call may find out, and the most answers one of its lists may have. */
+const MOST = 20;
 
 /** Where a script says its person's first name. */
 const FIRST_NAME = "{{1}}";
@@ -38,8 +40,10 @@ const hasTwice = (names: readonly string[]): boolean =>
   new Set(names.map((name) => name.trim().toLowerCase())).size < names.length;
 
 function askRefusal(asks: CallWords["asks"]): Refusal | "asked_twice" | null {
+  if (asks.length > MOST) return "length";
   for (const ask of asks) {
     const options = ask.type === "one_of" ? ask.options : [];
+    if (options.length > MOST) return "length";
     for (const name of [ask.name, ...options]) {
       const refused = lineRefusal(name, "", LONGEST_NAME);
       if (refused !== null) return refused;

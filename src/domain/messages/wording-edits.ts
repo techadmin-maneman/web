@@ -16,7 +16,7 @@ import { addsAddress, isWrittenIn, wordRefusal, type WordRefusal } from "../../p
 import { auditStatementWhen, opsEntry, type AuditEntry, type Written } from "../platform/audit.ts";
 import type { SentBy } from "./flow-messages.ts";
 import { ownBase, type OwnWords } from "./own-words.ts";
-import { letGo } from "./wordings-let-go.ts";
+import { idsOf, letGo } from "./wordings-let-go.ts";
 import { hasEnded, isDraft, isUnsent, messageWords, type Did, type Forms, type Wording } from "./wordings.ts";
 
 /** The longest a message may be, in characters. */
@@ -77,8 +77,8 @@ export interface WordsGiven {
   readonly labels: readonly string[];
   /** The revision of the words they were written over; null where there were none but those going out. */
   readonly revision: string | null;
-  /** What sends it, for the log to name it by. */
-  readonly sentBy: SentBy;
+  /** What sends it, for the log to name it by; null for one ops wrote that no flow has yet. */
+  readonly sentBy: SentBy | null;
   /** What one ops wrote holds its words to; left out for the code's, and for a copy of one of those. */
   readonly own?: OwnWords;
 }
@@ -176,8 +176,6 @@ interface Batch {
 }
 
 const textValues = ({ body, takes, buttons }: TemplateForm) => [body, JSON.stringify(takes), JSON.stringify(buttons)];
-
-const idsOf = ({ flow, step }: SentBy) => ({ flow, step });
 
 const setEntry = ({ message, sentBy, language }: Batch["given"], written: Written): AuditEntry =>
   opsEntry(
@@ -343,7 +341,7 @@ export async function approveWording(
     message,
     revision,
     sentBy,
-  }: { readonly message: WordedMessage; readonly revision: string; readonly sentBy: SentBy },
+  }: { readonly message: WordedMessage; readonly revision: string; readonly sentBy: SentBy | null },
   written: Written,
 ): Promise<WordingApproved> {
   const { next } = await messageWords(db, message);

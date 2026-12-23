@@ -178,6 +178,8 @@ export interface MessageWords {
   readonly goingApproved: Did | null;
   /** The revision of the words going out, which going back from them names; null where they are the code's. */
   readonly goingRevision: string | null;
+  /** Whether going back from the words going out leaves some: the first of a message ops wrote have none before them. */
+  readonly hasBefore: boolean;
   /** The newest words not let go, while they are not the ones going out: ones that cannot be read never are. */
   readonly next: Wording | null;
   /** The last number a version was given, let go or not. */
@@ -192,13 +194,14 @@ const formsBefore = async (db: D1Database, message: WordedMessage): Promise<Form
 export async function messageWords(db: D1Database, message: WordedMessage): Promise<MessageWords> {
   const [wordings, before] = await Promise.all([wordingsOf(db, message), formsBefore(db, message)]);
   const [newest] = wordings.filter(({ isLetGo }) => !isLetGo);
-  const newestPassed = wordings.find(({ isLetGo, isPassed }) => isPassed && !isLetGo);
+  const [newestPassed, passedBefore] = wordings.filter(({ isLetGo, isPassed }) => isPassed && !isLetGo);
   // A send falls back past every version of ops' own, not to the one before, where it cannot read the newest.
   const inForce = newestPassed?.isUnread === true ? undefined : newestPassed;
   return {
     going: inForce === undefined ? before : { en: inForce.texts.en?.form ?? null, hi: inForce.texts.hi?.form ?? null },
     goingApproved: inForce?.approved ?? null,
     goingRevision: inForce?.revision ?? null,
+    hasBefore: inForce !== undefined && (before.en !== null || passedBefore !== undefined),
     next: newest === undefined || newest === inForce ? null : newest,
     newestVersion: wordings[0]?.version ?? 0,
   };

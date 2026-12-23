@@ -1,8 +1,9 @@
 // Which messages ops may give new words (docs/decisions/0442-new-wording-goes-to-whatsapp.md): those a flow sends, the
 // locked ones to read alone (docs/decisions/0437-locked-flows.md).
 
-import { isKnownTemplate, type TemplateName } from "../../config/message-templates.ts";
+import { isKnownTemplate } from "../../config/message-templates.ts";
 import type { FlowDefinition, StepLocks } from "../../policy/flows.ts";
+import { isOwnMessage, type WordedMessage } from "../../policy/own-messages.ts";
 
 interface Version {
   readonly definition: FlowDefinition | null;
@@ -18,11 +19,13 @@ interface LockedFlow {
 }
 
 /** Whether a step's words are locked: in a flow no one may change, or one whose locks cannot be read, or by itself. */
-const isLocked = ({ locked, step_locks: locks }: LockedFlow, step: string): boolean =>
-  locked || locks === null || locks[step] === "all";
+export const isLocked = (
+  { locked, step_locks: locks }: Pick<LockedFlow, "locked" | "step_locks">,
+  step: string,
+): boolean => locked || locks === null || locks[step] === "all";
 
 /** Whether a flow has a lock and steps that cannot be read, so which message it locks is not known. */
-const hidesALock = ({ locked, step_locks: locks, in_force, draft }: LockedFlow): boolean =>
+export const hidesALock = ({ locked, step_locks: locks, in_force, draft }: LockedFlow): boolean =>
   (locked || locks === null || Object.keys(locks).length > 0) &&
   [in_force, draft].some((version) => version !== null && version.definition === null);
 
@@ -39,13 +42,13 @@ export interface FlowMessage extends SentBy {
  * Each message the flows send, now or in a draft, by the first step that does, and whether its words are locked: a lock
  * in any flow holds in all, and one that cannot be placed holds every message.
  */
-export function flowMessages(flows: readonly LockedFlow[]): ReadonlyMap<TemplateName, FlowMessage> {
-  const messages = new Map<TemplateName, FlowMessage>();
+export function flowMessages(flows: readonly LockedFlow[]): ReadonlyMap<WordedMessage, FlowMessage> {
+  const messages = new Map<WordedMessage, FlowMessage>();
   const allLocked = flows.some(hidesALock);
   for (const flow of flows) {
     const steps = [flow.in_force, flow.draft].flatMap((version) => version?.definition?.steps ?? []);
     for (const step of steps) {
-      if (step.kind !== "message" || !isKnownTemplate(step.template)) continue;
+      if (step.kind !== "message" || !(isKnownTemplate(step.template) || isOwnMessage(step.template))) continue;
       const first = messages.get(step.template) ?? { flow: flow.id, step: step.id, locked: allLocked };
       messages.set(step.template, { ...first, locked: first.locked || isLocked(flow, step.id) });
     }

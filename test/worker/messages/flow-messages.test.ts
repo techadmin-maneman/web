@@ -2,6 +2,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { isKnownTemplate } from "../../../src/config/message-templates.ts";
 import { listFlows } from "../../../src/domain/flows/flows.ts";
 import { flowMessages } from "../../../src/domain/messages/flow-messages.ts";
 import { templateBefore } from "../../../src/domain/messages/template-rows.ts";
@@ -36,7 +37,7 @@ describe("the messages ops may give new words", () => {
   });
 
   it("have a name of its own and a sample in each language for every detail their words say", async () => {
-    for (const message of (await messages()).keys()) {
+    for (const message of [...(await messages()).keys()].filter(isKnownTemplate)) {
       const { en, hi } = (await templateBefore(env.DB, message)).forms;
       const details = detailsOf(message, [en, hi]);
       expect([message, new Set(details.map(({ name }) => name)).size]).toEqual([message, details.length]);

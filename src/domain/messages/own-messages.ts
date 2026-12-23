@@ -23,7 +23,7 @@ import { hasWordsSql } from "./wording-in-force.ts";
 import { messageWords, type Did, type Forms } from "./wordings.ts";
 
 const Row = z.object({
-  id: z.string(),
+  id: z.string().refine(isOwnMessage, "not the ID of a message ops wrote"),
   name: z.string(),
   kind: z.enum(OWN_MESSAGE_KINDS),
   about_visit: z.int(),
@@ -41,15 +41,22 @@ export interface OwnMessageRow {
   readonly revision: string;
 }
 
+const COLUMNS = "id, name, kind, about_visit, copied_from, revision";
+function messageOf(read: unknown): OwnMessageRow {
+  const { about_visit, copied_from, ...message } = Row.parse(read);
+  return { ...message, aboutVisit: about_visit === 1, copiedFrom: copied_from };
+}
+
 /** A message ops wrote; null where there is none by the ID. */
 export async function ownMessage(db: D1Database, id: OwnMessageId): Promise<OwnMessageRow | null> {
-  const read = await db
-    .prepare("SELECT id, name, kind, about_visit, copied_from, revision FROM flow_messages WHERE id = ?1")
-    .bind(id)
-    .first();
-  if (read === null) return null;
-  const { name, kind, about_visit, copied_from, revision } = Row.parse(read);
-  return { id, name, kind, aboutVisit: about_visit === 1, copiedFrom: copied_from, revision };
+  const read = await db.prepare(`SELECT ${COLUMNS} FROM flow_messages WHERE id = ?1`).bind(id).first();
+  return read === null ? null : messageOf(read);
+}
+
+/** Every message ops wrote, the first made first. */
+export async function ownMessages(db: D1Database): Promise<OwnMessageRow[]> {
+  const { results } = await db.prepare(`SELECT ${COLUMNS} FROM flow_messages ORDER BY made_at, id`).all();
+  return results.map(messageOf);
 }
 
 /** Those of these messages ops wrote that are there, each as a flow's step sends it. */

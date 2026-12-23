@@ -15865,7 +15865,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_found: no flow sends it */
+                /** @description not_found: no flow sends it, and ops did not write it */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -15915,7 +15915,7 @@ export interface paths {
                         "application/json": components["schemas"]["MessageWordsAnswer"];
                     };
                 };
-                /** @description invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.hair_system, text.price, text.visits, text.placeholder, text.length, text.first_line, text.starts_on_detail, text.ends_on_detail, text.link (a web or an email address, a UPI ID or a phone number typed in), text.language (Hindi in the English, or English in the Hindi), labels.locked, labels.length, labels.holes, labels.hair_system, labels.price, labels.visits, labels.placeholder, labels.link or labels.language */
+                /** @description invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.hair_system, text.price, text.visits, text.placeholder, text.length, text.first_line, text.starts_on_detail, text.visit_day (in a message whose flow is about no visit), text.ends_on_detail, text.link (a web or an email address, a UPI ID or a phone number typed in), text.language (Hindi in the English, or English in the Hindi), labels.locked, labels.length, labels.holes, labels.hair_system, labels.price, labels.visits, labels.placeholder, labels.link or labels.language */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -15951,7 +15951,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_found: no flow sends it */
+                /** @description not_found: no flow sends it, and ops did not write it */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -16025,7 +16025,7 @@ export interface paths {
                         "application/json": components["schemas"]["MessageWordsAnswer"];
                     };
                 };
-                /** @description invalid_request: fields names hi where no Hindi is written */
+                /** @description invalid_request: fields names hi where no Hindi is written, or buttons where the two languages have not as many */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -16061,7 +16061,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_found: no flow sends it */
+                /** @description not_found: no flow sends it, and ops did not write it */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -16175,7 +16175,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_found: no flow sends it */
+                /** @description not_found: no flow sends it, and ops did not write it */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -16193,7 +16193,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description superseded: the words changed, or WhatsApp passed them, since they were read; not_changeable: the message is locked */
+                /** @description superseded: the words changed, or WhatsApp passed them, since they were read; not_changeable: the message is locked, or ops wrote it and it has no words but these */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -16292,7 +16292,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_found: no flow sends it */
+                /** @description not_found: no flow sends it, and ops did not write it */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -16310,7 +16310,660 @@ export interface paths {
                         });
                     };
                 };
-                /** @description superseded: others go out since they were read; not_changeable: the message is locked */
+                /** @description superseded: others go out since they were read; not_changeable: the message is locked, or ops wrote it and it had none before */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_changeable" | "superseded";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/flow-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every message ops wrote themselves for a flow, with its kind and the consent that brings */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The messages, the first made first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnMessages"];
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add a message with its first words, which nobody gets until they are approved and a flow sends it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OwnMessageAdd"];
+                };
+            };
+            responses: {
+                /** @description The message added */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnMessageAnswer"];
+                    };
+                };
+                /** @description invalid_request: fields names the language and what is wrong in it, en.text.price or hi.labels.length, as a change of a message's words does */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: there is no such flow */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/flow-messages/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy a message under a name of its own, with versions of its own from the start */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OwnMessageCopy"];
+                };
+            };
+            responses: {
+                /** @description The copy */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnMessageAnswer"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such message, or one of the app's own that goes at once and is not copied */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/flow-messages/{message}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename a message ops wrote, or give it another kind
+         * @description Another kind brings another consent, so the words it had are let go, those going out included, and stand as new ones to approve.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    message: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OwnMessageSet"];
+                };
+            };
+            responses: {
+                /** @description The message as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnMessageAnswer"];
+                    };
+                };
+                /** @description invalid_request: fields names kind for a copy of one of the app's own, which keeps its kind */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: ops wrote no such message */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description superseded: someone changed it, or its words, first; not_changeable: the message is locked */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_changeable" | "superseded";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/flows/{id}/calls/{step}/words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The words of a flow's call: those approved, and those to approve */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    step: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The call's words as they now stand */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CallWordsAnswer"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: there is no such flow */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Give a flow's call new words, which it is published with only once they are approved
+         * @description The step may be given its words before the flow's draft has it.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    step: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CallWordsSet"];
+                };
+            };
+            responses: {
+                /** @description The call's words as they now stand */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CallWordsAnswer"];
+                    };
+                };
+                /** @description invalid_request: fields names en, hi or asks with what is wrong there: empty, holes (a detail that is not the first name), hair_system, price, visits, placeholder, length, link, language, or asked_twice, as en.price or asks.asked_twice */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: there is no such flow */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description superseded: someone changed the words first; not_changeable: the flow or the step is locked */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_changeable" | "superseded";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/flows/{id}/calls/{step}/words/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a call's new words in both languages at once */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    step: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CallWordsApprove"];
+                };
+            };
+            responses: {
+                /** @description The call's words as they now stand */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CallWordsAnswer"];
+                    };
+                };
+                /** @description invalid_request: fields names hi where no Hindi is written */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: there is no such flow */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description superseded: the words changed, or were approved, since they were read; not_changeable: the flow or the step is locked */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -42459,6 +43112,154 @@ export interface components {
              * Format: uuid
              * @description The `revision` of the words going out.
              */
+            revision: string;
+        };
+        OwnMessages: {
+            messages: components["schemas"]["OwnMessage"][];
+        };
+        OwnMessage: {
+            /** @description Its ID, as a flow's step names it in `template`. */
+            message: string;
+            name: string;
+            /**
+             * @description visit: about their visit. promotional: anything else.
+             * @enum {string}
+             */
+            kind: "visit" | "promotional";
+            /** @description Whether its kind may not change, as it is a copy of one of the app's own. */
+            kind_locked: boolean;
+            /**
+             * @description What the client must have said yes to for it to go: its kind says which, and no one chooses it.
+             * @enum {string}
+             */
+            consent: "whatsapp_visits" | "whatsapp_launches";
+            /** @description Whether its words may say the day of a visit. */
+            about_visit: boolean;
+            /** @description The app's own message it was copied from, and goes as; null for one ops wrote. */
+            copied_from: string | null;
+            /** @description Whether no one may change it, as a flow it is in is locked. */
+            locked: boolean;
+            /** @description The message as it stands, which a change names. */
+            revision: string;
+        };
+        OwnMessageAnswer: {
+            message: components["schemas"]["OwnMessage"];
+        };
+        /** @description A promotional one is given its stop button. Its consent follows its kind, and is never given. */
+        OwnMessageAdd: {
+            /** @description The flow it is for: only one about a visit has a visit's day to say. */
+            flow: string;
+            name: string;
+            /**
+             * @description visit: about their visit. promotional: anything else.
+             * @enum {string}
+             */
+            kind: "visit" | "promotional";
+            words: {
+                en: components["schemas"]["OwnMessageWords"];
+                /** @description Null until it is written. */
+                hi: components["schemas"]["OwnMessageWords"] | null;
+            };
+        };
+        OwnMessageWords: {
+            /** @description Its details by their number: {{1}} the first name, {{2}} the visit's day, {{3}} the booking link. */
+            text: string;
+            /** @description The label of the button that opens the booking page; null for none. */
+            button: string | null;
+        };
+        OwnMessageCopy: {
+            from: string;
+            name: string;
+        };
+        OwnMessageSet: {
+            name: string;
+            /**
+             * @description visit: about their visit. promotional: anything else.
+             * @enum {string}
+             */
+            kind: "visit" | "promotional";
+            revision: string;
+        };
+        CallWordsAnswer: {
+            call: components["schemas"]["CallWordings"];
+        };
+        CallWordings: {
+            /** @description Whether no one may change them, as the flow or the step is locked. */
+            locked: boolean;
+            /** @description The words a flow may be published with; null where no one has approved any. */
+            approved: components["schemas"]["CallWording"] | null;
+            /** @description The words after them, to approve; null where there are none. */
+            draft: components["schemas"]["CallWording"] | null;
+            /** @description The newest words as they stand, which a change or an approval names; null where there are none. */
+            revision: string | null;
+            /** @description The longest a script, and the name of something to find out, may be, in characters. */
+            longest: {
+                script: number;
+                name: number;
+            };
+        };
+        CallWording: {
+            version: number;
+            words: components["schemas"]["CallWords"];
+            set: {
+                by: string;
+                /** Format: date-time */
+                at: string;
+            };
+            /** @description Who approved both languages, and when; null until someone does. */
+            approved: {
+                by: string;
+                /** Format: date-time */
+                at: string;
+            } | null;
+        };
+        /** @description The script says the first name as {{1}}. Its Hindi is empty until it is written. */
+        CallWords: {
+            script: {
+                en: string;
+                hi: string;
+            };
+            asks: ({
+                key: string;
+                name: string;
+                /** @enum {string} */
+                type: "yes_no" | "day" | "number" | "words";
+            } | {
+                key: string;
+                name: string;
+                /** @enum {string} */
+                type: "one_of";
+                options: string[];
+            })[];
+            tries: number;
+            hours_apart: number;
+            longest: {
+                days: number | {
+                    setting: string;
+                    key?: string;
+                    plus?: number;
+                };
+            } | {
+                hours: number | {
+                    setting: string;
+                    key?: string;
+                    plus?: number;
+                };
+            } | {
+                minutes: number | {
+                    setting: string;
+                    key?: string;
+                    plus?: number;
+                };
+            };
+        };
+        CallWordsSet: {
+            words: components["schemas"]["CallWords"];
+            /** @description The `revision` they were written over. */
+            revision: string | null;
+        };
+        CallWordsApprove: {
+            /** Format: uuid */
             revision: string;
         };
         Words: {

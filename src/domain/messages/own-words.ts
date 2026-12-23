@@ -23,6 +23,12 @@ export function ownButtons(kind: OwnMessageKind, labels: number, language: ChatL
   return language === "hi" ? hindiButtons(buttons) : buttons;
 }
 
+/** Every label a message's buttons have, by the one ops give its link's: the stop button's is never theirs to give. */
+export const ownLabels = (kind: OwnMessageKind, link: string | null, language: ChatLanguage): string[] => [
+  ...(link === null ? [] : [link]),
+  ...ownButtons(kind, 0, language).flatMap((button) => ("label" in button ? [button.label] : [])),
+];
+
 /** A message of ops' own with no words yet. */
 export const ownBase = (
   name: OwnMessageId,
