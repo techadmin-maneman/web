@@ -5,10 +5,11 @@ import { env } from "cloudflare:workers";
 import { beforeEach, expect, it, vi } from "vitest";
 import { AFTER_DEMO, AFTER_FIT } from "../../../src/domain/flows/after-visit.ts";
 import { DAY_BEFORE_REMINDER_HOUR } from "../../../src/policy/job-visibility.ts";
-import { sendDue } from "../../../src/scheduled/flow-jobs.ts";
+import type { CronContext } from "../../../src/scheduled/cron.ts";
+import { FLOW_JOBS, sendDue } from "../../../src/scheduled/flow-jobs.ts";
 import { createLogger } from "../../../src/log.ts";
 import { aPerson, aVisit } from "../fixtures/index.ts";
-import { markDatabase, NOW } from "../basics.ts";
+import { fakeDependencies, LOCAL_CONFIG, markDatabase, NOW } from "../basics.ts";
 import { FIGURES } from "./timed-pass.ts";
 
 /** Two hours past the evening's reminder hour, on the day of the fit. */
@@ -53,4 +54,33 @@ it("sends nothing of a flow that cannot be walked, tells ops, and closes the ale
   expect(await serve()).toBe(1);
   expect(resolveAlert).toHaveBeenCalledWith("flow_stopped:fit");
   expect(alertOnce).toHaveBeenCalledTimes(2);
+});
+
+it("sees to the calls of the minute though a flow ops made could not be served", async () => {
+  const { id = "" } = await aPerson({ mobile_e164: "+919810000094" });
+  const at = NOW.toISOString();
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO flows (id, name, position, is_on, locked, step_locks, begins_at, made_at)
+       VALUES ('made', 'Made', 90, 1, 0, '{}', ?1, ?1)`,
+    ).bind(at),
+    // Wanted by no step, so the minute's look drops it.
+    env.DB.prepare(
+      `INSERT INTO calls (id, person_id, flow_id, flow_step, flow_version, state, tries, tries_most, due_at, created_at)
+       VALUES ('left', ?1, 'credits', 'first', 1, 'due', 0, 1, ?2, ?2)`,
+    ).bind(id, at),
+  ]);
+  const figures = { ...FIGURES, callTimes: { opens: 540, closes: 1260 }, personLimits: { talks: 1, promotions: 1 } };
+  const inputs = vi.fn().mockRejectedValueOnce(new Error("not read")).mockResolvedValue(figures);
+  const job = FLOW_JOBS.find(({ name }) => name === "flow_calls");
+  const context = {
+    env,
+    config: LOCAL_CONFIG,
+    log: createLogger(),
+    deps: { ...fakeDependencies({ now: () => NOW }), calling: null },
+    inputs,
+  } as unknown as CronContext;
+
+  await expect(job?.run(context)).rejects.toThrow("not read");
+  expect(await env.DB.prepare("SELECT state FROM calls").first("state")).toBe("dropped");
 });

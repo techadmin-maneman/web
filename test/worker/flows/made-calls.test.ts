@@ -20,7 +20,8 @@ import { FIGURES } from "./timed-pass.ts";
 
 let line: Line;
 const passAt = (now: Date) => passOf({ db: env.DB, now, log: createLogger(), hours: 18, figures: FIGURES });
-const look = (at: number) => serveMadeFlows(env.DB, () => Promise.resolve(passAt(after(at))));
+const look = async (at: number) =>
+  serveMadeFlows(env.DB, () => Promise.resolve(passAt(after(at))), await madeSources(env.DB));
 const calls = async (at: number) => {
   const calling = { provider: line.provider, settings: { allowlist: [] }, requestId: "calls", limits };
   const pass = () => Promise.resolve(passAt(after(at)));

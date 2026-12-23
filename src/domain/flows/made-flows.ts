@@ -88,8 +88,11 @@ async function serveMade(pass: Pass, { flow, lives }: Loaded & { flow: FlowToRun
 }
 
 /** One minute of the flows ops made: who started one is entered, and each is taken as far as they may go now. */
-export async function serveMadeFlows(db: D1Database, makePass: () => Promise<Pass>): Promise<TimedDone> {
-  const sources = await madeSources(db);
+export async function serveMadeFlows(
+  db: D1Database,
+  makePass: () => Promise<Pass>,
+  sources: readonly Source[],
+): Promise<TimedDone> {
   if (sources.length === 0) return { messages: [], flows: [] };
   const pass = await makePass();
   const flows = await loadFlows(

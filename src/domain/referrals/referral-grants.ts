@@ -187,7 +187,7 @@ function grantStatements({
   const statements = [
     db
       .prepare(
-        `UPDATE referral_attributions SET grant_state = ?2, first_fit_appointment_id = ?3, updated_at = ?4,
+        `UPDATE referral_attributions SET grant_state = ?2, first_fit_appointment_id = ?3, updated_at = ?4, granted_at = ?4,
            reviewed_by = COALESCE(?5, reviewed_by), review_reason = COALESCE(?6, review_reason),
            reviewed_at = CASE WHEN ?5 IS NULL THEN reviewed_at ELSE ?4 END,
            friend_first_name = COALESCE(?7, friend_first_name),

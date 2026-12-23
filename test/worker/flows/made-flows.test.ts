@@ -5,7 +5,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { startsFrom } from "../../../src/domain/flows/event-starts.ts";
 import { flowInFull, listFlows } from "../../../src/domain/flows/flows.ts";
-import { serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
+import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
 import { writePass } from "../../../src/domain/flows/runs.ts";
 import { passOf } from "../../../src/domain/flows/timed.ts";
 import { meterDatabase } from "../../../src/lib/d1-meter.ts";
@@ -26,8 +26,10 @@ const run = (sql: string, ...values: unknown[]) =>
   env.DB.prepare(sql)
     .bind(...values)
     .run();
-const looks = (now = NOW, db = env.DB) =>
-  serveMadeFlows(db, () => Promise.resolve(passOf({ db, now, log: createLogger(), hours: 18, figures: FIGURES })));
+const looks = async (now = NOW, db = env.DB) => {
+  const pass = passOf({ db, now, log: createLogger(), hours: 18, figures: FIGURES });
+  return serveMadeFlows(db, () => Promise.resolve(pass), await madeSources(db));
+};
 
 /** A message at once, one a day later, and the end; a STOP or a yes is asked as each goes. */
 const STEPS = [
@@ -317,7 +319,7 @@ describe("a flow ops made", () => {
       await leadAt(id, later(-60 * 24 * 5));
     }
     expect(await rowsRead(NOW)).toBeLessThanOrEqual(quiet + 5);
-    expect(without).toBeLessThan(30);
+    expect(without).toBeLessThanOrEqual(1);
   });
 });
 
@@ -391,7 +393,7 @@ describe("promotional messages of the flows", () => {
     // Read before their hour had come, so both are in their flow and neither was sent anything.
     await run("UPDATE flow_versions SET definition = replace(definition, 'any_time', 'from_reminder_hour')");
     const pass = passOf({ db: env.DB, now: NOW, log: createLogger(), hours: 23, figures: FIGURES });
-    await serveMadeFlows(env.DB, () => Promise.resolve(pass));
+    await serveMadeFlows(env.DB, () => Promise.resolve(pass), await madeSources(env.DB));
     const { results } = await env.DB.prepare("SELECT id FROM flow_runs").all<{ id: string }>();
     expect(results).toHaveLength(2);
     const choices = results.map(({ id: runId }) => {
@@ -435,7 +437,7 @@ describe("promotional messages of the flows", () => {
   it("are as many as is set", async () => {
     const figures = { ...FIGURES, personLimits: { talks: 1, promotions: 2 } };
     const pass = passOf({ db: env.DB, now: NOW, log: createLogger(), hours: 18, figures });
-    await serveMadeFlows(env.DB, () => Promise.resolve(pass));
+    await serveMadeFlows(env.DB, () => Promise.resolve(pass), await madeSources(env.DB));
     expect(await promoted()).toHaveLength(2);
   });
 });

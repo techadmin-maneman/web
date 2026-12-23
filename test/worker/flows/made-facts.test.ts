@@ -35,7 +35,8 @@ const run = (sql: string, ...values: unknown[]) =>
     .bind(...values)
     .run();
 const passAt = (now: Date) => passOf({ db: env.DB, now, log: createLogger(), hours: 18, figures: FIGURES });
-const looks = (now = NOW) => serveMadeFlows(env.DB, () => Promise.resolve(passAt(now)));
+const looks = async (now = NOW) =>
+  serveMadeFlows(env.DB, () => Promise.resolve(passAt(now)), await madeSources(env.DB));
 
 async function aFlow(event: StartEvent, onlyFor: readonly OnlyFor[] = []): Promise<void> {
   const starts = [{ event, often: "every_time" }];

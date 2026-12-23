@@ -16,17 +16,15 @@ interface Kept {
   readonly person: string;
   /** What it is about, as its table is named, and its ID: never one thing for two people, who would be one start. */
   readonly about: readonly [kind: string, id: string];
-  /** When it was recorded. */
+  /** When it was recorded, which nothing writes again. */
   readonly came: string;
-  /** What keeps it one start where `came` may be written again; `came` itself without it. */
-  readonly once?: string;
   readonly from: string;
   readonly where?: string;
 }
 
 /** The records from instant ?5 on, up to now, ?6. */
-const kept = ({ person, about: [kind, id], came, once = came, from, where = "1 = 1" }: Kept): string =>
-  `SELECT ${person} AS person_id, '${kind}' AS subject_kind, ${id} AS subject_id, ${once} AS counted_from, ${came} AS came_at
+const kept = ({ person, about: [kind, id], came, from, where = "1 = 1" }: Kept): string =>
+  `SELECT ${person} AS person_id, '${kind}' AS subject_kind, ${id} AS subject_id, ${came} AS counted_from, ${came} AS came_at
    FROM ${from} WHERE ${came} >= ?5 AND ${where}`;
 
 const aLead = (where: string): string =>
@@ -71,7 +69,7 @@ const done = (which: string): string =>
   );
 
 /** Each side of a client's referral: whoever referred, about the referral, and the friend, about their fit. */
-const bothSides = (record: Pick<Kept, "came" | "once"> & { readonly where: string }): string[] => [
+const bothSides = (record: Pick<Kept, "came"> & { readonly where: string }): string[] => [
   kept({
     ...record,
     person: "c.person_id",
@@ -191,7 +189,7 @@ export const RECORDS: Readonly<Record<Exclude<StartEvent, DayEvent>, readonly st
     }),
   ],
   friend_fitted: [
-    ...bothSides({ came: "r.updated_at", once: "r.created_at", where: "r.grant_state IN ('granted', 'approved')" }),
+    ...bothSides({ came: "r.granted_at", where: "r.grant_state IN ('granted', 'approved')" }),
     // A partner's friend, whose partner is no client.
     kept({
       person: "g.referred_person_id",

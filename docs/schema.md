@@ -602,7 +602,7 @@ Indexes:
 - `appointments_by_technician`: on (`technician_id`, `window_start`)
 - `appointments_by_window_end`: on (`window_end`)
 - `appointments_by_window_start`: on (`window_start`)
-- `appointments_done_by_time`: on (`synced_at`), where `status = 'completed'`
+- `appointments_done_by_time`: on (`synced_at`), where `status = 'completed' AND one_visit IS NOT 'booked'`
 - `appointments_done_visits`: on (`window_start`), where `status = 'completed' AND type IN ('first_fit', 'service', 'replacement') AND deleted_at IS NULL`
 - `appointments_drafts`: on (`window_start`), where `technician_draft = 1`
 - `appointments_drafts_held`: on (`window_start`), where `status = 'completed' AND invoice_issued_at IS NULL AND books_invoice_id IS NOT NULL AND deleted_at IS NULL`
@@ -2080,6 +2080,10 @@ Made by `0314_flows.sql`; changed by `0316_flow_runs.sql`, `0326_flow_starts.sql
 | `begins_at` | TEXT | yes |  |  | When the engine took the flow over. Only what is recorded from then on starts it; empty, nothing does. |
 | `made_at` | TEXT | yes |  |  | When ops made the flow; NULL for one a release brought, whose starts its own code reads. |
 | `takes_until` | TEXT | yes |  |  | When it was switched off with those in it left to finish: who started it before then is in it too, though the job that enters them comes later. NULL while it is on, and where those in it were stopped. |
+
+Indexes:
+
+- `flows_made`: on (`begins_at`), where `made_at IS NOT NULL`
 
 ## forecast_accuracy
 
@@ -3926,12 +3930,13 @@ Made by `0021_referrals.sql`; changed by `0037_cron_indexes.sql`, `0044_hand_off
 | `friend_visits` | INTEGER | yes |  |  |  |
 | `credit_valid_days` | INTEGER | yes |  |  |  |
 | `told_notice` | TEXT | yes |  |  |  |
+| `granted_at` | TEXT | yes |  |  | When it was granted: updated_at is written again by a later booking. NULL for those before this, whom no flow takes. |
 
 Indexes:
 
 - `referral_attributions_by_code`: on (`code`, `created_at`)
 - `referral_attributions_by_first_fit`: on (`first_fit_appointment_id`), where `first_fit_appointment_id IS NOT NULL`
-- `referral_attributions_granted`: on (`updated_at`), where `grant_state IN ('granted', 'approved')`
+- `referral_attributions_granted`: on (`granted_at`), where `granted_at IS NOT NULL`
 - `referral_attributions_held`: on (`code`), where `grant_state = 'held'`
 - `referral_attributions_pending`: on (`referred_person_id`), where `grant_state = 'pending'`
 - `referral_attributions_ruled`: on (`reviewed_at`), where `reviewed_at IS NOT NULL`

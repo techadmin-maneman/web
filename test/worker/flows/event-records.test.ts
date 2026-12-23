@@ -358,6 +358,7 @@ describe("a start by a friend", () => {
         first_touch_at: AT_FIRST,
         via: "consultation",
         first_fit_appointment_id: "friends-fit",
+        granted_at: ["granted", "approved"].includes(row.grant_state ?? "") ? JUST_NOW : null,
         created_at: AT_FIRST,
         updated_at: JUST_NOW,
       },
@@ -371,16 +372,24 @@ describe("a start by a friend", () => {
     async (state) => {
       await referral({ grant_state: state });
       const both = [
-        { who: "asha: r", counted_from: AT_FIRST },
-        { who: "bina: friends-fit", counted_from: AT_FIRST },
+        { who: "asha: r", counted_from: JUST_NOW },
+        { who: "bina: friends-fit", counted_from: JUST_NOW },
       ];
       expect(await startsOf("friend_fitted")).toEqual(expect.arrayContaining(both));
-      // Its row written again starts nobody twice: it still counts from when it was made.
+      // Its row written again starts nobody twice: it still counts from when it was granted.
       await env.DB.prepare("UPDATE referral_attributions SET updated_at = ?1").bind(ago(1)).run();
       expect(await startsOf("friend_fitted")).toEqual(expect.arrayContaining(both));
       expect(await startsOf("friend_fitted")).toHaveLength(2);
     },
   );
+
+  it.each([
+    ["long ago", ago(60 * 24 * 10)],
+    ["before its time was kept", null],
+  ])("takes neither side of a referral granted %s, though its row was just written", async (_, granted_at) => {
+    await referral({ grant_state: "granted", granted_at });
+    expect(await takes("friend_fitted")).toEqual([]);
+  });
 
   it.each(["pending", "held", "rejected", "expired", "clawed_back"] as const)(
     "takes neither side of a referral %s",

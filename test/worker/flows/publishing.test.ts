@@ -5,7 +5,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AFTER_DEMO } from "../../../src/domain/flows/after-visit.ts";
 import { listFlows } from "../../../src/domain/flows/flows.ts";
-import { serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
+import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
 import { deleteFlow, putInForce } from "../../../src/domain/flows/publishing.ts";
 import type { Others } from "../../../src/domain/flows/sharing.ts";
 import { passOf } from "../../../src/domain/flows/timed.ts";
@@ -31,10 +31,10 @@ const run = (sql: string, ...values: unknown[]) =>
   env.DB.prepare(sql)
     .bind(...values)
     .run();
-const looks = (now = NOW) =>
-  serveMadeFlows(env.DB, () =>
-    Promise.resolve(passOf({ db: env.DB, now, log: createLogger(), hours: 18, figures: FIGURES })),
-  );
+const looks = async (now = NOW) => {
+  const pass = passOf({ db: env.DB, now, log: createLogger(), hours: 18, figures: FIGURES });
+  return serveMadeFlows(env.DB, () => Promise.resolve(pass), await madeSources(env.DB));
+};
 
 const defined = (events: readonly string[], onlyFor: readonly string[] = []): FlowDefinition =>
   FlowDefinition.parse({

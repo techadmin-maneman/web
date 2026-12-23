@@ -79,14 +79,13 @@ const passOfMinute =
     return config.settings.messaging.enabled ? pass : { ...pass, kinds: { call: callStep } };
   };
 
-async function madeFlowsJob(context: CronContext): Promise<void> {
+async function takeMadeOn(context: CronContext, made: readonly Source[]): Promise<void> {
   const requestId = "made-flows";
-  const count = await finish(context, await serveMadeFlows(context.env.DB, passOfMinute(context)), requestId);
+  const count = await finish(context, await serveMadeFlows(context.env.DB, passOfMinute(context), made), requestId);
   if (count > 0) context.log.info("messages_of_made_flows_queued", { count });
 }
 
-/** The flows' calls. */
-async function flowCallsJob(context: CronContext): Promise<void> {
+async function placeCalls(context: CronContext, made: readonly Source[]): Promise<void> {
   const { env, deps, config, log, budget, inputs } = context;
   const { calling: settings } = config.settings;
   const limits = async () => {
@@ -94,15 +93,26 @@ async function flowCallsJob(context: CronContext): Promise<void> {
     return { ...callTimes, talks: personLimits.talks };
   };
   const calling = { provider: deps.calling, settings, budget, requestId: "flow-calls", limits };
-  const sources = [...TIMED_SOURCES, ...(await madeSources(env.DB))];
-  const done = await serveCalls(env.DB, passOfMinute(context), sources, calling);
+  const done = await serveCalls(env.DB, passOfMinute(context), [...TIMED_SOURCES, ...made], calling);
   const count = await finish({ env, deps, log }, done, calling.requestId);
   if (count > 0) log.info("messages_after_calls_queued", { count });
 }
 
+/**
+ * The flows ops made, then every flow's calls, which go on where the first fails. One job, as the record each job keeps
+ * is two of the statements a minute may send (scripts/lib/usage-budget.ts).
+ */
+async function flowCallsJob(context: CronContext): Promise<void> {
+  const made = await madeSources(context.env.DB);
+  try {
+    await takeMadeOn(context, made);
+  } finally {
+    await placeCalls(context, made);
+  }
+}
+
 export const FLOW_JOBS: readonly CronJob[] = [
   { name: "flow_changes", needs: "nothing", every: 1, at: 0, run: flowChangesJob },
-  { name: "made_flows", needs: "nothing", every: 1, at: 0, run: madeFlowsJob },
   // It runs while nobody calls too: a step that waits for a call goes on by its longest.
   { name: "flow_calls", needs: "nothing", every: 1, at: 0, run: flowCallsJob },
   // Before the day's first message, so what nobody told of is right by then.

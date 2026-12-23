@@ -1,5 +1,6 @@
 -- When ops made the flow; NULL for one a release brought, whose starts its own code reads.
 ALTER TABLE flows ADD COLUMN made_at TEXT;
+CREATE INDEX flows_made ON flows (begins_at) WHERE made_at IS NOT NULL;
 
 -- When it was switched off with those in it left to finish: who started it before then is in it too, though the job that
 -- enters them comes later. NULL while it is on, and where those in it were stopped.
@@ -48,7 +49,8 @@ END;
 CREATE INDEX visit_changes_by_time ON visit_changes (created_at);
 CREATE INDEX waitlist_entries_by_time ON waitlist_entries (created_at);
 CREATE INDEX appointments_by_first_seen ON appointments (first_seen_at);
-CREATE INDEX appointments_done_by_time ON appointments (synced_at) WHERE status = 'completed';
+-- On both its terms, so that no other read of the visits done takes it for theirs.
+CREATE INDEX appointments_done_by_time ON appointments (synced_at) WHERE status = 'completed' AND one_visit IS NOT 'booked';
 CREATE INDEX appointments_nothing_owed ON appointments (nothing_owed_at) WHERE nothing_owed_at IS NOT NULL;
 CREATE INDEX dispatch_moves_by_time ON dispatch_moves (created_at);
 CREATE INDEX move_proposals_by_time ON move_proposals (created_at);
@@ -61,7 +63,9 @@ CREATE INDEX pay_links_by_time ON pay_links (made_at);
 CREATE INDEX payments_by_time ON payments (MAX(created_at, captured_at));
 CREATE INDEX refunds_by_time ON refunds (created_at);
 CREATE INDEX custom_orders_refunded ON custom_orders (refunded_at) WHERE refunded_at IS NOT NULL;
-CREATE INDEX referral_attributions_granted ON referral_attributions (updated_at) WHERE grant_state IN ('granted', 'approved');
+-- When it was granted: updated_at is written again by a later booking. NULL for those before this, whom no flow takes.
+ALTER TABLE referral_attributions ADD COLUMN granted_at TEXT;
+CREATE INDEX referral_attributions_granted ON referral_attributions (granted_at) WHERE granted_at IS NOT NULL;
 CREATE INDEX referral_attributions_ruled ON referral_attributions (reviewed_at) WHERE reviewed_at IS NOT NULL;
 CREATE INDEX current_patches_by_time ON current_patches (recorded_at);
 CREATE INDEX recalls_by_time ON recalls (raised_at);

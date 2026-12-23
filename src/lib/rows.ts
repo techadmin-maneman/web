@@ -1849,6 +1849,7 @@ export interface Rows {
     readonly friend_visits: number | null;
     readonly credit_valid_days: number | null;
     readonly told_notice: string | null;
+    readonly granted_at: string | null;
   };
   readonly referral_channels: {
     readonly id: string;
