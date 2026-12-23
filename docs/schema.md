@@ -1824,12 +1824,13 @@ Made by `0231_drive_factors.sql`.
 
 Each erasure Care still finish by hand in the CRM, which the Tasks board lists until they close it (ADR 0066).
 
-Made by `0222_erasure_follow_ups.sql`.
+Made by `0222_erasure_follow_ups.sql`; changed by `0321_calls.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
 | `person_id` | TEXT | no |  | primary key; → `people.id` | The person erased, whose own row keeps only their ID and the day. |
 | `erased_at` | TEXT | no |  |  | When they were erased, which the task waits from. |
+| `calls` | TEXT | no | `'[]'` |  | The calls an erased person had, for Care to have the provider delete its copy of each: a JSON list, one a try, of the provider's name and its ID for the call, or our own reference where it gave none that is kept. |
 
 ## events
 

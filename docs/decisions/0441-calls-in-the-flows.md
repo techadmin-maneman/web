@@ -41,6 +41,9 @@ provider and may move to another.
    person, and a call nobody can confirm, are each a task for Care, which a logged call that reached them closes.
 10. **No recording is kept.** The transcript has a route of its own, for those who may read that person's chats, and is
     never in the Timeline's answer.
+11. **An erasure takes the calls at once, and Care finish the provider's copy by hand.** A call still with the provider is
+    stopped. The task the erasure opens names each try, by the provider's ID or by our reference, for the provider's API
+    has no way to delete one call.
 
 ## Alternatives
 

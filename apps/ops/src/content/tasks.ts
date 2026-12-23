@@ -568,10 +568,13 @@ export const tasks = {
     lead_follow_up: (when: string, again: { readonly wasLost: string | null } | null) =>
       again === null ? keptWhole(`To contact ${when}`) : dotted(keptWhole(`Try again ${when}`), again.wasLost),
     /** "Delete lead 6105… (D1 Person ID 1f2e…) in Zoho, then empty it from the recycle bin." */
-    erasure_follow_up: (lead: string | null, person: string) =>
-      lead === null
-        ? `Search Zoho for D1 Person ID ${person}. Delete what you find, then empty it from the recycle bin.`
-        : `Delete lead ${lead} (D1 Person ID ${person}) in Zoho, then empty it from the recycle bin.`,
+    erasure_follow_up: (lead: string | null, person: string, calls: readonly string[]) =>
+      [
+        lead === null
+          ? `Search Zoho for D1 Person ID ${person}. Delete what you find, then empty it from the recycle bin.`
+          : `Delete lead ${lead} (D1 Person ID ${person}) in Zoho, then empty it from the recycle bin.`,
+        ...(calls.length === 0 ? [] : [`Ask the calls’ provider to delete ${calls.join(", ")}.`]),
+      ].join(" "),
     asked_for_person: "On a call from our assistant",
     call_not_known: "Our assistant’s call may not have reached them",
     /** "Visit cancelled · WhatsApp refused it (131049)". */

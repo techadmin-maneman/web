@@ -336,7 +336,9 @@ describe("an erasure's CRM leftovers", () => {
     await env.DB.prepare("UPDATE people SET zoho_lead_id = '610500000001' WHERE id = ?1").bind(personId).run();
     expect(await statusOf(personId)).toBe(200);
 
-    expect(await followUps()).toMatchObject([{ id: personId, facts: { lead: "610500000001", person: personId } }]);
+    expect(await followUps()).toMatchObject([
+      { id: personId, facts: { lead: "610500000001", person: personId, calls: [] } },
+    ]);
     const closed = await request(ops(), `/api/tasks/erasure_follow_up/${personId}/close`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Origin: "https://maneman.test" },

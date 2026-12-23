@@ -660,9 +660,11 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     erasure: { why: "Kept: when a task about them opened and closed, nothing about them." },
   },
   erasure_follow_ups: {
-    leftOut: ["person_id", "erased_at"],
-    whyLeftOut: "Our key, and when an erasure was made: nothing about the person, who is erased by then.",
-    erasure: { why: "Written by the erasure itself, naming only who was erased and when, until Care finish the CRM." },
+    leftOut: ["person_id", "erased_at", "calls"],
+    whyLeftOut: "Our key, when an erasure was made, and what a provider knows their calls by: they are erased by then.",
+    erasure: {
+      why: "Written by the erasure itself, naming who was erased, when, and their calls, until Care finish it by hand.",
+    },
   },
   tryon_jobs: {
     leftOut: [

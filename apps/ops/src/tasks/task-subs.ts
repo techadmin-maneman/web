@@ -152,7 +152,7 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
   // Anything the client flagged first, why they did not sign, and whose job.
   fit_unsigned: (facts) => copy.fit_unsigned(facts.reason, facts.technician, facts.flag),
   // The CRM lead to delete, and the person's ID to find it by where the lead is missing or stale.
-  erasure_follow_up: (facts) => copy.erasure_follow_up(facts.lead, facts.person),
+  erasure_follow_up: (facts) => copy.erasure_follow_up(facts.lead, facts.person, facts.calls),
   // The assistant's note is sentences; a line under a task ends with no full stop.
   asked_for_person: (facts) => facts.note?.replace(/\.$/, "") ?? copy.asked_for_person,
   call_not_known: () => copy.call_not_known,

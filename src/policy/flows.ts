@@ -229,13 +229,15 @@ const Message = z.strictObject({
   off: z.literal(true).optional(),
   next: Id,
 });
+/** The most times one call is tried. */
+export const MOST_TRIES = 10;
 const Call = z.strictObject({
   id: Id,
   kind: z.literal("call"),
   /** What it says; empty in a language not written yet. */
   script: z.strictObject({ en: z.string(), hi: z.string() }),
   asks: z.array(Ask),
-  tries: z.int().min(1).max(10),
+  tries: z.int().min(1).max(MOST_TRIES),
   /** How long after a try that reached nobody the next one is due. */
   hours_apart: z.int().min(1).max(72),
   /** The hours of the day in India it may be placed between. */

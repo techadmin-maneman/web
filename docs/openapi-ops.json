@@ -28156,12 +28156,20 @@
               "person": {
                 "type": "string",
                 "description": "The person's ID, which the CRM record carries as D1 Person ID."
+              },
+              "calls": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Their calls, each its provider's name and what the provider knows it by; empty for none."
               }
             },
             "required": [
               "group",
               "lead",
-              "person"
+              "person",
+              "calls"
             ],
             "additionalProperties": false
           },

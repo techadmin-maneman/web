@@ -201,6 +201,8 @@ export type TaskFacts =
       readonly lead: string | null;
       /** The person's ID, which the CRM record carries as D1 Person ID whatever its lead. */
       readonly person: string;
+      /** Their calls, each its provider's name and what the provider knows it by; empty where there were none. */
+      readonly calls: readonly string[];
     }
   | {
       readonly group: "fit_unsigned";

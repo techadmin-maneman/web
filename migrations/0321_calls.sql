@@ -52,3 +52,7 @@ CREATE TABLE call_stops (
   at TEXT NOT NULL
 );
 CREATE INDEX call_stops_by_person ON call_stops (person_id, at);
+
+-- The calls an erased person had, for Care to have the provider delete its copy of each: a JSON list, one a try, of the
+-- provider's name and its ID for the call, or our own reference where it gave none that is kept.
+ALTER TABLE erasure_follow_ups ADD COLUMN calls TEXT NOT NULL DEFAULT '[]';

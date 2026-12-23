@@ -24,6 +24,8 @@ It is off (`CALLING_PROVIDER` is `none` in `wrangler.jsonc`) in every environmen
 5. **The switch.** `CALLING_PROVIDER` to `bolna`, in `wrangler.jsonc`, by a pull request. Production only with the owner's yes.
 6. **One call to a staff phone** before anybody else's, on staging. Look for three things nothing but a real call can prove: the call is on their Timeline with its result, so our reference came back; Workers Logs has no `401` on `/api/hooks/calls`, so the header arrives as set; and a webhook sent twice changed nothing.
 
+7. **Before production, agree with Bolna how long it keeps a call.** It holds the number, the transcript and its summary. Its documentation gives no period and no way to delete one call, and says to ask support@bolna.ai. Agree there too that it deletes the calls an erasure names ([erasure.md](erasure.md)).
+
 Bolna's shared number may call only numbers verified by a code in its dashboard. A number of our own lifts that.
 
 ## Switching it off
