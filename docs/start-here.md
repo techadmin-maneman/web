@@ -219,7 +219,7 @@ this map, or when the map names something that no longer exists.
 Everything that has happened with a person, newest first, the first tab of their page
 (docs/decisions/0422-one-profile-one-timeline.md).
 
-- **Database work** (`src/domain/timeline/`): `timeline` (every line, in order), `lines` (what each kind of line holds),
+- **Database work** (`src/domain/timeline/`): `timeline` (every line, in order), `lines` (what each kind of line holds), `flow-message-lines` (the messages the flows sent),
   `lead-lines` (the follow-up and the chats), `call-lines` (the assistant's calls), `visit-lines` (the visits, their money and custom orders), `task-people`
   (whose each task is)
 - **Routes** (`src/routes/`): `ops/client-timeline`
@@ -285,7 +285,7 @@ Everyone who reached us and was never fitted, whom Growth follow up (docs/decisi
 
 ### Messages
 
-- **Database work** (`src/domain/messages/`): `queued-messages`, `visit-messages`, `visit-message-text`, `technician-updates` (a word from the job card), `move-proposal-text`, `message-language` (English or Hindi), `template-rows` (the WhatsApp template a message goes as), `template-samples` (what fills one where it is only shown), `stop-messages`, `call-stops` (who asked not to be called), `inbound` (what any provider reports, in one shape),
+- **Database work** (`src/domain/messages/`): `queued-messages`, `visit-messages`, `visit-message-text`, `technician-updates` (a word from the job card), `move-proposal-text`, `message-language` (English or Hindi), `template-rows` (the WhatsApp template a message goes as), `template-samples` (what fills one where it is only shown), `stop-messages`, `call-stops` (who asked not to be called), `promotions` (which of the flows' messages are promotional, and one a day), `inbound` (what any provider reports, in one shape),
   `paced-line`, `refusal-rates` (a kind of WhatsApp refused too often)
 - **Rules** (`src/policy/`): `message-pacing`, `message-refusals`, `hindi-messages`
 - **Data** (`src/config/`): `message-templates`, `hindi-templates`, `message-kinds`
@@ -386,8 +386,9 @@ docs/tracking.md).
 ### The flows of messages
 
 - **Database work** (`src/domain/flows/`): `flows` (each flow with its versions, checked as it is read), `step-messages` (what each message of a flow says, for the console), `timed` (a job's pass over the timed flows), `pass` (one pass of a flow: who enters, who is walked, what goes), `open-runs` (the runs a pass walks), `runs` (the writes, each once), `placing` (people from before a flow began, put in it by hand), `coming` (who has started a flow and has no run yet, counted for the console), `moving` (clients moved as things change), `sources` (every timed flow's reads in one list),
-  `step-kinds` (what a step can do, and whether it may), and what each timed flow is entered from and reads: `visit-day`, `after-visit`, `own-patch`, `next-service`, `credits-ending`
-- **Rules** (`src/policy/`): `flows` (what a flow may hold, and what is wrong with one), `flow-walk` (what a run does next), `flow-place` (the same for a run that holds a place), `flow-changes` (what may move a client), `flow-lengths` (a wait's length, or its setting), `flow-times` (when a wait has come)
+  `step-kinds` (what a step can do, and whether it may), and what each timed flow is entered from and reads: `visit-day`, `after-visit`, `own-patch`, `next-service`, `credits-ending`;
+  for a flow ops made: `made-flows` (as it runs, each minute), `event-starts` (who starts it), `event-records` (the record each start is read from), `made-facts` (what it may ask of them), `publishing` (put in force, or deleted), `sharing` (the flows that start from the same thing)
+- **Rules** (`src/policy/`): `flows` (what a flow may hold, and what is wrong with one), `flow-walk` (what a run does next), `flow-place` (the same for a run that holds a place), `flow-changes` (what may move a client), `flow-lengths` (a wait's length, or its setting), `flow-times` (when a wait has come), `flow-starts` (what may start a flow, and which share a start), `person-limits` (how much one person gets a day)
 - **Jobs** (`src/scheduled/`): `flow-jobs`, `nudge-jobs`
 - **Routes** (`src/routes/`): `ops/flows`
 - **Tests:** `test/worker/flows/`, `test/node/flows/`, `test/node/policy/flows.test.ts`
