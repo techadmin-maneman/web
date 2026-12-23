@@ -1,10 +1,11 @@
-// What each WhatsApp template's variables might say, for WhatsApp's reviewers: our params in our order
-// (src/config/message-templates.ts), which src/providers/messaging/template-payload.ts puts in each template's own
-// order. Every name and number is made up.
+// What each WhatsApp template's variables might say, for WhatsApp's reviewers and for a message shown to staff: our
+// params in our order (src/config/message-templates.ts), which each approved template puts in its own. Every name and
+// number is made up.
 
-import type { TemplateName } from "../config/message-templates.ts";
-import type { ChatLanguage } from "../config/whatsapp-menu.ts";
-import { hindiParams, hindiVisitParams } from "./hindi-messages.ts";
+import { approvedTemplate, inForce } from "../../config/approved-templates.ts";
+import type { TemplateName } from "../../config/message-templates.ts";
+import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
+import { hindiParams, hindiVisitParams } from "../../policy/hindi-messages.ts";
 
 /** A visit's params: first name, visit, day, arrival, technician, amount, reference, refund to, minutes, back. */
 const VISIT = [
@@ -26,12 +27,28 @@ const REFERRAL = ["Rohit", "Karan", "3 service visits", "31 Dec 2026", "3 servic
 const withVisit = (changes: Record<number, string>): readonly string[] =>
   VISIT.map((value, index) => changes[index + 1] ?? value);
 
+/** A payment link's params: first name, amount, what it pays for, until when, its address. */
+const payLink = (amount: string, what: string): readonly string[] => [
+  "Rohit",
+  amount,
+  what,
+  "Thu 24 Sep, 6 pm",
+  "https://maneman.in/pay/sample",
+];
+
+/** A custom order's params are a visit's, with the order's number for the visit. */
+const CUSTOM_ORDER = withVisit({ 2: "CU-0042", 6: "Rs. 45,000" });
+
 /** Each submitted template's samples; one not listed takes a visit's. */
 const SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
   tryon_result_v1: ["Rohit", "https://maneman.in/book"],
   login_code_v1: ["482913"],
   link_paid_v1: withVisit({ 2: "Mane Man Essential hair patch", 6: "Rs. 25,000" }),
   fit_refunded_v1: withVisit({ 2: "Mane Man Essential hair patch", 6: "Rs. 25,000" }),
+  payment_link_v1: payLink("Rs. 2,000", "service visit"),
+  advance_link_v1: payLink("Rs. 5,000", "Essential fit"),
+  custom_order_paid_v1: CUSTOM_ORDER,
+  custom_order_refunded_v1: CUSTOM_ORDER,
   move_proposed_v1: ["Rohit", "service visit", "Thu 24 Sep", "Fri 25 Sep", "11:30 am–12 pm", "your technician"],
   consultation_exists_v2: withVisit({ 2: "free demo" }),
   waitlist_listed_v1: ["Rohit", "Bandra, Mumbai"],
@@ -75,6 +92,11 @@ const HINDI_VISIT = hindiParams({
   }),
 });
 
+/** The order's number and its sum are the English's. */
+const HINDI_CUSTOM_ORDER = HINDI_VISIT.map((value, index) =>
+  index === 1 || index === 5 ? (CUSTOM_ORDER[index] ?? value) : value,
+);
+
 /** Each Hindi template's samples that differ from a visit's, or from the English. */
 const HINDI_SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
   move_proposed_v1: ["Rohit", "डेमो", "गुरु 24 सितंबर", "शुक्र 25 सितंबर", "सुबह 11:30 से दोपहर 12", "आपके टेक्नीशियन"],
@@ -82,6 +104,8 @@ const HINDI_SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
   waitlist_listed_alert_v1: ["Rohit", "फ़रीदाबाद"],
   launch_alert_v1: ["Rohit", "फ़रीदाबाद", "https://maneman.in/book"],
   launch_alert_v2: ["Rohit", "फ़रीदाबाद", "https://maneman.in/book"],
+  custom_order_paid_v1: HINDI_CUSTOM_ORDER,
+  custom_order_refunded_v1: HINDI_CUSTOM_ORDER,
   tryon_result_v1: SAMPLES.tryon_result_v1,
   tryon_result_v2: SAMPLES.tryon_result_v2,
   address_not_served_v3: SAMPLES.address_not_served_v3,
@@ -90,3 +114,9 @@ const HINDI_SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
 /** The template's samples, in our params' order. */
 export const samplesOf = (name: TemplateName, language: ChatLanguage): readonly string[] =>
   language === "hi" ? (HINDI_SAMPLES[name] ?? HINDI_VISIT) : (SAMPLES[name] ?? VISIT);
+
+/** The samples of a message's new words: the English ones in both languages where the code has no Hindi of it. */
+export function wordedSamplesOf(message: TemplateName, language: ChatLanguage): readonly string[] {
+  const known = inForce(message);
+  return samplesOf(known, approvedTemplate(known, language) === null ? "en" : language);
+}

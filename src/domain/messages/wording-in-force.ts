@@ -19,16 +19,18 @@ const Row = z
   .object({ ...FORM_COLUMNS, name: z.string() })
   .refine(numbersItsVariables, "its text and its params do not match");
 
-/** Reads a message's words in force, a row a language; none where it has none of ops'. */
-export const wordsStatement = (db: D1Database, message: TemplateName): D1PreparedStatement =>
+/** Reads the words in force of each message, a row a language; none for one that has none of ops'. */
+export const wordsStatement = (db: D1Database, messages: readonly TemplateName[]): D1PreparedStatement =>
   db
     .prepare(
-      `SELECT w.name, w.category, w.image_header, t.language, t.body, t.takes, t.buttons
-       FROM message_wordings w JOIN message_wording_texts t ON t.wording_id = w.id
-       WHERE w.id = (SELECT v.id FROM message_wordings v WHERE v.message = ?1 AND ${passedSql("v.id")}
-                     ORDER BY v.version DESC LIMIT 1)`,
+      `SELECT w.message, w.name, w.category, w.image_header, t.language, t.body, t.takes, t.buttons
+       FROM json_each(?1) m
+       JOIN message_wordings w ON w.id = (SELECT v.id FROM message_wordings v
+                                          WHERE v.message = m.value AND ${passedSql("v.id")}
+                                          ORDER BY v.version DESC LIMIT 1)
+       JOIN message_wording_texts t ON t.wording_id = w.id`,
     )
-    .bind(message);
+    .bind(JSON.stringify(messages));
 
 export type WordedForms = Readonly<Record<ChatLanguage, TemplateForm>>;
 

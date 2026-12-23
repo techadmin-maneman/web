@@ -50,7 +50,8 @@ and the other old.
 
 ## Consequences
 
-- The console has no screen for this yet; its API is `/api/message-words`.
+- The console has no screen for this yet; its API is `/api/message-words`. The Flows page shows the new words once they
+  go out, and the old until then.
 - A Hindi text goes only where the message's details are said in Hindi, which is up to the demo; Hindi given to a later
   message is kept and passed, and not sent yet.
 - One more statement in the read each message sent makes, in the same batch.

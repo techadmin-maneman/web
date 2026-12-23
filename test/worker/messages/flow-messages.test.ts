@@ -4,7 +4,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { listFlows } from "../../../src/domain/flows/flows.ts";
 import { flowMessages } from "../../../src/domain/messages/flow-messages.ts";
-import { captureLogs, markDatabase } from "../basics.ts";
+import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { log } from "./visit-messages-fixtures.ts";
 
 beforeEach(async () => {
@@ -12,11 +12,11 @@ beforeEach(async () => {
   captureLogs();
 });
 
-const messages = async () => flowMessages(await listFlows(env.DB, log));
+const messages = async () => flowMessages(await listFlows(env.DB, NOW, log));
 
 /** A flow, whole or by its steps, with no lock on it, and a message it sends. */
 async function anOpenOne() {
-  for (const flow of await listFlows(env.DB, log)) {
+  for (const flow of await listFlows(env.DB, NOW, log)) {
     if (flow.locked || Object.keys(flow.step_locks ?? {}).length > 0) continue;
     const step = flow.in_force?.definition?.steps.find(({ kind }) => kind === "message");
     if (step?.kind === "message") return { flow: flow.id, step: step.id, message: step.template };

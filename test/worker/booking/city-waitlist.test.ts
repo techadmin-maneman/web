@@ -4,12 +4,18 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { composeLaunchAlert, launchStatements, writtenAlerts } from "../../../src/domain/booking/waitlist.ts";
+import {
+  composeLaunchAlert,
+  composeWaitlistConfirmation,
+  launchStatements,
+  writtenAlerts,
+} from "../../../src/domain/booking/waitlist.ts";
 import { stopByReply, withdraw } from "../../../src/domain/messages/stop-messages.ts";
 import { mergeClients } from "../../../src/domain/merging/merge.ts";
 import { EXPORT_QUERIES } from "../../../src/domain/privacy/data-export.ts";
 import { dormantPeople } from "../../../src/domain/privacy/retention.ts";
 import type { App } from "../../../src/http/context.ts";
+import { consentOfMessage } from "../../../src/policy/consents.ts";
 import { aTechnicianInEveryCity } from "../clients.ts";
 import { aConsent, anAddress, aPerson, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
@@ -391,6 +397,29 @@ describe("a launch, to those who gave only its city", () => {
     await aConsent(asha, LAUNCHES);
     expect(await (await launch("400026")).json()).toMatchObject({ in_city: 1, alerts: 1 });
     expect(await told(asha)).toEqual(["400026"]);
+  });
+
+  it("goes on the consents the flows page says each of its messages needs", async () => {
+    const goes = async (agreed: readonly Parameters<typeof aConsent>[1][]) => {
+      const id = await lead("Asha Rao", null);
+      for (const each of agreed) await aConsent(id, each);
+      const launched = await composeLaunchAlert(env.DB, "400050", id, "local");
+      const entry = { id, pincode: "560038", person_id: id, contact_consent_at: AT, launch_alert: 1, created_at: AT };
+      await writeRow("waitlist_entries", entry, {});
+      const joined = await composeWaitlistConfirmation(env.DB, id, id);
+      // Past the consent, the alert stops at a pincode nobody has launched.
+      return ["skip" in launched && launched.skip.startsWith("no consent"), "template" in joined && joined.template];
+    };
+    expect(await goes([])).toEqual([true, false]);
+    expect(await goes([LAUNCHES])).toEqual([false, false]);
+    expect(await goes([CONTACT])).toEqual([false, "waitlist_listed_v1"]);
+    expect(await goes([VISITS])).toEqual([false, false]);
+    expect(await goes([CONTACT, LAUNCHES])).toEqual([false, "waitlist_listed_alert_v1"]);
+    expect(["launch_alert_v1", "waitlist_listed_v1", "waitlist_listed_alert_v1"].map(consentOfMessage)).toEqual([
+      "launches_if_asked",
+      "contact",
+      "contact_and_launches",
+    ]);
   });
 
   it("does not leave for someone who has stopped us since it was queued, by a reply or by its own link", async () => {

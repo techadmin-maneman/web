@@ -4,15 +4,15 @@
 // (./wordings.ts).
 
 import { z } from "zod";
-import { approvedTemplate, inForce, type TemplateForm } from "../../config/approved-templates.ts";
+import type { TemplateForm } from "../../config/approved-templates.ts";
 import { PUBLIC_ORIGIN, type EnvironmentName } from "../../config/environments.ts";
 import { isKnownTemplate } from "../../config/message-templates.ts";
 import type { Msg91Settings } from "../../config/msg91.ts";
 import type { Logger } from "../../log.ts";
-import { samplesOf } from "../../policy/template-samples.ts";
 import { createMsg91Templates, type HeldTemplate, type Submitted } from "../../providers/messaging/msg91-templates.ts";
 import { templatePayload } from "../../providers/messaging/template-payload.ts";
 import { FORM_COLUMNS, formOf } from "./template-form.ts";
+import { wordedSamplesOf } from "./template-samples.ts";
 import type { WordingStatus } from "./wordings.ts";
 
 export interface AtWhatsApp {
@@ -45,14 +45,11 @@ type Approved = z.infer<typeof Approved>;
 
 /** A language's words as MSG91's API takes them, with samples for WhatsApp's reviewers. */
 function submissionOf(row: Approved, { msg91, environment }: AtWhatsApp): object {
-  const known = inForce(row.message);
-  // One with no Hindi in the code has none among the samples either.
-  const samples = samplesOf(known, approvedTemplate(known, row.language) === null ? "en" : row.language);
   const form: TemplateForm = formOf(row);
   return templatePayload(form, {
     integratedNumber: msg91.integratedNumber,
     origin: PUBLIC_ORIGIN[environment],
-    samples,
+    samples: wordedSamplesOf(row.message, row.language),
   });
 }
 

@@ -70706,6 +70706,17 @@ Request body:
       },
       "description": "What is wrong with it, for whoever mends it; empty for one that can be walked from its start to an end."
     },
+    "in_it": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How many clients are in it now, from what starts it on; null for a flow that holds nobody, whose messages go at once."
+    },
     "starts": {
       "type": "array",
       "items": {
@@ -70823,6 +70834,14 @@ Request body:
       },
       "description": "The message each step sends, in the order of the steps."
     },
+    "calls": {
+      "type": "integer",
+      "description": "How many of its steps call the client."
+    },
+    "awaiting": {
+      "type": "integer",
+      "description": "How many of its messages WhatsApp has not approved."
+    },
     "version": {
       "anyOf": [
         {
@@ -70875,9 +70894,12 @@ Request body:
     "on",
     "locked",
     "problems",
+    "in_it",
     "starts",
     "only_for",
     "messages",
+    "calls",
+    "awaiting",
     "version",
     "published_at",
     "published_by",
@@ -70929,6 +70951,17 @@ Request body:
         "type": "string"
       },
       "description": "What is wrong with it, for whoever mends it; empty for one that can be walked from its start to an end."
+    },
+    "in_it": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How many clients are in it now, from what starts it on; null for a flow that holds nobody, whose messages go at once."
     },
     "step_locks": {
       "anyOf": [
@@ -71007,6 +71040,20 @@ Request body:
         }
       ],
       "description": "The hour in India `from_reminder_hour` stands for now, but in a city with an hour of its own."
+    },
+    "messages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/FlowMessage"
+      },
+      "description": "What each message of the version in force and of the draft says now, its variables filled with made-up samples."
+    },
+    "waiting": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "description": "How many clients stand at each step of the version in force, by step, one who has just started it at the first wait still to come; one still on another version is in none."
     }
   },
   "required": [
@@ -71015,11 +71062,14 @@ Request body:
     "on",
     "locked",
     "problems",
+    "in_it",
     "step_locks",
     "version",
     "versions",
     "links",
-    "reminder_hour"
+    "reminder_hour",
+    "messages",
+    "waiting"
   ],
   "additionalProperties": false
 }
@@ -71074,6 +71124,26 @@ Request body:
         "type": "string"
       },
       "description": "What is wrong with it, for whoever mends it; empty for one that can be walked from its start to an end."
+    },
+    "swapped": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string"
+          },
+          "before": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "step",
+          "before"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The waits out of order as the settings stand: each ends after the one it should come before."
     }
   },
   "required": [
@@ -71081,7 +71151,8 @@ Request body:
     "published_at",
     "published_by",
     "definition",
-    "problems"
+    "problems",
+    "swapped"
   ],
   "additionalProperties": false
 }
@@ -73868,6 +73939,114 @@ Request body:
     "only_for",
     "leaves",
     "steps"
+  ],
+  "additionalProperties": false
+}
+```
+
+### FlowMessage
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "template": {
+      "type": "string",
+      "description": "The message, as a step's `template` names it."
+    },
+    "approved": {
+      "type": "boolean",
+      "description": "Whether WhatsApp has approved it; one it has not is not sent."
+    },
+    "consent": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "whatsapp_visits",
+            "whatsapp_launches",
+            "contact",
+            "contact_and_launches",
+            "launches_if_asked"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the client must have said yes to for it to go; null where nothing is needed."
+    },
+    "en": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/FlowMessageWords"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null for a sign-in code, whose words are WhatsApp's own."
+    },
+    "hi": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/FlowMessageWords"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null where no Hindi is written."
+    },
+    "hi_approved": {
+      "type": "boolean",
+      "description": "Whether WhatsApp has approved the Hindi; until it has, everyone gets the English."
+    }
+  },
+  "required": [
+    "template",
+    "approved",
+    "consent",
+    "en",
+    "hi",
+    "hi_approved"
+  ],
+  "additionalProperties": false
+}
+```
+
+### FlowMessageWords
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "body": {
+      "type": "string"
+    },
+    "buttons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "What each of its buttons says, in order, but the one that stops messages."
+    },
+    "stop": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What its button that stops messages says; null for one without it."
+    }
+  },
+  "required": [
+    "body",
+    "buttons",
+    "stop"
   ],
   "additionalProperties": false
 }

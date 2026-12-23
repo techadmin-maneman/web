@@ -1,7 +1,7 @@
 // What makes a flow's steps whole, and which may be published (src/policy/flows.ts).
 
 import { describe, expect, it } from "vitest";
-import { linksOf, outOfOrder } from "../../../src/policy/flow-lengths.ts";
+import { linksOf, swappedWaits, swappedWords } from "../../../src/policy/flow-lengths.ts";
 import { FlowDefinition, problemsOf, publishProblems, type FlowStep } from "../../../src/policy/flows.ts";
 
 const END: FlowStep = { id: "end", kind: "end", outcome: "done" };
@@ -226,34 +226,35 @@ describe("a flow's waits", () => {
   const linked = waits({ after: "visit", by: { days: first } }, { after: "visit", by: { days: 7 } });
 
   it("are out of order where a setting puts one before the wait it follows", () => {
-    expect(outOfOrder(linked, () => 10)).toEqual(["two comes before one, which it follows"]);
-    expect(outOfOrder(linked, () => 7)).toEqual([]);
-    expect(outOfOrder(linked, () => null)).toEqual([]);
+    expect(swappedWaits(linked, () => 10)).toEqual([{ step: "one", before: "two" }]);
+    expect(swappedWaits(linked, () => 10).map(swappedWords)).toEqual(["two comes before one, which it follows"]);
+    expect(swappedWaits(linked, () => 7)).toEqual([]);
+    expect(swappedWaits(linked, () => null)).toEqual([]);
   });
 
   it("count back from a time ahead, so the longer one comes first", () => {
     const back = (one: number, two: number) =>
-      outOfOrder(
+      swappedWaits(
         waits({ before: "credits_end", by: { days: one } }, { before: "credits_end", by: { days: two } }),
         () => null,
       );
     expect(back(30, 7)).toEqual([]);
-    expect(back(7, 30)).toEqual(["two comes before one, which it follows"]);
+    expect(back(7, 30)).toEqual([{ step: "one", before: "two" }]);
   });
 
   it("are held against each other in hours and in minutes", () => {
     const apart = (hours: number, minutes: number) =>
-      outOfOrder(waits({ after: "visit", by: { hours } }, { after: "visit", by: { minutes } }), () => null);
-    expect(apart(3, 120)).toEqual(["two comes before one, which it follows"]);
+      swappedWaits(waits({ after: "visit", by: { hours } }, { after: "visit", by: { minutes } }), () => null);
+    expect(apart(3, 120)).toEqual([{ step: "one", before: "two" }]);
     expect(apart(3, 240)).toEqual([]);
   });
 
   it("are not held against each other across moments, nor days against hours", () => {
     expect(
-      outOfOrder(waits({ after: "visit", by: { days: 7 } }, { after: "trigger", by: { days: 2 } }), () => null),
+      swappedWaits(waits({ after: "visit", by: { days: 7 } }, { after: "trigger", by: { days: 2 } }), () => null),
     ).toEqual([]);
     expect(
-      outOfOrder(waits({ after: "visit", by: { hours: 30 } }, { after: "visit", by: { days: 2 } }), () => null),
+      swappedWaits(waits({ after: "visit", by: { hours: 30 } }, { after: "visit", by: { days: 2 } }), () => null),
     ).toEqual([]);
   });
 });

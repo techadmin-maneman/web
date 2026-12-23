@@ -217,7 +217,7 @@ type Ops = Context<AppEnv>;
 /** A message a flow sends, and whether its words are locked; null for any other. */
 async function inFlows(c: Ops, message: string): Promise<{ message: TemplateName; locked: boolean } | null> {
   if (!isKnownTemplate(message)) return null;
-  const held = flowMessages(await listFlows(c.env.DB, c.var.log)).get(message);
+  const held = flowMessages(await listFlows(c.env.DB, c.var.deps.now(), c.var.log)).get(message);
   return held === undefined ? null : { message, locked: held.locked };
 }
 
@@ -257,7 +257,10 @@ async function sendApproved(c: Ops): Promise<void> {
 
 export function registerOpsMessageWords(app: App): void {
   app.openapi(listRoute, async (c) => {
-    const [flows, standings] = await Promise.all([listFlows(c.env.DB, c.var.log), wordingStandings(c.env.DB)]);
+    const [flows, standings] = await Promise.all([
+      listFlows(c.env.DB, c.var.deps.now(), c.var.log),
+      wordingStandings(c.env.DB),
+    ]);
     const messages = [...flowMessages(flows)].map(([message, { locked }]) => ({
       message,
       locked,

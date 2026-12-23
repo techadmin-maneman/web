@@ -13,7 +13,7 @@ import { parseArgs } from "node:util";
 import { SUBMITTED_TEMPLATES, type ApprovedButton } from "../../src/config/approved-templates.ts";
 import { CLIENT_ORIGIN } from "../../src/config/environments.ts";
 import { GOOGLE_REVIEW_LINK } from "../../src/config/reviews.ts";
-import { samplesOf } from "../../src/policy/template-samples.ts";
+import { samplesOf } from "../../src/domain/messages/template-samples.ts";
 import { templatePayload } from "../../src/providers/messaging/template-payload.ts";
 
 const { values } = parseArgs({

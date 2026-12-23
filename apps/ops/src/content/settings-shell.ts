@@ -39,6 +39,7 @@ export const settingsPageNames = {
   "care-hours": "Care hours",
   remedies: "Remedies",
   "quick-replies": "Quick replies",
+  flows: "Flows",
   stock: "Stock",
   purchasing: "Purchasing",
   "supply-plan": "Supply plan",

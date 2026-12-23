@@ -69,11 +69,20 @@ function timeOf(step: FlowStep, valueOf: (link: SettingLink) => number | null) {
   return { counts: `${unit === "days" ? "days" : "minutes"} from ${from}`, at: "before" in until ? -length : length };
 }
 
+/** Two waits out of order, by their steps' IDs: `step` stands first in the flow, and ends after `before`. */
+export interface Swapped {
+  readonly step: string;
+  readonly before: string;
+}
+
 /**
- * The waits that come before one they follow, with the settings as they stand: what is sent after such a wait is late
- * from the start. Only waits from one moment are held against each other, and days never against hours or minutes.
+ * The waits that end after one that follows them, with the settings as they stand: what is sent after the later one is
+ * late from the start. Only waits from one moment are held against each other, and days never against hours or minutes.
  */
-export function outOfOrder({ steps: list }: FlowDefinition, valueOf: (link: SettingLink) => number | null): string[] {
+export function swappedWaits(
+  { steps: list }: FlowDefinition,
+  valueOf: (link: SettingLink) => number | null,
+): Swapped[] {
   const steps = new Map(list.map((step) => [step.id, step]));
   return list.flatMap((earlier) => {
     const first = timeOf(earlier, valueOf);
@@ -82,7 +91,10 @@ export function outOfOrder({ steps: list }: FlowDefinition, valueOf: (link: Sett
     return list.flatMap((later) => {
       const then = after.has(later.id) ? timeOf(later, valueOf) : null;
       const early = then !== null && then.counts === first.counts && then.at < first.at;
-      return early ? [`${later.id} comes before ${earlier.id}, which it follows`] : [];
+      return early ? [{ step: earlier.id, before: later.id }] : [];
     });
   });
 }
+
+/** Two waits out of order, in words for whoever mends them. */
+export const swappedWords = ({ step, before }: Swapped): string => `${before} comes before ${step}, which it follows`;

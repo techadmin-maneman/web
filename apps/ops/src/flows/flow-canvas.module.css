@@ -1,0 +1,430 @@
+/* The canvas of a flow (./FlowCanvas.tsx): a dotted ground that scrolls both ways inside its frame. */
+
+.frame {
+  --local-card: var(--ops-tray); /* a step's card, and a path's head */
+  --local-lane: calc(var(--local-card) + var(--sp-16)); /* a path: a card with 8 px either side */
+  --local-reach: calc(var(--sp-12) + var(--sp-2)); /* a dashed line, from what it leaves to what it leads to */
+  --local-between: calc(var(--sp-12) / 2); /* half the room between two paths */
+  --local-tie: 90px; /* the dashed line from the start to what holds at any step */
+
+  position: relative;
+  border: var(--hairline) solid var(--ui-line);
+  border-radius: var(--ui-radius-box);
+  background-color: var(--ui-wash);
+  background-image: radial-gradient(var(--ui-line) var(--hairline), transparent var(--hairline));
+  background-size: var(--sp-20) var(--sp-20);
+}
+
+/* All the window leaves beneath the page's head, over the bar. */
+.canvas {
+  --local-above: 302px; /* the page's head and the bar */
+  --local-above-notice: 368px; /* and the notice over them */
+
+  height: calc(100vh - var(--local-above));
+  min-height: calc(10 * var(--sp-48));
+  overflow: auto;
+}
+
+.canvas.underNotice {
+  height: calc(100vh - var(--local-above-notice));
+}
+
+.tree {
+  --zoom: 1;
+  --local-foot: 140px; /* room under the last step, clear of the map */
+
+  zoom: var(--zoom);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: max-content;
+  padding: var(--sp-32) var(--sp-12) var(--local-foot);
+}
+
+/* The zoom and the key stand in a strip under the canvas, so they never cover a step. */
+.bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-12);
+  padding: var(--sp-8) var(--sp-12);
+  border-top: var(--hairline) solid var(--ui-line);
+  border-radius: 0 0 var(--ui-radius-box) var(--ui-radius-box);
+  background: var(--ui-raised);
+}
+
+.barLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-16);
+}
+
+.tools,
+.legend {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  border: var(--hairline) solid var(--ui-line);
+  border-radius: var(--ui-radius-button);
+  background: var(--ui-raised);
+}
+
+.tools {
+  padding: var(--sp-2) var(--sp-12) var(--sp-2) var(--sp-4);
+}
+
+.legend {
+  padding: var(--sp-4) var(--sp-8);
+  color: var(--ui-text-muted);
+  font-size: var(--fs-13);
+}
+
+.zoom {
+  min-width: var(--tap);
+  color: var(--ui-text-muted);
+  font-size: var(--fs-13);
+  text-align: center;
+}
+
+/* A column of steps, joined by lines. */
+.column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.link {
+  position: relative;
+  width: var(--rule-strong);
+  height: var(--tap);
+  background: var(--ui-line-control);
+}
+
+.link.short {
+  height: var(--sp-20);
+}
+
+.says {
+  position: absolute;
+  top: 50%;
+  left: var(--sp-20);
+  width: max-content;
+  transform: translateY(-50%);
+  color: var(--ui-text-muted);
+  font-size: var(--fs-13);
+}
+
+/* A step's card. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  width: var(--local-card);
+  padding: var(--sp-12);
+  border: var(--hairline) solid var(--ui-line-control);
+  border-radius: var(--ui-radius-box);
+  background: var(--ui-raised);
+  box-shadow: 0 var(--hairline) var(--sp-2) var(--ui-shade);
+  color: var(--ui-text);
+}
+
+.card:hover {
+  border-color: var(--ui-text-quiet);
+}
+
+.off {
+  border-style: dashed;
+  background: var(--ui-box-off);
+  color: var(--ui-text-muted);
+}
+
+.chosen {
+  outline: var(--focus-width) solid var(--ui-accent);
+  outline-offset: var(--focus-offset);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  color: var(--ui-text-muted);
+  font-size: var(--fs-13);
+}
+
+.badges {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  margin-left: auto;
+}
+
+.badges > * {
+  margin-block: 0;
+}
+
+.title {
+  font-weight: var(--weight-medium);
+}
+
+.line {
+  overflow: hidden;
+  color: var(--ui-text-soft);
+  font-size: var(--fs-13);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.held {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-8);
+  border-top: var(--hairline) solid var(--ui-line);
+  color: var(--ui-text-muted);
+  font-size: var(--fs-13);
+}
+
+.sub {
+  display: block;
+  color: var(--ui-text-muted);
+}
+
+/* The small steps: a wait, an end and a step gone to are pills, not cards. */
+.pill {
+  --local-pill-leading: 1.35;
+
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+  max-width: var(--local-lane);
+  padding: var(--sp-4) var(--sp-12);
+  border: var(--hairline) solid var(--ui-line-control);
+  border-radius: calc(var(--sp-36) / 2);
+  background: var(--ui-raised);
+  color: var(--ui-text);
+  font-size: var(--fs-13);
+  line-height: var(--local-pill-leading);
+}
+
+.pill.swapped {
+  border-color: var(--ui-error);
+}
+
+.pill > svg {
+  flex: none;
+}
+
+.trigger {
+  max-width: none;
+  border-left: var(--sp-4) solid var(--ui-strong);
+  white-space: nowrap;
+}
+
+.count {
+  color: var(--ui-text-muted);
+}
+
+.end {
+  background: var(--ui-tint);
+  color: var(--ui-text-muted);
+}
+
+.jump span {
+  text-decoration: underline;
+  text-decoration-color: var(--ui-line-control);
+  text-underline-offset: var(--focus-offset-wide);
+}
+
+/* A branch: its paths side by side under one bar; those that go on run down to one bar under them. */
+.split {
+  --over-left: 0;
+  --over-width: 0;
+  --under-left: 0;
+  --under-width: 0;
+
+  position: relative;
+  display: flex;
+  align-items: stretch;
+}
+
+.over,
+.under {
+  position: absolute;
+  height: var(--rule-strong);
+  background: var(--ui-line-control);
+}
+
+.over {
+  top: 0;
+  left: var(--over-left);
+  width: var(--over-width);
+}
+
+.under {
+  bottom: 0;
+  left: var(--under-left);
+  width: var(--under-width);
+}
+
+.arm {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 var(--local-between);
+}
+
+.drop {
+  flex: none;
+  width: var(--rule-strong);
+  height: var(--sp-16);
+  margin: calc(-1 * var(--hairline)) 0;
+  background: var(--ui-line-control);
+}
+
+.tail {
+  flex: 1;
+  width: var(--rule-strong);
+  min-height: var(--sp-20);
+  background: var(--ui-line-control);
+}
+
+/* A path's lane, outlined where a fall-off watches it. */
+.lane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-width: var(--local-lane);
+  border: var(--hairline) dashed transparent;
+  border-radius: var(--ui-radius-box);
+}
+
+.watched {
+  padding-top: var(--sp-8);
+  border-color: var(--ui-line-control);
+  background: var(--ui-raised);
+}
+
+.shut {
+  padding-bottom: var(--sp-12);
+}
+
+/* A fall-off's own steps, beside the path it leaves. */
+.side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--local-reach) var(--local-between) 0;
+}
+
+.sideHead {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-8);
+  width: var(--local-card);
+  margin-top: var(--sp-8);
+  padding: var(--sp-8);
+  border: var(--hairline) dashed var(--ui-line-control);
+  border-radius: var(--ui-radius-button);
+  background: var(--ui-raised);
+  font-size: var(--fs-13);
+}
+
+.sideHead > svg {
+  flex: none;
+  margin-top: var(--focus-offset-wide);
+  color: var(--ui-text-muted);
+}
+
+.sideHead::before {
+  position: absolute;
+  top: calc(var(--sp-36) / 2);
+  right: 100%;
+  width: var(--local-reach);
+  border-top: var(--rule-strong) dashed var(--ui-line-control);
+  content: "";
+}
+
+/* What holds at any step, beside the start, and under it the paths only that leads to. */
+.start {
+  position: relative;
+  isolation: isolate;
+}
+
+.anyTime {
+  position: absolute;
+  top: calc(-1 * var(--sp-4));
+  left: max(calc(100% + var(--sp-24)), calc(50% + var(--local-card) / 2 + var(--sp-32)));
+  width: var(--local-card);
+  border: var(--hairline) dashed var(--ui-line-control);
+  border-radius: var(--ui-radius-button);
+  background: var(--ui-raised);
+  font-size: var(--fs-13);
+}
+
+.anyTime::before {
+  --local-behind: -1; /* under the start it is tied to */
+
+  position: absolute;
+  z-index: var(--local-behind);
+  top: calc(var(--sp-36) / 2);
+  right: 100%;
+  width: var(--local-tie);
+  border-top: var(--rule-strong) dashed var(--ui-line-control);
+  content: "";
+}
+
+.anyFar {
+  left: calc(50% + var(--local-lane) + var(--sp-36));
+}
+
+.anyFar::before {
+  width: calc(2 * var(--local-tie));
+}
+
+.anyHead {
+  display: block;
+  padding: var(--sp-4) var(--sp-8);
+  color: var(--ui-text-muted);
+}
+
+.aside {
+  position: absolute;
+  top: calc(100% + var(--local-reach));
+  left: calc(-1 * (var(--sp-8) + var(--hairline)));
+}
+
+.aside::before {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  height: var(--local-reach);
+  border-left: var(--rule-strong) dashed var(--ui-line-control);
+  content: "";
+}
+
+/* The map, over the canvas's corner. */
+.map {
+  position: absolute;
+  display: grid;
+  right: var(--sp-24);
+  bottom: calc(var(--sp-72) + var(--sp-4));
+  padding: var(--sp-8);
+  border: var(--hairline) solid var(--ui-line-control);
+  border-radius: var(--ui-radius-button);
+  background: var(--ui-raised);
+  box-shadow: 0 var(--hairline) var(--sp-4) var(--ui-shade);
+}
+
+.mapStep {
+  fill: var(--ui-line-control);
+}
+
+.mapView {
+  fill: none;
+  stroke: var(--ui-accent);
+  stroke-width: var(--rule-strong);
+}

@@ -37,6 +37,12 @@ export interface MessageTemplate {
   readonly worded: WordedForms | null;
 }
 
+/** A message's template with its Hindi, which it does not go in until WhatsApp approves it. */
+export interface ShownTemplate extends MessageTemplate {
+  /** Its Hindi text where one waits for WhatsApp's approval; null otherwise. */
+  readonly awaitingHindi: ApprovedTemplate | null;
+}
+
 /** What is wrong with a message's rows, and the template to name to ops: null where it is wrong with every one's. */
 interface Fault {
   readonly template: TemplateName | null;
@@ -100,21 +106,29 @@ const noneHasRows = async (db: D1Database): Promise<boolean> =>
     .prepare("SELECT 1 FROM message_template_versions v JOIN message_template_texts t ON t.name = v.name LIMIT 1")
     .first()) === null;
 
+type RowRead = Readonly<Record<string, unknown>>;
+
+const ROWS_SQL = `SELECT v.message, v.name, v.category, v.image_header, t.language, t.body, t.takes, t.buttons, t.status
+  FROM message_template_versions v JOIN message_template_texts t ON t.name = v.name`;
+
 /** A message's template as its rows have it, the newest version WhatsApp has approved; or what is wrong with them. */
 async function fromRows(db: D1Database, message: TemplateName): Promise<MessageTemplate | Fault> {
-  const faulty = (fault: string): Fault => ({ template: message, fault });
-  const [templates, words] = await db.batch<Record<string, unknown>>([
-    db
-      .prepare(
-        `SELECT v.name, v.category, v.image_header, t.language, t.body, t.takes, t.buttons, t.status
-         FROM message_template_versions v JOIN message_template_texts t ON t.name = v.name
-         WHERE v.message = ?1 ORDER BY v.version DESC`,
-      )
-      .bind(message),
-    wordsStatement(db, message),
+  const [templates, words] = await db.batch<RowRead>([
+    db.prepare(`${ROWS_SQL} WHERE v.message = ?1 ORDER BY v.version DESC`).bind(message),
+    wordsStatement(db, [message]),
   ]);
   const results = templates?.results ?? [];
   if (results.length === 0 && (await noneHasRows(db))) return { template: null, fault: "they are empty" };
+  return inForceOf(message, results, words?.results ?? []);
+}
+
+/** The version in force of a message, from its rows, newest first, and those of its new words. */
+function inForceOf(
+  message: TemplateName,
+  results: readonly RowRead[],
+  words: readonly RowRead[],
+): MessageTemplate | Fault {
+  const faulty = (fault: string): Fault => ({ template: message, fault });
   const rows: Row[] = [];
   for (const result of results) {
     const row = Row.safeParse(result);
@@ -130,7 +144,7 @@ async function fromRows(db: D1Database, message: TemplateName): Promise<MessageT
   const english = rows.filter((row) => row.language === "en");
   const current = english.find((row) => row.status === "approved") ?? english.at(-1);
   if (current === undefined) return faulty("it has no row");
-  const worded = wordedForms(words?.results ?? []);
+  const worded = wordedForms(words);
   if (typeof worded === "string") return faulty(worded);
   const stopless = worded === null ? undefined : wordedLostItsStop(message, worded);
   if (stopless !== undefined) return faulty(`its new words in ${LANGUAGE_NAMES[stopless]} have lost their stop button`);
@@ -147,6 +161,37 @@ async function fromRows(db: D1Database, message: TemplateName): Promise<MessageT
 export async function templateBefore(db: D1Database, message: TemplateName): Promise<MessageTemplate> {
   const rows = await fromRows(db, message);
   return "fault" in rows ? fromCode(message) : rows;
+}
+
+/** The Hindi of a template in force that waits for WhatsApp's approval, from the message's rows. */
+function awaitingHindiOf(name: TemplateName, results: readonly RowRead[]): ApprovedTemplate | null {
+  const rows = results.flatMap((result) => Row.safeParse(result).data ?? []);
+  const waiting = rows.find((row) => row.name === name && row.language === "hi" && row.status === "awaiting");
+  return waiting === undefined ? null : formOf(waiting);
+}
+
+/** Each message's template as it goes now, to show; the code's where its rows are missing or broken, as a send has it. */
+export async function templatesToShow(
+  db: D1Database,
+  messages: readonly TemplateName[],
+): Promise<ReadonlyMap<TemplateName, ShownTemplate>> {
+  const [templates, words] = await db.batch<RowRead>([
+    db
+      .prepare(`${ROWS_SQL} WHERE v.message IN (SELECT value FROM json_each(?1)) ORDER BY v.version DESC`)
+      .bind(JSON.stringify(messages)),
+    wordsStatement(db, messages),
+  ]);
+  const rowsOf = Map.groupBy(templates?.results ?? [], ({ message }) => message);
+  const wordsOf = Map.groupBy(words?.results ?? [], ({ message }) => message);
+  return new Map(
+    messages.map((message) => {
+      const rows = rowsOf.get(message) ?? [];
+      const held = inForceOf(message, rows, wordsOf.get(message) ?? []);
+      if (!("fault" in held)) return [message, { ...held, awaitingHindi: awaitingHindiOf(held.name, rows) }];
+      const code = fromCode(message);
+      return [message, { ...code, awaitingHindi: code.forms.hi === null ? approvedTemplate(code.name, "hi") : null }];
+    }),
+  );
 }
 
 /** Whether a message has all its template asks for, in each language it may go in. */

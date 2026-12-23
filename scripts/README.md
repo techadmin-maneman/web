@@ -133,7 +133,7 @@ Each writes **test records**, named "Staging test", on staging or in the owner's
 | `warehouse-check.ts`         | whether the reporting copy's schema is what its migrations make                                                                                                                                         | `.env.analytics-supabase`                                            | no                                             |
 | `usage-actions.ts`           | the named actions Care and Growth pick from (`src/config/usage-actions.ts`) and the project's capture settings, as they would be written to PostHog; `--apply` writes them                              | `--env-file=.env.posthog`, the setup key                             | PostHog, with `--apply`                        |
 
-`src/policy/template-samples.ts` holds the sample values `whatsapp-templates.ts` gives WhatsApp's reviewers.
+The sample values `whatsapp-templates.ts` gives WhatsApp's reviewers are in `src/domain/messages/template-samples.ts`.
 
 ## fidelity/
 

@@ -134,6 +134,12 @@
     "openapi-typescript": {
       "typescript": "$typescript"
     },
+    "svgo": {
+      "css-select": "7.0.0"
+    },
+    "vite-prerender-plugin": {
+      "node-html-parser": "9.0.22"
+    },
     "ws@^7": "7.5.14",
     "ws@^8": "8.23.1"
   },

@@ -4,6 +4,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
+import { aPerson } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 
@@ -19,6 +20,9 @@ interface Summary {
   version: number | null;
   published_by: string | null;
   draft: number | null;
+  in_it: number | null;
+  calls: number;
+  awaiting: number;
 }
 
 interface Version {
@@ -29,11 +33,23 @@ interface Version {
   problems: string[];
 }
 
-interface Flow extends Omit<Summary, "starts" | "only_for" | "messages" | "draft" | "published_by"> {
+interface Flow extends Omit<
+  Summary,
+  "starts" | "only_for" | "messages" | "calls" | "awaiting" | "draft" | "published_by"
+> {
   step_locks: Record<string, string> | null;
   versions: Version[];
   links: { setting: string; key?: string; value: number | null }[];
   reminder_hour: number | null;
+  waiting: Record<string, number>;
+  messages: {
+    template: string;
+    approved: boolean;
+    consent: string | null;
+    en: { body: string; buttons: string[]; stop: string | null } | null;
+    hi: { body: string } | null;
+    hi_approved: boolean;
+  }[];
 }
 
 let ops: App;
@@ -99,7 +115,14 @@ describe("the flows", () => {
     const first = "week comes before first_days, which it follows";
     const problems = [first, "day_none comes before first_days, which it follows"];
     expect((await flows()).filter((each) => each.problems.length > 0)).toMatchObject([{ id: "fit", problems }]);
-    expect(await flow("fit")).toMatchObject({ problems, versions: [{ problems }, { problems: [first] }] });
+    const week = { step: "first_days", before: "week" };
+    expect(await flow("fit")).toMatchObject({
+      problems,
+      versions: [
+        { problems, swapped: [week, { step: "first_days", before: "day_none" }] },
+        { problems: [first], swapped: [week] },
+      ],
+    });
   });
 
   it("keeps a draft apart from the version in force, which a later one published replaces", async () => {
@@ -175,6 +198,125 @@ describe("the flows", () => {
       versions: [],
       problems: ["it has no version"],
     });
+  });
+
+  it("counts the clients in a flow, each once, and where those on the version in force stand", async () => {
+    const at = NOW.toISOString();
+    for (const [id, mobile] of [
+      ["p-1", "+919810000001"],
+      ["p-2", "+919810000002"],
+      ["p-3", "+919810000003"],
+      ["p-4", "+919810000004"],
+    ] as const) {
+      await aPerson({ id, mobile_e164: mobile });
+    }
+    const runs = [
+      { id: "two-visits-1", who: "p-1", version: 2, step: "week", walked: null, ended: null },
+      { id: "two-visits-2", who: "p-1", version: 2, step: "week", walked: null, ended: null },
+      { id: "moved-on", who: "p-2", version: 1, step: "nudge", walked: 2, ended: null },
+      { id: "older", who: "p-3", version: 1, step: "week", walked: null, ended: null },
+      { id: "over", who: "p-4", version: 2, step: "week", walked: null, ended: at },
+    ];
+    for (const { id, who, version, step, walked, ended } of runs) {
+      await run(
+        `INSERT INTO flow_runs (id, flow_id, version, person_id, subject_kind, subject_id, event, counted_from, moment_at,
+           started_at, step, walked_version, ended_at, outcome)
+         VALUES (?1, 'after', ?2, ?3, 'appointment', ?1, 'demo_done', '', ?4, ?4, ?5, ?6, ?7, ?8)`,
+        id,
+        version,
+        who,
+        at,
+        step,
+        walked,
+        ended,
+        ended === null ? null : "done",
+      );
+    }
+    const counts = Object.fromEntries((await flows()).map(({ id, in_it, calls }) => [id, [in_it, calls]]));
+    expect([counts.after, counts.fit]).toEqual([
+      [3, 0],
+      [0, 0],
+    ]);
+    // The engine holds nobody in these, though three of them wait: a count would say nobody waits.
+    for (const id of ["recall", "moves", "referrals", "account"]) expect(counts[id]).toEqual([null, 0]);
+    expect(await flow("after")).toMatchObject({ in_it: 3, waiting: { week: 1, nudge: 1 } });
+    expect(await flow("recall")).toMatchObject({ in_it: null, waiting: {} });
+  });
+
+  it("gives what each message says, as its rows have it, and whether WhatsApp has approved it", async () => {
+    await run(
+      "UPDATE message_template_texts SET body = 'Hi {{1}}, changed.', takes = '[1]' WHERE name = 'fit_nudge_v1' AND language = 'en'",
+    );
+    const { messages } = await flow("after");
+    expect(messages.map(({ consent }) => consent)).toEqual([
+      "whatsapp_visits",
+      "whatsapp_launches",
+      "whatsapp_launches",
+    ]);
+    expect(messages.find(({ template }) => template === "fit_nudge_v1")?.en?.body).toBe("Hi Rohit, changed.");
+    expect(messages.map(({ en }) => en?.stop)).toEqual([null, "Stop these messages", "Stop these messages"]);
+    expect(messages.flatMap(({ en }) => en?.buttons)).not.toContain("Stop these messages");
+    for (const { en, hi } of messages) expect(`${en?.body ?? "{{"} ${hi?.body ?? ""}`).not.toContain("{{");
+    // Its words are WhatsApp's own.
+    expect((await flow("code")).messages).toMatchObject([{ consent: null, en: null, hi: null, hi_approved: false }]);
+  });
+
+  it("tells of a message WhatsApp has not approved", async () => {
+    await run("UPDATE message_template_texts SET status = 'awaiting' WHERE name LIKE 'recall_notice%'");
+    expect((await flow("recall")).messages).toMatchObject([{ approved: false, hi_approved: false }]);
+    expect((await flows()).find(({ id }) => id === "recall")?.awaiting).toBe(1);
+  });
+
+  it("tells Hindi that waits for WhatsApp from Hindi not written", async () => {
+    const said = async (id: string, name: string) =>
+      (await flow(id)).messages.find(({ template }) => template === name);
+    expect(await said("payments", "custom_order_paid_v1")).toMatchObject({
+      hi: { body: expect.any(String) as string },
+      hi_approved: false,
+    });
+    expect(await said("payments", "advance_link_v1")).toMatchObject({ hi: null, hi_approved: false });
+    expect(await said("day", "technician_arrived_v1")).toMatchObject({ hi_approved: true });
+    // The Hindi shown is of the version that goes now, not of a newer one that waits whole.
+    await run("UPDATE message_template_texts SET status = 'awaiting' WHERE name = 'consultation_booked_v2'");
+    await run(
+      "UPDATE message_template_texts SET status = 'awaiting' WHERE name = 'consultation_booked_v1' AND language = 'hi'",
+    );
+    await run("UPDATE message_template_texts SET body = 'newer', takes = '[]' WHERE name = 'consultation_booked_v2'");
+    const booked = (await flow("booking")).messages.find(({ template }) => template.startsWith("consultation_booked"));
+    expect(booked).toMatchObject({ approved: true, hi: { body: expect.any(String) as string }, hi_approved: false });
+    expect([booked?.en?.body, booked?.hi?.body]).not.toContain("newer");
+  });
+
+  it("gives the words ops gave a message once WhatsApp has passed both languages, and the old until then", async () => {
+    const said = async (id: string, name: string) =>
+      (await flow(id)).messages.find(({ template }) => template === name);
+    const reworded = async (message: string, hindi: string) => {
+      await run(
+        `INSERT INTO message_wordings (id, message, version, name, category, image_header, revision, created_at)
+         VALUES ('${message}', '${message}', 1, '${message}_w1_abc', 'utility', 0, 'r', '2026-09-21T06:30:00.000Z')`,
+      );
+      await run(
+        `INSERT INTO message_wording_texts (wording_id, language, body, takes, buttons, status)
+         VALUES ('${message}', 'en', 'Pay {{1}} now.', '[2]', '[]', 'passed'),
+                ('${message}', 'hi', 'अभी {{1}} दें।', '[2]', '[]', '${hindi}')`,
+      );
+    };
+    const before = await said("payments", "advance_link_v1");
+    await reworded("advance_link_v1", "with_whatsapp");
+    expect(await said("payments", "advance_link_v1")).toEqual(before);
+    await run("UPDATE message_wording_texts SET status = 'passed'");
+    // Only its new words have a Hindi, so its samples are the English ones.
+    expect(await said("payments", "advance_link_v1")).toMatchObject({
+      approved: true,
+      en: { body: "Pay Rs. 5,000 now." },
+      hi: { body: "अभी Rs. 5,000 दें।" },
+      hi_approved: true,
+    });
+
+    await run("UPDATE message_template_texts SET status = 'awaiting' WHERE name LIKE 'recall_notice%'");
+    await reworded("recall_notice_v2", "passed");
+    expect((await flow("recall")).messages).toMatchObject([{ approved: true, hi_approved: true }]);
+    expect((await flows()).find(({ id }) => id === "recall")?.awaiting).toBe(0);
   });
 
   it("refuses a flow there is not", async () => {

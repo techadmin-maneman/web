@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { approvedTemplate, SUBMITTED_TEMPLATES, type TemplateForm } from "../../../src/config/approved-templates.ts";
 import type { TemplateName } from "../../../src/config/message-templates.ts";
-import { samplesOf } from "../../../src/policy/template-samples.ts";
+import { samplesOf } from "../../../src/domain/messages/template-samples.ts";
 import { templatePayload } from "../../../src/providers/messaging/template-payload.ts";
 
 const NUMBER = "919800000000";
