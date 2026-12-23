@@ -95,6 +95,12 @@ export function fromTheHour(was: FlowDefinition, now: FlowDefinition): FlowDefin
   return { ...now, steps };
 }
 
+/** The same of a flow ops made: what starts it, whom it is for and its words are theirs to change. */
+export const madeEditProblems = (now: FlowDefinition): string[] => [
+  ...shapeProblems(now),
+  ...inTheNight(now).map((id) => `${id} goes at once after a wait in days`),
+];
+
 /** Why an edit of a version may not be kept; empty where it may. Locks that cannot be read, null, let nothing be. */
 export function editProblems(was: FlowDefinition, now: FlowDefinition, locks: StepLocks | null): string[] {
   if (locks === null) return ["its locks cannot be read"];

@@ -1,9 +1,10 @@
 // The write that puts a version of a flow in force, and the deletion of one that never was
 // (docs/decisions/0436-flows-as-data.md).
 
+import type { Rows } from "../../lib/rows.ts";
 import { ENGINE, type FlowDefinition } from "../../policy/flows.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
-import { BESIDE, choicesRefused, flowsSharing, switchingOff, type Others } from "./sharing.ts";
+import { BESIDE, choicesRefused, flowsSharing, switchingOff, type Others, type Unchosen } from "./sharing.ts";
 
 interface Publishing extends Written {
   readonly id: string;
@@ -11,43 +12,60 @@ interface Publishing extends Written {
   /** The version in force it was held against; null before the first publish. */
   readonly live: { readonly version: number; readonly definition: FlowDefinition } | null;
   readonly others: Others;
+  /** How many changes it holds, for the log; null before the first publish. */
+  readonly changes: number | null;
+  /** Done once nothing refuses it, before the version it takes over from does. */
+  readonly before: () => Promise<void>;
 }
 
 type Published =
   | { readonly kind: "done" }
   /** Someone changed, published or switched something since. */
   | { readonly kind: "moved" }
-  /** Nothing was said of these, which start from the same thing. */
-  | { readonly kind: "unchosen"; readonly flows: readonly string[] };
+  | Unchosen;
 
 /**
  * Puts a draft that passed its checks in force. The first publish switches the flow on, and only what comes about from
  * then on starts it. Where the flow is on, or goes on now, whatever flow it comes to share a start with is chosen for.
+ * Its engine is this release's, whatever it holds: the one before serves only its own versions' waits, so it passes over
+ * this one (docs/decisions/0441-calls-in-the-flows.md).
  */
 export async function putInForce(db: D1Database, given: Publishing): Promise<Published> {
-  const { id, draft, live, others, now } = given;
-  const wasOn = (await db.prepare("SELECT is_on FROM flows WHERE id = ?1").bind(id).first<number>("is_on")) === 1;
+  const { id, draft, live, others, changes, now } = given;
+  const flow = await db
+    .prepare("SELECT is_on, made_at FROM flows WHERE id = ?1")
+    .bind(id)
+    .first<Pick<Rows["flows"], "is_on" | "made_at">>();
+  if (flow === null) return { kind: "moved" };
+  const wasOn = flow.is_on === 1;
   const goesOn = live === null || wasOn;
-  const { sharing, beside } = await flowsSharing(db, id, { was: live?.definition ?? null, now: draft.definition });
+  const { sharing, beside } = await flowsSharing(db, id, {
+    ...{ made: flow.made_at !== null, was: live?.definition ?? null, now: draft.definition },
+  });
   const refused = choicesRefused(goesOn ? sharing : [], others);
   if (refused !== null) return refused;
+  await given.before();
   const at = now.toISOString();
+  // A release may have brought a version since the draft was begun: the highest is the one in force.
+  const version = Math.max(draft.version, (live?.version ?? 0) + 1);
   const landed = {
     sql: (first: number) =>
       `EXISTS (SELECT 1 FROM flow_versions p WHERE p.flow_id = ?${String(first)}
          AND p.version = ?${String(first + 1)} AND p.live_at = ?${String(first + 2)})`,
-    binds: [id, draft.version, at],
+    binds: [id, version, at],
   };
+  const detail = { version, ...(changes === null ? {} : { changes }) };
   const [done] = await db.batch([
     db
       .prepare(
-        `UPDATE flow_versions SET live_at = ?4, published_at = ?4, published_by = ?5, engine = ${String(ENGINE)}
+        `UPDATE flow_versions SET version = ?9, live_at = ?4, published_at = ?4, published_by = ?5,
+           engine = ${String(ENGINE)}
          WHERE flow_id = ?1 AND version = ?2 AND live_at IS NULL AND definition = ?3
            AND (SELECT MAX(l.version) FROM flow_versions l WHERE l.flow_id = ?1 AND l.live_at IS NOT NULL) IS ?6
            AND (SELECT f.is_on FROM flows f WHERE f.id = ?1) = ?7 AND ${BESIDE} = ?8`,
       )
-      .bind(id, draft.version, draft.text, at, given.actor.id, live?.version ?? null, wasOn ? 1 : 0, beside),
-    auditStatementWhen(db, opsEntry(given, "flow.publish", { kind: "flow", id }, { version: draft.version }), now, {
+      .bind(id, draft.version, draft.text, at, given.actor.id, live?.version ?? null, wasOn ? 1 : 0, beside, version),
+    auditStatementWhen(db, opsEntry(given, "flow.publish", { kind: "flow", id }, detail), now, {
       sql: "changes() = 1",
       binds: [],
     }),

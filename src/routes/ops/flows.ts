@@ -255,16 +255,36 @@ const discardRoute = opsRoute({
   responses: { ...answered, 404: errorResponse("not_found"), 409: errorResponse(`${MOVED}; ${LOCKED}`) },
 });
 
+const PublishBody = {
+  required: true,
+  ...json(
+    z
+      .object({
+        ...Edited,
+        others: z
+          .record(z.string(), z.enum(["on", "off"]))
+          .optional()
+          .openapi({
+            description: "Whether each other flow that starts from the same thing stays on, by its ID.",
+          }),
+      })
+      .strict()
+      .openapi("FlowPublish"),
+  ),
+};
+
 const publishRoute = opsRoute({
   method: "post",
   path: "/api/flows/{id}/publish",
   summary:
     "Put a flow's draft in force for whoever starts it from now; a client part-way finishes on the version they started",
-  request: { params, body: MarkedBody },
+  request: { params, body: PublishBody },
   responses: {
     ...answered,
     404: errorResponse("not_found"),
-    409: errorResponse(`${MOVED}; ${LOCKED}; not_ready: a check stops it, and fields names each`),
+    409: errorResponse(
+      `${MOVED}; ${LOCKED}; not_ready: a check stops it, and fields names each; shares_start: fields names the flows on that start from the same thing`,
+    ),
   },
 });
 
@@ -363,7 +383,9 @@ function registerDrafts(app: App): void {
 
   app.openapi(publishRoute, async (c) => {
     const { id } = c.req.valid("param");
-    const published = await publishDraft(c.env.DB, editOf(c, id, c.req.valid("json").based_on), c.var.log);
+    const { based_on, others = {} } = c.req.valid("json");
+    const published = await publishDraft(c.env.DB, { ...editOf(c, id, based_on), others }, c.var.log);
+    if (published.kind === "unchosen") return refuse(c, "shares_start", [...published.flows]);
     if (published.kind === "faults") {
       return refuse(c, "not_ready", [...new Set(published.faults.map(({ check }) => check))]);
     }

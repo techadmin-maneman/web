@@ -272,7 +272,7 @@ describe("a write another came before, between its reads and its own", () => {
     const wrote = {
       kept: () => saveDraft(db, { ...mine, definition: waits(live, "two_days", 5) }),
       discarded: () => discardDraft(db, mine),
-      published: () => publishDraft(db, mine, createLogger()),
+      published: () => publishDraft(db, { ...mine, others: {} }, createLogger()),
     };
     expect(await wrote[what]()).toEqual({ kind: "moved" });
     expect(await rows()).toEqual(left);

@@ -31,6 +31,8 @@ const run = (sql: string, ...values: unknown[]) =>
   env.DB.prepare(sql)
     .bind(...values)
     .run();
+/** Nothing to count, and nobody to enter first. */
+const PLAIN = { changes: null, before: () => Promise.resolve() };
 const looks = async (now = NOW) => {
   const pass = passOf({ db: env.DB, now, log: createLogger(), hours: 18, figures: FIGURES });
   return serveMadeFlows(env.DB, () => Promise.resolve(pass), await madeSources(env.DB));
@@ -64,7 +66,7 @@ async function drafted(id: string, definition: FlowDefinition, version = 1) {
 /** A flow drafted and put in force for the first time. */
 async function published(id: string, definition: FlowDefinition, now = NOW, others: Others = {}) {
   const draft = await drafted(id, definition);
-  return putInForce(env.DB, { ...by(now), id, draft, live: null, others });
+  return putInForce(env.DB, { ...by(now), id, draft, live: null, others, ...PLAIN });
 }
 
 /** The same, where the test is about what comes after. */
@@ -108,7 +110,7 @@ describe("a flow never published", () => {
 
   it("is not put in force by words that changed since, nor twice", async () => {
     const draft = await drafted("one", defined(["number_left"]));
-    const given = { ...by(), id: "one", live: null, others: {} };
+    const given = { ...by(), id: "one", live: null, others: {}, ...PLAIN };
     expect(await putInForce(env.DB, { ...given, draft: { ...draft, text: "{}" } })).toEqual({ kind: "moved" });
     expect(await on()).toEqual([{ id: "one", is_on: 0 }]);
     expect(await audited()).toEqual([]);
@@ -203,7 +205,7 @@ describe("two flows with one start", () => {
     const drafts = [await drafted("one", LEFT), await drafted("two", LEFT)];
     const done = await Promise.all(
       ["one", "two"].map((id, at) =>
-        putInForce(env.DB, { ...by(), id, draft: drafts[at] ?? expect.fail(), live: null, others: {} }),
+        putInForce(env.DB, { ...by(), id, draft: drafts[at] ?? expect.fail(), live: null, others: {}, ...PLAIN }),
       ),
     );
     expect(done.map(({ kind }) => kind).toSorted()).not.toEqual(["done", "done"]);
@@ -221,7 +223,7 @@ describe("a start added to a flow in force", () => {
   const WAS = defined(["no_show_ruled"]);
   const live = { version: 1, definition: WAS };
   const change = async (now: Date, others: Others, definition = defined(["no_show_ruled", "number_left"])) =>
-    putInForce(env.DB, { ...by(now), id: "two", draft: await drafted("two", definition, 2), live, others });
+    putInForce(env.DB, { ...by(now), id: "two", draft: await drafted("two", definition, 2), live, others, ...PLAIN });
 
   it("is asked of the flow that has it, and takes nobody from before the change", async () => {
     await up("one", defined(["number_left"]), later(-60));
@@ -244,7 +246,9 @@ describe("a start added to a flow in force", () => {
     const now = defined(["no_show_ruled"]);
     const was = { version: 1, definition: defined(["number_left"]) };
     const draft = await drafted("two", now, 2);
-    expect(await putInForce(env.DB, { ...by(), id: "two", draft, live: was, others: {} })).toEqual({ kind: "done" });
+    expect(await putInForce(env.DB, { ...by(), id: "two", draft, live: was, others: {}, ...PLAIN })).toEqual({
+      kind: "done",
+    });
     await looks(later(1));
     expect(await rows("SELECT person_id AS who, version FROM flow_runs")).toEqual([{ who: ONE, version: 1 }]);
   });
@@ -257,7 +261,7 @@ describe("a start added to a flow in force", () => {
     const draft = await drafted("two", defined(["no_show_ruled", "messaged_us"]), 3);
     await up("three", defined(["messaged_us"]), later(1));
     const was = { version: 2, definition: defined(["no_show_ruled", "number_left"]) };
-    const off = { ...by(later(2)), id: "two", draft, live: was, others: {} };
+    const off = { ...by(later(2)), id: "two", draft, live: was, others: {}, ...PLAIN };
     expect(await putInForce(env.DB, off)).toEqual({ kind: "done" });
     expect(await on()).toContainEqual({ id: "two", is_on: 0 });
   });

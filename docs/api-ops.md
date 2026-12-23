@@ -21171,7 +21171,7 @@ Request body:
 
 ```json
 {
-  "$ref": "#/components/schemas/FlowDraftNamed"
+  "$ref": "#/components/schemas/FlowPublish"
 }
 ```
 
@@ -21301,7 +21301,7 @@ Request body:
 }
 ```
 
-**409**: superseded: someone changed or published it since; read the flow again; not_changeable: no one may change it, or its version in force cannot be read; not_ready: a check stops it, and fields names each
+**409**: superseded: someone changed or published it since; read the flow again; not_changeable: no one may change it, or its version in force cannot be read; not_ready: a check stops it, and fields names each; shares_start: fields names the flows on that start from the same thing
 
 ```json
 {
@@ -21320,7 +21320,8 @@ Request body:
               "enum": [
                 "not_ready",
                 "not_changeable",
-                "superseded"
+                "superseded",
+                "shares_start"
               ]
             }
           },
@@ -51396,6 +51397,7 @@ Request body:
             "device_revoked",
             "sign_in_stopped",
             "superseded",
+            "shares_start",
             "out_of_order",
             "not_today",
             "already_started",
@@ -61043,6 +61045,7 @@ Request body:
             "device_revoked",
             "sign_in_stopped",
             "superseded",
+            "shares_start",
             "out_of_order",
             "not_today",
             "already_started",
@@ -78935,6 +78938,35 @@ Request body:
     "based_on": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "based_on"
+  ],
+  "additionalProperties": false
+}
+```
+
+### FlowPublish
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "based_on": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "others": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "enum": [
+          "on",
+          "off"
+        ]
+      },
+      "description": "Whether each other flow that starts from the same thing stays on, by its ID."
     }
   },
   "required": [

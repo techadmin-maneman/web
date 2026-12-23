@@ -10,12 +10,18 @@ import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts
 export type Others = Readonly<Record<string, "on" | "off">>;
 
 /** The flows on beside flow ?1, each with its version in force. */
-const ON_BESIDE = `SELECT f.id, f.locked, MAX(v.version) AS version, v.definition FROM flows f
+const ON_BESIDE = `SELECT f.id, f.locked, f.made_at, MAX(v.version) AS version, v.definition FROM flows f
   JOIN flow_versions v ON v.flow_id = f.id AND v.live_at IS NOT NULL
   WHERE f.is_on = 1 AND f.id <> ?1 GROUP BY f.id ORDER BY f.id`;
 
 /** Those flows as one text, for a write's WHERE: it differs once any is switched, published or added. */
 export const BESIDE = `(SELECT COALESCE(group_concat(b.id || ' ' || b.version), '') FROM (${ON_BESIDE}) b)`;
+
+/** Nothing was said of these, which start from the same thing. */
+export interface Unchosen {
+  readonly kind: "unchosen";
+  readonly flows: readonly string[];
+}
 
 interface Beside {
   /** Those that start from the same thing for the same person, by ID. */
@@ -34,19 +40,20 @@ function definitionOf(text: string): FlowDefinition | null {
 
 /**
  * The flows on that share a start with `now` and did not with `was`, the version it takes over from where it is on. A
- * locked one is never switched off, so nothing is asked of it; one that cannot be read takes nobody.
+ * locked one is never switched off, so nothing is asked of it; one that cannot be read takes nobody. Two that a release
+ * brought are meant to start from one thing, as a booking's message and the visit's own do.
  */
 export async function flowsSharing(
   db: D1Database,
   id: string,
-  { was, now }: { readonly was: FlowDefinition | null; readonly now: FlowDefinition },
+  { made, was, now }: { readonly made: boolean; readonly was: FlowDefinition | null; readonly now: FlowDefinition },
 ): Promise<Beside> {
   const { results } = await db
     .prepare(ON_BESIDE)
     .bind(id)
-    .all<{ id: string; locked: number; version: number; definition: string }>();
-  const sharing = results.filter(({ locked, definition }) => {
-    const other = locked === 1 ? null : definitionOf(definition);
+    .all<{ id: string; locked: number; made_at: string | null; version: number; definition: string }>();
+  const sharing = results.filter(({ locked, made_at, definition }) => {
+    const other = locked === 1 || (!made && made_at === null) ? null : definitionOf(definition);
     if (other === null) return false;
     const before = was === null ? [] : sharedStarts(was, other);
     return sharedStarts(now, other).some((event) => !before.includes(event));
@@ -61,7 +68,7 @@ export async function flowsSharing(
 export function choicesRefused(
   sharing: readonly string[],
   others: Others,
-): { readonly kind: "unchosen"; readonly flows: readonly string[] } | { readonly kind: "moved" } | null {
+): Unchosen | { readonly kind: "moved" } | null {
   const flows = sharing.filter((id) => others[id] === undefined);
   if (flows.length > 0) return { kind: "unchosen", flows };
   return Object.keys(others).every((id) => sharing.includes(id)) ? null : { kind: "moved" };
