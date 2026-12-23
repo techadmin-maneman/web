@@ -219,6 +219,26 @@ describe("publishing a flow", () => {
     expect(await problems(flow([note(id)], "number_left"))).toEqual([expect.stringContaining("about none")]);
   });
 
+  it("refuses, in a flow about none, a message whose words approved since say the visit's day, still with WhatsApp", async () => {
+    const plain = { text: "Hi {{1}}, a line from the team at Mane Man.", labels: [] };
+    const id = await added({ ...aboutTheirVisit(), words: { en: plain, hi: { text: HI, labels: [] } } });
+    await pass(id);
+    expect(await problems(flow([note(id)], "number_left"))).toEqual([]);
+    const columns = "category, image_header, revision, approved_by, approved_at, created_at";
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO message_wordings (id, message, version, name, ${columns})
+         SELECT 'since', message, version + 1, 'since_w2', ${columns} FROM message_wordings WHERE message = ?1`,
+      ).bind(id),
+      env.DB.prepare(
+        `INSERT INTO message_wording_texts (wording_id, language, body, takes, buttons, status)
+         SELECT 'since', t.language, t.body || ' {{2}}.', '[1,2]', t.buttons, 'with_whatsapp'
+         FROM message_wording_texts t JOIN message_wordings w ON w.id = t.wording_id WHERE w.message = ?1`,
+      ).bind(id),
+    ]);
+    expect(await problems(flow([note(id)], "number_left"))).toEqual([expect.stringContaining("about none")]);
+  });
+
   it("takes a copy's own second detail, which is not the visit's day", async () => {
     const copy = await copied("visit_reminder_v1");
     expect((await messageWords(env.DB, copy)).going.en?.takes).toContain(2);

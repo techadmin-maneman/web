@@ -10,6 +10,16 @@ import { ownMessage } from "../messages/own-messages.ts";
 import { hasStop } from "../messages/template-form.ts";
 import { wordedForms, wordsStatement } from "../messages/wording-in-force.ts";
 
+/** Whether any words approved say the visit's day: those still with WhatsApp go out by themselves once it passes them. */
+const saysDay = async (db: D1Database, id: OwnMessageId): Promise<boolean> =>
+  (await db
+    .prepare(
+      `SELECT 1 FROM message_wordings w JOIN message_wording_texts t ON t.wording_id = w.id, json_each(t.takes) takes
+       WHERE w.message = ?1 AND w.approved_at IS NOT NULL AND w.let_go_at IS NULL AND takes.value = ?2 LIMIT 1`,
+    )
+    .bind(id, OWN_DETAILS.visit_day)
+    .first()) !== null;
+
 async function messageAsPublished(db: D1Database, id: OwnMessageId): Promise<OwnMessage | null> {
   const message = await ownMessage(db, id);
   if (message === null) return null;
@@ -19,6 +29,7 @@ async function messageAsPublished(db: D1Database, id: OwnMessageId): Promise<Own
   // Words whose rows cannot be read are none, as the sender takes them.
   if (forms === null || typeof forms === "string") return { ...what, words: null };
   const { en, hi } = forms;
+  const isDaySaid = message.copiedFrom === null && (await saysDay(db, id));
   return {
     ...what,
     words: {
@@ -26,7 +37,7 @@ async function messageAsPublished(db: D1Database, id: OwnMessageId): Promise<Own
       category: en.category === hi.category ? en.category : `${en.category} and ${hi.category}`,
       hasStop: hasStop(en.buttons) && hasStop(hi.buttons),
       // A copy of one of the code's says that one's details, which are not ours by number.
-      saysVisitDay: message.copiedFrom === null && [en, hi].some(({ takes }) => takes.includes(OWN_DETAILS.visit_day)),
+      saysVisitDay: isDaySaid,
     },
   };
 }
