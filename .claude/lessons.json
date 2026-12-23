@@ -5487,6 +5487,32 @@
    "added": "2026-12-23",
    "ref": "test/node/apps/ops/flow-diff-edits.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M501",
+   "class": "data",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "a rule kept by a list of the code's own kinds, or by a source's own figure, is asked of what ops add and change too: ops' own message skipped the once-an-evening hold, was dropped behind a longer wait and never reached whoever was let finish",
+   "source": "PR-32-master-23-dec",
+   "added": "2026-12-23",
+   "ref": "test/worker/flows/still-goes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M502",
+   "class": "ui",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "a name kept by a thing's ID for where it stood holds only while it stands there, and two things of one name are told apart wherever a line leads to one: a wait moved off its path was still called by it",
+   "source": "PR-32-master-23-dec",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/publish-words.test.ts",
+   "automate": "test"
   }
  ]
 }

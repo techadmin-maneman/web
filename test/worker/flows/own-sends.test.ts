@@ -5,6 +5,8 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { composeOwnMessage } from "../../../src/domain/flows/own-sends.ts";
+import { switchFlow } from "../../../src/domain/flows/switching.ts";
+import { createLogger } from "../../../src/log.ts";
 import { stopByReply } from "../../../src/domain/messages/stop-messages.ts";
 import { changeOwnMessage, copyMessage, ownMessage } from "../../../src/domain/messages/own-messages.ts";
 import { grantCredits } from "../../../src/domain/money/credits.ts";
@@ -95,6 +97,11 @@ const aDemo = (row = {}) =>
   });
 const agreesToLaunches = (granted = 1) =>
   aConsent(PERSON, { purpose: "whatsapp_launches", granted, created_at: NOW.toISOString() });
+
+/** A flow switched off as ops do, whoever is in it stopped or let finish. */
+async function switchedOff(id: string, stop_them: boolean): Promise<void> {
+  expect(await switchFlow(env.DB, { ...ASHA, id, on: false, stop_them }, createLogger())).toEqual({ kind: "done" });
+}
 
 /** A message with its words named, as an approval names them, and passed by WhatsApp. */
 async function passed(id: OwnMessageId): Promise<OwnMessageId> {
@@ -264,7 +271,7 @@ describe("a message ops wrote, once queued, is not sent", () => {
 
   it.each([
     ["no flow sends it", () => run("UPDATE outbound_messages SET flow_run_id = NULL, flow_step = NULL")],
-    ["its flow is off", () => run("UPDATE flows SET is_on = 0")],
+    ["its flow is off", () => switchedOff("next", true)],
     ["its step is off", () => stepAs('"id":"say"', '"id":"say","off":true')],
     ["its flow no longer sends it", () => stepAs('"say"', '"other"')],
     ["the message is not there", () => run("DELETE FROM flow_messages")],
@@ -275,6 +282,11 @@ describe("a message ops wrote, once queued, is not sent", () => {
   ])("where %s", async (why, change) => {
     await change();
     expect(await sending()).toMatchObject({ ...SKIPPED, why });
+  });
+
+  it("but goes to whoever ops let finish, its flow switched off", async () => {
+    await switchedOff("next", false);
+    expect((await sending()).state).toBe("sent");
   });
 });
 
@@ -314,9 +326,9 @@ describe("a copy of one of the code's messages", () => {
     expect(text).toMatch(/^New words\. .*Rohit.*21 Oct/s);
   });
 
-  it("is not sent once its flow is off, as ops' own is not", async () => {
+  it("is not sent to whoever was stopped as its flow went off, as ops' own is not", async () => {
     const id = await reminded({ copied: true });
-    await run("UPDATE flows SET is_on = 0 WHERE id = 'credits'");
+    await switchedOff("credits", true);
     expect(await sending({ id, now: FIRST })).toMatchObject({ ...SKIPPED, why: "its flow is off" });
   });
 

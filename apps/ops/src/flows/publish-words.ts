@@ -6,7 +6,7 @@ import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
 import { drawers, editing } from "../content/flow-drawers.ts";
 import { CHANGES, steps, tree } from "../content/flows.ts";
 import { afterWhat, fallTo, howLate, ifPast, placesIn, tellApart, watchedWords } from "./drawer-words.ts";
-import { allPaths, dropOf, otherWay, pathOf, stepsIn, treeOf } from "./flow-tree.ts";
+import { allPaths, dropOf, otherWay, pathOf, stepsIn, treeOf, type Drop } from "./flow-tree.ts";
 import { goesWords, lower, placeWords, waitWords, type FlowRead } from "./step-words.ts";
 
 const { changes: copy, faults: wrong, checks: right, ours } = editing;
@@ -29,6 +29,19 @@ function placeCalled(flow: FlowRead, place: string): string | undefined {
 }
 
 const named = (flow: FlowRead, id: string): string => placeCalled(flow, id) ?? placeWords(flow, id);
+
+/** Where a way leads: as the page says it, or by what the step is where another reads the same there. */
+function goalWords(flow: FlowRead, id: string): string {
+  const words = placeWords(flow, id);
+  const alike = flow.definition.steps.filter((step) => step.kind !== "end" && placeWords(flow, step.id) === words);
+  if (alike.length < 2) return words;
+  const step = stepIn(flow, id);
+  const own = step?.kind === "wait" ? waitWords(flow, step) : words;
+  return own === words ? named(flow, id) : drawers.told(own, words);
+}
+
+const fallGoal = (flow: FlowRead, drop: Drop): string =>
+  drop.steps === null && "next" in drop.fall ? goalWords(flow, drop.fall.next) : fallTo(flow, drop);
 
 function kindWords(flow: FlowRead, id: string): string {
   const step = stepIn(flow, id);
@@ -68,8 +81,8 @@ function cameAfter(flow: FlowRead, id: string): string {
 
 /** Each path of a branch, everyone else's last, by its words and where it leads. */
 const pathsOf = (flow: FlowRead, { id, paths, otherwise }: Extract<FlowStep, { kind: "branch" }>) => [
-  ...paths.map(({ next }, at) => [pathLabel(flow, id, at), placeWords(flow, next)] as const),
-  [pathLabel(flow, id, "else"), placeWords(flow, otherwise)] as const,
+  ...paths.map(({ next }, at) => [pathLabel(flow, id, at), goalWords(flow, next)] as const),
+  [pathLabel(flow, id, "else"), goalWords(flow, otherwise)] as const,
 ];
 
 /** A step added, by its kind and the place it was put; a wait with where it sends whoever it is past for. */
@@ -98,7 +111,7 @@ function onPath(flow: FlowRead, id: string): string {
 function pastPlace(flow: FlowRead, id: string): string {
   const step = stepIn(flow, id);
   const to = step !== undefined && "next" in step ? (otherWay(step) ?? step.next) : "";
-  return drawers.goesTo(placeWords(flow, to));
+  return drawers.goesTo(goalWords(flow, to));
 }
 
 /** The same as its drawer says it: that they go straight on, leave, or skip to the next wait. */
@@ -133,16 +146,16 @@ function leadsWords(now: FlowRead, { step: id, path }: Extract<FlowChange, { cha
   const step = stepIn(now, id);
   if (step?.kind === "branch") {
     const to = path === null ? step.otherwise : (step.paths[path]?.next ?? "");
-    return copy.pathLeads(named(now, id), pathLabel(now, id, path ?? "else"), placeWords(now, to));
+    return copy.pathLeads(named(now, id), pathLabel(now, id, path ?? "else"), goalWords(now, to));
   }
-  return copy.leads(named(now, id), placeWords(now, step !== undefined && "next" in step ? step.next : ""));
+  return copy.leads(named(now, id), goalWords(now, step !== undefined && "next" in step ? step.next : ""));
 }
 
 /** A branch's path added, before which one it is asked where it is not the last, and where it leads. */
 function pathAddedWords(now: FlowRead, id: string, path: number): string {
   const step = stepIn(now, id);
   const paths = step?.kind === "branch" ? step.paths : [];
-  const [asks, label, to] = [named(now, id), pathLabel(now, id, path), placeWords(now, paths[path]?.next ?? "")];
+  const [asks, label, to] = [named(now, id), pathLabel(now, id, path), goalWords(now, paths[path]?.next ?? "")];
   if (path >= paths.length - 1) return copy.pathAdded(asks, label, to);
   return copy.pathAddedBefore(asks, label, pathLabel(now, id, path + 1), to);
 }
@@ -164,7 +177,7 @@ function fallMoved(was: FlowRead, now: FlowRead, id: string): string | null {
   if (before === null || after === null) return null;
   const { happens } = after.drop.fall;
   if (before.path?.id !== after.path?.id || before.drop.fall.happens !== happens) return null;
-  const [from, to] = [fallTo(was, before.drop), fallTo(now, after.drop)];
+  const [from, to] = [fallGoal(was, before.drop), fallGoal(now, after.drop)];
   if (from === to) return null;
   const on = watchedWords(now, after.path);
   return copy.fallTo(CHANGES[happens], on, from, to === steps.nowhere ? lower(to) : copy.to(to));
@@ -175,10 +188,10 @@ function fallWords(flow: FlowRead, { change, fall: id }: Extract<FlowChange, { f
   if (found === null) return "";
   const happens = CHANGES[found.drop.fall.happens];
   if (change === "fall_added") {
-    return copy.fallAdded(happens, watchedWords(flow, found.path), lower(fallTo(flow, found.drop)));
+    return copy.fallAdded(happens, watchedWords(flow, found.path), lower(fallGoal(flow, found.drop)));
   }
   if (change === "fall_removed") return copy.fallRemoved(happens, watchedWords(flow, found.path));
-  return copy.fall(happens, watchedWords(flow, found.path), lower(fallTo(flow, found.drop)));
+  return copy.fall(happens, watchedWords(flow, found.path), lower(fallGoal(flow, found.drop)));
 }
 
 /** One change, from the version in force to the draft. */
@@ -213,7 +226,7 @@ export function changeWords(was: FlowRead, now: FlowRead, change: FlowChange): s
       const [old, aside] = [was, now].map(({ definition }) => definition.asides?.find(({ id }) => id === change.aside));
       if (aside === undefined) return copy.removed(copy.aside(old?.name ?? ""));
       if (old === undefined) return copy.added(copy.aside(aside.name));
-      return copy.asideLeads(aside.name, placeWords(now, aside.next));
+      return copy.asideLeads(aside.name, goalWords(now, aside.next));
     }
     case "past": {
       const name = named(now, change.step);
