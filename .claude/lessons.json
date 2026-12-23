@@ -4616,7 +4616,7 @@
    "text": "Two refusals share one line though the row went in one and stayed at another sum in the other: give each code's words a case whose next read answers as the server would.",
    "source": "PR 40 round 1, ui FAIL",
    "added": "2026-12-23",
-   "ref": "e2e/ops/tasks-refund-left.e2e.ts",
+   "ref": "test/dom/ops-task-drawers.test.ts",
    "automate": "test"
   }
  ]

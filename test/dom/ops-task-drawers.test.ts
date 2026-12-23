@@ -202,15 +202,16 @@ describe("closing what a failed refund left to send", () => {
   });
 
   it.each([
-    [404, "not_found"],
-    [409, "terms_changed"],
-  ] as const)("says what changed meanwhile on %i %s", async (status, code) => {
+    [404, "not_found", "terms_changed"],
+    [409, "terms_changed", "not_found"],
+  ] as const)("says what changed meanwhile on %i %s, never as on %s", async (status, code, other) => {
     refusal = { status, code };
     show(taskOf(REFUND_LEFT));
     await press(opener(refund.open));
     fill(refund.label, refund.agreed);
     await press(buttonIn(drawer(), tasks.close.confirm));
     expect(drawer()?.textContent).toContain(refund.errors[code]);
+    expect(drawer()?.textContent).not.toContain(refund.errors[other]);
     expect(onClosed).not.toHaveBeenCalled();
   });
 });
