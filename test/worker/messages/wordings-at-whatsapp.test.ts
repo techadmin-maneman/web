@@ -76,14 +76,14 @@ function context(changes: Partial<AtWhatsApp> = {}, submitsWords = true) {
 /** The demo's message given new words in both languages, and approved by us. */
 async function approved(): Promise<void> {
   for (const language of ["en", "hi"] as const) {
-    const { going, next } = await messageWords(env.DB, DEMO);
+    const { going, goingRevision, next } = await messageWords(env.DB, DEMO);
     const form = next?.texts[language]?.form ?? going[language];
     if (form === null) throw new Error("no words");
     const labels = form.buttons.map((button) => ("label" in button ? button.label : ""));
     const text = changed(inParams(form), language);
     await setWording(
       env.DB,
-      { message: DEMO, language, text, labels, revision: next?.revision ?? null, sentBy: AT },
+      { message: DEMO, language, text, labels, revision: next?.revision ?? null, goingRevision, sentBy: AT },
       ASHA,
     );
   }
@@ -139,7 +139,16 @@ describe("the words we approved", () => {
     if (going.en === null) throw new Error("no words");
     const labels = going.en.buttons.map((button) => ("label" in button ? button.label : ""));
     const text = `${inParams(going.en)}\nSee you soon.`;
-    await setWording(env.DB, { message: DEMO, language: "en", text, labels, revision: null, sentBy: AT }, ASHA);
+    const given = {
+      message: DEMO,
+      language: "en",
+      text,
+      labels,
+      revision: null,
+      goingRevision: null,
+      sentBy: AT,
+    } as const;
+    expect(await setWording(env.DB, given, ASHA)).toEqual({ outcome: "set" });
     expect(await submit()).toBe(0);
   });
 

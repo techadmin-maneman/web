@@ -28,11 +28,12 @@ beforeEach(async () => {
 
 /** The words a message has in a language, the next ones where there are any, as an edit of them would give them. */
 async function wordsIn(message: TemplateName, language: ChatLanguage): Promise<WordsGiven> {
-  const { going, next } = await messageWords(env.DB, message);
+  const { going, goingRevision, next } = await messageWords(env.DB, message);
   const form = next?.texts[language]?.form ?? going[language] ?? going.en;
   if (form === null) throw new Error(`${message} has no words`);
   const labels = form.buttons.map((button) => ("label" in button ? button.label : ""));
-  return { message, language, text: inParams(form), labels, revision: next?.revision ?? null, sentBy: AT };
+  const revision = next?.revision ?? null;
+  return { message, language, text: inParams(form), labels, revision, goingRevision, sentBy: AT };
 }
 
 async function edit(message: TemplateName, language: ChatLanguage, changes: Partial<WordsGiven> = {}, who = ASHA) {
@@ -47,12 +48,11 @@ async function approve(message: TemplateName, who = ASHA) {
 
 /** A language put back to the words clients get. */
 async function putBack(message: TemplateName, language: ChatLanguage, who = ASHA) {
-  const { going, next } = await messageWords(env.DB, message);
+  const { going } = await messageWords(env.DB, message);
   const form = going[language];
   if (form === null) throw new Error(`${message} has no words going out`);
   const labels = form.buttons.map((button) => ("label" in button ? button.label : ""));
-  const words = { message, language, text: inParams(form), labels, revision: next?.revision ?? null, sentBy: AT };
-  return setWording(env.DB, words, who);
+  return setWording(env.DB, { ...(await wordsIn(message, language)), text: inParams(form), labels }, who);
 }
 
 /** Whether a message has no new words, in its own answer and in the list's. */
@@ -199,6 +199,7 @@ describe("an edit", () => {
     ["length", { text: `Hi {{1}},\n${"a".repeat(550)}` }],
     ["button_locked", { labels: ["Book now"] }],
     ["button_locked", { labels: [] }],
+    ["conflict", { goingRevision: "others" }],
   ] as const)("is refused for %s", async (outcome, changes) => {
     expect(await edit(NUDGE, "en", changes)).toEqual({ outcome });
     expect(await wordingsOf(env.DB, NUDGE)).toEqual([]);

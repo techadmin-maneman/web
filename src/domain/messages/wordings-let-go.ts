@@ -15,7 +15,7 @@ interface LettingGo {
   readonly revision: string;
   /** What else must still hold, in SQL on `message_wordings`. */
   readonly holds: string;
-  /** Whether newer ones we approved go too, that WhatsApp could still pass. */
+  /** Whether newer ones we approved go too, that WhatsApp could still pass; else it holds only where none are newer. */
   readonly withNewer?: boolean;
   readonly entry: AuditEntry;
   readonly now: Date;
@@ -32,12 +32,14 @@ export async function letGo(
   const made = crypto.randomUUID();
   const isNewer = `message_wordings.approved_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM message_wording_texts o
     WHERE o.wording_id = message_wordings.id AND o.status IN ('refused', 'promotional'))`;
+  const isNewest = `NOT EXISTS (SELECT 1 FROM message_wordings n WHERE n.message = message_wordings.message
+    AND n.version > message_wordings.version AND n.let_go_at IS NULL)`;
   const at = now.toISOString();
   const [first] = await db.batch([
     db
       .prepare(
         `UPDATE message_wordings SET let_go_at = ?1, revision = ?2
-         WHERE revision = ?3 AND let_go_at IS NULL AND ${holds}`,
+         WHERE revision = ?3 AND let_go_at IS NULL AND ${holds} AND ${withNewer ? "TRUE" : isNewest}`,
       )
       .bind(at, made, revision),
     db

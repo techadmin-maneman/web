@@ -63,8 +63,9 @@ const NewSchema = z
     ...wordsFields,
     status: z.enum(["draft", "approved", "with_whatsapp", "passed", "refused", "not_received", "promotional"]).openapi({
       description:
-        "approved: by us, and not sent to WhatsApp yet. not_received: it never reached WhatsApp, and saved and " +
-        "approved again it is sent anew. promotional: WhatsApp files it as that, so it is not sent.",
+        "approved: by us, and not sent to WhatsApp yet, nor ever once the other language was refused. not_received: it " +
+        "never reached WhatsApp, and saved and approved again it is sent anew. promotional: WhatsApp files it as " +
+        "that, so it is not sent.",
     }),
     reason: z.union([z.string(), z.null()]).openapi({
       description: 'Why WhatsApp refused it, to follow "WhatsApp refused the Hindi:"; null where it gave no reason.',
@@ -197,6 +198,9 @@ const setRoute = opsRoute({
               description: "Every button's label in order, the locked ones as they are.",
             }),
             revision: z.union([z.uuid(), z.null()]).openapi({ description: "The `revision` they were written over." }),
+            going_revision: z.union([z.uuid(), z.null()]).openapi({
+              description: "The `going.revision` read with it, as someone may go back from those words meanwhile.",
+            }),
           })
           .strict()
           .openapi("MessageWordsSet"),
@@ -209,7 +213,8 @@ const setRoute = opsRoute({
       "invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.hair_system, " +
         "text.price, text.visits, text.placeholder, text.length, text.first_line, text.starts_on_detail, " +
         "text.ends_on_detail, text.link (a web or an email address, a UPI ID or a phone number typed in), " +
-        "text.language (Hindi in the English, or English in the Hindi), labels.locked, labels.length, labels.holes, " +
+        "text.language (Hindi in the English, or English in the Hindi), labels.locked, labels.empty, labels.length, " +
+        "labels.holes, " +
         "labels.hair_system, labels.price, labels.visits, labels.placeholder, labels.link or labels.language",
     ),
     404: errorResponse("not_found: no flow sends it"),
@@ -362,7 +367,8 @@ export function registerOpsMessageWords(app: App): void {
     const held = await inFlows(c, c.req.valid("param").message);
     if (held === null) return refuse(c, "not_found");
     if (held.locked) return refuse(c, "not_changeable");
-    const given = { message: held.message, sentBy: held, ...c.req.valid("json") };
+    const { going_revision: goingRevision, ...words } = c.req.valid("json");
+    const given = { message: held.message, sentBy: held, goingRevision, ...words };
     const { outcome } = await setWording(c.env.DB, given, writtenBy(c));
     if (outcome === "conflict") return refuse(c, "superseded");
     if (outcome === "with_whatsapp") return refuse(c, "template_awaiting");

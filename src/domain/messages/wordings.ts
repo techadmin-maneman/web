@@ -178,6 +178,8 @@ export interface MessageWords {
   readonly goingApproved: Did | null;
   /** The revision of the words going out, which going back from them names; null where they are the code's. */
   readonly goingRevision: string | null;
+  /** The same, but for words WhatsApp passed that cannot be read too, which a write holds to. */
+  readonly passedRevision: string | null;
   /** The newest words not let go, while they are not the ones going out: ones that cannot be read never are. */
   readonly next: Wording | null;
   /** The last number a version was given, let go or not. */
@@ -196,6 +198,7 @@ export async function messageWords(db: D1Database, message: TemplateName): Promi
       inForce === undefined ? before.forms : { en: inForce.texts.en?.form ?? null, hi: inForce.texts.hi?.form ?? null },
     goingApproved: inForce?.approved ?? null,
     goingRevision: inForce?.revision ?? null,
+    passedRevision: newestPassed?.revision ?? null,
     next: newest === undefined || newest === inForce ? null : newest,
     newestVersion: wordings[0]?.version ?? 0,
   };

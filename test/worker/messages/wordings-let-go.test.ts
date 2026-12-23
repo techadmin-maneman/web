@@ -25,12 +25,13 @@ beforeEach(async () => {
 
 const now = () => messageWords(env.DB, DEMO);
 
-async function saveOver(db: D1Database, next: Wording | null, language: "en" | "hi" = "en") {
-  const form = next?.texts[language]?.form ?? (await now()).going[language];
+async function saveOver(db: D1Database, next: Wording | null, language: "en" | "hi" = "en", said?: string) {
+  const { going, goingRevision } = await now();
+  const form = next?.texts[language]?.form ?? going[language];
   if (form === null) throw new Error("no words");
   const labels = form.buttons.map((button) => ("label" in button ? button.label : ""));
-  const text = changed(inParams(form), language);
-  const given = { message: DEMO, language, text, labels, revision: next?.revision ?? null, sentBy: AT };
+  const text = said ?? changed(inParams(form), language);
+  const given = { message: DEMO, language, text, labels, revision: next?.revision ?? null, goingRevision, sentBy: AT };
   return setWording(db, given, ASHA);
 }
 const edit = async (language: "en" | "hi" = "en") => (await saveOver(env.DB, (await now()).next, language)).outcome;
@@ -56,17 +57,20 @@ const mark = (en: string, hi = en) =>
     .bind(en, hi)
     .run();
 
-/** The database, where WhatsApp passes the newest version after it was read and before words are let go. */
-const passingMeanwhile = () =>
+/** The database, where something is done after the words were read and before a write of so many statements. */
+const meanwhile = (statementsWritten: number, act: () => Promise<unknown>) =>
   new Proxy(env.DB, {
     get: (db, key) =>
       key === "batch"
         ? async (statements: D1PreparedStatement[]) => {
-            if (statements.length === 3) await mark("passed");
+            if (statements.length === statementsWritten) await act();
             return db.batch(statements);
           }
         : db.prepare.bind(db),
   });
+/** The statements that let words go, and those that write them. */
+const [LETTING_GO, SAVING] = [3, 4];
+const passingMeanwhile = () => meanwhile(LETTING_GO, () => mark("passed"));
 
 /** The demo's next version, with WhatsApp's answer to it. */
 async function version(en: string, hi = en): Promise<void> {
@@ -182,7 +186,7 @@ describe("a version with a row that cannot be read", () => {
     expect((await wordingStandings(env.DB)).get(DEMO)).toBe("unreadable");
     const given = { message: DEMO, revision: next?.revision ?? "", sentBy: AT };
     expect(await approveWording(env.DB, given, ASHA)).toEqual({ outcome: "unreadable" });
-    const words = { ...given, language: "en" as const, text: "Hello.", labels: [] };
+    const words = { ...given, language: "en" as const, text: "Hello.", labels: [], goingRevision: null };
     expect(await setWording(env.DB, words, ASHA)).toEqual({ outcome: "unreadable" });
     expect(await giveUp()).toBe("let_go");
     expect(await edit()).toBe("set");
@@ -258,16 +262,63 @@ describe("going back", () => {
     await version("passed");
     await version("approved");
     const { next } = await now();
-    const goingBackMeanwhile = new Proxy(env.DB, {
-      get: (db, key) =>
-        key === "batch"
-          ? async (statements: D1PreparedStatement[]) => {
-              if (statements.length === 4) expect(await back()).toBe("let_go");
-              return db.batch(statements);
-            }
-          : db.prepare.bind(db),
+    expect((await saveOver(goingBackMeanwhile(), next)).outcome).toBe("conflict");
+    expect((await now()).next).toBeNull();
+  });
+
+  it("refuses a save made on the words it left: the first new ones, and a draft's", async () => {
+    await version("passed");
+    expect((await saveOver(goingBackMeanwhile(), null)).outcome).toBe("conflict");
+    expect([(await now()).next, (await wordingsOf(env.DB, DEMO)).length]).toEqual([null, 1]);
+
+    await version("passed");
+    await edit();
+    const { next } = await now();
+    expect((await saveOver(goingBackMeanwhile(), next)).outcome).toBe("conflict");
+    expect((await now()).next?.revision).toBe(next?.revision);
+  });
+});
+
+const goingBackMeanwhile = () =>
+  meanwhile(SAVING, async () => {
+    expect(await back()).toBe("let_go");
+  });
+
+describe("a save as new words are let go", () => {
+  it("loses to them where it comes second", async () => {
+    await version("refused", "passed");
+    const { next } = await now();
+    const givingUp = meanwhile(SAVING, async () => {
+      expect(await giveUp()).toBe("let_go");
     });
-    expect((await saveOver(goingBackMeanwhile, next)).outcome).toBe("conflict");
+    expect((await saveOver(givingUp, next)).outcome).toBe("conflict");
+    expect((await now()).next).toBeNull();
+  });
+
+  it("holds where it comes first, and they are not", async () => {
+    await version("refused", "passed");
+    const named = { message: DEMO, revision: (await now()).next?.revision ?? "", sentBy: AT };
+    const saving = meanwhile(LETTING_GO, async () => {
+      expect(await edit()).toBe("set");
+    });
+    expect(await giveUpWording(saving, named, ASHA)).toEqual({ outcome: "conflict" });
+    expect((await wordingsOf(env.DB, DEMO)).map(({ isLetGo }) => isLetGo)).toEqual([false, false]);
+  });
+});
+
+describe("a draft that says what goes out, once WhatsApp takes back the words between", () => {
+  it("is dropped when it is saved, unchanged", async () => {
+    await version("passed");
+    const { going } = await now();
+    if (going.en === null) throw new Error("no words");
+    await version("passed");
+    expect((await saveOver(env.DB, null, "en", inParams(going.en))).outcome).toBe("set");
+    await env.DB.prepare(
+      "UPDATE message_wording_texts SET status = 'refused' WHERE wording_id = (SELECT id FROM message_wordings WHERE version = 2)",
+    ).run();
+    const { next } = await now();
+    expect(next?.version).toBe(3);
+    expect((await saveOver(env.DB, next, "en", inParams(going.en))).outcome).toBe("set");
     expect((await now()).next).toBeNull();
   });
 });

@@ -79,6 +79,7 @@ async function edit(language: "en" | "hi", changes: object = {}) {
     text: changed(words?.text ?? "", language),
     labels: words?.buttons.map(({ label }) => label),
     revision: now.revision,
+    going_revision: now.going.revision,
     ...changes,
   });
 }
@@ -212,6 +213,8 @@ describe("an edit", () => {
     expect(await errorOf(await edit("en", { labels }))).toEqual([400, "invalid_request", ["labels.price"]]);
     const long = labels?.map(() => "a".repeat(41));
     expect(await errorOf(await edit("en", { labels: long }))).toEqual([400, "invalid_request", ["labels.length"]]);
+    const blank = labels?.map(() => " ");
+    expect(await errorOf(await edit("en", { labels: blank }))).toEqual([400, "invalid_request", ["labels.empty"]]);
   });
 
   it("is refused once someone else changed the words", async () => {
@@ -239,7 +242,7 @@ describe("an edit", () => {
   });
 
   it("and an approval are refused in a locked flow, and leave nothing behind", async () => {
-    const given = { language: "en", text: "Hi", labels: [], revision: null };
+    const given = { language: "en", text: "Hi", labels: [], revision: null, going_revision: null };
     expect(await errorOf(await write("PATCH", "login_code_v1", given))).toEqual([409, "not_changeable", undefined]);
     const approval = { revision: crypto.randomUUID() };
     const refused = await write("POST", "login_code_v1/approve", approval);
