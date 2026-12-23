@@ -11,6 +11,8 @@ CREATE UNIQUE INDEX flow_versions_one_draft ON flow_versions (flow_id) WHERE liv
 
 -- 1: messages, waits, checks and fall-offs. 2: calls as well. A release passes over a version past what it can do.
 ALTER TABLE flow_versions ADD COLUMN engine INTEGER NOT NULL DEFAULT 1;
+-- The minute's calls ask which flows have a version of engine 2, which most minutes is none.
+CREATE INDEX flow_versions_by_engine ON flow_versions (engine, flow_id);
 
 -- The version a run is on and its place there, where the release before cannot run that version. version is then the
 -- newest it can, and step and step_left are NULL, so it goes on with the run from the first step, past what was done.

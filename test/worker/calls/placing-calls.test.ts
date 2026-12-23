@@ -3,14 +3,20 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { newsOfCall } from "../../../src/domain/calls/calls.ts";
-import { serveCalls } from "../../../src/domain/calls/placing-calls.ts";
-import type { Pass, Source } from "../../../src/domain/flows/pass.ts";
+import { serveCalls, type Calling } from "../../../src/domain/calls/placing-calls.ts";
+import { openRuns } from "../../../src/domain/flows/open-runs.ts";
+import { goOn, type Pass, type Source } from "../../../src/domain/flows/pass.ts";
 import { callStep, messageStep } from "../../../src/domain/flows/step-kinds.ts";
+import { readOpsInputs } from "../../../src/domain/platform/ops-settings.ts";
 import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
 import { createLogger } from "../../../src/log.ts";
 import { ENGINE, FlowDefinition, problemsOf } from "../../../src/policy/flows.ts";
+import type { CronContext } from "../../../src/scheduled/cron.ts";
+import { FLOW_JOBS } from "../../../src/scheduled/flow-jobs.ts";
+import { fakeDependencies, LOCAL_CONFIG } from "../basics.ts";
 import { captureLogs, markDatabase } from "../helpers.ts";
 import { merge } from "../merging/merged.ts";
+import { aTechnician, aVisit } from "../fixtures/index.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 import { LINES, type Line } from "./two-providers.ts";
 
@@ -71,6 +77,10 @@ const passAt = (now: Date): Pass => ({
   kinds: { message: messageStep(env.DB, { awaiting: new Set() }), call: callStep },
 });
 
+/** One minute's work, answering the messages it wrote. */
+const serve = async (now: Date, calling: Calling): Promise<readonly string[]> =>
+  (await serveCalls(env.DB, () => Promise.resolve(passAt(now)), [SOURCE], calling)).messages;
+
 const run = (sql: string, ...values: (string | number)[]) =>
   env.DB.prepare(sql)
     .bind(...values)
@@ -104,7 +114,7 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     line = make();
   });
   const minute = (at: number, allowlist: readonly string[] = []) =>
-    serveCalls(passAt(after(at)), [SOURCE], { provider: line.provider, settings: { allowlist }, requestId: "calls" });
+    serve(after(at), { provider: line.provider, settings: { allowlist }, requestId: "calls" });
   const reference = async (tries = 1) => `${await idOfCall()}.${String(tries)}`;
 
   it("is placed once, read back, and followed by what they said", async () => {
@@ -303,8 +313,74 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
 
 it("makes no call while nobody places them, and the flow goes on by its longest", async () => {
   const off = { provider: null, settings: null, requestId: "calls" };
-  await serveCalls(passAt(NOW), [SOURCE], off);
+  await serve(NOW, off);
   expect(await theCall()).toBeNull();
-  expect(await serveCalls(passAt(after(1440)), [SOURCE], off)).toHaveLength(1);
+  expect(await serve(after(1440), off)).toHaveLength(1);
   expect(await theStep()).toEqual({ state: "done", result: "nothing_came" });
+});
+
+it("reads each minute only the runs a result may move on", async () => {
+  const flow = { id: "credits", version: 3, versions: new Map([[3, FLOW]]) };
+  const waits = ["quiet"];
+  const read = async () => (await openRuns(passAt(NOW), SOURCE, { afterResults: waits })).map(({ id }) => id);
+  expect(await read()).toEqual(["run-1"]);
+  await goOn(passAt(NOW), flow, [SOURCE]);
+  expect(await theStep()).toMatchObject({ state: "waiting" });
+  expect(await read()).toEqual([]);
+  await run("UPDATE flow_runs SET on_step = 'quiet'");
+  expect(await read()).toEqual([]);
+  await run("UPDATE flow_steps_done SET state = 'done', result = 'busy'");
+  expect(await read()).toEqual(["run-1"]);
+});
+
+// The minute's jobs in their order: what the visit told of them is looked at before their call is placed.
+describe("the minute's jobs", () => {
+  // Their run is of a flow a release has, after a demo done three hours ago.
+  beforeEach(async () => {
+    const at = after(-180).toISOString();
+    await aTechnician({ id: "t1" });
+    const visit = { id: "demo-1", person_id: PERSON, type: "consultation", status: "completed" } as const;
+    await aVisit({ ...visit, window_start: at, technician_id: "t1" });
+    await run(
+      `INSERT INTO flow_versions (flow_id, version, live_at, engine, definition)
+       SELECT 'after', 99, live_at, engine, definition FROM flow_versions WHERE flow_id = 'credits' AND version = 3`,
+    );
+    await run(
+      "UPDATE flow_runs SET flow_id = 'after', version = 1, on_version = 99, subject_kind = 'appointment', subject_id = 'demo-1'",
+    );
+  });
+
+  const runJob = async (now: Date, line: Line | null, messaging = true) => {
+    const sent: unknown[] = [];
+    const queue = { sendBatch: (batch: Iterable<unknown>) => Promise.resolve(void sent.push(...batch)) };
+    const config = {
+      ...LOCAL_CONFIG,
+      settings: { ...LOCAL_CONFIG.settings, messaging: { ...LOCAL_CONFIG.settings.messaging, enabled: messaging } },
+    };
+    const context = {
+      env: { ...env, MESSAGE_QUEUE: queue },
+      deps: fakeDependencies({ now: () => now, calling: line?.provider ?? null }),
+      config,
+      log: createLogger(),
+      inputs: () => readOpsInputs(env.DB, now, createLogger()),
+    } as unknown as CronContext;
+    for (const job of FLOW_JOBS.filter(({ every }) => every === 1)) await job.run(context);
+    return sent;
+  };
+
+  it("places a call, and queues what follows it", async () => {
+    const line = LINES[0][1]();
+    await runJob(NOW, line);
+    line.ends(`${await idOfCall()}.1`, { result: "done", seconds: 70, answers: { bald: true } });
+    expect(await runJob(after(3), line)).toHaveLength(1);
+    expect(await ended()).toBe("done");
+  });
+
+  it("writes no message while messages are off, and writes it once they are on", async () => {
+    await runJob(NOW, null, false);
+    expect(await runJob(after(1440), null, false)).toEqual([]);
+    expect(await theStep()).toEqual({ state: "done", result: "nothing_came" });
+    expect(await ended()).toBeNull();
+    expect(await runJob(after(1441), null)).toHaveLength(1);
+  });
 });

@@ -2039,6 +2039,7 @@ Made by `0314_flows.sql`; changed by `0317_flow_places.sql`, `0318_flow_engines.
 
 Indexes:
 
+- `flow_versions_by_engine`: on (`engine`, `flow_id`)
 - `flow_versions_one_draft`: unique on (`flow_id`), where `live_at IS NULL`
 
 ## flows

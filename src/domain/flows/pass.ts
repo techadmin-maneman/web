@@ -309,7 +309,7 @@ async function doFollowing(
   pass: Pass,
   flow: FlowToRun,
   sources: readonly Source[],
-  which: { readonly run: string } | "every",
+  which: { readonly run: string } | { readonly afterResults: readonly string[] },
 ): Promise<string[]> {
   const written: string[] = [];
   const ways = new Map(sources.map((source) => [source.reads, source]));
@@ -343,5 +343,5 @@ export const letGo = ({ db, now }: Pass): Promise<string[]> => letGoPastLongest(
  */
 export async function goOn(pass: Pass, flow: FlowToRun, sources: readonly Source[]): Promise<string[]> {
   const waits = [...flow.versions.values()].some(({ steps }) => steps.some((step) => "longest" in step));
-  return waits ? doFollowing(pass, flow, sources, "every") : [];
+  return waits ? doFollowing(pass, flow, sources, { afterResults: sources.flatMap((source) => source.waits) }) : [];
 }

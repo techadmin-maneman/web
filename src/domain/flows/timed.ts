@@ -94,18 +94,21 @@ export interface TimedPass extends Omit<Pass, "valueOf" | "kinds"> {
   readonly held?: Held;
 }
 
-interface TimedDone {
+export interface TimedDone {
   /** The messages written, for the queue. */
   readonly messages: readonly string[];
   /** Each flow looked at, with what is wrong with it; none for one that is well. */
   readonly flows: readonly Pick<Loaded, "id" | "name" | "problems">[];
 }
 
+/** What a pass over the flows is made with, from what a job is given. */
+export function passOf({ figures, held, ...rest }: TimedPass): Pass {
+  return { ...rest, valueOf: figuresOf(figures), kinds: { message: messageStep(rest.db, held), call: callStep } };
+}
+
 /** One job's pass over the flows its sources are of. Before any city's hour has come, nothing at all is read. */
 export async function serveTimed(given: TimedPass, sources: readonly Source[]): Promise<TimedDone> {
-  const { figures, held, ...rest } = given;
-  const kinds = { message: messageStep(given.db, held), call: callStep };
-  const pass: Pass = { ...rest, valueOf: figuresOf(figures), kinds };
+  const pass = passOf(given);
   const due = sources.filter((source) => hasHourCome(pass, source));
   if (due.length === 0) return { messages: [], flows: [] };
   const flows = await loadFlows(given.db, [...new Set(due.map(({ flow }) => flow))]);

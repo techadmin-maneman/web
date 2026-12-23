@@ -126,9 +126,18 @@ export interface Later {
   readonly before: string;
 }
 
-/** Which of a flow's open runs are read: those whose moment is in a span, every one but those at a later wait, one by its ID, or some people's. */
+/**
+ * Which of a flow's open runs are read: those whose moment is in a span, every one but those at a later wait, one by its
+ * ID, some people's, or those a result may move on: all but a run whose own step still waits, or that no result has
+ * moved and that stands at one of the waits given.
+ */
 export type Which =
-  Span | { readonly run: string } | { readonly people: readonly string[] } | { readonly later: Later } | "every";
+  | Span
+  | { readonly run: string }
+  | { readonly people: readonly string[] }
+  | { readonly later: Later }
+  | { readonly afterResults: readonly string[] }
+  | "every";
 
 function whichSql(which: Which, moment: string, bind: Bind): string {
   if (which === "every") return "1 = 1";
@@ -136,6 +145,12 @@ function whichSql(which: Which, moment: string, bind: Bind): string {
     const { waits, before } = which.later;
     const standsLater = `${stepOf("r")} IN (SELECT value FROM json_each(${bind(JSON.stringify(waits))}))`;
     return `(${stepOf("r")} IS NULL OR NOT ${standsLater} OR ${moment} < ${bind(before)})`;
+  }
+  if ("afterResults" in which) {
+    const hasStep = (rule: string) => `EXISTS (SELECT 1 FROM flow_steps_done w WHERE w.run_id = r.id AND ${rule})`;
+    const waits = bind(JSON.stringify(which.afterResults));
+    return `NOT ${hasStep(`w.step = ${stepOf("r")} AND w.state = 'waiting'`)} AND (${stepOf("r")} IS NULL
+      OR ${stepOf("r")} NOT IN (SELECT value FROM json_each(${waits})) OR ${hasStep("w.kind <> 'message' AND w.state = 'done'")})`;
   }
   if ("run" in which) return `r.id = ${bind(which.run)}`;
   if ("people" in which) return `r.person_id IN (SELECT value FROM json_each(${bind(JSON.stringify(which.people))}))`;

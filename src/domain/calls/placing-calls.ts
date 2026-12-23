@@ -8,7 +8,7 @@ import { answersOf, isTriedAgain, type CallResult } from "../../policy/calls.ts"
 import type { Ask, FlowStep } from "../../policy/flows.ts";
 import type { CallingProvider } from "../../providers/calling/index.ts";
 import { goOn, letGo, type Pass, type Source } from "../flows/pass.ts";
-import { loadFlows } from "../flows/timed.ts";
+import { loadFlows, type TimedDone } from "../flows/timed.ts";
 import { leadStopStatements } from "../leads/stopped.ts";
 import { readsHindi } from "../messages/message-language.ts";
 import { toldToStop } from "../messages/stop-messages.ts";
@@ -102,18 +102,28 @@ async function each<Item>({ log }: Pass, items: readonly Item[], work: (item: It
     if (done.status === "rejected") log.error("call_failed", { error: done.reason });
 }
 
-/** One minute's work. It answers the messages that follow a call, for the queue. While nobody calls, a step waits its longest. */
-export async function serveCalls(pass: Pass, sources: readonly Source[], calling: Calling): Promise<string[]> {
-  const { db, now } = pass;
+/**
+ * One minute's work, its pass made only where there is any. It answers the messages that follow a call, for the queue,
+ * and each flow looked at. While nobody calls, a step waits its longest.
+ */
+export async function serveCalls(
+  db: D1Database,
+  makePass: () => Promise<Pass>,
+  sources: readonly Source[],
+  calling: Calling,
+): Promise<TimedDone> {
   const { provider, requestId } = calling;
-  const { flows, open } = await callsToLookAt(db);
-  if (flows.length === 0 && !open) return [];
+  const { flows: ids, open } = await callsToLookAt(db);
+  if (ids.length === 0 && !open) return { messages: [], flows: [] };
+  const pass = await makePass();
+  const { now } = pass;
   await letGo(pass);
   if (provider !== null)
     await each(pass, await callsToRead(db, provider.name, now), (call) => readBack(pass, provider, requestId, call));
   await giveResults(db);
   const messages: string[] = [];
-  for (const { id, flow } of await loadFlows(db, flows)) {
+  const flows = await loadFlows(db, ids);
+  for (const { id, flow } of flows) {
     const own = sources.filter((source) => source.flow === id);
     if (flow !== null) messages.push(...(await goOn(pass, flow, own)));
   }
@@ -123,5 +133,5 @@ export async function serveCalls(pass: Pass, sources: readonly Source[], calling
     const due = await callsToPlace(db, hourOf(now), now);
     await each(pass, due, (call) => place(pass, { ...calling, provider }, call));
   }
-  return messages;
+  return { messages, flows: flows.map(({ id, name, problems }) => ({ id, name, problems })) };
 }
