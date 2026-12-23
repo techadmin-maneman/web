@@ -202,7 +202,8 @@ const setRoute = opsRoute({
     200: answer,
     400: errorResponse(
       "invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.price, text.visits, " +
-        "text.placeholder, text.length, text.first_line, text.ends_on_detail, labels.locked or labels.length",
+        "text.placeholder, text.length, text.first_line, text.ends_on_detail, labels.locked, labels.length, " +
+        "labels.holes, labels.price, labels.visits or labels.placeholder",
     ),
     404: errorResponse("not_found: no flow sends it"),
     409: errorResponse(
@@ -239,7 +240,7 @@ const buttonsOf = ({ buttons }: TemplateForm) =>
 const wordsOf = (form: TemplateForm) => ({ text: inParams(form), buttons: buttonsOf(form) });
 
 /** A claimed text may have reached WhatsApp, so it is told as with it; one that never did was not refused by it. */
-function statusOf({ status, reason }: WordingText) {
+function statusOf({ status, reason }: WordingText): z.infer<typeof NewSchema>["status"] {
   if (status === "refused" && reason === NOT_RECEIVED) return "not_received";
   return status === "asked" ? "with_whatsapp" : status;
 }
@@ -341,9 +342,11 @@ export function registerOpsMessageWords(app: App): void {
     const { outcome } = await setWording(c.env.DB, given, writtenBy(c));
     if (outcome === "conflict") return refuse(c, "superseded");
     if (outcome === "with_whatsapp") return refuse(c, "template_awaiting");
-    if (outcome === "button_locked") return refuse(c, "invalid_request", ["labels.locked"]);
-    if (outcome === "button_length") return refuse(c, "invalid_request", ["labels.length"]);
-    if (outcome !== "set") return refuse(c, "invalid_request", [`text.${outcome}`]);
+    if (outcome !== "set") {
+      const isLabel = outcome.startsWith("button_");
+      const field = isLabel ? outcome.replace("button_", "labels.") : `text.${outcome}`;
+      return refuse(c, "invalid_request", [field]);
+    }
     return c.json({ message: await asItStands(c, held) }, 200);
   });
 

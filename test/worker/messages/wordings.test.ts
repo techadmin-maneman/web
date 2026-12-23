@@ -123,8 +123,8 @@ describe("an edit", () => {
   it("is refused for a price or a count of visits typed in a button's label", async () => {
     const { labels } = await wordsIn(DEMO, "en");
     const labelled = (said: string) => edit(DEMO, "en", { labels: labels.map(() => said) });
-    expect(await labelled("Pay Rs. 500 now")).toEqual({ outcome: "price" });
-    expect(await labelled("Get 3 visits")).toEqual({ outcome: "visits" });
+    expect(await labelled("Pay Rs. 500 now")).toEqual({ outcome: "button_price" });
+    expect(await labelled("Get 3 visits")).toEqual({ outcome: "button_visits" });
     expect(await labelled("See it")).toEqual({ outcome: "set" });
   });
 

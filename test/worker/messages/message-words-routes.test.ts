@@ -195,6 +195,13 @@ describe("an edit", () => {
     expect(await errorOf(await edit("en", { labels: [] }))).toEqual([400, "invalid_request", ["labels.locked"]]);
   });
 
+  it("says it is a button's label that is wrong, and not the text", async () => {
+    const labels = (await read()).going.en?.buttons.map(() => "Pay Rs. 500 now");
+    expect(await errorOf(await edit("en", { labels }))).toEqual([400, "invalid_request", ["labels.price"]]);
+    const long = labels?.map(() => "a".repeat(41));
+    expect(await errorOf(await edit("en", { labels: long }))).toEqual([400, "invalid_request", ["labels.length"]]);
+  });
+
   it("is refused once someone else changed the words", async () => {
     const { revision } = await messageOf(await edit("en"));
     await edit("hi");

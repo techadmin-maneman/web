@@ -15822,7 +15822,7 @@ export interface paths {
                         "application/json": components["schemas"]["MessageWordsAnswer"];
                     };
                 };
-                /** @description invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.price, text.visits, text.placeholder, text.length, text.first_line, text.ends_on_detail, labels.locked or labels.length */
+                /** @description invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.price, text.visits, text.placeholder, text.length, text.first_line, text.ends_on_detail, labels.locked, labels.length, labels.holes, labels.price, labels.visits or labels.placeholder */
                 400: {
                     headers: {
                         [name: string]: unknown;

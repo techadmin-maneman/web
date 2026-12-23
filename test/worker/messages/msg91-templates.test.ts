@@ -31,7 +31,8 @@ describe("a template submitted", () => {
 
   it("is refused with the reason given", async () => {
     const refused = answering(SUBMIT_URL, () => json({ hasError: true, errors: "Body is too long" }));
-    expect(await refused.submit({})).toEqual({ outcome: "refused", reason: "Body is too long" });
+    const said = JSON.stringify({ errors: "Body is too long" });
+    expect(await refused.submit({})).toEqual({ outcome: "refused", reason: "Body is too long", said });
   });
 });
 

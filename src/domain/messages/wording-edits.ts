@@ -23,7 +23,8 @@ export const inParams = ({ body, takes }: Pick<TemplateForm, "body" | "takes">):
 export const labelIsLocked = ({ kind }: ApprovedButton): boolean => kind === "stop" || kind === "reply";
 const labelOf = (button: ApprovedButton): string => ("label" in button ? button.label : "");
 
-type WordingRefusal = WordRefusal | "button_locked" | "button_length";
+/** What is wrong with a text, or, after "button_", with a button's label. */
+type WordingRefusal = WordRefusal | "button_locked" | `button_${WordRefusal}`;
 
 /** The buttons with the labels given them, in order; or why they may not have them. */
 function relabelled(buttons: readonly ApprovedButton[], labels: readonly string[]): ApprovedButton[] | WordingRefusal {
@@ -35,7 +36,7 @@ function relabelled(buttons: readonly ApprovedButton[], labels: readonly string[
     const refused = labelIsLocked(button)
       ? null
       : wordRefusal(labels[index] ?? "", labelOf(button), "site", LONGEST_LABEL);
-    if (refused !== null) return refused;
+    if (refused !== null) return `button_${refused}`;
   }
   return buttons.map((button, index) =>
     "label" in button ? { ...button, label: labels[index] ?? button.label } : button,

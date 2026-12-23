@@ -63,8 +63,9 @@ describe("the messages ops may give new words", () => {
     const flows = await listFlows(env.DB, NOW, log);
     const { message } = await anOpenOne();
     const unread = { id: "unread", locked: true, step_locks: {}, in_force: { definition: null }, draft: null };
-    expect(flowMessages([...flows, { ...unread, locked: false }]).get(message)).toMatchObject({ locked: false });
-    expect(flowMessages([...flows, unread]).get(message)).toMatchObject({ locked: true });
+    const read = (one: typeof unread): ReadonlyMap<string, { locked: boolean }> => flowMessages([...flows, one]);
+    expect(read({ ...unread, locked: false }).get(message)).toMatchObject({ locked: false });
+    expect(read(unread).get(message)).toMatchObject({ locked: true });
   });
 
   it("keep their words open where only the step's place is locked", async () => {
