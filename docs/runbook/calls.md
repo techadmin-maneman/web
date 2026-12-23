@@ -21,13 +21,26 @@ It is off (`CALLING_PROVIDER` is `none` in `wrangler.jsonc`) in every environmen
    | `CALLING_FROM_NUMBER`   | The number calls come from. Optional: without it Bolna's own is used                             |
    | `CALLING_ALLOWLIST`     | The only numbers that may be called. Staging does not start without it                           |
 
-5. **The switch.** `CALLING_PROVIDER` to `bolna`, in `wrangler.jsonc`, by a pull request. Production only with the owner's yes.
+5. **The switch.** First give a stop to whoever asked us to stop while a release from before `call_stops` ran, in a deploy or a rollback. It can be run again at any time:
+
+   ```sql
+   INSERT INTO call_stops (id, person_id, source, at)
+   SELECT 'stop-0321-' || k.person_id, k.person_id, k.source, MAX(k.created_at)
+   FROM consents k JOIN people p ON p.id = k.person_id
+   WHERE k.granted = 0 AND k.source IN ('whatsapp_stop', 'told_staff') AND p.erased_at IS NULL
+   GROUP BY k.person_id
+   ON CONFLICT (id) DO UPDATE SET at = excluded.at, source = excluded.source;
+   ```
+
+   Then `CALLING_PROVIDER` to `bolna`, in `wrangler.jsonc`, by a pull request. Production only with the owner's yes.
+
 6. **Calls to a staff phone** before anybody else's, on staging. Our tests answer in the words of Bolna's documentation, so only a real call proves each of these. Read what came back with `GET https://api.bolna.ai/executions/<id>`:
    - **Our reference comes back:** the call is on their Timeline with its result.
    - **The header arrives as set:** Workers Logs has no `401` on `/api/hooks/calls`.
    - **A webhook sent twice** changes nothing.
    - **The shape of `extracted_data`:** `result` and `answers` at its top, not one level down. Where it differs, each call ends as "Answered, result not known" and is a task for Care.
    - **A rejected call, and voicemail:** which `status` and `termination_reason` each has. Reject one, and let one go to voicemail: each is tried again, and is no task for Care.
+   - **Whether a voicemail's greeting is in the transcript as `user`:** if it is not, a person's words on a call that ended as voicemail, busy or no answer can be told from a greeting, and such a call should go to Care. Until that is built it is rung again, unless its `result` is `asked_not_to_be_called`.
    - **`conversation_duration`:** it counts the talk in seconds, not the ringing, and is there on every call that was answered.
    - **The transcript's speakers:** lines begin `assistant:` and `user:`. Any other name, and the call has no turns.
    - **Stopping a call that already rings:** whether `POST /call/<id>/stop` ends it, or only one still queued.
@@ -52,18 +65,24 @@ Switch the provider off instead. If that release must come back all the same, le
 UPDATE calls SET flow_run_id = NULL;
 ```
 
-Clearing and erasures then work, but an erasure leaves the calls and what was said on them. After each one, and once more when the newer release is back:
+Clearing and erasures then work, but an erasure leaves the calls and what was said on them. After each one, and once more when the newer release is back, first list every try of theirs. Bolna is to delete its copy of each ([erasure.md](erasure.md)). A name that ends in a dot and a number is our own reference, for a try whose ID we no longer hold:
+
+```sql
+SELECT c.provider, COALESCE(CASE WHEN t.value = c.tries THEN c.provider_call_id END, c.id || '.' || t.value) AS call
+FROM calls c JOIN json_each('[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]') t ON t.value <= c.tries
+WHERE c.provider IS NOT NULL AND c.person_id IN (SELECT id FROM people WHERE erased_at IS NOT NULL);
+```
+
+Then delete them:
 
 ```sql
 DELETE FROM calls WHERE person_id IN (SELECT id FROM people WHERE erased_at IS NOT NULL);
 DELETE FROM call_stops WHERE person_id IN (SELECT id FROM people WHERE erased_at IS NOT NULL);
 ```
 
-Before the two deletions, note the `provider_call_id` of each call they take: Bolna is to delete its copy of each ([erasure.md](erasure.md)).
-
 ## Calls that are not confirmed
 
-**Call not confirmed** on the Tasks board means one of two things. They answered and nobody can tell what they said, which may have been not to be called again: no other call of ours goes to them until Care have reached them. Or we asked for a call and cannot say what became of it: half an hour with no word that it was placed, or a day with no result. It is never placed again by itself, for the person may have been called. Care calls them, and logging a call that reached them closes the task. Their Timeline has the call as **not confirmed**, with its flow and when it was tried; that line changes by itself if the result comes later.
+**Call not confirmed** on the Tasks board means one of two things. They answered and nobody can tell what they said, which may have been not to be called again: no other call of ours goes to them until Care have reached them. Or we asked for a call and cannot say what became of it: half an hour with no word that it was placed, or a day with no result. It is never placed again by itself, for the person may have been called. Care calls them, and logging a call that reached them closes the task. Their Timeline has the first as **answered, result not known**, and the second as **not confirmed**, with its flow and when it was tried; that line changes by itself if the result comes later.
 
 Several at once point at the provider:
 
