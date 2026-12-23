@@ -59,6 +59,17 @@ describe("the templates submitted to WhatsApp", () => {
     }
   });
 
+  it("name the same sums with their samples in Hindi as in English", () => {
+    const sums = (template: (typeof WRITTEN)[number]): string[] => {
+      const params = approvedParams(template, samplesOf(template.name, template.language)) ?? [];
+      return params.filter((param) => param.startsWith("Rs. ")).sort();
+    };
+    for (const hindi of SUBMITTED_TEMPLATES.hi) {
+      const english = SUBMITTED_TEMPLATES.en.find(({ name }) => name === hindi.name);
+      if (english !== undefined) expect(sums(hindi), hindi.name).toEqual(sums(english));
+    }
+  });
+
   it("send a login code as an authentication template, and leave out the stop line and the replies in an open chat", () => {
     expect(approvedTemplate("login_code_v1")).toMatchObject({
       category: "authentication",

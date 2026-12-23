@@ -91,7 +91,10 @@ const HINDI_VISIT = hindiParams({
   }),
 });
 
-const HINDI_CUSTOM_ORDER = HINDI_VISIT.map((value, index) => (index === 1 ? "CU-0042" : value));
+/** The order's number and its sum are the English's. */
+const HINDI_CUSTOM_ORDER = HINDI_VISIT.map((value, index) =>
+  index === 1 || index === 5 ? (CUSTOM_ORDER[index] ?? value) : value,
+);
 
 /** Each Hindi template's samples that differ from a visit's, or from the English. */
 const HINDI_SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
