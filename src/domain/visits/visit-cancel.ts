@@ -43,7 +43,7 @@ function refundOwed(terms: ChangeTerms, change: CancelOf): OwedRefund | null {
     cancelledBy: cancelledBy(change),
     appointmentId: visit.id,
     personId: visit.personId,
-    razorpayPaymentId: payment.razorpayPaymentId,
+    paymentId: payment.id,
     amount: cancel.refund,
   };
 }

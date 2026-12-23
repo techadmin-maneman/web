@@ -473,7 +473,7 @@ describe("POST /api/payments/{id}/refund", () => {
       )
         .bind(VISIT, PERSON, NOW.toISOString(), PAYMENT)
         .run();
-      const owed = { ...OWED, changeId: "change-owed", cancelledBy: "ops" as const, razorpayPaymentId: "pay_twice" };
+      const owed = { ...OWED, changeId: "change-owed", cancelledBy: "ops" as const, paymentId: PAYMENT };
       return () => refundAtOnce({ db: env.DB, deps: refusingDeps(), owed, now: NOW, log: createLogger() });
     },
     ruling: async () => {
@@ -638,10 +638,10 @@ describe("POST /api/payments/{id}/refund", () => {
     expect(await claimRefund(env.DB, ask, NOW)).toEqual({ askedBefore: false });
     // Still being asked, the first may yet be made.
     expect(await claimRefund(env.DB, ask, later)).toEqual({ askedBefore: true });
-    await endRefundAsk(env.DB, { key: DRAWER, at: NOW, answer: "refused" });
+    await endRefundAsk(env.DB, { key: DRAWER, at: NOW, answer: "refused" }).run();
     const other = { ...ask, key: OTHER, receipt: `pp-${OTHER}`, seen: { ...seen, asked: 2 } };
     expect(await claimRefund(env.DB, other, later)).toBeNull();
-    await endRefundAsk(env.DB, { key: DRAWER, at: later, answer: "refused" });
+    await endRefundAsk(env.DB, { key: DRAWER, at: later, answer: "refused" }).run();
     expect(await claimRefund(env.DB, other, later)).toEqual({ askedBefore: false });
   });
 

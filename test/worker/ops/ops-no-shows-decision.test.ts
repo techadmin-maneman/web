@@ -12,6 +12,7 @@ import type { App } from "../../../src/http/context.ts";
 import { settleNoShowRefund, settleOwedNoShowRefunds } from "../../../src/domain/no-shows/after-a-ruling.ts";
 import { decideNoShow } from "../../../src/domain/no-shows/no-shows.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
+import { createLogger } from "../../../src/log.ts";
 import { WAIVER_GIVES_BACK } from "../../../src/policy/no-show.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
 import {
@@ -199,9 +200,8 @@ describe("POST /api/no-shows/:id/decision", () => {
     expect(payments.made.refunds).toEqual([]);
     expect(deps.alerts).toEqual([]);
 
-    const sweep = { ...deps, budget: createCallBudget(40) };
-    expect(await settleOwedNoShowRefunds(env.DB, sweep, new Date(NOW.getTime() + 5 * 60_000))).toBe(0);
-    expect(await settleOwedNoShowRefunds(env.DB, sweep, new Date(NOW.getTime() + 11 * 60_000))).toBe(1);
+    const sweep = { ...deps, budget: createCallBudget(40), log: createLogger() };
+    expect(await settleOwedNoShowRefunds(env.DB, sweep, new Date(NOW.getTime() + 5 * 60_000))).toBe(1);
     expect(payments.made.refunds).toEqual([expect.objectContaining({ paymentId: "pay_visit", amount: 200000 })]);
     expect(await settleOwedNoShowRefunds(env.DB, sweep, new Date(NOW.getTime() + 30 * 60_000))).toBe(0);
   });

@@ -19,3 +19,11 @@ CREATE TABLE refunds_owed (
 );
 CREATE INDEX refunds_owed_by_payment ON refunds_owed (payment_id);
 CREATE INDEX refunds_owed_unsettled ON refunds_owed (created_at) WHERE settled_at IS NULL;
+
+-- A cancel's refund still owed may have been asked for with its answer lost, and nothing says so: it counts as asked.
+INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, nth)
+SELECT 'c-' || c.appointment_id, c.payment_id, c.refund_amount, 'c-' || c.appointment_id, c.created_at,
+       COALESCE((SELECT MAX(k.nth) FROM refund_asks k WHERE k.payment_id = c.payment_id), 0) + 1
+  FROM visit_changes c
+ WHERE c.kind = 'cancelled' AND c.refund_amount > 0 AND c.payment_id IS NOT NULL
+   AND c.razorpay_refund_id IS NULL AND c.refund_settled_at IS NULL;

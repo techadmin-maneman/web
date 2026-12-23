@@ -236,7 +236,7 @@ async function unbookedHoldsJob({ env, deps, log, budget }: CronContext): Promis
 async function cancelRefundsJob({ env, deps, log, budget }: CronContext): Promise<void> {
   const settled = await settleOwedRefunds(env.DB, { ...deps, budget, log }, deps.now());
   if (settled > 0) log.warn("cancel_refunds_settled", { count: settled });
-  const noShows = await settleOwedNoShowRefunds(env.DB, { ...deps, budget }, deps.now());
+  const noShows = await settleOwedNoShowRefunds(env.DB, { ...deps, budget, log }, deps.now());
   if (noShows > 0) log.warn("no_show_refunds_settled", { count: noShows });
 }
 

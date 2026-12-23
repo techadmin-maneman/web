@@ -245,14 +245,14 @@ describe("a visit cancelled, when something fails after it is cancelled", () => 
     expect(await done.json()).toMatchObject({ cancelled: true, refund_pending: true, refund: 200000 });
     expect((await visitOf(VISIT))?.status).toBe("cancelled");
     expect((await messagesOf(PERSON)).results).toEqual([{ kind: "cancel_confirmation", subject_id: VISIT }]);
-    expect(payments.made.refunds).toEqual([{ paymentId: "pay_visit", amount: 200000 }]);
+    // The payment could not be claimed, so Razorpay was not asked.
+    expect(payments.made.refunds).toEqual([]);
     expect(await settled()).toEqual({ refund_settled_at: null });
 
-    expect(await refundPass(deps, 5)).toBe(0);
-    expect(await refundPass(deps, 11)).toBe(1);
-    expect(payments.made.refunds).toHaveLength(1);
+    expect(await refundPass(deps, 5)).toBe(1);
+    expect(payments.made.refunds).toEqual([{ paymentId: "pay_visit", amount: 200000 }]);
     expect(deps.alerts).toEqual([]);
-    expect(await settled()).toEqual({ refund_settled_at: at(11 * 60).toISOString() });
+    expect(await settled()).toEqual({ refund_settled_at: at(5 * 60).toISOString() });
     expect(await refundPass(deps, 16)).toBe(0);
   });
 
@@ -262,7 +262,7 @@ describe("a visit cancelled, when something fails after it is cancelled", () => 
     const deps = fakeDependencies({ payments });
 
     expect((await cancelFree(deps, failingAfterTheFirstBatch(env.DB))).status).toBe(202);
-    expect(payments.made.refunds).toEqual([{ paymentId: "pay_visit", amount: 200000 }]);
+    expect(payments.made.refunds).toEqual([]);
 
     expect(await refundPass(deps, 11)).toBe(2);
     expect(payments.made.refunds).toEqual([
@@ -494,6 +494,9 @@ describe("the cron's cancel_refunds job", () => {
       ).bind(crypto.randomUUID(), VISIT, PERSON, THURSDAY_NOON, PAYMENT, NOW.toISOString()),
     ]);
 
+  const owedStill = () =>
+    env.DB.prepare("SELECT COUNT(*) AS n FROM visit_changes WHERE refund_settled_at IS NULL").first<number>("n");
+
   const job = CRON_JOBS.filter((each) => each.name === "cancel_refunds");
   const run = (deps: TestDependencies) =>
     runCronJobs(job, { env: { ...env, MESSAGE_QUEUE: messageQueue }, deps, config: LOCAL_CONFIG, log: createLogger() });
@@ -515,8 +518,40 @@ describe("the cron's cancel_refunds job", () => {
     expect(deps.alerts).toEqual([]);
   });
 
+  it("waits for a refund a drawer is sending of the same payment, then sends its own once that one is answered", async () => {
+    await stoppedAfterCancelling();
+    const drawers = (answer: "refused" | null) =>
+      env.DB.prepare(
+        `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, ended_at, answer, nth)
+         VALUES ('drawer', ?1, 50000, 'pp-drawer', ?2, IIF(?3 IS NULL, NULL, ?2), ?3, 1)
+         ON CONFLICT (drawer_key) DO UPDATE SET ended_at = excluded.ended_at, answer = excluded.answer`,
+      )
+        .bind(PAYMENT, at(11 * 60 - 5).toISOString(), answer)
+        .run();
+    const payments = createStubPayments();
+    const deps = fakeDependencies({ payments, now: () => at(11 * 60) });
+
+    await drawers(null);
+    await run(deps);
+    expect(payments.made.refunds).toEqual([]);
+    expect(await owedStill()).toBe(1);
+
+    await drawers("refused");
+    await run(deps);
+    expect(payments.made.refunds).toEqual([{ paymentId: "pay_visit", amount: 200000 }]);
+    expect(await owedStill()).toBe(0);
+    expect(deps.alerts).toEqual([]);
+  });
+
   it("tells ops to look in Razorpay before refunding by hand, since the refund it refuses may have been made", async () => {
     await stoppedAfterCancelling();
+    // The request asked for it and stopped before the answer.
+    await env.DB.prepare(
+      `INSERT INTO refund_asks (drawer_key, payment_id, amount, receipt, asked_at, nth)
+       VALUES ('c-' || ?1, ?2, 200000, 'c-' || ?1, ?3, 1)`,
+    )
+      .bind(VISIT, PAYMENT, NOW.toISOString())
+      .run();
     let asked = 0;
     const refusing: PaymentsProvider = {
       ...createStubPayments(),
