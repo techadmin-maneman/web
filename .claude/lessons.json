@@ -4699,6 +4699,75 @@
    "added": "2026-12-23",
    "ref": "test/worker/money/razorpay-hook.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M441",
+   "class": "query",
+   "triggers": [
+    "query",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "A page's count of who is in something, read from the engine's own rows, leaves out those the engine has yet to take in: count from what starts it, and where the engine holds nobody show no number, never 0.",
+   "source": "PR 31 round 1, logic FAIL",
+   "added": "2026-12-23",
+   "ref": "test/worker/flows/coming.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M442",
+   "class": "consent",
+   "triggers": [
+    "messaging",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "The consent a page names for a message is the one its send checks: run each sender with that consent and without it, never read it off the kind of message.",
+   "source": "PR 31 round 1, logic and security",
+   "added": "2026-12-23",
+   "ref": "test/worker/booking/city-waitlist.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M443",
+   "class": "focus",
+   "triggers": [
+    "focus",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "A control that goes or is disabled by its own press (a folded card opened, a zoom at its end, a drawer opened from a drawer) keeps the keyboard's place: press it with Enter and look where the focus is.",
+   "source": "PR 31 round 1, ui FAIL",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/flows.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M444",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "A new console page joins the phone's 44 px sweep (shorterThanAFinger), its parts folded and open, and the buttons in the drawers it opens are measured too.",
+   "source": "PR 31 round 1, ui FAIL",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/phones.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M445",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "A fault or a wait that a list tells of is told of on the page it leads to as well: named in words, marked on its own row, and said on the card that folds over it.",
+   "source": "PR 31 round 1, ui FAIL",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/flows.e2e.ts",
+   "automate": "visual"
   }
  ]
 }
