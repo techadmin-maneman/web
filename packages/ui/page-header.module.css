@@ -74,9 +74,9 @@
       font-size: var(--fs-18);
     }
 
-    /* Beside a record's mark, at text a third larger, a phone's line is this short: a name's longest word is still whole. */
-    @container page-heading (width < 6.75rem) {
-      .heading:not(:first-child) .title {
+    /* Beside a mark or an action, at text a third larger, a phone's line is this short: its longest word is still whole. */
+    @container page-heading (width < 8rem) {
+      .heading .title {
         font-size: var(--fs-18);
       }
     }
