@@ -83,7 +83,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [audience_members](#audience_members): Each client whose first fit was paid, once a list: added to Google's and Meta's lists of our clients, so our ads for a first fitting skip them, and taken off when they are erased, ask us to stop, or their first fit's payment is refunded in full (ADR 0355).
 - [audit_log](#audit_log): Every ops action that reads or changes a client's data, and who took it. An entry is never changed (ADR 0031).
 - [board_version](#board_version): One row: a number that triggers raise whenever a visit, a move, leave, a technician or the day's slot times change, so the open dispatch board reads itself again only then (ADR 0069).
-- [call_stops](#call_stops): Each time someone asked us not to call them, which stands until they agree anew to be contacted (ADR 0441).
+- [call_stops](#call_stops): Each time someone asked us not to call them, which stands until they agree anew to be contacted, inside WhatsApp (ADR 0441).
 - [calls](#calls): Each AI call a flow makes: its tries, what it came to, what was said, the note and the answers asked for; no recording and no number (ADR 0441).
 - [campaign_links](#campaign_links): Growth's campaign links: a society activation's or an offer's short link, its tags, code and discount for the first fit, and when it was retired (ADR 0288).
 - [care_leave](#care_leave): Leave for a Care team member, from one date to another; their chats are covered meanwhile (ADR 0134).
@@ -672,7 +672,7 @@ Made by `0090_board_version.sql`.
 
 ## call_stops
 
-Each time someone asked us not to call them, which stands until they agree anew to be contacted (ADR 0441).
+Each time someone asked us not to call them, which stands until they agree anew to be contacted, inside WhatsApp (ADR 0441).
 
 Made by `0321_calls.sql`.
 

@@ -13,5 +13,5 @@ export const FLOW_PURPOSES = {
   calls:
     "Each AI call a flow makes: its tries, what it came to, what was said, the note and the answers asked for; no recording and no number (ADR 0441).",
   call_stops:
-    "Each time someone asked us not to call them, which stands until they agree anew to be contacted (ADR 0441).",
+    "Each time someone asked us not to call them, which stands until they agree anew to be contacted, inside WhatsApp (ADR 0441).",
 } as const;
