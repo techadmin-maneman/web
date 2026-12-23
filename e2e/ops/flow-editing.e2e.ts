@@ -123,6 +123,7 @@ test("warns on the wait that makes a message's words untrue, and on no other ste
   await expect(drawerOf(page, drawers.titles.wait)).toContainText("says “tomorrow”.");
   await expect(warning).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
+  await page.keyboard.press("Escape");
   await at(page, "few_hours").click();
   await expect(drawerOf(page, drawers.titles.wait)).toContainText("3 hours after the demo");
   await expect(warning).toHaveCount(0);
