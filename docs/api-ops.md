@@ -70549,7 +70549,7 @@ Request body:
       "additionalProperties": {
         "type": "integer"
       },
-      "description": "How many clients stand at each step of the version in force, by step, one who has just started it at its first wait; one still on another version is in none."
+      "description": "How many clients stand at each step of the version in force, by step, one who has just started it at the first wait still to come; one still on another version is in none."
     }
   },
   "required": [

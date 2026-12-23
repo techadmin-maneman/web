@@ -41101,7 +41101,7 @@ export interface components {
             reminder_hour: number | null;
             /** @description What each message of the version in force and of the draft says now, its variables filled with made-up samples. */
             messages: components["schemas"]["FlowMessage"][];
-            /** @description How many clients stand at each step of the version in force, by step, one who has just started it at its first wait; one still on another version is in none. */
+            /** @description How many clients stand at each step of the version in force, by step, one who has just started it at the first wait still to come; one still on another version is in none. */
             waiting: {
                 [key: string]: number;
             };
