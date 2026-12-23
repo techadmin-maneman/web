@@ -54,3 +54,18 @@
 .after {
   border-top: var(--hairline) solid var(--ui-line);
 }
+
+/* A wait's length: how many and of what on one line, and what it counts from beneath. */
+.boxes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-8);
+  width: 100%;
+}
+
+.pair {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+}

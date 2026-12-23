@@ -1,5 +1,5 @@
 // What was pressed on a flow's page, in the drawer at its right: the start, a step, a path or a fall-off, each a row a
-// line as it stands. Nothing is changed from here.
+// line, changed where it reads by whoever may.
 
 import { classes } from "@maneman/ui/classes";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
@@ -11,23 +11,15 @@ import type { FlowStep } from "@rules/policy/flows.ts";
 import type { ReactNode } from "react";
 import { drawers as copy } from "../content/flow-drawers.ts";
 import { CHANGES, EVENTS } from "../content/flows.ts";
-import {
-  afterWhat,
-  comingTo,
-  endsIf,
-  fallLine,
-  fallTo,
-  ifPast,
-  lockNote,
-  pathLine,
-  thenWords,
-  watchedWords,
-} from "./drawer-words.ts";
+import { comingTo, endsIf, fallLine, fallTo, lockNote, pathLine, thenWords, watchedWords } from "./drawer-words.ts";
 import { dropOf, pathOf, placeOf, pathsOfStep, stepsIn, type Drop, type Path } from "./flow-tree.ts";
 import type { Chosen, FlowPage, FlowView } from "./flow-view.ts";
 import { useIsPhone } from "../lib/media.ts";
+import { AfterRow } from "./EditRows.tsx";
+import { RemoveStep } from "./RemoveStep.tsx";
 import { CallRows, MessageRows } from "./SaidRows.tsx";
-import { askWords, isByStart, nameWords, oftenWords, upper, waitWords, whenWords, whoWords } from "./step-words.ts";
+import { askWords, isByStart, nameWords, oftenWords, upper, whenWords, whoWords } from "./step-words.ts";
+import { WaitRows } from "./WaitRows.tsx";
 import styles from "./step-drawer.module.css";
 
 type Of<Kind extends FlowStep["kind"]> = Extract<FlowStep, { kind: Kind }>;
@@ -45,20 +37,9 @@ function StartRows({ flow }: { flow: FlowView }) {
   );
 }
 
-function WaitRows({ flow, step }: { flow: FlowView; step: Of<"wait"> }) {
-  const past = ifPast(flow, step);
-  return (
-    <div className={form.record}>
-      <ReadRow label={copy.waitsFor} value={waitWords(flow, step)} />
-      {past !== null && <ReadRow label={copy.ifPast} value={past} />}
-      <ReadRow label={copy.comesAfter} value={afterWhat(flow, step.id)} />
-      {flow.in_it !== null && <ReadRow label={copy.waitingNow} value={copy.clients(flow.waiting[step.id] ?? 0)} />}
-    </div>
-  );
-}
-
 /** A branch's conditions in the order they are asked, each with where it leads, then everyone left. */
-function BranchRows({ page: { flow, tree }, step }: { page: FlowPage; step: Of<"branch"> }) {
+function BranchRows({ page, step }: { page: FlowPage; step: Of<"branch"> }) {
+  const { flow, tree } = page;
   const byStart = isByStart(flow, step);
   const paths = pathsOfStep(tree, step.id);
   const lineOf = (key: string): string => {
@@ -102,7 +83,7 @@ function BranchRows({ page: { flow, tree }, step }: { page: FlowPage; step: Of<"
         ) : (
           <ReadRow label={rest === copy.no ? copy.ifNot : rest} value={restLine} />
         )}
-        <ReadRow label={copy.comesAfter} value={afterWhat(flow, step.id)} />
+        <AfterRow page={page} id={step.id} />
       </div>
     </>
   );
@@ -201,9 +182,9 @@ function FallRows({ page, drop, path }: { page: FlowPage; drop: Drop; path: Path
 }
 
 function StepRows({ page, step }: { page: FlowPage; step: Exclude<FlowStep, { kind: "end" }> }) {
-  if (step.kind === "message") return <MessageRows flow={page.flow} step={step} />;
-  if (step.kind === "call") return <CallRows flow={page.flow} step={step} />;
-  return step.kind === "wait" ? <WaitRows flow={page.flow} step={step} /> : <BranchRows page={page} step={step} />;
+  if (step.kind === "message") return <MessageRows page={page} step={step} />;
+  if (step.kind === "call") return <CallRows page={page} step={step} />;
+  return step.kind === "wait" ? <WaitRows page={page} step={step} /> : <BranchRows page={page} step={step} />;
 }
 
 /** What was pressed, by its title and its rows; null for one the flow does not hold. */
@@ -246,6 +227,7 @@ export function StepDrawer({ page, chosen }: { page: FlowPage; chosen: Chosen })
         </div>
       )}
       {rows}
+      {chosen.kind === "step" && <RemoveStep page={page} id={chosen.id} />}
     </FormDrawer>
   );
 }

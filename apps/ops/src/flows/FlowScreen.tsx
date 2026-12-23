@@ -4,9 +4,11 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Notice } from "@maneman/ui/Notice";
+import { Segmented } from "@maneman/ui/Segmented";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { editing as words } from "../content/flow-drawers.ts";
 import { flowPage as copy, flows } from "../content/flows.ts";
 import { useRecordHead, useRecordTitle } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
@@ -14,11 +16,13 @@ import { useIsPhone } from "../lib/media.ts";
 import { settingsPath } from "../route.ts";
 import { FlowCanvas } from "./FlowCanvas.tsx";
 import { FlowRows } from "./FlowRows.tsx";
+import type { Editing } from "./editing.ts";
 import { foldable, foldedAtFirst, pathsAround, treeOf } from "./flow-tree.ts";
-import { viewOf, type Chosen, type Flow, type FlowPage, type FlowView } from "./flow-view.ts";
+import { viewOf, type Chosen, type Flow, type FlowPage, type FlowView, type Shown } from "./flow-view.ts";
 import { flowsApi } from "./flows-api.ts";
 import { reachWords, waitWords } from "./step-words.ts";
 import { StepDrawer } from "./StepDrawer.tsx";
+import { useEditing } from "./useEditing.ts";
 import styles from "./flow-screen.module.css";
 
 const drawnAt = (step: string): HTMLElement | null =>
@@ -43,7 +47,7 @@ interface Pressed {
 }
 
 /** What of the flow is open, folded and gone to. */
-function useFlowPage(flow: FlowView) {
+function useFlowPage(flow: FlowView, editing: Editing | null) {
   const tree = useMemo(() => treeOf(flow), [flow]);
   const [chosen, choose] = useState<Chosen | null>(null);
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => foldedAtFirst(tree.steps));
@@ -70,6 +74,7 @@ function useFlowPage(flow: FlowView) {
   const page: FlowPage = {
     flow,
     tree,
+    editing,
     chosen,
     choose,
     folded,
@@ -93,8 +98,8 @@ function useFlowPage(flow: FlowView) {
   return { page, foldAll };
 }
 
-function Steps({ flow }: { flow: FlowView }) {
-  const { page, foldAll } = useFlowPage(flow);
+function Steps({ flow, editing }: { flow: FlowView; editing: Editing | null }) {
+  const { page, foldAll } = useFlowPage(flow, editing);
   const isPhone = useIsPhone();
   return (
     <>
@@ -113,8 +118,17 @@ function orderWords(flow: FlowView): string {
   return flows.swapped(waitWords(flow, wait), waitWords(flow, before));
 }
 
-function FlowRecord({ flow }: { flow: Flow }) {
-  const view = useMemo(() => viewOf(flow, "live"), [flow]);
+const SHOWN = [
+  ["draft", words.versions.draft],
+  ["live", words.versions.live],
+] as const;
+
+function FlowRecord({ flow, reread }: { flow: Flow; reread: () => Promise<void> }) {
+  const [asked, setAsked] = useState<Shown>("draft");
+  const hasDraft = flow.versions.some((version) => version.published_at === null);
+  const view = useMemo(() => viewOf(flow, asked), [flow, asked]);
+  // What is live is changed only where there is no draft, which the first change makes.
+  const editing = useEditing(flow, hasDraft && asked === "live" ? null : view, reread);
   useRecordTitle(flow.name);
   useRecordHead(
     useMemo(() => {
@@ -138,7 +152,8 @@ function FlowRecord({ flow }: { flow: Flow }) {
   return (
     <div className={styles.page}>
       {view.isOutOfOrder && <Notice tone="warning">{orderWords(view)}</Notice>}
-      <Steps flow={view} />
+      {hasDraft && <Segmented label={words.version} options={SHOWN} value={asked} onChange={setAsked} />}
+      <Steps flow={view} editing={editing} />
     </div>
   );
 }
@@ -156,7 +171,7 @@ function NoFlow() {
 }
 
 export function FlowScreen({ flowId }: { flowId: string }) {
-  const [loaded, retry] = useLoad(
+  const [loaded, retry, , reread] = useLoad(
     useCallback(() => flowsApi.flow(flowId), [flowId]),
     `flow ${flowId}`,
   );
@@ -164,5 +179,5 @@ export function FlowScreen({ flowId }: { flowId: string }) {
   if (loaded.state === "failed") {
     return loaded.notFound ? <NoFlow /> : <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   }
-  return <FlowRecord key={flowId} flow={loaded.value.flow} />;
+  return <FlowRecord key={flowId} flow={loaded.value.flow} reread={reread} />;
 }

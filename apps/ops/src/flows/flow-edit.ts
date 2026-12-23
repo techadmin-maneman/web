@@ -56,6 +56,21 @@ export const messageGoes = (flow: FlowDefinition, id: string, goes: Of<"message"
 export const messageLate = (flow: FlowDefinition, id: string, late: Of<"message">["late"]): FlowDefinition =>
   withStep(flow, id, (step) => (step.kind === "message" ? { ...step, late } : step));
 
+type Late = Extract<Of<"message">["late"], string>;
+/** How late a message may be let go where it stands: until a wait only where there is one to end. */
+export function latesOf({ steps }: FlowDefinition, id: string): Late[] {
+  const byId = new Map(steps.map((step) => [step.id, step]));
+  const after = reachedFrom(byId, id);
+  const waits = steps.filter((step) => step.kind === "wait");
+  const comesDown = waits.some(({ id: wait, until }) => "before" in until && reachedFrom(byId, wait).has(id));
+  return [
+    "any",
+    "same_day",
+    ...(waits.some((wait) => after.has(wait.id)) ? (["until_next_wait"] as const) : []),
+    ...(comesDown ? (["until_moment"] as const) : []),
+  ];
+}
+
 export const switched = (flow: FlowDefinition, id: string, isOn: boolean): FlowDefinition =>
   withStep(flow, id, (step) => {
     if (step.kind !== "message" && step.kind !== "call") return step;

@@ -4,6 +4,7 @@
 import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
 import type { components } from "../api-schema.ts";
 import { flowPage } from "../content/flows.ts";
+import type { Editing } from "./editing.ts";
 import type { FlowTree } from "./flow-tree.ts";
 
 /** As the API answers it. */
@@ -65,6 +66,8 @@ export type Chosen =
 export interface FlowPage {
   readonly flow: FlowView;
   readonly tree: FlowTree;
+  /** What may be changed; null where the page only reads. */
+  readonly editing: Editing | null;
   readonly chosen: Chosen | null;
   /** Opens it; null closes what is open. */
   readonly choose: (chosen: Chosen | null) => void;

@@ -8,9 +8,11 @@ import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
 import type { FlowStep } from "@rules/policy/flows.ts";
 import { useState, type ReactNode } from "react";
-import { drawers as copy } from "../content/flow-drawers.ts";
-import { afterWhat, howLate } from "./drawer-words.ts";
-import { messageOf, wordsOf, type Flow, type FlowView } from "./flow-view.ts";
+import { drawers as copy, editing as words } from "../content/flow-drawers.ts";
+import { howLate } from "./drawer-words.ts";
+import { AfterRow, PickRow, StatusRow, type Pick } from "./EditRows.tsx";
+import { latesOf, messageGoes, messageLate } from "./flow-edit.ts";
+import { messageOf, wordsOf, type Flow, type FlowPage } from "./flow-view.ts";
 import { goesWords, hourWords } from "./step-words.ts";
 import styles from "./step-drawer.module.css";
 
@@ -70,11 +72,42 @@ function Standing({ said, language }: { said: Said; language: Language }) {
   return isPassed ? <Badge tone="done">{copy.passed}</Badge> : <Badge tone="attention">{copy.waits}</Badge>;
 }
 
-const StatusRow = ({ step }: { step: Message | Call }) => (
-  <ReadRow label={copy.status} value={step.off === true ? copy.off : copy.on} />
-);
+/** When a message goes, and how late it still may. */
+function TimeRows({ page, step }: { page: FlowPage; step: Message }) {
+  const { flow } = page;
+  const { definition } = flow;
+  const goes = (["any_time", "from_reminder_hour"] as const).map((each): Pick => [
+    each,
+    goesWords(flow, { ...step, goes: each }),
+    messageGoes(definition, step.id, each),
+  ]);
+  const saysLate = {
+    any: copy.whenever,
+    same_day: howLate(flow, { ...step, late: "same_day" }),
+    until_next_wait: words.untilNextWait,
+    until_moment: words.untilMoment,
+  };
+  const lates = latesOf(definition, step.id).map((late): Pick => [
+    late,
+    saysLate[late],
+    messageLate(definition, step.id, late),
+  ]);
+  return (
+    <>
+      <PickRow page={page} label={copy.goes} value={step.goes} shown={goesWords(flow, step)} picks={goes} />
+      <PickRow
+        page={page}
+        label={copy.howLate}
+        value={typeof step.late === "string" ? step.late : "length"}
+        shown={howLate(flow, step)}
+        picks={lates}
+      />
+    </>
+  );
+}
 
-export function MessageRows({ flow, step }: { flow: FlowView; step: Message }) {
+export function MessageRows({ page, step }: { page: FlowPage; step: Message }) {
+  const { flow } = page;
   const said = messageOf(flow, step);
   const written = said?.en ? said : null;
   return (
@@ -88,9 +121,8 @@ export function MessageRows({ flow, step }: { flow: FlowView; step: Message }) {
       )}
       {written !== null && <Spoken>{(language) => <MessageWords said={written} language={language} />}</Spoken>}
       <div className={form.record}>
-        <ReadRow label={copy.goes} value={goesWords(flow, step)} />
-        <ReadRow label={copy.howLate} value={howLate(flow, step)} />
-        <ReadRow label={copy.comesAfter} value={afterWhat(flow, step.id)} />
+        <TimeRows page={page} step={step} />
+        <AfterRow page={page} id={step.id} />
         {said !== undefined && (
           <>
             <ReadRow
@@ -103,13 +135,13 @@ export function MessageRows({ flow, step }: { flow: FlowView; step: Message }) {
             )}
           </>
         )}
-        <StatusRow step={step} />
+        <StatusRow page={page} id={step.id} isOff={step.off === true} />
       </div>
     </>
   );
 }
 
-export function CallRows({ flow, step }: { flow: FlowView; step: Call }) {
+export function CallRows({ page, step }: { page: FlowPage; step: Call }) {
   return (
     <>
       <Spoken>
@@ -157,9 +189,9 @@ export function CallRows({ flow, step }: { flow: FlowView; step: Call }) {
       <div className={form.record}>
         <ReadRow label={copy.tries} value={copy.atMost(step.tries)} />
         <ReadRow label={copy.hours} value={copy.fromTo(hourWords(step.hours.from), hourWords(step.hours.to))} />
-        <ReadRow label={copy.comesAfter} value={afterWhat(flow, step.id)} />
+        <AfterRow page={page} id={step.id} />
         <ReadRow label={copy.consent} value={copy.consents.contact} />
-        <StatusRow step={step} />
+        <StatusRow page={page} id={step.id} isOff={step.off === true} />
       </div>
     </>
   );

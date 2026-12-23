@@ -93,3 +93,33 @@ export const drawers = {
   nothing: "Nothing",
   inItNow: "In it now",
 };
+
+/** What is said as a flow is changed, in its drawers and on its page. */
+export const editing = {
+  unit: "Hours or days",
+  countedFrom: "Counted from",
+  before: (what: string) => `before ${what}`,
+  after: (what: string) => `after ${what}`,
+  untilNextWait: "Until the next wait is over",
+  untilMoment: "Until the visit starts",
+  length: (least: number, most: number) => `Enter a whole number from ${String(least)} to ${String(most)}.`,
+  version: "Version",
+  versions: { draft: "Draft", live: "Live" },
+  remove: {
+    step: "Remove step",
+    asks: "Remove this step?",
+    keep: "Keep it",
+    stillGet: "Clients still get it until you publish.",
+    stillThere: "It stays live until you publish.",
+    withIt: (steps: number) =>
+      `${counted(steps, "more step goes", "more steps go")} with it. All stay live until you publish.`,
+    led: (falls: number) =>
+      `${counted(falls, "fall-off goes", "fall-offs go")} to it. Choose where they go before you publish.`,
+  },
+  errors: {
+    superseded: "Someone changed this flow first. Reload to see it as it is now.",
+    not_changeable: "This flow can’t be changed.",
+    invalid_request: "That part of the flow is locked.",
+    unknown: "That didn’t save. Try again.",
+  },
+};
