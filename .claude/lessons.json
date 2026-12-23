@@ -5156,6 +5156,19 @@
    "added": "2026-12-23",
    "ref": "test/worker/money/payment-refunds.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M476",
+   "class": "logic",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "a check that nothing has changed since a page opened compares only what cannot come back to what it was: a sum of several parts can, as one part falls and another rises, so each part that moves by itself is compared, or a number that only grows; and the model that runs the code is given every way a part can move",
+   "source": "PR 43 review round 7, logic",
+   "added": "2026-12-23",
+   "ref": "test/worker/money/payment-refunds.test.ts",
+   "automate": "test"
   }
  ]
 }
