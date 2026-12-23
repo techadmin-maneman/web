@@ -10,41 +10,14 @@ import {
   copyMessage,
   ownMessage,
   ownWordsOf,
-  type NewMessage,
 } from "../../../src/domain/messages/own-messages.ts";
 import { approveWording, setWording } from "../../../src/domain/messages/wording-edits.ts";
 import { messageWords } from "../../../src/domain/messages/wordings.ts";
-import type { OwnMessageId } from "../../../src/policy/own-messages.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { aPerson } from "../fixtures/index.ts";
+import { added, ASHA, BOOK, passAll, promotional, STOP } from "./own-message-fixtures.ts";
 
-const BOOK = "https://maneman.in/book";
-const ASHA = { actor: { kind: "staff", id: "asha@team.test" } as const, requestId: "req-1", now: NOW };
 const AT = { flow: "after", step: "thanks" };
-const STOP = { en: "Stop these messages", hi: "ये मैसेज बंद करें" };
-
-const promotional = (changes: Partial<NewMessage> = {}): NewMessage => ({
-  name: "Pick another day",
-  kind: "promotional",
-  aboutVisit: false,
-  words: {
-    en: { text: "Hi {{1}}, sorry this day went.\nPick another: {{3}}", labels: ["Pick a day", STOP.en] },
-    hi: { text: "नमस्ते {{1}}, यह दिन नहीं रहा।\nदूसरा दिन चुनें: {{3}}", labels: ["दिन चुनें", STOP.hi] },
-  },
-  ...changes,
-});
-
-async function added(message: NewMessage = promotional()): Promise<OwnMessageId> {
-  const answer = await addOwnMessage(env.DB, message, BOOK, ASHA);
-  if (answer.outcome !== "added") throw new Error(`${answer.language}: ${answer.why}`);
-  return answer.id;
-}
-const passAll = (id: string) =>
-  env.DB.prepare(
-    "UPDATE message_wording_texts SET status = 'passed' WHERE wording_id IN (SELECT id FROM message_wordings WHERE message = ?1)",
-  )
-    .bind(id)
-    .run();
 
 beforeEach(async () => {
   await markDatabase();
