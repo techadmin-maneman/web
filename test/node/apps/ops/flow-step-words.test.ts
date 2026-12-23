@@ -5,6 +5,7 @@ import {
   askWords,
   lateWords,
   lineWords,
+  oftenWords,
   placeWords,
   startWords,
   timeWords,
@@ -78,5 +79,18 @@ describe("the Flows page's words for a step", () => {
         for (const { when } of step.paths) expect(whenWords(flow, when)).not.toMatch(/_|undefined|^: /);
       }
     }
+  });
+
+  it("says once a visit of a start about a visit, and names what any other is about", () => {
+    const said = new Map(
+      FLOWS.flatMap(({ definition: { starts } }) =>
+        starts.filter(({ often }) => often === "once_a_subject").map((start) => [start.event, oftenWords(start)]),
+      ),
+    );
+    expect(said.get("demo_done")).toBe("Once a visit");
+    const byVisit = [...said].filter(([, words]) => words === "Once a visit").map(([event]) => event);
+    expect(
+      byVisit.filter((event) => !/visit|technician|service|fit|demo|client_not_home|nothing_to_pay/.test(event)),
+    ).toEqual([]);
   });
 });

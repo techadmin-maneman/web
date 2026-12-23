@@ -72,11 +72,11 @@ export const STARTS_SHORT: Readonly<Record<string, string>> = {
 export const OFTEN: Readonly<Record<FlowDefinition["starts"][number]["often"], string>> = {
   every_time: "Every time",
   anew: "Every time, starting again",
-  once_a_subject: "Once for each",
+  once_a_subject: "Once a visit",
   once_a_person: "Once a client",
 };
 
-/** "Once for each", by what the start is about. */
+/** Once for what the start is about, where that is not a visit. */
 export const ONCE_FOR: Readonly<Partial<Record<FlowEvent, string>>> = {
   area_not_served: "Once an area",
   payment_asked: "Once a payment",
