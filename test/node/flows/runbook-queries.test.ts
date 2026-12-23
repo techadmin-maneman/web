@@ -3,6 +3,7 @@
 
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
+import { isStopReply } from "../../../src/policy/consents.ts";
 import { MOST_TRIES } from "../../../src/policy/flows.ts";
 import { databaseThrough } from "../database/migrations.ts";
 
@@ -65,6 +66,32 @@ describe("the runbook's searches", () => {
     }
     runOf("r", "own", "placed", "placed");
     expect(db.prepare(statement("SELECT DISTINCT w.person_id")).all()).toMatchObject([{ person_id: "not_placed" }]);
+  });
+});
+
+describe("the runbook's look for a STOP with no row", () => {
+  it("finds each reply that means stop, and nobody whose stop is kept or who only wrote the word", () => {
+    const wrote = db.prepare(
+      `INSERT INTO chat_messages (id, conversation_id, direction, author, text, sent_at, created_at)
+       VALUES (?1, ?2, ?3, 'client', ?4, ?5, ?5)`,
+    );
+    const chat = db.prepare(
+      `INSERT INTO conversations (id, person_id, mobile_e164, state, opened_at, last_message_at, created_at, updated_at)
+       VALUES (?1, ?1, (SELECT mobile_e164 FROM people WHERE id = ?1), 'open', '2026-01-01', '2026-01-01', '2026-01-01', '2026-01-01')`,
+    );
+    for (const person of ["placed", "not_placed"]) chat.run(person);
+    const found = () => db.prepare(statement("SELECT c.person_id, MAX(m.sent_at)")).all();
+    wrote.run("asked", "not_placed", "in", "Stop calling at night", "2026-02-01");
+    wrote.run("ours", "not_placed", "out", "STOP", "2026-02-01");
+    expect(found()).toEqual([]);
+    for (const [nth, words] of ["Stop.", "UNSUBSCRIBE", "stop all!", "बंद करें", "ये मैसेज बंद करें"].entries()) {
+      expect(isStopReply(words)).toBe(true);
+      db.exec("DELETE FROM chat_messages WHERE conversation_id = 'placed'");
+      wrote.run(`m${String(nth)}`, "placed", "in", words, "2026-02-02");
+      expect(found()).toMatchObject([{ person_id: "placed", at: "2026-02-02" }]);
+    }
+    db.exec("INSERT INTO call_stops (id, person_id, source, at) VALUES ('s', 'placed', 'whatsapp_stop', '2026-02-02')");
+    expect(found()).toEqual([]);
   });
 });
 

@@ -32,6 +32,20 @@ It is off (`CALLING_PROVIDER` is `none` in `wrangler.jsonc`) in every environmen
    ON CONFLICT (id) DO UPDATE SET at = excluded.at, source = excluded.source;
    ```
 
+   That finds a stop by the consent it took back. Someone who had already said no to both kinds of message took none back, so look for their reply too:
+
+   ```sql
+   SELECT c.person_id, MAX(m.sent_at) AS at
+   FROM chat_messages m JOIN conversations c ON c.id = m.conversation_id JOIN people p ON p.id = c.person_id
+   WHERE m.direction = 'in' AND p.erased_at IS NULL
+     AND UPPER(TRIM(m.text, ' .!।')) IN ('STOP', 'STOP ALL', 'UNSUBSCRIBE', 'स्टॉप', 'बंद करें', 'बन्द करें', 'बंद करो',
+       'बन्द करो', 'मैसेज बंद करें', 'ये मैसेज बंद करें')
+     AND NOT EXISTS (SELECT 1 FROM call_stops s WHERE s.person_id = c.person_id)
+   GROUP BY c.person_id;
+   ```
+
+   Give each a row in `call_stops`, with `whatsapp_stop` as its source and the `at` shown. A chat moved to the archive is not searched.
+
    Then `CALLING_PROVIDER` to `bolna`, in `wrangler.jsonc`, by a pull request. Production only with the owner's yes.
 
 6. **Calls to a staff phone** before anybody else's, on staging. Our tests answer in the words of Bolna's documentation, so only a real call proves each of these. Read what came back with `GET https://api.bolna.ai/executions/<id>`:
@@ -40,7 +54,7 @@ It is off (`CALLING_PROVIDER` is `none` in `wrangler.jsonc`) in every environmen
    - **A webhook sent twice** changes nothing.
    - **The shape of `extracted_data`:** `result` and `answers` at its top, not one level down. Where it differs, each call ends as "Answered, result not known" and is a task for Care.
    - **A rejected call, and voicemail:** which `status` and `termination_reason` each has. Reject one, and let one go to voicemail: each is tried again, and is no task for Care.
-   - **Whether a voicemail's greeting is in the transcript as `user`:** if it is not, a person's words on a call that ended as voicemail, busy or no answer can be told from a greeting, and such a call should go to Care. Until that is built it is rung again, unless its `result` is `asked_not_to_be_called`.
+   - **Whether a voicemail's greeting is in the transcript as `user`:** if it is not, a person's words on a call that ended as voicemail, busy or no answer can be told from a greeting, and such a call should go to Care. Until that is built it goes to Care only where they spoke and its `result` is a word we do not know; otherwise it is rung again, unless its `result` is `asked_not_to_be_called`.
    - **`conversation_duration`:** it counts the talk in seconds, not the ringing, and is there on every call that was answered.
    - **The transcript's speakers:** lines begin `assistant:` and `user:`. Any other name, and the call has no turns.
    - **Stopping a call that already rings:** whether `POST /call/<id>/stop` ends it, or only one still queued.
