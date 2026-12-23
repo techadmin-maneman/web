@@ -21174,7 +21174,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.hair_system, text.price, text.visits, text.placeholder, text.length, text.first_line, text.starts_on_detail, text.visit_day (in a message whose flow is about no visit), text.ends_on_detail, text.link (a web or an email address, a UPI ID or a phone number typed in), text.language (Hindi in the English, or English in the Hindi), labels.locked, labels.length, labels.holes, labels.hair_system, labels.price, labels.visits, labels.placeholder, labels.link or labels.language
+**400**: invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.hair_system, text.price, text.visits, text.placeholder, text.length, text.first_line, text.starts_on_detail, text.visit_day (in a message a flow about no visit has), text.link_space (words against the booking link), text.ends_on_detail, text.link (a web or an email address, a UPI ID or a phone number typed in), text.language (Hindi in the English, or English in the Hindi), labels.locked, labels.stop (the stop button's on another), labels.length, labels.holes, labels.hair_system, labels.price, labels.visits, labels.placeholder, labels.link or labels.language
 
 ```json
 {
@@ -21342,7 +21342,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names hi where no Hindi is written, or buttons where the two languages have not as many
+**400**: invalid_request: fields names hi where no Hindi is written, buttons where the two languages have not as many, or text.visit_day where they say a visit's day and a flow that has the message is about none
 
 ```json
 {
@@ -21674,7 +21674,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request
+**400**: invalid_request: fields names text.visit_day where the ones before say a visit's day and a flow that has the message is about none
 
 ```json
 {
@@ -22256,7 +22256,7 @@ Request body:
 }
 ```
 
-**409**: superseded: someone changed it, or its words, first; not_changeable: the message is locked
+**409**: superseded: someone changed it, or its words, first; not_changeable: the message is locked, or its new words cannot be read and are given up first; in_use: a flow that is on sends it, so its kind stays
 
 ```json
 {
@@ -22274,7 +22274,8 @@ Request body:
               "type": "string",
               "enum": [
                 "not_changeable",
-                "superseded"
+                "superseded",
+                "in_use"
               ]
             }
           },
@@ -22434,7 +22435,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names en, hi or asks with what is wrong there: empty, holes (a detail that is not the first name), hair_system, price, visits, placeholder, length, link, language, line_break, or asked_twice, as en.price or asks.asked_twice
+**400**: invalid_request: fields names what is wrong, and where. en or hi, with empty, holes (a detail that is not the first name), hair_system, price, visits, placeholder, length, link or language, as en.price. The place of the thing to find out, from 0, with one of those, line_break, asked_twice or too_many (of its answers), as asks.1.asked_twice. Or asks.too_many
 
 ```json
 {
