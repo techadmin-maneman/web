@@ -4,6 +4,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { claimCall, newsOfCall } from "../../../src/domain/calls/calls.ts";
 import { serveCalls, type Calling } from "../../../src/domain/calls/placing-calls.ts";
+import { fileInbound } from "../../../src/domain/care/file-inbound.ts";
 import { AFTER_DEMO } from "../../../src/domain/flows/after-visit.ts";
 import { openRuns } from "../../../src/domain/flows/open-runs.ts";
 import { goOn, serve as serveFlow, type Pass, type Source } from "../../../src/domain/flows/pass.ts";
@@ -116,6 +117,16 @@ beforeEach(async () => {
     PERSON,
     after(-180).toISOString(),
   );
+});
+
+it("reads when they last wrote, from a number they had before too", async () => {
+  const wroteAt = async () => (await openRuns(passAt(NOW), SOURCE, "every"))[0]?.now.wroteAt;
+  expect(await wroteAt()).toBeNull();
+  const says = (at: Date) => fileInbound(env.DB, { mobileE164: MOBILE, text: "Hi", providerMessageId: null, at });
+  await says(after(-5));
+  await says(after(-9));
+  await run("UPDATE people SET mobile_e164 = '+919810000063' WHERE id = ?1", PERSON);
+  expect(await wroteAt()).toEqual(after(-5));
 });
 
 describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) => {

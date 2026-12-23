@@ -102,6 +102,7 @@ function runOf(row: Row, reads: RunReads): OpenRun {
       event: text(row, "event") as RunNow["event"],
       moments: { trigger: dateOf(row.moment_at) ?? undefined, ...(at === null ? {} : { [moment.name]: at }) },
       since: dateOf(row.since),
+      wroteAt: dateOf(row.wrote_at),
       facts: new Set(facts),
       done,
       waiting: new Set(steps.filter(({ state }) => state === "waiting").map(({ step }) => step)),
@@ -195,6 +196,8 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
          (SELECT json_group_array(e.id) FROM flow_events e WHERE e.person_id = r.person_id) AS told,
          (SELECT json_group_object(each.kind, each.at) FROM (SELECT m.kind, MAX(m.created_at) AS at
            FROM outbound_messages m WHERE ${sent} GROUP BY m.kind) each) AS sent,
+         (SELECT MAX(w.last_inbound_at) FROM conversations w INDEXED BY conversations_by_person
+           WHERE w.person_id = r.person_id) AS wrote_at,
          p.erased_at IS NOT NULL AS erased, ${hasNumberSql("p.mobile_e164")} AS has_number,
          ${askedNotSql("p.id")} AS asked_not, ${mayBeCalledSql("p.id")} AS may_be_called,
          ${latestConsentSql("p.id", "whatsapp_visits")} AS visits_agreed,
