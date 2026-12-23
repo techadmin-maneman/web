@@ -1,0 +1,51 @@
+// What a call finds out, as its boxes hold each answer (./CallFinds.tsx): a name, a type and, for one of a list, its
+// choices with commas between.
+
+import type { Ask } from "@rules/policy/flows.ts";
+
+export interface AskTyped {
+  readonly name: string;
+  readonly type: Ask["type"];
+  /** Kept while another type is chosen, so that choosing the list again finds them. */
+  readonly choices: string;
+}
+
+export const NEW_ASK: AskTyped = { name: "", type: "yes_no", choices: "" };
+
+export const typedOf = (ask: Ask): AskTyped => ({
+  name: ask.name,
+  type: ask.type,
+  choices: ask.type === "one_of" ? ask.options.join(", ") : "",
+});
+
+const choicesOf = (typed: string): string[] =>
+  typed
+    .split(",")
+    .map((choice) => choice.trim())
+    .filter((choice) => choice !== "");
+
+/** The box that keeps an answer from being kept; null where none does. */
+export function missingIn({ name, type, choices }: AskTyped): "name" | "choices" | null {
+  if (name.trim() === "") return "name";
+  return type === "one_of" && choicesOf(choices).length < 2 ? "choices" : null;
+}
+
+/** The answer as it is kept. A branch asks after it by its key, so that stays as its name changes. */
+export function askOf({ name, type, choices }: AskTyped, key: string): Ask {
+  const said = { key, name: name.trim() };
+  return type === "one_of" ? { ...said, type, options: choicesOf(choices) } : { ...said, type };
+}
+
+/** A key of its own for a new answer, from its name: "Day that suits" is "day_that_suits". */
+export function keyFor(name: string, asks: readonly Ask[]): string {
+  const words = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 50);
+  const own = words === "" ? "answer" : words;
+  const taken = new Set(asks.map(({ key }) => key));
+  let key = own;
+  for (let nth = 2; taken.has(key); nth += 1) key = `${own}_${String(nth)}`;
+  return key;
+}

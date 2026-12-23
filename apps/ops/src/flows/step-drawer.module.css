@@ -59,6 +59,29 @@
   border-top: var(--hairline) solid var(--ui-line);
 }
 
+/* What a call finds out: its name and its type on one line, and a list's choices beneath. */
+.answer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+  width: 100%;
+}
+
+.answer > * {
+  flex: 1 1 50%;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+}
+
+.answer > select {
+  flex: 1 1 30%;
+}
+
+.answer > select + * {
+  flex-basis: 100%;
+}
+
 /* A wait's length: how many and of what on one line, and what it counts from beneath. */
 .boxes {
   display: flex;
