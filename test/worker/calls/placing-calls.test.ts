@@ -2,7 +2,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { newsOfCall } from "../../../src/domain/calls/calls.ts";
+import { claimCall, newsOfCall } from "../../../src/domain/calls/calls.ts";
 import { serveCalls, type Calling } from "../../../src/domain/calls/placing-calls.ts";
 import { openRuns } from "../../../src/domain/flows/open-runs.ts";
 import { goOn, type Pass, type Source } from "../../../src/domain/flows/pass.ts";
@@ -256,17 +256,26 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
       expect(await theStep()).toEqual({ state: "done", result: "failed" });
     });
 
-    it("is not placed once they are erased, or the run has ended or stands elsewhere", async () => {
-      await run("UPDATE flow_runs SET on_step = 'quiet'");
-      await env.DB.prepare("UPDATE flows SET is_on = 0 WHERE id = 'credits'").run();
+    it.each([
+      ["they are erased", "UPDATE people SET erased_at = ?1"],
+      ["their number is given up", "UPDATE people SET mobile_e164 = 'released:' || id WHERE ?1 <> ''"],
+      [
+        "they asked staff not to be contacted",
+        "INSERT INTO person_attribution (person_id, lost_no_contact, updated_at) SELECT id, 1, ?1 FROM people",
+      ],
+      ["the run has ended", "UPDATE flow_runs SET ended_at = ?1, outcome = 'done'"],
+      ["the run stands elsewhere", "UPDATE flow_runs SET on_step = 'quiet' WHERE ?1 <> ''"],
+      ["its step has gone on without it", "UPDATE flow_steps_done SET state = 'done', result = 'failed', at = ?1"],
+    ])("is not placed once %s, nor by a job that listed it before", async (_when, change) => {
+      await run(change, NOW.toISOString());
+      // Nothing told of them waits to be looked at, which alone would hold the call.
+      await run("DELETE FROM flow_events");
+      const by = { provider: line.provider.name, hour: 11, now: NOW };
+      expect(await claimCall(env.DB, { id: await idOfCall(), tries: 0 }, by)).toBeNull();
+      // Off, so that nothing but the call itself is looked at.
+      await run("UPDATE flows SET is_on = 0 WHERE id = 'credits'");
       await minute(0);
-      expect(await theCall()).toMatchObject({ state: "dropped" });
-      await run("UPDATE calls SET state = 'due', ended_at = NULL");
-      await run("UPDATE flow_steps_done SET state = 'waiting', result = NULL");
-      await run("UPDATE flow_runs SET on_step = 'first'");
-      await run("UPDATE people SET erased_at = ?1 WHERE id = ?2", NOW.toISOString(), PERSON);
-      await minute(1);
-      expect(await theCall()).toMatchObject({ state: "dropped" });
+      expect(await theCall()).toMatchObject({ state: "dropped", tries: 0 });
       expect(line.asked).toEqual([]);
     });
 
