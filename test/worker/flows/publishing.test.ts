@@ -248,10 +248,15 @@ describe("two flows with one start", () => {
   );
 
   describe("a visit moved twice, by whoever took its first move", () => {
-    const starts = (often: "every_time" | "once_a_subject") => ({
-      ...defined(["visit_moved"]),
-      starts: [{ event: "visit_moved" as const, often }],
-    });
+    const starts = (often: "every_time" | "once_a_subject") =>
+      FlowDefinition.parse({
+        ...defined(["visit_moved"]),
+        starts: [{ event: "visit_moved", often }],
+        steps: [
+          { id: "eve", kind: "wait", until: { before: "visit", by: { days: 1 }, at: "20:00" }, next: "end" },
+          { id: "end", kind: "end", outcome: "done" },
+        ],
+      });
     const START = later(18 * 60).toISOString();
     const moveTo = async (hours: number, minute: number) => {
       const now_start = later(hours * 60).toISOString();
@@ -332,20 +337,19 @@ describe("two flows with one start", () => {
       expect(await rows(`${told} ORDER BY flow`)).toEqual(reminds.map((flow) => ({ flow })));
     });
 
-    it.each([
-      ["was of the day it stood on before", 3, "any_time", "sent"],
-      ["never went", 1, "from_reminder_hour", "failed"],
-    ])("is reminded of though another flow's message of today %s", async (_, days, goes, state) => {
+    // Every other end of a message, and of the visit, is in ./two-flows-told.test.ts.
+    it("is reminded of though another flow's message of today, for the move it started by, never went", async () => {
       const definition = FlowDefinition.parse({
         ...defined(["visit_booked"]),
         steps: [
-          { id: "ahead", kind: "wait", until: { before: "visit", by: { days } }, next: "tell" },
-          { id: "tell", kind: "message", template: "first_check_in_v1", next: "end", goes, late: "any" },
+          { id: "ahead", kind: "wait", until: { before: "visit", by: { days: 1 } }, next: "tell" },
+          {
+            ...{ id: "tell", kind: "message", template: "first_check_in_v1", next: "end" },
+            ...{ goes: "from_reminder_hour", late: "any" },
+          },
           { id: "end", kind: "end", outcome: "done" },
         ],
       });
-      const first = later((18 + (days - 1) * 24) * 60).toISOString();
-      await run("UPDATE appointments SET window_start = ?1 WHERE id = 'v'", first);
       expect(await published("two", definition, later(-400), { booking: "on", day: "off" })).toEqual({ kind: "done" });
       await looks(later(-299));
       expect(await switched("day", true, -200, { two: "off" })).toEqual({ kind: "done" });
@@ -353,7 +357,7 @@ describe("two flows with one start", () => {
       await looks(later(17));
       const told = "SELECT r.flow_id AS flow FROM outbound_messages m JOIN flow_runs r ON r.id = m.flow_run_id";
       expect(await rows(told)).toEqual([{ flow: "two" }]);
-      await run("UPDATE outbound_messages SET state = ?1", state);
+      await run("UPDATE outbound_messages SET state = 'failed'");
       await serve([EVENING_BEFORE], later(18));
       expect(await rows(`${told} ORDER BY flow`)).toEqual([{ flow: "day" }, { flow: "two" }]);
     });

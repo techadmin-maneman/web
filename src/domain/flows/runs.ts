@@ -57,18 +57,43 @@ export interface HadBy {
 export const WORKED_OUT = ["service_due", "credits_ending"] as const;
 const BY_DAY = `(${WORKED_OUT.map((event) => `'${event}'`).join(", ")})`;
 
+/** The steps a step leads to, as the rows of `json_tree` over it. */
+const LEADS_ON = "next.key IN ('next', 'if_past', 'if_none', 'otherwise') AND next.type = 'text'";
+
+/** Whether the run `o`, on the version `fv`, is before a wait for the visit still, wherever that is moved. */
+const waitsForVisit = (o: string): string =>
+  `(${o}.ended_at IS NULL AND EXISTS (WITH RECURSIVE ahead (id) AS (
+      SELECT COALESCE(${stepOf(o)}, fv.definition ->> '$.steps[0].id')
+      UNION SELECT next.atom FROM ahead JOIN json_each(fv.definition, '$.steps') stood ON stood.value ->> '$.id' = ahead.id
+        JOIN json_tree(stood.value) next ON ${LEADS_ON})
+    SELECT 1 FROM ahead JOIN json_each(fv.definition, '$.steps') w ON w.value ->> '$.id' = ahead.id
+    WHERE w.value ->> '$.until.before' = 'visit'))`;
+
+/** Whether it has done what such a wait leads to at once since `since`, but for a message that never went. */
+const toldOfVisit = (o: string, since: string): string =>
+  `EXISTS (WITH RECURSIVE led (id) AS (
+      SELECT w.value ->> '$.next' FROM json_each(fv.definition, '$.steps') w WHERE w.value ->> '$.until.before' = 'visit'
+      UNION SELECT next.atom FROM led JOIN json_each(fv.definition, '$.steps') went
+          ON went.value ->> '$.id' = led.id AND went.value ->> '$.kind' <> 'wait'
+        JOIN json_tree(went.value) next ON ${LEADS_ON})
+    SELECT 1 FROM led JOIN flow_steps_done d ON d.run_id = ${o}.id AND d.step = led.id
+    WHERE d.at >= ${since} AND d.result NOT IN ('not_sent', 'failed') AND NOT EXISTS (
+      SELECT 1 FROM outbound_messages m WHERE m.id = d.made_id AND m.state IN ('skipped', 'failed')))`;
+
 /**
- * Whether the start `s` is a visit moved that the run `o` of a flow ops made goes on with: one open as it is moved follows it
- * wherever that is (./following-visits.ts), though it took an earlier move alone. One whose version starts by no move
- * leaves the move to others, and so does one its client was taken out of. A visit moved is one booked to a flow a release brought that has had no run of it
- * (./visit-day.ts).
+ * Whether the start `s` is a visit moved that the run `o` of a flow ops made goes on with: one whose wait before the visit
+ * was still to come as it was moved follows it wherever that is (./following-visits.ts), though it took an earlier move
+ * alone. One past that wait tells nothing of the new time, so leaves the move to others, and so does one whose version
+ * starts by no move, or one its client was taken out of. A visit moved is one booked to a flow a release brought that has
+ * had no run of it (./visit-day.ts).
  */
 const followsMove = (o: string, s: string): string =>
   `(${s}.event IN ('visit_booked', 'visit_moved') AND ${o}.subject_id = ${s}.subject_id
     AND (${o}.ended_at IS NULL OR ${o}.ended_at >= ${s}.came_at) AND ${o}.outcome IS NOT 'left'
     AND EXISTS (SELECT 1 FROM flows ff JOIN flow_versions fv ON fv.flow_id = ff.id
       JOIN json_each(fv.definition, '$.starts') ON json_each.value ->> '$.event' = 'visit_moved'
-      WHERE ff.id = ${o}.flow_id AND ff.made_at IS NOT NULL AND fv.version = ${versionOf(o)}))`;
+      WHERE ff.id = ${o}.flow_id AND ff.made_at IS NOT NULL AND fv.version = ${versionOf(o)}
+        AND (${waitsForVisit(o)} OR ${toldOfVisit(o, `${s}.came_at`)})))`;
 
 /** Whether the time `at` is in the stretch `flows.had_by` keeps. */
 const whileHad = (at: string): string =>

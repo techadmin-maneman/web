@@ -27,12 +27,19 @@ export const run = (sql: string, ...values: unknown[]) =>
 
 /** What starts a flow while it has not the start both may have: nobody here comes by it. */
 const ANOTHER = "no_show_ruled";
-const STEPS = [
-  { id: "day", kind: "wait", until: { after: "trigger", by: { days: 1 } }, next: "end" },
-  { id: "end", kind: "end", outcome: "done" },
-];
+/** A flow a visit moved starts waits for the visit, so that it follows one moved again. */
+const VISITS = ["visit_moved", ANOTHER];
 const defined = (event: string, often: Often) => ({
-  ...{ starts: [{ event, often }], only_for: [], leaves: [], steps: STEPS, falls: [] },
+  ...{ starts: [{ event, often }], only_for: [], leaves: [], falls: [] },
+  steps: [
+    {
+      ...{ id: "day", kind: "wait", next: "end" },
+      until: VISITS.includes(event)
+        ? { before: "visit", by: { days: 1 }, at: "18:00" }
+        : { after: "trigger", by: { days: 1 } },
+    },
+    { id: "end", kind: "end", outcome: "done" },
+  ],
 });
 
 /** What is done to a flow: `turn` switches it the other way, `start` publishes it with its start taken away or put back. */

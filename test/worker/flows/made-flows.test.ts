@@ -292,7 +292,10 @@ describe("a flow ops made", () => {
         lines.some((line) => line.includes(">?")),
         event,
       ).toBe(true);
-      const whole = lines.filter((line) => /^SCAN (?!r\b|n\b|s\b|\(|CONSTANT|json_each)/.test(line));
+      // The steps of one version, read from its JSON and walked in memory, are no table (`followsMove`).
+      const whole = lines.filter((line) =>
+        /^SCAN (?!r\b|n\b|s\b|ahead\b|led\b|\(|CONSTANT|json_each|\w+ VIRTUAL TABLE)/.test(line),
+      );
       if (whole.length > 0) scanned[event] = whole;
     }
     expect(scanned).toEqual({});

@@ -38,6 +38,9 @@ const READS: RunReads = {
   city: "a.service_city",
   moment: { name: "visit" },
   since: "COALESCE(a.first_seen_at, a.synced_at)",
+  // What another flow said of the visit is asked as a reminder is about to go (./once-an-evening.ts).
+  sent: `m.subject_id = r.subject_id
+    AND (m.flow_run_id IS NULL OR (SELECT o.flow_id FROM flow_runs o WHERE o.id = m.flow_run_id) = r.flow_id)`,
   facts: {
     demo: A_DEMO,
     own_patch_service: firstOwnPatchSql("a"),

@@ -481,6 +481,9 @@ function fullReads(db: DatabaseSync, sql: string): string[] {
       const [, name = "", index] = scan;
       // A constant, a JSON value taken apart, or a result SQLite made itself from a subquery.
       if (name === "CONSTANT" || name === "json_each" || name.startsWith("(")) return false;
+      // JSON under an alias, the only virtual tables there are; and rows a statement makes as it goes, each read once.
+      if (detail.startsWith(`SCAN ${name} VIRTUAL TABLE`)) return false;
+      if (new RegExp(`\\bWITH RECURSIVE ${name}\\b`).test(sql)) return false;
       if (!tables.has(name) && new RegExp(`\\)\\s+(?:AS\\s+)?${name}\\b`, "i").test(sql)) return false;
       if (SMALL_TABLES.has(tables.get(name) ?? name)) return false;
       if (pointsAtWritten(db, sql, name)) return false;

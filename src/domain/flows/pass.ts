@@ -233,7 +233,10 @@ export async function doOpen(
       if (!given.serves(after) || !taking.hasRoom(step)) continue;
       const answer = (await kinds[step.kind]?.ask(step, run.reach)) ?? "held";
       if (answer === "held") continue;
-      if (answer === "goes" && (promotions.holds(run, step) || (await reminded.holds(run, step, steps.steps)))) {
+      const said = answer === "goes" ? await reminded.by(run, step, steps.steps) : null;
+      // It may yet be refused, and then this is what tells them: the next look asks again.
+      if (said === "queued") continue;
+      if (answer === "goes" && (promotions.holds(run, step) || said === "sent")) {
         // Dropped with no message at all: one written would go.
         settles(step.id, "message", "not_sent");
         continue;
