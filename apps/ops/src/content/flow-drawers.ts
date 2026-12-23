@@ -99,6 +99,8 @@ export const drawers = {
   endsIf: "At any step, ends if",
   nothing: "Nothing",
   /** One of several that read the same, by what it follows. */
+  /** Several places, each a name of its own. */
+  each: (places: readonly string[]) => places.map((place) => `“${place}”`).join(" or "),
   told: (what: string, place: string) => `${what}, after ${place}`,
   inItNow: "In it now",
 };
@@ -150,7 +152,8 @@ export const editing = {
       end: (end: string) => end,
     },
     now: (what: string, before: string, now: string) => `${what}: ${before}, now ${now}`,
-    after: (place: string) => `after “${place}”`,
+    /** Several places have quotes of their own. */
+    after: (place: string) => (place.startsWith("“") ? `after ${place}` : `after “${place}”`),
     /** Which of a flow's waits one is, by the times they come at. */
     nth: ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth"].map((nth) => `${nth} wait`),
     fallTo: (change: string, on: string, before: string, now: string) =>

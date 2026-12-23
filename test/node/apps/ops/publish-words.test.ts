@@ -14,6 +14,7 @@ import {
   removed,
   switched,
   waitAdded,
+  waitPast,
 } from "../../../../apps/ops/src/flows/flow-edit.ts";
 import { laterThan, stepsGone } from "../../../../apps/ops/src/flows/drawer-words.ts";
 import { changesSaid, changeWords, checksOf, readAs } from "../../../../apps/ops/src/flows/publish-words.ts";
@@ -157,6 +158,16 @@ describe("a draft's changes beside each other", () => {
     expect(said.join("\n")).not.toMatch(/ to “[^”]*WhatsApp about launches not given”/);
     expect(said).toContainEqual(expect.stringMatching(/ to “7 days after the demo/));
     expect(placeWords(AFTER, "week_none")).toBe("WhatsApp about launches not given");
+  });
+
+  it("name each way a step moved was come to by, in one pair of quotes each", () => {
+    const skips = readAs(AFTER, waitPast(AFTER.definition, "two_days", "skip"));
+    const now = moved(skips, "week_own", "nudge");
+    if (now === null) throw new Error("no such edit");
+    const [line = ""] = changesSaid(skips, readAs(skips, now), flowChanges(skips.definition, now)).filter((each) =>
+      each.includes(", now after "),
+    );
+    expect(line).toMatch(/: after “[^“”]+” or “[^“”]+”, now after “First fit nudge”$/);
   });
 
   it("tell two steps apart that paths of one name lead to", () => {

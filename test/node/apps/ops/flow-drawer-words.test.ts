@@ -25,9 +25,9 @@ import {
   moved,
   ON,
   OWN,
-  pathThen,
   removed,
   waitAdded,
+  waitPast,
 } from "../../../../apps/ops/src/flows/flow-edit.ts";
 import { placeWords } from "../../../../apps/ops/src/flows/step-words.ts";
 import { CHANGES } from "../../../../apps/ops/src/content/flows.ts";
@@ -45,12 +45,11 @@ function stepOf<Kind extends FlowStep["kind"]>(flow: FlowRead, id: string, kind:
 }
 const after = flowRead("after");
 const tree = treeOf(after);
-const pathIn = (flow: FlowRead, id: string) => {
-  const found = pathOf(treeOf(flow), id);
+const path = (id: string) => {
+  const found = pathOf(tree, id);
   if (found === undefined) throw new Error(`no path ${id}`);
   return found;
 };
-const path = (id: string) => pathIn(after, id);
 const drop = (id: string) => {
   const found = dropOf(tree, id);
   if (found === null) throw new Error(`no fall-off ${id}`);
@@ -203,36 +202,48 @@ describe("the drawers of a flow", () => {
     expect(comesAfter(after, "week_none")).toBe("Nudge them? WhatsApp about launches not given");
     expect(comesAfter(after, "two_days")).toBe("Fit booked already?");
     expect(comesAfter(after, "still_going_ahead")).toBe("Nudge them?");
-    const alike = (flow: FlowRead, id: string) =>
-      placesIn(flow, treeOf(flow))
-        .filter(([place, words]) => place !== id && words === comesAfter(flow, id) && moved(flow, id, place) !== null)
-        .map(([place]) => `${flow.id} ${id} ${place}`);
-    const flows = FLOW_READS.filter(({ id }) => answersOf(id).length > 0);
-    const found = flows.flatMap((flow) =>
-      flow.definition.steps.flatMap(({ id, kind }) => (kind === "end" ? [] : alike(flow, id))),
-    );
-    // One that comes after a wait some skip or leave by stands there no less.
-    const counted = { side: "after", moment: "trigger" } as const;
-    for (const flow of flows)
-      for (const [place] of placesIn(flow, treeOf(flow)))
-        for (const past of ["skip", "end"] as const) {
-          const definition = waitAdded(flow, place, { id: "wait_1", counted, past, unit: "days", many: 60 });
-          const wait = definition?.steps.find(({ id }) => id === "wait_1");
-          if (definition === null || wait?.kind !== "wait") continue;
-          const next = definition.steps.find(({ id }) => id === wait.next);
-          const ids = ["wait_1", ...(next === undefined || next.kind === "end" ? [] : [next.id])];
-          found.push(...ids.flatMap((id) => alike({ ...flow, definition }, id)));
-        }
-    expect(found).toEqual([]);
   });
 
-  it("say the ways that meet at a step where they are only some of a branch's", () => {
-    const day = flowRead("day");
-    const definition = pathThen(day, pathIn(day, "which_reminder:0"), "two_hours_before");
-    const said = comesAfter({ ...day, definition }, "demo_soon");
-    expect(said).toMatch(/ or /);
-    expect(placesIn({ ...day, definition }, treeOf({ ...day, definition })).map(([, words]) => words)).not.toContain(
-      said,
+  it.each(FLOW_READS.filter(({ id }) => answersOf(id).length > 0).map((flow) => [flow.id, flow] as const))(
+    "say so of every step of %s, whichever wait is added or skips ahead",
+    (_id, flow) => {
+      const { definition } = flow;
+      const counted = { side: "after", moment: "trigger" } as const;
+      const added = placesIn(flow, treeOf(flow)).flatMap(([place]) =>
+        (["skip", "end"] as const).map((past) =>
+          waitAdded(flow, place, { id: "wait_1", counted, past, unit: "days", many: 60 }),
+        ),
+      );
+      const skipped = definition.steps.flatMap(({ id, kind }) =>
+        kind === "wait" ? (["skip", "end"] as const).map((past) => waitPast(definition, id, past)) : [],
+      );
+      const found = [definition, ...added, ...skipped].flatMap((now) => {
+        if (now === null) return [];
+        const draft = { ...flow, definition: now };
+        const places = placesIn(draft, treeOf(draft));
+        return now.steps.flatMap(({ id, kind }) => {
+          if (kind === "end") return [];
+          const said = comesAfter(draft, id);
+          const twins = places.filter(
+            ([place, words]) => place !== id && words === said && moved(draft, id, place) !== null,
+          );
+          return twins.map(([place]) => `${id} ${place}: ${said}`);
+        });
+      });
+      expect(found).toEqual([]);
+    },
+  );
+
+  it("say each way to a step where several meet, a wait's already past too, each by its own name", () => {
+    const skips = (id: string, wait: string) => {
+      const flow = flowRead(id);
+      return { ...flow, definition: waitPast(flow.definition, wait, "skip") };
+    };
+    expect(comesAfter(skips("fit", "few_hours"), "first_days")).toBe(
+      "“3 hours after the fit Already past” or “Aftercare guide”",
+    );
+    expect(comesAfter(skips("after", "two_days"), "week_own")).toMatch(
+      /^“Nudge them\? They wear their own hair patch” or “2 days after the demo .+”$|^“2 days after the demo .+” or “Nudge them\? They wear their own hair patch”$/,
     );
   });
 

@@ -9,17 +9,7 @@ import { drawers as copy, editing } from "../content/flow-drawers.ts";
 import { allPaths, otherWay, stepsIn, stopsHere, treeOf, type Drop, type FlowTree, type Path } from "./flow-tree.ts";
 import { standsAt } from "./flow-ways.ts";
 import { lockOf, type FlowView } from "./flow-view.ts";
-import {
-  askWords,
-  eitherWords,
-  lateWords,
-  lower,
-  nameWords,
-  placeWords,
-  upper,
-  waitWords,
-  type FlowRead,
-} from "./step-words.ts";
+import { askWords, lateWords, lower, nameWords, placeWords, upper, waitWords, type FlowRead } from "./step-words.ts";
 
 type Of<Kind extends FlowStep["kind"]> = Extract<FlowStep, { kind: Kind }>;
 
@@ -102,7 +92,18 @@ export function afterWhat(flow: FlowRead, id: string): string {
  * of a fall-off's own steps.
  */
 export function placesIn(flow: FlowRead, tree: FlowTree): (readonly [place: string, words: string])[] {
-  const onPath = (path: Path) => [`path:${path.id}`, watchedWords(flow, path)] as const;
+  const steps = flow.definition.steps.filter(({ kind }) => kind !== "end");
+  const names = new Map(
+    tellApart(
+      flow,
+      steps.map((step) => [step.id, stepName(flow, step)] as const),
+    ),
+  );
+  /** A path by its step's name as that is told from another's. */
+  const onPath = (path: Path) => {
+    const name = names.get(path.id.split(":")[0] ?? "");
+    return [`path:${path.id}`, name === undefined ? watchedWords(flow, path) : `${name} ${path.label}`] as const;
+  };
   const paths = allPaths(tree);
   const falls = [...tree.falls, ...paths.flatMap((path) => path.falls)].filter(({ steps }) => steps !== null);
   return tellApart(flow, [
@@ -171,13 +172,18 @@ export function putWords(flow: FlowRead, on: PutOn): string | undefined {
   return placeCalled(flow, path === null ? on.step : `path:${on.step}:${String(path)}`);
 }
 
-/** Every place one step alone is led to from. */
+/** Every way to a step, that of whoever a wait is past for included. */
 function placesOf({ definition: { steps, asides = [] } }: FlowRead, id: string): PutOn[] {
   return [
     ...(steps[0]?.id === id ? [{ step: null, path: null }] : []),
     ...steps.flatMap((step): PutOn[] => {
       if (step.kind === "end") return [];
-      if (step.kind !== "branch") return step.next === id ? [{ step: step.id, path: null }] : [];
+      if (step.kind !== "branch") {
+        return [
+          ...(step.next === id ? [{ step: step.id, path: null }] : []),
+          ...(otherWay(step) === id ? [{ step: step.id, path: "past" as const }] : []),
+        ];
+      }
       const paths = step.paths.flatMap(({ next }, path) => (next === id ? [{ step: step.id, path }] : []));
       return [...paths, ...(step.otherwise === id ? [{ step: step.id, path: null }] : [])];
     }),
@@ -187,13 +193,13 @@ function placesOf({ definition: { steps, asides = [] } }: FlowRead, id: string):
 
 /**
  * What a step comes after, by the name that place is chosen by: the place all who come to it come by, or, where that is
- * no one place, each way there.
+ * no one place, each way there, in quotes as the names hold commas of their own.
  */
 export function comesAfter(flow: FlowRead, id: string): string {
   const place = [...placesCalled(flow)].find(([each]) => standsAt(flow, id, each));
   if (place !== undefined) return place[1];
-  const ways = new Set(placesOf(flow, id).flatMap((on) => putWords(flow, on) ?? []));
-  return ways.size > 1 ? eitherWords([...ways]) : afterWhat(flow, id);
+  const ways = placesOf(flow, id).flatMap((on) => putWords(flow, on) ?? []);
+  return ways.length > 1 ? copy.each(ways) : afterWhat(flow, id);
 }
 
 /** Where a way leads: by the path it is first on, or, where that or its own words are another's too, as a place is. */
