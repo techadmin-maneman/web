@@ -19,7 +19,8 @@ one, and a mistake must neither send anything nor lose anyone who is part-way.
 2. **Two people cannot write over each other.** Each write names the text it was made from (`based_on`, a hash) and lands
    only while that is still the text; if not, it is refused and the page shows the flow as it now is.
 3. **The server checks again as it publishes:** the waits are in order, launch messages go only to those who said yes, every
-   path and fall-off leads somewhere, WhatsApp has approved every message, and the words ops wrote in it may go out
+   path and fall-off leads somewhere, WhatsApp has approved every message, no message has new words still to go out
+   ([0442](0442-new-wording-goes-to-whatsapp.md), point 14), and the words ops wrote in it may go out
    ([0443](0443-messages-and-calls-ops-write.md)). Nothing is published while one fails.
 4. **What is locked ([0437](0437-locked-flows.md)) is held against the version in force,** at each change and again at
    publishing, and the way to a locked step is locked with it. A message that goes at once may be switched off, never
