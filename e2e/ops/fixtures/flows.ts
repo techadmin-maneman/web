@@ -1,0 +1,224 @@
+// The flows of messages and calls the Flows page shows (docs/decisions/0436-flows-as-data.md). After the demo stands here
+// with fewer steps than the one in force, and with a call, which none in force has: enough to show each kind of step,
+// path and fall-off once. Its counts are made up.
+
+import type { OpsReply } from "../answer.ts";
+
+type Flow = OpsReply<"/api/flows/{id}">["flow"];
+type Definition = NonNullable<Flow["versions"][number]["definition"]>;
+
+const DEFINITION: Definition = {
+  starts: [{ event: "demo_done", often: "once_a_subject" }],
+  only_for: [],
+  leaves: [],
+  falls: [{ id: "lost", happens: "demo_lost", next: "lost_wait" }],
+  asides: [
+    {
+      id: "lost_path",
+      name: "Lost",
+      next: "lost_wait",
+      falls: [{ id: "lost_path.right", happens: "demo_put_right", back: true }],
+    },
+  ],
+  steps: [
+    { id: "few_hours", kind: "wait", until: { after: "visit", by: { hours: 3 } }, next: "follow_up" },
+    {
+      id: "follow_up",
+      kind: "message",
+      template: "consultation_follow_up_v3",
+      goes: "from_reminder_hour",
+      late: { hours: 45 },
+      next: "ring",
+    },
+    {
+      id: "ring",
+      kind: "call",
+      script: { en: "Hello, this is Mane Man.\nHow did your demo go?", hi: "" },
+      asks: [
+        { key: "going_ahead", name: "Wants a fit", type: "yes_no" },
+        { key: "when", name: "When to call", type: "one_of", options: ["Morning", "Evening"] },
+      ],
+      tries: 3,
+      hours_apart: 2,
+      hours: { from: 10, to: 19 },
+      longest: { days: 1 },
+      if_none: "two_days",
+      next: "two_days",
+    },
+    { id: "two_days", kind: "wait", until: { after: "visit", by: { days: 2 } }, next: "going_ahead" },
+    {
+      id: "going_ahead",
+      kind: "branch",
+      paths: [
+        {
+          when: [{ fact: "own_patch" }],
+          next: "may_follow",
+          falls: [{ id: "going_ahead.unmarked", happens: "own_patch_unmarked", next: "week_none" }],
+        },
+      ],
+      otherwise: "still_going_ahead",
+      else_falls: [{ id: "going_ahead.marked", happens: "own_patch_marked", next: "week_own" }],
+    },
+    {
+      id: "may_follow",
+      kind: "branch",
+      paths: [
+        { when: [{ fact: "fit_booked" }], next: "week_booked" },
+        { when: [{ fact: "questions_left" }], next: "week_own" },
+      ],
+      otherwise: "end",
+    },
+    { id: "week_booked", kind: "wait", until: { after: "visit", by: { days: 7 } }, next: "end" },
+    { id: "week_own", kind: "wait", until: { after: "visit", by: { days: 7 } }, next: "end" },
+    {
+      id: "still_going_ahead",
+      kind: "branch",
+      paths: [
+        { when: [{ not: "agreed_to_launches" }], next: "week_none" },
+        { when: [{ fact: "on_order" }], next: "end" },
+      ],
+      otherwise: "last_nudge",
+    },
+    { id: "week_none", kind: "wait", until: { after: "visit", by: { days: 7 } }, next: "end" },
+    {
+      id: "last_nudge",
+      kind: "message",
+      template: "fit_last_nudge_v1",
+      goes: "from_reminder_hour",
+      late: "same_day",
+      off: true,
+      next: "end",
+    },
+    { id: "lost_wait", kind: "wait", until: { after: "visit", by: { days: 8 } }, next: "end" },
+    { id: "end", kind: "end", outcome: "done" },
+  ],
+};
+
+const VERSION = {
+  version: 1,
+  published_at: "2027-08-30T06:00:00.000Z",
+  published_by: null,
+  definition: DEFINITION,
+  problems: [],
+  swapped: [],
+};
+
+export const AFTER_THE_DEMO: Flow = {
+  id: "after",
+  name: "After the demo",
+  on: true,
+  locked: false,
+  problems: [],
+  in_it: 6,
+  step_locks: { going_ahead: "all" },
+  version: 1,
+  versions: [VERSION],
+  links: [],
+  reminder_hour: 18,
+  messages: [
+    {
+      template: "consultation_follow_up_v3",
+      approved: true,
+      consent: "whatsapp_visits",
+      en: { body: "Hi Rohit, your demo is done.\nAny question, reply here.", buttons: ["Open the app"], stop: null },
+      hi: { body: "नमस्ते Rohit, आपका डेमो हो गया।", buttons: ["ऐप खोलें"], stop: null },
+      hi_approved: false,
+    },
+    {
+      template: "fit_last_nudge_v1",
+      approved: true,
+      consent: "whatsapp_launches",
+      en: { body: "Hi Rohit, still thinking it over?", buttons: ["Book"], stop: "Stop these messages" },
+      hi: null,
+      hi_approved: false,
+    },
+  ],
+  waiting: { few_hours: 1, ring: 2, week_none: 3 },
+};
+
+/** The same flow with its version in force changed. */
+export const withVersion = (changed: Partial<Flow["versions"][number]>): Flow => ({
+  ...AFTER_THE_DEMO,
+  versions: [{ ...VERSION, ...changed }],
+});
+
+/** The same flow as a setting can put it out of order: its second wait ends after those that follow it. */
+export const SWAPPED = withVersion({
+  definition: {
+    ...DEFINITION,
+    steps: DEFINITION.steps.map((step) =>
+      step.id === "two_days" && step.kind === "wait" ? { ...step, until: { after: "visit", by: { days: 9 } } } : step,
+    ),
+  },
+  problems: ["week_own comes before two_days, which it follows"],
+  swapped: [{ step: "two_days", before: "week_own" }],
+});
+
+/** The same flow with a fall-off that ends it, as Visit day's does. */
+export const ENDS = withVersion({
+  definition: { ...DEFINITION, falls: [{ id: "lost", happens: "demo_lost", next: "end" }], asides: [] },
+});
+
+/** The same flow with the message of its folded path on, and waiting for WhatsApp. */
+export const WITH_WHATSAPP: Flow = {
+  ...withVersion({
+    definition: {
+      ...DEFINITION,
+      steps: DEFINITION.steps.map((step) => {
+        if (step.id !== "last_nudge" || step.kind !== "message") return step;
+        const { off: _, ...on } = step;
+        return on;
+      }),
+    },
+  }),
+  messages: AFTER_THE_DEMO.messages.map((said) =>
+    said.template === "fit_last_nudge_v1" ? { ...said, approved: false } : said,
+  ),
+};
+
+type Listed = OpsReply<"/api/flows">["flows"][number];
+
+const AFTER_LISTED: Listed = {
+  id: "after",
+  name: "After the demo",
+  on: true,
+  locked: false,
+  problems: [],
+  in_it: 6,
+  starts: ["demo_done"],
+  only_for: [],
+  messages: ["consultation_follow_up_v3", "fit_last_nudge_v1"],
+  calls: 1,
+  awaiting: 0,
+  version: 1,
+  published_at: "2027-08-30T06:00:00.000Z",
+  published_by: null,
+  draft: null,
+};
+
+export const FLOWS: OpsReply<"/api/flows"> = {
+  flows: [
+    AFTER_LISTED,
+    {
+      ...AFTER_LISTED,
+      id: "code",
+      name: "Sign-in code",
+      locked: true,
+      in_it: null,
+      starts: ["code_asked"],
+      messages: ["login_code_v1"],
+      calls: 0,
+    },
+    {
+      ...AFTER_LISTED,
+      id: "recall",
+      name: "Recall",
+      on: false,
+      in_it: 0,
+      starts: ["batch_recalled"],
+      messages: ["batch_recall_v1"],
+      calls: 0,
+      awaiting: 1,
+    },
+  ],
+};

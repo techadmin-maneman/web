@@ -1,0 +1,15 @@
+/* Something its caller draws, pressed whole (./Pressable.tsx): a button with no look of its own. */
+
+@layer base, ui;
+
+@layer ui {
+  .pressable {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+}

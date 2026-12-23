@@ -5,9 +5,13 @@
 import { storedJson } from "../../lib/stored-json.ts";
 import type { Rows } from "../../lib/rows.ts";
 import type { Logger } from "../../log.ts";
-import { linksOf, outOfOrder, type SettingLink } from "../../policy/flow-lengths.ts";
+import { linksOf, swappedWaits, swappedWords, type SettingLink, type Swapped } from "../../policy/flow-lengths.ts";
 import { FlowDefinition, problemsOf, StepLocks } from "../../policy/flows.ts";
 import { settingStates } from "../platform/ops-settings.ts";
+import { comingInto, type Coming, type ComingReads } from "./coming.ts";
+import { stepOf, versionOf as runVersionOf } from "./runs.ts";
+import { TIMED_SOURCES } from "./sources.ts";
+import { stepMessages, type StepMessage } from "./step-messages.ts";
 
 interface FlowVersion {
   readonly version: number;
@@ -19,6 +23,8 @@ interface FlowVersion {
   readonly definition: FlowDefinition | null;
   /** What is wrong with it, as the settings it links to stand; none for one that can be walked from start to end. */
   readonly problems: string[];
+  /** Of those, the waits out of order. */
+  readonly swapped: Swapped[];
 }
 
 export interface Flow {
@@ -34,6 +40,11 @@ export interface Flow {
   readonly draft: FlowVersion | null;
   /** What is wrong with the flow as it stands, its draft aside. */
   readonly problems: string[];
+  /**
+   * How many clients are in it now, from what starts it on; null for a flow that holds nobody (`TIMED_SOURCES`), whose
+   * messages go at once.
+   */
+  readonly in_it: number | null;
 }
 
 type FlowRow = Pick<Rows["flows"], "id" | "name" | "is_on" | "locked" | "step_locks"> & {
@@ -76,20 +87,20 @@ function versionOf(row: FlowRow, locks: StepLocks | null, valueOf: ValueOf, log:
     { flow: id, column: `definition of version ${String(version)}` },
     log,
   );
+  const swapped = definition === null ? [] : swappedWaits(definition, valueOf);
   const problems =
     definition === null
       ? [`version ${String(version)} cannot be read`]
-      : [...problemsOf(definition, locks ?? {}), ...outOfOrder(definition, valueOf)];
-  return [{ version, published_at, published_by, definition, problems }];
+      : [...problemsOf(definition, locks ?? {}), ...swapped.map(swappedWords)];
+  return [{ version, published_at, published_by, definition, problems, swapped }];
 }
 
 /** A flow and the versions of it that were read, from its rows, newest version first. */
 function flowOf(
   first: FlowRow,
   rows: readonly FlowRow[],
-  valueOf: ValueOf,
-  log: Logger,
-): Flow & { readonly versions: FlowVersion[] } {
+  { valueOf, log }: Pick<ComingReads, "valueOf" | "log">,
+): Omit<Flow, "in_it"> & { readonly versions: FlowVersion[] } {
   const locks = readable(
     () => storedJson(StepLocks, first.step_locks, "flows.step_locks"),
     { flow: first.id, column: "step_locks" },
@@ -116,8 +127,26 @@ function flowOf(
   };
 }
 
+/** Someone in a flow: by a run, or by what started it, whose run is not entered yet. One client can be in it twice. */
+interface InIt {
+  readonly person_id: string;
+}
+
+/** How many clients those are, each once; null where the flow holds nobody. */
+function clientsIn(id: string, all: readonly InIt[]): number | null {
+  const clients = new Set(all.map(({ person_id }) => person_id)).size;
+  return clients > 0 || TIMED_SOURCES.some(({ flow }) => flow === id) ? clients : null;
+}
+
+/** Who has started a flow and has no run yet, by its version in force. */
+function comingOf(reads: ComingReads, { id, on, in_force }: Omit<Flow, "in_it">): Promise<Coming[]> {
+  const definition = in_force?.definition ?? null;
+  if (in_force === null || definition === null) return Promise.resolve([]);
+  return comingInto(reads, { id, on, version: in_force.version, definition });
+}
+
 /** Every flow in the list's order, with its version in force and its draft. */
-export async function listFlows(db: D1Database, log: Logger): Promise<Flow[]> {
+export async function listFlows(db: D1Database, now: Date, log: Logger): Promise<Flow[]> {
   const rows = db
     .prepare(
       `SELECT ${FIELDS} FROM flows f LEFT JOIN flow_versions v ON v.flow_id = f.id AND (v.live_at IS NULL OR
@@ -125,13 +154,20 @@ export async function listFlows(db: D1Database, log: Logger): Promise<Flow[]> {
        ORDER BY f.position, f.id, v.version DESC`,
     )
     .all<FlowRow>();
-  const [{ results }, valueOf] = await Promise.all([rows, settingValues(db)]);
-  return [...Map.groupBy(results, (row) => row.id).values()].flatMap((rows) =>
-    rows.slice(0, 1).map((first) => {
-      const { versions: _, ...flow } = flowOf(first, rows, valueOf, log);
-      return flow;
+  const open = db
+    .prepare("SELECT DISTINCT flow_id, person_id FROM flow_runs WHERE ended_at IS NULL")
+    .all<InIt & { readonly flow_id: string }>();
+  const [{ results }, valueOf, runs] = await Promise.all([rows, settingValues(db), open]);
+  const inThem = Map.groupBy(runs.results, ({ flow_id }) => flow_id);
+  const reads = { db, now, log, valueOf };
+  const listed = [...Map.groupBy(results, (row) => row.id).values()].flatMap((rows) =>
+    rows.slice(0, 1).map(async (first) => {
+      const { versions: _, ...flow } = flowOf(first, rows, reads);
+      const all = [...(inThem.get(first.id) ?? []), ...(await comingOf(reads, flow))];
+      return { ...flow, in_it: clientsIn(first.id, all) };
     }),
   );
+  return Promise.all(listed);
 }
 
 /** A setting a length links to, with the number it stands at now; null where it names none. */
@@ -150,10 +186,21 @@ export interface FlowInFull extends Flow {
   readonly links: LinkNow[];
   /** The hour in India a message that goes from the reminder hour waits for, where a city has none of its own. */
   readonly reminder_hour: number | null;
+  /** How many clients stand at each step of the version in force, by step; one still on another version is in none. */
+  readonly waiting: Readonly<Record<string, number>>;
+  /** What the messages of the version in force and of the draft say now. */
+  readonly messages: StepMessage[];
+}
+
+interface OpenRun extends InIt {
+  readonly subject_id: string;
+  /** Null before its first pass. */
+  readonly step: string | null;
+  readonly version: number;
 }
 
 /** One flow with every version it has had, and what the settings they link to stand at. */
-export async function flowInFull(db: D1Database, id: string, log: Logger): Promise<FlowInFull | null> {
+export async function flowInFull(db: D1Database, id: string, now: Date, log: Logger): Promise<FlowInFull | null> {
   const rows = db
     .prepare(
       `SELECT ${FIELDS} FROM flows f LEFT JOIN flow_versions v ON v.flow_id = f.id
@@ -161,9 +208,34 @@ export async function flowInFull(db: D1Database, id: string, log: Logger): Promi
     )
     .bind(id)
     .all<FlowRow>();
-  const [{ results }, valueOf] = await Promise.all([rows, settingValues(db)]);
+  const open = db
+    .prepare(
+      `SELECT r.person_id, r.subject_id, ${stepOf("r")} AS step, ${runVersionOf("r")} AS version FROM flow_runs r
+       WHERE r.flow_id = ?1 AND r.ended_at IS NULL`,
+    )
+    .bind(id)
+    .all<OpenRun>();
+  const [{ results }, valueOf, runs] = await Promise.all([rows, settingValues(db), open]);
   const [first] = results;
   if (first === undefined) return null;
-  const flow = flowOf(first, results, valueOf, log);
-  return { ...flow, links: linksNow(flow.versions, valueOf), reminder_hour: valueOf({ setting: "reminder_hour" }) };
+  const reads = { db, now, log, valueOf };
+  const flow = flowOf(first, results, reads);
+  const coming = await comingOf(reads, flow);
+  // A visit moved starts again: where its old time had it stand is over.
+  const again = new Set(coming.map(({ subject_id }) => subject_id));
+  const here = runs.results.filter((run) => run.version === flow.in_force?.version && !again.has(run.subject_id));
+  const byStep = Map.groupBy([...here, ...coming], ({ step }) => step);
+  return {
+    ...flow,
+    in_it: clientsIn(id, [...runs.results, ...coming]),
+    links: linksNow(flow.versions, valueOf),
+    reminder_hour: valueOf({ setting: "reminder_hour" }),
+    messages: await stepMessages(
+      db,
+      [flow.in_force, flow.draft].flatMap((version) => version?.definition ?? []),
+    ),
+    waiting: Object.fromEntries(
+      [...byStep].flatMap(([step, at]) => (step === null ? [] : [[step, clientsIn(id, at) ?? 0] as const])),
+    ),
+  };
 }

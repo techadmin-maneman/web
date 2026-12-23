@@ -252,6 +252,16 @@ describe("placing one from before", () => {
     ]);
   });
 
+  it("passes over the first reminder of credits for one placed at the last", async () => {
+    await creditsEnding();
+    const credits = { flow: "credits", people: [PERSON] };
+    const [first] = await placePeople(env.DB, { ...credits, wait: "first_days", apply: false }, NOW);
+    expect(first?.coming.map(({ wait }) => wait)).toEqual(["first_days", "last_days"]);
+    await placePeople(env.DB, { ...credits, wait: "last_days", apply: true }, later(NOW, 1));
+    const { results } = await env.DB.prepare("SELECT step, result FROM flow_steps_done").all();
+    expect(results).toEqual([{ step: "first", result: "passed_over" }]);
+  });
+
   it("places nobody erased since they were read", async () => {
     const erasedFirst = Object.assign(Object.create(env.DB) as D1Database, {
       prepare: (sql: string) => env.DB.prepare(sql),

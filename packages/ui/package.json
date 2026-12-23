@@ -77,6 +77,7 @@
     "./StepMark": "./StepMark.tsx",
     "./Progress": "./Progress.tsx",
     "./Popover": "./Popover.tsx",
+    "./Pressable": "./Pressable.tsx",
     "./PickerSheet": "./PickerSheet.tsx",
     "./router": "./router.tsx",
     "./ScanField": "./ScanField.tsx",

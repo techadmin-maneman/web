@@ -18,7 +18,7 @@ import {
 } from "../../src/config/approved-templates.ts";
 import { CLIENT_ORIGIN } from "../../src/config/environments.ts";
 import { GOOGLE_REVIEW_LINK } from "../../src/config/reviews.ts";
-import { samplesOf } from "./whatsapp-template-samples.ts";
+import { samplesOf } from "../../src/domain/messages/template-samples.ts";
 
 const { values } = parseArgs({
   options: {

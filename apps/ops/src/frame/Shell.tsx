@@ -10,7 +10,7 @@ import { Button } from "@maneman/ui/Button";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Badge } from "@maneman/ui/Badge";
 import { IconLink } from "@maneman/ui/IconLink";
-import { Initials } from "@maneman/ui/Initials";
+import { IconMark, Initials } from "@maneman/ui/Initials";
 import { PageHeader, PageTitle } from "@maneman/ui/PageHeader";
 import { ActionContent, useTipOf } from "@maneman/ui/ActionContent";
 import { Link, usePath, wasRedirected } from "@maneman/ui/router";
@@ -241,7 +241,7 @@ function smallTitleOf(record: string): "small" | "smaller" | undefined {
 function recordParts(record: string | undefined, head: RecordHead | undefined) {
   if (record === undefined || head === undefined) return {};
   return {
-    mark: <Initials name={markOf(record)} />,
+    mark: head.icon === undefined ? <Initials name={markOf(record)} /> : <IconMark d={head.icon} />,
     smallTitle: smallTitleOf(record),
     beside: head.badges.map((badge) => (
       <Badge key={badge.words} tone={badge.tone}>

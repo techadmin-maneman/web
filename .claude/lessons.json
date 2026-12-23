@@ -155,17 +155,6 @@
    "automate": "test"
   },
   {
-   "id": "M055",
-   "class": "vendor",
-   "triggers": [
-    "vendor"
-   ],
-   "check": "manual",
-   "text": "a behaviour proved only on the local provider, when production goes by another",
-   "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
-   "added": "2026-12-13"
-  },
-  {
    "id": "M057",
    "class": "person",
    "triggers": [
@@ -4690,6 +4679,102 @@
   },
   {
    "id": "M441",
+   "class": "query",
+   "triggers": [
+    "query",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "A page's count of who is in something, read from the engine's own rows, leaves out those the engine has yet to take in: count from what starts it, and where the engine holds nobody show no number, never 0.",
+   "source": "PR 31 round 1, logic FAIL",
+   "added": "2026-12-23",
+   "ref": "test/worker/flows/coming.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M442",
+   "class": "consent",
+   "triggers": [
+    "messaging",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "The consent a page names for a message is the one its send checks: run each sender with that consent and without it, never read it off the kind of message.",
+   "source": "PR 31 round 1, logic and security",
+   "added": "2026-12-23",
+   "ref": "test/worker/booking/city-waitlist.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M443",
+   "class": "focus",
+   "triggers": [
+    "focus",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "A control that goes or is disabled by its own press (a folded card opened, a zoom at its end, a drawer opened from a drawer) keeps the keyboard's place: press it with Enter and look where the focus is.",
+   "source": "PR 31 round 1, ui FAIL",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/flows.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M444",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "A new console page joins the phone's 44 px sweep (shorterThanAFinger), its parts folded and open, and the buttons in the drawers it opens are measured too.",
+   "source": "PR 31 round 1, ui FAIL",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/phones.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M445",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "A fault or a wait that a list tells of is told of on the page it leads to as well: named in words, marked on its own row, and said on the card that folds over it.",
+   "source": "PR 31 round 1, ui FAIL",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/flows.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M446",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "A rule added to a shared part for one page (a smaller title, a tighter row) is measured on the pages that fill that part differently, with their action, badge or mark drawn, at each phone width, against main: it must change nothing where it is not needed.",
+   "source": "PR 31 round 2, ui FAIL",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/phones.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M447",
+   "class": "logic",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "A line that says one thing of a step, a record or a total is true of everyone it covers: where several ways lead there, it names what they share, not the first one found. List every line the rule gives over the real data and read each.",
+   "source": "PR 31 audit of 9cacc08ac",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/flow-drawer-words.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M448",
    "class": "jobs",
    "triggers": [
     "jobs",
@@ -4703,7 +4788,7 @@
    "automate": "test"
   },
   {
-   "id": "M442",
+   "id": "M449",
    "class": "vendor",
    "triggers": [
     "vendor"
@@ -4716,7 +4801,7 @@
    "automate": "test"
   },
   {
-   "id": "M443",
+   "id": "M450",
    "class": "person",
    "triggers": [
     "person",
@@ -4730,7 +4815,7 @@
    "automate": "test"
   },
   {
-   "id": "M444",
+   "id": "M451",
    "class": "copy",
    "triggers": [
     "copy",
@@ -4744,7 +4829,7 @@
    "automate": "test"
   },
   {
-   "id": "M445",
+   "id": "M452",
    "class": "ui",
    "triggers": [
     "ui",
@@ -4758,7 +4843,7 @@
    "automate": "test"
   },
   {
-   "id": "M446",
+   "id": "M453",
    "class": "vendor",
    "triggers": [
     "vendor",
@@ -4772,7 +4857,7 @@
    "automate": "test"
   },
   {
-   "id": "M447",
+   "id": "M454",
    "class": "jobs",
    "triggers": [
     "jobs",
@@ -4786,7 +4871,7 @@
    "automate": "test"
   },
   {
-   "id": "M448",
+   "id": "M455",
    "class": "vendor",
    "triggers": [
     "vendor",
@@ -4800,7 +4885,7 @@
    "automate": "test"
   },
   {
-   "id": "M449",
+   "id": "M456",
    "class": "privacy",
    "triggers": [
     "person",
@@ -4814,7 +4899,7 @@
    "automate": "test"
   },
   {
-   "id": "M450",
+   "id": "M457",
    "class": "data",
    "triggers": [
     "person",
@@ -4828,7 +4913,7 @@
    "automate": "test"
   },
   {
-   "id": "M451",
+   "id": "M458",
    "class": "evidence",
    "triggers": [
     "ui"
@@ -4843,7 +4928,7 @@
    ]
   },
   {
-   "id": "M452",
+   "id": "M459",
    "class": "ui",
    "triggers": [
     "ui"
@@ -4854,6 +4939,91 @@
    "added": "2026-12-23",
    "ref": "e2e/ops/clients.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M460",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "data"
+   ],
+   "check": "automated",
+   "text": "A new table about a person is left out of the lists that say which records are theirs, so what it opens or closes never shows on their page: join each such list as the table is added, and a test finds the line there.",
+   "source": "PR 36, the master's audit of 9427f1767",
+   "added": "2026-12-23",
+   "ref": "test/worker/ops/ops-client-timeline.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M461",
+   "class": "data",
+   "triggers": [
+    "data"
+   ],
+   "check": "automated",
+   "text": "A setting's schema lets through more than the rule it carries (any hour of the day, where calls may go from 9 am to 9 pm): the schema refuses what the rule does, tried one step past each end.",
+   "source": "PR 36, the master's audit of 9427f1767",
+   "added": "2026-12-23",
+   "ref": "test/node/policy/flows.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M462",
+   "class": "vendor",
+   "triggers": [
+    "vendor",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "A result named in a word that is none of ours was taken for no result at all, so a person who answered, and may have said no, was called again: it counts as spoken, holds the next one and goes to Care.",
+   "source": "PR 36, the master's audit of 9427f1767",
+   "added": "2026-12-23",
+   "ref": "test/worker/calls/calling-providers.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M463",
+   "class": "consent",
+   "triggers": [
+    "person",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "A person's no is kept in more than one place (a table of stops, a tick on their record) and a new sender reads only one: find every place it is kept, read them all, and test each alone.",
+   "source": "PR 36, the master's audit of 9427f1767",
+   "added": "2026-12-23",
+   "ref": "test/worker/messages/call-stops.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M464",
+   "class": "query",
+   "triggers": [
+    "query",
+    "data"
+   ],
+   "check": "automated",
+   "text": "A page merged in from main reads a table by the columns it had before this branch moved a value to others: after each merge, search main's new code for every column the branch stopped filling, and test the read with a row of the new kind.",
+   "source": "PR 36, main merged in at dce4c415c",
+   "added": "2026-12-23",
+   "ref": "test/worker/flows/flows.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M465",
+   "class": "vendor",
+   "triggers": [
+    "vendor",
+    "data"
+   ],
+   "check": "manual",
+   "text": "a behaviour proved only where it is easy: on the local provider, when production goes by another; or a rollback said to work and never run (with one new row in place the release before's nightly clear-out and erasures failed on a foreign key), so run its jobs on the new schema with a new row",
+   "source": "PR 36, the master's audit of 9427f1767",
+   "added": "2026-12-23",
+   "why": "It takes production's own vendor, or the code of the release before, and the tree holds neither.",
+   "merged": [
+    "M055"
+   ]
   }
  ]
 }

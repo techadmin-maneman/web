@@ -1,0 +1,166 @@
+/* What the canvas (./flow-canvas.module.css) and a phone's list (./flow-rows.module.css) both draw of a flow. */
+
+.title {
+  font-weight: var(--weight-medium);
+}
+
+.sub {
+  display: block;
+  color: var(--ui-text-muted);
+  font-size: var(--fs-13);
+}
+
+.lock {
+  display: inline-flex;
+  color: var(--ui-text-muted);
+}
+
+.chosen {
+  outline: var(--focus-width) solid var(--ui-accent);
+  outline-offset: var(--focus-offset);
+}
+
+/* A path's head: its name over its fall-offs. */
+.head,
+.headBar {
+  background: var(--ui-tint);
+  border: var(--hairline) solid var(--ui-line);
+  border-radius: var(--ui-radius-button);
+  font-size: var(--fs-13);
+}
+
+.head {
+  width: var(--ops-tray);
+  margin: 0 var(--sp-8);
+}
+
+.headBar {
+  margin-top: var(--sp-12);
+}
+
+.headTop {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  min-height: var(--sp-36);
+  padding: var(--sp-8);
+}
+
+.headIf {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--weight-medium);
+  text-align: center;
+}
+
+.headBar .headIf {
+  --local-reach: calc((var(--tap) - 1lh) / 2); /* a finger's height, past the bar's own, that moves nothing drawn */
+
+  margin-block: calc(-1 * var(--local-reach));
+  padding-block: var(--local-reach);
+  text-align: left;
+}
+
+/* The fold's button keeps its finger's height without making the head taller. */
+.headTop > button + button {
+  --local-tuck: calc((var(--sp-16) - var(--tap)) / 2); /* 16 px of the button's height is left */
+
+  margin: var(--local-tuck) calc(-1 * var(--sp-8)) var(--local-tuck) 0;
+}
+
+.fall {
+  --local-room: calc(var(--sp-12) / 2); /* the row's own room each of its buttons reaches into */
+
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-8);
+  padding: var(--sp-8);
+  border-top: var(--hairline) dashed var(--ui-line-control);
+  color: var(--ui-text);
+  text-align: left;
+}
+
+.fall > svg {
+  flex: none;
+  margin-top: var(--focus-offset-wide);
+  color: var(--ui-text-muted);
+}
+
+.fall > span {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Its two buttons stand a line apart: each reaches into the row's own room, so a finger has 24 px of either. */
+.fall > span > button:first-child {
+  display: block;
+  margin-top: calc(-1 * var(--local-room));
+  padding-top: var(--local-room);
+}
+
+/* On a phone the row is one button. */
+.fallWhole {
+  width: 100%;
+}
+
+.fallIf {
+  display: block;
+}
+
+.fallChosen {
+  border-radius: var(--ui-radius-button);
+  outline: var(--focus-width) solid var(--ui-accent);
+  outline-offset: var(--focus-inset);
+}
+
+.fallTo {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  color: var(--ui-text-muted);
+}
+
+.fallTo > svg {
+  flex: none;
+  margin-top: var(--focus-offset-wide);
+}
+
+.fallPlace {
+  color: var(--ui-text);
+}
+
+.fallLink {
+  display: block;
+  margin-bottom: calc(-1 * var(--local-room));
+  padding-bottom: var(--local-room);
+}
+
+.fallLink .fallPlace > span {
+  text-decoration: underline;
+  text-decoration-color: var(--ui-line-control);
+  text-underline-offset: var(--focus-offset-wide);
+}
+
+/* A folded path: a card, the canvas's own width, with another behind it. */
+.folded {
+  --local-behind: var(--focus-offset-wide); /* how far the card behind shows */
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: var(--ops-tray);
+  padding: var(--sp-12);
+  border: var(--hairline) solid var(--ui-line-control);
+  border-radius: var(--ui-radius-box);
+  background: var(--ui-raised);
+  box-shadow:
+    var(--local-behind) var(--local-behind) 0 calc(-1 * var(--hairline)) var(--ui-raised),
+    var(--local-behind) var(--local-behind) 0 0 var(--ui-line-control);
+}
+
+@media (max-width: 600px) {
+  .folded {
+    width: calc(100% - var(--sp-4));
+    margin-top: var(--sp-8);
+  }
+}

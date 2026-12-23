@@ -6,6 +6,8 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { flowInFull, listFlows, type Flow } from "../../domain/flows/flows.ts";
+import { stepMessages } from "../../domain/flows/step-messages.ts";
+import { MESSAGE_CONSENTS } from "../../policy/consents.ts";
 import { FLOW_EVENTS, FlowDefinition, StepLocks } from "../../policy/flows.ts";
 
 const ProblemsSchema = z.array(z.string()).openapi({
@@ -19,6 +21,10 @@ const flowFields = {
   on: z.boolean(),
   locked: z.boolean().openapi({ description: "Whether no one may change it (docs/decisions/0437-locked-flows.md)." }),
   problems: ProblemsSchema,
+  in_it: z.union([z.number().int(), z.null()]).openapi({
+    description:
+      "How many clients are in it now, from what starts it on; null for a flow that holds nobody, whose messages go at once.",
+  }),
 };
 
 const publishedFields = {
@@ -36,6 +42,8 @@ const FlowSummarySchema = z
     }),
     only_for: FlowDefinition.shape.only_for,
     messages: z.array(z.string()).openapi({ description: "The message each step sends, in the order of the steps." }),
+    calls: z.number().int().openapi({ description: "How many of its steps call the client." }),
+    awaiting: z.number().int().openapi({ description: "How many of its messages WhatsApp has not approved." }),
     version: z.union([z.number().int(), z.null()]).openapi({ description: "The version in force, if any." }),
     ...publishedFields,
     draft: z.union([z.number().int(), z.null()]).openapi({ description: "The draft's number; null without one." }),
@@ -51,9 +59,43 @@ const FlowVersionSchema = z
       .union([z.object(FlowDefinition.shape).strict().openapi("FlowDefinition"), z.null()])
       .openapi({ description: "Null where its row cannot be read." }),
     problems: ProblemsSchema,
+    swapped: z.array(z.object({ step: z.string(), before: z.string() }).strict()).openapi({
+      description: "The waits out of order as the settings stand: each ends after the one it should come before.",
+    }),
   })
   .strict()
   .openapi("FlowVersion");
+
+const StepWordsSchema = z
+  .object({
+    body: z.string(),
+    buttons: z.array(z.string()).openapi({
+      description: "What each of its buttons says, in order, but the one that stops messages.",
+    }),
+    stop: z.union([z.string(), z.null()]).openapi({
+      description: "What its button that stops messages says; null for one without it.",
+    }),
+  })
+  .strict()
+  .openapi("FlowMessageWords");
+
+const StepMessageSchema = z
+  .object({
+    template: z.string().openapi({ description: "The message, as a step's `template` names it." }),
+    approved: z.boolean().openapi({ description: "Whether WhatsApp has approved it; one it has not is not sent." }),
+    consent: z.union([z.enum(MESSAGE_CONSENTS), z.null()]).openapi({
+      description: "What the client must have said yes to for it to go; null where nothing is needed.",
+    }),
+    en: z.union([StepWordsSchema, z.null()]).openapi({
+      description: "Null for a sign-in code, whose words are WhatsApp's own.",
+    }),
+    hi: z.union([StepWordsSchema, z.null()]).openapi({ description: "Null where no Hindi is written." }),
+    hi_approved: z.boolean().openapi({
+      description: "Whether WhatsApp has approved the Hindi; until it has, everyone gets the English.",
+    }),
+  })
+  .strict()
+  .openapi("FlowMessage");
 
 const FlowSchema = z
   .object({
@@ -77,6 +119,14 @@ const FlowSchema = z
       .openapi({ description: "What each setting a length links to stands at now." }),
     reminder_hour: z.union([z.number().int(), z.null()]).openapi({
       description: "The hour in India `from_reminder_hour` stands for now, but in a city with an hour of its own.",
+    }),
+    messages: z.array(StepMessageSchema).openapi({
+      description:
+        "What each message of the version in force and of the draft says now, its variables filled with made-up samples.",
+    }),
+    waiting: z.record(z.string(), z.number().int()).openapi({
+      description:
+        "How many clients stand at each step of the version in force, by step, one who has just started it at the first wait still to come; one still on another version is in none.",
     }),
   })
   .strict()
@@ -110,17 +160,24 @@ const flowRoute = opsRoute({
   },
 });
 
-function summaryOf({ id, name, on, locked, in_force, draft, problems }: Flow) {
-  const definition = (in_force ?? draft)?.definition ?? null;
+const shownOf = ({ in_force, draft }: Flow): FlowDefinition | null => (in_force ?? draft)?.definition ?? null;
+
+function summaryOf(flow: Flow, unapproved: ReadonlySet<string>) {
+  const { id, name, on, locked, in_force, draft, problems, in_it } = flow;
+  const definition = shownOf(flow);
+  const messages = definition?.steps.flatMap((step) => (step.kind === "message" ? [step.template] : [])) ?? [];
   return {
     id,
     name,
     on,
     locked,
     problems,
+    in_it,
     starts: definition?.starts.map(({ event }) => event) ?? [],
     only_for: definition?.only_for ?? [],
-    messages: definition?.steps.flatMap((step) => (step.kind === "message" ? [step.template] : [])) ?? [],
+    messages,
+    awaiting: messages.filter((template) => unapproved.has(template)).length,
+    calls: definition?.steps.filter(({ kind }) => kind === "call").length ?? 0,
     version: in_force?.version ?? null,
     published_at: in_force?.published_at ?? null,
     published_by: in_force?.published_by ?? null,
@@ -130,18 +187,20 @@ function summaryOf({ id, name, on, locked, in_force, draft, problems }: Flow) {
 
 export function registerOpsFlows(app: App): void {
   app.openapi(listRoute, async (c) => {
-    const flows = await listFlows(c.env.DB, c.var.log);
-    return c.json({ flows: flows.map(summaryOf) }, 200);
+    const flows = await listFlows(c.env.DB, c.var.deps.now(), c.var.log);
+    const said = await stepMessages(
+      c.env.DB,
+      flows.flatMap((flow) => shownOf(flow) ?? []),
+    );
+    const unapproved = new Set(said.flatMap(({ template, approved }) => (approved ? [] : [template])));
+    return c.json({ flows: flows.map((flow) => summaryOf(flow, unapproved)) }, 200);
   });
 
   app.openapi(flowRoute, async (c) => {
-    const flow = await flowInFull(c.env.DB, c.req.valid("param").id, c.var.log);
+    const flow = await flowInFull(c.env.DB, c.req.valid("param").id, c.var.deps.now(), c.var.log);
     if (flow === null) return refuse(c, "not_found");
-    const { id, name, on, locked, problems, step_locks, in_force, versions, links, reminder_hour } = flow;
+    const { in_force, draft: _, ...shown } = flow;
     const version = in_force?.version ?? null;
-    return c.json(
-      { flow: { id, name, on, locked, problems, step_locks, version, versions, links, reminder_hour } },
-      200,
-    );
+    return c.json({ flow: { ...shown, version } }, 200);
   });
 }

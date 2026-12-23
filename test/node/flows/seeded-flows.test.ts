@@ -9,7 +9,7 @@ import { CONSULTATION_SOON_MINUTES } from "../../../src/domain/messages/visit-me
 import { STILL_HELPS_MINUTES } from "../../../src/domain/messages/technician-updates.ts";
 import { isTransactional } from "../../../src/policy/consents.ts";
 import { hasCome } from "../../../src/policy/flow-changes.ts";
-import { linksOf, outOfOrder } from "../../../src/policy/flow-lengths.ts";
+import { linksOf, swappedWaits } from "../../../src/policy/flow-lengths.ts";
 import type { FlowFact } from "../../../src/policy/flow-walk.ts";
 import {
   FLOW_EVENTS,
@@ -479,13 +479,13 @@ describe("the flows a release brings", () => {
       const held = typeof value === "object" && key !== undefined ? value[key] : value;
       return typeof held === "number" ? held : null;
     };
-    expect(FLOWS.flatMap(({ definition }) => outOfOrder(definition, fallback))).toEqual([]);
+    expect(FLOWS.flatMap(({ definition }) => swappedWaits(definition, fallback))).toEqual([]);
     const fit = FLOWS.filter(({ id }) => id === "fit").flatMap(({ definition }) =>
-      outOfOrder(definition, ({ key }) => (key === "first" ? 10 : 21)),
+      swappedWaits(definition, ({ key }) => (key === "first" ? 10 : 21)),
     );
     expect(fit).toEqual([
-      "week comes before first_days, which it follows",
-      "day_none comes before first_days, which it follows",
+      { step: "first_days", before: "week" },
+      { step: "first_days", before: "day_none" },
     ]);
   });
 

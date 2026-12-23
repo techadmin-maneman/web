@@ -10,6 +10,8 @@ import { createPortal } from "react-dom";
 export interface RecordHead {
   readonly badges: readonly { readonly words: string; readonly tone: BadgeTone }[];
   readonly facts: readonly string[];
+  /** What stands before its name where it is no person, in place of initials: a flow's icon. */
+  readonly icon?: string;
   /** The page of the navigation the record stands under, where its address does not say: a lead's page is Leads'. */
   readonly under?: "leads" | "clients";
 }
