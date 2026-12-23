@@ -51,7 +51,7 @@ export const NEXT_SERVICE: Source = {
     },
   }),
   // The cadence may change while a run is open, and the day the service falls due with it.
-  momentMoves: true,
+  momentMoves: SERVICE_EVERY_DAYS.max,
   gone: "ever",
   // Past the longest cadence and the most days to at risk, no change of either makes a service due again.
   closesBefore: (pass) => daysBefore(pass, SERVICE_EVERY_DAYS.max + NEXT_VISIT_DAY_BOUNDS.at_risk_after_due.max),

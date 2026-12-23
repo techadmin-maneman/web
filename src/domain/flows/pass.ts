@@ -14,12 +14,12 @@ import {
   type Wait,
   type Walkable,
 } from "../../policy/flow-walk.ts";
-import { holdsPlace, mayReturn, settle, type Place } from "../../policy/flow-place.ts";
+import { countsFromStep, holdsPlace, mayReturn, settle, type Place } from "../../policy/flow-place.ts";
 import type { FlowDefinition, FlowStep } from "../../policy/flows.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
 import { openRuns, type Bind, type Later, type OpenRun, type RunReads } from "./open-runs.ts";
 import { closeRuns, enterRuns, letGoPastLongest, recordResult, writePass, type Starts, type Stood } from "./runs.ts";
-import { servedBy } from "./served.ts";
+import { servedBy, sourcesOf } from "./served.ts";
 import { messageKindOf, type StepKind } from "./step-kinds.ts";
 
 /** How many messages of a kind a pass writes, whichever waits they follow, well inside a cron run's 50 outside calls; one held back takes no place. */
@@ -61,14 +61,14 @@ export interface Source {
   /** `reach` is what a moment must be in for a message of its waits to go now. */
   readonly starts: (pass: Pass, reach: Span) => Starts | Promise<Starts>;
   readonly reads: (pass: Pass, bind: Bind) => RunReads;
-  /** Whether the moment a run was entered with may have changed, so open runs are found by it as it stands now. */
-  readonly momentMoves?: true;
+  /** By how many days at most a run's moment may change once entered, where it may: open runs are then found by it as it stands now. */
+  readonly momentMoves?: number;
   /**
    * Whether what went before a step's time settles it: `ever` where a message about the same goes once, `since` where
    * one before the step's time does not count, `never` where the step's own `unless` holds it instead.
    */
   readonly gone: "ever" | "since" | "never";
-  /** Runs whose moment is before this are closed; null where none is closed by its moment. */
+  /** Runs whose moment is before this are closed, or earlier where ops made a wait longer (`closingBefore`); null where none is closed by its moment. */
   readonly closesBefore: (pass: Pass) => Date | null;
 }
 
@@ -280,6 +280,40 @@ function countsFrom({ until }: Wait): unknown {
   return "before" in until ? until.before : until.after;
 }
 
+/** How long a run is kept for a message that may go however late, once its wait has come, and for one after a call. */
+const LATE_MS = 30 * 86_400_000;
+const AFTER_CALL_MS = 2 * 86_400_000;
+
+/**
+ * The moment a flow's runs are closed before: its source's, or earlier where a message of a version runs are on may still
+ * go to one from before that. A wait that counts from a step adds its own length, as that step went after its own wait.
+ */
+export function closingBefore(pass: Pass, flow: FlowToRun, source: Source): Date | null {
+  const { now, valueOf } = pass;
+  const before = source.closesBefore(pass);
+  if (before === null || before >= now) return before;
+  const known = new Set(sourcesOf(source).map(({ reads }) => reads(pass, () => "NULL").known?.step));
+  const longest = [...flow.versions].map(([number, version]) => {
+    const alone = { ...flow, versions: new Map([[number, version]]) };
+    const kept = version.steps.filter(isWait).flatMap((wait) => {
+      const span = spanOf(alone, wait.id, pass);
+      const came = cameIfBefore(wait, now, valueOf);
+      if (span === null || came === null) return [];
+      const from = span.from === null ? Date.parse(came) - LATE_MS : Date.parse(span.from);
+      const step = countsFromStep(wait);
+      return [{ ms: now.getTime() - from, adds: step !== null && !known.has(step) }];
+    });
+    const calls = version.steps.flatMap((step) =>
+      "longest" in step ? Date.parse(dueAt(step, pass)) - now.getTime() + AFTER_CALL_MS : [],
+    );
+    const added = [...kept.flatMap(({ ms, adds }) => (adds ? ms : [])), ...calls];
+    const first = Math.max(0, ...kept.flatMap(({ ms, adds }) => (adds ? [] : ms)));
+    return added.reduce((sum, ms) => sum + ms, first);
+  });
+  const moves = (source.momentMoves ?? 0) * 86_400_000;
+  return new Date(Math.min(before.getTime(), now.getTime() - Math.max(0, ...longest) - moves));
+}
+
 /** Whether the reminder hour has come in any city, for a source that waits for it. */
 export function hasHourCome(pass: Pass, source: Source): boolean {
   const { city } = source.reads(pass, () => "NULL");
@@ -301,11 +335,11 @@ export async function serve(pass: Pass, flow: FlowToRun, source: Source): Promis
   for (const { wait, by, span } of served) {
     const later = laterThan(flow, wait, moment.name, pass);
     const moving = later === null ? "every" : { later };
-    const within = source.momentMoves === true ? moving : span;
+    const within = source.momentMoves !== undefined ? moving : span;
     const runs = await openRuns(pass, source, by === "moment" ? within : { standing: standingAt(flow, wait) });
     written.push(...(await doOpen(pass, flow, { runs, gone: source.gone, serves: (after) => after === wait, taking })));
   }
-  const before = source.closesBefore(pass);
+  const before = closingBefore(pass, flow, source);
   if (before !== null) await closeRuns(pass.db, flow.id, before.toISOString(), pass.now);
   return written;
 }

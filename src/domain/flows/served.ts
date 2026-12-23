@@ -50,14 +50,14 @@ function besideOf(steps: Steps, wait: string, listed: ReadonlySet<string>): stri
 }
 
 /** Every source of the flow one is of, itself first. */
-const allOf = (source: Source): Source[] => [
+export const sourcesOf = (source: Source): Source[] => [
   source,
   ...TIMED_SOURCES.filter((each) => each !== source && each.flow === source.flow),
 ];
 
 /** The waits a source serves over the versions runs are on, those of the version in force first. */
 export function servedBy(pass: Pass, flow: FlowToRun, source: Source): Served[] {
-  const listed = new Set(allOf(source).flatMap(({ waits }) => waits));
+  const listed = new Set(sourcesOf(source).flatMap(({ waits }) => waits));
   // The step done by the write that starts a run is counted from by the run's own moment.
   const known = source.reads(pass, () => "NULL").known?.step;
   const versions = [...flow.versions].toSorted(([a], [b]) => Number(b === flow.version) - Number(a === flow.version));

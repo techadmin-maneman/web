@@ -2,12 +2,23 @@
 // lists, and of one ops changed those too that they added or gave a time of their own.
 
 import { describe, expect, it } from "vitest";
-import type { FlowToRun, Pass, Source } from "../../../src/domain/flows/pass.ts";
+import { closingBefore, type FlowToRun, type Pass, type Source } from "../../../src/domain/flows/pass.ts";
 import { servedBy } from "../../../src/domain/flows/served.ts";
+import { figuresOf } from "../../../src/domain/flows/timed.ts";
+import { CREDIT_REMINDER_DAYS } from "../../../src/policy/credit-reminders.ts";
 import { FlowDefinition, problemsOf, type FlowStep } from "../../../src/policy/flows.ts";
+import { CHECK_IN_DAYS } from "../../../src/policy/follow-ups.ts";
+import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
+import { OWN_PATCH_NUDGE_DAYS } from "../../../src/policy/own-patch.ts";
 import { databaseThrough } from "../database/migrations.ts";
 import { SOURCES } from "./sources.ts";
 
+const FIGURES = {
+  checkInDays: CHECK_IN_DAYS,
+  creditReminderDays: CREDIT_REMINDER_DAYS,
+  nextVisitDays: NEXT_VISIT_DAYS,
+  ownPatchNudgeDays: OWN_PATCH_NUDGE_DAYS,
+};
 const db = databaseThrough();
 const versionsOf = (flow: string) =>
   db
@@ -31,6 +42,19 @@ describe("the flows a release brought", () => {
     // The wait to at risk is listed for placing someone at it, and sends nothing.
     expect(served(source, [[version, steps]])).toEqual(source.waits.filter((wait) => wait !== "past_due"));
   });
+});
+
+describe("when a flow's runs are closed", () => {
+  const settings = figuresOf(FIGURES);
+  const at = { now: new Date("2026-09-21T12:30:00Z"), valueOf: settings } as unknown as Pass;
+  it.each(SOURCES.map(([source]) => [source.flow, source.waits.join(" "), source] as const))(
+    "is as its job says while no wait is changed, %s %s",
+    (flow, _waits, source) => {
+      const versions = new Map(versionsOf(flow));
+      const run: FlowToRun = { id: flow, version: Math.max(...versions.keys()), versions };
+      expect(closingBefore(at, run, source)).toEqual(source.closesBefore(at));
+    },
+  );
 });
 
 describe("a flow ops changed", () => {

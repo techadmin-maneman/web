@@ -68,6 +68,33 @@ it("sends what follows a wait they added", async () => {
   expect(await sentBy(9)).toEqual(["0 consultation_follow_up", "5 fit_nudge", "7 fit_last_nudge"]);
 });
 
+type Until = Extract<FlowStep, { kind: "wait" }>["until"];
+/** Gives the waits whose ID begins so another time. */
+const retimed = (times: Readonly<Record<string, Until>>) =>
+  opsPublish(
+    "after",
+    steps((step) => {
+      const until = Object.entries(times).find(([id]) => step.id.startsWith(id))?.[1];
+      return step.kind === "wait" && until !== undefined ? { ...step, until } : step;
+    }),
+  );
+
+it("sends what follows a wait made longer than the flow kept its runs", async () => {
+  await retimed({ week: { after: "visit", by: { days: 12 } }, day_: { after: "visit", by: { days: 13 } } });
+  await aDemo();
+  expect(await sentBy(14)).toEqual(["0 consultation_follow_up", "2 fit_nudge", "12 fit_last_nudge"]);
+});
+
+it("keeps a run for a wait that counts from a message", async () => {
+  const until = { after: { step: "nudge" }, by: { days: 9 } } as const;
+  await opsPublish(
+    "after",
+    steps((step) => (step.id === "week" && step.kind === "wait" ? { ...step, until } : step)),
+  );
+  await aDemo();
+  expect(await sentBy(13)).toEqual(["0 consultation_follow_up", "2 fit_nudge", "11 fit_last_nudge"]);
+});
+
 it("sends what follows a wait that counts from a message, by when that went", async () => {
   const until = { after: { step: "nudge" }, by: { days: 4 } } as const;
   const added = { id: "added", kind: "wait", until, next: "still_going_ahead" } as const;

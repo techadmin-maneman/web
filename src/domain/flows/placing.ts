@@ -8,7 +8,7 @@ import { actionsAfter, isBranch, isEnd, isWait, type Walkable } from "../../poli
 import { createLogger } from "../../log.ts";
 import { reminderHoursAt } from "../booking/allotment-lock.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
-import { spanOf, type FlowToRun, type Pass, type Source } from "./pass.ts";
+import { closingBefore, spanOf, type FlowToRun, type Pass, type Source } from "./pass.ts";
 import { entering, placeSet, stepOf } from "./runs.ts";
 import { servedBy } from "./served.ts";
 import { TIMED_SOURCES } from "./sources.ts";
@@ -102,8 +102,13 @@ function comingFrom(pass: Pass, flow: FlowToRun, wait: string, moment: Date): Co
  * Of each person, the start nearest to now that has no run: the last visit done, the one next to come, the credits first
  * to end. Placed again, they are given the next; where each has a run, the nearest.
  */
-async function nearestStarts(pass: Pass, source: Source, people: readonly string[]): Promise<Map<string, Start>> {
-  const from = (source.closesBefore(pass) ?? pass.now).toISOString();
+async function nearestStarts(
+  pass: Pass,
+  flow: FlowToRun,
+  source: Source,
+  people: readonly string[],
+): Promise<Map<string, Start>> {
+  const from = (closingBefore(pass, flow, source) ?? pass.now).toISOString();
   const to = new Date(pass.now.getTime() + AHEAD_MS).toISOString();
   const starts = await source.starts(pass, { from, to });
   const { results } = await pass.db
@@ -191,7 +196,7 @@ export async function placePeople(
     .filter(isWait)
     .filter((wait) => wait.id !== given.wait && reachedFrom(steps, wait.id).has(given.wait))
     .flatMap((wait) => actionsAfter(steps, wait).map(({ id }) => id));
-  const starts = await nearestStarts(pass, source, given.people);
+  const starts = await nearestStarts(pass, flow, source, given.people);
   const answers: PlacedPerson[] = [];
   for (const person of new Set(given.people)) {
     const start = starts.get(person);
