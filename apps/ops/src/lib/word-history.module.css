@@ -1,4 +1,4 @@
-/* What ./WordHistory.tsx alone draws; what it shares is in ./words.module.css. */
+/* The wordings a line or a step has had, newest first (../words/WordHistory.tsx, ../flows/SaidHistory.tsx). */
 
 .versions {
   margin: var(--sp-12) 0 0;

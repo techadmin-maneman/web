@@ -2,7 +2,7 @@
 // another time they would be untrue, so a flow is not published so (./flow-timing.ts), and a message late for them is
 // not sent (../queues/send-content.ts).
 
-export const TIMES_NAMED = ["tomorrow", "today", "soon", "since"] as const;
+const TIMES_NAMED = ["tomorrow", "today", "soon", "since"] as const;
 export type TimeNamed = (typeof TIMES_NAMED)[number];
 
 /** Why a message would be untrue were it to go now, by the time its words might name; none for a time that holds. */

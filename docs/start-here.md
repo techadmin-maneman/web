@@ -414,7 +414,7 @@ A flow's step that calls someone, whoever places it (docs/decisions/0441-calls-i
 ### Ops' own work
 
 - **Database work** (`src/domain/ops/`): `needs-a-hand`, `alert-names`, `tasks`, `task-queues` (the board's queues), `custom-order-tasks` (a paid custom order's order to send and piece to fit), `patch-tasks` (a patch we did not supply, near its end), `fit-details-tasks` (a fit booked with their size, colour or density blank), `task-facts` (what each task turns on),
-  `task-reach` (whose cities each is in), `task-closures`, `task-owners`, `task-snoozes`, `staff-tasks` (tasks written by hand), `grievances`, `activity`, `activity-areas` (each entry's area, and what it did), `staff`,
+  `task-reach` (whose cities each is in), `task-closures`, `task-owners`, `task-snoozes`, `staff-tasks` (tasks written by hand), `grievances`, `activity`, `activity-areas` (each entry's area, and what it did), `staff`, `staff-mobiles` (whom a test may go to), `test-send` (a message tried on one of the team),
   `task-spans` (when each task opened and closed), `task-exits` (how and by whom each left the board), `task-clearing` (what an action cleared of one client's tasks), `tasks-done` (the tasks that left the board, for Done on Tasks), `targets` (each month's plan, city by city), `roles` (the business's
   own roles and who holds which, at a place), `last-admin` (the last national Admin, kept in the write itself)
 - **Rules** (`src/policy/`): `tasks`, `alerts`, `client-errors`, `grievances`, `ops-settings`, `console-routes`, `route-need`, `access`,

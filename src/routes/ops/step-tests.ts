@@ -3,8 +3,8 @@
 
 import { z } from "@hono/zod-openapi";
 import { PUBLIC_ORIGIN } from "../../config/environments.ts";
-import { sendTest, type TestOutcome } from "../../domain/messages/test-send.ts";
 import { testers } from "../../domain/ops/staff-mobiles.ts";
+import { sendTest, type TestOutcome } from "../../domain/ops/test-send.ts";
 import { opsEntry, recordAudit } from "../../domain/platform/audit.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse, type ErrorCode } from "../../http/errors.ts";
