@@ -360,22 +360,82 @@ describe("POST /api/payments/{id}/refund", () => {
     const answers = await Promise.all(
       [DRAWER, OTHER].map((key) => send({ reason: "Goodwill", amount: 500_000, key, seen }).then(codeOf)),
     );
-    expect(answers.sort()).toEqual(["sent", "terms_changed"]);
+    // The other is told so as the lists then stand: the first still with Razorpay, or written down.
+    const told = answers.filter((answer) => answer !== "sent");
+    expect(told).toHaveLength(1);
+    expect(["refund_not_due", "terms_changed"]).toContain(told[0]);
     expect(payments.made.refunds).toHaveLength(1);
   });
 
-  it.each([
-    ["refused", 0, () => new Error("The payment is too old to refund.")],
-    ["never answered", 2, () => new PaymentUnanswered("refund", new Error("The operation timed out."))],
-  ])("sends one again after one Razorpay %s, %i minutes on, only from a drawer opened since", async (_, wait, why) => {
+  // The sum in the lists changes only once Razorpay has answered.
+  it("tells a drawer opened before another's refund what the lists show, while it is asked and once it is made", async () => {
+    const seen = await seenNow();
+    const part = (key: string) => send({ reason: "Goodwill", amount: 500_000, key, seen }).then(codeOf);
+    const working = payments;
+    let whileAsked = "";
+    payments = {
+      ...working,
+      refund: async (id, asked) => {
+        whileAsked = await part(OTHER);
+        return working.refund(id, asked);
+      },
+    };
+    expect(await part(DRAWER)).toBe("sent");
+    expect(whileAsked).toBe("refund_not_due");
+    expect(await part(OTHER)).toBe("terms_changed");
+    expect(payments.made.refunds).toHaveLength(1);
+  });
+
+  it("sends one again after one Razorpay never answered, two minutes on, only from a drawer opened since", async () => {
     const seen = await seenNow();
     const working = payments;
-    payments = { ...working, refund: () => Promise.reject(why()) };
+    payments = { ...working, refund: silent };
     expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: DRAWER, seen }))).toBe("unavailable");
     payments = working;
-    await askedEarlier(wait);
-    expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: OTHER, seen }))).toBe("terms_changed");
+    await askedEarlier(2);
+    expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: OTHER, seen }))).toBe("refund_not_due");
+    expect(payments.made.refunds).toEqual([]);
     expect(await codeOf(await refund("Goodwill", { amount: 500_000, key: crypto.randomUUID() }))).toBe("sent");
+  });
+
+  // Nothing went back and nothing is on its way, so nothing has changed for the other person.
+  it("sends one from a drawer opened before another's that Razorpay refused, and from one opened while it was asked", async () => {
+    const seen = await seenNow();
+    const working = payments;
+    let since = seen;
+    payments = {
+      ...working,
+      refund: async () => {
+        since = await seenNow();
+        throw new Error("The payment is too old to refund.");
+      },
+    };
+    expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: DRAWER, seen }))).toBe("unavailable");
+    payments = working;
+    expect(since).toEqual({ given_back: 200_000, failed: 0, asked: 1 });
+    expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: OTHER, seen }))).toBe("sent");
+    // The one opened meanwhile saw the refused ask, and not the one made since.
+    const last = { reason: "Goodwill", amount: 500_000, key: crypto.randomUUID(), seen: since };
+    expect(await codeOf(await send(last))).toBe("terms_changed");
+    expect(payments.made.refunds).toHaveLength(1);
+  });
+
+  // The refused ask is past; the one after it may have been made, and the sum does not say so.
+  it("sends none from a drawer opened before one refused and then one never answered", async () => {
+    const seen = await seenNow();
+    const working = payments;
+    payments = { ...working, refund: refusing };
+    expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: DRAWER, seen }))).toBe("unavailable");
+    const opened = await seenNow();
+    payments = { ...working, refund: silent };
+    expect(await codeOf(await refund("Goodwill", { amount: 400_000, key: OTHER }))).toBe("unavailable");
+    payments = working;
+    await askedEarlier(2);
+    for (const each of [seen, opened]) {
+      const asked = { reason: "Goodwill", amount: 300_000, key: crypto.randomUUID(), seen: each };
+      expect(await codeOf(await send(asked))).toBe("refund_not_due");
+    }
+    expect(payments.made.refunds).toEqual([]);
   });
 
   // A part has its own receipt from each drawer, so Razorpay would make both.
@@ -390,12 +450,12 @@ describe("POST /api/payments/{id}/refund", () => {
     };
     expect(await codeOf(await refund("Goodwill", { amount: 500_000, key: DRAWER }))).toBe("unavailable");
     payments = working;
-    // Nothing the new drawer saw has changed since it opened, so it is told of the refund that may be on its way.
+    // Nothing the lists show has changed since either drawer opened, the one opened before the first was asked for too:
+    // each is told of the refund that may be on its way.
     const seen = await seenNow();
     const again = { reason: "Goodwill", amount: 500_000, key: OTHER, seen };
     expect(await codeOf(await send(again))).toBe("refund_not_due");
-    // One opened before the first was asked for saw less.
-    expect(await codeOf(await send({ ...again, seen: { ...seen, asked: 0 } }))).toBe("terms_changed");
+    expect(await codeOf(await send({ ...again, seen: { ...seen, asked: 0 } }))).toBe("refund_not_due");
     expect(await codeOf(await send({ ...again, seen: { ...seen, failed: 1 } }))).toBe("terms_changed");
     expect(payments.made.refunds).toEqual([{ paymentId: "pay_twice", amount: 500_000 }]);
   });
