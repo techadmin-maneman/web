@@ -57,7 +57,8 @@ export interface RefundAsk {
 
 /**
  * Claims the payment for this ask, in one statement: only where its refunds stand as the drawer saw them, this drawer's
- * own earlier press apart, and no other drawer's is being asked. False, with nothing written, where not.
+ * own earlier press of the same sum apart, and no other drawer's is being asked. False, with nothing written, where not:
+ * another sum from the same drawer may go under another receipt, so Razorpay could make both.
  */
 export async function claimRefund(db: D1Database, ask: RefundAsk, now: Date): Promise<boolean> {
   const { meta } = await db
@@ -69,7 +70,7 @@ export async function claimRefund(db: D1Database, ask: RefundAsk, now: Date): Pr
           AND NOT EXISTS (SELECT 1 FROM refund_asks k WHERE k.payment_id = p.id AND k.drawer_key <> ?1
                            AND k.ended_at IS NULL AND k.asked_at > ?8)
        ON CONFLICT (drawer_key) DO UPDATE SET amount = excluded.amount, asked_at = excluded.asked_at, ended_at = NULL
-        WHERE refund_asks.payment_id = excluded.payment_id`,
+        WHERE refund_asks.payment_id = excluded.payment_id AND refund_asks.amount = excluded.amount`,
     )
     .bind(
       ...[ask.key, ask.paymentId, ask.amount, now.toISOString()],

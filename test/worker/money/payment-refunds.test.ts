@@ -279,6 +279,18 @@ describe("POST /api/payments/{id}/refund", () => {
     expect(await codeOf(await refund("Goodwill", { amount: 500_000, key: crypto.randomUUID() }))).toBe("sent");
   });
 
+  // The whole and a part go under different receipts, so Razorpay would not know the second for the first again.
+  it("asks nothing for another sum from a drawer whose first press may have been made", async () => {
+    const seen = await seenNow();
+    const made = payments.refund;
+    payments.refund = () => Promise.reject(new PaymentUnanswered("refund", new Error("The operation timed out.")));
+    expect(await codeOf(await send({ reason: "Goodwill", key: DRAWER, seen }))).toBe("unavailable");
+    payments.refund = made;
+    expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: DRAWER, seen }))).toBe("terms_changed");
+    expect(payments.made.refunds).toEqual([]);
+    expect(await codeOf(await send({ reason: "Goodwill", key: DRAWER, seen }))).toBe("sent");
+  });
+
   it("counts a refund sent and failed since the drawer opened as a change", async () => {
     const seen = await seenNow();
     expect(await codeOf(await refund("Goodwill", { amount: 500_000, key: DRAWER }))).toBe("sent");
@@ -304,6 +316,21 @@ describe("POST /api/payments/{id}/refund", () => {
     expect(await codeOf(await send({ reason: "Goodwill" }))).toBe("terms_changed");
     expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: DRAWER }))).toBe("terms_changed");
     expect(payments.made.refunds).toEqual([]);
+  });
+
+  // The client's page and the Ledger open the same drawer, so each gives it the same sums to send back.
+  it("is given, by both lists, where the payment's refunds stand", async () => {
+    expect(await codeOf(await refund("Goodwill", { amount: 500_000, key: DRAWER }))).toBe("sent");
+    const ops = appFor("local", fakeDependencies({ payments }), {}, "ops");
+    const [record, ledger] = await Promise.all(
+      [`/api/clients/${PERSON}`, "/api/payments/ledger"].map(async (path) =>
+        (await request(ops, path)).json<{ payments: { id: string; refunds?: object }[] }>(),
+      ),
+    );
+    const stand = { given_back: 700_000, failed: 0, asked: 1 };
+    for (const list of [record, ledger]) {
+      expect(list?.payments.find((each) => each.id === PAYMENT)?.refunds).toEqual(stand);
+    }
   });
 
   it("takes a reason", async () => {
