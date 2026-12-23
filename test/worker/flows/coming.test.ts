@@ -82,6 +82,29 @@ describe("who has started a flow", () => {
     await give(OTHER, "o2", "2026-10-22T18:29:59.999Z");
     expect(await counted("credits")).toEqual([1, { first_days: 1 }]);
   });
+
+  it("is in it from the first day a service due may be reminded of, until one is booked", async () => {
+    // Done on 29 August: due 30 days on, on 28 September, and reminded of from seven days before, the 21st.
+    const start = "2026-08-29T04:30:00.000Z";
+    const visit = { type: "service", status: "completed", window_start: start, synced_at: start };
+    await aVisit({ person_id: PERSON, technician_id: "t1", ...visit });
+    expect(await counted("next", new Date("2026-09-20T18:29:00.000Z"))).toEqual([0, {}]);
+    expect(await counted("next")).toEqual([1, { before_due: 1 }]);
+    await booked("service", NEXT_WEEK);
+    expect(await counted("next")).toEqual([0, {}]);
+  });
+
+  it("is in it from the welcome sent to one who wears their own patch, until they are erased", async () => {
+    await run(
+      `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
+       VALUES ('w1', ?2, ?1, 'own_patch_welcome', 'person', ?1, 'sent', ?2)`,
+      PERSON,
+      MORNING,
+    );
+    expect(await counted("own")).toEqual([1, { few_days: 1 }]);
+    await run("UPDATE people SET erased_at = ?2 WHERE id = ?1", PERSON, MORNING);
+    expect(await counted("own")).toEqual([0, {}]);
+  });
 });
 
 describe("who a flow does not count", () => {
