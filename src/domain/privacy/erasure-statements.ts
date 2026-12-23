@@ -168,6 +168,7 @@ function careRecords(db: D1Database, personId: string, at: string): D1PreparedSt
       .prepare("DELETE FROM flow_steps_done WHERE run_id IN (SELECT id FROM flow_runs WHERE person_id = ?1)")
       .bind(personId),
     db.prepare("DELETE FROM flow_runs WHERE person_id = ?1").bind(personId),
+    db.prepare("DELETE FROM flow_events WHERE person_id = ?1").bind(personId),
     // Their payment links no longer open from our address (docs/decisions/0300-payment-links-on-whatsapp.md).
     db.prepare("DELETE FROM pay_links WHERE person_id = ?1").bind(personId),
     // Care's words to the city team about them (docs/decisions/0135-city-matters.md).

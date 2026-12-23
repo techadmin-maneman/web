@@ -2,14 +2,6 @@
  "version": 1,
  "cap_manual": 40,
  "bundles": {
-  "india-day": {
-   "paths": [
-    "migrations/**"
-   ],
-   "diff": [
-    "clock\\.(install|fastForward|runFor)|date\\('now'"
-   ]
-  },
   "alert-words": {
    "paths": [
     "src/config/alert-words*.ts"
@@ -50,6 +42,14 @@
   "lint": {
    "paths": [
     "eslint.config.ts"
+   ]
+  },
+  "india-day": {
+   "paths": [
+    "migrations/**"
+   ],
+   "diff": [
+    "clock\\.(install|fastForward|runFor)|date\\('now'"
    ]
   }
  },
@@ -4569,6 +4569,61 @@
   },
   {
    "id": "M430",
+   "class": "jobs",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a new version of a flow asks a fact close to the one before it (wears a patch now, was welcomed to it): walk both versions by the same clients with each fact set apart from the other, and hold any difference as one made on purpose",
+   "source": "PR 39 round 1, logic FAIL",
+   "added": "2026-12-22",
+   "ref": "test/node/flows/both-versions.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M432",
+   "class": "jobs",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a check asked on the way to a message is not asked again while the message waits for its hour or its turn: what it found may change (a visit moved and moved back is reminded twice). Ask it again as the message goes",
+   "source": "PR 39, the master's audit of fd845debe",
+   "added": "2026-12-22",
+   "ref": "test/worker/flows/visit-day.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M433",
+   "class": "jobs",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "production rolls back by itself, with nobody there to run a query: a row written so that the release before cannot read it silences its client. Write what that release can go on with, rows it can open again (a run superseded) included",
+   "source": "PR 39 round 1, logic FAIL, and the master's audit of fd845debe",
+   "added": "2026-12-22",
+   "ref": "test/worker/flows/switch.test.ts",
+   "automate": "test",
+   "merged": [
+    "M431"
+   ]
+  },
+  {
+   "id": "M434",
+   "class": "data",
+   "triggers": [
+    "data"
+   ],
+   "check": "automated",
+   "text": "a trigger that writes to a table none wrote to, or a second row where the release before reads one: name neither from memory. Run restore-carry.test.ts here, and main's own test files that read the table, cron-reads.test.ts among them, on the branch's migrations; what rightly fails goes in NEWER_SCHEMA_TESTS before the push",
+   "source": "CI on #1161",
+   "added": "2026-12-23",
+   "ref": "test/worker/platform/restore-carry.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M435",
    "class": "midnight-in-india",
    "triggers": [
     "india-day"
@@ -4581,7 +4636,7 @@
    "automate": "test"
   },
   {
-   "id": "M431",
+   "id": "M436",
    "class": "money",
    "triggers": [
     "money"
@@ -4594,7 +4649,7 @@
    "automate": "test"
   },
   {
-   "id": "M432",
+   "id": "M437",
    "class": "money",
    "triggers": [
     "money"
@@ -4607,7 +4662,7 @@
    "automate": "test"
   },
   {
-   "id": "M433",
+   "id": "M438",
    "class": "async",
    "triggers": [
     "async"

@@ -210,6 +210,7 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
     what: "Messages",
     tables: [
       "outbound_messages",
+      "flow_events",
       "flow_runs",
       "flow_steps_done",
       "pay_links",

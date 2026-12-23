@@ -1,4 +1,4 @@
-// The flows the migrations bring (migrations/0314_flows.sql) against the code that sends today: each kind of message
+// The flows the migrations bring, in the versions in force (migrations/0314_flows.sql, 0317_flow_places.sql), against the code that sends today: each kind of message
 // has one owning flow or is left out by name, and each wait is the code's own or a link to its setting.
 
 import { describe, expect, it } from "vitest";
@@ -8,12 +8,13 @@ import { TEMPLATES, type TemplateName } from "../../../src/config/message-templa
 import { CONSULTATION_SOON_MINUTES } from "../../../src/domain/messages/visit-messages.ts";
 import { STILL_HELPS_MINUTES } from "../../../src/domain/messages/technician-updates.ts";
 import { isTransactional } from "../../../src/policy/consents.ts";
+import { hasCome } from "../../../src/policy/flow-changes.ts";
+import { linksOf, outOfOrder } from "../../../src/policy/flow-lengths.ts";
+import type { FlowFact } from "../../../src/policy/flow-walk.ts";
 import {
   FLOW_EVENTS,
   FLOW_FACTS,
   FlowDefinition,
-  linksOf,
-  outOfOrder,
   publishProblems,
   StepLocks,
   type FlowStep,
@@ -25,15 +26,15 @@ import { databaseThrough } from "../database/migrations.ts";
 const db = databaseThrough();
 const FLOWS = db
   .prepare(
-    `SELECT f.id, f.is_on, f.locked, f.step_locks, v.definition, v.published_at, v.published_by
-     FROM flows f JOIN flow_versions v ON v.flow_id = f.id ORDER BY f.position`,
+    `SELECT f.id, f.is_on, f.locked, f.step_locks, MAX(v.version), v.definition, v.in_force_at, v.published_by
+     FROM flows f JOIN flow_versions v ON v.flow_id = f.id WHERE v.in_force_at IS NOT NULL GROUP BY f.id ORDER BY f.position`,
   )
   .all()
   .map((row) => ({
     id: String(row.id),
     on: row.is_on === 1,
     locked: row.locked === 1,
-    published: row.published_at !== null && row.published_by === null,
+    published: row.in_force_at !== null && row.published_by === null,
     locks: StepLocks.parse(JSON.parse(String(row.step_locks))),
     definition: FlowDefinition.parse(JSON.parse(String(row.definition))),
   }));
@@ -206,6 +207,12 @@ function walk(id: string, { event, facts = [], at = {}, lately = [], past = [] }
   while (here !== undefined && here.kind !== "end") {
     const current: FlowStep = here;
     const now = at[current.id] ?? facts;
+    const given = new Set(now as readonly FlowFact[]);
+    const fall = (flow.falls ?? []).find((each) => hasCome(each.happens, given));
+    if (fall !== undefined && "next" in fall && fall.next !== current.id) {
+      here = flow.steps.find((each) => each.id === fall.next);
+      continue;
+    }
     let next = "next" in current ? current.next : "";
     if (current.kind === "message" && !(current.unless ?? []).some((each) => isMet(each, now))) {
       went.add(current.id);
@@ -239,7 +246,7 @@ describe("a run of a flow sends what the code does", () => {
       "after",
       {
         facts: ["agreed_to_launches"],
-        at: { nudge: ["agreed_to_launches", "fit_booked", "fit_was_booked"] },
+        at: { going_ahead: ["agreed_to_launches", "fit_booked", "fit_was_booked"] },
       },
       ["consultation_follow_up_v3", "fit_last_nudge_v1"],
     ],
@@ -258,11 +265,11 @@ describe("a run of a flow sends what the code does", () => {
     [
       "credits that were used, then given back",
       "credits",
-      { at: { first: ["credits_used"] } },
+      { at: { any_first: ["credits_used"] } },
       ["credits_expiring_v2"],
     ],
     ["credits that are used", "credits", { facts: ["credits_used"] }, []],
-    ["a service booked, then called off", "next", { at: { due_reminder: ["booked_since"] } }, ["care task"]],
+    ["a service booked, then called off", "next", { at: { booked_yet: ["booked_since"] } }, ["care task"]],
     [
       "a service booked in answer to its reminder",
       "next",
@@ -311,10 +318,10 @@ describe("a run of a flow sends what the code does", () => {
       REMINDERS.slice(1),
     ],
     [
-      "a demo moved a little after its reminder",
+      "a demo moved a little after its reminder, told again once four hours are over",
       "day",
       { event: "visit_moved", facts: ["demo"], lately: ["reminder", "soon"] },
-      [],
+      REMINDERS.slice(1),
     ],
     [
       "a reminder that went in another text today",
@@ -461,7 +468,8 @@ describe("the flows a release brings", () => {
     ];
     for (const [flow, id, by] of late) expect(step(flow, id)).toMatchObject({ late: by });
     const again = { sent: ["soon"], within: { hours: (2 * CONSULTATION_SOON_MINUTES) / 60 } };
-    expect(step("day", "soon")).toMatchObject({ unless: [again] });
+    expect(step("day", "told_soon")).toMatchObject({ paths: [{ when: [again], next: "told_wait" }] });
+    expect(step("day", "told_wait")).toMatchObject({ until: { after: { step: "soon" }, by: again.within } });
   });
 
   it("have their waits in order as the settings come, and not where the first check-in goes past the review", () => {
@@ -475,12 +483,15 @@ describe("the flows a release brings", () => {
     const fit = FLOWS.filter(({ id }) => id === "fit").flatMap(({ definition }) =>
       outOfOrder(definition, ({ key }) => (key === "first" ? 10 : 21)),
     );
-    expect(fit).toEqual(["week comes before first_days, which it follows"]);
+    expect(fit).toEqual([
+      "week comes before first_days, which it follows",
+      "day_none comes before first_days, which it follows",
+    ]);
   });
 
   it("link to settings that are there, by a key each has, in the unit it is in", () => {
     const text = FLOWS.map(({ definition }) => JSON.stringify(definition)).join("\n");
-    const links = [...text.matchAll(/"(\w+)":\{"setting":"(\w+)"(?:,"key":"(\w+)")?\}/g)];
+    const links = [...text.matchAll(/"(\w+)":\{"setting":"(\w+)"(?:,"key":"(\w+)")?(?:,"plus":\d+)?\}/g)];
     expect(new Set(links.map(([, , setting, key]) => [setting, key].filter(Boolean).join(".")))).toEqual(
       new Set([
         "arrival_notice_min",
@@ -537,7 +548,11 @@ describe("the flows a release brings", () => {
   });
 
   it("use every event and fact there is, but for the two events no flow starts from yet", () => {
-    const text = FLOWS.map(({ definition }) => JSON.stringify(definition)).join("\n");
+    const text = db
+      .prepare("SELECT definition FROM flow_versions")
+      .all()
+      .map((row) => String(row.definition))
+      .join("\n");
     const unused = [...FLOW_EVENTS, ...FLOW_FACTS].filter((name) => !text.includes(`"${name}"`));
     expect(unused).toEqual(["number_left", "messaged_us"]);
   });

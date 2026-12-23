@@ -1,4 +1,4 @@
-// Refunds made before each kept what it gave back (migration 0318), an add-on taken off, told by their sum: only a
+// Refunds made before each kept what it gave back (migration 0319), an add-on taken off, told by their sum: only a
 // payment still waiting to be settled in Books needs to know (src/domain/books/books-sync.ts).
 
 import { visitOwnPayment } from "../../config/statuses.ts";

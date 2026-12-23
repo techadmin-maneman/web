@@ -193,6 +193,7 @@ describe("scheduled handler", () => {
     expect(Object.keys(summary?.d1_rows_read_by_job as object)).toEqual([
       "message_alerts",
       "instagram",
+      "flow_changes",
       "lead_owners",
       "unbooked_holds",
       "visits_not_begun",

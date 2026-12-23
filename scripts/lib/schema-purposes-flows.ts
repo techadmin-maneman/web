@@ -3,9 +3,11 @@
 export const FLOW_PURPOSES = {
   flows: "Each flow of messages to clients: whether it is on, and what of it is locked (ADR 0436, ADR 0437).",
   flow_versions:
-    "Each version of a flow: what starts it, whom it is for, when they leave it, and its steps; the newest published is in force, and one with no date is the draft (ADR 0436).",
+    "Each version of a flow: what starts it, whom it is for, when they leave it, and its steps; the newest that came into force is run, and one that has not is the draft (ADR 0436, ADR 0440).",
   flow_runs:
-    "Each person's way through a flow: what started it and what it is about, the instant its waits count from, the wait it stands at, and how it ended (ADR 0439).",
+    "Each person's way through a flow: what started it and what it is about, the instant its waits count from, the step it stands at and the one it left, and how it ended (ADR 0439, ADR 0440).",
+  flow_events:
+    "What changed about a person that may move them in a flow, kept until their runs are looked at (ADR 0440).",
   flow_steps_done:
     "Each step a run has done or waits on, once: what it came to, what it made, and when the run goes on without a result (ADR 0439).",
 } as const;

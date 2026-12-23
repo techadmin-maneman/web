@@ -107,13 +107,27 @@ WHERE a.deleted_at IS NULL AND a.status IN ('scheduled', 'dispatched', 'complete
 ORDER BY a.window_start DESC;
 ```
 
-For `credits`: `SELECT DISTINCT person_id, expires_at FROM credit_ledger WHERE kind = 'grant' AND expires_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`.
-For `own`: the people of `outbound_messages` with `kind = 'own_patch_welcome'` in the last month.
+For `credits`, and then for `own`:
+
+```sql
+SELECT DISTINCT g.person_id, g.expires_at FROM credit_ledger g
+WHERE g.kind = 'grant' AND g.expires_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+  AND NOT EXISTS (SELECT 1 FROM flow_runs r JOIN credit_ledger had ON had.id = r.subject_id
+    WHERE r.flow_id = 'credits' AND had.person_id = g.person_id AND had.expires_at = g.expires_at);
+
+SELECT DISTINCT w.person_id, w.created_at FROM outbound_messages w
+WHERE w.kind = 'own_patch_welcome' AND w.created_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 month')
+  AND NOT EXISTS (SELECT 1 FROM flow_runs r WHERE r.flow_id = 'own' AND r.subject_id = w.subject_id);
+```
 
 Then `node scripts/ops/place-in-flow.ts --env <env> --flow <flow> --wait <wait> --people <id>,<id>` says where each would
 stand and what comes next, and writes with `--apply`. A wrong wait's error lists the right ones. Again does nothing; a message
 before the wait, or already sent, does not go. It takes the visit nearest to now of each person that has no run, or the credits
-first to end, so run it again for someone with two, until it says they are in it already.
+first to end, so run it again for someone with two, until it says they are in it already. An earlier fit is placed so too, for
+the check-in still to come. In any other flow a visit before the last one done is not placed, and the answer says so.
+
+A wait is called what the error lists, in every version of the flow. The waits of a path (such as `week_booked`) are not
+listed: place them at the one beside it (`week`), and what is true of them moves them to their path within the day.
 
 Search again, for each flow, and place who should be:
 
@@ -121,6 +135,37 @@ Search again, for each flow, and place who should be:
   or with a free visit running out, is not reminded where they cancel such a visit, and can be placed only then.
 - After a change of the reminder days for services or credits, of a package's days between services, or of a client's own. One
   such a change makes due as of a day before the release is not reminded.
+
+## Rolling back a release of the flows
+
+- **From the release where clients move as things change (ADR 0440) to the one before it.** Messages need nothing done: that
+  one goes on with every run by the version before, and nothing goes twice. While it is rolled back, an erasure leaves
+  what the flows were told of that client. After each one:
+
+  ```sql
+  DELETE FROM flow_events WHERE person_id IN (SELECT id FROM people WHERE erased_at IS NOT NULL);
+  ```
+
+- **From the engine (ADR 0439) to the senders before it.** They know of no run, so a client merged meanwhile leaves theirs
+  on the record let go. Before releasing the engine again, move those to the record kept:
+
+  ```sql
+  UPDATE flow_runs SET person_id = (SELECT p.merged_into FROM people p WHERE p.id = flow_runs.person_id)
+  WHERE person_id IN (SELECT id FROM people WHERE merged_into IS NOT NULL);
+  ```
+
+  A client erased meanwhile keeps their runs too, from which nothing is sent. Delete what was told of them, as above, then
+  their runs, in this order:
+
+  ```sql
+  UPDATE outbound_messages SET flow_run_id = NULL, flow_step = NULL WHERE flow_run_id IN (SELECT r.id FROM flow_runs r
+    JOIN people p ON p.id = r.person_id WHERE p.erased_at IS NOT NULL AND p.merged_into IS NULL);
+  DELETE FROM flow_steps_done WHERE run_id IN (SELECT r.id FROM flow_runs r
+    JOIN people p ON p.id = r.person_id WHERE p.erased_at IS NOT NULL AND p.merged_into IS NULL);
+  DELETE FROM flow_runs WHERE person_id IN (SELECT id FROM people WHERE erased_at IS NOT NULL AND merged_into IS NULL);
+  ```
+
+  Then search again for each flow, as above: what came about meanwhile is entered by itself, and what was part-way is not.
 
 ## Stuck jobs
 

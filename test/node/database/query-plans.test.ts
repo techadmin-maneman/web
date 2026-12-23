@@ -106,6 +106,8 @@ const PAYMENT_PATH = [
 
 /** Tables that grow with the team or the reference data, not with each client or visit. */
 const SMALL_TABLES = new Set([
+  // What changed about clients in a flow, each gone a minute or two after it was looked at (src/domain/flows/moving.ts).
+  "flow_events",
   // The PostHog cohorts Growth marks for the console: a few dozen at most.
   "usage_cohorts",
   "technicians",
@@ -208,7 +210,6 @@ const ALLOWED = [
   // runs entered, and the few steps of a pass; each row they name is found by its key.
   { file: "src/domain/flows/runs.ts", sql: "FROM json_each(?2) entered JOIN flow_runs r" },
   { file: "src/domain/flows/runs.ts", sql: "FROM json_each(?1) s" },
-  { file: "src/domain/flows/runs.ts", sql: "FROM json_each(?1) e" },
   { file: "src/domain/messages/queued-messages.ts", sql: "FROM json_each(?1) m JOIN flow_steps_done d" },
   {
     // A paid custom order's purchase order, drafted once: the guard reads the custom order by its key. The scan is SQLite's

@@ -827,6 +827,13 @@ export interface Rows {
     readonly technician_id: string | null;
     readonly updated_at: string;
   };
+  readonly flow_events: {
+    readonly id: string;
+    readonly person_id: string;
+    readonly event: string;
+    readonly at: string;
+    readonly looked_at: string | null;
+  };
   readonly flow_runs: {
     readonly id: string;
     readonly flow_id: string;
@@ -841,6 +848,9 @@ export interface Rows {
     readonly started_at: string;
     readonly ended_at: string | null;
     readonly outcome: string | null;
+    readonly step_since: string | null;
+    readonly step_left: string | null;
+    readonly walked_version: number | null;
   };
   readonly flow_steps_done: {
     readonly run_id: string;
@@ -858,6 +868,7 @@ export interface Rows {
     readonly definition: string;
     readonly published_at: string | null;
     readonly published_by: string | null;
+    readonly in_force_at: string | null;
   };
   readonly flows: {
     readonly id: string;

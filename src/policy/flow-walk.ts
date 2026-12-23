@@ -59,7 +59,7 @@ export interface RunNow {
 }
 
 /** The time, and the settings as they stand. */
-interface Clock {
+export interface Clock {
   readonly now: Date;
   readonly valueOf: ValueOf;
 }
@@ -79,7 +79,13 @@ export const isWait = (step: Step): step is Wait => step.kind === "wait";
 export const isBranch = (step: Step): step is Branch => step.kind === "branch";
 export const isEnd = (step: Step): step is End => step.kind === "end";
 
-function isMet(condition: Condition, run: RunNow, now: Date, asGiven: ReadonlySet<FlowFact> = new Set()): boolean {
+/** Whether a condition is met, `asGiven` the consents taken as given. */
+export function isMet(
+  condition: Condition,
+  run: RunNow,
+  now: Date,
+  asGiven: ReadonlySet<FlowFact> = new Set(),
+): boolean {
   if ("fact" in condition) return asGiven.has(condition.fact) || run.facts.has(condition.fact);
   if ("not" in condition) return !asGiven.has(condition.not) && !run.facts.has(condition.not);
   if ("event" in condition) return condition.event === run.event;
@@ -103,7 +109,7 @@ function isWithin(length: Length, at: Date, now: Date): boolean {
 }
 
 /** The instant a wait counts from; null where it is not known yet. */
-function momentOf({ until }: Wait, run: RunNow): Date | null {
+export function momentOf({ until }: Wait, run: RunNow): Date | null {
   if ("events" in until) return null;
   const moment = "before" in until ? until.before : until.after;
   if (typeof moment === "string") return run.moments[moment] ?? null;
@@ -140,6 +146,24 @@ function mayGo({ step, wait, moment, following }: Placed, run: RunNow, at: Clock
 function isGone({ step, wait, moment }: Placed, run: RunNow, at: Clock): boolean {
   const came = cameAt(wait, moment, at.valueOf);
   return came !== null && run.gone(step.id, came);
+}
+
+/** The steps that do something and are judged by a wait: those reached from it before another wait. */
+export function actionsAfter(steps: Walkable["steps"], wait: Wait): Action[] {
+  const found = new Map<string, Action>();
+  const seen = new Set<string>();
+  const toRead = [wait.next];
+  for (const id of toRead) {
+    const step = steps.find((each) => each.id === id);
+    if (step === undefined || seen.has(id) || isWait(step) || isEnd(step)) continue;
+    seen.add(id);
+    if (isBranch(step)) toRead.push(step.otherwise, ...step.paths.map(({ next }) => next));
+    else {
+      found.set(id, step);
+      toRead.push(step.next);
+    }
+  }
+  return [...found.values()];
 }
 
 /** What a walk has found so far. */

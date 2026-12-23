@@ -123,7 +123,7 @@ this map, or when the map names something that no longer exists.
 ### Purchasing: suppliers, orders and the supply plan
 
 - **Database work** (`src/domain/purchasing/`): `suppliers`, `purchase-orders`, `letterhead`, `receipts`, `qc-points` (the checks on a hair system that arrives), `supplier-claims`,
-  `supplier-scorecard`, `custom-orders`, `custom-order-po`, `forecast`, `forecast-layers`, `forecast-accuracy`,
+  `supplier-scorecard`, `custom-orders`, `custom-order-po`, `order-told` (the flows told of an order called off), `forecast`, `forecast-layers`, `forecast-accuracy`,
   `supply-plan`, `supply-plan-lines`, `lead-horizon` (lead times past the forecast), `demand-events`, `stock-demand`, `kit-shortfalls` (each kit short for its technician's allotted visits)
 - **Routes** (`src/routes/`): `ops/suppliers`, `ops/purchasing`, `ops/purchasing.schemas`, `ops/purchasing.receipts`,
   `ops/purchasing.claims`, `ops/purchasing.photos`, `ops/purchasing.scorecard`, `ops/custom-orders`, `client/custom-orders`,
@@ -385,9 +385,9 @@ docs/tracking.md).
 
 ### The flows of messages
 
-- **Database work** (`src/domain/flows/`): `flows` (each flow with its versions, checked as it is read), `timed` (a job's pass over the timed flows), `pass` (one pass of a flow: who enters, who is walked, what goes), `runs` (the writes, each once), `placing` (people from before a flow began, put in it by hand),
+- **Database work** (`src/domain/flows/`): `flows` (each flow with its versions, checked as it is read), `timed` (a job's pass over the timed flows), `pass` (one pass of a flow: who enters, who is walked, what goes), `runs` (the writes, each once), `placing` (people from before a flow began, put in it by hand), `moving` (clients moved as things change), `sources` (every timed flow's reads in one list),
   `step-kinds` (what a step can do, and whether it may), and what each timed flow is entered from and reads: `visit-day`, `after-visit`, `own-patch`, `next-service`, `credits-ending`
-- **Rules** (`src/policy/`): `flows` (what a flow may hold, and what is wrong with one), `flow-walk` (what a run does next), `flow-times` (when a wait has come)
+- **Rules** (`src/policy/`): `flows` (what a flow may hold, and what is wrong with one), `flow-walk` (what a run does next), `flow-place` (the same for a run that holds a place), `flow-changes` (what may move a client), `flow-lengths` (a wait's length, or its setting), `flow-times` (when a wait has come)
 - **Jobs** (`src/scheduled/`): `flow-jobs`, `nudge-jobs`
 - **Routes** (`src/routes/`): `ops/flows`
 - **Tests:** `test/worker/flows/`, `test/node/flows/`, `test/node/policy/flows.test.ts`
