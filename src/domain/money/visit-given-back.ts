@@ -32,14 +32,16 @@ export async function giveBackInFull(
   now: Date,
 ): Promise<void> {
   const { appointmentId, razorpayPaymentId } = paid;
+  const key = `fit_refund:${appointmentId}`;
   const payment = await db
     .prepare(
       `SELECT p.amount - ${GIVEN_BACK} AS left,
-         EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id AND ${statusIn("r.status", REFUND_NOT_FAILED)}) AS asked
+         EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id AND ${statusIn("r.status", REFUND_NOT_FAILED)}) AS asked,
+         EXISTS (SELECT 1 FROM alerts WHERE key = ?2 AND resolved_at IS NULL AND unanswered = 1) AS may_be_made
        FROM payments p WHERE p.razorpay_payment_id = ?1 AND ${statusIn("p.status", PAYMENT_TAKEN)}`,
     )
-    .bind(razorpayPaymentId)
-    .first<{ left: number; asked: number }>();
+    .bind(razorpayPaymentId, key)
+    .first<{ left: number; asked: number; may_be_made: number }>();
   if (payment === null) return;
   if (payment.left <= 0) {
     if (payment.asked === 1) await toldOfRefund(db, appointmentId, now);
@@ -50,14 +52,17 @@ export async function giveBackInFull(
     notes: { appointment_id: appointmentId },
     receipt: refundReceipt({ kind: "not_fitted", appointmentId }),
   };
-  const outcome = await askRefund(deps.payments, razorpayPaymentId, refund, { record: { db, now } });
+  const outcome = await askRefund(deps.payments, razorpayPaymentId, refund, {
+    askedBefore: payment.may_be_made === 1,
+    record: { db, now },
+  });
   if (outcome.kind === "refunded") {
     await toldOfRefund(db, appointmentId, now);
     return;
   }
   const what = `${rupees(payment.left)} for visit ${appointmentId}`;
   await deps.alertOnce({
-    key: `fit_refund:${appointmentId}`,
+    key,
     ...refundLeftToOps(outcome.kind, what, razorpayPaymentId, payment.left),
   });
 }

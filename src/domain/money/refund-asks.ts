@@ -58,9 +58,14 @@ export interface RefundAsk {
   readonly receipt: string;
 }
 
-/** The payment ?1's refund under the receipt ?2 was asked for before and Razorpay never said, so it may be made. */
+/**
+ * The payment ?1's refund under the receipt ?2 was asked for before and Razorpay never said, so it may be made: by a
+ * drawer, or by a cancel or an add-on taken off, whose open alert says so.
+ */
 const ASKED_BEFORE = `SELECT EXISTS (SELECT 1 FROM refund_asks k
-  WHERE k.payment_id = ?1 AND k.receipt = ?2 AND k.unanswered = 1) AS asked_before`;
+    WHERE k.payment_id = ?1 AND k.receipt = ?2 AND k.unanswered = 1)
+  OR EXISTS (SELECT 1 FROM alerts a WHERE a.key IN ('payment_refund:' || ?1 || ':' || ?2, 'add_on_refund:' || ?2)
+    AND a.resolved_at IS NULL AND a.unanswered = 1) AS asked_before`;
 
 /** Whether the refund under the receipt may have been made by an ask Razorpay never answered. */
 export const mayBeMade = async (db: D1Database, paymentId: string, receipt: string): Promise<boolean> =>

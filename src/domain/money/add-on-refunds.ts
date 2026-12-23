@@ -14,7 +14,7 @@ import { paymentsTab } from "../platform/alerts.ts";
 import { codeOnVisit, type VisitCode } from "./discount-code-uses.ts";
 import { cancelAtRazorpay, type ClosingDeps } from "./payment-link-close.ts";
 import type { Price } from "./price-book.ts";
-import { FAILED, GIVEN_BACK } from "./refund-asks.ts";
+import { FAILED, GIVEN_BACK, mayBeMade } from "./refund-asks.ts";
 import { askRefund, refundLeftToOps, refundReceipt } from "./refunds.ts";
 
 /** A payment the client made, what is left of it in paise, and our ID for it; null for none taken. */
@@ -253,7 +253,10 @@ export async function giveBack(db: D1Database, deps: ClosingDeps, back: GivenBac
   const amount = Math.min(back.amount, back.payment.left);
   if (amount <= 0) return;
   const refund = { amount, receipt: back.receipt, notes: { appointment_id: back.appointmentId } };
-  const outcome = await askRefund(deps.payments, back.payment.razorpayPaymentId, refund, { record: { db, now } });
+  const outcome = await askRefund(deps.payments, back.payment.razorpayPaymentId, refund, {
+    askedBefore: await mayBeMade(db, back.payment.id, back.receipt),
+    record: { db, now },
+  });
   if (outcome.kind === "refunded") {
     deps.log.info("add_on_refunded", { appointment_id: back.appointmentId, amount });
     return;

@@ -165,6 +165,16 @@ describe("POST /api/payments/{id}/refund", () => {
     expect(await openAlerts()).toMatchObject([{ unanswered: 1, count: 2 }]);
   });
 
+  it.each([
+    ["a cancelled fit's advance", `payment_refund:${PAYMENT}:p-${PAYMENT}`],
+    ["an add-on taken off", `add_on_refund:p-${PAYMENT}`],
+  ])("takes a refusal of the whole as no answer where the refund of %s had none", async (_, key) => {
+    await fakeDependencies().alertOnce({ key, message: "Rs. 30,000 may have gone back.", unanswered: true });
+    payments.refund = refusing;
+    expect(await codeOf(await refund())).toBe("unavailable");
+    expect((await openAlerts()).map(({ unanswered }) => unanswered)).not.toContain(0);
+  });
+
   // The first call made it and its answer was lost; the second is told the receipt is used.
   it("holds the payment, and keeps who asked, where a refund was made by a call with no answer", async () => {
     const working = payments;
