@@ -2,9 +2,11 @@
 // are, a message is neither added nor given another text, none is left to go in the night, and a locked step keeps what
 // its lock names.
 
+import { linkedIn, timeOf } from "./flow-lengths.ts";
 import { momentless } from "./flow-moments.ts";
-import { isTimed, waitsBefore } from "./flow-place.ts";
-import { reachedFrom, type FlowDefinition, type FlowStep, type StepLocks } from "./flows.ts";
+import { countsFromStep, isTimed, waitsBefore } from "./flow-place.ts";
+import type { Wait } from "./flow-walk.ts";
+import { fallsOf, reachedFrom, type FlowDefinition, type FlowStep, type StepLocks } from "./flows.ts";
 
 /** What a "place" lock leaves open: whether the step is on, and what follows it. */
 const OPEN_IN_PLACE: ReadonlySet<string> = new Set(["off", "next"]);
@@ -21,8 +23,12 @@ export function textOf(value: unknown): string {
 const inPlace = (step: FlowStep): object =>
   Object.fromEntries(Object.entries(step).filter(([key]) => !OPEN_IN_PLACE.has(key)));
 
-/** All that decides whether and when a step is come to: each step before it, a branch by what it asks and which way leads there. */
-function wayTo({ steps }: FlowDefinition, id: string): string {
+/**
+ * All that decides whether and when a step is come to: each step before it, a branch by what it asks and which way leads
+ * there, and each fall-off that does.
+ */
+function wayTo(flow: FlowDefinition, id: string): string {
+  const { steps, asides = [] } = flow;
   const byId = new Map(steps.map((step) => [step.id, step]));
   const leads = (from: string): boolean => from === id || reachedFrom(byId, from).has(id);
   const way = steps.flatMap((step): [string, unknown][] => {
@@ -30,7 +36,8 @@ function wayTo({ steps }: FlowDefinition, id: string): string {
     if (step.kind !== "branch") return [[step.id, inPlace(step)]];
     return [[step.id, [step.paths.map(({ when, next }) => [when, leads(next)]), leads(step.otherwise)]]];
   });
-  return textOf(Object.fromEntries(way));
+  const falls = fallsOf(flow).filter((fall) => "next" in fall && leads(fall.next));
+  return textOf([Object.fromEntries(way), falls, asides.filter(({ next }) => leads(next)).map((aside) => aside.id)]);
 }
 
 /** The words a step sends or says; null for one that reaches nobody. */
@@ -51,14 +58,22 @@ function lockedProblems(was: FlowDefinition, now: FlowDefinition, locks: StepLoc
   });
 }
 
-/** More than any flow needs, so that no draft grows without end. */
+/** More than any flow needs, so that no draft grows without end: of steps, of ways through it, and of its whole text. */
 const MOST_STEPS = 150;
+const MOST_WAYS = 200;
+const MOST_TEXT = 60_000;
+
+/** Whether a flow is larger than any needs to be. Every check walks it, some of them once for each of its parts. */
+export function isTooLarge(flow: FlowDefinition): boolean {
+  const paths = flow.steps.reduce((sum, step) => sum + (step.kind === "branch" ? step.paths.length : 0), 0);
+  const ways = paths + fallsOf(flow).length + (flow.asides ?? []).length;
+  return flow.steps.length > MOST_STEPS || ways > MOST_WAYS || JSON.stringify(flow).length > MOST_TEXT;
+}
 
 /** What no page could draw nor pass walk, so a draft may not hold it even unfinished. */
 function shapeProblems({ steps }: FlowDefinition): string[] {
   const byId = new Map(steps.map((step) => [step.id, step]));
   return [
-    ...(steps.length > MOST_STEPS ? ["it has too many steps"] : []),
     ...(byId.size === steps.length ? [] : ["two steps have one ID"]),
     ...steps.filter(({ id }) => reachedFrom(byId, id).has(id)).map(({ id }) => `${id} leads back to itself`),
   ];
@@ -68,6 +83,26 @@ function shapeProblems({ steps }: FlowDefinition): string[] {
 const unsent = (was: FlowDefinition, now: FlowDefinition): FlowStep[] =>
   now.steps.filter(({ kind, id }) => kind === "message" && isTimed(was, id) && !isTimed(now, id));
 
+/** Whether a wait surely ends later than one in days before it: it counts from a step after that one, or longer from one time. */
+function endsAfter({ steps }: FlowDefinition, wait: Wait, inDays: Wait): boolean {
+  const from = countsFromStep(wait);
+  if (from !== null) return reachedFrom(new Map(steps.map((step) => [step.id, step])), inDays.id).has(from);
+  const [its, before] = [timeOf(wait, () => null), timeOf(inDays, () => null)];
+  if (its === null || before === null) return false;
+  return its.counts === before.counts && its.at >= before.at;
+}
+
+/**
+ * The waits in days whose end, midnight, may be when a wait ends: its own, or that of one before it, as a wait whose
+ * time has come already is gone straight past.
+ */
+function midnightsOf(flow: FlowDefinition, wait: Wait, seen: ReadonlySet<string> = new Set()): Wait[] {
+  if ("events" in wait.until || seen.has(wait.id)) return [];
+  if ("days" in wait.until.by) return [wait];
+  const before = waitsBefore(flow, wait.id).flatMap((each) => midnightsOf(flow, each, new Set([...seen, wait.id])));
+  return before.filter((inDays) => !endsAfter(flow, wait, inDays));
+}
+
 /**
  * The messages that would go at once as a wait in days is over, which is as its day begins, at midnight. No wait has a
  * time of day of its own; one that had would let them.
@@ -75,8 +110,7 @@ const unsent = (was: FlowDefinition, now: FlowDefinition): FlowStep[] =>
 const inTheNight = (flow: FlowDefinition): string[] =>
   flow.steps.flatMap((step) => {
     if (step.kind !== "message" || step.goes !== "any_time") return [];
-    const isInDays = waitsBefore(flow, step.id).some(({ until }) => "by" in until && "days" in until.by);
-    return isInDays ? [step.id] : [];
+    return waitsBefore(flow, step.id).some((wait) => midnightsOf(flow, wait).length > 0) ? [step.id] : [];
   });
 
 /** Those an edit leaves so; one the version in force already sent so stays. */
@@ -98,12 +132,17 @@ export function fromTheHour(was: FlowDefinition, now: FlowDefinition): FlowDefin
 /** Why an edit of a version may not be kept; empty where it may. Locks that cannot be read, null, let nothing be. */
 export function editProblems(was: FlowDefinition, now: FlowDefinition, locks: StepLocks | null): string[] {
   if (locks === null) return ["its locks cannot be read"];
+  if (isTooLarge(now)) return ["it is too large"];
+  // A setting's figure is shown on the page and waited by, so an edit may link to none the flow did not.
+  const linked = new Set(linkedIn(was).map(textOf));
+  const links = linkedIn(now).filter((link) => !linked.has(textOf(link)));
   const asked = (["starts", "only_for", "leaves"] as const).filter((part) => textOf(was[part]) !== textOf(now[part]));
   const says = new Map(was.steps.map((step) => [step.id, saysOf(step)]));
   const spoken = now.steps.filter((step) => saysOf(step) !== null && says.get(step.id) !== saysOf(step));
   return [
     ...shapeProblems(now),
     ...asked.map((part) => `its ${part} may not be changed`),
+    ...links.map(({ setting }) => `it links to ${setting}, which the flow did not`),
     ...spoken.map(({ id }) => `${id} has words the flow did not have`),
     ...unsent(was, now).map(({ id }) => `${id} has no wait before it`),
     ...newInTheNight(was, now).map((id) => `${id} goes at once after a wait in days`),
