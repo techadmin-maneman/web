@@ -6,7 +6,8 @@ import { claimCall, newsOfCall } from "../../../src/domain/calls/calls.ts";
 import { serveCalls, type Calling } from "../../../src/domain/calls/placing-calls.ts";
 import { AFTER_DEMO } from "../../../src/domain/flows/after-visit.ts";
 import { openRuns } from "../../../src/domain/flows/open-runs.ts";
-import { goOn, type Pass, type Source } from "../../../src/domain/flows/pass.ts";
+import { goOn, serve as serveFlow, type Pass, type Source } from "../../../src/domain/flows/pass.ts";
+import { loadFlows } from "../../../src/domain/flows/timed.ts";
 import { callStep, messageStep } from "../../../src/domain/flows/step-kinds.ts";
 import { EVENING_BEFORE } from "../../../src/domain/flows/visit-day.ts";
 import { readOpsInputs } from "../../../src/domain/platform/ops-settings.ts";
@@ -343,7 +344,84 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     await run("DELETE FROM flow_events");
     await minute(0, [], [source]);
     expect(line.asked).toEqual([]);
+    // It may be as it was again within the day the call is waited for.
+    expect(await theCall()).toMatchObject({ state: "due", tries: 0 });
+    await minute(1320, [], [source]);
+    expect(line.asked).toEqual([]);
     expect(await theCall()).toMatchObject({ state: "dropped", tries: 0 });
+  });
+
+  describe("the evening before a visit", () => {
+    /** Six in the evening, in minutes from NOW, and the visit at three the day after. */
+    const EVENING = 390;
+    const VISIT = "2026-10-06T09:30:00.000Z";
+    const evening = async (at: number) => {
+      const [found] = await loadFlows(env.DB, ["day"]);
+      expect(found?.flow).toBeTruthy();
+      if (found?.flow) await serveFlow(passAt(after(at)), found.flow, EVENING_BEFORE);
+    };
+    const move = async (to: string) => {
+      await run("UPDATE appointments SET window_start = ?1 WHERE id = 'visit-1'", to);
+      await run("DELETE FROM flow_events");
+    };
+    const work = (at: number, calls = 40) => minute(at, [], [EVENING_BEFORE], calls);
+
+    beforeEach(async () => {
+      await aTechnician({ id: "t1" });
+      const visit = { id: "visit-1", person_id: PERSON, type: "service", status: "scheduled" } as const;
+      await aVisit({ ...visit, window_start: VISIT, technician_id: "t1" });
+      const wait = {
+        id: "evening_before",
+        kind: "wait",
+        until: { before: "visit", by: { days: 1 } },
+        next: "first",
+      } as const;
+      await run(
+        `INSERT INTO flow_versions (flow_id, version, live_at, engine, definition)
+         SELECT 'day', 99, live_at, engine, ?1 FROM flow_versions WHERE flow_id = 'credits' AND version = 3`,
+        JSON.stringify({ ...FLOW, steps: [wait, ...FLOW.steps] }),
+      );
+      await run(
+        `UPDATE flow_runs SET flow_id = 'day', version = 1, on_version = 99, subject_kind = 'appointment',
+           subject_id = 'visit-1', event = 'visit_booked', counted_from = ?1, moment_at = ?1`,
+        VISIT,
+      );
+      await run("DELETE FROM flow_events");
+      await evening(EVENING);
+    });
+
+    it("is never placed on the day of the visit, and the flow goes on that evening by the last try", async () => {
+      await work(EVENING);
+      line.ends(await reference(), { result: "no_answer" });
+      await work(EVENING + 3);
+      expect(await theCall()).toMatchObject({ state: "due", tries: 1 });
+      await work(EVENING + 60);
+      expect(await theCall()).toMatchObject({ state: "ended", result: "no_answer" });
+      await work(EVENING + 61);
+      expect(await theStep()).toEqual({ state: "done", result: "no_answer" });
+      await work(EVENING + 17 * 60);
+      expect(line.asked).toHaveLength(1);
+    });
+
+    it.each([
+      ["a time that has a run of its own", "2026-10-06T05:30:00.000Z", "superseded"],
+      ["a day still far off", "2026-10-20T09:30:00.000Z", null],
+    ])("waits while the visit is moved to %s, and is placed once it is back", async (_to, to, outcome) => {
+      await work(EVENING, 0);
+      await move(to);
+      await evening(EVENING + 1);
+      await work(EVENING + 1, 0);
+      const first = env.DB.prepare("SELECT outcome FROM flow_runs WHERE id = 'run-1'");
+      expect(await first.first("outcome")).toBe(outcome);
+      await move(VISIT);
+      await evening(EVENING + 2);
+      await work(EVENING + 2);
+      await work(EVENING + 3);
+      expect(line.asked).toHaveLength(1);
+      expect(await env.DB.prepare("SELECT flow_run_id FROM calls WHERE state = 'placed'").first("flow_run_id")).toBe(
+        "run-1",
+      );
+    });
   });
 
   describe("beside another call of the same person's", () => {

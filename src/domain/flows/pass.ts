@@ -4,6 +4,7 @@
 
 import type { MessageKind } from "../../config/message-kinds.ts";
 import type { Logger } from "../../log.ts";
+import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { cameIfBefore, openSpan, overAt, type Span, type ValueOf } from "../../policy/flow-times.ts";
 import {
   actionsAfter,
@@ -14,11 +15,11 @@ import {
   type Wait,
   type Walkable,
 } from "../../policy/flow-walk.ts";
-import { holdsPlace, mayReturn, settle, type Place } from "../../policy/flow-place.ts";
+import { holdsPlace, mayReturn, momentsAhead, settle, type Place } from "../../policy/flow-place.ts";
 import type { FlowDefinition, FlowStep } from "../../policy/flows.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
 import { openRuns, type Bind, type Later, type OpenRun, type RunReads } from "./open-runs.ts";
-import { closeRuns, enterRuns, letGoPastLongest, recordResult, writePass, type Starts, type Stood } from "./runs.ts";
+import { closeRuns, enterRuns, letGoPastLongest, recordResult, writePass, type Starts } from "./runs.ts";
 import { messageKindOf, type StepKind } from "./step-kinds.ts";
 
 /** How many messages of a kind a pass writes, whichever waits they follow, well inside a cron run's 50 outside calls; one held back takes no place. */
@@ -153,7 +154,7 @@ export async function doOpen(
   const { now, kinds } = pass;
   const { taking = new Taking() } = given;
   const settled: Parameters<typeof writePass>[1]["settled"][number][] = [];
-  const begun: { runId: string; step: string; kind: string; madeId: string; dueAt: string; stood?: Stood }[] = [];
+  const begun: (NonNullable<Parameters<typeof writePass>[1]["begun"]>[number] & { readonly madeId: string })[] = [];
   const standing: NonNullable<Parameters<typeof writePass>[1]["standing"]>[number][] = [];
   const ended: NonNullable<Parameters<typeof writePass>[1]["ended"]>[number][] = [];
   for (const run of given.runs) {
@@ -180,7 +181,8 @@ export async function doOpen(
     for (const { step, id, answer } of taking.taken.filter((each) => each.run === run)) {
       const started = kinds[step.kind]?.start(step, answer) ?? "waits";
       if (started === "waits") {
-        begun.push({ runId: run.id, step: step.id, kind: step.kind, madeId: id, dueAt: dueAt(step, pass), ...stood });
+        const times = { dueAt: dueAt(step, pass), placeBy: placeBy(steps, step, run) };
+        begun.push({ runId: run.id, step: step.id, kind: step.kind, madeId: id, ...times, ...stood });
         continue;
       }
       const message = started.message === null ? null : { id, kind: started.message, subject: run.about };
@@ -214,6 +216,15 @@ export async function doOpen(
 /** When a run goes on without a step's result. */
 const dueAt = (step: Action, { now, valueOf }: Pass): string =>
   overAt(step.longest ?? { days: 1 }, now, valueOf).toISOString();
+
+/** The last moment a step with hours of its own may reach them: the end of those, the day before what it is ahead of. */
+function placeBy(version: Version, { id, hours }: Action, run: OpenRun): string | null {
+  if (hours === undefined || !holdsPlace(version)) return null;
+  const moments = momentsAhead(version, id).flatMap((name) => run.now.moments[name]?.getTime() ?? []);
+  if (moments.length === 0) return null;
+  const dayBefore = addDays(indiaDate(new Date(Math.min(...moments))), -1);
+  return indiaInstant(dayBefore, `${String(hours.to).padStart(2, "0")}:00`).toISOString();
+}
 
 /** The widest span a wait's steps may go in, over the versions runs are on, each step then held to its own by the walk. */
 export function spanOf(flow: FlowToRun, wait: string, { now, valueOf }: Pass): Span | null {

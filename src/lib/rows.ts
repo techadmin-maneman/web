@@ -894,6 +894,7 @@ export interface Rows {
     readonly made_id: string | null;
     readonly at: string;
     readonly due_at: string | null;
+    readonly place_by: string | null;
   };
   readonly flow_versions: {
     readonly flow_id: string;

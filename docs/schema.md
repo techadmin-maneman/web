@@ -2006,7 +2006,7 @@ Indexes:
 
 Each step a run has done or waits on, once: what it came to, what it made, and when the run goes on without a result (ADR 0439).
 
-Made by `0316_flow_runs.sql`.
+Made by `0316_flow_runs.sql`; changed by `0322_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2018,6 +2018,7 @@ Made by `0316_flow_runs.sql`.
 | `made_id` | TEXT | yes |  |  | What the step made, such as its message. |
 | `at` | TEXT | no |  |  |  |
 | `due_at` | TEXT | yes |  |  | For a step that waits, when the run goes on without a result. |
+| `place_by` | TEXT | yes |  |  | The last moment the call of a step may be placed, such as the evening before the visit it is about; NULL for none. |
 
 Indexes:
 

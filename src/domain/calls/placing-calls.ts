@@ -58,7 +58,7 @@ async function readBack(
     await askAgain(db, call, now);
     return;
   }
-  const isAgain = call.may_go === 1 && isTriedAgain(found, { made: call.tries, most: call.tries_most });
+  const isAgain = call.is_wanted === 1 && isTriedAgain(found, { made: call.tries, most: call.tries_most });
   const answers = answersOf(JSON.parse(call.asks) as Ask[], found.answers);
   const ends = endTry(
     db,
@@ -149,7 +149,7 @@ export async function serveCalls(
     if (flow !== null) messages.push(...(await goOn(pass, flow, own)));
   }
   if (provider !== null) await makeCalls(db, now);
-  await dropCalls(served);
+  await dropCalls(pass);
   if (provider !== null) {
     const due = await callsToPlace(served, hourOf(now));
     await each(pass, due, (call) => place(served, { ...calling, provider }, call));

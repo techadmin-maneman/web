@@ -116,6 +116,8 @@ interface Begun extends OfRun {
   readonly kind: string;
   readonly madeId: string | null;
   readonly dueAt: string;
+  /** The last moment it may reach them; null for none. */
+  readonly placeBy?: string | null;
 }
 
 type EndOutcome = Extract<FlowDefinition["steps"][number], { kind: "end" }>["outcome"] | "left";
@@ -152,9 +154,9 @@ export async function writePass(db: D1Database, pass: PassWrites, now: Date): Pr
   const batch = [
     db
       .prepare(
-        `INSERT INTO flow_steps_done (run_id, step, kind, state, result, made_id, at, due_at)
+        `INSERT INTO flow_steps_done (run_id, step, kind, state, result, made_id, at, due_at, place_by)
          SELECT r.id, s.value ->> '$.step', s.value ->> '$.kind', s.value ->> '$.state', s.value ->> '$.result',
-           s.value ->> '$.madeId', ?2, s.value ->> '$.dueAt'
+           s.value ->> '$.madeId', ?2, s.value ->> '$.dueAt', s.value ->> '$.placeBy'
          FROM json_each(?1) s JOIN flow_runs r ON r.id = s.value ->> '$.runId'
          WHERE r.ended_at IS NULL AND ${stillStands("r", "s")}
          ON CONFLICT (run_id, step) DO NOTHING RETURNING made_id AS id`,

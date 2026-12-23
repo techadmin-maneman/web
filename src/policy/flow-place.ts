@@ -129,6 +129,30 @@ function passedOver(flow: Placed, step: string): string | null {
   return isFallen || "events" in only.until ? null : only.id;
 }
 
+/** The moment a wait in days comes before, by name; null for any other wait. */
+const daysBefore = ({ until }: Wait): string | null =>
+  "before" in until && typeof until.before === "string" && "days" in until.by && until.by.days !== 0
+    ? until.before
+    : null;
+
+const isForMoment = ({ until }: Wait): boolean =>
+  !("events" in until) && typeof ("before" in until ? until.before : until.after) === "string";
+
+/** The moments a step comes a day or more ahead of: those of each such wait that leads to it past no other moment's. */
+export function momentsAhead({ steps }: Placed, id: string): string[] {
+  const byId = new Map(steps.map((step) => [step.id, step]));
+  return steps.filter(isWait).flatMap((wait) => {
+    const moment = daysBefore(wait);
+    const reached = new Set([wait.next]);
+    for (const each of reached) {
+      const step = byId.get(each);
+      if (step === undefined || (isWait(step) && isForMoment(step))) continue;
+      for (const next of followsOf(step)) reached.add(next);
+    }
+    return moment !== null && reached.has(id) ? [moment] : [];
+  });
+}
+
 type Act = "gone" | "open" | "stands" | "past";
 
 /** Whether a step leads to another with nothing to wait for between them: no wait, and no call but one switched off. */

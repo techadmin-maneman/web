@@ -25,6 +25,8 @@ export interface Action {
   readonly late?: Late | undefined;
   readonly unless?: readonly Condition[] | undefined;
   readonly off?: true | undefined;
+  /** A call's: the hours of the day it may be placed between. */
+  readonly hours?: { readonly from: number; readonly to: number } | undefined;
   readonly longest?: Length | undefined;
   readonly if_none?: string | undefined;
   readonly next: string;

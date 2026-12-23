@@ -49,15 +49,21 @@ export const stepSql = (c: string): string =>
     WHERE v.flow_id = ${c}.flow_id AND v.version = ${c}.flow_version AND s.value ->> '$.id' = ${c}.flow_step)`;
 
 /**
- * That call `c` may still be placed at all: its run waits for it where it stands, what started that run still does, and
- * its person may be called.
+ * That call `c` is still wanted, now or later: its step waits for it, its time is not over, its person may be called, and
+ * its run is there or may be opened again, as one is whose visit moved and is moved back.
  */
-const mayStillGoSql = (c: string, { pass, sources }: Served, bind: Bind): string =>
-  `${standsSql(pass, sources, { id: `${c}.flow_run_id`, flow: `${c}.flow_id` }, bind)} AND EXISTS (SELECT 1 FROM flow_steps_done d JOIN flow_runs r ON r.id = d.run_id
+const isWantedSql = (c: string, now: Date, bind: Bind): string =>
+  `EXISTS (SELECT 1 FROM flow_steps_done d JOIN flow_runs r ON r.id = d.run_id
      JOIN flow_versions v ON v.flow_id = r.flow_id AND v.version = ${versionOf("r")} JOIN people p ON p.id = r.person_id
      WHERE d.run_id = ${c}.flow_run_id AND d.step = ${c}.flow_step AND d.made_id = ${c}.id AND d.state = 'waiting'
-       AND r.ended_at IS NULL AND ${stepOf("r")} IS d.step
+       AND (d.place_by IS NULL OR d.place_by > ${bind(now.toISOString())})
+       AND (r.outcome IS 'superseded' OR (r.ended_at IS NULL AND COALESCE(${stepOf("r")}, d.step) = d.step))
        AND p.erased_at IS NULL AND ${hasNumberSql("p.mobile_e164")} AND NOT ${askedNotSql("p.id")} AND ${mayBeCalledSql("p.id")})`;
+
+/** That it may be placed as things stand: what started its run still does, and the run is at its step. */
+const mayStillGoSql = (c: string, { pass, sources }: Served, bind: Bind): string =>
+  `${isWantedSql(c, pass.now, bind)} AND ${standsSql(pass, sources, { id: `${c}.flow_run_id`, flow: `${c}.flow_id` }, bind)}
+   AND EXISTS (SELECT 1 FROM flow_runs r WHERE r.id = ${c}.flow_run_id AND r.ended_at IS NULL AND ${stepOf("r")} IS ${c}.flow_step)`;
 
 /**
  * That it may be placed in this hour of India's: its flow is on, nothing told of its person is yet to be looked at, no
@@ -100,14 +106,13 @@ export const makeCalls = (db: D1Database, now: Date) =>
     .bind(now.toISOString())
     .run();
 
-/** Ends each call due that may no longer go: dropped where it was never placed, else as its last try left it. */
-export function dropCalls(served: Served) {
-  const { db, now } = served.pass;
+/** Ends each call due that is wanted no longer: dropped where it was never placed, else as its last try left it. */
+export function dropCalls({ db, now }: Pass) {
   const { values, bind } = binding(now.toISOString());
   return db
     .prepare(
       `UPDATE calls SET state = IIF(tries > 0 AND result IS NOT NULL, 'ended', 'dropped'), ended_at = COALESCE(ended_at, ?1)
-       WHERE state = 'due' AND NOT (${mayStillGoSql("calls", served, bind)})`,
+       WHERE state = 'due' AND NOT (${isWantedSql("calls", now, bind)})`,
     )
     .bind(...values)
     .run();
@@ -133,7 +138,9 @@ export interface PlacedCallRow extends Try {
   readonly asks: string;
   /** The hours from a try that reached nobody to the next. */
   readonly hours_apart: number;
+  /** Whether it may go on as things stand, and whether another try of it is wanted. */
   readonly may_go: number;
+  readonly is_wanted: number;
 }
 
 /** The calls this provider has whose time to be asked after has come. */
@@ -144,7 +151,8 @@ export async function callsToRead(served: Served, provider: string): Promise<Pla
     .prepare(
       `SELECT c.id, c.tries, c.tries_most, c.person_id, c.provider_call_id, c.placed_at,
          COALESCE(${stepSql("c")} -> '$.asks', '[]') AS asks,
-         ${stepSql("c")} ->> '$.hours_apart' AS hours_apart, (${mayStillGoSql("c", served, bind)}) AS may_go
+         ${stepSql("c")} ->> '$.hours_apart' AS hours_apart, (${mayStillGoSql("c", served, bind)}) AS may_go,
+         (${isWantedSql("c", now, bind)}) AS is_wanted
        FROM calls c WHERE c.state = 'placed' AND c.provider = ?1 AND c.ask_at <= ?2 ORDER BY c.ask_at LIMIT ?3`,
     )
     .bind(...values)
