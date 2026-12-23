@@ -4,6 +4,7 @@
 
 import { z } from "zod";
 
+import { CALL_RESULTS } from "./calls.ts";
 import { FLOW_CHANGES } from "./flow-changes.ts";
 
 const Id = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/);
@@ -172,17 +173,7 @@ const Moment = z.union([z.enum(["trigger", "visit", "service_due", "credits_end"
 /** What each kind of step can come to. A branch reads these of the steps before it. */
 const STEP_RESULTS = {
   message: ["sent", "not_sent", "replied"],
-  call: [
-    "done",
-    "asked_for_person",
-    "asked_not_to_be_called",
-    "call_later",
-    "wrong_number",
-    "no_answer",
-    "busy",
-    "voicemail",
-    "failed",
-  ],
+  call: CALL_RESULTS,
   wait: ["came", "nothing_came"],
   branch: [],
   end: [],
@@ -194,7 +185,7 @@ export const ENGINE = 2;
 export const ENGINE_BEFORE = 1;
 
 /** The kinds this release can run. A flow with any other is read and shown, and refused at publishing. */
-const RUNNABLE: ReadonlySet<StepKind> = new Set<StepKind>(["message", "wait", "branch", "end"]);
+const RUNNABLE: ReadonlySet<StepKind> = new Set<StepKind>(["message", "call", "wait", "branch", "end"]);
 
 /** One question of a branch. An answer that is missing, or does not fit its type, meets none of them. */
 const Condition = z.union([
@@ -222,6 +213,7 @@ const Ask = z.discriminatedUnion("type", [
     options: z.array(z.string().min(1)).min(2),
   }),
 ]);
+export type Ask = z.infer<typeof Ask>;
 
 const Message = z.strictObject({
   id: Id,

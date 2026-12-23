@@ -209,6 +209,34 @@ export interface Rows {
     readonly id: number;
     readonly version: number;
   };
+  readonly call_stops: {
+    readonly id: string;
+    readonly person_id: string;
+    readonly source: string;
+    readonly at: string;
+  };
+  readonly calls: {
+    readonly id: string;
+    readonly person_id: string;
+    readonly flow_run_id: string;
+    readonly flow_step: string;
+    readonly flow_version: number;
+    readonly state: string;
+    readonly tries: number;
+    readonly tries_most: number;
+    readonly due_at: string;
+    readonly placed_at: string | null;
+    readonly ask_at: string | null;
+    readonly provider: string | null;
+    readonly provider_call_id: string | null;
+    readonly result: string | null;
+    readonly seconds: number | null;
+    readonly transcript: string | null;
+    readonly note: string | null;
+    readonly answers: string | null;
+    readonly created_at: string;
+    readonly ended_at: string | null;
+  };
   readonly campaign_links: {
     readonly id: string;
     readonly kind: string;

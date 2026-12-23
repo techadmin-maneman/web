@@ -272,8 +272,8 @@ describe("a flow with a call", () => {
     expect(problemsOf({ ...WITH_A_CALL, steps })).toEqual(["answer reads an answer wears cannot have"]);
   });
 
-  it("is not published while no release places calls", () => {
-    expect(publishProblems(WITH_A_CALL, {})).toEqual(["call is a call, which cannot run yet"]);
+  it("may be published", () => {
+    expect(publishProblems(WITH_A_CALL, {})).toEqual([]);
   });
 
   it("is not published while its locks cannot be read", () => {

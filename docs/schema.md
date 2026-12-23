@@ -83,6 +83,8 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [audience_members](#audience_members): Each client whose first fit was paid, once a list: added to Google's and Meta's lists of our clients, so our ads for a first fitting skip them, and taken off when they are erased, ask us to stop, or their first fit's payment is refunded in full (ADR 0355).
 - [audit_log](#audit_log): Every ops action that reads or changes a client's data, and who took it. An entry is never changed (ADR 0031).
 - [board_version](#board_version): One row: a number that triggers raise whenever a visit, a move, leave, a technician or the day's slot times change, so the open dispatch board reads itself again only then (ADR 0069).
+- [call_stops](#call_stops): 
+- [calls](#calls): 
 - [campaign_links](#campaign_links): Growth's campaign links: a society activation's or an offer's short link, its tags, code and discount for the first fit, and when it was retired (ADR 0288).
 - [care_leave](#care_leave): Leave for a Care team member, from one date to another; their chats are covered meanwhile (ADR 0134).
 - [care_names](#care_names): The first name each Care team member is known by to clients, as their Support card shows it (ADR 0136).
@@ -667,6 +669,59 @@ Made by `0090_board_version.sql`.
 | --- | --- | --- | --- | --- | --- |
 | `id` | INTEGER | no |  | primary key |  |
 | `version` | INTEGER | no |  |  |  |
+
+## call_stops
+
+
+
+Made by `0319_calls.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `person_id` | TEXT | no |  | → `people.id` |  |
+| `source` | TEXT | no |  |  | A STOP on WhatsApp, what they told staff, or what they said on a call. |
+| `at` | TEXT | no |  |  |  |
+
+Indexes:
+
+- `call_stops_by_person`: on (`person_id`, `at`)
+
+## calls
+
+
+
+Made by `0319_calls.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key | The step's made_id. A try is known to the provider as this, a dot, and which try it is. |
+| `person_id` | TEXT | no |  | → `people.id` |  |
+| `flow_run_id` | TEXT | no |  | → `flow_runs.id` |  |
+| `flow_step` | TEXT | no |  |  |  |
+| `flow_version` | INTEGER | no |  |  | The version of the flow whose words it says. |
+| `state` | TEXT | no |  |  | due, or due again after a try nobody took; placing, claimed before the provider is asked; placed, until its result is read; ended; dropped, where it was never placed because it no longer could be. |
+| `tries` | INTEGER | no | `0` |  |  |
+| `tries_most` | INTEGER | no |  |  |  |
+| `due_at` | TEXT | no |  |  | When it may next be placed. |
+| `placed_at` | TEXT | yes |  |  | When the last try was claimed, and when the provider is next asked what became of it. |
+| `ask_at` | TEXT | yes |  |  |  |
+| `provider` | TEXT | yes |  |  |  |
+| `provider_call_id` | TEXT | yes |  |  |  |
+| `result` | TEXT | yes |  |  |  |
+| `seconds` | INTEGER | yes |  |  | How long they spoke. |
+| `transcript` | TEXT | yes |  |  | What was said, as JSON: [{ who: assistant or person, said }]. |
+| `note` | TEXT | yes |  |  |  |
+| `answers` | TEXT | yes |  |  | What the step asked and they answered, as JSON by the question's key. One not here is not known. |
+| `created_at` | TEXT | no |  |  |  |
+| `ended_at` | TEXT | yes |  |  |  |
+
+Indexes:
+
+- `calls_by_person`: on (`person_id`)
+- `calls_by_provider`: unique on (`provider`, `provider_call_id`), where `provider_call_id IS NOT NULL`
+- `calls_open`: on (`state`, `due_at`), where `state IN ('due', 'placing', 'placed')`
+- A `UNIQUE` constraint: unique on (`flow_run_id`, `flow_step`)
 
 ## campaign_links
 
