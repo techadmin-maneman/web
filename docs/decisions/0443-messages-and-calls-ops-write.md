@@ -31,7 +31,8 @@ button to stop it, or say a detail there is nothing for. WhatsApp may file as pr
    visit, and the booking link. The link is kept as the address itself, as it is the same for everyone and WhatsApp
    refuses a text that ends on a detail, and nothing but punctuation may stand against it. A message whose words say a
    detail there is nothing for is not sent. The visit's day is asked of every flow that sends the message, as its words
-   are saved, approved or gone back to, and as a flow is published.
+   are saved, approved or gone back to, and as a flow is published, when words still with WhatsApp count too. A flow a
+   cancelled visit starts is about that visit.
 5. **One link button at most, to the booking page, with ops' own label.** The server adds the stop button to a
    promotional message, and a request never names it.
 6. **A message goes only from a flow.** Its row in `outbound_messages` has one kind for all of them, `flow_message`, and
@@ -45,7 +46,7 @@ button to stop it, or say a detail there is nothing for. WhatsApp may file as pr
 7. **A copy of one of the code's messages has words of its own and is otherwise that message:** its kind, its details, its
    consent, its stop link and what counts as sent once. Its kind cannot be changed. Where WhatsApp has passed the first's
    words in both languages, the copy goes in them at once, under the first's name there (`sent_as`). One written from a
-   visit is refused in a flow that starts from none.
+   visit is refused in a flow that starts from none, or only from cancelled ones.
 8. **A call's words are versions too** (`call_wordings`), by flow and step: the script in both languages, what to find
    out, the tries, the hours apart and the longest wait. One approval of ours covers them all, and no one else is asked.
    Publishing refuses a call step that is not the approved version, word for word. The step keeps a copy, so what is
@@ -53,7 +54,7 @@ button to stop it, or say a detail there is nothing for. WhatsApp may file as pr
 9. **A version with either needs engine 3** (`engineFor`): the release before cannot send a message ops wrote, and would
    say "{{1}}" aloud. It passes over that version, as ADR 0441 has it.
 10. **Words WhatsApp ends while a flow is on are told to ops,** by the alert a flow that is not all going has already
-    (`flow_stopped`). It closes once the words pass.
+    (`flow_stopped`), for the version in force and any before it that someone is still in. It closes once the words pass.
 11. **Nothing goes to WhatsApp yet.** Submitting stays off until the console has the screens (ADR 0442, point 9).
 
 ## Consequences
