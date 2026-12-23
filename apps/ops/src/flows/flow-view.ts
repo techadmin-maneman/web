@@ -1,0 +1,77 @@
+// A flow as its page draws it, and what each part of the page does with the rest: a step opened, a path folded, a place
+// gone to.
+
+import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
+import type { components } from "../api-schema.ts";
+import { flowPage } from "../content/flows.ts";
+import type { FlowTree } from "./flow-tree.ts";
+
+/** As the API answers it. */
+export type Flow = components["schemas"]["Flow"];
+type Message = Extract<FlowStep, { kind: "message" }>;
+
+export interface FlowView extends Omit<Flow, "links"> {
+  readonly links: readonly { readonly setting: string; readonly key?: string; readonly value: number | null }[];
+  readonly definition: FlowDefinition;
+  /** Whether anything in the version drawn, or in what the list tells of, is out of order. */
+  readonly isOutOfOrder: boolean;
+  /** The waits of the version drawn that end after the one they should come before. */
+  readonly swapped: Flow["versions"][number]["swapped"];
+}
+
+/** The version in force, or the newest where none is; null where it cannot be read. */
+export function viewOf(flow: Flow): FlowView | null {
+  const version = flow.versions.find((each) => each.version === flow.version) ?? flow.versions[0];
+  const definition = version?.definition ?? null;
+  if (version === undefined || definition === null) return null;
+  // The rows' own shape: an optional key the API leaves out is left out here.
+  const links = flow.links.map(({ setting, key, value }) => ({
+    setting,
+    value,
+    ...(key === undefined ? {} : { key }),
+  }));
+  return {
+    ...flow,
+    links,
+    definition,
+    isOutOfOrder: version.problems.length > 0 || flow.problems.length > 0,
+    swapped: version.swapped,
+  };
+}
+
+export const isSwapped = ({ swapped }: FlowView, id: string): boolean => swapped.some(({ step }) => step === id);
+
+/** What a step may not change: all of it, or its time and place; null for one with no lock of its own. */
+export const lockOf = (flow: FlowView, step: string): "all" | "place" | null =>
+  flow.locked || flow.step_locks === null ? "all" : (flow.step_locks[step] ?? null);
+
+export const messageOf = (flow: FlowView, step: Message): Flow["messages"][number] | undefined =>
+  flow.messages.find(({ template }) => template === step.template);
+
+/** What a message says in English: a sign-in code's words are WhatsApp's own, and one no template is known for has none. */
+export const wordsOf = (said: Flow["messages"][number] | undefined): string =>
+  said === undefined ? "" : (said.en?.body ?? flowPage.code);
+
+/** What is chosen on the page: the start, a step, a path or a fall-off, each by its id. */
+export type Chosen =
+  | { readonly kind: "start" }
+  | { readonly kind: "step"; readonly id: string }
+  | { readonly kind: "path"; readonly id: string }
+  | { readonly kind: "fall"; readonly id: string };
+
+export interface FlowPage {
+  readonly flow: FlowView;
+  readonly tree: FlowTree;
+  readonly chosen: Chosen | null;
+  /** Opens it; null closes what is open. */
+  readonly choose: (chosen: Chosen | null) => void;
+  /** The paths folded, by id. */
+  readonly folded: ReadonlySet<string>;
+  readonly fold: (path: string) => void;
+  /** The step last gone to, ringed where it stands. */
+  readonly lit: string | null;
+  readonly go: (step: string) => void;
+}
+
+export const isChosen = ({ chosen }: FlowPage, kind: Chosen["kind"], id: string): boolean =>
+  chosen !== null && chosen.kind === kind && chosen.kind !== "start" && chosen.id === id;

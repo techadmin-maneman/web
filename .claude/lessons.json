@@ -4702,6 +4702,102 @@
   },
   {
    "id": "M441",
+   "class": "query",
+   "triggers": [
+    "query",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "A page's count of who is in something, read from the engine's own rows, leaves out those the engine has yet to take in: count from what starts it, and where the engine holds nobody show no number, never 0.",
+   "source": "PR 31 round 1, logic FAIL",
+   "added": "2026-12-23",
+   "ref": "test/worker/flows/coming.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M442",
+   "class": "consent",
+   "triggers": [
+    "messaging",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "The consent a page names for a message is the one its send checks: run each sender with that consent and without it, never read it off the kind of message.",
+   "source": "PR 31 round 1, logic and security",
+   "added": "2026-12-23",
+   "ref": "test/worker/booking/city-waitlist.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M443",
+   "class": "focus",
+   "triggers": [
+    "focus",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "A control that goes or is disabled by its own press (a folded card opened, a zoom at its end, a drawer opened from a drawer) keeps the keyboard's place: press it with Enter and look where the focus is.",
+   "source": "PR 31 round 1, ui FAIL",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/flows.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M444",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "A new console page joins the phone's 44 px sweep (shorterThanAFinger), its parts folded and open, and the buttons in the drawers it opens are measured too.",
+   "source": "PR 31 round 1, ui FAIL",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/phones.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M445",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "A fault or a wait that a list tells of is told of on the page it leads to as well: named in words, marked on its own row, and said on the card that folds over it.",
+   "source": "PR 31 round 1, ui FAIL",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/flows.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M446",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "A rule added to a shared part for one page (a smaller title, a tighter row) is measured on the pages that fill that part differently, with their action, badge or mark drawn, at each phone width, against main: it must change nothing where it is not needed.",
+   "source": "PR 31 round 2, ui FAIL",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/phones.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M447",
+   "class": "logic",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "A line that says one thing of a step, a record or a total is true of everyone it covers: where several ways lead there, it names what they share, not the first one found. List every line the rule gives over the real data and read each.",
+   "source": "PR 31 audit of 9cacc08ac",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/flow-drawer-words.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M448",
    "class": "async",
    "triggers": [
     "money"
@@ -4714,7 +4810,7 @@
    "automate": "test"
   },
   {
-   "id": "M442",
+   "id": "M449",
    "class": "tests",
    "triggers": [
     "money"
@@ -4725,6 +4821,45 @@
    "added": "2026-12-23",
    "ref": "test/worker/money/payment-refunds.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M450",
+   "class": "money",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "an alert of money that may have moved has a key of its own: a later alert of the same payment, with another outcome, must not take its place or its words",
+   "source": "PR 43 review round 2, logic",
+   "added": "2026-12-23",
+   "ref": "test/worker/money/payment-refunds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M451",
+   "class": "money",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "a rule for how one path asks Razorpay (a receipt, a claim) is held by every path that refunds that payment, the jobs included, and a job never asks again by itself for one that failed",
+   "source": "PR 43 review round 2, logic",
+   "added": "2026-12-23",
+   "ref": "test/worker/booking/booking-in-request-cancels.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M452",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a row that shows its own state is looked at just after the action on it, with the list read again as changed, at 1440, 1024 and 390: nothing said twice, nothing past its panel",
+   "source": "PR 43 review round 2, ui",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/ledger.e2e.ts",
+   "automate": "visual"
   }
  ]
 }

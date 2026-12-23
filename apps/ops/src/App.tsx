@@ -155,7 +155,7 @@ function Page({ route }: { route: Route }) {
   const mayCall = useMayCall();
   if (!mayOpenRoute(mayCall, route)) return <ClosedScreen />;
   if (route.page === "more") return <MoreScreen />;
-  if (route.page === "settings") return <SettingsScreen tab={route.tab} />;
+  if (route.page === "settings") return <SettingsScreen tab={route.tab} flowId={route.flowId} />;
   if (route.page === "clients") {
     if (route.clientId === null) return <FindClientScreen />;
     return <ClientScreen clientId={route.clientId} tab={route.tab} />;

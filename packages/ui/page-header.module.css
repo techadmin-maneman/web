@@ -74,6 +74,13 @@
       font-size: var(--fs-18);
     }
 
+    /* Beside a mark or an action, at text a third larger, a phone's line is this short: its longest word is still whole. */
+    @container page-heading (width < 8rem) {
+      .heading .title {
+        font-size: var(--fs-18);
+      }
+    }
+
     /* Beneath a line of its own, it starts under that line, which is level with them. */
     .over + .title {
       min-height: 0;
@@ -134,6 +141,7 @@
     /* The title takes what the action leaves of its line; its figures and facts, beneath, run on under what stands at
        the line's right. */
     .heading {
+      container: page-heading / inline-size;
       flex: 1;
     }
 
