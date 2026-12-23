@@ -18,7 +18,7 @@ import { readOpsInputs } from "../platform/ops-settings.ts";
 import type { LinkDeps } from "./payment-links.ts";
 import type { Price } from "./price-lookup.ts";
 import { queuePayLink } from "./pay-links.ts";
-import { GIVEN_BACK, mayBeMade } from "./refund-asks.ts";
+import { FAILED, GIVEN_BACK, mayBeMade } from "./refund-asks.ts";
 import { priceAfterCode } from "./discount-code-uses.ts";
 import { ASKS, askRefund, paymentRefundAlert, refundLeftToOps, refundReceipt } from "./refunds.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";
@@ -423,8 +423,8 @@ export async function advanceOfLink(db: D1Database, link: RazorpayPaymentLink): 
 
 /**
  * A cancelled fit's advance refunded in full, whatever the notice: each kept advance whose amount was taken off its
- * price. It goes under the payment's own receipt, as ops' first refund of all that is left does, so either is made once;
- * one Razorpay does not make is left to ops, who are alerted. One a hold moving the fit is being paid net of waits: booked,
+ * price. It goes under the receipt ops' own refund of all that is left would have, a new one once a refund has failed,
+ * so either is made once; one Razorpay does not make is left to ops, who are alerted. One a hold moving the fit is being paid net of waits: booked,
  * it goes to the new fit; let go, the cron gives it back.
  */
 export async function refundAdvancesOfFit(
@@ -435,14 +435,14 @@ export async function refundAdvancesOfFit(
 ): Promise<void> {
   const { results } = await db
     .prepare(
-      `SELECT p.id, p.person_id, p.razorpay_payment_id, p.amount FROM advance_links a
+      `SELECT p.id, p.person_id, p.razorpay_payment_id, p.amount, ${FAILED} AS failed FROM advance_links a
        JOIN payments p ON p.advance_link_id = a.id
        WHERE a.fit_id = ?1 AND ${KEPT_ADVANCE} AND NOT ${ON_A_HOLD}`,
     )
     .bind(fitId)
-    .all<{ id: string; person_id: string; razorpay_payment_id: string; amount: number }>();
+    .all<{ id: string; person_id: string; razorpay_payment_id: string; amount: number; failed: number }>();
   for (const paid of results) {
-    const receipt = refundReceipt({ kind: "payment", paymentId: paid.id });
+    const receipt = refundReceipt({ kind: "payment", paymentId: paid.id, failed: paid.failed });
     const outcome = await askRefund(
       deps.payments,
       paid.razorpay_payment_id,
@@ -465,7 +465,7 @@ export async function refundAdvancesOfFit(
 /**
  * Cancelled fits whose kept advance the request that cancelled them did not give back, ten minutes on, asked again as
  * that request would have, while the run's budget has the calls. One ops hold an open alert for is theirs and is not
- * asked again. Returns how many fits were asked for.
+ * asked again, nor is one whose refund failed after the cancel, which Finance send. Returns how many fits were asked for.
  */
 export async function refundLeftAdvances(
   db: D1Database,
@@ -479,7 +479,9 @@ export async function refundLeftAdvances(
          JOIN appointments f ON f.id = a.fit_id
        WHERE f.status = 'cancelled' AND ${KEPT_ADVANCE} AND NOT ${ON_A_HOLD}
          AND EXISTS (SELECT 1 FROM visit_changes c
-           WHERE c.appointment_id = f.id AND c.kind = 'cancelled' AND c.created_at <= ?1)
+           WHERE c.appointment_id = f.id AND c.kind = 'cancelled' AND c.created_at <= ?1
+             AND NOT EXISTS (SELECT 1 FROM refunds r
+               WHERE r.payment_id = p.id AND r.status = 'failed' AND r.created_at >= c.created_at))
          AND NOT EXISTS (SELECT 1 FROM alerts WHERE key = 'payment_refund:' || p.id AND resolved_at IS NULL)
          AND NOT EXISTS (SELECT 1 FROM alerts WHERE key >= 'payment_refund:' || p.id || ':'
            AND key < 'payment_refund:' || p.id || ';' AND resolved_at IS NULL)

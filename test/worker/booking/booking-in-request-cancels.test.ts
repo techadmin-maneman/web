@@ -343,6 +343,56 @@ describe("a visit cancelled, when something fails after it is cancelled", () => 
     expect(advanceAsks).toBe(2);
   });
 
+  describe("an advance whose refund ops sent before the cancel failed", () => {
+    /** The advance, its first refund failed, and the receipts Razorpay is asked for it under since. */
+    async function failedOnce() {
+      const { payment } = await anAdvance({ person_id: PERSON, fit_id: VISIT, razorpay_payment_id: "pay_advance" });
+      const id = payment.id ?? "";
+      await env.DB.prepare(
+        `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, created_at, updated_at)
+         VALUES ('refund-1', ?1, 'rfnd_first', 600000, 'failed', ?2, ?2)`,
+      )
+        .bind(id, at(-60 * 60).toISOString())
+        .run();
+      const stub = createStubPayments();
+      const receipts: (string | undefined)[] = [];
+      const payments: PaymentsProvider = {
+        ...stub,
+        refund: (paymentId, refund) => {
+          if (paymentId === "pay_advance") receipts.push(refund.receipt);
+          return stub.refund(paymentId, refund);
+        },
+      };
+      const advanceRefunds = () => stub.made.refunds.filter((made) => made.paymentId === "pay_advance");
+      return { id, deps: fakeDependencies({ payments }), receipts, advanceRefunds };
+    }
+
+    // Razorpay takes a receipt once, a refund it took and failed later included.
+    it("goes back under a new receipt, and one that fails after the cancel is left to Finance", async () => {
+      const { id, deps, receipts, advanceRefunds } = await failedOnce();
+      expect((await cancelFree(deps)).status).toBe(200);
+      expect(receipts).toEqual([`p1-${id}`]);
+      expect(advanceRefunds()).toEqual([{ paymentId: "pay_advance", amount: 600_000 }]);
+
+      await env.DB.prepare("UPDATE refunds SET status = 'failed' WHERE payment_id = ?1").bind(id).run();
+      expect(await refundPass(deps, 11)).toBe(0);
+      expect(await refundPass(deps, 16)).toBe(0);
+      expect(receipts).toHaveLength(1);
+    });
+
+    it("is sent once by the job where the cancel did not, however many of its runs meet", async () => {
+      const { id, deps, receipts, advanceRefunds } = await failedOnce();
+      expect((await cancelFree(deps, failingAfterTheFirstBatch(env.DB))).status).toBe(202);
+      expect(receipts).toEqual([]);
+
+      await Promise.all([refundPass(deps, 11), refundPass(deps, 11)]);
+      expect(new Set(receipts)).toEqual(new Set([`p1-${id}`]));
+      expect(advanceRefunds()).toHaveLength(1);
+      expect(deps.alerts).toEqual([]);
+      expect(await refundPass(deps, 16)).toBe(0);
+    });
+  });
+
   // Ops asked for the whole advance before the cancel and Razorpay never said, so its refusal now may mean it was made.
   it("an advance refused after ops' own ask had no answer is told as one to check, and is ops' while that is open", async () => {
     const { payment } = await anAdvance({ person_id: PERSON, fit_id: VISIT, razorpay_payment_id: "pay_advance" });

@@ -16,7 +16,8 @@ export const GIVEN_BACK = `(${ASKED_BACK}
     + COALESCE((SELECT SUM(n.amount) FROM no_show_refunds n
                  WHERE n.appointment_id = p.appointment_id AND ${visitOwnPayment("p")} AND n.settled_at IS NULL), 0))`;
 
-const FAILED = "(SELECT COUNT(*) FROM refunds r WHERE r.payment_id = p.id AND r.status = 'failed')";
+/** How many refunds of the payment `p` Razorpay took and then failed, in SQL. */
+export const FAILED = "(SELECT COUNT(*) FROM refunds r WHERE r.payment_id = p.id AND r.status = 'failed')";
 
 /**
  * Where a payment's refunds stood as a drawer opened. The sum alone would miss a refund sent and failed since, and one
