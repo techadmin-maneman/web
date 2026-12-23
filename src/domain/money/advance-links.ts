@@ -481,7 +481,7 @@ export async function refundLeftAdvances(
          AND EXISTS (SELECT 1 FROM visit_changes c
            WHERE c.appointment_id = f.id AND c.kind = 'cancelled' AND c.created_at <= ?1
              AND NOT EXISTS (SELECT 1 FROM refunds r
-               WHERE r.payment_id = p.id AND r.status = 'failed' AND r.created_at >= c.created_at))
+               WHERE r.payment_id = p.id AND r.status = 'failed' AND r.updated_at >= c.created_at))
          AND NOT EXISTS (SELECT 1 FROM alerts WHERE key = 'payment_refund:' || p.id AND resolved_at IS NULL)
          AND NOT EXISTS (SELECT 1 FROM alerts WHERE key >= 'payment_refund:' || p.id || ':'
            AND key < 'payment_refund:' || p.id || ';' AND resolved_at IS NULL)

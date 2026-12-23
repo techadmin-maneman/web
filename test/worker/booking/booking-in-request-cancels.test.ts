@@ -5,6 +5,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { creditBalance, grantCredits } from "../../../src/domain/money/credits.ts";
 import { settleOwedRefunds } from "../../../src/domain/money/cancel-refunds.ts";
+import { recordRefund } from "../../../src/domain/money/payments.ts";
 import {
   changeableVisit,
   changeTerms,
@@ -378,6 +379,23 @@ describe("a visit cancelled, when something fails after it is cancelled", () => 
       expect(await refundPass(deps, 11)).toBe(0);
       expect(await refundPass(deps, 16)).toBe(0);
       expect(receipts).toHaveLength(1);
+    });
+
+    it("is left to Finance too where it was still on its way at the cancel, and failed after", async () => {
+      const { id, deps, receipts } = await failedOnce();
+      await env.DB.prepare("UPDATE refunds SET status = 'created' WHERE id = 'refund-1'").run();
+      expect((await cancelFree(deps)).status).toBe(200);
+      expect(receipts).toEqual([]);
+
+      const failed = { id: "rfnd_first", payment_id: "pay_advance", amount: 600_000, status: "failed" };
+      const seconds = (date: Date) => Math.floor(date.getTime() / 1000);
+      const heard = { ...failed, created_at: seconds(at(-60 * 60)) };
+      expect(await recordRefund(env.DB, heard, at(5 * 60), seconds(at(5 * 60)))).toBe(true);
+      expect(await env.DB.prepare("SELECT status FROM refunds WHERE payment_id = ?1").bind(id).first("status")).toBe(
+        "failed",
+      );
+      expect(await refundPass(deps, 16)).toBe(0);
+      expect(receipts).toEqual([]);
     });
 
     it("is sent once by the job where the cancel did not, however many of its runs meet", async () => {

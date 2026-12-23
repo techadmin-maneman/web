@@ -4803,7 +4803,7 @@
     "money"
    ],
    "check": "automated",
-   "text": "a refusal that keeps its drawer open still moved the server on: the page reads itself again behind it, or the next drawer opens on the old state and is refused",
+   "text": "a refusal that keeps its drawer open still moved the server on: the page reads itself again once it closes, or the next drawer opens on the old state and is refused",
    "source": "PR 43 review round 1, logic",
    "added": "2026-12-23",
    "ref": "e2e/ops/clients-money.e2e.ts",
@@ -4860,6 +4860,19 @@
    "added": "2026-12-23",
    "ref": "e2e/ops/ledger.e2e.ts",
    "automate": "visual"
+  },
+  {
+   "id": "M453",
+   "class": "money",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "a rule on what failed, closed or landed since a moment compares when that happened, never when the row was made: its test makes the row before the moment and has it fail after",
+   "source": "PR 43 review round 3, logic",
+   "added": "2026-12-23",
+   "ref": "test/worker/booking/booking-in-request-cancels.test.ts",
+   "automate": "test"
   }
  ]
 }
