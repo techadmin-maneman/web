@@ -5445,6 +5445,20 @@
    "added": "2026-12-23",
    "ref": "test/node/apps/ops/flow-diff-edits.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M498",
+   "class": "data",
+   "triggers": [
+    "write",
+    "list"
+   ],
+   "check": "automated",
+   "text": "a property test works its answer out by a rule of its own, never by the guess the code makes: one that passed over the same steps as the code called four rounds of unlisted changes clean; break each part of the code once and see it fail",
+   "source": "PR-32-round-4",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/flow-diff-edits.test.ts",
+   "automate": "test"
   }
  ]
 }
