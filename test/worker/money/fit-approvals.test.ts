@@ -517,10 +517,11 @@ describe("a visit that fitted nothing", () => {
       return Promise.reject(new PaymentUnanswered("refund", new Error("The operation timed out.")));
     };
     const fit = { appointmentId: JOB, razorpayPaymentId: "pay_fit_1" };
-    await giveBackInFull(env.DB, fakeDependencies({ payments }), fit, NOW);
+    const deps = { ...fakeDependencies({ payments }), log: createLogger() };
+    await giveBackInFull(env.DB, deps, fit, NOW);
     const asked = asks;
     expect(asked).toBeGreaterThan(0);
-    await giveBackInFull(env.DB, fakeDependencies({ payments }), fit, NOW);
+    await giveBackInFull(env.DB, deps, fit, NOW);
     expect(asks).toBe(asked);
     const open = await env.DB.prepare(
       "SELECT unanswered, count FROM alerts WHERE key = 'fit_refund:' || ?1 AND resolved_at IS NULL",
