@@ -59,8 +59,8 @@ and the other old.
    erased meanwhile. Only its codes say so (132001, 132015, 132016): a sentence with none may be about our account. Where
    it says so only in its report after, the message is queued again for that, unless it was delivered or sent over a day
    ago. A refusal for anything else, or no answer, changes no words and sends nothing twice.
-9. **Submitting is a setting of the environment,** `MESSAGE_WORDS_SUBMITTED`: off everywhere until the console has the
-   screen for new words, then on in production. Where it is off an approval is kept and nothing is sent to WhatsApp;
+9. **Submitting is a setting of the environment,** `MESSAGE_WORDS_SUBMITTED`: on in production, off on staging and
+   on a laptop. Where it is off an approval is kept and nothing is sent to WhatsApp;
    reading the answers does not depend on it. Staging may share production's number, so it does not start with the
    setting on unless `MESSAGE_WORDS_STAGING_ALLOWED` is on too.
 10. **The words are in tables of their own,** which the release before this one does not read: after going back to it,
