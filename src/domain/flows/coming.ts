@@ -98,6 +98,36 @@ export async function comingInto(
   return [...Map.groupBy(first, (each) => each.subject_id).values()].flatMap((starts) => starts.slice(0, 1));
 }
 
+/**
+ * Enters whoever has started by a version just put in force and had not by the one before it, as where its first wait
+ * is longer: by the new one they started before the flow began, so no pass would take them. They start as it does.
+ */
+export async function enterNewlyStarted(reads: ComingReads, was: OneVersion, of: OneVersion): Promise<void> {
+  const [old, next] = [startedOn(reads, was), startedOn(reads, of)];
+  for (const source of next.sources) {
+    const [before, now] = [await startsOf(old.pass, old.flow, source), await startsOf(next.pass, next.flow, source)];
+    if (before === null || now === null) continue;
+    const { results } = await reads.db
+      .prepare(
+        `SELECT s.subject_id FROM (${now.starts.sql}) s
+         WHERE s.came_at <= ?2 AND s.came_at < (SELECT f.begins_at FROM flows f WHERE f.id = ?1)`,
+      )
+      .bind(of.id, reads.now.toISOString(), null, null, ...now.starts.values)
+      .all<{ subject_id: string }>();
+    if (results.length === 0) continue;
+    const { sql, values } = before.starts;
+    const subjects = JSON.stringify(results.map((each) => each.subject_id));
+    const started = {
+      sql: `SELECT c.person_id, c.subject_kind, c.subject_id, c.event, c.counted_from, c.moment_at, ?3 AS came_at
+        FROM (${sql}) c WHERE c.came_at > ?3
+          AND c.subject_id IN (SELECT value FROM json_each(?${String(values.length + 5)}))`,
+      values: [...values, subjects],
+    };
+    let entered = 1;
+    while (entered > 0) entered = await enterRuns(reads.db, next.flow, started, reads.now);
+  }
+}
+
 /** Enters each of those on the version in force, before a newer one is and takes them. */
 export async function enterStarted(reads: ComingReads, of: OneVersion): Promise<void> {
   const { pass, flow, sources } = startedOn(reads, of);

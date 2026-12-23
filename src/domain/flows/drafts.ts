@@ -11,7 +11,7 @@ import { flowChanges } from "../../policy/flow-diff.ts";
 import { editProblems } from "../../policy/flow-edits.ts";
 import { ENGINE, FlowDefinition, StepLocks } from "../../policy/flows.ts";
 import { auditStatementWhen, opsEntry, type AuditAction, type Written } from "../platform/audit.ts";
-import { enterStarted } from "./coming.ts";
+import { enterNewlyStarted, enterStarted } from "./coming.ts";
 import { faultsNow, markOf } from "./draft-state.ts";
 import { settingValues } from "./flows.ts";
 
@@ -179,21 +179,22 @@ export async function publishDraft(
     ...refusedBy(edit.id, standing, definition).map((problem) => ({ check: "whole" as const, problem })),
   ];
   if (faults.length > 0) return { kind: "faults", faults };
-  await enterStarted({ db, now: edit.now, log, valueOf }, { id: edit.id, ...live });
+  const reads = { db, now: edit.now, log, valueOf };
+  await enterStarted(reads, { id: edit.id, ...live });
   const at = edit.now.toISOString();
   // A release may have brought a version since the draft was begun: the highest is the one in force.
   const version = Math.max(draft.version, live.version + 1);
-  return landedOr(
-    await wrote(db, edit, {
-      change: db
-        .prepare(
-          `UPDATE flow_versions SET version = ?7, live_at = ?4, published_at = ?4, published_by = ?5,
+  const landed = await wrote(db, edit, {
+    change: db
+      .prepare(
+        `UPDATE flow_versions SET version = ?7, live_at = ?4, published_at = ?4, published_by = ?5,
              engine = ${String(ENGINE)}
            WHERE flow_id = ?1 AND version = ?2 AND live_at IS NULL AND definition = ?3 AND ?6 = ${STILL_LIVE}`,
-        )
-        .bind(edit.id, draft.version, draft.text, at, edit.actor.id, live.version, version),
-      action: "flow.publish",
-      detail: { version, changes: flowChanges(live.definition, definition).length },
-    }),
-  );
+      )
+      .bind(edit.id, draft.version, draft.text, at, edit.actor.id, live.version, version),
+    action: "flow.publish",
+    detail: { version, changes: flowChanges(live.definition, definition).length },
+  });
+  if (landed) await enterNewlyStarted(reads, { id: edit.id, ...live }, { id: edit.id, version, definition });
+  return landedOr(landed);
 }
