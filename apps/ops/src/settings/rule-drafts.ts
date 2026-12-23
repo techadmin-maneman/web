@@ -30,7 +30,8 @@ export function ruleRefusal(rule: OpsSetting, code: string, fields: readonly str
     const held = ruleOf(reached);
     const across = copy.crossConflicts[`${field}|${held}`] ?? copy.crossConflicts[`${ruleOf(field)}|${held}`];
     if (held !== rule.name && across !== undefined) return across;
-    return copy.figures_conflict(fieldLabel(rule, field), fieldLabel(rule, reached));
+    const isTime = "min" in rule && boundsOf(rule, field.split(".")[1] ?? rule.name).unit === MINUTE_OF_DAY;
+    return (isTime ? copy.times_conflict : copy.figures_conflict)(fieldLabel(rule, field), fieldLabel(rule, reached));
   }
   if (code !== "invalid_request") return errorText(copy.errors, { code });
   if (field === undefined) return copy.errors.invalid_request;

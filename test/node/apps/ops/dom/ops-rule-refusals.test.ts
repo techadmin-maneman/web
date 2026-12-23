@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { OpsSetting } from "../../../../../apps/ops/src/api.ts";
 import { settings } from "../../../../../apps/ops/src/content/settings.ts";
+import { MINUTE_OF_DAY } from "../../../../../src/config/setting-units.ts";
 import { keyLabel, ruleRefusal } from "../../../../../apps/ops/src/settings/rule-drafts.ts";
 
 const ruleNamed = (name: string, title: string) =>
@@ -22,5 +23,11 @@ describe("a rule refused against another", () => {
     const booking = ruleNamed("booking_rules", "Booking rules");
     const words = ruleRefusal(booking, "figures_conflict", ["booking_rules.break_to", "booking_rules.break_from"]);
     expect(words).toBe(settings.rules.figures_conflict(keyLabel(booking, "break_to"), keyLabel(booking, "break_from")));
+  });
+
+  it("says that one time must be after another, as the same time is refused too", () => {
+    const calls = { ...ruleNamed("call_hours", "Call hours"), unit: MINUTE_OF_DAY } as OpsSetting;
+    const words = ruleRefusal(calls, "figures_conflict", ["call_hours.closes", "call_hours.opens"]);
+    expect(words?.replaceAll("\u00a0", " ")).toBe("“Calls until” must be after “Calls from”.");
   });
 });

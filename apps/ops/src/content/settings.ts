@@ -510,6 +510,8 @@ export const settings = {
     /** A choice refused: where the field is one of a list. */
     chooseOne: "Choose one of its options.",
     figures_conflict: (field: string, reached: string) => keptWhole(`“${field}” must be at least “${reached}”.`),
+    /** The same of two times of day. */
+    times_conflict: (field: string, reached: string) => keptWhole(`“${field}” must be after “${reached}”.`),
     /** A rule refused against another rule, by the rule saved, or its box, then the rule it is held to. */
     crossConflicts: {
       "checkin_radius_m|checkin_radius_approximate_m":
