@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { flowChanges } from "../../../src/policy/flow-diff.ts";
-import type { FlowDefinition, FlowStep } from "../../../src/policy/flows.ts";
+import type { Fall, FlowDefinition, FlowStep } from "../../../src/policy/flows.ts";
 
 type Message = Extract<FlowStep, { kind: "message" }>;
 const message = (id: string, next: string): Message => ({
@@ -143,6 +143,38 @@ describe("what a draft changes", () => {
     expect(flowChanges(was, flow(hello, days, { ...ask, paths }, nudge, week, last, end))).toEqual([
       { change: "leads", step: "ask", path: 0 },
     ]);
+  });
+
+  it("is a fall-off added to or taken off a path that asks another thing too", () => {
+    const fallen = (when: typeof nudged.when, falls: typeof nudged.falls) =>
+      flow(hello, days, { ...ask, paths: [{ ...nudged, when, falls }] }, nudge, week, last, end);
+    const other = [{ fact: "own_patch" }] as unknown as typeof nudged.when;
+    const asks = { change: "path_asks", step: "ask", path: 0 };
+    expect(flowChanges(was, fallen(other, []))).toEqual([asks, { change: "fall_removed", fall: "ask.off" }]);
+    expect(flowChanges(fallen(nudged.when, []), fallen(other, nudged.falls))).toEqual([
+      asks,
+      { change: "fall_added", fall: "ask.off" },
+    ]);
+  });
+
+  it("is a fall-off that watches another path, or is looked at after another", () => {
+    const second = { id: "ask.second", happens: "first_fit_booked" as const, next: "last" };
+    const on = (falls: Fall[], else_falls: Fall[]) =>
+      flow(hello, days, { ...ask, paths: [{ ...nudged, falls }], else_falls }, nudge, week, last, end);
+    const [off] = nudged.falls;
+    if (off === undefined) throw new Error("no fall-off");
+    expect(flowChanges(on([off], []), on([], [off]))).toEqual([{ change: "fall_changed", fall: "ask.off" }]);
+    expect(flowChanges(on([off, second], []), on([second, off], []))).toEqual([
+      { change: "fall_changed", fall: "ask.second" },
+      { change: "fall_changed", fall: "ask.off" },
+    ]);
+  });
+
+  it("is where a path aside begins, and its fall-offs where it goes and its steps stay", () => {
+    const back = { id: "lost.right", happens: "fit_or_order_called_off" as const, back: true as const };
+    const aside = (next: string) => ({ ...was, asides: [{ id: "lost", name: "Lost", next, falls: [back] }] });
+    expect(flowChanges(aside("last"), aside("week"))).toEqual([{ change: "aside_leads", aside: "lost" }]);
+    expect(flowChanges(aside("last"), was)).toEqual([{ change: "fall_removed", fall: "lost.right" }]);
   });
 
   it("is a fall-off sent elsewhere, taken out, or left with nowhere to go", () => {

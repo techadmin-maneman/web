@@ -473,7 +473,8 @@ export const clients = {
       /** "Free to the client: Rs. 1,234 goes back to their UPI." */
       terms: (which: string, gives: string) => keptWhole(`${which}: ${gives}`),
       gives: {
-        refund: (amount: string, to: string) => keptWhole(`${amount} refunded to their ${to}.`),
+        /** True before it is sent, while it waits, and after. */
+        refund: (amount: string, to: string) => keptWhole(`${amount} goes back to their ${to}.`),
         kept: (amount: string) => keptWhole(`${amount} kept.`),
         restored: "free service visit returned.",
         lost: "free service visit used.",

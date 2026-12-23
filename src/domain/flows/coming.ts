@@ -6,8 +6,8 @@ import type { Logger } from "../../log.ts";
 import type { ValueOf } from "../../policy/flow-times.ts";
 import { DAY_BEFORE_REMINDER_HOUR } from "../../policy/job-visibility.ts";
 import { problemsOf, type FlowDefinition } from "../../policy/flows.ts";
-import { spanOf, type FlowToRun, type Pass, type Source } from "./pass.ts";
-import { enterRuns } from "./runs.ts";
+import { enteredIn, spanOf, type FlowToRun, type Pass, type Source } from "./pass.ts";
+import { ENTERED_PER_PASS, entering, enterRuns } from "./runs.ts";
 import { servedBy } from "./served.ts";
 import { TIMED_SOURCES } from "./sources.ts";
 
@@ -42,7 +42,7 @@ async function startsOf(pass: Pass, flow: FlowToRun, source: Source) {
   const froms = waits.flatMap((each) => each.from ?? []).toSorted();
   const from = froms.length < waits.length ? null : (froms[0] ?? null);
   const to = new Date(pass.now.getTime() + AHEAD_MS).toISOString();
-  return { waits, starts: await source.starts(pass, { from, to }, flow) };
+  return { waits, starts: await source.starts(pass, enteredIn(pass, flow, source, { from, to }), flow) };
 }
 
 /** What a source will enter from now on. What has started and may be entered is asked as `entering` asks it (./runs.ts). */
@@ -99,33 +99,42 @@ export async function comingInto(
 }
 
 /**
- * Enters whoever has started by a version just put in force and had not by the one before it, as where its first wait
- * is longer: by the new one they started before the flow began, so no pass would take them. They start as it does.
+ * The writes that enter whoever has started by version `of` and had not by `was`, the one in force before it, as where
+ * the first wait is longer: by the new one they started before the flow began, so no pass would take them. They start
+ * as it does. For the batch that puts the version in force or switches the flow on, after it: both land, or neither.
  */
-export async function enterNewlyStarted(reads: ComingReads, was: OneVersion, of: OneVersion): Promise<void> {
+export async function newlyStarted(
+  reads: ComingReads,
+  was: OneVersion,
+  of: OneVersion,
+): Promise<D1PreparedStatement[]> {
   const [old, next] = [startedOn(reads, was), startedOn(reads, of)];
+  const writes: D1PreparedStatement[] = [];
   for (const source of next.sources) {
     const [before, now] = [await startsOf(old.pass, old.flow, source), await startsOf(next.pass, next.flow, source)];
     if (before === null || now === null) continue;
     const { results } = await reads.db
       .prepare(
         `SELECT s.subject_id FROM (${now.starts.sql}) s
-         WHERE s.came_at <= ?2 AND s.came_at < (SELECT f.begins_at FROM flows f WHERE f.id = ?1)`,
+         WHERE s.came_at <= ?2 AND s.came_at < (SELECT f.begins_at FROM flows f WHERE f.id = ?1)
+           AND NOT EXISTS (SELECT 1 FROM flow_runs had WHERE had.flow_id = ?1 AND had.subject_id = s.subject_id)`,
       )
       .bind(of.id, reads.now.toISOString(), null, null, ...now.starts.values)
       .all<{ subject_id: string }>();
-    if (results.length === 0) continue;
     const { sql, values } = before.starts;
-    const subjects = JSON.stringify(results.map((each) => each.subject_id));
-    const started = {
-      sql: `SELECT c.person_id, c.subject_kind, c.subject_id, c.event, c.counted_from, c.moment_at, ?3 AS came_at
-        FROM (${sql}) c WHERE c.came_at > ?3
-          AND c.subject_id IN (SELECT value FROM json_each(?${String(values.length + 5)}))`,
-      values: [...values, subjects],
-    };
-    let entered = 1;
-    while (entered > 0) entered = await enterRuns(reads.db, next.flow, started, reads.now);
+    for (let at = 0; at < results.length; at += ENTERED_PER_PASS) {
+      const subjects = results.slice(at, at + ENTERED_PER_PASS).map((each) => each.subject_id);
+      const started = {
+        sql: `SELECT c.person_id, c.subject_kind, c.subject_id, c.event, c.counted_from, c.moment_at, ?3 AS came_at
+          FROM (${sql}) c WHERE c.came_at >= (SELECT f.begins_at FROM flows f WHERE f.id = ?1)
+            AND EXISTS (SELECT 1 FROM flow_versions v WHERE v.flow_id = ?1 AND v.version = ?2 AND v.live_at IS NOT NULL)
+            AND c.subject_id IN (SELECT value FROM json_each(?${String(values.length + 5)}))`,
+        values: [...values, JSON.stringify(subjects)],
+      };
+      writes.push(entering(reads.db, next.flow, started, reads.now));
+    }
   }
+  return writes;
 }
 
 /** Enters each of those on the version in force, before a newer one is and takes them. */

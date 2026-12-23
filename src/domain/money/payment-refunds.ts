@@ -13,7 +13,8 @@ import { paymentsTab, type AlertOnce } from "../platform/alerts.ts";
 import { auditStatement } from "../platform/audit.ts";
 import type { Written } from "../platform/audit.ts";
 import { askRefund, paymentRefundAlert, refundLeftToOps, refundReceipt } from "./refunds.ts";
-import { ASKED_BACK, askedFrom, claimRefund, endRefundAsk, FAILED, GIVEN_BACK } from "./refund-asks.ts";
+import { anotherUnanswered, ASKED_BACK, askedFrom, claimRefund, endRefundAsk } from "./refund-asks.ts";
+import { FAILED, GIVEN_BACK, REFUNDS_HELD } from "./refund-asks.ts";
 import type { RefundAsk, RefundsSoFar } from "./refund-asks.ts";
 import { paidOutsideRazorpay } from "../../policy/upi.ts";
 
@@ -46,6 +47,8 @@ type PaidRow = {
   refunded: number;
   /** How many refunds of it failed. */
   failed: number;
+  /** How many refunds of it we hold, whatever became of them. */
+  held: number;
 };
 
 /** The client's captured payment, and how much of it is refunded or on its way back. */
@@ -53,7 +56,7 @@ export function capturedPayment(db: D1Database, paymentId: string): Promise<Paid
   return db
     .prepare(
       `SELECT p.person_id, p.razorpay_payment_id, p.amount, p.kind, ${GIVEN_BACK} AS refunded,
-         ${FAILED} AS failed
+         ${FAILED} AS failed, ${REFUNDS_HELD} AS held
        FROM payments p WHERE p.id = ?1 AND p.captured_at IS NOT NULL AND p.person_id IS NOT NULL`,
     )
     .bind(paymentId)
@@ -113,10 +116,10 @@ export async function refundPayment(
   // A part that is all that is left is the whole, so the same sum always has the same receipt.
   const receipt = refundReceipt(
     amount === left
-      ? { kind: "payment", paymentId: asked.paymentId, failed: drawer.seen.failed }
+      ? { kind: "payment", paymentId: asked.paymentId, held: paid.held }
       : { kind: "payment_part", key: drawer.key },
   );
-  const claimed = await claimRefund(db, { paymentId, ...drawer, amount, receipt }, written.now);
+  const claimed = await claimRefund(db, { paymentId, ...drawer, amount, receipt, held: paid.held }, written.now);
   if (claimed === null) return whyRefused(db, { paymentId, ...drawer, amount });
   const outcome = await askRefund(
     deps.payments,
@@ -143,12 +146,15 @@ export async function refundPayment(
   if (outcome.kind === "unanswered") await keepUnanswered();
   else {
     const answer = outcome.kind === "refunded" ? "made" : "refused";
-    await endRefundAsk(db, { key: drawer.key, at: written.now, answer });
+    await endRefundAsk(db, { key: drawer.key, at: written.now, answer }).run();
   }
   if (outcome.kind !== "refunded") {
+    // Read as the answer comes: another ask may have gone unanswered meanwhile, and be why this one was refused.
+    const doubted = outcome.kind === "unanswered" || (await anotherUnanswered(db, paymentId, drawer.key));
+    const told = doubted ? "unanswered" : "refused";
     await deps.alertOnce({
-      key: paymentRefundAlert(outcome.kind, asked.paymentId, receipt),
-      ...refundLeftToOps(outcome.kind, `${rupees(amount)} of a payment`, paid.razorpay_payment_id, amount),
+      key: paymentRefundAlert(told, asked.paymentId, receipt),
+      ...refundLeftToOps(told, `${rupees(amount)} of a payment`, paid.razorpay_payment_id, amount),
       link: paymentsTab(paid.person_id),
     });
     return { kind: "left_to_ops" };
@@ -251,7 +257,7 @@ export const leftClosedStatement = (db: D1Database, paymentId: string, closing: 
  * And a one visit's fit paid for in the app before it started, then booked for another day instead
  * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md): ops give it back, or keep it against that fit, which a
  * first fit they book for the client with no payment of its own takes off the board. Any refund asked takes it off
- * too; one that failed is the row above.
+ * too; one that failed is the row above, and one the system still owes goes by itself (./refunds-owed.ts).
  */
 const REFUND_OWED_NOT_FITTED = `SELECT 'payment_to_refund' AS "group", p.id AS id, pe.id AS person_id, pe.name AS person_name,
          'not_fitted ' || (p.amount - p.refunded_amount) || ' ' || p.razorpay_payment_id AS detail,
@@ -264,6 +270,7 @@ const REFUND_OWED_NOT_FITTED = `SELECT 'payment_to_refund' AS "group", p.id AS i
     JOIN people pe ON pe.id = p.person_id
    WHERE f.state = 'paid' AND a.one_visit = 'declined' AND p.status = 'captured' AND p.amount > p.refunded_amount
      AND NOT EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id)
+     AND NOT EXISTS (SELECT 1 FROM refunds_owed w WHERE w.payment_id = p.id AND w.settled_at IS NULL)
      AND NOT EXISTS (
        SELECT 1 FROM appointments later
         WHERE later.person_id = a.person_id AND later.type = 'first_fit' AND later.id <> a.id

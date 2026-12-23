@@ -276,7 +276,7 @@ async function contentOf(
     case "first_check_in":
     case "second_check_in":
     case "own_patch_care":
-      return composeFollowUp(db, { kind: row.kind, visitId: row.subject_id, personId: row.person_id, origin });
+      return composeFollowUp(db, { kind: row.kind, visitId: row.subject_id, personId: row.person_id, origin }, now);
     case "fit_nudge":
     case "fit_last_nudge":
     case "review_request":

@@ -11,7 +11,7 @@ import { flowChanges } from "../../policy/flow-diff.ts";
 import { editProblems } from "../../policy/flow-edits.ts";
 import { ENGINE, FlowDefinition, StepLocks } from "../../policy/flows.ts";
 import { auditStatementWhen, opsEntry, type AuditAction, type Written } from "../platform/audit.ts";
-import { enterNewlyStarted, enterStarted } from "./coming.ts";
+import { enterStarted, newlyStarted } from "./coming.ts";
 import { faultsNow, markOf } from "./draft-state.ts";
 import { settingValues } from "./flows.ts";
 
@@ -77,7 +77,7 @@ const STILL_LIVE = `(SELECT MAX(l.version) FROM flow_versions l WHERE l.flow_id 
 /** True right after a change that landed: another's, which left the rows as this one would have, writes no entry here. */
 const ITS_OWN = { sql: "changes() = 1", binds: [] };
 
-/** Writes one change with its entry, both or neither; false where another came first. */
+/** Writes one change with its entry, and what goes `also` with it, all or none; false where another came first. */
 async function wrote(
   db: D1Database,
   edit: Edit,
@@ -90,9 +90,10 @@ async function wrote(
     readonly action: AuditAction;
     readonly detail: Readonly<Record<string, string | number>>;
   },
+  also: readonly D1PreparedStatement[] = [],
 ): Promise<boolean> {
   const entry = opsEntry(edit, action, { kind: "flow", id: edit.id }, detail);
-  const [done] = await db.batch([change, auditStatementWhen(db, entry, edit.now, ITS_OWN)]);
+  const [done] = await db.batch([change, auditStatementWhen(db, entry, edit.now, ITS_OWN), ...also]);
   return done?.meta.changes === 1;
 }
 
@@ -184,7 +185,8 @@ export async function publishDraft(
   const at = edit.now.toISOString();
   // A release may have brought a version since the draft was begun: the highest is the one in force.
   const version = Math.max(draft.version, live.version + 1);
-  const landed = await wrote(db, edit, {
+  const entered = await newlyStarted(reads, { id: edit.id, ...live }, { id: edit.id, version, definition });
+  const publish = {
     change: db
       .prepare(
         `UPDATE flow_versions SET version = ?7, live_at = ?4, published_at = ?4, published_by = ?5,
@@ -194,7 +196,6 @@ export async function publishDraft(
       .bind(edit.id, draft.version, draft.text, at, edit.actor.id, live.version, version),
     action: "flow.publish",
     detail: { version, changes: flowChanges(live.definition, definition).length },
-  });
-  if (landed) await enterNewlyStarted(reads, { id: edit.id, ...live }, { id: edit.id, version, definition });
-  return landedOr(landed);
+  } as const;
+  return landedOr(await wrote(db, edit, publish, entered));
 }

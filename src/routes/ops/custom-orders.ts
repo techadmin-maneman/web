@@ -274,7 +274,8 @@ const refundRoute = opsRoute({
     403: ACCESS,
     404: MISSING,
     409: errorResponse(
-      "refund_not_due: the reason given does not hold, the order was free or paid by hand, or it is refunded already",
+      "refund_not_due: the reason given does not hold, the order was free or paid by hand, or it is refunded already; " +
+        "refund_asked: another refund of its payment is or may be on its way",
     ),
     503: errorResponse("unavailable: Razorpay did not make the refund; ops are told to make it by hand"),
   },
@@ -293,6 +294,7 @@ export function registerOpsCustomOrders(app: App): void {
     );
     if (refunded.kind === "missing") return refuse(c, "not_found");
     if (refunded.kind === "not_due") return refuse(c, "refund_not_due");
+    if (refunded.kind === "held") return refuse(c, "refund_asked");
     if (refunded.kind === "left_to_ops") return refuse(c, "unavailable");
     return c.json(await ordersAnswer(c, order.personId), 200);
   });

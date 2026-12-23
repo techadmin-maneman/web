@@ -31,6 +31,20 @@ export const MONEY_ALERT_WORDS = {
       ? `Refund payment ${a.payment} by hand in Razorpay, once: Razorpay refused the refund of ${a.what}.`
       : `Look at payment ${a.payment} in Razorpay first: Razorpay did not say whether it made the refund of ` +
         `${a.what}. Refund it by hand only if no refund of ${rupees(a.amount)} is there.`,
+  /** A refund we owe and have not sent for an hour, still sent by itself once it can be: `what` with no ID in it. */
+  refund_waiting: (a: {
+    readonly what: string;
+    readonly payment: string | null;
+    readonly visit: string;
+    /** The news whose message to the client waits for it too: ops cancelled their visit, or ruled on their no-show. */
+    readonly untold: "cancelled" | "decision" | null;
+  }) =>
+    `Do not refund ${a.payment === null ? "" : `payment ${a.payment} `}by hand: the refund of ${a.what} has ` +
+    (a.untold === "cancelled"
+      ? "waited over an hour, and the client has not been told the visit is cancelled. It is tried again every 15 minutes. "
+      : "waited over an hour, and is tried again every 15 minutes. ") +
+    `Tell the developer if this is still open tomorrow. ` +
+    `${a.untold === "decision" ? "The client has not been told the decision. " : ""}Visit ${a.visit}.`,
   hold_refund_failed: (a: {
     readonly outcome: "refused" | "unanswered";
     readonly booking: string;
@@ -41,7 +55,7 @@ export const MONEY_ALERT_WORDS = {
       ? `Refund payment ${a.payment} of ${rupees(a.amount)} from Razorpay's dashboard: Razorpay refused it. ` +
         `Booking ${a.booking}.`
       : `Look at payment ${a.payment} in Razorpay's dashboard first: Razorpay did not say whether it refunded its ` +
-        `${rupees(a.amount)}. Refund it there only if no refund of it shows. Booking ${a.booking}.`,
+        `${rupees(a.amount)}. Refund it there only if no refund of ${rupees(a.amount)} shows. Booking ${a.booking}.`,
   /** No task lists a payment with no client, so there ops are sent to Razorpay itself. */
   refund_failed: (a: {
     readonly refund: string;

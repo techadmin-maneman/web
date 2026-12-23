@@ -59,7 +59,9 @@ function ThenRow({ page, path }: { page: FlowPage; path: Path }) {
 
 function NameRow({ page: { editing, flow }, path }: { page: FlowPage; path: Path }) {
   const named = (name: string): FlowDefinition => asideNamed(flow.definition, path.id, name);
-  if (editing?.allows(named(`${path.label} `)) !== true) return <ReadRow label={copy.name} value={path.label} />;
+  // Asked of a name that is not its own, and no longer than one may be.
+  if (editing?.allows(named(path.label === copy.name ? copy.then : copy.name)) !== true)
+    return <ReadRow label={copy.name} value={path.label} />;
   return (
     <TextRow
       label={copy.name}

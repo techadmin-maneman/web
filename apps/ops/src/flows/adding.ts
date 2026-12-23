@@ -151,6 +151,17 @@ export function addsAt(to: AddTo, place: string): AddKind[] {
 export const placesFor = (to: AddTo, kind: Exclude<AddKind, "fall">): (readonly [place: string, words: string])[] =>
   placesIn(to.flow, to.tree).filter(([place]) => addsAt(to, place).includes(kind));
 
+/** Where the one button of a phone adds a kind first: after the flow's last message that takes one, else the last place. */
+export function firstPlaceFor(
+  kind: AddKind,
+  adds: ReadonlyMap<string, readonly AddKind[]>,
+  { steps }: FlowDefinition,
+): string | undefined {
+  const takes = (place: string): boolean => adds.get(place)?.includes(kind) ?? false;
+  const message = steps.findLast((step) => step.kind === "message" && takes(step.id));
+  return message?.id ?? [...adds.keys()].findLast((place) => takes(place));
+}
+
 /** Every place that takes something, with what it takes. */
 export function addsIn(to: AddTo): ReadonlyMap<string, readonly AddKind[]> {
   const all = placesIn(to.flow, to.tree).map(([place]) => [place, addsAt(to, place)] as const);

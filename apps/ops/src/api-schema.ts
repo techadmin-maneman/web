@@ -6294,7 +6294,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description refund_not_due: the reason given does not hold, the order was free or paid by hand, or it is refunded already */
+                /** @description refund_not_due: the reason given does not hold, the order was free or paid by hand, or it is refunded already; refund_asked: another refund of its payment is or may be on its way */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -6303,7 +6303,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "refund_not_due";
+                                code: "refund_not_due" | "refund_asked";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -42766,7 +42766,7 @@ export interface components {
             step: string;
         } | {
             /** @enum {string} */
-            change: "aside_named";
+            change: "aside_named" | "aside_leads";
             aside: string;
         } | {
             /** @enum {string} */

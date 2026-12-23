@@ -9,7 +9,7 @@ import { ENGINE_BEFORE, type FlowDefinition, type FlowStep } from "../../policy/
 import { queueFlowMessages } from "../messages/queued-messages.ts";
 
 /** How many runs a pass enters; the next pass takes the rest. */
-const ENTERED_PER_PASS = 500;
+export const ENTERED_PER_PASS = 500;
 
 /** What a flow is entered from, as SQL: a SELECT giving each start its columns, its own values bound from ?5 on. */
 export interface Starts {

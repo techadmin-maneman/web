@@ -154,6 +154,7 @@ export const editing = {
     fallTo: (change: string, before: string, now: string) => `Fall-off “${change}”: to “${before}”, now ${now}`,
     to: (place: string) => `to “${place}”`,
     path: "Path",
+    asideLeads: (path: string, to: string) => `Path “${path}”: now begins with “${to}”`,
     past: (wait: string) => `“${wait}”, if it’s already past`,
     call: (call: string) => `${call}: changed`,
     leads: (what: string, to: string) => `“${what}”: now goes to “${to}”`,
@@ -214,7 +215,7 @@ export const editing = {
     asks: (changes: number) => `Discard ${counted(changes, "change", "changes")}?`,
     body: "The flow stays as it is live.",
     done: "Changes discarded.",
-    keep: "Keep them",
+    keep: (changes: number) => (changes === 1 ? "Keep it" : "Keep them"),
   },
   end: {
     asks: "End the flow here?",
@@ -225,7 +226,7 @@ export const editing = {
         : `The ${String(steps)} steps below go from the draft.`;
     },
     yes: "End here",
-    keep: "Keep them",
+    keep: (steps: number) => (steps > 1 ? "Keep them" : "Keep it"),
   },
   remove: {
     step: "Remove step",

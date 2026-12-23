@@ -1,12 +1,13 @@
 // A flow switched off and on again from the console (docs/decisions/0437-locked-flows.md). Off, it takes nobody new, and
 // whoever is in it finishes, or is stopped with it where ops say so, those with their first wait still to come among
-// them. On again, it takes whoever started meanwhile too, for what is still to come of it: no message goes late.
+// them. On again, it takes whoever started meanwhile too, for what is still to come of it: no message goes late. That
+// is whoever started by the version it went off with, as one published meanwhile may put their start before the flow's.
 
 import { storedJson } from "../../lib/stored-json.ts";
 import type { Logger } from "../../log.ts";
 import { FlowDefinition } from "../../policy/flows.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
-import { enterStarted } from "./coming.ts";
+import { enterStarted, newlyStarted, type ComingReads } from "./coming.ts";
 import { settingValues } from "./flows.ts";
 import { NO_PLACE } from "./runs.ts";
 
@@ -17,24 +18,34 @@ interface Switch extends Written {
   readonly stop_them: boolean;
 }
 
-/** Enters everyone who has started a flow on the version in force; nobody where that cannot be read, as it serves none. */
-async function enterAll(db: D1Database, { id, now }: Switch, log: Logger): Promise<void> {
-  const live = await db
-    .prepare(
-      `SELECT version, definition FROM flow_versions WHERE flow_id = ?1 AND live_at IS NOT NULL
-       ORDER BY version DESC LIMIT 1`,
-    )
+/** The newest version of flow ?1 to come into force. */
+const NEWEST = `SELECT v.version, v.definition FROM flow_versions v WHERE v.flow_id = ?1 AND v.live_at IS NOT NULL`;
+/** The one in force as it last went off. */
+const WENT_OFF_WITH = `${NEWEST} AND v.live_at <= (SELECT MAX(a.at) FROM audit_log a
+  WHERE a.subject_kind = 'flow' AND a.subject_id = ?1 AND a.action = 'flow.off')`;
+
+/** A version of a flow, as it is entered; null without one that can be read, as such a one serves nobody. */
+async function versionBy(db: D1Database, id: string, sql: string) {
+  const row = await db
+    .prepare(`${sql} ORDER BY v.version DESC LIMIT 1`)
     .bind(id)
     .first<{ version: number; definition: string }>();
-  if (live === null) return;
-  let definition: FlowDefinition;
+  if (row === null) return null;
   try {
-    definition = storedJson(FlowDefinition, live.definition, "flow_versions.definition");
+    return {
+      id,
+      version: row.version,
+      definition: storedJson(FlowDefinition, row.definition, "flow_versions.definition"),
+    };
   } catch {
-    return;
+    return null;
   }
-  const valueOf = await settingValues(db);
-  await enterStarted({ db, now, log, valueOf }, { id, version: live.version, definition });
+}
+
+/** As a flow goes on, the writes that enter whom a version published while it was off would else pass over. */
+async function passedOver(reads: ComingReads, id: string): Promise<D1PreparedStatement[]> {
+  const [was, now] = [await versionBy(reads.db, id, WENT_OFF_WITH), await versionBy(reads.db, id, NEWEST)];
+  return was === null || now === null || was.version === now.version ? [] : newlyStarted(reads, was, now);
 }
 
 /** `moved` where it is so already. */
@@ -56,7 +67,9 @@ export async function switchFlow(
     on ? {} : { stopped: stops ? 1 : 0 },
   );
   // Before it goes off, as nobody is entered after: they finish it, or are stopped with the rest and never start over.
-  if (!on) await enterAll(db, change, log);
+  const reads = { db, now, log, valueOf: await settingValues(db) };
+  const live = on ? null : await versionBy(db, id, NEWEST);
+  if (live !== null) await enterStarted(reads, live);
   const [done] = await db.batch([
     db.prepare("UPDATE flows SET is_on = ?2 WHERE id = ?1 AND is_on <> ?2 AND locked = 0").bind(id, on ? 1 : 0),
     auditStatementWhen(db, entry, now, { sql: "changes() = 1", binds: [] }),
@@ -71,6 +84,7 @@ export async function switchFlow(
             .bind(id, at),
         ]
       : []),
+    ...(on ? await passedOver(reads, id) : []),
   ]);
   return { kind: done?.meta.changes === 1 ? "done" : "moved" };
 }

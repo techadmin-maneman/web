@@ -47,7 +47,8 @@ const refundRoute = opsRoute({
             seen: RefundsSoFarSchema.optional().openapi({
               description:
                 "The payment's refunds as its list gave them when the drawer opened. Refused with terms_changed " +
-                "where they stand otherwise now, and where this or the key is left out.",
+                "where another sum is given back now or another refund has failed, and where this or the key is left " +
+                "out; with refund_not_due where only what was sent or asked for has moved.",
             }),
           })
           .strict()
