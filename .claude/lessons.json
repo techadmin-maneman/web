@@ -5542,6 +5542,32 @@
    "added": "2026-12-23",
    "ref": "e2e/ops/flow-editing.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M506",
+   "class": "ui",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "a long choice is measured in the closed box once picked, not read from its option: what tells two apart stood at the end of the words, where the box cut it, so they were confirmed unseen",
+   "source": "PR-32-round-7",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/flow-editing.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M507",
+   "class": "ui",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "a step named for the path it begins may be one that every path shares: with the path emptied the flow's End took the path's name everywhere, so each naming rule is tried on the last step taken out",
+   "source": "PR-32-round-7",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/flow-drawer-words.test.ts",
+   "automate": "test"
   }
  ]
 }
