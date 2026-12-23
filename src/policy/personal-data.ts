@@ -5,6 +5,7 @@
 
 import { MEASUREMENTS, RETIRED_CENTIMETRES, RETIRED_FIELDS } from "./hair-profile.ts";
 import { AGREEMENTS } from "./personal-data-agreements.ts";
+import { FLOW_TABLES } from "./personal-data-flows.ts";
 import { LEAD_TABLES } from "./personal-data-leads.ts";
 import { MONEY_TABLES } from "./personal-data-money.ts";
 
@@ -39,19 +40,6 @@ const CHAT_RINGS = ["rang_at", "rang_for", "everyone_rang_at"];
 /** Our keys to the client's record in the CRM, the FSM and Books. */
 const OUTSIDE_KEYS = ["zoho_lead_id", "fsm_contact_id", "books_customer_id", "crm_contact_id"];
 const CLIENT_CONTACT = ["name", "email", "mobile_e164", "contactable", "pincode", "said_city"];
-/** How one of our messages was sent. */
-const MESSAGE_SENDING = ["queued_at", "due_at", "sending_at", "provider_message_id", "attempts", "last_error"];
-/** The version of a flow a run is on, what started it, what it is about, and what its waits count from. */
-const RUN_START = [
-  "version",
-  "walked_version",
-  "on_version",
-  "subject_kind",
-  "subject_id",
-  "event",
-  "counted_from",
-  "moment_at",
-];
 const CHAT_MENU = ["language", "asked_for_person_at", "menu_sent", "menu_sent_at"];
 
 const HAIR_PROFILE_FIELDS = [
@@ -498,39 +486,7 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       why: "A number change's codes are deleted; every other code stops working at once.",
     },
   },
-  flow_events: {
-    leftOut: ["id", "person_id", "event", "at", "looked_at"],
-    whyLeftOut: "That something of theirs changed, kept a minute or so: the export gives the thing itself.",
-    erasure: { deletes: true, why: "Deleted with their runs, as no flow of theirs goes on." },
-  },
-  flow_runs: {
-    leftOut: ["id", "flow_id", "person_id", ...RUN_START, "step", "step_since", "step_left", "on_step", "on_left"],
-    whyLeftOut:
-      "Our keys, what its waits count from and where it stands; the export names the flow, and gives each of its steps.",
-    erasure: {
-      deletes: true,
-      why: "Deleted with its steps, as nothing more is sent; the messages keep their kind and dates.",
-    },
-  },
-  outbound_messages: {
-    leftOut: [
-      "id",
-      "person_id",
-      "subject_kind",
-      "subject_id",
-      ...MESSAGE_SENDING,
-      "buttons",
-      "template_version",
-      "flow_run_id",
-      "flow_step",
-    ],
-    whyLeftOut:
-      "Our and WhatsApp's keys, how each message was sent, and the words on its buttons, the same for everyone.",
-    erasure: {
-      blanks: ["text", "buttons"],
-      why: "The words go, and those of a message that names them to whoever invited them; that each was sent stays, its kind and dates. Any not yet sent is cancelled.",
-    },
-  },
+  ...FLOW_TABLES,
   ...MONEY_TABLES,
   pieces: {
     leftOut: [

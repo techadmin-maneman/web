@@ -1,0 +1,54 @@
+// What the flows keep of someone, and what goes to them: what their data export leaves out, and what an erasure does, for
+// ./personal-data.ts.
+
+import type { PersonalTable } from "./personal-data.ts";
+
+/** How one of our messages was sent. */
+const MESSAGE_SENDING = ["queued_at", "due_at", "sending_at", "provider_message_id", "attempts", "last_error"];
+/** The version of a flow a run is on, what started it, what it is about, and what its waits count from. */
+const RUN_START = [
+  "version",
+  "walked_version",
+  "on_version",
+  "subject_kind",
+  "subject_id",
+  "event",
+  "counted_from",
+  "moment_at",
+];
+
+export const FLOW_TABLES: Readonly<Record<string, PersonalTable>> = {
+  flow_events: {
+    leftOut: ["id", "person_id", "event", "at", "looked_at"],
+    whyLeftOut: "That something of theirs changed, kept a minute or so: the export gives the thing itself.",
+    erasure: { deletes: true, why: "Deleted with their runs, as no flow of theirs goes on." },
+  },
+  flow_runs: {
+    leftOut: ["id", "flow_id", "person_id", ...RUN_START, "step", "step_since", "step_left", "on_step", "on_left"],
+    whyLeftOut:
+      "Our keys, what its waits count from and where it stands; the export names the flow, and gives each of its steps.",
+    erasure: {
+      deletes: true,
+      why: "Deleted with its steps, as nothing more is sent; the messages keep their kind and dates.",
+    },
+  },
+  outbound_messages: {
+    leftOut: [
+      "id",
+      "person_id",
+      "subject_kind",
+      "subject_id",
+      ...MESSAGE_SENDING,
+      "buttons",
+      "template_version",
+      "flow_run_id",
+      "flow_step",
+    ],
+    whyLeftOut:
+      "Our and WhatsApp's keys, how each message was sent, and the words on its buttons, the same for everyone.",
+    erasure: {
+      blanks: ["text", "buttons"],
+      why: "The words go, and those of a message that names them to whoever invited them; that each was sent stays, its kind and dates. Any not yet sent is cancelled.",
+    },
+  },
+};

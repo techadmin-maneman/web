@@ -3,9 +3,6 @@
 // writes (./runs.ts), so a pass may be made again, or by two at once.
 
 import type { MessageKind } from "../../config/message-kinds.ts";
-import { hasNumberSql } from "../../lib/mobile.ts";
-import { askedNotSql } from "../../lib/asked-not.ts";
-import type { SqlValue } from "../../lib/sql.ts";
 import type { Logger } from "../../log.ts";
 import { cameAt, cameIfBefore, openSpan, type Span, type ValueOf } from "../../policy/flow-times.ts";
 import {
@@ -13,7 +10,6 @@ import {
   isWait,
   walk,
   type Action,
-  type FlowFact,
   type RunNow,
   type Wait,
   type Walkable,
@@ -21,19 +17,8 @@ import {
 import { holdsPlace, mayReturn, settle, type Place } from "../../policy/flow-place.ts";
 import type { FlowDefinition, FlowStep } from "../../policy/flows.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
-import { latestConsentSql } from "../privacy/consents.ts";
-import {
-  closeRuns,
-  enterRuns,
-  leftOf,
-  letGoPastLongest,
-  recordResult,
-  stepOf,
-  versionOf,
-  writePass,
-  type Starts,
-  type Stood,
-} from "./runs.ts";
+import { openRuns, type Bind, type Later, type OpenRun, type RunReads } from "./open-runs.ts";
+import { closeRuns, enterRuns, letGoPastLongest, recordResult, writePass, type Starts, type Stood } from "./runs.ts";
 import { messageKindOf, type StepKind } from "./step-kinds.ts";
 
 /** How many messages of a kind a pass writes, whichever waits they follow, well inside a cron run's 50 outside calls; one held back takes no place. */
@@ -68,30 +53,6 @@ export interface Pass {
   readonly kinds: Readonly<Partial<Record<string, StepKind>>>;
 }
 
-/** Binds a value, and answers its placeholder. */
-type Bind = (value: SqlValue) => string;
-
-/** What a flow's runs are read with, as SQL over `r`, the run, and `p`, its person. */
-export interface RunReads {
-  /** Joined after them. */
-  readonly joins?: string;
-  /** Whether what started the run still stands: one that does not is left as it is, and may stand again. */
-  readonly stands: string;
-  /** Whose reminder hour is asked; null where no message of it waits for one. */
-  readonly city: string | null;
-  /** What its messages are about; the run's own subject without one. */
-  readonly about?: string;
-  /** The moment its waits count from, by name; the run's own without `sql`. */
-  readonly moment: { readonly name: "visit" | "service_due" | "credits_end" | "trigger"; readonly sql?: string };
-  /** When what it is about was there. */
-  readonly since?: string;
-  /** Which messages `m` went about the same: those about the run's subject without one. */
-  readonly sent?: string;
-  readonly facts: Readonly<Partial<Record<FlowFact, string>>>;
-  /** A step done by the write that started the run, where the walk begins. */
-  readonly known?: { readonly step: string; readonly result: string; readonly at: string };
-}
-
 /** What a job runs of a flow: the waits it serves, and how its runs are entered and read. */
 export interface Source {
   readonly flow: string;
@@ -108,141 +69,6 @@ export interface Source {
   readonly gone: "ever" | "since" | "never";
   /** Runs whose moment is before this are closed; null where none is closed by its moment. */
   readonly closesBefore: (pass: Pass) => Date | null;
-}
-
-type Row = Readonly<Record<string, string | number | null>>;
-
-/** A run as it is read. */
-interface OpenRun {
-  readonly id: string;
-  readonly version: number;
-  readonly personId: string;
-  readonly standsAt: string | null;
-  /** The step a fall-off took it from. */
-  readonly left: string | null;
-  /** What was told of the client and not looked at yet, as this was read. */
-  readonly told: readonly string[];
-  readonly about: { readonly kind: string; readonly id: string };
-  readonly from: string | undefined;
-  readonly now: Omit<RunNow, "sentAt" | "gone">;
-  readonly lastSent: ReadonlyMap<string, Date>;
-  readonly reach: Parameters<StepKind["ask"]>[1];
-}
-
-const text = (row: Row, column: string): string => String(row[column] ?? "");
-const dateOf = (value: string | number | null | undefined): Date | null =>
-  typeof value === "string" ? new Date(value) : null;
-
-interface DoneStep {
-  readonly step: string;
-  readonly state: "waiting" | "done";
-  readonly result: string | null;
-  readonly at: string;
-}
-
-function runOf(row: Row, reads: RunReads): OpenRun {
-  const steps = JSON.parse(text(row, "steps")) as DoneStep[];
-  const done = new Map(
-    steps.flatMap(({ step, result, at }) => (result === null ? [] : [[step, { result, at: new Date(at) }] as const])),
-  );
-  const knownAt = dateOf(row.known_at);
-  const { known, moment } = reads;
-  if (known !== undefined && typeof row.known_result === "string" && knownAt !== null)
-    done.set(known.step, { result: row.known_result, at: knownAt });
-  const at = dateOf(row.moment);
-  const asked = Object.keys(reads.facts) as FlowFact[];
-  const consents = [
-    ...(row.launches_agreed === 1 ? (["agreed_to_launches"] as const) : []),
-    ...(row.visits_agreed === 1 ? (["agreed_to_visits"] as const) : []),
-  ];
-  // A flow that reads a consent its own way is held to that.
-  const facts = [
-    ...asked.filter((fact) => row[`is_${fact}`] === 1),
-    ...consents.filter((consent) => !asked.includes(consent)),
-  ];
-  const sent = JSON.parse(text(row, "sent")) as Record<string, string>;
-  return {
-    id: text(row, "id"),
-    version: Number(row.version),
-    personId: text(row, "person_id"),
-    standsAt: row.step === null ? null : text(row, "step"),
-    left: row.step_left === null ? null : text(row, "step_left"),
-    told: JSON.parse(text(row, "told")) as string[],
-    about: { kind: text(row, "subject_kind"), id: text(row, "about") },
-    from: known?.step,
-    now: {
-      event: text(row, "event") as RunNow["event"],
-      moments: { trigger: dateOf(row.moment_at) ?? undefined, ...(at === null ? {} : { [moment.name]: at }) },
-      since: dateOf(row.since),
-      facts: new Set(facts),
-      done,
-      waiting: new Set(steps.filter(({ state }) => state === "waiting").map(({ step }) => step)),
-    },
-    lastSent: new Map(Object.entries(sent).map(([kind, last]) => [kind, new Date(last)])),
-    reach: {
-      erased: row.erased === 1,
-      hasNumber: row.has_number === 1,
-      askedNot: row.asked_not === 1,
-      agreedToVisits: row.visits_agreed === 1,
-      agreedToLaunches: row.launches_agreed === 1,
-      hourCame: row.hour_came === 1,
-    },
-  };
-}
-
-/** The waits a run stands at with nothing left before them, and what its moment must be before for one to have come. */
-interface Later {
-  readonly waits: readonly string[];
-  readonly before: string;
-}
-
-/** Which of a flow's open runs are read: those whose moment is in a span, every one but those at a later wait, one by its ID, or some people's. */
-export type Which =
-  Span | { readonly run: string } | { readonly people: readonly string[] } | { readonly later: Later } | "every";
-
-function whichSql(which: Which, moment: string, bind: Bind): string {
-  if (which === "every") return "1 = 1";
-  if ("later" in which) {
-    const { waits, before } = which.later;
-    const standsLater = `${stepOf("r")} IN (SELECT value FROM json_each(${bind(JSON.stringify(waits))}))`;
-    return `(${stepOf("r")} IS NULL OR NOT ${standsLater} OR ${moment} < ${bind(before)})`;
-  }
-  if ("run" in which) return `r.id = ${bind(which.run)}`;
-  if ("people" in which) return `r.person_id IN (SELECT value FROM json_each(${bind(JSON.stringify(which.people))}))`;
-  const { from, to } = which;
-  return `${from === null ? "" : `r.moment_at >= ${bind(from)} AND `}r.moment_at < ${bind(to)}`;
-}
-
-/** The open runs that still stand, the earliest first and then by client, each with its facts as they are now. */
-export async function openRuns(pass: Pass, source: Source, which: Which): Promise<OpenRun[]> {
-  const values: SqlValue[] = [];
-  const bind: Bind = (value) => `?${String(values.push(value))}`;
-  const reads = source.reads(pass, bind);
-  const came = reads.city === null ? null : reminderHourCame(reads.city, values.length + 1, pass.hours, pass.now);
-  values.push(...(came?.values ?? []));
-  const { known, sent = "m.subject_id = r.subject_id" } = reads;
-  const facts = Object.entries(reads.facts).map(([fact, sql]) => `, ${sql} AS is_${fact}`);
-  const { results } = await pass.db
-    .prepare(
-      `SELECT r.id, ${versionOf("r")} AS version, r.event, r.person_id, ${stepOf("r")} AS step, ${leftOf("r")} AS step_left, r.subject_kind, r.moment_at,
-         ${reads.about ?? "r.subject_id"} AS about, ${reads.moment.sql ?? "r.moment_at"} AS moment,
-         ${reads.since ?? "NULL"} AS since, ${known?.result ?? "NULL"} AS known_result, ${known?.at ?? "NULL"} AS known_at,
-         (SELECT json_group_array(json_object('step', d.step, 'state', d.state, 'result', d.result, 'at', d.at))
-           FROM flow_steps_done d WHERE d.run_id = r.id) AS steps,
-         (SELECT json_group_array(e.id) FROM flow_events e WHERE e.person_id = r.person_id) AS told,
-         (SELECT json_group_object(each.kind, each.at) FROM (SELECT m.kind, MAX(m.created_at) AS at
-           FROM outbound_messages m WHERE ${sent} GROUP BY m.kind) each) AS sent,
-         p.erased_at IS NOT NULL AS erased, ${hasNumberSql("p.mobile_e164")} AS has_number,
-         ${askedNotSql("p.id")} AS asked_not, ${latestConsentSql("p.id", "whatsapp_visits")} AS visits_agreed,
-         ${latestConsentSql("p.id", "whatsapp_launches")} AS launches_agreed, ${came?.sql ?? "0"} AS hour_came
-         ${facts.join("")}
-       FROM flow_runs r JOIN people p ON p.id = r.person_id ${reads.joins ?? ""}
-       WHERE r.flow_id = ${bind(source.flow)} AND r.ended_at IS NULL AND ${whichSql(which, reads.moment.sql ?? "r.moment_at", bind)} AND ${reads.stands}
-       ORDER BY r.counted_from, r.person_id, r.id`,
-    )
-    .bind(...values)
-    .all<Row>();
-  return results.map((row) => runOf(row, reads));
 }
 
 /** A step a pass is about to start, and the run it is of. */
