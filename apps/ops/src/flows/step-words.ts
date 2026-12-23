@@ -16,6 +16,7 @@ import {
   ONCE_FOR,
   PLACES,
   RESULTS,
+  STARTS_SHORT,
   steps as copy,
 } from "../content/flows.ts";
 
@@ -219,6 +220,10 @@ export function placeWords(flow: FlowRead, id: string): string {
   if (step.kind === "branch") return askWords(flow, id);
   return step.kind === "end" ? copy.ends[step.outcome] : nameWords(flow, step);
 }
+
+/** What starts a flow, short enough for a row of the list. */
+export const startsWords = (flow: { readonly id: string; readonly starts: readonly (keyof typeof EVENTS)[] }): string =>
+  STARTS_SHORT[flow.id] ?? eitherWords(flow.starts.map((event) => EVENTS[event]));
 
 /** How often a start takes someone: "Once a payment", by what it is about. */
 export const oftenWords = ({ event, often }: FlowDefinition["starts"][number]): string =>

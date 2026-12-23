@@ -1,0 +1,5 @@
+/* What ./FlowsScreen.tsx alone draws. */
+
+.table {
+  min-width: var(--ops-table-min);
+}

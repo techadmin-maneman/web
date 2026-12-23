@@ -149,6 +149,7 @@ export const SETTINGS_PAGES = [
   { tab: "care-hours", group: "care", reads: "GET /api/settings", rules: ["care"] },
   { tab: "remedies", group: "care", reads: "GET /api/remedies" },
   { tab: "quick-replies", group: "care", reads: "GET /api/quick-replies" },
+  { tab: "flows", group: "care", reads: "GET /api/flows" },
   { tab: "stock", group: "inventory", reads: "GET /api/settings", rules: ["stock"] },
   { tab: "purchasing", group: "inventory", reads: "GET /api/settings", rules: ["purchasing"] },
   { tab: "supply-plan", group: "inventory", reads: "GET /api/settings", rules: ["supply_plan"] },
