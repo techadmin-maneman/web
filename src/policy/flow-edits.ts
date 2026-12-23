@@ -64,7 +64,7 @@ const MOST_WAYS = 200;
 const MOST_TEXT = 60_000;
 
 /** Whether a flow is larger than any needs to be. Every check walks it, some of them once for each of its parts. */
-export function isTooLarge(flow: FlowDefinition): boolean {
+function isTooLarge(flow: FlowDefinition): boolean {
   const paths = flow.steps.reduce((sum, step) => sum + (step.kind === "branch" ? step.paths.length : 0), 0);
   const ways = paths + fallsOf(flow).length + (flow.asides ?? []).length;
   return flow.steps.length > MOST_STEPS || ways > MOST_WAYS || JSON.stringify(flow).length > MOST_TEXT;

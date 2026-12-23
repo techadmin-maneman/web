@@ -12,7 +12,7 @@ import { expectSending, heldBack } from "./form-drawer.ts";
 import { drawers, editing as words, supersededBy } from "../../apps/ops/src/content/flow-drawers.ts";
 import { flowChanges } from "../../src/policy/flow-diff.ts";
 import { FlowDefinition } from "../../src/policy/flows.ts";
-import { flows } from "../../apps/ops/src/content/flows.ts";
+import { flows, steps } from "../../apps/ops/src/content/flows.ts";
 
 type Flow = typeof OPEN;
 
@@ -200,7 +200,7 @@ for (const size of [LAPTOP, PHONE]) {
     const dots = head.getByRole("img");
     await expect(dots).toHaveCount(2);
     for (const dot of await dots.all()) expect(await dot.boundingBox()).toMatchObject({ width: 8, height: 8 });
-    await expect(head.getByText("End", { exact: true })).toBeVisible();
+    await expect(head.getByText(steps.ends.done, { exact: true })).toBeVisible();
     await expect(head).not.toContainText("0 steps");
   });
 }

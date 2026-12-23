@@ -216,13 +216,13 @@ export function endsIf({ definition: { falls = [], steps } }: FlowRead): string 
 export const comingTo = ({ falls }: FlowTree, path: Path): readonly Drop[] =>
   falls.filter(({ fall }) => "next" in fall && fall.next === path.to);
 
-/** What goes with a step, and who is still sent it: the first of these that holds. */
 /** How many steps an edit takes out; where the flow ends is none. */
 export function stepsGone(was: FlowDefinition, now: FlowDefinition): number {
   const left = new Set(now.steps.map(({ id }) => id));
   return was.steps.filter(({ id, kind }) => kind !== "end" && !left.has(id)).length;
 }
 
+/** What goes with a step, and who is still sent it: the first of these that holds. */
 export function removingWords(was: FlowDefinition, now: FlowDefinition, id: string): string {
   const others = stepsGone(was, now) - 1;
   if (others > 0) return editing.remove.withIt(others);

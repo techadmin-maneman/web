@@ -3,7 +3,7 @@
 import { env } from "cloudflare:workers";
 import { expect, it } from "vitest";
 import { waitEndsAt } from "../../../src/domain/flows/wait-ends.ts";
-import { NOW } from "../helpers.ts";
+import { NOW } from "../basics.ts";
 import { opsPublish } from "./edits.ts";
 
 const HOUR = 3_600_000;
