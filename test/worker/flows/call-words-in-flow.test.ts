@@ -3,7 +3,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { callStanding } from "../../../src/domain/flows/call-standing.ts";
+import { callStanding, inFlow } from "../../../src/domain/flows/call-standing.ts";
 import {
   approveCallWords,
   changeCallWords,
@@ -11,6 +11,8 @@ import {
   goBackCallWords,
 } from "../../../src/domain/flows/call-words-in-flow.ts";
 import { callsToApprove, callWordings, setCallWords } from "../../../src/domain/flows/call-wordings.ts";
+import { markOf } from "../../../src/domain/flows/draft-state.ts";
+import { publishDraft } from "../../../src/domain/flows/drafts.ts";
 import { flowInFull } from "../../../src/domain/flows/flows.ts";
 import { createLogger } from "../../../src/log.ts";
 import { FlowDefinition, type CallWords, type FlowStep } from "../../../src/policy/flows.ts";
@@ -120,6 +122,19 @@ describe("a call's words in its flow", () => {
     expect(flow?.calls_to_approve).toEqual(["ring"]);
     await approve();
     expect(await told()).toEqual(new Set());
+  });
+
+  it("hold back the flow's draft while new ones wait for a yes", async () => {
+    await write(TWO);
+    await approve();
+    await write(THREE);
+    const based_on = await markOf((await inFlow(env.DB, "after"))?.text ?? "");
+    const publishing = await publishDraft(env.DB, { ...ASHA, id: "after", based_on }, createLogger());
+    expect(publishing).toMatchObject({
+      kind: "faults",
+      faults: [{ check: "new_words", step: "ring", standing: "draft" }],
+    });
+    expect(await said()).toEqual([EN.one, EN.two]);
   });
 
   it("let go before they are approved leave the flow as it is", async () => {
