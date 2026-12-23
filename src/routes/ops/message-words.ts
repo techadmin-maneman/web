@@ -267,6 +267,8 @@ const goBackRoute = opsRoute({
   method: "post",
   path: `${PATH}/go-back`,
   summary: "Go back from a message's words to the ones that went out before them, at once and without WhatsApp",
+  description:
+    "The ones before stay until others are approved: newer words approved or with WhatsApp are given up too.",
   request: { params, body: revisionBody("MessageWordsGoBack", "The `revision` of the words going out.") },
   responses: {
     200: answer,

@@ -205,10 +205,12 @@ New words ops have approved go out once WhatsApp has passed both languages. Once
 answers, but ops can give them up at any time and begin again (docs/decisions/0442-new-wording-goes-to-whatsapp.md).
 Clients get the words before meanwhile, so nothing is urgent. Until the console has the screen, giving up is
 `POST /api/message-words/<message>/give-up` and going back to the words before is `…/go-back`, each with the `revision`
-of the words let go, as reading the message gives it.
+of the words let go, as reading the message gives it. Going back also gives up newer words approved or with WhatsApp:
+the old ones then stay until ops approve others.
 
 1. See where each language stands, with the query above. `approved` is not sent yet: the `message_words` job sends it
-   within 15 minutes, unless `MESSAGE_WORDS_SUBMITTED` is `"false"` there or MSG91 refuses our key. `asked` is sent with no
+   within 15 minutes, unless `MESSAGE_WORDS_SUBMITTED` is `"false"` there, MSG91 refuses our key, or it gives no list the
+   job can read. `asked` is sent with no
    answer heard: the job finds it by its name, or after an hour marks it `refused`, its reason `NOT_RECEIVED`. Ops approve
    the words again, which sends them under a new name.
 2. `with_whatsapp` for more than two days: find the template by its `name` in MSG91 (WhatsApp → Templates). Where it is

@@ -100,6 +100,7 @@ describe("an address, a UPI ID or a phone number typed into a message", () => {
   it.each([
     "Pay maneman@okaxis.",
     "Pay maneman @ybl.",
+    "Pay maneman\uFF20okaxis.",
     "Pay 9810000001@ybl.",
     "Call 98100–00001.",
     "Call 98100\u201100001.",

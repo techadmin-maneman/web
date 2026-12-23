@@ -16228,7 +16228,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Go back from a message's words to the ones that went out before them, at once and without WhatsApp */
+        /**
+         * Go back from a message's words to the ones that went out before them, at once and without WhatsApp
+         * @description The ones before stay until others are approved: newer words approved or with WhatsApp are given up too.
+         */
         post: {
             parameters: {
                 query?: never;
