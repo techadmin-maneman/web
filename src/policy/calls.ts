@@ -29,9 +29,6 @@ export const SAID_RESULTS = [
 /** The results of a call that reached nobody. */
 const UNREACHED: ReadonlySet<CallResult> = new Set<CallResult>(["no_answer", "busy", "voicemail", "failed"]);
 
-/** How long after a try that reached nobody the next one is due. */
-export const NEXT_TRY_MS = 60 * 60_000;
-
 /** Whether a call is tried again. One where somebody spoke never is, whatever became of it. */
 export const isTriedAgain = (
   ended: { readonly result: CallResult; readonly seconds: number },

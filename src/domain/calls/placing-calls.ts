@@ -48,9 +48,14 @@ async function readBack(pass: Pass, provider: CallingProvider, requestId: string
     await askAgain(db, call, now);
     return;
   }
-  const again = call.may_go === 1 && isTriedAgain(found, { made: call.tries, most: call.tries_most });
+  const isAgain = call.may_go === 1 && isTriedAgain(found, { made: call.tries, most: call.tries_most });
   const answers = answersOf(JSON.parse(call.asks) as Ask[], found.answers);
-  const ends = endTry(db, { ...call, from: "placed" }, { ...found, answers, again }, now);
+  const ends = endTry(
+    db,
+    { ...call, from: "placed" },
+    { ...found, answers, again: isAgain ? call.hours_apart : null },
+    now,
+  );
   const { person_id: personId } = call;
   const stops =
     found.result === "asked_not_to_be_called"
@@ -72,13 +77,14 @@ async function place({ db, now, log }: Pass, calling: Calling & { readonly provi
   const hour = hourOf(now);
   const call: Claimed | null = await claimCall(db, due, { provider: provider.name, hour, now });
   if (call === null) return;
-  const { script, asks } = JSON.parse(call.step) as CallStep;
+  const { script, asks, hours_apart: hoursApart } = JSON.parse(call.step) as CallStep;
   const theirs = (await readsHindi(db, call.person_id)) ? "hi" : "en";
   const other = theirs === "hi" ? "en" : "hi";
   const language = script[theirs].trim() === "" ? other : theirs;
-  const end = (again: boolean) => endTry(db, { ...call, from: "placing" }, { ...REACHED_NOBODY, again }, now).run();
+  const end = (again: number | null) =>
+    endTry(db, { ...call, from: "placing" }, { ...REACHED_NOBODY, again }, now).run();
   if (script[language].trim() === "" || !mayCallNumber(settings, call.mobile_e164)) {
-    await end(false);
+    await end(null);
     return;
   }
   const placed = await provider.place({
@@ -92,7 +98,7 @@ async function place({ db, now, log }: Pass, calling: Calling & { readonly provi
   if (placed.state === "unknown") log.error("call_not_known", { call: call.id });
   if (placed.state === "refused") {
     log.error("call_refused", { call: call.id, code: placed.code });
-    await end(isTriedAgain(REACHED_NOBODY, { made: call.tries, most: call.tries_most }));
+    await end(isTriedAgain(REACHED_NOBODY, { made: call.tries, most: call.tries_most }) ? hoursApart : null);
   }
 }
 

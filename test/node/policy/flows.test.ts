@@ -40,6 +40,7 @@ const WITH_A_CALL = flow(
       { key: "wears", name: "Wears now", type: "one_of", options: ["Nothing", "A hair patch"] },
     ],
     tries: 3,
+    hours_apart: 2,
     hours: { from: 10, to: 19 },
     longest: { days: 1 },
     if_none: "sorry",

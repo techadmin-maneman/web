@@ -236,6 +236,8 @@ const Call = z.strictObject({
   script: z.strictObject({ en: z.string(), hi: z.string() }),
   asks: z.array(Ask),
   tries: z.int().min(1).max(10),
+  /** How long after a try that reached nobody the next one is due. */
+  hours_apart: z.int().min(1).max(72),
   /** The hours of the day in India it may be placed between. */
   hours: z
     .strictObject({ from: z.int().min(0).max(23), to: z.int().min(1).max(24) })

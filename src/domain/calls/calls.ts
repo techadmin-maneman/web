@@ -4,7 +4,6 @@
 import { askedNotSql } from "../../lib/asked-not.ts";
 import { hasNumberSql } from "../../lib/mobile.ts";
 import type { Rows } from "../../lib/rows.ts";
-import { NEXT_TRY_MS } from "../../policy/calls.ts";
 import { ENGINE } from "../../policy/flows.ts";
 import type { CallNews, EndedCall } from "../../providers/calling/index.ts";
 import { stepOf, versionOf } from "../flows/runs.ts";
@@ -100,6 +99,8 @@ export interface PlacedCallRow extends Try {
   readonly placed_at: string;
   /** The questions its step asks, as JSON. */
   readonly asks: string;
+  /** The hours from a try that reached nobody to the next. */
+  readonly hours_apart: number;
   readonly may_go: number;
 }
 
@@ -108,7 +109,8 @@ export async function callsToRead(db: D1Database, provider: string, now: Date): 
   const { results } = await db
     .prepare(
       `SELECT c.id, c.tries, c.tries_most, c.person_id, c.provider_call_id, c.placed_at,
-         COALESCE(${stepSql("c")} -> '$.asks', '[]') AS asks, ${mayStillGoSql("c")} AS may_go
+         COALESCE(${stepSql("c")} -> '$.asks', '[]') AS asks,
+         ${stepSql("c")} ->> '$.hours_apart' AS hours_apart, ${mayStillGoSql("c")} AS may_go
        FROM calls c WHERE c.state = 'placed' AND c.provider = ?1 AND c.ask_at <= ?2 ORDER BY c.ask_at LIMIT ?3`,
     )
     .bind(provider, now.toISOString(), PER_MINUTE)
@@ -125,11 +127,11 @@ export const askAgain = (db: D1Database, call: Try & { readonly placed_at: strin
     .run();
 };
 
-/** What a try came to, kept: due again an hour on, or the end of the call. */
+/** What a try came to, kept: due again in so many hours, or, with none, the end of the call. */
 export function endTry(
   db: D1Database,
   call: Try & { readonly from: "placing" | "placed" },
-  ended: Pick<EndedCall, "result" | "seconds" | "transcript" | "note" | "answers"> & { readonly again: boolean },
+  ended: Pick<EndedCall, "result" | "seconds" | "transcript" | "note" | "answers"> & { readonly again: number | null },
   now: Date,
 ): D1PreparedStatement {
   const { result, seconds, transcript, note, answers, again } = ended;
@@ -142,8 +144,8 @@ export function endTry(
       call.id,
       call.tries,
       call.from,
-      again ? "due" : "ended",
-      new Date(now.getTime() + (again ? NEXT_TRY_MS : 0)).toISOString(),
+      again === null ? "ended" : "due",
+      new Date(now.getTime() + (again ?? 0) * 3_600_000).toISOString(),
       result,
       seconds,
       transcript.length === 0 ? null : JSON.stringify(transcript),

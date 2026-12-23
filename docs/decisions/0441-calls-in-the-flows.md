@@ -29,8 +29,8 @@ provider and may move to another.
 4. **One interface, and our own words behind it** (`src/providers/calling/`): place, stop, read. Results, answers, hours
    and scripts are ours (`src/policy/calls.ts`), so a change of provider is one file and one setting. The same tests run
    on two of them, one made up.
-5. **A call is one row whatever its tries** (`calls`), made by the job that runs each minute and claimed before the
-   provider is asked. An answer lost on the way leaves it claimed: it is never placed again, and Care are asked to call.
+5. **A call is one row whatever its tries** (`calls`); how many, how far apart and in which hours are the step's own. The
+   job that runs each minute makes it, and claims it before the provider is asked. An answer lost on the way leaves it claimed: it is never placed again, and Care are asked to call.
 6. **The webhook is believed only for there being news.** It proves itself by our token, and the call is then read back
    from the provider. A call no webhook tells of is read on a timer.
 7. **Whether they may be called stands beside the message consents.** They may unless a `call_stops` row is newer than

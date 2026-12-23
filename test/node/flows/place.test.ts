@@ -119,6 +119,7 @@ describe("a call at a place", () => {
     script: { en: "Hello", hi: "" },
     asks: [{ key: "city", name: "Their city", type: "one_of", options: ["Pune", "Agra"] }],
     tries: 2,
+    hours_apart: 1,
     hours: { from: 10, to: 19 },
     longest: { days: 1 },
     if_none: "none",

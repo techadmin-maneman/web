@@ -39,6 +39,7 @@ const FLOW = FlowDefinition.parse({
       script: { en: "Hello from Mane Man", hi: "" },
       asks: [{ key: "bald", name: "Whether they wear a patch", type: "yes_no" }],
       tries: 2,
+      hours_apart: 2,
       hours: { from: 10, to: 19 },
       longest: { days: 1 },
       if_none: "quiet",
@@ -145,18 +146,18 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     expect(line.asked).toHaveLength(1);
   });
 
-  it("is tried again an hour after one nobody took, and no more than its tries", async () => {
+  it("is tried again as many hours after one nobody took as its step says, and no more than its tries", async () => {
     await minute(0);
     line.ends(await reference(), { result: "no_answer" });
     await minute(3);
     expect(await theCall()).toMatchObject({ state: "due", result: "no_answer" });
     expect(await theStep()).toMatchObject({ state: "waiting" });
-    await minute(62);
+    await minute(122);
     expect(line.asked).toHaveLength(1);
-    await minute(63);
+    await minute(123);
     expect(line.asked.map((each) => each.reference)).toEqual([await reference(1), await reference(2)]);
     line.ends(await reference(2), { result: "busy" });
-    await minute(66);
+    await minute(126);
     expect(await theCall()).toMatchObject({ state: "ended", tries: 2, result: "busy" });
     expect(await theStep()).toEqual({ state: "done", result: "busy" });
   });
@@ -183,11 +184,11 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     const news = { id: line.idOf(await reference()), reference: await reference() };
     expect(await newsOfCall(env.DB, line.provider.name, news, after(1))).toBe(true);
     await minute(1);
-    await minute(61);
+    await minute(121);
     expect(line.asked).toHaveLength(2);
-    expect(await newsOfCall(env.DB, line.provider.name, news, after(62))).toBe(false);
-    expect(await newsOfCall(env.DB, line.provider.name, { id: "x", reference: "x.1" }, after(62))).toBe(false);
-    expect(await newsOfCall(env.DB, "another", news, after(62))).toBe(false);
+    expect(await newsOfCall(env.DB, line.provider.name, news, after(122))).toBe(false);
+    expect(await newsOfCall(env.DB, line.provider.name, { id: "x", reference: "x.1" }, after(122))).toBe(false);
+    expect(await newsOfCall(env.DB, "another", news, after(122))).toBe(false);
     expect(await theCall()).toMatchObject({ state: "placed", tries: 2 });
   });
 
@@ -217,7 +218,9 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     line.answers = "refused";
     await minute(0);
     expect(await theCall()).toMatchObject({ state: "due", tries: 1, result: "failed" });
-    await minute(60);
+    await minute(119);
+    expect(line.asked).toHaveLength(1);
+    await minute(120);
     expect(await theCall()).toMatchObject({ state: "ended", tries: 2, result: "failed" });
   });
 
