@@ -33,8 +33,8 @@ const run = (sql: string, ...values: unknown[]) =>
 const rows = async (sql: string) => (await env.DB.prepare(sql).all()).results;
 const runs = () => rows("SELECT flow_id AS flow, person_id AS who FROM flow_runs ORDER BY flow_id, person_id");
 const flows = () => rows("SELECT id, is_on FROM flows WHERE made_at IS NOT NULL ORDER BY id");
-const looks = async (at: Date, hours = 18) => {
-  const pass = passOf({ db: env.DB, now: at, log: createLogger(), hours, figures: FIGURES });
+const looks = async (at: Date, hours = 18, figures = FIGURES) => {
+  const pass = passOf({ db: env.DB, now: at, log: createLogger(), hours, figures });
   return serveMadeFlows(env.DB, () => Promise.resolve(pass), await madeSources(env.DB));
 };
 const leadAt = (who: string, at: Date) => aLead(who, { source: "form", created_at: at.toISOString() });
@@ -495,6 +495,22 @@ describe("a flow switched off", () => {
       now = SWITCHED;
       expect(await write("two", "publish", { others: { credits: "on", one: "off" } })).toEqual([200]);
       await looks(LOOKED, 17);
+      expect(await inOps()).toEqual([{ flow: "one", who: ONE }]);
+    });
+
+    it("keeps whom it took, though it is on without that start as another is published with it", async () => {
+      await endingToday();
+      for (const id of ["one", "two"]) await made(id, defined("credits_ending"));
+      expect(await write("one", "publish", { others: { credits: "on" } })).toEqual([200]);
+      await looks(later(407));
+      now = later(410);
+      expect(await write("one", "draft", { definition: defined("no_show_ruled") })).toEqual([200]);
+      expect(await write("one", "publish", { others: {} })).toEqual([200]);
+      now = later(420);
+      expect(await write("two", "publish", { others: { credits: "on" } })).toEqual([200]);
+      // Their day is tomorrow by the figure ops lower since.
+      const creditReminderDays = { ...CREDIT_REMINDER_DAYS, first: CREDIT_REMINDER_DAYS.first - 1 };
+      await looks(later(407 + 24 * 60), 18, { ...FIGURES, creditReminderDays });
       expect(await inOps()).toEqual([{ flow: "one", who: ONE }]);
     });
 
