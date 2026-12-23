@@ -1,8 +1,6 @@
 // How the readable copy of a client's data export (./my-data.ts) words what it stores as codes: each consent's purpose,
 // and the codes that read badly spaced out. No design draws it; every word here is ours.
 
-import type { CallResult } from "../policy/calls.ts";
-
 /** A consent's purpose, as the app's profile names it. */
 export const PURPOSE_WORDS = {
   contact: "Contact about your booking",
@@ -43,7 +41,7 @@ export const CALL_ENDS = {
   busy: "Busy",
   voicemail: "Voicemail",
   failed: "It did not go through",
-} satisfies Readonly<Record<CallResult, string>>;
+} satisfies Readonly<Record<string, string>>;
 
 /** What became of a message, or of a step of one of them that sent none. */
 export const STEP_RESULTS = {

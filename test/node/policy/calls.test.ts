@@ -3,7 +3,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { answersOf, isTriedAgain } from "../../../src/policy/calls.ts";
+import { CALL_ENDS } from "../../../src/config/my-data-words.ts";
+import { answersOf, CALL_RESULTS, isTriedAgain } from "../../../src/policy/calls.ts";
 import type { Ask } from "../../../src/policy/flows.ts";
 
 const ASKS: Ask[] = [
@@ -24,6 +25,10 @@ describe("the answers a call gives", () => {
     const given = { wears: "yes", day: "2027-02-30", years: "3", why: "  ", hair: "Curly", extra: true };
     expect(answersOf(ASKS, given)).toEqual({});
   });
+});
+
+it("has words in its person's own data for each thing a call can come to", () => {
+  expect(Object.keys(CALL_ENDS).toSorted()).toEqual(CALL_RESULTS.toSorted());
 });
 
 describe("a call that reached nobody", () => {

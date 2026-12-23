@@ -18,7 +18,7 @@ export interface CallToPlace {
 }
 
 /** `unknown` where no answer came: the call may have been placed, so it is never placed again. */
-export type PlacedCall =
+type PlacedCall =
   | { readonly state: "placed"; readonly id: string }
   | { readonly state: "refused"; readonly code: string }
   | { readonly state: "unknown" };

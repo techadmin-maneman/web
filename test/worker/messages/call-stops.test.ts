@@ -4,7 +4,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { mayBeCalledSql } from "../../../src/domain/messages/call-stops.ts";
 import { stopBeforeKnown, stopByReply, toldToStop, withdraw } from "../../../src/domain/messages/stop-messages.ts";
-import { captureLogs, markDatabase } from "../helpers.ts";
+import { captureLogs, markDatabase } from "../basics.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 
 const PERSON = "55555555-5555-4555-8555-5555555555c1";
