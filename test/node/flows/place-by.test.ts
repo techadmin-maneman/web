@@ -69,6 +69,13 @@ describe("the last moment a step may be placed", () => {
     expect([lastOf(flow, "late", early), lastOf(flow, "first", late)]).toEqual([null, null]);
   });
 
+  it("is the evening before where both ways of the wait lead to it, whenever they came", () => {
+    const until = { before: "visit", by: { days: 1 }, at: "18:00", if_past: "first" };
+    const flow = flowOf([wait("ahead", until, "first"), message("first", "end")]);
+    const [early, late] = [new Date("2026-09-20T06:00:00.000Z"), new Date("2026-09-23T16:30:00.000Z")];
+    expect([lastOf(flow, "first", early), lastOf(flow, "first", late)]).toEqual([EVENING_BEFORE, EVENING_BEFORE]);
+  });
+
   it("says which visit time a step is ahead of", () => {
     expect(aheadIn(FLOW, "first")?.visit).toEqual(VISIT);
     expect(aheadIn(FLOW, "since")).toBeNull();

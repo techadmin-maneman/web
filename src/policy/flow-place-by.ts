@@ -38,8 +38,9 @@ interface Ahead {
 
 /**
  * What a step with hours of its own is ahead of, and its last moment: the end of those hours the day before, where its
- * wait's time came on an earlier day, else what it is ahead of itself, as it is for whoever came once that time had gone
- * by and went the wait's other way. Null for a step ahead of nothing.
+ * wait's time came on an earlier day, else what it is ahead of itself. So it is for whoever came once that time had gone
+ * by, at a step only the wait's other way leads to: one both ways lead to has the words for the day before. Null for a
+ * step ahead of nothing.
  */
 export function aheadOf(
   flow: Steps,
@@ -58,7 +59,8 @@ export function aheadOf(
     if (!leadsTo(flow, wentPast ? past : wait.next, id)) return [];
     const visit = before === "visit" ? moment : null;
     const about = { wait: wait.id, visit };
-    if (wentPast || indiaDate(came) >= indiaDate(moment)) return came < moment ? [{ ...about, by: moment }] : [];
+    const isForTheDay = wentPast && !leadsTo(flow, wait.next, id);
+    if (isForTheDay || indiaDate(came) >= indiaDate(moment)) return came < moment ? [{ ...about, by: moment }] : [];
     const dayBefore = addDays(indiaDate(moment), -1);
     return [{ ...about, by: indiaInstant(dayBefore, `${String(hours.to).padStart(2, "0")}:00`) }];
   });
