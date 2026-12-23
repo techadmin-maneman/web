@@ -7,14 +7,17 @@ import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
 import { AFTER_THE_DEMO, FLOWS, withVersion } from "./fixtures/flows.ts";
 import { drawers } from "../../apps/ops/src/content/flow-drawers.ts";
-import { flowPage as copy, flows } from "../../apps/ops/src/content/flows.ts";
+import { CHANGES, flowPage as copy, flows, PLACES, tree } from "../../apps/ops/src/content/flows.ts";
 import { states } from "../../packages/ui/words.ts";
 
-const ELSE = "Everyone else";
+const ELSE = tree.everyoneElse;
+const DEMO = AFTER_THE_DEMO.name;
+const NO_LAUNCHES = PLACES["after.week_none"] ?? "";
+const OWN = PLACES["after.week_own"] ?? "";
 const PHONE = { width: 390, height: 844 };
 
 const at = (page: Page, step: string) => page.locator(`[data-step="${step}"]`);
-const canvasOf = (page: Page) => page.getByRole("region", { name: copy.region("After the demo") });
+const canvasOf = (page: Page) => page.getByRole("region", { name: copy.region(DEMO) });
 const drawerOf = (page: Page, name: string) => page.getByRole("dialog", { name });
 /** A row of a drawer, by its label. */
 const inDrawer = (drawer: Locator, words: string) => drawer.getByText(words, { exact: true });
@@ -50,11 +53,11 @@ test("lists each flow with what starts it, who is in it and what there is to do,
   await page.goto("/settings/flows");
   const row = (name: string) =>
     page.getByRole("row").filter({ has: page.getByRole("rowheader", { name, exact: true }) });
-  await expect(row("After the demo").getByRole("cell")).toHaveText([
+  await expect(row(DEMO).getByRole("cell")).toHaveText([
     "A demo is done",
     "2 messages, 1 call",
     "6",
-    "On",
+    flows.status.on,
     "",
   ]);
   // Nobody stays in a flow that waits for nothing, so it counts none.
@@ -62,9 +65,9 @@ test("lists each flow with what starts it, who is in it and what there is to do,
   await expect(row("Sign-in code")).toContainText(flows.status.locked);
   await expect(row("Recall")).toContainText(flows.withWhatsApp(1));
   expect(await axeViolations(page)).toEqual([]);
-  await page.getByRole("link", { name: "After the demo", exact: true }).click();
+  await page.getByRole("link", { name: DEMO, exact: true }).click();
   await expect(page).toHaveURL(/\/settings\/flows\/after$/);
-  await expect(page.getByRole("heading", { level: 1, name: "After the demo" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: DEMO })).toBeVisible();
 });
 
 test("says which flow has a step out of order, on the list and on its page", async ({ page }) => {
@@ -72,10 +75,10 @@ test("says which flow has a step out of order, on the list and on its page", asy
   const broken = { flows: FLOWS.flows.map((flow) => (flow.id === "after" ? { ...flow, problems } : flow)) };
   await answer(page, { "GET /api/flows": json(broken) });
   await open(page, { "GET /api/flows/{id}": json({ flow: withVersion({ problems }) }) });
-  await expect(page.getByText(flows.hasOutOfOrder("After the demo"))).toBeVisible();
+  await expect(page.getByText(flows.hasOutOfOrder(DEMO))).toBeVisible();
   await expect(at(page, "follow_up")).toBeVisible();
   await page.goto("/settings/flows");
-  await expect(page.getByText(flows.hasOutOfOrder("After the demo"))).toBeVisible();
+  await expect(page.getByText(flows.hasOutOfOrder(DEMO))).toBeVisible();
 });
 
 test("draws a flow's steps with who is at each, a message, a call and what is off or locked", async ({ page }) => {
@@ -115,7 +118,7 @@ for (const zoom of [100, 50]) {
 test("goes where a fall-off leads, opening the folded path it is in", async ({ page }) => {
   await opened(page);
   await expect(at(page, "week_none")).toHaveCount(0);
-  await at(page, "path:going_ahead:0").getByRole("button", { name: "WhatsApp about launches not given" }).click();
+  await at(page, "path:going_ahead:0").getByRole("button", { name: NO_LAUNCHES }).click();
   await expect(at(page, "week_none")).toBeFocused();
   expect(await isWithin(at(page, "week_none"), canvasOf(page))).toBe(true);
 });
@@ -144,7 +147,7 @@ test("zooms by steps, and fits the whole flow in its frame", async ({ page }) =>
 test("opens a message's words in each language, with where they stand with WhatsApp", async ({ page }) => {
   await opened(page);
   await at(page, "follow_up").click();
-  const drawer = drawerOf(page, "After the demo");
+  const drawer = drawerOf(page, DEMO);
   await expect(drawer).toContainText("Hi Rohit, your demo is done.");
   await expect(inDrawer(drawer, "Open the app")).toBeVisible();
   await expect(inDrawer(drawer, drawers.passed)).toBeVisible();
@@ -173,11 +176,11 @@ test("opens a call: what it says, what it finds out, its tries and its hours", a
   await expect(drawer).toContainText("Hello, this is Mane Man.");
   const finds = drawer.getByRole("heading", { name: drawers.toFindOut }).locator("..");
   await expect(finds).toHaveCSS("border-top-width", "1px");
-  await expect(finds).toContainText("Going ahead");
+  await expect(finds).toContainText("Wants a fit");
   await expect(drawer).toContainText("Morning, Evening");
   await expect(inDrawer(drawer, drawers.atMost(3))).toBeVisible();
   await expect(inDrawer(drawer, drawers.fromTo("10 am", "7 pm"))).toBeVisible();
-  await expect(inDrawer(drawer, "After the demo").last()).toBeVisible();
+  await expect(inDrawer(drawer, DEMO).last()).toBeVisible();
   await drawer.getByText(drawers.languages.hi, { exact: true }).click();
   await expect(inDrawer(drawer, drawers.noHindiCall)).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
@@ -188,13 +191,13 @@ test("opens a branch, then a path, and from it the path's fall-off", async ({ pa
   await at(page, "going_ahead").click();
   const branch = drawerOf(page, "Nudge them?");
   await expect(branch).toContainText(drawers.locks.others);
-  await expect(branch).toContainText("They wear their own patch");
+  await expect(branch).toContainText(OWN);
   await page.keyboard.press("Escape");
-  const head = at(page, "path:going_ahead:0").getByRole("button", { name: "They wear their own patch", exact: true });
+  const head = at(page, "path:going_ahead:0").getByRole("button", { name: OWN, exact: true });
   await head.click();
-  const fall = drawerOf(page, drawers.titles.path).getByRole("button", { name: "They stop wearing their own patch" });
+  const fall = drawerOf(page, drawers.titles.path).getByRole("button", { name: CHANGES.own_patch_unmarked });
   await fall.click();
-  await expect(drawerOf(page, drawers.titles.fall)).toContainText("WhatsApp about launches not given");
+  await expect(drawerOf(page, drawers.titles.fall)).toContainText(NO_LAUNCHES);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(head).toBeFocused();
@@ -206,7 +209,7 @@ test("lists a flow's steps on a phone, no wider than it, and rings the one gone 
   await expect(canvasOf(page)).toHaveCount(0);
   await expect(page.getByRole("button", { name: copy.openAll })).toHaveCount(0);
   await expect(at(page, "ring")).toContainText(copy.beingCalled(2));
-  const link = at(page, "path:going_ahead:0").getByRole("button", { name: "WhatsApp about launches not given" });
+  const link = at(page, "path:going_ahead:0").getByRole("button", { name: NO_LAUNCHES });
   await link.click();
   const gone = at(page, "week_none");
   await expect(gone).toBeInViewport({ ratio: 1 });

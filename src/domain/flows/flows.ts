@@ -91,8 +91,7 @@ function flowOf(
   first: FlowRow,
   rows: readonly FlowRow[],
   clients: number,
-  valueOf: ValueOf,
-  log: Logger,
+  { valueOf, log }: { readonly valueOf: ValueOf; readonly log: Logger },
 ): Flow & { readonly versions: FlowVersion[] } {
   const locks = readable(
     () => storedJson(StepLocks, first.step_locks, "flows.step_locks"),
@@ -141,7 +140,7 @@ export async function listFlows(db: D1Database, log: Logger): Promise<Flow[]> {
   const clientsIn = new Map(inThem.results.map(({ flow_id, clients }) => [flow_id, clients]));
   return [...Map.groupBy(results, (row) => row.id).values()].flatMap((rows) =>
     rows.slice(0, 1).map((first) => {
-      const { versions: _, ...flow } = flowOf(first, rows, clientsIn.get(first.id) ?? 0, valueOf, log);
+      const { versions: _, ...flow } = flowOf(first, rows, clientsIn.get(first.id) ?? 0, { valueOf, log });
       return flow;
     }),
   );
@@ -197,7 +196,7 @@ export async function flowInFull(db: D1Database, id: string, log: Logger): Promi
   const [{ results }, valueOf, runs] = await Promise.all([rows, settingValues(db), open]);
   const [first] = results;
   if (first === undefined) return null;
-  const flow = flowOf(first, results, clientsOf(runs.results), valueOf, log);
+  const flow = flowOf(first, results, clientsOf(runs.results), { valueOf, log });
   const here = runs.results.filter(({ version }) => version === flow.in_force?.version);
   const byStep = Map.groupBy(here, ({ step }) => step);
   return {

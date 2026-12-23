@@ -35,7 +35,7 @@ const DEFINITION: Definition = {
       kind: "call",
       script: { en: "Hello, this is Mane Man.\nHow did your demo go?", hi: "" },
       asks: [
-        { key: "going_ahead", name: "Going ahead", type: "yes_no" },
+        { key: "going_ahead", name: "Wants a fit", type: "yes_no" },
         { key: "when", name: "When to call", type: "one_of", options: ["Morning", "Evening"] },
       ],
       tries: 3,

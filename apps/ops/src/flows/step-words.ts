@@ -55,7 +55,7 @@ interface FlowAmount {
 }
 
 /** "3 hours", "1 day"; minutes that make whole hours are said in hours. */
-export function lengthWords(flow: FlowRead, length: Length): string {
+function lengthWords(flow: FlowRead, length: Length): string {
   const { unit, many } = amountOf(flow, length);
   if (many === null) return copy.someTime;
   const inHours = unit === "minutes" && many > 0 && many % 60 === 0;

@@ -4,6 +4,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
+import { aPerson } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 
@@ -199,12 +200,7 @@ describe("the flows", () => {
       ["p-2", "+919810000002"],
       ["p-3", "+919810000003"],
     ] as const) {
-      await run(
-        "INSERT INTO people (id, created_at, mobile_e164, name) VALUES (?1, ?2, ?3, 'Kabir Anand')",
-        id,
-        at,
-        mobile,
-      );
+      await aPerson({ id, mobile_e164: mobile });
     }
     const runs = [
       { id: "two-visits-1", who: "p-1", version: 2, step: "week", walked: null, ended: null },
