@@ -1,13 +1,11 @@
-// What a message or a call says, in English or Hindi, and when it goes: the rows of its drawer (./StepDrawer.tsx).
+// What a message's drawer or a call's says beside its words: when it goes, after what, and whether it is on.
 
 import { Badge } from "@maneman/ui/Badge";
 import { MessagePreview } from "@maneman/ui/MessagePreview";
-import { ReadLines, ReadRow } from "@maneman/ui/RecordRows";
-import { Segmented } from "@maneman/ui/Segmented";
-import { classes } from "@maneman/ui/classes";
+import { ReadRow } from "@maneman/ui/RecordRows";
 import form from "@maneman/ui/forms.module.css";
 import type { FlowStep } from "@rules/policy/flows.ts";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { drawers as copy, editing as words } from "../content/flow-drawers.ts";
 import { howLate } from "./drawer-words.ts";
 import { AfterRow, PickRow, StatusRow, type Pick } from "./EditRows.tsx";
@@ -18,24 +16,6 @@ import styles from "./step-drawer.module.css";
 
 type Message = Extract<FlowStep, { kind: "message" }>;
 type Call = Extract<FlowStep, { kind: "call" }>;
-type Language = keyof typeof copy.languages;
-
-const LANGUAGES = [
-  ["en", copy.languages.en],
-  ["hi", copy.languages.hi],
-] as const;
-
-/** The words in the language chosen, under the switch between the two. */
-function Spoken({ children }: { children: (language: Language) => ReactNode }) {
-  const [language, setLanguage] = useState<Language>("en");
-  return (
-    <div className={styles.said}>
-      <Segmented label={copy.language} options={LANGUAGES} value={language} onChange={setLanguage} />
-      {children(language)}
-    </div>
-  );
-}
-
 /** When a message goes, and how late it still may. */
 function TimeRows({ page, step }: { page: FlowPage; step: Message }) {
   const { flow } = page;
@@ -107,58 +87,17 @@ export function CodeRows({ page, step }: { page: FlowPage; step: Message }) {
   );
 }
 
-export function CallRows({ page, step }: { page: FlowPage; step: Call }) {
+/** A call's rows but its words and what it finds out, around who approved those (./CallDrawer.tsx). */
+export function CallRows(props: { page: FlowPage; step: Call; tries: ReactNode; stands: ReactNode }) {
+  const { page, step, tries, stands } = props;
   return (
-    <>
-      <Spoken>
-        {(language) => (
-          <div className={form.record}>
-            <ReadRow
-              item
-              label={copy.words}
-              value={
-                step.script[language] === "" ? (
-                  <span className={styles.missing}>{copy.noHindiCall}</span>
-                ) : (
-                  <div lang={language}>
-                    <ReadLines>{step.script[language]}</ReadLines>
-                  </div>
-                )
-              }
-            />
-          </div>
-        )}
-      </Spoken>
-      {step.asks.length > 0 && (
-        <section className={classes(form.group, styles.finds)}>
-          <h3 className={form.ruleTitle}>{copy.toFindOut}</h3>
-          <ol className={styles.items}>
-            {step.asks.map((ask, at) => (
-              <li key={ask.key}>
-                <ReadRow
-                  item
-                  label={copy.answer(at + 1)}
-                  value={
-                    <>
-                      {ask.name}
-                      <span className={styles.sub}>
-                        {ask.type === "one_of" ? ask.options.join(", ") : copy.types[ask.type]}
-                      </span>
-                    </>
-                  }
-                />
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-      <div className={form.record}>
-        <ReadRow label={copy.tries} value={copy.atMost(step.tries)} />
-        <ReadRow label={copy.hours} value={copy.fromTo(hourWords(step.hours.from), hourWords(step.hours.to))} />
-        <AfterRow page={page} id={step.id} />
-        <ReadRow label={copy.consent} value={copy.consents.contact} />
-        <StatusRow page={page} id={step.id} isOff={step.off === true} />
-      </div>
-    </>
+    <div className={form.record}>
+      {tries}
+      <ReadRow label={copy.hours} value={copy.fromTo(hourWords(step.hours.from), hourWords(step.hours.to))} />
+      <AfterRow page={page} id={step.id} />
+      <ReadRow label={copy.consent} value={copy.consents.contact} />
+      {stands}
+      <StatusRow page={page} id={step.id} isOff={step.off === true} />
+    </div>
   );
 }

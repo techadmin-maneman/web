@@ -1,34 +1,19 @@
-// Every message of a flow with new words, approved together from where the flow is published (./PublishDrawer.tsx).
+// Every message and call of a flow with new words, approved together from where the flow is published (./PublishDrawer.tsx).
 
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useEffect, useState } from "react";
 import { said as copy } from "../content/said.ts";
 import { Approval } from "./Approval.tsx";
-import { isToApprove, type MessageWords } from "./message-said.ts";
-import { saidOf } from "./MessageDrawer.tsx";
-import { messageWordsApi as api } from "./message-words-api.ts";
-import type { MessageStep } from "./publish-words.ts";
-import { movedWords } from "./useMessageWords.ts";
-
-/** The words of several messages at once; the first that cannot be read tells for them all. */
-async function wordsOfAll(steps: readonly MessageStep[]) {
-  const answers = await Promise.all(steps.map(({ template }) => api.words(template)));
-  const messages: MessageWords[] = [];
-  for (const answer of answers) {
-    if (!answer.ok) return answer;
-    messages.push(answer.body.message);
-  }
-  return { ok: true, body: messages } as const;
-}
+import { approveWords, isOpen, movedSince, refusedWords, saidIn, wordsOfAll, type ReadWords } from "./to-approve.ts";
+import type { ToApprove } from "./said.ts";
 
 interface Props {
   /** The flow they are in. */
   readonly name: string;
-  readonly steps: readonly MessageStep[];
+  readonly steps: readonly ToApprove[];
   /** Reads the flow again, whose checks tell of these words too. */
   readonly reread: () => Promise<void>;
   readonly onClose: () => void;
@@ -42,7 +27,7 @@ export function ApproveAll({ name, steps: asked, reread, onClose }: Props) {
   const [moved, setMoved] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
-  const open = (valueOfLoad(loaded) ?? []).filter(isToApprove);
+  const open = (valueOfLoad(loaded) ?? []).filter(isOpen);
   const isNothingLeft = loaded.state === "loaded" && open.length === 0 && !busy;
   // Somebody else approved or discarded them all: the flow is read again, and says what it now waits on.
   useEffect(() => {
@@ -51,30 +36,34 @@ export function ApproveAll({ name, steps: asked, reread, onClose }: Props) {
   }, [isNothingLeft]);
 
   /** Reads them again, as someone changed one first: what is left to approve is then as it is now. */
-  const readAgain = async (seen: MessageWords) => {
+  const readAgain = async (seen: ReadWords) => {
     const answer = await read();
     if (!answer.ok) {
       setRefusal(copy.errors.superseded);
       return;
     }
     answered(answer.body);
-    const now = answer.body.find(({ message }) => message === seen.message) ?? null;
-    if (!answer.body.some(isToApprove)) return;
+    if (!answer.body.some(isOpen)) return;
     await reread();
-    setMoved(movedWords(now, seen));
+    setMoved(
+      movedSince(
+        answer.body.find(({ id }) => id === seen.id),
+        seen,
+      ),
+    );
   };
   const approve = () =>
     void once(async () => {
       setMoved(null);
       setRefusal(null);
-      for (const message of open) {
-        const answer = await api.approve(message.message, message.revision ?? "");
+      for (const words of open) {
+        const answer = await approveWords(words);
         if (answer.ok) continue;
-        if (answer.code === "superseded") return readAgain(message);
+        if (answer.code === "superseded") return readAgain(words);
         // Those approved before it stay so: the next press takes what is left.
         const left = await read();
         if (left.ok) answered(left.body);
-        setRefusal(errorText(copy.errors, answer));
+        setRefusal(refusedWords(words, answer));
         return;
       }
       await reread();
@@ -91,11 +80,7 @@ export function ApproveAll({ name, steps: asked, reread, onClose }: Props) {
   return (
     <Approval
       name={name}
-      steps={open.map((message) => ({
-        id: message.message,
-        name: steps.find(({ template }) => template === message.message)?.name ?? "",
-        said: saidOf(message, null),
-      }))}
+      steps={open.map((words) => ({ id: words.id, name: words.name, said: saidIn(words) }))}
       moved={moved}
       busy={busy}
       refusal={refusal}

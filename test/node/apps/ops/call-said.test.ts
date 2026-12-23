@@ -1,0 +1,59 @@
+// A call's words as its drawer shows them (apps/ops/src/flows/call-said.ts): where the new ones stand, which language
+// they change, and the ones before. All made up.
+
+import { describe, expect, it } from "vitest";
+import { callSaid } from "../../../../apps/ops/src/content/call-said.ts";
+import { said } from "../../../../apps/ops/src/content/said.ts";
+import { hasBoth, pastOf, shownOf, type CallStanding } from "../../../../apps/ops/src/flows/call-said.ts";
+
+const saying = (en: string, hi = "नमस्ते {{1}}।", tries = 3) => ({
+  script: { en, hi },
+  asks: [],
+  tries,
+  hours_apart: 2,
+  longest: { days: 1 },
+});
+const BY = { by: "asha.nair@maneman.test", at: "2026-12-01T05:30:00.000Z" };
+const ONE = { words: saying("Hello {{1}}."), approved: BY, revision: "one" };
+const next = (words: ReturnType<typeof saying>) => ({ words, set: BY, approved: null, revision: "two" });
+const standing = (more: Partial<CallStanding> = {}): CallStanding => ({
+  locked: false,
+  going: ONE,
+  new: null,
+  standing: null,
+  history: [ONE],
+  revision: "one",
+  longest: { script: 2000, name: 80 },
+  calls_on: true,
+  ...more,
+});
+const draft = (words: ReturnType<typeof saying>, more: Partial<CallStanding> = {}) =>
+  standing({ new: next(words), standing: "draft", ...more });
+
+describe("a call's words in its drawer", () => {
+  it("say nothing of new ones where there are none", () => {
+    expect(shownOf(standing())).toMatchObject({ look: "heard", next: null, note: null, now: { en: "Hello {{1}}." } });
+  });
+
+  it("tell which language changed, and neither where only what is found out or the tries did", () => {
+    const one = shownOf(draft(saying("Hi {{1}}.")));
+    expect(one.changed).toEqual({ en: true, hi: false });
+    expect(one.note).toEqual({ tone: "warning", words: said.notes.one("English", "Hindi") });
+    const neither = shownOf(draft(saying("Hello {{1}}.", undefined, 2)));
+    expect(neither.changed).toEqual({ en: false, hi: false });
+    expect(neither.note).toEqual({ tone: "info", words: callSaid.notes.draft });
+  });
+
+  it("wait on the Hindi, then on the flow being published", () => {
+    const missing = draft(saying("Hi {{1}}.", ""));
+    expect([shownOf(missing).next?.hi, hasBoth(missing)]).toEqual([null, false]);
+    expect(shownOf(missing).note?.words).toBe(said.approve.missing);
+    const approved = standing({ new: { ...next(saying("Hi {{1}}.")), approved: BY }, standing: "approved" });
+    expect(shownOf(approved).note).toEqual({ tone: "info", words: callSaid.notes.approved });
+    expect(shownOf({ ...approved, going: null }).note?.words).toBe(callSaid.notes.firstApproved);
+  });
+
+  it("have the ones before as they are typed", () => {
+    expect(pastOf(standing(), "en")).toEqual([{ approved: BY, text: "Hello {first name}." }]);
+  });
+});

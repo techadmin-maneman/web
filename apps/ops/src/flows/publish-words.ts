@@ -8,6 +8,7 @@ import { CHANGES, steps, tree } from "../content/flows.ts";
 import { afterWhat, fallTo, howLate, ifPast, placesIn, tellApart, watchedWords } from "./drawer-words.ts";
 import { allPaths, dropOf, otherWay, pathOf, stepsIn, treeOf } from "./flow-tree.ts";
 import { goesWords, lower, placeWords, waitWords, type FlowRead } from "./step-words.ts";
+import type { ToApprove } from "./said.ts";
 
 const { changes: copy, faults: wrong, checks: right, ours } = editing;
 
@@ -256,19 +257,16 @@ export const changesSaid = (was: FlowRead, now: FlowRead, changes: readonly Flow
 const pathAround = (flow: FlowRead, id: string) =>
   allPaths(treeOf(flow)).findLast((path) => stepsIn(path.steps).some((step) => step.id === id));
 
-export interface MessageStep {
-  readonly template: string;
-  readonly name: string;
-}
-
-/** Every message whose words are ours to approve, each once: a draft, or ones that never reached WhatsApp. */
-export function stepsToApprove(flow: FlowRead, faults: readonly PublishFault[]): MessageStep[] {
-  const found = faults.flatMap((fault) => {
+/** Every message and call whose words are ours to approve, each once: a draft, or ones that never reached WhatsApp. */
+export function stepsToApprove(flow: FlowRead, faults: readonly PublishFault[]): ToApprove[] {
+  const found = faults.flatMap((fault): ToApprove[] => {
     if (fault.check !== "new_words" || (fault.standing !== "draft" && fault.standing !== "not_received")) return [];
     const step = stepIn(flow, fault.step);
-    return step?.kind === "message" ? [{ template: step.template, name: named(flow, step.id) }] : [];
+    if (step?.kind === "message") return [{ template: step.template, name: named(flow, step.id) }];
+    return step?.kind === "call" ? [{ call: { id: flow.id, step: step.id }, name: named(flow, step.id) }] : [];
   });
-  return found.filter(({ template }, at) => found.findIndex((each) => each.template === template) === at);
+  const which = (each: ToApprove): string => ("call" in each ? each.call.step : each.template);
+  return found.filter((each, at) => found.findIndex((other) => which(other) === which(each)) === at);
 }
 
 /** The messages with a draft of ours, by name: one approval takes them all, so one line tells of them. */

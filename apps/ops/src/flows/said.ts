@@ -106,3 +106,8 @@ export const isFirst = ({ now }: StepSaid): boolean => now.en === null && now.hi
 
 /** Whether new words wait on a language nobody has written. */
 export const lacksOne = ({ next }: StepSaid): boolean => next !== null && (next.en === null || next.hi === null);
+
+/** A step whose words are ours to approve: a message by its template, a call by its flow and step. */
+export type ToApprove = { readonly name: string } & (
+  { readonly template: string } | { readonly call: { readonly id: string; readonly step: string } }
+);
