@@ -2,7 +2,7 @@
 // with them, or the ones going out left for those before. Words let go never go out again, whatever WhatsApp answers
 // later. The rows stay: clients may have had them, and no version's number is given twice.
 
-import type { TemplateName } from "../../config/message-templates.ts";
+import type { WordedMessage } from "../../policy/own-messages.ts";
 import { auditStatementWhen, opsEntry, type AuditEntry, type Written } from "../platform/audit.ts";
 import type { SentBy } from "./flow-messages.ts";
 import { inForceSql, passedSql } from "./wording-in-force.ts";
@@ -10,7 +10,7 @@ import { messageWords } from "./wordings.ts";
 
 /** What letting a version go is held to as it is written, and what the log keeps of it. */
 interface LettingGo {
-  readonly message: TemplateName;
+  readonly message: WordedMessage;
   /** The version as it was read: someone else's change since makes this one lose. */
   readonly revision: string;
   /** What else must still hold, in SQL on `message_wordings`. */
@@ -57,7 +57,7 @@ export async function letGo(
 }
 
 interface Named {
-  readonly message: TemplateName;
+  readonly message: WordedMessage;
   readonly revision: string;
   readonly sentBy: SentBy;
 }

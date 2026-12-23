@@ -3,11 +3,19 @@
 // on, so of two people at once one is refused.
 
 import { hindiButtons, renumbered, type ApprovedButton, type TemplateForm } from "../../config/approved-templates.ts";
-import type { TemplateName } from "../../config/message-templates.ts";
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
+import {
+  isOwnMessage,
+  ownWordRefusal,
+  withBookingLink,
+  type OwnMessageId,
+  type OwnWordRefusal,
+  type WordedMessage,
+} from "../../policy/own-messages.ts";
 import { addsAddress, isWrittenIn, wordRefusal, type WordRefusal } from "../../policy/word-checks.ts";
 import { auditStatementWhen, opsEntry, type AuditEntry, type Written } from "../platform/audit.ts";
 import type { SentBy } from "./flow-messages.ts";
+import { ownBase, type OwnWords } from "./own-words.ts";
 import { letGo } from "./wordings-let-go.ts";
 import { hasEnded, isDraft, isUnsent, messageWords, type Did, type Forms, type Wording } from "./wordings.ts";
 
@@ -26,7 +34,7 @@ const labelOf = (button: ApprovedButton): string => ("label" in button ? button.
 
 type Refusal = WordRefusal | "link" | "language";
 /** What is wrong with a text, or, after "button_", with a button's label. */
-type WordingRefusal = Refusal | "button_locked" | `button_${Refusal}`;
+export type WordingRefusal = OwnWordRefusal | "button_locked" | `button_${Refusal}`;
 
 /**
  * What every line is held to; no address, UPI ID or phone number typed in, as a link of ours is a button's, or a detail;
@@ -62,7 +70,7 @@ function relabelled(
 }
 
 export interface WordsGiven {
-  readonly message: TemplateName;
+  readonly message: WordedMessage;
   readonly language: ChatLanguage;
   readonly text: string;
   /** Every button's label in order, the locked ones as they are. */
@@ -71,6 +79,8 @@ export interface WordsGiven {
   readonly revision: string | null;
   /** What sends it, for the log to name it by. */
   readonly sentBy: SentBy;
+  /** What one ops wrote holds its words to; left out for the code's, and for a copy of one of those. */
+  readonly own?: OwnWords;
 }
 
 /** `unreadable`: a row of the new words cannot be read, so they are given up before any others are begun. */
@@ -85,12 +95,32 @@ export const firstHindiOf = (english: TemplateForm | null): TemplateForm | null 
   english === null ? null : { ...english, language: "hi", buttons: hindiButtons(english.buttons) };
 
 /** The words given as they are kept, over the ones before them; or why they may not be. */
-function formGiven(given: WordsGiven, base: TemplateForm, before: TemplateForm): TemplateForm | WordingRefusal {
+function formGiven(
+  given: Pick<WordsGiven, "language" | "text" | "labels" | "own">,
+  base: TemplateForm,
+  before: TemplateForm,
+): TemplateForm | WordingRefusal {
+  const { language, own } = given;
   const text = given.text.trim();
-  const refused = refusalOf(given.language, text, inParams(before), "message", LONGEST_MESSAGE);
+  const refused =
+    own === undefined
+      ? refusalOf(language, text, inParams(before), "message", LONGEST_MESSAGE)
+      : ownWordRefusal(text, { language, aboutVisit: own.aboutVisit, longest: LONGEST_MESSAGE });
   if (refused !== null) return refused;
-  const buttons = relabelled(base.buttons, given.labels, given.language);
-  return typeof buttons === "string" ? buttons : { ...base, language: given.language, ...renumbered(text), buttons };
+  const buttons = relabelled(base.buttons, given.labels, language);
+  if (typeof buttons === "string") return buttons;
+  const kept = own === undefined ? text : withBookingLink(text, own.bookingPage);
+  return { ...base, language, ...renumbered(kept), buttons };
+}
+
+/** The first words of a message ops wrote, in one language; or why they may not be. */
+export function ownFormGiven(
+  message: OwnMessageId,
+  given: Pick<WordsGiven, "language" | "text" | "labels">,
+  own: OwnWords,
+): TemplateForm | WordingRefusal {
+  const base = ownBase(message, own, given);
+  return formGiven({ ...given, own }, base, base);
 }
 
 /**
@@ -105,7 +135,10 @@ export async function setWording(db: D1Database, given: WordsGiven, written: Wri
   const ended = next !== null && hasEnded(next);
   if (next !== null && !isUnsent(next) && !ended) return { outcome: "with_whatsapp" };
   const from: Forms = next === null ? going : { en: next.texts.en?.form ?? null, hi: next.texts.hi?.form ?? null };
-  const base = from[language] ?? going[language] ?? firstHindiOf(going.en);
+  const base =
+    given.own !== undefined && isOwnMessage(message)
+      ? ownBase(message, given.own, given)
+      : (from[language] ?? going[language] ?? firstHindiOf(going.en ?? from.en));
   if (base === null) return { outcome: "conflict" };
 
   const isTakenOut = language === "hi" && going.hi === null && from.hi !== null && given.text.trim() === "";
@@ -211,41 +244,79 @@ const intoDraft = (batch: Batch & { readonly next: Wording }, form: TemplateForm
   ]);
 };
 
+/**
+ * What WhatsApp is to know a version by. Its end is random: staging and production may share a number, and must not take
+ * each other's answers.
+ */
+const nameOf = (message: WordedMessage, version: number): string =>
+  `${message}_w${String(version)}_${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`;
+
+/** A version of a message's words as it is first written, and how it stands. */
+interface Beginning {
+  readonly message: WordedMessage;
+  readonly version: number;
+  readonly forms: Forms;
+  readonly setBy: (language: ChatLanguage) => Did | null;
+  readonly revision: string;
+  readonly now: Date;
+  /** The revision of the message ops wrote that this is written with: none is where someone was first. */
+  readonly ownRevision?: string;
+  /** For words WhatsApp has passed already, the template it knows them as, and who approved them. */
+  readonly passed?: { readonly as: string; readonly approved: Did | null };
+}
+
+/** The rows of a version, the first statement saying whether it was written: not where someone was first. */
+export function versionStatements(db: D1Database, beginning: Beginning): D1PreparedStatement[] {
+  const { message, version, forms, setBy, revision, now, ownRevision, passed } = beginning;
+  const at = now.toISOString();
+  const texts = [forms.en, forms.hi].filter((form) => form !== null);
+  const [form] = texts;
+  return [
+    db
+      .prepare(
+        `INSERT INTO message_wordings (id, message, version, category, image_header, revision, created_at, name, sent_as,
+           approved_by, approved_at, went_out_at)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?9, ?10, ?11, ?12, ?13
+         WHERE ?8 IS NULL OR EXISTS (SELECT 1 FROM flow_messages o WHERE o.id = ?2 AND o.revision = ?8)
+         ON CONFLICT (message, version) DO NOTHING`,
+      )
+      .bind(
+        crypto.randomUUID(),
+        message,
+        version,
+        form?.category ?? "utility",
+        form?.imageHeader === true ? 1 : 0,
+        revision,
+        at,
+        ownRevision ?? null,
+        passed === undefined ? null : nameOf(message, version),
+        passed?.as ?? null,
+        passed?.approved?.by ?? null,
+        passed?.approved?.at ?? null,
+        passed === undefined ? null : at,
+      ),
+    ...texts.map((each) => {
+      const set = setBy(each.language);
+      const status = passed === undefined ? "draft" : "passed";
+      return db
+        .prepare(
+          `INSERT INTO message_wording_texts (wording_id, language, body, takes, buttons, set_by, set_at, status)
+           SELECT id, ?2, ?3, ?4, ?5, ?6, ?7, ?8 FROM message_wordings WHERE revision = ?1`,
+        )
+        .bind(revision, each.language, ...textValues(each), set?.by ?? null, set?.at ?? null, status);
+    }),
+  ];
+}
+
 /** The next version, of the words given in one language and, in the other, those before; none where someone was first. */
 function asNext(
   batch: Batch,
   { forms, version }: { readonly forms: Forms; readonly version: number },
 ): Promise<WordsSet> {
   const { db, given, written, setBy, revision } = batch;
-  const id = crypto.randomUUID();
-  const texts = [forms.en, forms.hi].filter((form) => form !== null);
-  const [form] = texts;
-  return held(db, [
-    db
-      .prepare(
-        `INSERT INTO message_wordings (id, message, version, category, image_header, revision, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ON CONFLICT (message, version) DO NOTHING`,
-      )
-      .bind(
-        id,
-        given.message,
-        version,
-        form?.category ?? "utility",
-        form?.imageHeader === true ? 1 : 0,
-        revision,
-        written.now.toISOString(),
-      ),
-    ...texts.map((each) => {
-      const set = setBy(each.language);
-      return db
-        .prepare(
-          `INSERT INTO message_wording_texts (wording_id, language, body, takes, buttons, set_by, set_at, status)
-           SELECT id, ?2, ?3, ?4, ?5, ?6, ?7, 'draft' FROM message_wordings WHERE revision = ?1`,
-        )
-        .bind(revision, each.language, ...textValues(each), set?.by ?? null, set?.at ?? null);
-    }),
-    audited(batch),
-  ]);
+  const { message } = given;
+  const rows = versionStatements(db, { message, version, forms, setBy, revision, now: written.now });
+  return held(db, [...rows, audited(batch)]);
 }
 
 /** Lets new words go that an edit brought back to the ones going out, while WhatsApp does not have them. */
@@ -262,16 +333,17 @@ async function backToGoing({ db, given, written }: Batch, next: Wording): Promis
 }
 
 export type WordingApproved = {
-  readonly outcome: "approved" | "conflict" | "nothing_new" | "language_missing" | "unreadable";
+  readonly outcome: "approved" | "conflict" | "nothing_new" | "language_missing" | "buttons_differ" | "unreadable";
 };
 
-/**
- * Approves a message's new words, both languages at once, under a name of their own at WhatsApp. Its end is random:
- * staging and production may share a number, and must not take each other's answers.
- */
+/** Approves a message's new words, both languages at once, under a name of their own at WhatsApp. */
 export async function approveWording(
   db: D1Database,
-  { message, revision, sentBy }: { readonly message: TemplateName; readonly revision: string; readonly sentBy: SentBy },
+  {
+    message,
+    revision,
+    sentBy,
+  }: { readonly message: WordedMessage; readonly revision: string; readonly sentBy: SentBy },
   written: Written,
 ): Promise<WordingApproved> {
   const { next } = await messageWords(db, message);
@@ -280,7 +352,8 @@ export async function approveWording(
   if (next.isUnread) return { outcome: "unreadable" };
   if (!isDraft(next)) return { outcome: "conflict" };
   if (next.texts.en === undefined || next.texts.hi === undefined) return { outcome: "language_missing" };
-  const name = `${message}_w${String(next.version)}_${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`;
+  if (next.texts.en.form.buttons.length !== next.texts.hi.form.buttons.length) return { outcome: "buttons_differ" };
+  const name = nameOf(message, next.version);
   const at = written.now.toISOString();
   const [approved] = await db.batch([
     db

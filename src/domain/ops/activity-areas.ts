@@ -73,6 +73,8 @@ const GROUP_AREAS: Readonly<Record<GroupOf<OwnAction>, ActivityArea>> = {
   kit_template: "stock",
   launch: "cities",
   lead: "clients",
+  flow_message: "settings",
+  call_words: "settings",
   message_words: "settings",
   no_show: "visits",
   number_change: "clients",

@@ -48,7 +48,7 @@ export interface ApprovedTemplate {
 /** A template by the name WhatsApp knows it by, which for words ops gave a message is one the code does not hold. */
 export type TemplateForm = Omit<ApprovedTemplate, "name"> & { readonly name: string };
 
-const STOP: ApprovedButton = { kind: "stop", label: "Stop these messages" };
+export const STOP: ApprovedButton = { kind: "stop", label: "Stop these messages" };
 const APP: ApprovedButton = { kind: "app", label: "Open the Mane Man app" };
 const ANSWER_HERE: ApprovedButton = { kind: "reply", label: QUESTIONS_WORDS.en.answerHere };
 

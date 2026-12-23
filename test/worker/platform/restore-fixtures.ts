@@ -94,6 +94,11 @@ export const ROWS_AT_T: readonly string[] = [
   `INSERT INTO message_wording_texts (wording_id, language, body, takes, buttons, set_by, set_at, status, asked_at)
      VALUES ('mw1', 'en', 'Hi {{1}}.', '[1]', '[]', 'ops@example.com', '${AT}', 'with_whatsapp', '${AT}'),
             ('mw1', 'hi', 'Namaste {{1}}.', '[1]', '[]', NULL, NULL, 'approved', NULL)`,
+  // A message ops wrote themselves, and the words of a call, approved with us alone.
+  `INSERT INTO flow_messages (id, name, kind, about_visit, revision, made_by, made_at)
+     VALUES ('own_0a1b2c3d4e5f0a1b2c3d4e5f', 'A thank you', 'visit', 1, 'r1', 'ops@example.com', '${AT}')`,
+  `INSERT INTO call_wordings (id, flow_id, step, version, words, revision, set_by, set_at, approved_by, approved_at)
+     VALUES ('cw1', 'after', 'call', 1, '{}', 'r1', 'ops@example.com', '${AT}', 'ops@example.com', '${AT}')`,
   `INSERT INTO calls (id, person_id, flow_run_id, flow_id, flow_step, flow_version, state, tries, tries_most, due_at, result, seconds, created_at, ended_at)
      VALUES ('ca1', 'p1', 'fr1', 'after', 'call', 1, 'ended', 1, 2, '${AT}', 'done', 48, '${AT}', '${AT}')`,
   `INSERT INTO call_stops (id, person_id, source, at) VALUES ('cs1', 'p1', 'on_call', '${AT}')`,

@@ -2010,7 +2010,7 @@ Made by `0325_own_messages.sql`.
 | `name` | TEXT | no |  |  |  |
 | `kind` | TEXT | no |  |  | What ops say it is, which its consent follows from (src/policy/own-messages.ts). |
 | `about_visit` | INTEGER | no |  |  | Whether the flow it is for is about a visit, so its words may say the visit's day. |
-| `copied_from` | TEXT | yes |  |  | The message it was copied from, whose words it goes in until it has its own; NULL for one written new. |
+| `copied_from` | TEXT | yes |  |  | The code's message it was copied from, whose details its words say and which it goes as; NULL for one of ops' own. |
 | `revision` | TEXT | no |  |  | New at each change, so a change made over an older one is refused. |
 | `made_by` | TEXT | no |  |  |  |
 | `made_at` | TEXT | no |  |  |  |
@@ -2822,7 +2822,7 @@ Made by `0324_message_wordings.sql`.
 
 Each set of new words ops give a WhatsApp message: its number, its name at WhatsApp, and who approved it and when (ADR 0442).
 
-Made by `0324_message_wordings.sql`.
+Made by `0324_message_wordings.sql`; changed by `0325_own_messages.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2838,6 +2838,7 @@ Made by `0324_message_wordings.sql`.
 | `went_out_at` | TEXT | yes |  |  | When both languages had passed, so clients first got them; kept where WhatsApp has since taken one back. |
 | `let_go_at` | TEXT | yes |  |  | When ops went back to the words going out, so these are no longer new ones; the row and its number are kept. |
 | `created_at` | TEXT | no |  |  |  |
+| `sent_as` | TEXT | yes |  |  | The template WhatsApp passed these words as, where they were copied with it; NULL where that is their own name. |
 
 Indexes:
 

@@ -1,7 +1,7 @@
 // Every message a seeded flow sends after a wait for a time has a kind the engine writes it as, and no other has.
 
 import { expect, it } from "vitest";
-import { TIMED_KINDS } from "../../../src/domain/flows/step-kinds.ts";
+import { TIMED_KINDS } from "../../../src/policy/timed-messages.ts";
 import { FlowDefinition } from "../../../src/policy/flows.ts";
 import { databaseThrough } from "../database/migrations.ts";
 

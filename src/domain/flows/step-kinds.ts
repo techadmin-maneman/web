@@ -5,35 +5,8 @@ import type { MessageKind } from "../../config/message-kinds.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import { GOOGLE_REVIEW_LINK } from "../../config/reviews.ts";
 import type { Action } from "../../policy/flow-walk.ts";
+import { isTimed, TIMED_KINDS, UNDER_LAUNCHES, type TimedTemplate } from "../../policy/timed-messages.ts";
 import { awaitingOf } from "../messages/template-rows.ts";
-
-/**
- * The kind each template of a timed step is written as. Several texts may be one kind, and what is once a visit or a
- * client is once by kind, whichever text went.
- */
-export const TIMED_KINDS = {
-  own_patch_reminder_v1: "visit_reminder",
-  visit_reminder_questions_v1: "visit_reminder",
-  visit_reminder_v1: "visit_reminder",
-  consultation_soon_v1: "consultation_soon",
-  consultation_follow_up_v3: "consultation_follow_up",
-  fit_nudge_v1: "fit_nudge",
-  fit_last_nudge_v1: "fit_last_nudge",
-  fit_aftercare_v4: "fit_aftercare",
-  first_check_in_v1: "first_check_in",
-  review_request_v1: "review_request",
-  second_check_in_v3: "second_check_in",
-  referral_nudge_v1: "referral_nudge",
-  own_patch_nudge_v1: "own_patch_nudge",
-  own_patch_care_v1: "own_patch_care",
-  next_visit_due_v1: "next_service_reminder",
-  next_visit_overdue_v1: "next_service_reminder",
-  credits_expiring_v2: "credits_expiring",
-} as const satisfies Partial<Record<TemplateName, MessageKind>>;
-type TimedTemplate = keyof typeof TIMED_KINDS;
-
-const isTimed = (template: string | undefined): template is TimedTemplate =>
-  template !== undefined && Object.hasOwn(TIMED_KINDS, template);
 
 /** The kind of message a step sends; null for one that sends none, or whose text is no timed one. */
 export const messageKindOf = (step: Pick<Action, "template">): MessageKind | null =>
@@ -86,15 +59,6 @@ const HELD_FOR_APPROVAL = [
 ] as const satisfies readonly TimedTemplate[];
 const isHeldForApproval = (template: TimedTemplate): boolean =>
   (HELD_FOR_APPROVAL as readonly TimedTemplate[]).includes(template);
-
-/** The messages the launch alert's consent is asked for; a visit's is for the rest. */
-const UNDER_LAUNCHES: ReadonlySet<MessageKind> = new Set<MessageKind>([
-  "fit_nudge",
-  "fit_last_nudge",
-  "review_request",
-  "referral_nudge",
-  "own_patch_nudge",
-]);
 
 /** What stands in the way of a message whoever it is to, as a test may give it. */
 export interface Held {

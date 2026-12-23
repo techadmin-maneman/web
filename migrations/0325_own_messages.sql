@@ -9,7 +9,7 @@ CREATE TABLE flow_messages (
   kind TEXT NOT NULL CHECK (kind IN ('visit', 'promotional')),
   -- Whether the flow it is for is about a visit, so its words may say the visit's day.
   about_visit INTEGER NOT NULL CHECK (about_visit IN (0, 1)),
-  -- The message it was copied from, whose words it goes in until it has its own; NULL for one written new.
+  -- The code's message it was copied from, whose details its words say and which it goes as; NULL for one of ops' own.
   copied_from TEXT,
   -- New at each change, so a change made over an older one is refused.
   revision TEXT NOT NULL,
@@ -18,6 +18,9 @@ CREATE TABLE flow_messages (
   changed_by TEXT,
   changed_at TEXT
 );
+
+-- The template WhatsApp passed these words as, where they were copied with it; NULL where that is their own name.
+ALTER TABLE message_wordings ADD COLUMN sent_as TEXT;
 
 CREATE TABLE call_wordings (
   id TEXT PRIMARY KEY,

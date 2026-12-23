@@ -2,6 +2,7 @@
 // details its words may say, and what its words are held to. None is in the code's templates.
 
 import { addsAddress, isWrittenIn, wordRefusal, type WordRefusal } from "./word-checks.ts";
+import type { TemplateName } from "../config/message-templates.ts";
 import type { MessagePurpose } from "./consents.ts";
 
 /** What ops say a message is. */
@@ -26,10 +27,14 @@ export const categoryOfOwn = (kind: OwnMessageKind): OwnCategory => CATEGORIES[k
 /** Whether words filed as `category` may go as a message of this kind: promotional ones never under a visit's consent. */
 export const mayGoAs = (kind: OwnMessageKind, category: string): boolean => category === CATEGORIES[kind];
 
+/** The ID of a message ops wrote, which a flow's step names it by: no template of the code's begins so. */
+export type OwnMessageId = `own_${string}`;
 const OWN_ID = /^own_[0-9a-f]{24}$/;
-/** Whether a flow's step names a message ops wrote: no template of the code's begins so. */
-export const isOwnMessage = (template: string): boolean => OWN_ID.test(template);
-export const newOwnMessageId = (): string => `own_${crypto.randomUUID().replaceAll("-", "").slice(0, 24)}`;
+export const isOwnMessage = (template: string): template is OwnMessageId => OWN_ID.test(template);
+export const newOwnMessageId = (): OwnMessageId => `own_${crypto.randomUUID().replaceAll("-", "").slice(0, 24)}`;
+
+/** A message whose words ops may give: one of the code's, or one they wrote. */
+export type WordedMessage = TemplateName | OwnMessageId;
 
 /** The details the words may say, by their number in them, "{{1}}". */
 export const OWN_DETAILS = { first_name: 1, visit_day: 2, booking_link: 3 } as const;

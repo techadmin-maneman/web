@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { STOP_LINKS } from "../../../src/config/message-templates.ts";
-import { TIMED_KINDS } from "../../../src/domain/flows/step-kinds.ts";
+import { TIMED_KINDS } from "../../../src/policy/timed-messages.ts";
 import {
   APP_SWITCH_SOURCES,
   CONSENT_PURPOSES,

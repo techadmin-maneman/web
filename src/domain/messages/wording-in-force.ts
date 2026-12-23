@@ -3,9 +3,12 @@
 
 import { z } from "zod";
 import type { TemplateForm } from "../../config/approved-templates.ts";
-import type { TemplateName } from "../../config/message-templates.ts";
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
+import type { WordedMessage } from "../../policy/own-messages.ts";
 import { FORM_COLUMNS, formOf, issueOf, numbersItsVariables } from "./template-form.ts";
+
+/** In SQL, what WhatsApp knows a version by: the template it was copied with, where it was, else its own name. */
+export const sentAsSql = (version: string): string => `COALESCE(${version}.sent_as, ${version}.name)`;
 
 /** In SQL, whether WhatsApp has passed both languages of the version whose ID is `id`. */
 export const passedSql = (id: string): string =>
@@ -26,10 +29,10 @@ const Row = z
   .refine(numbersItsVariables, "its text and its params do not match");
 
 /** Reads the words in force of each message, a row a language; none for one that has none of ops'. */
-export const wordsStatement = (db: D1Database, messages: readonly TemplateName[]): D1PreparedStatement =>
+export const wordsStatement = (db: D1Database, messages: readonly WordedMessage[]): D1PreparedStatement =>
   db
     .prepare(
-      `SELECT w.message, w.name, w.category, w.image_header, t.language, t.body, t.takes, t.buttons
+      `SELECT w.message, ${sentAsSql("w")} AS name, w.category, w.image_header, t.language, t.body, t.takes, t.buttons
        FROM json_each(?1) m
        JOIN message_wordings w ON w.id = ${inForceSql("m.value")}
        JOIN message_wording_texts t ON t.wording_id = w.id`,

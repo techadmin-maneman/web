@@ -1289,6 +1289,7 @@ export interface Rows {
     readonly went_out_at: string | null;
     readonly let_go_at: string | null;
     readonly created_at: string;
+    readonly sent_as: string | null;
   };
   readonly move_proposals: {
     readonly id: string;
