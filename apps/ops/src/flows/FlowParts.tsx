@@ -80,7 +80,11 @@ export function Held({ page, step, className }: { page: FlowPage; step: Reach; c
 /** Where a fall-off's people go, as it stands on its row. */
 function FallPlace({ page, drop }: { page: FlowPage; drop: Drop }) {
   const { fall, steps } = drop;
-  if (steps !== null) return <span className={styles.fallTo}>{copy.ofItsOwn(stepsIn(steps).length)}</span>;
+  if (steps !== null) {
+    const own = stepsIn(steps).length;
+    const ends = own === 0 && "next" in fall ? placeWords(page.flow, fall.next) : null;
+    return <span className={styles.fallTo}>{ends ?? copy.ofItsOwn(own)}</span>;
+  }
   if (isLost(page.flow, drop)) return <span className={classes(styles.fallTo, styles.lost)}>{copy.leadsNowhere}</span>;
   const isBack = "back" in fall;
   return (

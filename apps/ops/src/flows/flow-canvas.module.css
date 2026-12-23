@@ -19,15 +19,21 @@
 .canvas {
   --local-above: 302px; /* the page's head and the bar */
   --local-notice: 0px;
+  --local-refusal: 0px;
   --local-versions: 0px;
 
-  height: calc(100vh - var(--local-above) - var(--local-notice) - var(--local-versions));
+  height: calc(100vh - var(--local-above) - var(--local-notice) - var(--local-refusal) - var(--local-versions));
   min-height: calc(10 * var(--sp-48));
   overflow: auto;
 }
 
 .canvas.underNotice {
   --local-notice: 66px;
+}
+
+/* Under why an end was refused (./AddDrawer.tsx). */
+[data-refusal] + .frame .canvas {
+  --local-refusal: 66px;
 }
 
 /* Under the choice of the draft or what is live. */

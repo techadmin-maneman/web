@@ -2,7 +2,7 @@
 // switched off and on, and what is added to it. Every flow, person and count is made up.
 
 import type { Locator, Page, Route } from "@playwright/test";
-import { removed } from "../../apps/ops/src/flows/flow-edit.ts";
+import { fallAdded, fallChanged, OWN, removed } from "../../apps/ops/src/flows/flow-edit.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
@@ -10,6 +10,8 @@ import { drafted, OPEN } from "./fixtures/flows.ts";
 import { holding } from "./fixtures/whoami.ts";
 import { expectSending, heldBack } from "./form-drawer.ts";
 import { drawers, editing as words, supersededBy } from "../../apps/ops/src/content/flow-drawers.ts";
+import { flowChanges } from "../../src/policy/flow-diff.ts";
+import { FlowDefinition } from "../../src/policy/flows.ts";
 import { flows } from "../../apps/ops/src/content/flows.ts";
 
 type Flow = typeof OPEN;
@@ -157,9 +159,8 @@ test("asks once before a flow nobody is in goes off, and before a draft is disca
   expect(server.sent).toEqual([{ based_on: "mark-2" }]);
 });
 
-test("fits the window under a draft, so that the canvas alone scrolls", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await open(page, drafted());
+/** How far what is around the canvas scrolls, furthest. */
+async function scrollsAround(page: Page): Promise<number> {
   const over = await at(page, "follow_up").evaluate((step) => {
     const canvas = step.closest("[role=region]");
     const around: number[] = [];
@@ -169,8 +170,40 @@ test("fits the window under a draft, so that the canvas alone scrolls", async ({
     return around;
   });
   expect(over.length).toBeGreaterThan(0);
-  expect(Math.max(...over)).toBeLessThanOrEqual(0);
+  return Math.max(...over);
+}
+
+test("fits the window under a draft, so that the canvas alone scrolls", async ({ page }) => {
+  await page.setViewportSize(LAPTOP);
+  await open(page, drafted());
+  expect(await scrollsAround(page)).toBeLessThanOrEqual(0);
 });
+
+for (const size of [LAPTOP, PHONE]) {
+  test(`marks a fall-off that changed with a dot, and says one with no step yet ends, at ${String(size.width)} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    const was = drafted();
+    const [draft] = was.versions;
+    const now = FlowDefinition.parse(draft?.definition);
+    const falls = { at: "going_ahead:0", happens: "own_patch_unmarked", to: "still_going_ahead" } as const;
+    const added = { at: "going_ahead:0", happens: "first_fit_booked", to: OWN } as const;
+    const definition = fallAdded(fallChanged(now, "going_ahead.unmarked", falls, "added_end_2"), added, {
+      fall: "added_fall_1",
+      end: "added_end_1",
+    });
+    const changes = flowChanges(now, definition);
+    const versions = was.versions.map((version, at) => (at === 0 ? { ...version, definition } : version));
+    await open(page, { ...was, versions, draft_state: was.draft_state && { ...was.draft_state, changes } });
+    const head = at(page, "path:going_ahead:0");
+    const dots = head.getByRole("img");
+    await expect(dots).toHaveCount(2);
+    for (const dot of await dots.all()) expect(await dot.boundingBox()).toMatchObject({ width: 8, height: 8 });
+    await expect(head.getByText("End", { exact: true })).toBeVisible();
+    await expect(head).not.toContainText("0 steps");
+  });
+}
 
 test("gives the keyboard to the heading once a step is removed", async ({ page }) => {
   const was = drafted();
@@ -201,6 +234,7 @@ test("says aloud that an end was refused, and asks again where it is chosen agai
   };
   await end();
   await expect(page.getByRole("alert").filter({ hasText: words.errors.not_changeable })).toBeInViewport();
+  expect(await scrollsAround(page)).toBeLessThanOrEqual(0);
   await end();
   await expect(page.getByRole("alert").filter({ hasText: words.errors.not_changeable })).toBeInViewport();
   expect(server.sent).toHaveLength(2);

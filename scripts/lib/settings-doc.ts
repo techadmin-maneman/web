@@ -65,7 +65,7 @@ const CONSTANT_ROWS = Object.entries(environments)
 /** The rules, or the figures of one, that a flow's page holds. */
 const IN_FLOWS = OPS_SETTINGS.flatMap(({ name, fallback }) => {
   if (isSetInFlow(name)) return [`\`${name}\``];
-  const figures = typeof fallback === "object" ? Object.keys(insideFlows(name, { ...fallback })) : [];
+  const figures = typeof fallback === "object" ? Object.keys(insideFlows<unknown>(name, { ...fallback })) : [];
   return figures.map((figure) => `\`${name}.${figure}\``);
 }).join(", ");
 

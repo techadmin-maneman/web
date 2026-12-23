@@ -244,10 +244,10 @@ export const nameWords = (flow: FlowRead, step: Of<"message"> | Of<"call">): str
 
 /** Where a line leads, as a person would say it: a path's first wait by the path's own name. */
 export function placeWords(flow: FlowRead, id: string): string {
-  const named = PLACES[`${flow.id}.${id}`];
-  if (named !== undefined) return named;
   const step = flow.definition.steps.find((each) => each.id === id);
   if (step === undefined) return copy.nowhere;
+  const named = PLACES[`${flow.id}.${id}`];
+  if (named !== undefined) return named;
   if (step.kind === "wait") return waitWords(flow, step);
   if (step.kind === "branch") return askWords(flow, id);
   return step.kind === "end" ? copy.ends[step.outcome] : nameWords(flow, step);

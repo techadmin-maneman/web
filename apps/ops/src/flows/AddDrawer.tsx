@@ -239,9 +239,11 @@ function EndHere({ to, adding, onDone }: Omit<FormProps, "place"> & { adding: Ad
   const now = endingAt(to, place);
   if (refusal !== null) {
     return (
-      <Notice tone="bad">
-        <span role="alert">{refusal}</span>
-      </Notice>
+      <div data-refusal="">
+        <Notice tone="bad">
+          <span role="alert">{refusal}</span>
+        </Notice>
+      </div>
     );
   }
   if (!asked || now === null) return null;
