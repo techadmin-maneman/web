@@ -27,8 +27,9 @@ export interface Debt {
   readonly stillOwed: SystemAsk["stillOwed"];
   /** It was asked for before asks were kept, and may have been made. */
   readonly askedBefore?: boolean;
-  readonly settle: (refundId: string | null) => D1PreparedStatement;
-  /** Written with it once the payment is on its way back whole, or nothing was left to send. */
+  /** Settles it, and lets go what waited on that. */
+  readonly settle: (refundId: string | null) => readonly D1PreparedStatement[];
+  /** Written with it once all it owes is on its way back, by it or before it. */
   readonly sent?: D1PreparedStatement;
   /** Finance told of one Razorpay did not make, before it is settled. */
   readonly tell: (left: RefundLeft) => Promise<void>;
@@ -100,7 +101,8 @@ export async function settleDebt(db: D1Database, payments: PaymentsProvider, deb
   const sent = debt.sent === undefined ? [] : [debt.sent];
   // Made by an earlier ask of this debt, whose webhook has said so.
   if (before === null || before.answer === "made" || amount <= 0) {
-    await db.batch([debt.settle(null), over, ...sent]);
+    // One made and since failed is not on its way.
+    await db.batch([...debt.settle(null), over, ...(amount <= 0 ? sent : [])]);
     return before?.answer === "made" ? { kind: "refunded", amount: debt.amount } : { kind: "nothing_left" };
   }
   // One cut off is asked again under the receipt it had, as it may have been made.
@@ -115,7 +117,7 @@ export async function settleDebt(db: D1Database, payments: PaymentsProvider, deb
 
   const { outcome, ended } = asked;
   if (outcome.kind === "refunded") {
-    await db.batch([...ended, debt.settle(outcome.refundId), over, ...sent]);
+    await db.batch([...ended, ...debt.settle(outcome.refundId), over, ...sent]);
     return { kind: "refunded", amount };
   }
   const left: RefundLeft = {
@@ -123,6 +125,6 @@ export async function settleDebt(db: D1Database, payments: PaymentsProvider, deb
     ...{ amount, receipt, razorpayPaymentId: before.razorpay_payment_id, error: outcome.error },
   };
   await debt.tell(left);
-  await db.batch([...ended, debt.settle(null), over]);
+  await db.batch([...ended, ...debt.settle(null), over]);
   return { kind: "left_to_finance", left };
 }

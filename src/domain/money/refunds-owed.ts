@@ -10,7 +10,7 @@ import { HOUR_MS } from "../../lib/durations.ts";
 import type { Logger } from "../../log.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import { queueMessageOnce } from "../messages/queued-messages.ts";
-import { paymentsTab, type AlertOnce } from "../platform/alerts.ts";
+import { paymentsTab, resolveAlertStatement, type AlertOnce } from "../platform/alerts.ts";
 import { RULING_KEY } from "./refund-asks.ts";
 import { ASKS, paymentRefundAlert, refundLeftToOps, refundReceipt } from "./refunds.ts";
 import { settleDebt, waitingAlert, type Debt, type RefundLeft } from "./system-refunds.ts";
@@ -92,7 +92,7 @@ function debtOf(db: D1Database, deps: OwedDeps, row: OwedRow, now: Date): Debt {
     ...{ paymentId, key: row.id, amount, receipt: receiptOf(row), askedBefore: row.may_be_made === 1 },
     notes: kind === "advance" ? { payment_id: paymentId, reason: "fit cancelled" } : { appointment_id: appointmentId },
     stillOwed: { sql: STILL_OWED, id },
-    settle: () => db.prepare("UPDATE refunds_owed SET settled_at = ?2 WHERE id = ?1").bind(id, now.toISOString()),
+    settle: () => [db.prepare("UPDATE refunds_owed SET settled_at = ?2 WHERE id = ?1").bind(id, now.toISOString())],
     ...(kind === "not_fitted" ? { sent: toldOfRefund(db, { appointmentId, personId: row.person_id }, now) } : {}),
     tell: async (left) => {
       await deps.alertOnce({
@@ -149,23 +149,37 @@ export async function settleRefundsOwed(
 
 /** Every refund the system owes and has not settled, by the key its debt is asked under (./system-refunds.ts). */
 const ALL_WAITING = `
-  SELECT o.id AS key, o.payment_id, o.amount, o.what, o.created_at, o.appointment_id FROM refunds_owed o
-   WHERE o.settled_at IS NULL
+  SELECT o.id AS key, o.payment_id, o.amount, REPLACE(o.what, 'visit ' || o.appointment_id, 'a visit') AS what,
+         o.created_at, o.appointment_id
+    FROM refunds_owed o WHERE o.settled_at IS NULL
   UNION ALL
-  SELECT 'c-' || c.appointment_id, c.payment_id, c.refund_amount, 'for visit ' || c.appointment_id, c.created_at,
-         c.appointment_id
+  SELECT 'c-' || c.appointment_id, c.payment_id, c.refund_amount, 'for a cancelled visit', c.created_at, c.appointment_id
     FROM visit_changes c
    WHERE c.kind = 'cancelled' AND c.refund_settled_at IS NULL AND c.refund_amount > 0 AND c.razorpay_refund_id IS NULL
   UNION ALL
-  SELECT ${RULING_KEY}, NULL, n.amount, 'for the no-show of visit ' || n.appointment_id, n.created_at,
-         n.appointment_id
+  SELECT ${RULING_KEY}, NULL, n.amount, 'for a no-show', n.created_at, n.appointment_id
     FROM no_show_refunds n WHERE n.settled_at IS NULL`;
+
+/** Closes the alert of each debt that no longer waits: one told of as another run settled it, or with no payment left. */
+async function closeSettled(db: D1Database, now: Date): Promise<void> {
+  const { results } = await db
+    .prepare(
+      `SELECT l.key FROM alerts l
+       WHERE l.key >= ?1 AND l.key < ?2 AND l.resolved_at IS NULL
+         AND substr(l.key, length(?1) + 1) NOT IN (SELECT w.key FROM (${ALL_WAITING}) w)`,
+    )
+    // Every key that starts so: ";" follows ":".
+    .bind("refund_waiting:", "refund_waiting;")
+    .all<{ key: string }>();
+  if (results.length > 0) await db.batch(results.map(({ key }) => resolveAlertStatement(db, key, now)));
+}
 
 /** Finance told, once each, of a refund that has waited longer than an hour; it is still asked for by the job. */
 export async function tellOfWaitingRefunds(db: D1Database, alertOnce: AlertOnce, now: Date): Promise<number> {
+  await closeSettled(db, now);
   const { results } = await db
     .prepare(
-      `SELECT w.key, w.amount, w.what, p.razorpay_payment_id, pe.id AS person_id FROM (${ALL_WAITING}) w
+      `SELECT w.key, w.amount, w.what, w.appointment_id, p.razorpay_payment_id, pe.id AS person_id FROM (${ALL_WAITING}) w
          JOIN appointments a ON a.id = w.appointment_id
          LEFT JOIN people pe ON pe.id = a.person_id AND pe.erased_at IS NULL
          LEFT JOIN payments p ON p.id = w.payment_id
@@ -178,13 +192,18 @@ export async function tellOfWaitingRefunds(db: D1Database, alertOnce: AlertOnce,
       key: string;
       amount: number;
       what: string;
+      appointment_id: string;
       razorpay_payment_id: string | null;
       person_id: string | null;
     }>();
-  for (const { key, amount, what, razorpay_payment_id: payment, person_id: personId } of results) {
+  for (const { key, amount, what, appointment_id: visit, person_id: personId, ...row } of results) {
     await alertOnce({
       key: waitingAlert(key),
-      message: ALERT_WORDS.refund_waiting({ what: `${rupees(amount)} ${what}`, payment }),
+      message: ALERT_WORDS.refund_waiting({
+        what: `${rupees(amount)} ${what}`,
+        payment: row.razorpay_payment_id,
+        visit,
+      }),
       ...(personId === null ? {} : { link: paymentsTab(personId) }),
     });
   }

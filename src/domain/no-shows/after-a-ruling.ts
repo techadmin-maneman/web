@@ -12,6 +12,7 @@ import { ASKS, refundLeftToOps, refundReceipt } from "../money/refunds.ts";
 import { settleDebt, type Debt } from "../money/system-refunds.ts";
 import { visitPayment } from "../visits/visit-changes.ts";
 import { creditOfVisit } from "../messages/visit-message-text.ts";
+import { refundTold } from "../messages/visit-messages.ts";
 import { rupees } from "@maneman/web-kit/money";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 
@@ -94,17 +95,20 @@ export async function settleNoShowRefund(
   owed: OwedNoShowRefund,
   now: Date,
 ): Promise<boolean> {
-  const settle = (refundId: string | null) =>
+  const told = owed.why === "refunded on dispute" ? "no_show_dispute_ruled" : "no_show_decided";
+  const settle = (refundId: string | null) => [
     db
       .prepare(
         `UPDATE no_show_refunds SET asked_at = COALESCE(asked_at, ?2), settled_at = ?2,
            razorpay_refund_id = COALESCE(?3, razorpay_refund_id)
          WHERE id = ?1`,
       )
-      .bind(owed.id, now.toISOString(), refundId);
+      .bind(owed.id, now.toISOString(), refundId),
+    refundTold(db, owed.appointmentId, [told], now),
+  ];
   const payment = await visitPayment(db, owed.appointmentId);
   if (payment === null) {
-    await settle(null).run();
+    await db.batch(settle(null));
     return true;
   }
   const receipt = refundReceipt({ kind: "no_show", why: owed.why, appointmentId: owed.appointmentId });

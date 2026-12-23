@@ -201,6 +201,8 @@ describe("a refund the system owes", () => {
     expect(await env.DB.prepare("SELECT settled_at FROM refunds_owed").first("settled_at")).toBe(
       after(3).toISOString(),
     );
+    // It failed, so the client is not told that it is on its way.
+    expect((await env.DB.prepare("SELECT kind FROM outbound_messages").all()).results).toEqual([]);
   });
 });
 
@@ -294,6 +296,34 @@ describe("a refund that has waited an hour", () => {
     await drawerRefused();
     expect(await job(75)).toEqual([]);
     expect(payments.made.refunds).toHaveLength(1);
+    expect((await waiting()).results).toEqual([{ resolved_at: after(75).toISOString() }]);
+  });
+
+  it("reads whole without the visit's ID, which it names last", async () => {
+    await stillWaiting();
+    expect(await job(60)).toEqual([
+      expect.stringMatching(/ for a visit has waited over an hour, .* still open tomorrow\. Visit visit-1\./),
+    ]);
+  });
+
+  it("closes a ruling's as its visit's payment is found refunded whole", async () => {
+    const { payment, request } = await set("a no-show ruling's");
+    await drawerAsks(payment.id ?? "");
+    await request();
+    await env.DB.prepare("UPDATE refund_asks SET asked_at = ?1").bind(after(60).toISOString()).run();
+    await job(60);
+    expect((await waiting()).results).toEqual([{ resolved_at: null }]);
+
+    await env.DB.prepare("UPDATE payments SET status = 'refunded', refunded_amount = amount").run();
+    await job(75);
+    expect((await waiting()).results).toEqual([{ resolved_at: after(75).toISOString() }]);
+  });
+
+  it("closes one told of as another run settled its debt", async () => {
+    await stillWaiting();
+    await job(60);
+    await env.DB.prepare("UPDATE refunds_owed SET settled_at = ?1").bind(after(60).toISOString()).run();
+    await job(75);
     expect((await waiting()).results).toEqual([{ resolved_at: after(75).toISOString() }]);
   });
 

@@ -263,11 +263,14 @@ describe("POST /api/no-shows/disputes/:id/ruling", () => {
 
     expect(answer.status).toBe(200);
     expect(payments.made.refunds).toEqual([]);
+    const told = async () => (await env.DB.prepare("SELECT state, queued_at FROM outbound_messages").all()).results;
+    expect(await told()).toEqual([{ state: "waiting", queued_at: NOW.toISOString() }]);
     const later = new Date(NOW.getTime() + 11 * 60_000);
     expect(
       await settleOwedNoShowRefunds(env.DB, { ...deps, budget: createCallBudget(40), log: createLogger() }, later),
     ).toBe(1);
     expect(payments.made.refunds).toEqual([expect.objectContaining({ paymentId: "pay_visit", amount: 400000 })]);
+    expect(await told()).toEqual([{ state: "queued", queued_at: later.toISOString() }]);
   });
 
   it("refunds at most what is left of the payment, where some went back by hand since the charge", async () => {

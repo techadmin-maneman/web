@@ -6,6 +6,7 @@
 import type { CallBudget } from "../../lib/call-budget.ts";
 import type { Logger } from "../../log.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
+import { refundTold } from "../messages/visit-messages.ts";
 import { paymentsTab, type AlertOnce } from "../platform/alerts.ts";
 import { ASKS, refundLeftToOps, refundReceipt } from "./refunds.ts";
 import { settleDebt, type Debt } from "./system-refunds.ts";
@@ -81,13 +82,15 @@ async function settleRefund({
     ...{ paymentId: owed.paymentId, key: receipt, amount: owed.amount, receipt },
     notes: { appointment_id: owed.appointmentId, reason: `cancelled by ${owed.cancelledBy}` },
     stillOwed: { sql: STILL_OWED, id: owed.changeId },
-    settle: (refundId) =>
+    settle: (refundId) => [
       db
         .prepare(
           `UPDATE visit_changes SET razorpay_refund_id = COALESCE(?1, razorpay_refund_id), refund_settled_at = ?2
            WHERE id = ?3`,
         )
         .bind(refundId, now.toISOString(), owed.changeId),
+      refundTold(db, owed.appointmentId, ["cancel_confirmation", "visit_cancelled"], now),
+    ],
     tell: async ({ outcome, amount, razorpayPaymentId, error }) => {
       log.error("cancel_refund_failed", { appointment_id: owed.appointmentId, outcome, error });
       const what = `${rupees(amount)} for visit ${owed.appointmentId}, cancelled by ${owed.cancelledBy}`;

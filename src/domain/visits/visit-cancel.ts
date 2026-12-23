@@ -83,7 +83,10 @@ export async function cancelVisit({
   return { kind: "cancelled", refund: terms.cancel.refund, kept: terms.cancel.kept, refundPending: !settled };
 }
 
-/** Queues the client's message. One the queue refuses is in the outbox, and the sweeper sends it minutes later. */
+/**
+ * Queues the client's message. One the queue refuses is in the outbox, and the sweeper sends it minutes later, as it
+ * does one that waited for its refund.
+ */
 async function tellClient(deps: CancelDeps, messageId: string, log: Logger): Promise<void> {
   try {
     await deps.notify?.(messageId);
@@ -173,6 +176,7 @@ async function writeCancel(db: D1Database, terms: ChangeTerms, change: CancelOf,
     kind: messageKindOf(change),
     now,
     changeId: change.changeId,
+    refundOwed: refundOwed(terms, change) !== null,
   });
   const [claimed] = await db.batch([
     claimCancel(db, terms, change, now),

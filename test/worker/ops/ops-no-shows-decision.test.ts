@@ -199,9 +199,12 @@ describe("POST /api/no-shows/:id/decision", () => {
     );
     expect(payments.made.refunds).toEqual([]);
     expect(deps.alerts).toEqual([]);
+    const told = () => env.DB.prepare("SELECT state FROM outbound_messages WHERE kind = 'no_show_decided'").all();
+    expect((await told()).results).toEqual([{ state: "waiting" }]);
 
     const sweep = { ...deps, budget: createCallBudget(40), log: createLogger() };
     expect(await settleOwedNoShowRefunds(env.DB, sweep, new Date(NOW.getTime() + 5 * 60_000))).toBe(1);
+    expect((await told()).results).toEqual([{ state: "queued" }]);
     expect(payments.made.refunds).toEqual([expect.objectContaining({ paymentId: "pay_visit", amount: 200000 })]);
     expect(await settleOwedNoShowRefunds(env.DB, sweep, new Date(NOW.getTime() + 30 * 60_000))).toBe(0);
   });

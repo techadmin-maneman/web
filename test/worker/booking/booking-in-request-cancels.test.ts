@@ -235,6 +235,10 @@ describe("a visit cancelled, when something fails after it is cancelled", () => 
     return cancels + (await settleRefundsOwed(env.DB, asking, at(minutes * 60)));
   };
 
+  const told = async () =>
+    (await env.DB.prepare("SELECT state, queued_at FROM outbound_messages WHERE kind = 'cancel_confirmation'").all())
+      .results;
+
   const queueThatRefuses = () => ({ ...fakeQueue(), send: () => Promise.reject(new Error("Queue send failed")) });
 
   beforeEach(async () => {
@@ -255,8 +259,11 @@ describe("a visit cancelled, when something fails after it is cancelled", () => 
     // The payment could not be claimed, so Razorpay was not asked.
     expect(payments.made.refunds).toEqual([]);
     expect(await settled()).toEqual({ refund_settled_at: null });
+    // The message says the money went back, so it waits until it has.
+    expect(await told()).toEqual([{ state: "waiting", queued_at: NOW.toISOString() }]);
 
     expect(await refundPass(deps, 5)).toBe(1);
+    expect(await told()).toEqual([{ state: "queued", queued_at: at(5 * 60).toISOString() }]);
     expect(payments.made.refunds).toEqual([{ paymentId: "pay_visit", amount: 200000 }]);
     expect(deps.alerts).toEqual([]);
     expect(await settled()).toEqual({ refund_settled_at: at(5 * 60).toISOString() });
