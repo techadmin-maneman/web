@@ -7,7 +7,7 @@ import { AddForm } from "@maneman/ui/AddForm";
 import { Button } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
 import { EditableRow } from "@maneman/ui/EditableRow";
-import { Field, Select, type FieldControl } from "@maneman/ui/Field";
+import { Field, type FieldControl } from "@maneman/ui/Field";
 import { IconButton } from "@maneman/ui/IconButton";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -27,37 +27,15 @@ import { AfterRow } from "./EditRows.tsx";
 import { ON, pathAdded, pathAsks, pathMoved, pathRemoved } from "./flow-edit.ts";
 import { pathsOfStep } from "./flow-tree.ts";
 import type { FlowPage } from "./flow-view.ts";
+import { KeySelect } from "./KeySelect.tsx";
 import { isByStart, upper, whenWords, type FlowRead } from "./step-words.ts";
 import styles from "./step-drawer.module.css";
 
 type Branch = Extract<FlowStep, { kind: "branch" }>;
 
-function AskSelect(props: {
-  readonly flow: FlowRead;
-  readonly control: FieldControl | { readonly "aria-label": string };
-  readonly value: string;
-  readonly asks: readonly Condition[];
-  readonly onChange: (key: string) => void;
-}) {
-  const { flow, control, value, asks, onChange } = props;
-  return (
-    <Select
-      {...control}
-      width="area"
-      value={value}
-      onChange={(event) => {
-        onChange(event.target.value);
-      }}
-    >
-      {value === "" && <option value="">{words.choose}</option>}
-      {asks.map((asked) => (
-        <option key={keyOf(asked)} value={keyOf(asked)}>
-          {whenWords(flow, [asked])}
-        </option>
-      ))}
-    </Select>
-  );
-}
+/** What may be asked, each by its key and its words. */
+const askChoices = (flow: FlowRead, asks: readonly Condition[]) =>
+  asks.map((asked) => [keyOf(asked), whenWords(flow, [asked])] as const);
 
 /** The boxes of a path's conditions, any of which takes someone down it; each by its key, empty until it is chosen. */
 function AskBoxes(props: {
@@ -72,11 +50,13 @@ function AskBoxes(props: {
     <span className={styles.boxes}>
       {draft.map((key, at) => (
         <span key={String(at)} className={styles.pair}>
-          <AskSelect
-            flow={flow}
+          <KeySelect
             control={at === 0 ? control : { "aria-label": copy.orIf }}
             value={key}
-            asks={asks.filter((asked) => keyOf(asked) === key || !draft.includes(keyOf(asked)))}
+            choices={askChoices(
+              flow,
+              asks.filter((asked) => keyOf(asked) === key || !draft.includes(keyOf(asked))),
+            )}
             onChange={(next) => {
               type(draft.with(at, next));
             }}
@@ -178,11 +158,10 @@ function AddCondition(props: {
       <div className={form.fields}>
         <Field label={copy.if} className={form.field} box="is">
           {(control) => (
-            <AskSelect
-              flow={flow}
+            <KeySelect
               control={control}
               value={typed.is}
-              asks={asks}
+              choices={askChoices(flow, asks)}
               onChange={(is) => {
                 type({ ...typed, is });
               }}
@@ -191,20 +170,14 @@ function AddCondition(props: {
         </Field>
         <Field label={copy.then} className={form.field}>
           {(control) => (
-            <Select
-              {...control}
-              width="area"
+            <KeySelect
+              control={control}
               value={typed.to}
-              onChange={(event) => {
-                type({ ...typed, to: event.target.value });
+              choices={leads}
+              onChange={(to) => {
+                type({ ...typed, to });
               }}
-            >
-              {leads.map(([to, said]) => (
-                <option key={to} value={to}>
-                  {said}
-                </option>
-              ))}
-            </Select>
+            />
           )}
         </Field>
       </div>
