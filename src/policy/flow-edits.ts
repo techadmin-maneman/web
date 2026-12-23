@@ -94,24 +94,34 @@ function endsAfter({ steps }: FlowDefinition, wait: Wait, inDays: Wait): boolean
 
 /**
  * The waits in days whose end, midnight, may be when a wait ends: its own, or that of one before it, as a wait whose
- * time has come already is gone straight past.
+ * time has come already is gone straight past. `known` holds each wait's once found, as many ways may lead to one.
  */
-function midnightsOf(flow: FlowDefinition, wait: Wait, seen: ReadonlySet<string> = new Set()): Wait[] {
-  if ("events" in wait.until || seen.has(wait.id)) return [];
-  if ("days" in wait.until.by) return [wait];
-  const before = waitsBefore(flow, wait.id).flatMap((each) => midnightsOf(flow, each, new Set([...seen, wait.id])));
-  return before.filter((inDays) => !endsAfter(flow, wait, inDays));
+function midnightsOf(flow: FlowDefinition, wait: Wait, known: Map<string, readonly Wait[]>): readonly Wait[] {
+  const found = known.get(wait.id);
+  if (found !== undefined) return found;
+  // One that leads back to itself adds nothing, and is refused for that.
+  known.set(wait.id, []);
+  if ("events" in wait.until) return [];
+  const before =
+    "days" in wait.until.by
+      ? [wait]
+      : [...new Set(waitsBefore(flow, wait.id).flatMap((each) => midnightsOf(flow, each, known)))];
+  const its = before.filter((inDays) => inDays === wait || !endsAfter(flow, wait, inDays));
+  known.set(wait.id, its);
+  return its;
 }
 
 /**
  * The messages that would go at once as a wait in days is over, which is as its day begins, at midnight. No wait has a
  * time of day of its own; one that had would let them.
  */
-const inTheNight = (flow: FlowDefinition): string[] =>
-  flow.steps.flatMap((step) => {
+function inTheNight(flow: FlowDefinition): string[] {
+  const known = new Map<string, readonly Wait[]>();
+  return flow.steps.flatMap((step) => {
     if (step.kind !== "message" || step.goes !== "any_time") return [];
-    return waitsBefore(flow, step.id).some((wait) => midnightsOf(flow, wait).length > 0) ? [step.id] : [];
+    return waitsBefore(flow, step.id).some((wait) => midnightsOf(flow, wait, known).length > 0) ? [step.id] : [];
   });
+}
 
 /** Those an edit leaves so; one the version in force already sent so stays. */
 function newInTheNight(was: FlowDefinition, now: FlowDefinition): string[] {

@@ -122,6 +122,33 @@ describe("an edit of a flow", () => {
     expect(fromTheHour(base, base)).toBe(base);
   });
 
+  it(
+    "is looked over once for each wait, however many ways part and meet again before a message",
+    { timeout: 4000 },
+    () => {
+      const layers = 11;
+      const parted = Array.from({ length: layers }, (_, at): FlowStep[] => {
+        const next = at === layers - 1 ? "nudge" : `ask_${String(at + 1)}`;
+        const waits = [1, 2, 3].map((hours): FlowStep => ({
+          id: `wait_${String(at)}_${String(hours)}`,
+          kind: "wait",
+          until: { after: "visit", by: { hours: at * 3 + hours } },
+          next,
+        }));
+        const ways = [{ fact: "demo" }, { fact: "fit_booked" }].map((asks, way) => ({
+          when: [asks],
+          next: waits[way]?.id ?? "",
+        }));
+        return [
+          { id: `ask_${String(at)}`, kind: "branch", paths: ways, otherwise: waits[2]?.id ?? "" } as FlowStep,
+          ...waits,
+        ];
+      }).flat();
+      const now = flow([message("booked", "ask_0"), ...parted, { ...message("nudge", "end"), goes: "any_time" }, end]);
+      expect(editProblems(now, now, {})).toEqual([]);
+    },
+  );
+
   it("may not have one go at once after a short wait that a wait in days outlasts", () => {
     const after = (until: Extract<FlowStep, { kind: "wait" }>["until"]) =>
       flow([
