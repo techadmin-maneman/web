@@ -5143,6 +5143,19 @@
    "added": "2026-12-23",
    "ref": "test/worker/money/payment-refunds.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M475",
+   "class": "ui",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "a new way into a refusal is read in the words it gives there: a line that says something changed is true only where the page the person sees has changed, so the state is drawn with its list as it then stands",
+   "source": "PR 43 review round 5, ui",
+   "added": "2026-12-23",
+   "ref": "test/worker/money/payment-refunds.test.ts",
+   "automate": "test"
   }
  ]
 }
