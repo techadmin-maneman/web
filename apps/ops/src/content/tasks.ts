@@ -221,7 +221,7 @@ export const tasks = {
     unanswered_chat: "Past its reply-by time",
     message_undelivered: "WhatsApp refused a message",
     asked_for_person: "Asked our assistant for a person",
-    call_not_known: "Our assistant’s call may not have reached them",
+    call_not_known: "We don’t know how our assistant’s call went",
     erasure_follow_up: "Erased here, still to finish by hand",
     city_matter: "Sent to the city by Care",
     remedy_approval: "Over the Care limit",
@@ -585,7 +585,7 @@ export const tasks = {
         ...deleteCalls(calls),
       ].join(" "),
     asked_for_person: "On a call from our assistant",
-    call_not_known: "Our assistant’s call may not have reached them",
+    call_not_known: "We don’t know how our assistant’s call went",
     /** "Visit cancelled · WhatsApp refused it (131049)". */
     message_undelivered: (kind: string, code: string | null) =>
       keptWhole(`${kind} · WhatsApp refused it${code === null ? "" : ` (${code})`}`),

@@ -33,7 +33,7 @@ export const SAID_RESULTS = [
 /** The results of a call that reached nobody. */
 const UNREACHED: ReadonlySet<CallResult> = new Set<CallResult>(["no_answer", "busy", "voicemail", "failed"]);
 
-/** Whether a call is tried again. One where somebody spoke never is, whatever became of it. */
+/** Whether a call is tried again. One that failed after somebody spoke never is. */
 export const isTriedAgain = (
   ended: { readonly result: CallResult; readonly seconds: number },
   tries: { readonly made: number; readonly most: number },
