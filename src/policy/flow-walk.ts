@@ -6,6 +6,7 @@
 import { indiaDate } from "../lib/india-time.ts";
 import { cameAt, cameIfBefore, hadCome, openSpan, type Late, type Length, type ValueOf } from "./flow-times.ts";
 import type { Answers } from "./calls.ts";
+import { hasReplied } from "./flow-changes.ts";
 import type { FLOW_EVENTS, FLOW_FACTS, FlowStep } from "./flows.ts";
 
 type Of<Kind extends FlowStep["kind"]> = Extract<FlowStep, { kind: Kind }>;
@@ -85,13 +86,6 @@ interface Walked {
 export const isWait = (step: Step): step is Wait => step.kind === "wait";
 export const isBranch = (step: Step): step is Branch => step.kind === "branch";
 export const isEnd = (step: Step): step is End => step.kind === "end";
-
-/** Whether they wrote to us after a step's message went, or, with no step, after the last that did. */
-export function hasReplied({ done, wroteAt }: RunNow, step?: string): boolean {
-  const steps = step === undefined ? [...done.values()] : [done.get(step)];
-  const went = steps.flatMap((each) => (each?.result === "sent" ? each.at.getTime() : []));
-  return wroteAt instanceof Date && went.length > 0 && wroteAt.getTime() > Math.max(...went);
-}
 
 /** Whether a condition is met, `asGiven` the consents taken as given. */
 export function isMet(

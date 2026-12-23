@@ -2,7 +2,8 @@
 // a question of the facts as they stand, so one told twice, late or out of order moves nobody who should not move, and
 // one nobody told of is found at the next look.
 
-import { hasReplied, type FlowFact, type RunNow } from "./flow-walk.ts";
+// Types alone: flows.ts reads the names here as it loads, and flow-walk.ts leads back to it.
+import type { FlowFact, RunNow } from "./flow-walk.ts";
 
 export const FLOW_CHANGES = [
   "demo_lost",
@@ -52,6 +53,13 @@ const HOLDS: Readonly<Record<Exclude<FlowChange, "replied">, (is: Is) => boolean
   credits_given_back: (is) => !is("credits_used"),
 };
 
+/** Whether they wrote to us after a step's message went, or, with no step, after the last that did. */
+export function hasReplied({ done, wroteAt }: Pick<RunNow, "done" | "wroteAt">, step?: string): boolean {
+  const steps = step === undefined ? [...done.values()] : [done.get(step)];
+  const went = steps.flatMap((each) => (each?.result === "sent" ? each.at.getTime() : []));
+  return wroteAt instanceof Date && went.length > 0 && wroteAt.getTime() > Math.max(...went);
+}
+
 /** Whether a change has come about, by the facts as they stand. */
-export const hasCome = (change: FlowChange, run: RunNow): boolean =>
+export const hasCome = (change: FlowChange, run: Pick<RunNow, "facts" | "done" | "wroteAt">): boolean =>
   change === "replied" ? hasReplied(run) : HOLDS[change]((fact) => run.facts.has(fact));
