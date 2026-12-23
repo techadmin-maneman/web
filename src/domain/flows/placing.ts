@@ -48,10 +48,10 @@ interface PlacedPerson {
   readonly coming: readonly Coming[];
 }
 
-/** The steps one leads to; of a wait, also the one gone to where its time had passed, or nothing came. */
+/** The steps one leads to; also the one gone to where a wait's time had passed, or where nothing came. */
 function nextsOf(step: Exclude<Walkable["steps"][number], { kind: "end" }>): string[] {
   if (isBranch(step)) return [step.otherwise, ...step.paths.map(({ next }) => next)];
-  if (!isWait(step)) return [step.next];
+  if (!isWait(step)) return step.if_none === undefined ? [step.next] : [step.next, step.if_none];
   const other = "events" in step.until ? step.until.if_none : step.until.if_past;
   return typeof other === "string" ? [step.next, other] : [step.next];
 }
