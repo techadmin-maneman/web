@@ -40,4 +40,10 @@ describe("the client app’s copy", () => {
   ])("says no %s", (_, pattern) => {
     expect(strings.filter((each) => pattern.test(each))).toEqual([]);
   });
+
+  it("says how a dispute was ruled, never that its refund was made, as that can still be waiting", () => {
+    const ruled = [...Object.values(app.issues.ruled), ...Object.values(app.visits.detail.noShow.disputed)];
+    expect(ruled.length).toBeGreaterThan(3);
+    expect(ruled.filter((each) => /refund/i.test(each))).toEqual([]);
+  });
 });
