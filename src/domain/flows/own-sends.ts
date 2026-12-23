@@ -90,11 +90,12 @@ async function refusedForVisit(
              UNION ALL
              SELECT was_start, created_at FROM dispatch_moves WHERE appointment_id = ?1 AND now_start <> was_start) moved
            WHERE moved.created_at >= ?2 ORDER BY moved.created_at LIMIT 1), a.window_start) AS start_then
-       FROM appointments a WHERE a.id = ?1 AND a.deleted_at IS NULL AND a.status <> 'cancelled'`,
+       FROM appointments a
+       WHERE a.id = ?1 AND a.deleted_at IS NULL AND a.status <> 'cancelled' AND a.window_start IS NOT NULL`,
     )
     .bind(visitId, writtenAt)
-    .first<{ start: string | null; start_then: string; is_booked: number }>();
-  if (visit === null || visit.start === null) return "its visit is not there";
+    .first<{ start: string; start_then: string; is_booked: number }>();
+  if (visit === null) return "its visit is not there";
   const read = FlowDefinition.safeParse(JSON.parse(definition));
   if (!read.success) return "its flow cannot be read";
   return visitRefusal(
