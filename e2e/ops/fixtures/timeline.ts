@@ -177,6 +177,20 @@ export const CALLS_STORY = {
   ],
 } satisfies Timeline;
 
+const MESSAGE = { kind: "message", by: NOBODY, flow: "New lead" } as const;
+
+/** What a flow sent a lead beside its call: one in its words, and one sent before they were kept. */
+export const MESSAGES_STORY = {
+  lines: [
+    {
+      ...{ ...MESSAGE, id: "m-2", at: "2027-09-21T04:34:00.000Z", message: "fit_nudge" },
+      text: "Pick a day for your free demo at home.",
+    },
+    ...CALLS_STORY.lines.filter(({ id }) => id === "call-4"),
+    { ...MESSAGE, id: "m-1", at: "2027-09-16T04:06:00.000Z", message: "consultation_confirmation", text: null },
+  ],
+} satisfies Timeline;
+
 export const SAID_ON_A_CALL: OpsReply<"/api/clients/{id}/calls/{call_id}/transcript"> = {
   turns: [
     { who: "assistant", said: "Hello, am I speaking to Rohit?" },

@@ -37629,6 +37629,25 @@ export interface components {
                 name: string | null;
             };
             /** @enum {string} */
+            kind: "message";
+            /** @description What the message is, as visit_reminder. */
+            message: string;
+            /** @description The name of the flow that sent it. */
+            flow: string;
+            /** @description Its words as they went; null for one sent before they were kept. */
+            text: string | null;
+        } | {
+            /** @description One line's alone, within its kind. */
+            id: string;
+            /** Format: date-time */
+            at: string;
+            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name. */
+            by: {
+                /** @enum {string} */
+                side: "client" | "staff" | "technician" | "nobody";
+                name: string | null;
+            };
+            /** @enum {string} */
             kind: "follow_up";
             /** @description When they are contacted next; null where the log kept only that one was set. */
             due: string | null;
@@ -41431,6 +41450,7 @@ export interface components {
                             plus?: number;
                         };
                     };
+                    at?: string;
                     if_past?: string;
                 } | {
                     after: ("trigger" | "visit" | "service_due" | "credits_end") | {
@@ -41455,6 +41475,7 @@ export interface components {
                             plus?: number;
                         };
                     };
+                    at?: string;
                     if_past?: string;
                 } | {
                     events: ("number_left" | "messaged_us" | "tryon_done" | "area_not_served" | "area_opened" | "site_booking_answered" | "visit_booked" | "visit_moved" | "move_proposed" | "visit_cancelled" | "booking_given_back" | "technician_on_the_way" | "technician_at_gate" | "technician_running_late" | "technician_arrived" | "client_not_home" | "no_show_ruled" | "dispute_ruled" | "demo_done" | "fit_done" | "service_done" | "own_patch_service_done" | "service_due" | "payment_asked" | "payment_made" | "nothing_to_pay" | "refund_made" | "credits_ending" | "friend_fitted" | "referral_ruled" | "own_patch_marked" | "batch_recalled" | "code_asked" | "concern_raised" | "concern_answered" | "deletion_asked" | "deletion_ruled")[];
@@ -41552,12 +41573,12 @@ export interface components {
                     falls?: ({
                         id: string;
                         /** @enum {string} */
-                        happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                        happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                         next: string;
                     } | {
                         id: string;
                         /** @enum {string} */
-                        happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                        happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                         /** @enum {boolean} */
                         back: true;
                     })[];
@@ -41566,12 +41587,12 @@ export interface components {
                 else_falls?: ({
                     id: string;
                     /** @enum {string} */
-                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                     next: string;
                 } | {
                     id: string;
                     /** @enum {string} */
-                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                     /** @enum {boolean} */
                     back: true;
                 })[];
@@ -41585,12 +41606,12 @@ export interface components {
             falls?: ({
                 id: string;
                 /** @enum {string} */
-                happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                 next: string;
             } | {
                 id: string;
                 /** @enum {string} */
-                happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                 /** @enum {boolean} */
                 back: true;
             })[];
@@ -41601,12 +41622,12 @@ export interface components {
                 falls: ({
                     id: string;
                     /** @enum {string} */
-                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                     next: string;
                 } | {
                     id: string;
                     /** @enum {string} */
-                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back" | "replied";
                     /** @enum {boolean} */
                     back: true;
                 })[];

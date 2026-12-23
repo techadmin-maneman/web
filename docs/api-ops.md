@@ -54379,6 +54379,84 @@ Request body:
         "kind": {
           "type": "string",
           "enum": [
+            "message"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "description": "What the message is, as visit_reminder."
+        },
+        "flow": {
+          "type": "string",
+          "description": "The name of the flow that sent it."
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its words as they went; null for one sent before they were kept."
+        }
+      },
+      "required": [
+        "id",
+        "at",
+        "by",
+        "kind",
+        "message",
+        "flow",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "One line's alone, within its kind."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "by": {
+          "type": "object",
+          "properties": {
+            "side": {
+              "type": "string",
+              "enum": [
+                "client",
+                "staff",
+                "technician",
+                "nobody"
+              ]
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "side",
+            "name"
+          ],
+          "additionalProperties": false,
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
             "follow_up"
           ]
         },
@@ -72345,6 +72423,10 @@ Request body:
                           }
                         ]
                       },
+                      "at": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
                       "if_past": {
                         "type": "string",
                         "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
@@ -72508,6 +72590,10 @@ Request body:
                             "additionalProperties": false
                           }
                         ]
+                      },
+                      "at": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
                       },
                       "if_past": {
                         "type": "string",
@@ -73326,7 +73412,8 @@ Request body:
                                   "lost_or_unmarked",
                                   "person_put_right",
                                   "credits_used",
-                                  "credits_given_back"
+                                  "credits_given_back",
+                                  "replied"
                                 ]
                               },
                               "next": {
@@ -73368,7 +73455,8 @@ Request body:
                                   "lost_or_unmarked",
                                   "person_put_right",
                                   "credits_used",
-                                  "credits_given_back"
+                                  "credits_given_back",
+                                  "replied"
                                 ]
                               },
                               "back": {
@@ -73432,7 +73520,8 @@ Request body:
                             "lost_or_unmarked",
                             "person_put_right",
                             "credits_used",
-                            "credits_given_back"
+                            "credits_given_back",
+                            "replied"
                           ]
                         },
                         "next": {
@@ -73474,7 +73563,8 @@ Request body:
                             "lost_or_unmarked",
                             "person_put_right",
                             "credits_used",
-                            "credits_given_back"
+                            "credits_given_back",
+                            "replied"
                           ]
                         },
                         "back": {
@@ -73567,7 +73657,8 @@ Request body:
                   "lost_or_unmarked",
                   "person_put_right",
                   "credits_used",
-                  "credits_given_back"
+                  "credits_given_back",
+                  "replied"
                 ]
               },
               "next": {
@@ -73609,7 +73700,8 @@ Request body:
                   "lost_or_unmarked",
                   "person_put_right",
                   "credits_used",
-                  "credits_given_back"
+                  "credits_given_back",
+                  "replied"
                 ]
               },
               "back": {
@@ -73677,7 +73769,8 @@ Request body:
                         "lost_or_unmarked",
                         "person_put_right",
                         "credits_used",
-                        "credits_given_back"
+                        "credits_given_back",
+                        "replied"
                       ]
                     },
                     "next": {
@@ -73719,7 +73812,8 @@ Request body:
                         "lost_or_unmarked",
                         "person_put_right",
                         "credits_used",
-                        "credits_given_back"
+                        "credits_given_back",
+                        "replied"
                       ]
                     },
                     "back": {

@@ -187,6 +187,40 @@ describe("GET /api/clients/{id}/timeline", () => {
     expect((await read("call-9")).status).toBe(404);
   });
 
+  it("tells each message a flow sent, once it has gone, by the flow's name and in its words", async () => {
+    await run(
+      `INSERT INTO flows (id, name, position, is_on, locked, step_locks) VALUES ('f-1', 'New lead', 90, 0, 0, '{}')`,
+    );
+    await writeRow("flow_versions", { flow_id: "f-1", version: 1, definition: '{"steps":[]}' }, {});
+    await run(
+      `INSERT INTO flow_runs (id, flow_id, version, person_id, subject_kind, subject_id, event, counted_from, moment_at, started_at)
+       VALUES ('r-1', 'f-1', 1, ?1, 'person', ?1, 'came', ?2, ?2, ?2)`,
+      ...[PERSON, "2026-09-02T04:00:00.000Z"],
+    );
+    const aMessage = (id: string, change: Partial<RowOf<"outbound_messages">>) =>
+      writeRow(
+        "outbound_messages",
+        {
+          ...{ id, person_id: PERSON, kind: "fit_nudge", subject_kind: "person", subject_id: PERSON, state: "sent" },
+          ...{ created_at: "2026-09-02T04:05:00.000Z", sent_at: "2026-09-02T04:06:00.000Z", text: "Pick a day." },
+          ...{ flow_run_id: "r-1", flow_step: id, ...change },
+        },
+        {},
+      );
+    await aMessage("m-1", {});
+    // One waiting or refused has not reached them, and one no flow sent is in their chat alone.
+    await aMessage("m-2", { state: "queued", sent_at: null, text: null });
+    await aMessage("m-3", { state: "failed" });
+    await aMessage("m-4", { flow_run_id: null, flow_step: null });
+
+    expect(await of("message")).toEqual([
+      {
+        ...{ id: "m-1", at: "2026-09-02T04:06:00.000Z", by: { side: "nobody", name: null }, kind: "message" },
+        ...{ message: "fit_nudge", flow: "New lead", text: "Pick a day." },
+      },
+    ]);
+  });
+
   it("keeps every follow-up set, with when each was for, once a later one has taken its place", async () => {
     await aContact("2026-09-01T05:00:00.000Z", new Date("2026-09-03T05:30:00.000Z"));
     await aContact("2026-09-03T06:00:00.000Z", new Date("2026-09-08T05:30:00.000Z"));

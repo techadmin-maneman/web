@@ -74,6 +74,15 @@ const TimelineLineSchema = z
     z
       .object({
         ...line,
+        kind: z.literal("message"),
+        message: z.string().openapi({ description: "What the message is, as visit_reminder." }),
+        flow: z.string().openapi({ description: "The name of the flow that sent it." }),
+        text: words.openapi({ description: "Its words as they went; null for one sent before they were kept." }),
+      })
+      .strict(),
+    z
+      .object({
+        ...line,
         kind: z.literal("follow_up"),
         due: z.union([instant, z.null()]).openapi({
           description: "When they are contacted next; null where the log kept only that one was set.",

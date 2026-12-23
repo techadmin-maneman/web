@@ -55,6 +55,13 @@ export type TimelineLine =
         readonly answer: Answer | null;
       }[];
     })
+  /** A message a flow sent (./flow-message-lines.ts), by its kind; its words are null where they were not kept. */
+  | (Line & {
+      readonly kind: "message";
+      readonly message: string;
+      readonly flow: string;
+      readonly text: string | null;
+    })
   /** `due`: when they are contacted next; null where the entry kept only that one was set. */
   | (Line & { readonly kind: "follow_up"; readonly due: string | null })
   | (Line & {
