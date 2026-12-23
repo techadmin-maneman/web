@@ -2,6 +2,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import type { ConsentSource } from "../../../src/policy/consents.ts";
 import { mayBeCalledSql } from "../../../src/domain/messages/call-stops.ts";
 import { stopBeforeKnown, stopByReply, toldToStop, withdraw } from "../../../src/domain/messages/stop-messages.ts";
 import { captureLogs, markDatabase } from "../basics.ts";
@@ -23,12 +24,13 @@ const mayBeCalled = async () =>
     .bind(PERSON)
     .first("may")) === 1;
 
-const agreesToContact = (at: string) =>
+/** Their yes to be contacted, from the form inside WhatsApp, which proves their number, or from one anyone may fill in. */
+const agreesToContact = (at: string, source: ConsentSource = "whatsapp_booking") =>
   env.DB.prepare(
     `INSERT INTO consents (id, person_id, purpose, notice_version, granted, created_at, source)
-     VALUES (?1, ?2, 'contact', 'v1', 1, ?3, 'site_waitlist')`,
+     VALUES (?1, ?2, 'contact', 'v1', 1, ?3, ?4)`,
   )
-    .bind(crypto.randomUUID(), PERSON, at)
+    .bind(crypto.randomUUID(), PERSON, at, source)
     .run();
 
 const WAYS: readonly (readonly [string, () => Promise<unknown>])[] = [
@@ -67,6 +69,15 @@ describe("someone who asks us to stop", () => {
     await agreesToContact("2026-10-06T06:00:00Z");
     expect(await mayBeCalled()).toBe(true);
   });
+
+  it.each(["site_waitlist", "referral_landing"] as const)(
+    "is not called again for a form anyone could fill in with their number, on %s",
+    async (source) => {
+      await env.DB.batch(toldToStop(env.DB, { ...said, source: "on_call" }));
+      await agreesToContact("2026-10-06T06:00:00Z", source);
+      expect(await mayBeCalled()).toBe(false);
+    },
+  );
 
   it("may still be called after a stop link, which ends the messages it came with alone", async () => {
     await withdraw(env.DB, { ...said, purposes: ["whatsapp_visits"], source: "message_link", ipHash: null });
