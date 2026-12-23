@@ -54,5 +54,5 @@ and the other old.
   message is kept and passed, and not sent yet.
 - One more statement in the read each message sent makes, in the same batch.
 - A job more in the cron, which asks MSG91 nothing while no message has new words.
-- Tests: `test/worker/messages/message-words.test.ts`, `test/worker/messages/words-at-whatsapp.test.ts`,
-  `test/worker/messages/words-sent.test.ts`.
+- Tests: `test/worker/messages/wordings.test.ts`, `test/worker/messages/wordings-at-whatsapp.test.ts`,
+  `test/worker/messages/wordings-sent.test.ts`, `test/worker/messages/template-payload.test.ts`.

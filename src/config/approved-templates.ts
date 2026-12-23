@@ -45,6 +45,9 @@ export interface ApprovedTemplate {
   readonly buttons: readonly ApprovedButton[];
 }
 
+/** A template by the name WhatsApp knows it by, which for words ops gave a message is one the code does not hold. */
+export type TemplateForm = Omit<ApprovedTemplate, "name"> & { readonly name: string };
+
 const STOP: ApprovedButton = { kind: "stop", label: "Stop these messages" };
 const APP: ApprovedButton = { kind: "app", label: "Open the Mane Man app" };
 const ANSWER_HERE: ApprovedButton = { kind: "reply", label: QUESTIONS_WORDS.en.answerHere };
@@ -209,7 +212,7 @@ export function approvedTemplate(name: TemplateName, language: ChatLanguage = "e
 }
 
 /** Our params in the approved template's order; null when one it takes is missing. */
-export function approvedParams(template: ApprovedTemplate, params: readonly string[]): string[] | null {
+export function approvedParams(template: Pick<ApprovedTemplate, "takes">, params: readonly string[]): string[] | null {
   const values = template.takes.map((position) => params[position - 1]);
   return values.every((value): value is string => value !== undefined) ? values : null;
 }
@@ -222,7 +225,7 @@ export interface TemplateFill {
 }
 
 /** Whether a message has all a template asks for: the params its text and buttons take, its picture and its stop link. */
-export function canFill(template: ApprovedTemplate, { params, picture, stopLink }: TemplateFill): boolean {
+export function canFill(template: TemplateForm, { params, picture, stopLink }: TemplateFill): boolean {
   if (approvedParams(template, params) === null || (template.imageHeader && !picture)) return false;
   return template.buttons.every((button) => {
     if (button.kind === "link") return params[button.param - 1] !== undefined;

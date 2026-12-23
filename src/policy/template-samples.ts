@@ -1,10 +1,10 @@
 // What each WhatsApp template's variables might say, for WhatsApp's reviewers: our params in our order
-// (src/config/message-templates.ts), which ./whatsapp-templates.ts puts in each approved template's own order. Every
-// name and number is made up.
+// (src/config/message-templates.ts), which src/providers/messaging/template-payload.ts puts in each template's own
+// order. Every name and number is made up.
 
-import type { TemplateName } from "../../src/config/message-templates.ts";
-import type { ChatLanguage } from "../../src/config/whatsapp-menu.ts";
-import { hindiParams, hindiVisitParams } from "../../src/policy/hindi-messages.ts";
+import type { TemplateName } from "../config/message-templates.ts";
+import type { ChatLanguage } from "../config/whatsapp-menu.ts";
+import { hindiParams, hindiVisitParams } from "./hindi-messages.ts";
 
 /** A visit's params: first name, visit, day, arrival, technician, amount, reference, refund to, minutes, back. */
 const VISIT = [
