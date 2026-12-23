@@ -83,10 +83,9 @@ export function clearTester(technicianIds: readonly string[], personIds: readonl
     // A client's rating of the visit (docs/decisions/0260-ratings.md).
     `DELETE FROM visit_ratings WHERE appointment_id IN (SELECT id FROM appointments WHERE technician_id IN (${ids}));`,
     // Where they were on a visit, and any SOS they tried (docs/decisions/0248-safety.md).
-    `DELETE FROM visit_positions WHERE technician_id IN (${ids});`,
-    `DELETE FROM sos_alerts WHERE technician_id IN (${ids});`,
-    `DELETE FROM kit_requests WHERE technician_id IN (${ids});`,
-    `DELETE FROM reschedule_requests WHERE technician_id IN (${ids});`,
+    ...["visit_positions", "sos_alerts", "kit_requests", "reschedule_requests"].map(
+      (table) => `DELETE FROM ${table} WHERE technician_id IN (${ids});`,
+    ),
     // Their alerts, written by the cron and by ops' changes to the jobs (docs/decisions/0250-guides-and-alerts.md).
     `DELETE FROM tech_alerts WHERE technician_id IN (${ids})
        OR appointment_id IN (SELECT id FROM appointments WHERE technician_id IN (${ids}));`,
