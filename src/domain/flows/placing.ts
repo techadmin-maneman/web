@@ -174,7 +174,7 @@ export async function placePeople(
     reminderHoursAt(db, now),
     loadFlows(db, [given.flow]),
   ]);
-  const flow = loaded?.flow ?? null;
+  const flow = loaded?.on === true ? loaded.flow : null;
   const steps = flow?.versions.get(flow.version)?.steps;
   const pass: Pass = { db, now, log: createLogger(), hours, valueOf: figuresOf(inputs), kinds: {} };
   const sources = TIMED_SOURCES.filter((each) => each.flow === given.flow);

@@ -61,12 +61,11 @@ const mayStillGoSql = (c: string, { pass, sources }: Served, bind: Bind): string
        AND p.erased_at IS NULL AND ${hasNumberSql("p.mobile_e164")} AND NOT ${askedNotSql("p.id")} AND ${mayBeCalledSql("p.id")})`;
 
 /**
- * That it may be placed in this hour of India's: its flow is on, nothing told of its person is yet to be looked at, no
- * other call of theirs is under way, and none was answered with nobody able to tell what they said.
+ * That it may be placed in this hour of India's: nothing told of its person is yet to be looked at, no other call of
+ * theirs is under way, and none was answered with nobody able to tell what they said.
  */
 const mayGoNowSql = (c: string, hour: string, now: Date, bind: Bind): string =>
-  `EXISTS (SELECT 1 FROM flows f WHERE f.id = ${c}.flow_id AND f.is_on = 1)
-   AND NOT EXISTS (SELECT 1 FROM flow_events e WHERE e.person_id = ${c}.person_id AND e.looked_at IS NULL)
+  `NOT EXISTS (SELECT 1 FROM flow_events e WHERE e.person_id = ${c}.person_id AND e.looked_at IS NULL)
    AND NOT EXISTS (SELECT 1 FROM calls o WHERE o.person_id = ${c}.person_id AND o.id <> ${c}.id
      AND o.state IN ('placing', 'placed') AND o.placed_at > ${bind(new Date(now.getTime() - HOLDS_NEXT_MS).toISOString())})
    AND NOT EXISTS (SELECT 1 FROM calls o WHERE o.person_id = ${c}.person_id AND o.id <> ${c}.id AND ${holdsNextSql("o")})

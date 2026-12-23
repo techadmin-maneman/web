@@ -3,12 +3,12 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
-import { AFTER_DEMO } from "../../../src/domain/flows/after-visit.ts";
+import { AFTER_DEMO, FIT_NUDGES } from "../../../src/domain/flows/after-visit.ts";
 import type { App } from "../../../src/http/context.ts";
 import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW } from "../helpers.ts";
 import { post } from "../ops/staff-fixtures.ts";
-import { passOf } from "./timed-pass.ts";
+import { passOf, remindOfTomorrow } from "./timed-pass.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 const HOUR = 3_600_000;
@@ -52,6 +52,32 @@ it("keeps whoever is in it where ops let them finish, and stops them where they 
   expect(await switched(true)).toBe(200);
   await passOf([AFTER_DEMO], evening());
   expect(await runs()).toEqual(["left"]);
+});
+
+it("sends whoever finishes what is left of it, and those stopped nothing", async () => {
+  const sent = async (stop: boolean) => {
+    await env.DB.prepare("DELETE FROM outbound_messages").run();
+    await demoAt(NOW.getTime() - 6 * HOUR);
+    await passOf([AFTER_DEMO], evening());
+    await switched(false, stop);
+    const nudged = await passOf([FIT_NUDGES], evening(2), { held: { awaiting: new Set(), reviewLink: null } });
+    await switched(true);
+    return nudged.length;
+  };
+  await aConsent(PERSON, { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1", granted: 1 });
+  expect([await sent(false), await sent(true)]).toEqual([1, 0]);
+});
+
+it("still reminds of a visit moved while it was off, and of none booked then", async () => {
+  const visit = (day: number) => new Date(Date.parse("2026-09-21T06:30:00Z") + day * 24 * HOUR).toISOString();
+  const demo = { person_id: PERSON, technician_id: "t1", type: "consultation" } as const;
+  const { id } = await aVisit({ ...demo, window_start: visit(1) });
+  await remindOfTomorrow(evening());
+  await switched(false, false, "day");
+  await env.DB.prepare("UPDATE appointments SET window_start = ?2 WHERE id = ?1").bind(id, visit(2)).run();
+  await aVisit({ ...demo, window_start: visit(2.1) });
+  expect(await remindOfTomorrow(evening(1))).toHaveLength(1);
+  expect(await runs()).toEqual(["superseded", null]);
 });
 
 it("takes nobody whose start came about while it was off", async () => {

@@ -65,7 +65,7 @@ export async function comingInto(
   flow: { readonly id: string; readonly on: boolean; readonly version: number; readonly definition: FlowDefinition },
 ): Promise<Coming[]> {
   const { id, on, version, definition } = flow;
-  // The engine enters nobody into a flow that is off, or that it cannot walk (./timed.ts).
+  // The engine enters nobody it has no run of into a flow that is off, and nobody into one it cannot walk (./timed.ts).
   if (!on || problemsOf(definition).length > 0) return [];
   const pass: Pass = {
     db,

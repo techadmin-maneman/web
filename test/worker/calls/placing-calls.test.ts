@@ -422,10 +422,13 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
       expect(line.asked).toEqual([]);
     });
 
-    it("waits while its flow is off, or something told of them is not looked at yet", async () => {
+    it("is placed though its flow was switched off, for whoever is left to finish", async () => {
       await run("UPDATE flows SET is_on = 0 WHERE id = 'credits'");
       await minute(0);
-      await run("UPDATE flows SET is_on = 1 WHERE id = 'credits'");
+      expect(line.asked).toHaveLength(1);
+    });
+
+    it("waits while something told of them is not looked at yet", async () => {
       await run(
         "INSERT INTO flow_events (id, person_id, event, at) VALUES ('e', ?1, 'visit', ?2)",
         PERSON,
