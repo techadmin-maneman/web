@@ -8,6 +8,7 @@ import type { MessagingMessage } from "../config/pipeline.ts";
 import type { ReminderHours } from "../domain/cities/city-rules.ts";
 import { serveCalls } from "../domain/calls/placing-calls.ts";
 import { TALKS_A_DAY } from "../policy/calls.ts";
+import { madeSources, serveMadeFlows } from "../domain/flows/made-flows.ts";
 import { moveAll, moveTold } from "../domain/flows/moving.ts";
 import type { Pass, Source } from "../domain/flows/pass.ts";
 import { TIMED_SOURCES } from "../domain/flows/sources.ts";
@@ -58,26 +59,39 @@ async function flowChangesJob({ env, deps, log, inputs }: CronContext): Promise<
 const flowPlacesJob = async ({ env, deps, log, inputs }: CronContext): Promise<void> =>
   moveAll({ db: env.DB, now: deps.now(), log }, await inputs());
 
-/** The flows' calls. While messages are off, one that would follow a call waits, as every message of a flow does. */
-async function flowCallsJob({ env, deps, config, log, inputs, budget }: CronContext): Promise<void> {
-  const makePass = async (): Promise<Pass> => {
+/** What a minute's pass is made with. While messages are off, one that is due waits, as every message of a flow does. */
+const passOfMinute =
+  ({ env, deps, config, log, inputs }: CronContext) =>
+  async (): Promise<Pass> => {
     const figures = await inputs();
     const hours = await hoursOf(env.DB, figures.reminderHour);
     const pass = passOf({ db: env.DB, now: deps.now(), log, hours, figures });
     return config.settings.messaging.enabled ? pass : { ...pass, kinds: { call: callStep } };
   };
+
+async function madeFlowsJob(context: CronContext): Promise<void> {
+  const requestId = "made-flows";
+  const count = await finish(context, await serveMadeFlows(context.env.DB, passOfMinute(context)), requestId);
+  if (count > 0) context.log.info("messages_of_made_flows_queued", { count });
+}
+
+/** The flows' calls. */
+async function flowCallsJob(context: CronContext): Promise<void> {
+  const { env, deps, config, log, budget } = context;
   const { calling: settings } = config.settings;
   const calling = {
     ...{ provider: deps.calling, settings, budget },
     ...{ requestId: "flow-calls", mostADay: TALKS_A_DAY },
   };
-  const done = await serveCalls(env.DB, makePass, TIMED_SOURCES, calling);
+  const sources = [...TIMED_SOURCES, ...(await madeSources(env.DB))];
+  const done = await serveCalls(env.DB, passOfMinute(context), sources, calling);
   const count = await finish({ env, deps, log }, done, calling.requestId);
   if (count > 0) log.info("messages_after_calls_queued", { count });
 }
 
 export const FLOW_JOBS: readonly CronJob[] = [
   { name: "flow_changes", needs: "nothing", every: 1, at: 0, run: flowChangesJob },
+  { name: "made_flows", needs: "nothing", every: 1, at: 0, run: madeFlowsJob },
   // It runs while nobody calls too: a step that waits for a call goes on by its longest.
   { name: "flow_calls", needs: "nothing", every: 1, at: 0, run: flowCallsJob },
   // Before the day's first message, so what nobody told of is right by then.

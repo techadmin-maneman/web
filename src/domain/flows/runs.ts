@@ -16,6 +16,8 @@ export interface Starts {
   /** person_id, subject_kind, subject_id, event, counted_from, moment_at and came_at, when what starts it was recorded. */
   readonly sql: string;
   readonly values: readonly SqlValue[];
+  /** Which events end the run before about the same subject; every one without it. */
+  readonly ends?: (event: string) => boolean;
 }
 
 type EnteredFlow = { readonly id: string; readonly version: number };
@@ -53,7 +55,7 @@ export const entering = (db: D1Database, flow: EnteredFlow, starts: Starts, now:
        LIMIT ?4
        ON CONFLICT (flow_id, subject_id, counted_from) DO UPDATE SET ended_at = NULL, outcome = NULL
          WHERE flow_runs.outcome = 'superseded'
-       RETURNING subject_id, counted_from`,
+       RETURNING subject_id, counted_from, event`,
     )
     .bind(flow.id, flow.version, now.toISOString(), ENTERED_PER_PASS, ...starts.values);
 
@@ -64,8 +66,10 @@ export const entering = (db: D1Database, flow: EnteredFlow, starts: Starts, now:
  */
 export async function enterRuns(db: D1Database, flow: EnteredFlow, starts: Starts, now: Date): Promise<number> {
   const at = now.toISOString();
-  const { results } = await entering(db, flow, starts, now).all<{ subject_id: string; counted_from: string }>();
-  if (results.length > 0) {
+  type Entered = { readonly subject_id: string; readonly counted_from: string; readonly event: string };
+  const { results } = await entering(db, flow, starts, now).all<Entered>();
+  const ending = results.filter(({ event }) => starts.ends?.(event) ?? true);
+  if (ending.length > 0) {
     await db
       .prepare(
         `UPDATE flow_runs SET ended_at = ?3, outcome = 'superseded', ${NO_PLACE}
@@ -73,7 +77,7 @@ export async function enterRuns(db: D1Database, flow: EnteredFlow, starts: Start
            ON r.flow_id = ?1 AND r.subject_id = entered.value ->> '$.subject_id'
            WHERE r.counted_from <> entered.value ->> '$.counted_from')`,
       )
-      .bind(flow.id, JSON.stringify(results), at)
+      .bind(flow.id, JSON.stringify(ending), at)
       .run();
   }
   return results.length;

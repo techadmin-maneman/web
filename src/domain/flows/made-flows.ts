@@ -1,0 +1,87 @@
+// The flows ops made, as they run (docs/decisions/0436-flows-as-data.md). Whoever starts one is in it from that minute,
+// at its first step, where a flow a release brought takes them once its first wait may have come (./pass.ts). Each minute
+// reads what was recorded lately, and of those in a flow only whom something may be done for now.
+
+import { cameIfBefore } from "../../policy/flow-times.ts";
+import { isWait } from "../../policy/flow-walk.ts";
+import { clientCityOf } from "../clients/places.ts";
+import { startsFrom } from "./event-starts.ts";
+import { openRuns, type NotYet, type RunReads } from "./open-runs.ts";
+import { doOpen, type FlowToRun, type Pass, type Source } from "./pass.ts";
+import { enterRuns } from "./runs.ts";
+import { loadFlows, type TimedDone } from "./timed.ts";
+
+const HOUR_MS = 3_600_000;
+/** How far back a minute looks for what starts a flow, and one minute of each hour, for a record written late. */
+const LOOKS_BACK_MS = HOUR_MS;
+const LOOKS_FAR_BACK_MS = 48 * HOUR_MS;
+const FAR_BACK_AT_MINUTE = 17;
+
+/** The time of the visit a run is about, as it stands now. */
+const VISIT_AT = `(SELECT a.window_start FROM appointments a
+  WHERE r.subject_kind = 'appointment' AND a.id = r.subject_id AND a.deleted_at IS NULL)`;
+
+const reads = (): RunReads => ({
+  stands: "p.erased_at IS NULL",
+  city: clientCityOf("p"),
+  moment: { name: "visit", sql: VISIT_AT },
+  // What another flow sent them settles no step of this one: ops chose to keep both on.
+  sent: "m.flow_run_id = r.id",
+  facts: {},
+});
+
+/** A flow ops made, as the jobs that look at every flow read it. */
+const sourceOf = (flow: string): Source => ({
+  flow,
+  waits: [],
+  starts: () => ({ sql: "SELECT NULL AS person_id WHERE 0", values: [] }),
+  reads,
+  gone: "never",
+  closesBefore: () => null,
+});
+
+/** Every flow ops made. Without one, this is all a minute reads. */
+export async function madeSources(db: D1Database): Promise<Source[]> {
+  const { results } = await db.prepare("SELECT id FROM flows WHERE made_at IS NOT NULL").all<{ id: string }>();
+  return results.map(({ id }) => sourceOf(id));
+}
+
+/** The waits of every version whose time cannot have come, by what each counts from. */
+function notYet(flow: FlowToRun, { now, valueOf }: Pass): NotYet[] {
+  return [...flow.versions].flatMap(([version, { steps }]) =>
+    steps.flatMap((step) => {
+      if (!isWait(step) || "events" in step.until) return [];
+      const before = cameIfBefore(step, now, valueOf);
+      const from = "before" in step.until ? step.until.before : step.until.after;
+      if (before === null) return [];
+      return [{ version, step: step.id, from: typeof from === "object" ? { step: from.step } : from, before }];
+    }),
+  );
+}
+
+async function serveMade(pass: Pass, flow: FlowToRun, source: Source): Promise<string[]> {
+  const { db, now } = pass;
+  const back = now.getUTCMinutes() === FAR_BACK_AT_MINUTE ? LOOKS_FAR_BACK_MS : LOOKS_BACK_MS;
+  const { starts = [], only_for = [] } = flow.versions.get(flow.version) ?? {};
+  const started = startsFrom({ starts, only_for }, new Date(now.getTime() - back));
+  if (started !== null) await enterRuns(db, flow, started, now);
+  const runs = await openRuns(pass, source, { notYet: notYet(flow, pass) });
+  return doOpen(pass, flow, { runs, gone: source.gone, serves: () => true });
+}
+
+/** One minute of the flows ops made: who started one is entered, and each is taken as far as they may go now. */
+export async function serveMadeFlows(db: D1Database, makePass: () => Promise<Pass>): Promise<TimedDone> {
+  const sources = await madeSources(db);
+  if (sources.length === 0) return { messages: [], flows: [] };
+  const pass = await makePass();
+  const flows = await loadFlows(
+    db,
+    sources.map((source) => source.flow),
+  );
+  const messages: string[] = [];
+  for (const source of sources) {
+    const flow = flows.find(({ id }) => id === source.flow)?.flow ?? null;
+    if (flow !== null) messages.push(...(await serveMade(pass, flow, source)));
+  }
+  return { messages, flows: flows.map(({ id, name, problems }) => ({ id, name, problems })) };
+}

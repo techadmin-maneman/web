@@ -35,7 +35,7 @@ const ONE_A_PASS: ReadonlySet<MessageKind> = new Set<MessageKind>([
 ]);
 
 /** A version as it is run: one with fall-offs holds each run at a place, and any other is walked from its start. */
-type Version = Walkable & Partial<Pick<FlowDefinition, "falls" | "asides">>;
+type Version = Walkable & Partial<Pick<FlowDefinition, "falls" | "asides" | "starts" | "only_for">>;
 
 /** A flow as it is run: its versions that came into force, and the one a run entered now starts on. */
 export interface FlowToRun {

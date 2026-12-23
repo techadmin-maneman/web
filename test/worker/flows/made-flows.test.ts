@@ -1,0 +1,220 @@
+// The flows ops made (src/domain/flows/made-flows.ts): who starts one, once however often it is looked at, and nobody
+// from before its first publish. Everyone is made up. NOW is Monday 21 September 2026, 6 pm in India.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
+import { passOf } from "../../../src/domain/flows/timed.ts";
+import { meterDatabase } from "../../../src/lib/d1-meter.ts";
+import { createLogger } from "../../../src/log.ts";
+import { ENGINE } from "../../../src/policy/flows.ts";
+import { markDatabase } from "../basics.ts";
+import { aConsent, aLead, aPerson } from "../fixtures/index.ts";
+import { merge } from "../merging/merged.ts";
+import { FIGURES, minute } from "./timed-pass.ts";
+
+const ONE = "11111111-1111-4111-8111-111111111111";
+const TWO = "22222222-2222-4222-8222-222222222222";
+const NOW = new Date("2026-09-21T12:30:00.000Z");
+const later = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
+
+const run = (sql: string, ...values: unknown[]) =>
+  env.DB.prepare(sql)
+    .bind(...values)
+    .run();
+const looks = (now = NOW, db = env.DB) =>
+  serveMadeFlows(db, () => Promise.resolve(passOf({ db, now, log: createLogger(), hours: 18, figures: FIGURES })));
+
+/** A message at once, one a day later, and the end; a STOP or a yes is asked as each goes. */
+const STEPS = [
+  { id: "hello", kind: "message", template: "own_patch_care_v1", goes: "any_time", late: "any", next: "day" },
+  { id: "day", kind: "wait", until: { after: "trigger", by: { days: 1 } }, next: "again" },
+  { id: "again", kind: "message", template: "first_check_in_v1", goes: "any_time", late: "any", next: "end" },
+  { id: "end", kind: "end", outcome: "done" },
+];
+const LEAD_STARTS = [
+  { event: "number_left", often: "once_a_person" },
+  { event: "messaged_us", often: "once_a_person" },
+];
+
+async function aFlow(id = "new-lead", starts: object[] = LEAD_STARTS, publishedAt = later(-10)): Promise<void> {
+  const at = publishedAt.toISOString();
+  await run(
+    `INSERT INTO flows (id, name, position, is_on, locked, step_locks, begins_at, made_at)
+     VALUES (?1, ?1, 90, 1, 0, '{}', ?2, ?2)`,
+    id,
+    at,
+  );
+  await run(
+    "INSERT INTO flow_versions (flow_id, version, live_at, published_at, engine, definition) VALUES (?1, 1, ?2, ?2, ?3, ?4)",
+    id,
+    at,
+    ENGINE,
+    JSON.stringify({ starts, only_for: [], leaves: [], steps: STEPS, falls: [] }),
+  );
+}
+
+const leadAt = (person: string, at: Date, source: "form" | "whatsapp" | "instagram" = "form") =>
+  aLead(person, { source, created_at: at.toISOString() });
+const runs = async () =>
+  (
+    await env.DB.prepare(
+      "SELECT person_id AS who, event, COALESCE(on_step, step) AS step FROM flow_runs ORDER BY started_at, person_id",
+    ).all()
+  ).results;
+const kinds = async () =>
+  (await env.DB.prepare("SELECT kind FROM outbound_messages ORDER BY created_at").all<{ kind: string }>()).results.map(
+    ({ kind }) => kind,
+  );
+
+beforeEach(async () => {
+  await markDatabase();
+  for (const id of [ONE, TWO]) {
+    await aPerson({ id });
+    await aConsent(id);
+  }
+});
+
+describe("a flow ops made", () => {
+  it("takes who leaves a number and who messages us, within the minute, and nobody by another way", async () => {
+    await aFlow();
+    await leadAt(ONE, later(-1));
+    await leadAt(TWO, later(-1), "whatsapp");
+    await aPerson({ id: "33333333-3333-4333-8333-333333333333" });
+    await leadAt("33333333-3333-4333-8333-333333333333", later(-1), "instagram");
+    expect((await looks()).messages).toHaveLength(2);
+    expect(await runs()).toEqual([
+      { who: ONE, event: "number_left", step: "day" },
+      { who: TWO, event: "messaged_us", step: "day" },
+    ]);
+  });
+
+  it("goes on by its waits, each message once however often and by however many it is looked at", async () => {
+    await aFlow();
+    await leadAt(ONE, later(-1));
+    await Promise.all([looks(), looks()]);
+    await looks(later(1));
+    expect(await kinds()).toEqual(["own_patch_care"]);
+    const tomorrow = later(24 * 60);
+    await Promise.all([looks(tomorrow), looks(tomorrow)]);
+    await looks(later(24 * 60 + 1));
+    expect(await kinds()).toEqual(["own_patch_care", "first_check_in"]);
+    expect(await env.DB.prepare("SELECT outcome FROM flow_runs").first("outcome")).toBe("done");
+  });
+
+  it("takes nobody from before its first publish, though they come again after it", async () => {
+    await aFlow();
+    await leadAt(ONE, later(-11));
+    await looks();
+    expect(await runs()).toEqual([]);
+    await leadAt(ONE, later(-2), "whatsapp");
+    await looks();
+    expect(await runs()).toEqual([{ who: ONE, event: "messaged_us", step: "day" }]);
+  });
+
+  it("takes a person once, by whichever of its starts and however many at once", async () => {
+    await aFlow();
+    await leadAt(ONE, later(-3), "whatsapp");
+    await leadAt(ONE, later(-2));
+    await looks();
+    // Past the minute's look back, so the first of them is no longer read.
+    await leadAt(ONE, later(180));
+    await looks(later(181));
+    expect(await runs()).toEqual([{ who: ONE, event: "messaged_us", step: "day" }]);
+  });
+
+  it.each([
+    ["every_time", 2],
+    ["anew", 1],
+    ["once_a_subject", 1],
+  ])("told of one thing again, %s leaves %i in it", async (often, open) => {
+    await aFlow("again", [{ event: "number_left", often }]);
+    await leadAt(ONE, later(-3));
+    await looks();
+    await run("UPDATE leads SET created_at = ?1", later(-2).toISOString());
+    await looks();
+    const { results } = await env.DB.prepare("SELECT outcome FROM flow_runs").all<{ outcome: string | null }>();
+    expect(results.filter(({ outcome }) => outcome === null)).toHaveLength(open);
+    expect(results).toHaveLength(often === "once_a_subject" ? 1 : 2);
+  });
+
+  it("takes a person each time where it says so", async () => {
+    await aFlow("each-time", [{ event: "number_left", often: "every_time" }]);
+    await leadAt(ONE, later(-3));
+    await leadAt(ONE, later(-2));
+    await looks();
+    expect(await runs()).toHaveLength(2);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM flow_runs WHERE ended_at IS NULL").first("n")).toBe(2);
+  });
+
+  it("takes one whose record was written late, at the hour's longer look", async () => {
+    await aFlow("new-lead", LEAD_STARTS, later(-600));
+    await leadAt(ONE, later(-300));
+    await looks();
+    expect(await runs()).toEqual([]);
+    await looks(later(47));
+    expect(await runs()).toHaveLength(1);
+  });
+
+  it("sends nothing to one who sent STOP between the start and its first step, nor to one erased or merged away", async () => {
+    await aFlow();
+    await leadAt(ONE, later(-2));
+    await leadAt(TWO, later(-1));
+    await aConsent(ONE, { granted: 0, created_at: later(-1).toISOString() });
+    await run("UPDATE people SET erased_at = ?2 WHERE id = ?1", TWO, NOW.toISOString());
+    expect((await looks()).messages).toHaveLength(1);
+    // The row alone, which the consumer skips: nothing of the flow counts as sent.
+    expect(await env.DB.prepare("SELECT result FROM flow_steps_done").first("result")).toBe("not_sent");
+    expect((await runs()).map(({ who }) => who)).toEqual([ONE]);
+  });
+
+  it("takes nobody while it is for some alone, which is not asked yet", async () => {
+    await aFlow();
+    await run(
+      "UPDATE flow_versions SET definition = json_set(definition, '$.only_for', json('[\"lead\"]')) WHERE flow_id = 'new-lead'",
+    );
+    await leadAt(ONE, later(-1));
+    await looks();
+    expect(await runs()).toEqual([]);
+  });
+
+  it("takes two records made one once", async () => {
+    await aFlow();
+    await leadAt(ONE, later(-2));
+    await leadAt(TWO, later(-1));
+    await merge(ONE, TWO);
+    await looks();
+    expect(await runs()).toHaveLength(1);
+  });
+
+  it("is looked at with the others when something is told of who is in it", async () => {
+    await aFlow();
+    await leadAt(ONE, later(-1));
+    await looks();
+    await run(
+      "INSERT INTO flow_events (id, person_id, event, at) VALUES ('e', ?1, 'wrote', ?2)",
+      ONE,
+      NOW.toISOString(),
+    );
+    expect(await minute(later(1))).toBe(1);
+    expect(await runs()).toEqual([{ who: ONE, event: "number_left", step: "day" }]);
+  });
+
+  it("reads next to nothing in a minute with nothing to do, however many people there are", async () => {
+    const rowsRead = async (now: Date) => {
+      const meter = meterDatabase(env.DB);
+      await looks(now, meter.db);
+      return meter.usage().rowsRead;
+    };
+    const without = await rowsRead(NOW);
+    await aFlow("new-lead", LEAD_STARTS, later(-60 * 24 * 30));
+    const quiet = await rowsRead(NOW);
+    for (let n = 0; n < 60; n += 1) {
+      const id = `44444444-4444-4444-8444-4444444444${String(n).padStart(2, "0")}`;
+      await aPerson({ id });
+      await leadAt(id, later(-60 * 24 * 5));
+    }
+    expect(await rowsRead(NOW)).toBeLessThanOrEqual(quiet + 5);
+    expect(without).toBeLessThan(30);
+  });
+});

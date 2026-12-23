@@ -127,9 +127,17 @@ export interface Later {
   readonly before: string;
 }
 
+/** A wait of a version, and what the instant it counts from must be before for its time to have come. */
+export interface NotYet {
+  readonly version: number;
+  readonly step: string;
+  readonly from: "trigger" | RunReads["moment"]["name"] | { readonly step: string };
+  readonly before: string;
+}
+
 /**
- * Which of a flow's open runs are read: those whose moment is in a span, every one but those at a later wait, one by its
- * ID, some people's, or those a result may move on: all but a run whose own step still waits, or that no result has
+ * Which of a flow's open runs are read: those whose moment is in a span, every one but those at a later wait, or at one
+ * whose time has not come, one by its ID, some people's, or those a result may move on: all but a run whose own step still waits, or that no result has
  * moved and that stands at one of the waits given.
  */
 export type Which =
@@ -137,8 +145,15 @@ export type Which =
   | { readonly run: string }
   | { readonly people: readonly string[] }
   | { readonly later: Later }
+  | { readonly notYet: readonly NotYet[] }
   | { readonly afterResults: readonly string[] }
   | "every";
+
+/** The run's own moment, the one its flow is read with, or an earlier step, as the SQL below tells them apart. */
+function countedFrom(from: NotYet["from"]): string {
+  if (typeof from === "object") return `step ${from.step}`;
+  return from === "trigger" ? from : "moment";
+}
 
 function whichSql(which: Which, moment: string, bind: Bind): string {
   if (which === "every") return "1 = 1";
@@ -152,6 +167,14 @@ function whichSql(which: Which, moment: string, bind: Bind): string {
     const waits = bind(JSON.stringify(which.afterResults));
     return `NOT ${hasStep(`w.step = ${stepOf("r")} AND w.state = 'waiting'`)} AND (${stepOf("r")} IS NULL
       OR ${stepOf("r")} NOT IN (SELECT value FROM json_each(${waits})) OR ${hasStep("w.kind <> 'message' AND w.state = 'done'")})`;
+  }
+  if ("notYet" in which) {
+    const waits = bind(JSON.stringify(which.notYet.map(({ from, ...wait }) => ({ ...wait, from: countedFrom(from) }))));
+    return `NOT EXISTS (SELECT 1 FROM json_each(${waits}) w
+      WHERE w.value ->> '$.version' = ${versionOf("r")} AND w.value ->> '$.step' = ${stepOf("r")}
+        AND CASE w.value ->> '$.from' WHEN 'trigger' THEN r.moment_at WHEN 'moment' THEN ${moment}
+          ELSE (SELECT d.at FROM flow_steps_done d WHERE d.run_id = r.id AND d.step = substr(w.value ->> '$.from', 6))
+          END >= w.value ->> '$.before')`;
   }
   if ("run" in which) return `r.id = ${bind(which.run)}`;
   if ("people" in which) return `r.person_id IN (SELECT value FROM json_each(${bind(JSON.stringify(which.people))}))`;

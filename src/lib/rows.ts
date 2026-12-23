@@ -915,6 +915,7 @@ export interface Rows {
     readonly locked: number;
     readonly step_locks: string;
     readonly begins_at: string | null;
+    readonly made_at: string | null;
   };
   readonly forecast_accuracy: {
     readonly run_id: string;

@@ -1333,7 +1333,7 @@ Indexes:
 
 The Care inbox: one thread for each number that writes to our WhatsApp number, each account that writes to us on Instagram, and each client we have written to, with what Care's phones last rang for it (ADR 0129, ADR 0388, ADR 0414).
 
-Made by `0114_conversations.sql`; changed by `0115_chat_replies.sql`, `0124_care_numbers_indexes.sql`, `0179_chat_archives.sql`, `0264_whatsapp_menu.sql`, `0271_every_message_in_the_chat.sql`, `0274_leads_from_whatsapp.sql`, `0285_instagram.sql`.
+Made by `0114_conversations.sql`; changed by `0115_chat_replies.sql`, `0124_care_numbers_indexes.sql`, `0179_chat_archives.sql`, `0264_whatsapp_menu.sql`, `0271_every_message_in_the_chat.sql`, `0274_leads_from_whatsapp.sql`, `0285_instagram.sql`, `0322_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1370,6 +1370,8 @@ Indexes:
 - `conversations_by_state`: on (`state`, `last_message_at`)
 - `conversations_of_nobody`: on (`last_message_at`), where `person_id IS NULL`
 - `conversations_to_archive`: on (`last_message_at`), where `state = 'closed' AND person_id IS NOT NULL AND (archived_through IS NULL OR archived_through <> last_message_at)`
+
+Triggers: `flow_events_chat_changed`, `flow_events_chat_opened`.
 
 ## conversions
 
@@ -2053,7 +2055,7 @@ Indexes:
 
 Each flow of messages to clients: whether it is on, and what of it is locked (ADR 0436, ADR 0437).
 
-Made by `0314_flows.sql`; changed by `0316_flow_runs.sql`.
+Made by `0314_flows.sql`; changed by `0316_flow_runs.sql`, `0322_flow_starts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2064,6 +2066,7 @@ Made by `0314_flows.sql`; changed by `0316_flow_runs.sql`.
 | `locked` | INTEGER | no |  |  | 1 where no one may change it. |
 | `step_locks` | TEXT | no |  |  | The steps no edit may change, by ID (JSON): "all" of one, or its "place". |
 | `begins_at` | TEXT | yes |  |  | When the engine took the flow over. Only what is recorded from then on starts it; empty, nothing does. |
+| `made_at` | TEXT | yes |  |  | When ops made the flow; NULL for one a release brought, whose starts its own code reads. |
 
 ## forecast_accuracy
 

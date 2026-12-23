@@ -41,7 +41,7 @@ interface Loaded {
 }
 
 type VersionRow = Pick<Rows["flow_versions"], "version" | "definition">;
-type FlowRow = Pick<Rows["flows"], "id" | "name" | "is_on">;
+type FlowRow = Pick<Rows["flows"], "id" | "name" | "is_on" | "made_at">;
 /** The version is null together, for a flow with none published. */
 type LoadedRow = FlowRow & (VersionRow | { readonly version: null; readonly definition: null });
 
@@ -57,6 +57,20 @@ function stepsOf({ version, definition: text }: VersionRow): FlowDefinition | st
   return problems.length === 0 ? definition : problems;
 }
 
+/** Before the first step of a flow ops made, by an ID no step of theirs can have. */
+const AT_THE_START = "_start";
+
+/**
+ * A version ops made, as it is walked. A message no wait is before goes from the write it tells of in a flow a release
+ * brought; no write tells of one here, so what its start leads to at once is due as it starts.
+ */
+function dueFromTheStart(version: FlowDefinition): FlowDefinition {
+  const [first] = version.steps;
+  if (first === undefined) return version;
+  const until = { after: "trigger", by: { minutes: 0 } } as const;
+  return { ...version, steps: [{ id: AT_THE_START, kind: "wait", until, next: first.id }, ...version.steps] };
+}
+
 /** A flow from the versions in force that this release can run, the newest first. One in force that cannot be walked stops it whole. */
 function loaded(id: string, found: readonly LoadedRow[]): Loaded {
   const rows = found.filter((row) => row.version !== null);
@@ -69,7 +83,7 @@ function loaded(id: string, found: readonly LoadedRow[]): Loaded {
   for (const row of rows) {
     const steps = stepsOf(row);
     if (Array.isArray(steps)) problems.push(...steps);
-    else versions.set(row.version, steps);
+    else versions.set(row.version, row.made_at === null ? steps : dueFromTheStart(steps));
   }
   const { version } = newest;
   return { id, name, flow: versions.has(version) ? { id, version, versions } : null, problems };
@@ -78,7 +92,7 @@ function loaded(id: string, found: readonly LoadedRow[]): Loaded {
 export async function loadFlows(db: D1Database, ids: readonly string[]): Promise<Loaded[]> {
   const { results } = await db
     .prepare(
-      `SELECT f.id, f.name, f.is_on, v.version, v.definition FROM flows f
+      `SELECT f.id, f.name, f.is_on, f.made_at, v.version, v.definition FROM flows f
        LEFT JOIN flow_versions v ON v.flow_id = f.id AND v.live_at IS NOT NULL AND v.engine <= ?2
        WHERE f.id IN (SELECT value FROM json_each(?1)) ORDER BY f.id, v.version DESC`,
     )
