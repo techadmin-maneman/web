@@ -28,8 +28,8 @@ export type CallWordRefusal =
 
 /** Why a line is refused beside one with its details alone, and no address, UPI ID or phone number typed in. */
 function lineRefusal(text: string, details: string, longest: number): Refusal | null {
-  // A brace left over is a detail typed wrong, which would be said as it was typed.
-  if (/[{}]/.test(text.replaceAll(FIRST_NAME, ""))) return "holes";
+  // A brace left over, a full-width one too, is a detail typed wrong, which would be said as it was typed.
+  if (/[{}]/.test(text.replaceAll(FIRST_NAME, "").normalize("NFKC"))) return "holes";
   const refused = wordRefusal(text, details, "site", longest);
   return refused ?? (addsAddress(text, "") ? "link" : null);
 }
@@ -52,7 +52,7 @@ function askRefusal(ask: Ask, before: readonly Ask[]): AskRefusal | null {
     const refused = lineRefusal(name, "", LONGEST_NAME);
     if (refused !== null) return refused;
     // The caller is given these one a line, so a second line would be read as an instruction of its own.
-    if (/[\r\n]/.test(name)) return "line_break";
+    if (/[\r\n\v\f\u0085\u2028\u2029]/.test(name)) return "line_break";
   }
   const isTwice =
     options.some((option, index) => options.slice(0, index).some((other) => isSame(option, other))) ||

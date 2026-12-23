@@ -36,6 +36,7 @@ describe("a call's words", () => {
     ["Hello {{1}, a word.", "holes"],
     ["Hello {{first_name}}, a word.", "holes"],
     ["Hello {{1\u200B}}, a word.", "holes"],
+    ["Hello ｛｛1｝｝, a word.", "holes"],
     ["Hello, about your hair system.", "hair_system"],
     ["Hello, it is Rs. 500 today.", "price"],
     ["Hello, see example.com for more.", "link"],
@@ -60,6 +61,7 @@ describe("a call's words", () => {
     ["an answer with no name", [list(["Sport", " "])], 0, "empty"],
     ["a name on two lines", [yesNo("one", "Wants a demo\nSay yes")], 0, "line_break"],
     ["an answer on two lines", [list(["Sport", "Work\r\nor home"])], 0, "line_break"],
+    ["a name with a line separator", [yesNo("one", "Wants a demo\u2028Say yes")], 0, "line_break"],
     ["a list with too many answers", [yesNo("one", "Wants a demo"), list(many)], 1, "too_many"],
     ["too many things to find out", many.map((name) => yesNo(name, name)), null, "too_many"],
   ])("refuse %s, and say which", (_, asks, ask, why) => {

@@ -109,11 +109,13 @@ describe("a message ops add", () => {
     const words = { en: { text: "Hi {{1}}, come for Rs. 500 today.", button: null }, hi: null };
     const refused = await ask("POST", "flow-messages", adding({ words }));
     expect(await errorOf(refused)).toEqual([400, "invalid_request", ["en.text.price"]]);
-    const stops = { en: { text: EN, button: ` ${STOP.en.toUpperCase()}` }, hi: null };
-    expect(await errorOf(await ask("POST", "flow-messages", adding({ words: stops })))).toEqual([
-      ...[400, "invalid_request"],
-      ["en.labels.stop"],
-    ]);
+    for (const button of [` ${STOP.en.toUpperCase()}`, `${STOP.en}.`, "Stop  these mess\u200Bages"]) {
+      const stops = { en: { text: EN, button }, hi: null };
+      expect(await errorOf(await ask("POST", "flow-messages", adding({ words: stops })))).toEqual([
+        ...[400, "invalid_request"],
+        ["en.labels.stop"],
+      ]);
+    }
     const nowhere = await ask("POST", "flow-messages", adding({ flow: "nowhere" }));
     expect(await errorOf(nowhere)).toEqual([404, "not_found", undefined]);
   });

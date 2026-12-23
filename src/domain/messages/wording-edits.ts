@@ -51,7 +51,15 @@ function refusalOf(language: ChatLanguage, ...line: Parameters<typeof wordRefusa
   return isWrittenIn(text, language) ? null : "language";
 }
 
-const sameLabel = (one: string, other: string): boolean => one.trim().toLowerCase() === other.trim().toLowerCase();
+/** A label as it is read: its words alone, with no punctuation, spacing or characters nobody sees. */
+const asRead = (label: string): string =>
+  label
+    .replace(/\p{Default_Ignorable_Code_Point}/gu, "")
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
+    .trim();
+const sameLabel = (one: string, other: string): boolean => asRead(one) === asRead(other);
 /** Whether a label is the stop button's, in either language: on any other it would promise what that does not do. */
 const saysStop = (label: string): boolean =>
   [STOP, ...hindiButtons([STOP])].some((button) => sameLabel(label, labelOf(button)));
