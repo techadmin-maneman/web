@@ -16,6 +16,7 @@ import { useIsPhone } from "../lib/media.ts";
 import { settingsPath } from "../route.ts";
 import { AddDrawer } from "./AddDrawer.tsx";
 import { addsIn, type Adding, type AddKind } from "./adding.ts";
+import { FlowActions } from "./FlowActions.tsx";
 import { FlowCanvas } from "./FlowCanvas.tsx";
 import { FlowRows } from "./FlowRows.tsx";
 import type { Editing } from "./editing.ts";
@@ -168,6 +169,7 @@ function FlowRecord({ flow, reread }: { flow: Flow; reread: () => Promise<void> 
   if (view === null) return <EmptyState look="panel" line={copy.unreadable} />;
   return (
     <div className={styles.page}>
+      <FlowActions flow={flow} reread={reread} />
       {view.isOutOfOrder && <Notice tone="warning">{orderWords(view)}</Notice>}
       {hasDraft && <Segmented label={words.version} options={SHOWN} value={asked} onChange={setAsked} />}
       <Steps flow={view} editing={editing} />

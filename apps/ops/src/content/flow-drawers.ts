@@ -166,6 +166,21 @@ export const editing = {
     approved: (message: string) => `WhatsApp hasn’t approved “${message}” yet.`,
     whole: "The flow doesn’t join up. Discard the changes and start again.",
   },
+  turn: {
+    on: "Switch on",
+    off: "Switch off",
+    asks: "Switch this flow off?",
+    body: "Its messages stop until it’s switched on again.",
+    keep: "Keep it on",
+    inIt: (clients: number) => (clients === 1 ? "The client in it now" : `The ${String(clients)} clients in it now`),
+    choices: { finish: "Let them finish", stop: "Stop them too" },
+  },
+  discard: {
+    button: "Discard changes",
+    asks: (changes: number) => `Discard ${counted(changes, "change", "changes")}?`,
+    body: "The flow stays as it is live.",
+    keep: "Keep them",
+  },
   end: {
     asks: "End the flow here?",
     steps: (steps: number) => {
