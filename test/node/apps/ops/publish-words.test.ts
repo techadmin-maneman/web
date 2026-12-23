@@ -156,20 +156,20 @@ describe("a draft's changes beside each other", () => {
     const said = lines(placed);
     expect(said.join("\n")).not.toMatch(/ to “[^”]*WhatsApp about launches not given”/);
     expect(said).toContainEqual(expect.stringMatching(/ to “7 days after the demo/));
-    expect(laterThan(AFTER, "two_days").map(([, words]) => words)).toContainEqual(
-      expect.stringMatching(/^WhatsApp about launches not given/),
-    );
+    expect(placeWords(AFTER, "week_none")).toBe("WhatsApp about launches not given");
   });
 
   it("tell two steps apart that paths of one name lead to", () => {
     const to = (step: string) => lines(pathAdded(AFTER, "may_follow", { when: [{ fact: "fit_booked" }], to: step }));
     const [week, day, booked] = [to("week_own"), to("day_own"), to("week_booked")];
     expect(week).toEqual([
-      expect.stringMatching(/ added, to “They wear their own hair patch, 7 days after the demo”$/),
+      expect.stringMatching(/ added, to “7 days after the demo, after They wear their own hair patch”$/),
     ]);
-    expect(day).toEqual([expect.stringMatching(/ added, to “They wear their own hair patch, 8 days after the demo”$/)]);
+    expect(day).toEqual([
+      expect.stringMatching(/ added, to “8 days after the demo, after They wear their own hair patch”$/),
+    ]);
     expect(booked).toEqual([
-      expect.stringMatching(/ added, to “A fit is booked or a hair patch is on order, 7 days after the demo”$/),
+      expect.stringMatching(/ added, to “7 days after the demo, after A fit is booked or a hair patch is on order”$/),
     ]);
   });
 

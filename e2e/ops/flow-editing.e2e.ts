@@ -47,6 +47,18 @@ const takes =
     return (refused === undefined ? json({ flow: now }) : fails(409, refused))(route);
   };
 
+/** Whether a closed box cuts the words of what is chosen in it. */
+const isCut = (box: Locator): Promise<boolean> =>
+  box.evaluate((drawn: HTMLSelectElement) => {
+    const probe = document.createElement("span");
+    probe.style.cssText = `position:absolute;white-space:nowrap;font:${getComputedStyle(drawn).font}`;
+    probe.textContent = drawn.selectedOptions[0]?.text ?? "";
+    drawn.after(probe);
+    const { width } = probe.getBoundingClientRect();
+    probe.remove();
+    return width > drawn.clientWidth - 40;
+  });
+
 async function add(page: Page, kind: keyof typeof words.add.kinds): Promise<void> {
   const opener = page.getByRole("button", { name: new RegExp(`^(${words.add.here}: .+|${words.add.step})$`) }).first();
   await opener.click();
@@ -339,16 +351,7 @@ for (const size of [LAPTOP, PHONE]) {
     expect(await middle(cross)).toBe(await middle(asks));
     expect(await middle(leads)).toBeGreaterThan(await middle(asks));
     await second.selectOption({ label: "WhatsApp about launches not given" });
-    const cut = await asks.evaluate((drawn: HTMLSelectElement) => {
-      const probe = document.createElement("span");
-      probe.style.cssText = `position:absolute;white-space:nowrap;font:${getComputedStyle(drawn).font}`;
-      probe.textContent = drawn.selectedOptions[0]?.text ?? "";
-      drawn.after(probe);
-      const { width } = probe.getBoundingClientRect();
-      probe.remove();
-      return width > drawn.clientWidth - 40;
-    });
-    expect(cut).toBe(false);
+    expect(await isCut(asks)).toBe(false);
     expect(await axeViolations(page)).toEqual([]);
     await cross.click();
     await expect(second).toHaveCount(0);
@@ -479,4 +482,12 @@ test("offers no two places that read alike to a fall-off, new or there already",
   const drawer = drawerOf(page, drawers.titles.fall);
   await button(drawer, `Change ${drawers.theyGoTo}`).click();
   expect(await readAlike(drawer)).toEqual([]);
+  // Chosen and not yet kept, each says all that tells it from the others.
+  const goes = box(drawer, drawers.theyGoTo);
+  for (const value of await goes
+    .locator("option")
+    .evaluateAll((all) => all.map((each) => each.getAttribute("value")))) {
+    await goes.selectOption(value);
+    expect(await isCut(goes), value).toBe(false);
+  }
 });

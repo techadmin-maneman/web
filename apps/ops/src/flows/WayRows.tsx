@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 import { drawers as copy } from "../content/flow-drawers.ts";
 import { CHANGES } from "../content/flows.ts";
 import { useIsPhone } from "../lib/media.ts";
-import { comingTo, fallLine, fallTo, goalWords, laterThan, thenWords, watchedWords } from "./drawer-words.ts";
+import { comingTo, fallLine, fallTo, goalWords, goals, laterThan, thenWords, watchedWords } from "./drawer-words.ts";
 import { PickRow, type Pick } from "./EditRows.tsx";
 import { asideNamed, BACK, fallChanged, freshId, ON, OWN, pathThen } from "./flow-edit.ts";
 import { isLost, pathOf, placeOf, stepsIn, type Drop, type Path } from "./flow-tree.ts";
@@ -51,7 +51,7 @@ function ThenRow({ page, path }: { page: FlowPage; path: Path }) {
       shown={thenWords(flow, path)}
       picks={[
         [ON, upper(copy.goesOn), pathThen(flow, path, ON)],
-        ...laterThan(flow, from).map(([id, words]): Pick => [id, words, pathThen(flow, path, id)]),
+        ...laterThan(flow, from, last?.id).map(([id, words]): Pick => [id, words, pathThen(flow, path, id)]),
       ]}
     />
   );
@@ -157,7 +157,7 @@ export function FallRows({ page, drop, path }: { page: FlowPage; drop: Drop; pat
   const goes: Pick[] = [
     ...(comesByFall(definition, at) ? [[BACK, copy.whereTheyWere, changed(fall.happens, BACK)] as const] : []),
     [OWN, copy.ownSteps, changed(fall.happens, OWN)],
-    ...definition.steps.map((step): Pick => [step.id, goalWords(flow, step.id), changed(fall.happens, step.id)]),
+    ...goals(flow, leadsTo(fall)).map(({ id }): Pick => [id, goalWords(flow, id), changed(fall.happens, id)]),
   ];
   return (
     <div className={form.record}>

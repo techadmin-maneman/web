@@ -4,7 +4,7 @@
 import { answersOf, changesOf } from "@rules/policy/flow-answers.ts";
 import type { Fall, FlowDefinition } from "@rules/policy/flows.ts";
 import { asksFor, type Condition } from "./conditions.ts";
-import { laterThan, placesIn } from "./drawer-words.ts";
+import { goals, laterThan, placesIn } from "./drawer-words.ts";
 import type { Editing } from "./editing.ts";
 import {
   BACK,
@@ -81,10 +81,10 @@ export function changesAt({ definition, id }: FlowRead, at: string): Fall["happe
 }
 
 /** Where a new fall-off of a part of the flow may lead, by the keys ./flow-edit.ts gives them. */
-export const goesAt = ({ definition }: FlowRead, at: string): string[] => [
-  ...(comesByFall(definition, at) ? [BACK] : []),
+export const goesAt = (flow: FlowRead, at: string): string[] => [
+  ...(comesByFall(flow.definition, at) ? [BACK] : []),
   OWN,
-  ...definition.steps.map(({ id }) => id),
+  ...goals(flow).map(({ id }) => id),
 ];
 
 /** The part of the flow a fall-off asked for at a place would watch: the nearest path around it, else the whole flow. */

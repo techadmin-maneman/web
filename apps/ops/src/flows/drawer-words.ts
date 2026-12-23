@@ -108,52 +108,70 @@ export function placesIn(flow: FlowRead, tree: FlowTree): (readonly [place: stri
   ]);
 }
 
-/** Steps with their words, those that read the same each with the path it is first on, or the step it follows. */
+/**
+ * Steps with their words, those that read the same each with the path it is first on, by the path's own name where it
+ * is on several, or the step it follows; and those that still do with the branch that path is of.
+ */
 export function tellApart<Told extends readonly [step: string | null, words: string]>(
   flow: FlowRead,
   said: readonly Told[],
 ): (readonly [Told[0], string])[] {
-  const times = Map.groupBy(said, ([, words]) => words);
-  const twins = said.filter(([, words]) => (times.get(words)?.length ?? 0) > 1);
-  if (twins.length === 0) return [...said];
-  const firstOn = new Map(allPaths(treeOf(flow)).map((path) => [path.to, path.label]));
+  const isAlone = (all: readonly (readonly [unknown, string])[]) => {
+    const times = Map.groupBy(all, ([, words]) => words);
+    return (words: string) => times.get(words)?.length === 1;
+  };
+  const isTold = isAlone(said);
+  if (said.every(([, words]) => isTold(words))) return [...said];
+  const firstOn = Map.groupBy(allPaths(treeOf(flow)), ({ to }) => to);
   const kinds = new Map(flow.definition.steps.map((step) => [step.id, step.kind]));
-  return said.map(([id, words]) => {
-    const isStep = id !== null && kinds.has(id) && kinds.get(id) !== "end";
-    if (!isStep || (times.get(words)?.length ?? 0) < 2) return [id, words];
-    const path = firstOn.get(id);
-    return [id, copy.told(words, path === undefined || words.startsWith(path) ? afterWhat(flow, id) : path)];
-  });
+  const by = (watched: (path: Path) => string) =>
+    said.map(([id, words]) => {
+      const isStep = id !== null && kinds.has(id) && kinds.get(id) !== "end";
+      if (!isStep || isTold(words)) return [id, words] as const;
+      const paths = firstOn.get(id) ?? [];
+      const path = paths.find(({ label }) => label === placeWords(flow, id)) ?? paths.at(-1);
+      return [id, copy.told(words, path === undefined ? afterWhat(flow, id) : watched(path))] as const;
+    });
+  const told = by(({ label }) => label);
+  const isToldNow = isAlone(told);
+  const whole = by((path) => watchedWords(flow, path));
+  return told.map((each, at) => (isToldNow(each[1]) ? each : (whole[at] ?? each)));
 }
 
-const GOALS = new WeakMap<FlowRead, ReadonlyMap<string | null, string>>();
+const PLACES = new WeakMap<FlowRead, ReadonlyMap<string, string>>();
 
-/** Where a way leads, those that read the same told apart: a path's first wait by how long it is, any other as above. */
+/** A place a step can be put, by the words it is chosen by: a step by its id, those that read the same told apart. */
+export function placeCalled(flow: FlowRead, place: string): string | undefined {
+  const places = PLACES.get(flow) ?? new Map(placesIn(flow, treeOf(flow)));
+  PLACES.set(flow, places);
+  return places.get(place);
+}
+
+/** Where a way leads: by the path it is first on, or, where that or its own words are another's too, as a place is. */
 export function goalWords(flow: FlowRead, id: string): string {
-  let goals = GOALS.get(flow);
-  if (goals === undefined) {
-    const steps = flow.definition.steps.filter(({ kind }) => kind !== "end");
-    const said = steps.map((step) => [step, placeWords(flow, step.id), stepName(flow, step)] as const);
-    const isAlike = (words: string) => said.filter(([, each]) => each === words).length > 1;
-    goals = new Map(
-      tellApart(
-        flow,
-        said.map(([step, words, own]) => {
-          const isTold = step.kind === "wait" && own !== words && isAlike(words);
-          return [step.id, isTold ? `${words}, ${lower(own)}` : words] as const;
-        }),
-      ),
-    );
-    GOALS.set(flow, goals);
-  }
-  return goals.get(id) ?? placeWords(flow, id);
+  const words = placeWords(flow, id);
+  const isAlike = flow.definition.steps.some(
+    (step) => step.id !== id && [placeWords(flow, step.id), stepName(flow, step)].includes(words),
+  );
+  return (isAlike ? placeCalled(flow, id) : undefined) ?? words;
 }
 
-/** The steps after one, each by its words: a flow never goes back. */
-export function laterThan(flow: FlowRead, from: string): (readonly [step: string, words: string])[] {
-  const { steps } = flow.definition;
-  const later = reachedFrom(new Map(steps.map((step) => [step.id, step])), from);
-  return steps.filter(({ id }) => later.has(id)).map(({ id }) => [id, goalWords(flow, id)]);
+/** The steps a way may lead to: of the ends of one outcome, which all do the same, the one it leads to now or the first. */
+export function goals({ definition: { steps } }: FlowRead, now?: string): FlowStep[] {
+  const ends = steps
+    .filter((step) => step.kind === "end")
+    .toSorted((a, b) => Number(b.id === now) - Number(a.id === now));
+  return steps.filter(
+    (step) => step.kind !== "end" || ends.find(({ outcome }) => outcome === step.outcome)?.id === step.id,
+  );
+}
+
+/** The steps after one, each by its words: a flow never goes back. `now` is the one led to now. */
+export function laterThan(flow: FlowRead, from: string, now?: string): (readonly [step: string, words: string])[] {
+  const later = reachedFrom(new Map(flow.definition.steps.map((step) => [step.id, step])), from);
+  return goals(flow, now)
+    .filter(({ id }) => later.has(id))
+    .map(({ id }) => [id, goalWords(flow, id)]);
 }
 
 /** How late a message may still go, as a row of its own. */

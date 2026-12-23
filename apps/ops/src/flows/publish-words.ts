@@ -5,7 +5,7 @@ import type { FlowChange, PutOn } from "@rules/policy/flow-diff.ts";
 import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
 import { drawers, editing } from "../content/flow-drawers.ts";
 import { CHANGES, steps, tree } from "../content/flows.ts";
-import { afterWhat, fallTo, goalWords, howLate, ifPast, placesIn, tellApart, watchedWords } from "./drawer-words.ts";
+import { afterWhat, fallTo, goalWords, howLate, ifPast, placeCalled, tellApart, watchedWords } from "./drawer-words.ts";
 import { allPaths, dropOf, otherWay, pathOf, stepsIn, treeOf } from "./flow-tree.ts";
 import { goesWords, lower, placeWords, waitWords, type FlowRead } from "./step-words.ts";
 
@@ -18,15 +18,6 @@ interface StepChange {
 
 const stepIn = ({ definition }: FlowRead, id: string): FlowStep | undefined =>
   definition.steps.find((step) => step.id === id);
-
-const PLACES = new WeakMap<FlowRead, ReadonlyMap<string, string>>();
-
-/** A place a step can be put, by the words it is chosen by: a step by its id, those that read the same told apart. */
-function placeCalled(flow: FlowRead, place: string): string | undefined {
-  const places = PLACES.get(flow) ?? new Map(placesIn(flow, treeOf(flow)));
-  PLACES.set(flow, places);
-  return places.get(place);
-}
 
 const named = (flow: FlowRead, id: string): string => placeCalled(flow, id) ?? placeWords(flow, id);
 

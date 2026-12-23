@@ -8,14 +8,18 @@ import {
   fallLine,
   fallTo,
   goalWords,
+  goals,
   howLate,
   ifPast,
   laterThan,
   lockNote,
   pathLine,
+  placesIn,
   thenWords,
   watchedWords,
 } from "../../../../apps/ops/src/flows/drawer-words.ts";
+import { fallAdded, OWN, removed } from "../../../../apps/ops/src/flows/flow-edit.ts";
+import { placeWords } from "../../../../apps/ops/src/flows/step-words.ts";
 import { CHANGES } from "../../../../apps/ops/src/content/flows.ts";
 import { allPaths, dropOf, pathOf, pathsOfStep, treeOf } from "../../../../apps/ops/src/flows/flow-tree.ts";
 import type { FlowView } from "../../../../apps/ops/src/flows/flow-view.ts";
@@ -146,8 +150,29 @@ describe("the drawers of a flow", () => {
         expect(fallTo(flow, each), each.fall.id).toBe(goalWords(flow, each.fall.next));
       }
     }
-    expect(goalWords(after, "week_own")).toBe("They wear their own hair patch, 7 days after the demo");
+    expect(goalWords(after, "week_own")).toBe("7 days after the demo, after They wear their own hair patch");
+    // One that waits as long as others is told from them, and has the one name it has as a place too.
+    expect(goalWords(after, "week")).toBe("7 days after the demo, after First fit nudge");
+    const places = new Map(placesIn(after, tree));
+    for (const id of ["week", "week_own", "day_own"]) expect(goalWords(after, id)).toBe(places.get(id));
     for (const [id, words] of laterThan(after, "two_days")) expect(words).toBe(goalWords(after, id));
+  });
+
+  it("offer one end of each outcome, the one that is led to now where there is one", () => {
+    const fall = { at: "flow", happens: "credits_given_back", to: OWN } as const;
+    const twice = fallAdded(after.definition, fall, { fall: "added_fall_1", end: "added_end_1" });
+    const flow = { ...after, definition: twice };
+    const ends = (now?: string) => goals(flow, now).flatMap(({ id, kind }) => (kind === "end" ? [id] : []));
+    expect(twice.steps.filter(({ kind }) => kind === "end")).toHaveLength(2);
+    expect([ends(), ends("added_end_1"), ends("week")]).toEqual([["end"], ["added_end_1"], ["end"]]);
+    expect(goals(flow)).toHaveLength(twice.steps.length - 1);
+  });
+
+  it("name an end as an end, though a path aside has nothing before it", () => {
+    const bare = removed(after.definition, "lost_wait");
+    expect(bare.asides?.[0]?.next).toBe("end");
+    const flow = { ...after, definition: bare };
+    expect([placeWords(flow, "end"), goalWords(flow, "end")]).toEqual(["End", "End"]);
   });
 
   it("name only what ends the flow at any step", () => {

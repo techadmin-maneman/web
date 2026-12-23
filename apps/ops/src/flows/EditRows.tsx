@@ -22,8 +22,10 @@ export function PickRow(props: {
   /** The same as it stands on the row, where that is more than its words. */
   readonly read?: ReactNode;
   readonly picks: readonly Pick[];
+  /** Whether each is a word or two, so its box needs no line of its own. */
+  readonly isShort?: boolean;
 }) {
-  const { label, value, shown, read = shown, picks } = props;
+  const { label, value, shown, read = shown, picks, isShort = false } = props;
   const { editing } = props.page;
   const others = editing === null ? [] : picks.filter(([key, , now]) => key !== value && editing.allows(now));
   if (editing === null || others.length === 0) return <ReadRow label={label} value={read} />;
@@ -34,6 +36,7 @@ export function PickRow(props: {
     <ChoiceRow
       label={label}
       mayChange
+      wholeLine={!isShort}
       value={value}
       shown={read}
       choices={choices.some(([key]) => key === value) ? choices : [[value, shown], ...choices]}
@@ -68,6 +71,7 @@ export function StatusRow({ page, id, isOff }: { page: FlowPage; id: string; isO
     <PickRow
       page={page}
       label={copy.status}
+      isShort
       value={isOff ? "off" : "on"}
       shown={isOff ? copy.off : copy.on}
       picks={[

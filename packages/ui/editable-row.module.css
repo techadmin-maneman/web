@@ -33,6 +33,12 @@
     border-bottom: 0;
   }
 
+  /* Its box as wide as the row while it is changed, its name above, for words that would be cut beside it. */
+  .wholeLine {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--sp-4);
+  }
+
   /* An item of a list, on a page too: its name small above its words, which run from the start, Change at the end. */
   .item {
     grid-template-columns: minmax(0, 1fr);
