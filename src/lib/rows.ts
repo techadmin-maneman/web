@@ -2145,6 +2145,7 @@ export interface Rows {
     readonly changed_by: string | null;
     readonly changed_at: string | null;
     readonly on_shift_since: string | null;
+    readonly mobile_e164: string | null;
   };
   readonly staff_access_mode: {
     readonly id: number;

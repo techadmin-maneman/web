@@ -24,6 +24,8 @@ import {
   type FirstRole,
   type StaffBook,
 } from "../../domain/ops/staff.ts";
+import { saveStaffMobile } from "../../domain/ops/staff-mobiles.ts";
+import { INDIAN_MOBILE_PATTERN, toE164 } from "../../lib/mobile.ts";
 import { GEOGRAPHIES, NATIONAL, type CallerAccess } from "../../policy/access.ts";
 import { runsAccess } from "../../policy/decide.ts";
 import { mayGiveRole, maySeeMember, teamReaches } from "../../policy/role-edits.ts";
@@ -60,6 +62,9 @@ const StaffBookSchema = z
       z
         .object({
           email: z.string(),
+          mobile: z.union([z.string(), z.null()]).openapi({
+            description: "What a test of a message or a call goes to, in E.164; null where none is kept.",
+          }),
           active: z.boolean(),
           added_by: z.string(),
           added_at: z.iso.datetime(),
@@ -128,6 +133,35 @@ const saveRoute = opsRoute({
   },
 });
 
+const mobileRoute = opsRoute({
+  method: "post",
+  path: "/api/staff/mobile",
+  summary: "Keep the mobile a member of staff's tests go to, or take it off",
+  request: {
+    body: {
+      required: true,
+      ...json(
+        z
+          .object({
+            email: SaveSchema.shape.email,
+            mobile: z.union([z.string().regex(INDIAN_MOBILE_PATTERN), z.null()]),
+          })
+          .strict()
+          .openapi("StaffMobile"),
+      ),
+    },
+  },
+  responses: {
+    ...book,
+    400: errorResponse("invalid_request: not an Indian mobile"),
+    403: errorResponse(
+      "access_required, or not_permitted: their roles reach beyond the caller's Settings · Team MANAGE, or a service token asks",
+    ),
+    404: errorResponse("not_found: nobody on the list has that e-mail"),
+    409: errorResponse("number_in_use: it is a client's"),
+  },
+});
+
 const deleteRoute = opsRoute({
   method: "post",
   path: "/api/staff/delete",
@@ -190,6 +224,7 @@ function bookFor(staff: StaffBook, roles: RolesBook, access: CallerAccess) {
     may_run_access: runsAccess(access),
     people: people.map((person) => ({
       email: person.email,
+      mobile: person.mobileE164,
       active: person.active,
       added_by: person.addedBy,
       added_at: person.addedAt,
@@ -244,6 +279,7 @@ const change = (c: Context<AppEnv>) => ({ actor: actorOf(c), requestId: c.var.re
 
 export function registerOpsStaff(app: App): void {
   registerStaffDelete(app);
+  registerStaffMobile(app);
   registerRunningAccess(app);
   app.openapi(readRoute, async (c) => c.json(await currentBook(c, await callerAccess(c)), 200));
 
@@ -272,6 +308,24 @@ export function registerOpsStaff(app: App): void {
       ...change(c),
     });
     if (!saved) return refuse(c, "last_admin");
+    return c.json(await currentBook(c, access), 200);
+  });
+}
+
+/** The mobile on a member of staff's record: whoever manages every role they hold. */
+function registerStaffMobile(app: App): void {
+  app.openapi(mobileRoute, async (c) => {
+    const { email: typed, mobile } = c.req.valid("json");
+    const email = typed.toLowerCase();
+    const access = await callerAccess(c);
+    if (access.caller.kind === "service") return refuse(c, "not_permitted");
+    const [staff, { held }] = await Promise.all([readStaffBook(c.env.DB), readRolesBook(c.env.DB)]);
+    const reached = held.filter((each) => each.email === email).every((each) => mayGiveRole(access, each.place));
+    if (!goesAhead(c, access, reached, "settings_team:manage:places")) return refuse(c, "not_permitted");
+    if (!staff.people.some((person) => person.email === email)) return refuse(c, "not_found");
+    const mobileE164 = mobile === null ? null : toE164(mobile);
+    if (mobile !== null && mobileE164 === null) return refuse(c, "invalid_request", ["mobile"]);
+    if (!(await saveStaffMobile(c.env.DB, { email, mobileE164, ...change(c) }))) return refuse(c, "number_in_use");
     return c.json(await currentBook(c, access), 200);
   });
 }

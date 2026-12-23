@@ -292,12 +292,12 @@ const goBackRoute = opsRoute({
 
 type Ops = Context<AppEnv>;
 
-interface Held extends FlowMessage {
+export interface Held extends FlowMessage {
   readonly message: TemplateName;
 }
 
 /** A message a flow sends, by the step that does, and whether its words are locked; null for any other. */
-async function inFlows(c: Ops, message: string): Promise<Held | null> {
+export async function inFlows(c: Ops, message: string): Promise<Held | null> {
   if (!isKnownTemplate(message)) return null;
   const held = flowMessages(await listFlows(c.env.DB, c.var.deps.now(), c.var.log)).get(message);
   return held === undefined ? null : { message, ...held };
@@ -333,7 +333,7 @@ async function asItStands(c: Ops, { message, locked }: Held) {
   };
 }
 
-const writtenBy = (c: Ops) => ({ actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() });
+export const writtenBy = (c: Ops) => ({ actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() });
 
 /** Sends the words just approved to WhatsApp once ops have their answer; what fails here the job takes up. */
 async function sendApproved(c: Ops): Promise<void> {

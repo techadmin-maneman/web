@@ -70,6 +70,10 @@ and the other old.
     WhatsApp go too, or they would take over once passed. A draft stays, and so do words WhatsApp refused, as neither
     goes out by itself. New words whose rows cannot be read are told as unreadable, and are given up before the message
     has others.
+12. **A test goes to one of the team,** in the words going out as they were read, with made-up details, to the mobile on
+    a staff record and nowhere else: the console names the person, never a number. A client's mobile is refused as it is
+    saved and again as a test goes, as whoever holds it may have become a client since. Only the audit log keeps a test,
+    without the number: it is in no chat and in no count. Staging's list of handsets holds for it.
 
 ## Consequences
 
@@ -88,4 +92,4 @@ and the other old.
   `test/worker/messages/wordings-let-go.test.ts`, `test/node/policy/word-checks.test.ts`,
   `test/node/policy/message-refusals.test.ts`, `test/worker/messages/template-payload.test.ts`,
   `test/worker/messages/msg91-templates.test.ts`, `test/worker/messages/flow-messages.test.ts`,
-  `test/worker/messages/message-words-routes.test.ts`.
+  `test/worker/messages/message-words-routes.test.ts`, `test/worker/messages/step-tests.test.ts`.

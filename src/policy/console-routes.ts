@@ -433,6 +433,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/targets": need("settings_business", "manage"),
   "POST /api/targets/remove": need("settings_business", "manage"),
   "POST /api/staff": inOwnPlaces("settings_team", "manage"),
+  "POST /api/staff/mobile": inOwnPlaces("settings_team", "manage"),
   "POST /api/staff/delete": inOwnPlaces("settings_team", "manage"),
   "POST /api/staff/enforcement": need("settings_team", "manage"),
   "POST /api/staff/service-tokens": need("settings_team", "manage"),

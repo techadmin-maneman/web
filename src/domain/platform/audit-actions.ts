@@ -36,6 +36,7 @@ export const AUDIT_ACTIONS = [
   "message_words.approve",
   "message_words.give_up",
   "message_words.go_back",
+  "message_words.test",
   // A reply, a note or a chat closed in the Care inbox (docs/decisions/0130-replies-from-the-care-inbox.md).
   "chat.reply",
   "chat.note",
@@ -362,6 +363,7 @@ export const AUDIT_ACTIONS = [
   // The Staff list: a member of staff added or changed, the list enforced or not, and a service token let in or
   // taken off.
   "staff.set",
+  "staff.mobile",
   "staff.enforce",
   "staff.token_add",
   "staff.token_remove",
