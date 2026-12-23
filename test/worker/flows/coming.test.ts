@@ -79,6 +79,24 @@ describe("who has started a flow", () => {
     expect(await counted("day", EVENING)).toEqual([1, { evening_before: 1 }]);
   });
 
+  it("is on an older version until its visit is moved, which starts it again on the one in force", async () => {
+    const older = async () => (await flowInFull(env.DB, "day", EVENING, createLogger()))?.on_older;
+    const { id } = await booked("consultation", "2026-09-22T05:00:00.000Z");
+    await remindOfTomorrow(EVENING);
+    expect(await older()).toBe(0);
+    await opsPublish("day", (flow) => ({
+      ...flow,
+      steps: flow.steps.map((step) =>
+        step.id === "two_hours_before" && step.kind === "wait"
+          ? { ...step, until: { ...step.until, by: { minutes: 90 } } as typeof step.until }
+          : step,
+      ),
+    }));
+    expect(await older()).toBe(1);
+    await run("UPDATE appointments SET window_start = ?2 WHERE id = ?1", id, NEXT_WEEK);
+    expect(await older()).toBe(0);
+  });
+
   it("is in it from the day free visits begin to run out, not from the day they are given", async () => {
     await give(PERSON, "o1", "2026-10-21T18:29:59.999Z");
     await give(OTHER, "o2", "2026-10-22T18:29:59.999Z");

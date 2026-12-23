@@ -170,7 +170,7 @@ function FlowRecord({ flow, reread }: { flow: Flow; reread: () => Promise<void> 
         ],
         facts: [
           ...(view === null ? [] : [reachWords(view.definition.steps)]),
-          ...(flow.in_it === null ? [] : [flows.inItNow(flow.in_it)]),
+          ...(flow.in_it === null ? [] : [flows.inItNow(flow.in_it, flow.on_older)]),
           ...(flow.locked || published === null ? [] : [flows.published(published)]),
         ],
       };

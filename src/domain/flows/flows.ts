@@ -196,6 +196,8 @@ export interface FlowInFull extends Flow {
   readonly reminder_hour: number | null;
   /** How many clients stand at each step of the version in force, by step; one still on another version is in none. */
   readonly waiting: Readonly<Record<string, number>>;
+  /** How many clients are still on a version before the one in force, which they finish on. */
+  readonly on_older: number;
   /** What the messages of the version in force and of the draft say now. */
   readonly messages: StepMessage[];
   /** What an edit made now is made from: the draft, or the version in force without one; null with neither. */
@@ -235,7 +237,10 @@ export async function flowInFull(db: D1Database, id: string, now: Date, log: Log
   const coming = await comingOf(reads, flow);
   // A visit moved starts again: where its old time had it stand is over.
   const again = new Set(coming.map(({ subject_id }) => subject_id));
-  const here = runs.results.filter((run) => run.version === flow.in_force?.version && !again.has(run.subject_id));
+  const standing = runs.results.filter(({ subject_id }) => !again.has(subject_id));
+  const { here = [], older = [] } = Object.groupBy(standing, ({ version }) =>
+    version === flow.in_force?.version ? "here" : "older",
+  );
   const messages = await stepMessages(
     db,
     [flow.in_force, flow.draft].flatMap((version) => version?.definition ?? []),
@@ -246,6 +251,7 @@ export async function flowInFull(db: D1Database, id: string, now: Date, log: Log
   return {
     ...flow,
     in_it: clientsIn(id, [...runs.results, ...coming]),
+    on_older: clientsIn(id, older) ?? 0,
     links: linksNow(flow.versions, valueOf),
     reminder_hour: valueOf({ setting: "reminder_hour" }),
     messages,

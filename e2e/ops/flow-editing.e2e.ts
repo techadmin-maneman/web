@@ -51,7 +51,9 @@ async function add(page: Page, kind: keyof typeof words.add.kinds): Promise<void
 }
 
 test("publishes a draft whose checks are met, and shows it as it is live", async ({ page }) => {
-  const server = await open(page, drafted(), (on) => ({ "POST /api/flows/{id}/publish": takes(on, OPEN) }));
+  const server = await open(page, drafted(), (on) => ({
+    "POST /api/flows/{id}/publish": takes(on, { ...OPEN, on_older: 5 }),
+  }));
   await expect(page.getByText(flows.notPublished(1), { exact: true })).toBeVisible();
   await button(page, words.publish.button).click();
   const drawer = drawerOf(page, words.publish.button);
@@ -63,6 +65,7 @@ test("publishes a draft whose checks are met, and shows it as it is live", async
   await expect(drawer).toHaveCount(0);
   await expect(page.getByText(flows.notPublished(1), { exact: true })).toHaveCount(0);
   await expect(button(page, words.publish.button)).toHaveCount(0);
+  await expect(page.getByText("6 clients in it now, 5 on an older version", { exact: true })).toBeVisible();
   expect(server.sent).toEqual([{ based_on: "mark-2" }]);
 });
 

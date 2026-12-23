@@ -174,6 +174,9 @@ const FlowSchema = z
       description:
         "How many clients stand at each step of the version in force, by step, one who has just started it at the first wait still to come; one still on another version is in none.",
     }),
+    on_older: z.number().int().openapi({
+      description: "How many clients are still on a version before the one in force, which they finish on.",
+    }),
     mark: z.union([z.string(), z.null()]).openapi({
       description:
         "What an edit made now is made from, to send back with it as based_on; null for a flow of no version.",

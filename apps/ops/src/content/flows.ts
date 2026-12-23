@@ -464,7 +464,8 @@ export const flows = {
   notPublished: (changes: number) => `${counted(changes, "change", "changes")} not published`,
   published: (at: string) => `Published ${dayMonth(indiaDate(at))}, ${indiaClock(at)}`,
   withWhatsApp: (messages: number) => `${String(messages)} with WhatsApp`,
-  inItNow: (clients: number) => `${counted(clients, "client", "clients")} in it now`,
+  inItNow: (clients: number, older: number) =>
+    `${counted(clients, "client", "clients")} in it now${older === 0 ? "" : `, ${String(older)} on an older version`}`,
   inItShort: (clients: number) => `${String(clients)} in it now`,
   waiting: (clients: number) => `${String(clients)} waiting`,
 };

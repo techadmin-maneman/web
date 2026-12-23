@@ -239,13 +239,13 @@ describe("the flows", () => {
     ]);
     // The engine holds nobody in these, though three of them wait: a count would say nobody waits.
     for (const id of ["recall", "moves", "referrals", "account"]) expect(counts[id]).toEqual([null, 0]);
-    expect(await flow("after")).toMatchObject({ in_it: 3, waiting: { week: 1, nudge: 1 } });
-    expect(await flow("recall")).toMatchObject({ in_it: null, waiting: {} });
+    expect(await flow("after")).toMatchObject({ in_it: 3, on_older: 1, waiting: { week: 1, nudge: 1 } });
+    expect(await flow("recall")).toMatchObject({ in_it: null, on_older: 0, waiting: {} });
     // A version with a call holds its runs' places apart, out of the reach of the release before.
     await run(
       `UPDATE flow_runs SET walked_version = NULL, on_version = 2, on_step = step, step = NULL WHERE id = 'moved-on'`,
     );
-    expect(await flow("after")).toMatchObject({ in_it: 3, waiting: { week: 1, nudge: 1 } });
+    expect(await flow("after")).toMatchObject({ in_it: 3, on_older: 1, waiting: { week: 1, nudge: 1 } });
   });
 
   it("gives what each message says, as its rows have it, and whether WhatsApp has approved it", async () => {

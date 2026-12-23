@@ -41761,6 +41761,8 @@ export interface components {
             waiting: {
                 [key: string]: number;
             };
+            /** @description How many clients are still on a version before the one in force, which they finish on. */
+            on_older: number;
             /** @description What an edit made now is made from, to send back with it as based_on; null for a flow of no version. */
             mark: string | null;
             /** @description Null without a draft. */
