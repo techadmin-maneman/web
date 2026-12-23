@@ -385,7 +385,7 @@ docs/tracking.md).
 
 ### New words for the flows' messages
 
-- **Database work** (`src/domain/messages/`): `flow-messages` (which messages may have new words), `wordings` (given, changed and approved), `wordings-at-whatsapp` (sent to WhatsApp, and its answers read), `wording-in-force` (the words a send uses), `wording-reasons` (a refusal in words), `template-form` (a text's columns, checked)
+- **Database work** (`src/domain/messages/`): `flow-messages` (which messages may have new words), `wordings` (each version and where it stands), `wording-edits` (given, changed and approved), `wordings-at-whatsapp` (sent to WhatsApp, and its answers read), `wording-in-force` (the words a send uses), `wording-reasons` (a refusal in words), `template-form` (a text's columns, checked)
 - **Rules** (`src/policy/`): `word-checks`
 - **Provider** (`src/providers/messaging/`): `msg91-templates`, `template-payload`
 - **Routes** (`src/routes/`): `ops/message-words`
