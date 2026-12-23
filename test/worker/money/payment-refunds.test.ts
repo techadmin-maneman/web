@@ -3,7 +3,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { refundsSoFarOf } from "../../../src/domain/money/refund-asks.ts";
+import { claimRefund, endRefundAsk, refundsSoFarOf } from "../../../src/domain/money/refund-asks.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
 import { PaymentUnanswered } from "../../../src/providers/provider-error.ts";
 import { aHold, anAdvance, aTechnician, aVisit } from "../fixtures/index.ts";
@@ -287,9 +287,20 @@ describe("POST /api/payments/{id}/refund", () => {
     payments = { ...working, refund: () => Promise.reject(silence) };
     expect(await codeOf(await send({ reason: "Goodwill", key: DRAWER, seen }))).toBe("unavailable");
     payments = working;
-    expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: DRAWER, seen }))).toBe("terms_changed");
+    expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: DRAWER, seen }))).toBe("refund_asked");
     expect(payments.made.refunds).toEqual([]);
-    expect(await codeOf(await send({ reason: "Goodwill", key: DRAWER, seen }))).toBe("sent");
+    // All that is left, named as a sum, is the whole it asked for first: one receipt, one refund.
+    const whole = { reason: "Goodwill", amount: 3_000_000, key: DRAWER, seen };
+    let receipt = "";
+    payments = {
+      ...working,
+      refund: (id, asked) => {
+        receipt = asked.receipt;
+        return working.refund(id, asked);
+      },
+    };
+    expect(await codeOf(await send(whole))).toBe("sent");
+    expect(receipt).toBe(`p-${PAYMENT}`);
   });
 
   it("counts a refund sent and failed since the drawer opened as a change", async () => {
@@ -297,6 +308,47 @@ describe("POST /api/payments/{id}/refund", () => {
     expect(await codeOf(await refund("Goodwill", { amount: 500_000, key: DRAWER }))).toBe("sent");
     await env.DB.prepare("UPDATE refunds SET status = 'failed'").run();
     expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: OTHER, seen }))).toBe("terms_changed");
+  });
+
+  // The sum is back where it was and no other drawer asked, so only the count of failures tells.
+  it("refuses the drawer whose own refund failed since, as its receipt is used", async () => {
+    const asked = { reason: "Goodwill", amount: 500_000, key: DRAWER, seen: await seenNow() };
+    expect(await codeOf(await send(asked))).toBe("sent");
+    await env.DB.prepare("UPDATE refunds SET status = 'failed'").run();
+    expect(await codeOf(await send(asked))).toBe("terms_changed");
+  });
+
+  // One made from Razorpay's dashboard, its webhook landing between the payment's read and the claim.
+  it("claims nothing where another sum has gone back than the drawer saw", async () => {
+    const seen = { given_back: 100_000, failed: 0, asked: 0 };
+    const ask = { paymentId: PAYMENT, key: DRAWER, amount: 500_000 };
+    expect(await claimRefund(env.DB, { ...ask, seen }, NOW)).toBe(false);
+    expect(await claimRefund(env.DB, { ...ask, seen: { ...seen, given_back: 200_000 } }, NOW)).toBe(true);
+  });
+
+  // Two people on one task often send the same sum: the first's was refused, the second's was made.
+  it("tells a drawer another's refund of the same sum from its own", async () => {
+    const seen = await seenNow();
+    const working = payments;
+    payments = { ...working, refund: () => Promise.reject(new Error("The payment is too old to refund.")) };
+    expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: DRAWER, seen }))).toBe("unavailable");
+    payments = working;
+    expect(await codeOf(await refund("Goodwill", { amount: 500_000, key: OTHER }))).toBe("sent");
+    expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: DRAWER, seen }))).toBe("terms_changed");
+  });
+
+  // Pressed again while the first press still waits on Razorpay: the first's end is not the second's.
+  it("holds the payment for a drawer's later press when its earlier one ends", async () => {
+    const seen = { given_back: 200_000, failed: 0, asked: 0 };
+    const ask = { paymentId: PAYMENT, key: DRAWER, amount: 500_000, seen };
+    const later = new Date(NOW.getTime() + 5_000);
+    expect(await claimRefund(env.DB, ask, NOW)).toBe(true);
+    expect(await claimRefund(env.DB, ask, later)).toBe(true);
+    await endRefundAsk(env.DB, DRAWER, NOW);
+    const other = { ...ask, key: OTHER, seen: { ...seen, asked: 1 } };
+    expect(await claimRefund(env.DB, other, later)).toBe(false);
+    await endRefundAsk(env.DB, DRAWER, later);
+    expect(await claimRefund(env.DB, other, later)).toBe(true);
   });
 
   it("holds the payment while another ask is out, and lets one cut off go after two minutes", async () => {

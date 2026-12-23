@@ -27162,7 +27162,7 @@ Request body:
 }
 ```
 
-**409**: refund_not_due: the payment is refunded already, or its refund is on its way; paid_by_upi: it was paid by UPI to the bank, which is how ops refund it; payment_held: an advance a fit is being booked net of, at Checkout or by a booking link, until that fit is booked or its hold lets go; terms_changed: another refund of it was sent, asked for or failed since the drawer opened
+**409**: refund_not_due: the payment is refunded already, or its refund is on its way; paid_by_upi: it was paid by UPI to the bank, which is how ops refund it; payment_held: an advance a fit is being booked net of, at Checkout or by a booking link, until that fit is booked or its hold lets go; terms_changed: another refund of it was sent, asked for or failed since the drawer opened; refund_asked: the drawer asked for another sum before, which Razorpay may have made
 
 ```json
 {
@@ -27182,6 +27182,7 @@ Request body:
                 "payment_held",
                 "terms_changed",
                 "refund_not_due",
+                "refund_asked",
                 "paid_by_upi"
               ]
             }
@@ -49663,6 +49664,7 @@ Request body:
             "return_settled",
             "out_of_warranty",
             "refund_not_due",
+            "refund_asked",
             "paid_by_upi",
             "not_due",
             "already_paid",
@@ -59030,6 +59032,7 @@ Request body:
             "return_settled",
             "out_of_warranty",
             "refund_not_due",
+            "refund_asked",
             "paid_by_upi",
             "not_due",
             "already_paid",

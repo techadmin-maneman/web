@@ -11,6 +11,7 @@ import { FormActions } from "@maneman/ui/FormActions";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Refusal } from "@maneman/ui/Refusal";
 import { Field, NumberInput, TextInput } from "@maneman/ui/Field";
+import { dataChanged } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -123,7 +124,11 @@ function RefundForm(props: {
       const part = amount !== null && amount < left ? { amount } : {};
       const answer = await clientsApi.refundPayment(entry.id, { reason: reason.trim(), ...part, ...drawer });
       if (answer.ok) props.onAsked(answer.body.amount);
-      else setFailed(errorText(copy.refundErrors, answer));
+      else {
+        setFailed(errorText(copy.refundErrors, answer));
+        // Asked for all the same: read again once this drawer closes, so the next one opens on where the refunds stand.
+        dataChanged();
+      }
     });
   return (
     <form

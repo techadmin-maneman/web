@@ -81,14 +81,26 @@ export async function claimRefund(db: D1Database, ask: RefundAsk, now: Date): Pr
   return meta.changes > 0;
 }
 
-/** Lets the payment go once Razorpay answered, or gave no answer: another refund of it may be asked for. */
-export async function endRefundAsk(db: D1Database, key: string, now: Date): Promise<void> {
-  await db.prepare("UPDATE refund_asks SET ended_at = ?2 WHERE drawer_key = ?1").bind(key, now.toISOString()).run();
+/**
+ * Lets the payment go once Razorpay answered, or gave no answer: another refund of it may be asked for. Only the press
+ * claimed at `at`: the same drawer's next one, still being asked, holds the payment until its own answer.
+ */
+export async function endRefundAsk(db: D1Database, key: string, at: Date): Promise<void> {
+  await db
+    .prepare("UPDATE refund_asks SET ended_at = ?2 WHERE drawer_key = ?1 AND asked_at = ?2")
+    .bind(key, at.toISOString())
+    .run();
 }
 
-/** What the drawer asked for already, in paise; null where it has asked for nothing of this payment. */
-export const askedFrom = (db: D1Database, paymentId: string, key: string): Promise<number | null> =>
+/**
+ * What the drawer asked for already, in paise, and how many other drawers have asked for a refund of the payment; null
+ * where it has asked for nothing of this payment.
+ */
+export const askedFrom = (db: D1Database, paymentId: string, key: string) =>
   db
-    .prepare("SELECT amount FROM refund_asks WHERE drawer_key = ?1 AND payment_id = ?2")
+    .prepare(
+      `SELECT amount, (SELECT COUNT(*) FROM refund_asks k WHERE k.payment_id = ?2 AND k.drawer_key <> ?1) AS others
+       FROM refund_asks WHERE drawer_key = ?1 AND payment_id = ?2`,
+    )
     .bind(key, paymentId)
-    .first<number>("amount");
+    .first<{ amount: number; others: number }>();

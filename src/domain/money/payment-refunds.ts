@@ -21,6 +21,8 @@ export type PaymentRefund =
   | { readonly kind: "nothing_left" }
   /** Another refund was sent, asked for or failed since the drawer opened, or the drawer did not say what it saw. */
   | { readonly kind: "changed" }
+  /** The drawer asked for another sum before, which may have been made. */
+  | { readonly kind: "asked_another_sum" }
   /** More was asked than is left of the payment. */
   | { readonly kind: "more_than_left" }
   /** A part of an advance was asked: an advance goes back only in full. */
@@ -52,18 +54,22 @@ export function capturedPayment(db: D1Database, paymentId: string): Promise<Paid
 }
 
 /**
- * Why the payment's refunds are not as the drawer saw them: all of it has gone back, or this drawer's own press did it,
- * its answer lost; else another's.
+ * Why the drawer's refund is not asked for: all of the payment has gone back, or this drawer's own press did it, its
+ * answer lost; this drawer asked for another sum, and nothing has gone back since; else another's.
  */
-async function changedSince(
+async function whyRefused(
   db: D1Database,
   paymentId: string,
   drawer: { readonly key: string; readonly seen: RefundsSoFar },
+  amount: number | null,
 ): Promise<PaymentRefund> {
   const [paid, own] = await Promise.all([capturedPayment(db, paymentId), askedFrom(db, paymentId, drawer.key)]);
   if (paid === null) return { kind: "missing" };
-  const ours = own !== null && paid.refunded === drawer.seen.given_back + own;
-  return { kind: ours || paid.refunded >= paid.amount ? "nothing_left" : "changed" };
+  if (paid.refunded >= paid.amount) return { kind: "nothing_left" };
+  if (own?.others !== drawer.seen.asked) return { kind: "changed" };
+  if (paid.refunded === drawer.seen.given_back + own.amount) return { kind: "nothing_left" };
+  const stands = paid.refunded === drawer.seen.given_back;
+  return { kind: stands && amount !== null && amount !== own.amount ? "asked_another_sum" : "changed" };
 }
 
 /** What is left of the payment, or a part of it, refunded with ops' reason; what came of asking Razorpay. */
@@ -89,21 +95,20 @@ export async function refundPayment(
   if (paidOutsideRazorpay(paid.razorpay_payment_id)) return { kind: "by_upi" };
   const { drawer } = asked;
   if (drawer === undefined) return { kind: "changed" };
-  if (paid.refunded !== drawer.seen.given_back) return changedSince(db, asked.paymentId, drawer);
+  if (paid.refunded !== drawer.seen.given_back) return whyRefused(db, asked.paymentId, drawer, null);
   if (asked.part !== undefined && asked.part > left) return { kind: "more_than_left" };
   const amount = asked.part ?? left;
   if (!(await claimRefund(db, { paymentId: asked.paymentId, ...drawer, amount }, written.now))) {
-    return changedSince(db, asked.paymentId, drawer);
+    return whyRefused(db, asked.paymentId, drawer, amount);
   }
   const outcome = await askRefund(
     deps.payments,
     paid.razorpay_payment_id,
     {
       amount,
+      // A part that is all that is left is the whole, so the same sum always has the same receipt.
       receipt: refundReceipt(
-        asked.part === undefined
-          ? { kind: "payment", paymentId: asked.paymentId }
-          : { kind: "payment_part", key: drawer.key },
+        amount === left ? { kind: "payment", paymentId: asked.paymentId } : { kind: "payment_part", key: drawer.key },
       ),
       notes: { payment_id: asked.paymentId, reason: asked.reason },
     },
