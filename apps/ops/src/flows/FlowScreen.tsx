@@ -15,8 +15,8 @@ import { settingsPath } from "../route.ts";
 import { FlowCanvas } from "./FlowCanvas.tsx";
 import { FlowRows } from "./FlowRows.tsx";
 import { foldable, foldedAtFirst, pathsAround, treeOf } from "./flow-tree.ts";
-import { viewOf, type Chosen, type FlowPage, type FlowView } from "./flow-view.ts";
-import { flowsApi, type Flow } from "./flows-api.ts";
+import { viewOf, type Chosen, type Flow, type FlowPage, type FlowView } from "./flow-view.ts";
+import { flowsApi } from "./flows-api.ts";
 import { reachWords } from "./step-words.ts";
 import { StepDrawer } from "./StepDrawer.tsx";
 import styles from "./flow-screen.module.css";
@@ -27,9 +27,11 @@ const drawnAt = (step: string): HTMLElement | null =>
 const without = (all: ReadonlySet<string>, gone: readonly string[]): ReadonlySet<string> =>
   new Set([...all].filter((each) => !gone.includes(each)));
 
-/** Scrolls the nearest of what holds an element that scrolls, the page where none does. */
+/** Scrolls the nearest of what holds an element that scrolls: the canvas, or on a phone the console's own frame. */
 function scrollBeside(element: HTMLElement, left: number, top: number): void {
-  (element.closest<HTMLElement>("[role=region]") ?? globalThis).scrollBy({ left, top, behavior: "instant" });
+  let holder = element.parentElement;
+  while (holder !== null && !/auto|scroll/.test(getComputedStyle(holder).overflowY)) holder = holder.parentElement;
+  (holder ?? globalThis).scrollBy({ left, top, behavior: "instant" });
 }
 
 /** What of the flow is open, folded and gone to. */

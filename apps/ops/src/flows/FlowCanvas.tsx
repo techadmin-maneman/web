@@ -19,6 +19,8 @@ import { startWords } from "./step-words.ts";
 import styles from "./flow-canvas.module.css";
 
 const ZOOMS = [25, 33, 50, 67, 80, 90, 100, 110, 125, 150] as const;
+/** The least Fit goes to, for the widest flow with every path open. */
+const LEAST = 10;
 /** The room kept beside the first path, and beside what stands at any step, when a wide flow opens. */
 const EDGE = 12;
 
@@ -70,6 +72,19 @@ function centre(canvas: HTMLElement): void {
   canvas.scrollLeft -= Math.max(0, Math.min(frame.left + EDGE - path.left, spare));
 }
 
+/** The largest zoom, 100% at most, that shows the whole flow: each is tried, as words wrap anew at each. */
+function fitting(canvas: HTMLElement, tree: HTMLElement): number {
+  let [fits, over] = [LEAST, 101];
+  while (over - fits > 1) {
+    const tried = Math.floor((fits + over) / 2);
+    tree.style.zoom = String(tried / 100);
+    if (canvas.scrollWidth <= canvas.clientWidth && canvas.scrollHeight <= canvas.clientHeight) fits = tried;
+    else over = tried;
+  }
+  tree.style.zoom = String(fits / 100);
+  return fits;
+}
+
 /** The key to the lock, where only some of the steps are locked. */
 function Key({ page }: { page: FlowPage }) {
   const step = page.flow.definition.steps.find(({ id }) => page.flow.step_locks?.[id] === "all");
@@ -90,10 +105,7 @@ export function FlowCanvas({ page, foldAll }: { page: FlowPage; foldAll: (isShut
     if (canvas.current !== null) centre(canvas.current);
   }, [zoom]);
   const fit = () => {
-    if (canvas.current === null || tree.current === null) return;
-    const { width, height } = tree.current.getBoundingClientRect();
-    const share = Math.min((canvas.current.clientWidth / width) * zoom, (canvas.current.clientHeight / height) * zoom);
-    setZoom(Math.max(ZOOMS[0], Math.min(100, Math.floor(share))));
+    if (canvas.current !== null && tree.current !== null) setZoom(fitting(canvas.current, tree.current));
   };
   const smaller = ZOOMS.findLast((each) => each < zoom);
   const larger = ZOOMS.find((each) => each > zoom);

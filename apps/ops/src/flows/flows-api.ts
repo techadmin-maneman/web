@@ -5,7 +5,6 @@ import type { paths } from "../api-schema.ts";
 import { client } from "../api.ts";
 
 export type FlowSummary = Success<paths["/api/flows"]["get"]>["flows"][number];
-export type Flow = Success<paths["/api/flows/{id}"]["get"]>["flow"];
 
 export const flowsApi = {
   flows: () => client.get("/api/flows"),

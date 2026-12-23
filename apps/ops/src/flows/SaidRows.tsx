@@ -10,8 +10,7 @@ import { useState, type ReactNode } from "react";
 import { drawers as copy } from "../content/flow-drawers.ts";
 import { flowPage } from "../content/flows.ts";
 import { afterWhat, howLate } from "./drawer-words.ts";
-import { messageOf, type FlowView } from "./flow-view.ts";
-import type { Flow } from "./flows-api.ts";
+import { messageOf, type Flow, type FlowView } from "./flow-view.ts";
 import { goesWords, hourWords, whenWords } from "./step-words.ts";
 import styles from "./step-drawer.module.css";
 
@@ -78,8 +77,10 @@ export function MessageRows({ flow, step }: { flow: FlowView; step: Message }) {
   return (
     <>
       {written === null ? (
-        <div className={form.record}>
-          <ReadRow item label={copy.words} value={<MessagePreview>{flowPage.code}</MessagePreview>} />
+        <div className={styles.said}>
+          <div className={form.record}>
+            <ReadRow item label={copy.words} value={<MessagePreview>{flowPage.code}</MessagePreview>} />
+          </div>
         </div>
       ) : (
         <Spoken>{(language) => <MessageWords said={written} language={language} />}</Spoken>

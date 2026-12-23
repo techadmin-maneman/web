@@ -16,6 +16,11 @@
   gap: var(--sp-12);
 }
 
+/* The rows after the words follow on from their last, as one list. */
+.said + * {
+  margin-top: 0;
+}
+
 .missing {
   color: var(--ui-text-muted);
 }

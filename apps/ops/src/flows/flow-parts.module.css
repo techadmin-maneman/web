@@ -83,6 +83,13 @@
   min-width: 0;
 }
 
+/* Its two buttons stand a line apart: each reaches into the row's own room, so a finger has 24 px of either. */
+.fall > span > button:first-child {
+  display: block;
+  margin-top: -6px;
+  padding-top: 6px;
+}
+
 .fallChosen {
   border-radius: var(--ui-radius-button);
   outline: 2px solid var(--ui-accent);
@@ -102,6 +109,8 @@
 }
 
 .fallLink {
+  margin-bottom: -6px;
+  padding-bottom: 6px;
   color: var(--ui-text);
 }
 

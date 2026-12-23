@@ -20,6 +20,7 @@ import {
   flowPage,
   steps as copy,
 } from "../content/flows.ts";
+import type { TreeNode } from "./flow-tree.ts";
 
 type Of<Kind extends FlowStep["kind"]> = Extract<FlowStep, { kind: Kind }>;
 type Condition = Of<"branch">["paths"][number]["when"][number];
@@ -267,7 +268,8 @@ export const lineWords = (body: string): string =>
   upper(body.replace(/^Hi [^,\n]{1,40}, */, "").replace(/\s*\n\s*/g, " "));
 
 /** Two steps that reach them with no wait between: said on the line that joins them. */
-export const betweenWords = (
-  was: { readonly kind: string } | undefined,
-  now: { readonly kind: string },
-): string | null => (was?.kind === "message" && now.kind === "call" ? flowPage.rightAfter : null);
+export function betweenWords(was: TreeNode | undefined, now: TreeNode): string | null {
+  const isCallAfterMessage =
+    was?.kind === "step" && was.step.kind === "message" && now.kind === "step" && now.step.kind === "call";
+  return isCallAfterMessage ? flowPage.rightAfter : null;
+}

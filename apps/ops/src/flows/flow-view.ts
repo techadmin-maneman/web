@@ -2,9 +2,11 @@
 // gone to.
 
 import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
+import type { components } from "../api-schema.ts";
 import type { FlowTree } from "./flow-tree.ts";
-import type { Flow } from "./flows-api.ts";
 
+/** As the API answers it. */
+export type Flow = components["schemas"]["Flow"];
 type Message = Extract<FlowStep, { kind: "message" }>;
 
 export interface FlowView extends Omit<Flow, "links"> {
