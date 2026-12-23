@@ -4681,7 +4681,7 @@
     "money"
    ],
    "check": "automated",
-   "text": "Two alerts each ask ops for money on one payment and the second names the sum of both, so doing what each says sends the first twice: with two failures, add up what the alerts ask for and hold it against what is owed.",
+   "text": "An alert that stays up names a sum to send, which goes stale as others fail or are sent, so two read together ask for too much, or one is never raised: name what happened, leave the sum to the live task, and try two failures heard out of order with a refund between.",
    "source": "PR 40 round 2, logic FAIL",
    "added": "2026-12-23",
    "ref": "test/worker/money/razorpay-hook.test.ts",
