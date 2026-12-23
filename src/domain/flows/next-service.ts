@@ -15,10 +15,10 @@ const DUE_DAY = `date(a.window_start, '+330 minutes', '+' || ${everyDaysSql("p.p
 /** The start of that day in India, as the instants kept are written. */
 const DUE_AT = `strftime('%Y-%m-%dT%H:%M:%fZ', ${DUE_DAY}, '-330 minutes')`;
 
-/** When a client came to be due: the first day the reminder may go, or the close of the visit where that came after it. */
-const cameDueAt = ({ valueOf }: Pass): string => {
+/** When a client came to be due: the first day the reminder may go, from `hour`, or the close of the visit where that came after it. */
+export const cameDueAt = ({ valueOf }: Pass, hour = 0): string => {
   const days = valueOf({ setting: "booking_days", key: "reminder_before_due" }) ?? 0;
-  return `MAX(strftime('%Y-%m-%dT%H:%M:%fZ', ${DUE_DAY}, '-${String(days)} days', '-330 minutes'), a.synced_at)`;
+  return `MAX(strftime('%Y-%m-%dT%H:%M:%fZ', ${DUE_DAY}, '-${String(days)} days', '${String(hour * 60 - 330)} minutes'), a.synced_at)`;
 };
 
 const startOf = (day: string): string => indiaInstant(day, "00:00").toISOString();

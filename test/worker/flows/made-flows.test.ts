@@ -8,6 +8,7 @@ import { serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
 import { passOf } from "../../../src/domain/flows/timed.ts";
 import { meterDatabase } from "../../../src/lib/d1-meter.ts";
 import { createLogger } from "../../../src/log.ts";
+import { START_EVENTS } from "../../../src/policy/flow-starts.ts";
 import { ENGINE } from "../../../src/policy/flows.ts";
 import { markDatabase } from "../basics.ts";
 import { aConsent, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
@@ -193,14 +194,25 @@ describe("a flow ops made", () => {
   });
 
   it("finds each record that starts one by its time", async () => {
-    const starts = ["number_left", "messaged_us", "visit_cancelled"].map((event) => ({ event, often: "every_time" }));
-    const read = startsFrom({ starts, only_for: [] } as Parameters<typeof startsFrom>[0], NOW);
-    const { results } = await env.DB.prepare(`EXPLAIN QUERY PLAN ${read?.sql ?? ""}`)
-      .bind("rebook", null, null, null, ...(read?.values ?? []))
-      .all<{ detail: string }>();
-    const plan = results.map(({ detail }) => detail);
-    expect(plan.filter((line) => /^SCAN (l|c)\b/.test(line))).toEqual([]);
-    expect(plan.filter((line) => line.includes("(created_at>?)"))).toHaveLength(starts.length);
+    const pass = passOf({ db: env.DB, now: NOW, log: createLogger(), hours: 18, figures: FIGURES });
+    const scanned: Record<string, string[]> = {};
+    for (const event of START_EVENTS) {
+      const read = await startsFrom({ starts: [{ event, often: "every_time" }], only_for: [] }, pass, {
+        from: later(-60),
+        hourly: true,
+      });
+      const { results } = await env.DB.prepare(`EXPLAIN QUERY PLAN ${read?.sql ?? ""}`)
+        .bind("rebook", null, null, null, ...(read?.values ?? []))
+        .all<{ detail: string }>();
+      const lines = results.map(({ detail }) => detail);
+      expect(
+        lines.some((line) => line.includes(">?")),
+        event,
+      ).toBe(true);
+      const whole = lines.filter((line) => /^SCAN (?!e\b|n\b|s\b|\(|CONSTANT)/.test(line));
+      if (whole.length > 0) scanned[event] = whole;
+    }
+    expect(scanned).toEqual({});
   });
 
   it("takes nobody while it is for some alone, which is not asked yet", async () => {

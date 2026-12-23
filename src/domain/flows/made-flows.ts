@@ -61,9 +61,10 @@ function notYet(flow: FlowToRun, { now, valueOf }: Pass): NotYet[] {
 
 async function serveMade(pass: Pass, flow: FlowToRun, source: Source): Promise<string[]> {
   const { db, now } = pass;
-  const back = now.getUTCMinutes() === FAR_BACK_AT_MINUTE ? LOOKS_FAR_BACK_MS : LOOKS_BACK_MS;
+  const hourly = now.getUTCMinutes() === FAR_BACK_AT_MINUTE;
+  const from = new Date(now.getTime() - (hourly ? LOOKS_FAR_BACK_MS : LOOKS_BACK_MS));
   const { starts = [], only_for = [] } = flow.versions.get(flow.version) ?? {};
-  const started = startsFrom({ starts, only_for }, new Date(now.getTime() - back));
+  const started = await startsFrom({ starts, only_for }, pass, { from, hourly });
   if (started !== null) await enterRuns(db, flow, started, now);
   const runs = await openRuns(pass, source, { notYet: notYet(flow, pass) });
   return doOpen(pass, flow, { runs, gone: source.gone, serves: () => true });

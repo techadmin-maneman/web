@@ -42,3 +42,22 @@ END;
 
 -- What starts a flow, found by when it was recorded (src/domain/flows/event-starts.ts).
 CREATE INDEX visit_changes_by_time ON visit_changes (created_at);
+CREATE INDEX waitlist_entries_by_time ON waitlist_entries (created_at);
+CREATE INDEX appointments_by_first_seen ON appointments (first_seen_at);
+CREATE INDEX appointments_done_by_time ON appointments (synced_at) WHERE status = 'completed';
+CREATE INDEX appointments_nothing_owed ON appointments (nothing_owed_at) WHERE nothing_owed_at IS NOT NULL;
+CREATE INDEX dispatch_moves_by_time ON dispatch_moves (created_at);
+CREATE INDEX move_proposals_by_time ON move_proposals (created_at);
+CREATE INDEX technician_updates_by_time ON technician_updates (created_at);
+CREATE INDEX checkins_passed_by_time ON checkins (created_at) WHERE passed = 1;
+CREATE INDEX no_show_cases_by_time ON no_show_cases (created_at);
+CREATE INDEX no_show_cases_by_ruling ON no_show_cases (decided_at) WHERE decided_at IS NOT NULL;
+CREATE INDEX no_show_disputes_by_ruling ON no_show_disputes (ruled_at) WHERE ruled_at IS NOT NULL;
+CREATE INDEX pay_links_by_time ON pay_links (made_at);
+CREATE INDEX payments_by_time ON payments (MAX(created_at, captured_at));
+CREATE INDEX refunds_by_time ON refunds (created_at);
+CREATE INDEX custom_orders_refunded ON custom_orders (refunded_at) WHERE refunded_at IS NOT NULL;
+CREATE INDEX referral_attributions_granted ON referral_attributions (updated_at) WHERE grant_state IN ('granted', 'approved');
+CREATE INDEX referral_attributions_ruled ON referral_attributions (reviewed_at) WHERE reviewed_at IS NOT NULL;
+CREATE INDEX current_patches_by_time ON current_patches (recorded_at);
+CREATE INDEX recalls_by_time ON recalls (raised_at);

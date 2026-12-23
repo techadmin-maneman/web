@@ -11,10 +11,10 @@ import type { Pass, Source } from "./pass.ts";
 const daysInForce = ({ valueOf }: Pass): string =>
   CREDIT_REMINDER_KEYS.map((key) => String(valueOf({ setting: "credit_reminder_days", key }))).join(":");
 
-/** When the grants of a group came to be running out: the first day of a reminder, or the first given where it came later. */
-const cameToEndAt = ({ valueOf }: Pass): string => {
+/** When the grants of a group came to be running out: the first day of a reminder, from `hour`, or the first given where it came later. */
+export const cameToEndAt = ({ valueOf }: Pass, hour = 0): string => {
   const days = valueOf({ setting: "credit_reminder_days", key: "first" }) ?? 0;
-  const first = `strftime('%Y-%m-%dT%H:%M:%fZ', date(g.expires_at, '+330 minutes', '-${String(days)} days'), '-330 minutes')`;
+  const first = `strftime('%Y-%m-%dT%H:%M:%fZ', date(g.expires_at, '+330 minutes', '-${String(days)} days'), '${String(hour * 60 - 330)} minutes')`;
   return `MAX(${first}, MIN(g.created_at))`;
 };
 
