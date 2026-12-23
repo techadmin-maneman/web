@@ -38,7 +38,8 @@ provider and may move to another.
 7. **Whether they may be called stands beside the message consents.** They may unless a `call_stops` row is newer than
    their last yes to `contact` given inside WhatsApp, where the number is theirs for certain: the site's waitlist takes
    any number typed, so a yes there never undoes a stop. A STOP on WhatsApp, a word to staff and a word on a call each stop calls and messages.
-   Care's tick that they asked not to be called about their patch stops the assistant's calls too, while it stands.
+   Care's tick that they asked not to be called about their patch stops the assistant's calls too, until Care take it off:
+   no yes of theirs ends it.
    Both rules, the hours and where the run stands are asked again as the call is claimed. Whoever had sent STOP or told
    staff before the table was there has a row from then.
 8. **The number is read as the call is placed,** and `calls` keeps none, so a changed number moves nothing.

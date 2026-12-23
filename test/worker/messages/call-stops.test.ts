@@ -87,7 +87,8 @@ describe("someone who asks us to stop", () => {
       .bind(PERSON, NOW.toISOString(), "2026-09-01T06:00:00.000Z")
       .run();
     expect(await mayBeCalled()).toBe(false);
-    await agreesToContact("2026-10-06T06:00:00Z", "site_waitlist");
+    // Not even their own yes since: it is Care's to take off, as for the patch's own calls.
+    await agreesToContact("2026-10-06T06:00:00Z", "whatsapp_booking");
     expect(await mayBeCalled()).toBe(false);
     await env.DB.prepare("UPDATE current_patches SET calls_stopped_at = NULL WHERE id = 'worn'").run();
     expect(await mayBeCalled()).toBe(true);
