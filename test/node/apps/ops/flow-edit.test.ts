@@ -57,7 +57,8 @@ function whole(flow: FlowRead, now: FlowDefinition | null): FlowDefinition {
   return now;
 }
 /** The refusals that keep a place, or Remove, off the page, rather than a fault of the edit's own. */
-const UNOFFERED = / has no wait before it$| counts from what not everyone there has$/;
+const UNOFFERED =
+  / has no wait before it$| counts from what not everyone there has$| names the time it goes, which may not change$/;
 const days = (flow: FlowDefinition, id: string): unknown => {
   const step = stepIn(flow, id);
   return step?.kind === "wait" && "by" in step.until ? step.until.by : undefined;

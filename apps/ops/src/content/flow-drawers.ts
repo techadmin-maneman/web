@@ -16,6 +16,7 @@ export const drawers = {
     arrived: "Locked: a no-show ruling relies on this message.",
     money: "Locked: it tells of money.",
     others: "Locked: a message that goes at once depends on it.",
+    words: "Locked: the message after it says when it goes.",
     place: "Goes the moment it happens, so its time and place are locked.",
   },
   comesAfter: "Comes after",

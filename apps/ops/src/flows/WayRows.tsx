@@ -3,6 +3,7 @@
 import { ReadRow, TextRow } from "@maneman/ui/RecordRows";
 import { TextButton } from "@maneman/ui/TextLink";
 import form from "@maneman/ui/forms.module.css";
+import { LONGEST_NAME } from "@rules/policy/flow-edits.ts";
 import type { Fall, FlowDefinition } from "@rules/policy/flows.ts";
 import { changesOf } from "@rules/policy/flow-answers.ts";
 import type { ReactNode } from "react";
@@ -55,9 +56,6 @@ function ThenRow({ page, path }: { page: FlowPage; path: Path }) {
     />
   );
 }
-
-/** The longest name a path aside is given. */
-const LONGEST_NAME = 60;
 
 function NameRow({ page: { editing, flow }, path }: { page: FlowPage; path: Path }) {
   const named = (name: string): FlowDefinition => asideNamed(flow.definition, path.id, name);

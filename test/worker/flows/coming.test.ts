@@ -88,9 +88,7 @@ describe("who has started a flow", () => {
     await opsPublish("day", (flow) => ({
       ...flow,
       steps: flow.steps.map((step) =>
-        step.id === "two_hours_before" && step.kind === "wait"
-          ? { ...step, until: { ...step.until, by: { minutes: 90 } } as typeof step.until }
-          : step,
+        step.id === "soon" && step.kind === "message" ? { ...step, off: true as const } : step,
       ),
     }));
     expect(await older()).toBe(1);
