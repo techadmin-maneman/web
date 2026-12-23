@@ -38,7 +38,7 @@ CREATE TABLE calls (
   UNIQUE (flow_run_id, flow_step),
   CHECK (state <> 'ended' OR result IS NOT NULL)
 );
-CREATE INDEX calls_open ON calls (state, due_at) WHERE state IN ('due', 'placing', 'placed');
+CREATE INDEX calls_by_state ON calls (state, due_at);
 CREATE INDEX calls_by_person ON calls (person_id);
 CREATE INDEX calls_asked_for_person ON calls (ended_at) WHERE state = 'ended' AND result = 'asked_for_person';
 CREATE UNIQUE INDEX calls_by_provider ON calls (provider, provider_call_id) WHERE provider_call_id IS NOT NULL;
