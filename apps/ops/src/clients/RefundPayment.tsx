@@ -23,12 +23,13 @@ import { clientsApi } from "./clients-api.ts";
 
 const copy = clients.payments;
 
-/** A payment as both lists carry it: what was paid, what has gone back, and whether it is captured yet. */
+/** A payment as both lists carry it: what was paid, whether it is captured yet, and what has gone back. */
 export interface Refundable {
   readonly id: string;
   readonly amount: number;
-  readonly refunded_amount: number;
   readonly status: string;
+  /** Where its refunds stand, a refund on its way among them: sent back with one asked, and refused if they moved on. */
+  readonly refunds: { readonly given_back: number; readonly failed: number; readonly asked: number };
 }
 
 /** Captured and not yet given back in full: the only payments a refund can be asked of. */
@@ -47,7 +48,7 @@ export function RefundPayment({ entry, inFull = false }: { entry: Refundable; in
     );
   }
   if (!refundable(entry) || !mayRefund) return null;
-  const left = entry.amount - entry.refunded_amount;
+  const left = entry.amount - entry.refunds.given_back;
   if (left <= 0) return null;
   const label = inFull ? copy.refundAdvanceLabel(rupees(left)) : copy.refundLabel(rupees(left));
   const close = () => {
@@ -107,8 +108,9 @@ function RefundForm(props: {
   const [reason, setReason] = useState("");
   const [amountText, setAmountText] = useState(rupeeText(left));
   const [failed, setFailed] = useState<string | null>(null);
-  // Made once, when the drawer opens: a part pressed again after a lost answer shares it, so it goes back once.
-  const [key] = useState(() => crypto.randomUUID());
+  // Made once, when the drawer opens: a refund pressed again after a lost answer shares it, so it goes back once. What
+  // had gone back is kept with it, so a refund sent by someone else since refuses this one.
+  const [drawer] = useState(() => ({ key: crypto.randomUUID(), seen: entry.refunds }));
   const [busy, once] = useOneAtATime();
   const amount = paiseOf(amountText);
   const amountFits = amount !== null && amount > 0 && amount <= left;
@@ -117,9 +119,9 @@ function RefundForm(props: {
   const refund = () =>
     once(async () => {
       setFailed(null);
-      // All that is left goes back with no amount named, as it always has; a part names its own, and the drawer's key.
-      const part = amount !== null && amount < left ? { amount, key } : {};
-      const answer = await clientsApi.refundPayment(entry.id, { reason: reason.trim(), ...part });
+      // All that is left goes back with no amount named, as it always has; a part names its own.
+      const part = amount !== null && amount < left ? { amount } : {};
+      const answer = await clientsApi.refundPayment(entry.id, { reason: reason.trim(), ...part, ...drawer });
       if (answer.ok) props.onAsked(answer.body.amount);
       else setFailed(errorText(copy.refundErrors, answer));
     });

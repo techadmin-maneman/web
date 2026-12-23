@@ -635,7 +635,8 @@ export const clients = {
     refundConfirm: (amount: string) => keptWhole(`Refund ${amount}`),
     refundAsked: (amount: string) => keptWhole(`Refund of ${amount} on its way.`),
     refundErrors: {
-      refund_not_due: "Already refunded, or a refund is on its way.",
+      refund_not_due: changed("Already refunded, or a refund is on its way."),
+      terms_changed: changed("What’s left to send has changed."),
       paid_by_upi: "Paid by UPI at the visit: refund it by UPI from the bank.",
       payment_held: "A fit is being booked net of this advance. Refund it once that booking is made or lapses.",
       unavailable: "Razorpay didn’t make the refund. Make it by hand in Razorpay, once.",

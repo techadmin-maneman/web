@@ -3,6 +3,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { refundsSoFarOf } from "../../../src/domain/money/refund-asks.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
 import { PaymentUnanswered } from "../../../src/providers/provider-error.ts";
 import { aHold, anAdvance, aTechnician, aVisit } from "../fixtures/index.ts";
@@ -16,12 +17,23 @@ let payments: StubPayments;
 /** The key a console drawer makes once, when it opens, for the part refunds asked from it. */
 const DRAWER = "77777777-7777-4777-8777-000000000001";
 
-const refund = (reason = "Paid twice for the same fit", part?: { amount: number; key?: string }) =>
-  request(appFor("local", fakeDependencies({ payments }), {}, "ops"), `/api/payments/${PAYMENT}/refund`, {
+const OTHER = "77777777-7777-4777-8777-000000000002";
+
+const seenNow = async (id = PAYMENT) => (await refundsSoFarOf(env.DB, PERSON)).get(id);
+
+const send = (body: object, id = PAYMENT) =>
+  request(appFor("local", fakeDependencies({ payments }), {}, "ops"), `/api/payments/${id}/refund`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: "https://maneman.test" },
-    body: JSON.stringify(part === undefined ? { reason } : { reason, ...part }),
+    body: JSON.stringify(body),
   });
+
+/** Asked from a drawer opened just before. */
+const refund = async (reason = "Paid twice for the same fit", part?: { amount: number; key?: string }) =>
+  send({ reason, seen: await seenNow(), ...(part ?? { key: crypto.randomUUID() }) });
+
+const codeOf = async (answer: Response) =>
+  answer.status === 200 ? "sent" : (await answer.json<{ error: { code: string } }>()).error.code;
 
 beforeEach(async () => {
   captureLogs();
@@ -200,12 +212,8 @@ describe("POST /api/payments/{id}/refund", () => {
       razorpay_order_id: "order_net",
       advance_link_id: advance.id ?? null,
     });
-    const refundAdvance = () =>
-      request(appFor("local", fakeDependencies({ payments }), {}, "ops"), `/api/payments/${payment.id ?? ""}/refund`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Origin: "https://maneman.test" },
-        body: JSON.stringify({ reason: "Changed their mind" }),
-      });
+    const refundAdvance = async () =>
+      send({ reason: "Changed their mind", key: DRAWER, seen: await seenNow(payment.id ?? "") }, payment.id ?? "");
     const held = await refundAdvance();
     expect(held.status).toBe(409);
     expect(await held.json()).toMatchObject({ error: { code: "payment_held" } });
@@ -219,8 +227,9 @@ describe("POST /api/payments/{id}/refund", () => {
   // The answer to a part refund was lost and Finance press again from the same drawer: its key keeps the receipt, so
   // Razorpay makes it once.
   it("makes a part refund pressed again from the same drawer once", async () => {
-    expect((await refund("Visit cut short", { amount: 500_000, key: DRAWER })).status).toBe(200);
-    const again = await refund("Visit cut short", { amount: 500_000, key: DRAWER });
+    const asked = { reason: "Visit cut short", amount: 500_000, key: DRAWER, seen: await seenNow() };
+    expect((await send(asked)).status).toBe(200);
+    const again = await send(asked);
     expect(again.status).toBe(409);
     expect(await again.json()).toMatchObject({ error: { code: "refund_not_due" } });
     expect(payments.made.refunds).toEqual([{ paymentId: "pay_twice", amount: 500_000 }]);
@@ -234,6 +243,66 @@ describe("POST /api/payments/{id}/refund", () => {
     const keyless = await refund("Goodwill", { amount: 500_000 });
     expect(keyless.status).toBe(400);
     expect(await keyless.json()).toMatchObject({ error: { code: "invalid_request", fields: ["key"] } });
+    expect(payments.made.refunds).toEqual([]);
+  });
+
+  // Two people hold the same task: each drawer opened on Rs. 2,000 gone back.
+  it("refuses a part from a drawer opened before another was sent", async () => {
+    const seen = await seenNow();
+    const part = (key: string, amount: number) => send({ reason: "Goodwill", amount, key, seen });
+    expect(await codeOf(await part(DRAWER, 500_000))).toBe("sent");
+    expect(await codeOf(await part(OTHER, 400_000))).toBe("terms_changed");
+    // Pressed again, the first drawer's own is not a change.
+    expect(await codeOf(await part(DRAWER, 500_000))).toBe("refund_not_due");
+    expect(payments.made.refunds).toEqual([{ paymentId: "pay_twice", amount: 500_000 }]);
+  });
+
+  it("makes one of two sent at the same moment", async () => {
+    const seen = await seenNow();
+    const answers = await Promise.all(
+      [DRAWER, OTHER].map((key) => send({ reason: "Goodwill", amount: 500_000, key, seen }).then(codeOf)),
+    );
+    expect(answers.sort()).toEqual(["sent", "terms_changed"]);
+    expect(payments.made.refunds).toHaveLength(1);
+  });
+
+  it.each([
+    ["refused", () => new Error("The payment is too old to refund.")],
+    ["never answered", () => new PaymentUnanswered("refund", new Error("The operation timed out."))],
+  ])("sends one again after one Razorpay %s, only from a drawer opened since", async (_, failure) => {
+    const seen = await seenNow();
+    const made = payments.refund;
+    payments.refund = () => Promise.reject(failure());
+    expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: DRAWER, seen }))).toBe("unavailable");
+    payments.refund = made;
+    expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: OTHER, seen }))).toBe("terms_changed");
+    expect(await codeOf(await refund("Goodwill", { amount: 500_000, key: crypto.randomUUID() }))).toBe("sent");
+  });
+
+  it("counts a refund sent and failed since the drawer opened as a change", async () => {
+    const seen = await seenNow();
+    expect(await codeOf(await refund("Goodwill", { amount: 500_000, key: DRAWER }))).toBe("sent");
+    await env.DB.prepare("UPDATE refunds SET status = 'failed'").run();
+    expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: OTHER, seen }))).toBe("terms_changed");
+  });
+
+  it("holds the payment while another ask is out, and lets one cut off go after two minutes", async () => {
+    const cutOff = (askedAt: Date) =>
+      env.DB.prepare(
+        `INSERT INTO refund_asks (drawer_key, payment_id, amount, asked_at) VALUES (?1, ?2, 100, ?3)
+         ON CONFLICT DO UPDATE SET asked_at = excluded.asked_at`,
+      )
+        .bind(OTHER, PAYMENT, askedAt.toISOString())
+        .run();
+    await cutOff(new Date(NOW.getTime() - 60_000));
+    expect(await codeOf(await refund())).toBe("terms_changed");
+    await cutOff(new Date(NOW.getTime() - 121_000));
+    expect(await codeOf(await refund())).toBe("sent");
+  });
+
+  it("asks nothing for a drawer that does not say what it saw", async () => {
+    expect(await codeOf(await send({ reason: "Goodwill" }))).toBe("terms_changed");
+    expect(await codeOf(await send({ reason: "Goodwill", amount: 500_000, key: DRAWER }))).toBe("terms_changed");
     expect(payments.made.refunds).toEqual([]);
   });
 

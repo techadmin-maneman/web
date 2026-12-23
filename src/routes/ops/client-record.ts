@@ -13,7 +13,7 @@ import { z } from "@hono/zod-openapi";
 import { currentAddress } from "../../domain/clients/profile.ts";
 import { autoRefundsOf } from "../../domain/money/auto-refunds.ts";
 import { paymentLinksOf, visitInvoicesOf } from "../../domain/money/client-billing.ts";
-import { paymentEntries } from "../../domain/money/client-payments.ts";
+import { opsPaymentEntries } from "../../domain/money/client-payments.ts";
 import { advanceQuoteOf } from "../../domain/money/advance-links.ts";
 import { creditBalance, creditOrigins } from "../../domain/money/credits.ts";
 import { issueLogOf } from "../../domain/care/issue-log.ts";
@@ -31,7 +31,7 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { numberStanding } from "../../domain/clients/number-checked.ts";
 import { anyClientInReach, routeReach } from "../../http/staff-access.ts";
-import { EntrySchema } from "../client/payments.ts";
+import { OpsEntrySchema } from "../client/payments.ts";
 import { CITY_AND_BIRTH_YEAR, clientAddressOf, ClientAddressSchema, clientId } from "../schemas/clients.ts";
 import { HISTORY_FIGURES, VisitSummarySchema } from "../schemas/visits.ts";
 import { ClientInviteSchema } from "./client-referral.ts";
@@ -134,7 +134,7 @@ const RecordVisitsSchema = z
   .openapi({ description: "Upcoming soonest first; past newest first." });
 /** What the client's money is on the record, kept as it is once they are erased. */
 const RECORD_MONEY = {
-  payments: z.array(EntrySchema).openapi({ description: "Payments and refunds as one list, newest first." }),
+  payments: z.array(OpsEntrySchema).openapi({ description: "Payments and refunds as one list, newest first." }),
   payment_links: z.array(ClientPaymentLinkSchema).openapi({ description: "Every payment link, newest first." }),
   invoices: z
     .array(ClientInvoiceSchema)
@@ -279,7 +279,7 @@ async function erasedRecord(db: D1Database, person: { id: string; erasedAt: stri
   const personId = person.id;
   const [visits, payments, links, invoices] = await Promise.all([
     recordVisits(db, personId, now, jobSheet(db)),
-    paymentEntries(db, personId, now, "ops"),
+    opsPaymentEntries(db, personId, now),
     paymentLinksOf(db, personId, now),
     visitInvoicesOf(db, personId),
   ]);
@@ -345,7 +345,7 @@ export function registerOpsClientRecord(app: App): void {
       creditBalance(db, id, now),
       recordVisits(db, id, now, sheet),
       stageDays(c).then((days) => clientStage(db, id, days)),
-      paymentEntries(db, id, now, "ops"),
+      opsPaymentEntries(db, id, now),
       paymentLinksOf(db, id, now),
       visitInvoicesOf(db, id),
       clientHistory(db, id),

@@ -3,7 +3,8 @@
 // receipt that a press again of the same refund shares, so it is made once
 // (docs/decisions/0100-a-refund-is-made-once.md): all that is left under the payment's own, `p-<payment>`; a part
 // under the key the console's drawer made when it opened, `pp-<key>`, so pressed again after a lost answer it lands
-// on the receipt already used, and another part, from a drawer opened again, has its own.
+// on the receipt already used, and another part, from a drawer opened again, has its own. Each is claimed first
+// (./refund-asks.ts), so one sent from another drawer since this one opened refuses it.
 
 import { rupees } from "@maneman/web-kit/money";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
@@ -11,13 +12,15 @@ import { paymentsTab, type AlertOnce } from "../platform/alerts.ts";
 import { auditStatement } from "../platform/audit.ts";
 import type { Written } from "../platform/audit.ts";
 import { askRefund, refundLeftToOps, refundReceipt } from "./refunds.ts";
-import { visitOwnPayment } from "../../config/statuses.ts";
+import { ASKED_BACK, askedFrom, claimRefund, endRefundAsk, GIVEN_BACK, type RefundsSoFar } from "./refund-asks.ts";
 import { paidOutsideRazorpay } from "../../policy/upi.ts";
 
 export type PaymentRefund =
   | { readonly kind: "refunded"; readonly amount: number }
   | { readonly kind: "missing" }
   | { readonly kind: "nothing_left" }
+  /** Another refund was sent, asked for or failed since the drawer opened, or the drawer did not say what it saw. */
+  | { readonly kind: "changed" }
   /** More was asked than is left of the payment. */
   | { readonly kind: "more_than_left" }
   /** A part of an advance was asked: an advance goes back only in full. */
@@ -37,18 +40,6 @@ type PaidRow = {
   refunded: number;
 };
 
-/** How much of the payment `p` is refunded, or asked for and not yet processed, in paise, in SQL. */
-const ASKED_BACK = `(p.refunded_amount
-    + COALESCE((SELECT SUM(r.amount) FROM refunds r WHERE r.payment_id = p.id AND r.status = 'created'), 0))`;
-
-/** How much of it is refunded or on its way back (PaidRow's `refunded`), what is owed and not yet asked for too. */
-export const GIVEN_BACK = `(${ASKED_BACK}
-    + COALESCE((SELECT SUM(c.refund_amount) FROM visit_changes c
-                 WHERE c.payment_id = p.id AND c.refund_amount > 0
-                   AND c.razorpay_refund_id IS NULL AND c.refund_settled_at IS NULL), 0)
-    + COALESCE((SELECT SUM(n.amount) FROM no_show_refunds n
-                 WHERE n.appointment_id = p.appointment_id AND ${visitOwnPayment("p")} AND n.settled_at IS NULL), 0))`;
-
 /** The client's captured payment, and how much of it is refunded or on its way back. */
 export function capturedPayment(db: D1Database, paymentId: string): Promise<PaidRow | null> {
   return db
@@ -60,6 +51,21 @@ export function capturedPayment(db: D1Database, paymentId: string): Promise<Paid
     .first<PaidRow>();
 }
 
+/**
+ * Why the payment's refunds are not as the drawer saw them: all of it has gone back, or this drawer's own press did it,
+ * its answer lost; else another's.
+ */
+async function changedSince(
+  db: D1Database,
+  paymentId: string,
+  drawer: { readonly key: string; readonly seen: RefundsSoFar },
+): Promise<PaymentRefund> {
+  const [paid, own] = await Promise.all([capturedPayment(db, paymentId), askedFrom(db, paymentId, drawer.key)]);
+  if (paid === null) return { kind: "missing" };
+  const ours = own !== null && paid.refunded === drawer.seen.given_back + own;
+  return { kind: ours || paid.refunded >= paid.amount ? "nothing_left" : "changed" };
+}
+
 /** What is left of the payment, or a part of it, refunded with ops' reason; what came of asking Razorpay. */
 export async function refundPayment(
   db: D1Database,
@@ -67,8 +73,10 @@ export async function refundPayment(
   asked: {
     readonly paymentId: string;
     readonly reason: string;
-    /** Part of what is left, with the key of the drawer it was asked from; absent, all that is left. */
-    readonly part?: { readonly amount: number; readonly key: string };
+    /** Part of what is left; absent, all that is left. */
+    readonly part?: number;
+    /** The drawer it was asked from: the key it made, and the refunds it saw, as it opened. */
+    readonly drawer?: { readonly key: string; readonly seen: RefundsSoFar };
   },
   written: Written,
 ): Promise<PaymentRefund> {
@@ -77,10 +85,16 @@ export async function refundPayment(
   const left = paid.amount - paid.refunded;
   if (left <= 0) return { kind: "nothing_left" };
   if (paid.kind === "advance" && asked.part !== undefined) return { kind: "in_full_only" };
-  if (asked.part !== undefined && asked.part.amount > left) return { kind: "more_than_left" };
-  const amount = asked.part?.amount ?? left;
   // Paid by UPI to the bank, not through Razorpay: ops refund it the same way (docs/decisions/0209).
   if (paidOutsideRazorpay(paid.razorpay_payment_id)) return { kind: "by_upi" };
+  const { drawer } = asked;
+  if (drawer === undefined) return { kind: "changed" };
+  if (paid.refunded !== drawer.seen.given_back) return changedSince(db, asked.paymentId, drawer);
+  if (asked.part !== undefined && asked.part > left) return { kind: "more_than_left" };
+  const amount = asked.part ?? left;
+  if (!(await claimRefund(db, { paymentId: asked.paymentId, ...drawer, amount }, written.now))) {
+    return changedSince(db, asked.paymentId, drawer);
+  }
   const outcome = await askRefund(
     deps.payments,
     paid.razorpay_payment_id,
@@ -89,12 +103,14 @@ export async function refundPayment(
       receipt: refundReceipt(
         asked.part === undefined
           ? { kind: "payment", paymentId: asked.paymentId }
-          : { kind: "payment_part", key: asked.part.key },
+          : { kind: "payment_part", key: drawer.key },
       ),
       notes: { payment_id: asked.paymentId, reason: asked.reason },
     },
     { record: { db, now: written.now } },
   );
+  // Never where the asking threw: a refund made and not written down holds the payment until its webhook is likely in.
+  await endRefundAsk(db, drawer.key, written.now);
   const entry = {
     surface: "ops" as const,
     actor: written.actor,

@@ -18,8 +18,8 @@ const copy = clients.payments;
 const PAYMENT = {
   id: "55555555-5555-4555-8555-000000000001",
   amount: 3_200_000,
-  refunded_amount: 200_000,
   status: "partially_refunded",
+  refunds: { given_back: 200_000, failed: 0, asked: 1 },
 };
 
 /** Who is signed in: unknown, so every action is shown and the API refuses what it must. */
@@ -104,7 +104,7 @@ describe("refunding a payment from the console", () => {
     expect(button(copy.refundConfirm(rupees(3_000_000)))?.disabled).toBe(true);
     type(copy.refundReason, "Paid twice for the same fit");
     await press(copy.refundConfirm(rupees(3_000_000)));
-    expect(posted).toEqual([{ reason: "Paid twice for the same fit" }]);
+    expect(posted).toEqual([{ reason: "Paid twice for the same fit", key: KEY, seen: PAYMENT.refunds }]);
     expect(page.textContent).toContain(copy.refundAsked(rupees(3_000_000)));
   });
 
@@ -113,7 +113,7 @@ describe("refunding a payment from the console", () => {
     type(copy.refundReason, "Visit cut short");
     type(copy.refundAmount, "500");
     await press(copy.refundConfirm(rupees(50_000)));
-    expect(posted).toEqual([{ reason: "Visit cut short", amount: 50_000, key: KEY }]);
+    expect(posted).toEqual([{ reason: "Visit cut short", amount: 50_000, key: KEY, seen: PAYMENT.refunds }]);
     expect(page.textContent).toContain(copy.refundAsked(rupees(50_000)));
   });
 

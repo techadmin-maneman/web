@@ -1,0 +1,93 @@
+// What has gone back of a payment so far, and each refund ops ask of it, claimed before Razorpay is asked: a refund is
+// written down only once Razorpay answers, so two sent at the same moment are told apart here
+// (docs/decisions/0100-a-refund-is-made-once.md).
+
+import { visitOwnPayment } from "../../config/statuses.ts";
+
+/** How much of the payment `p` is refunded, or asked for and not yet processed, in paise, in SQL. */
+export const ASKED_BACK = `(p.refunded_amount
+    + COALESCE((SELECT SUM(r.amount) FROM refunds r WHERE r.payment_id = p.id AND r.status = 'created'), 0))`;
+
+/** How much of it is refunded or on its way back, what a cancel or a ruling owes and has not yet asked for too. */
+export const GIVEN_BACK = `(${ASKED_BACK}
+    + COALESCE((SELECT SUM(c.refund_amount) FROM visit_changes c
+                 WHERE c.payment_id = p.id AND c.refund_amount > 0
+                   AND c.razorpay_refund_id IS NULL AND c.refund_settled_at IS NULL), 0)
+    + COALESCE((SELECT SUM(n.amount) FROM no_show_refunds n
+                 WHERE n.appointment_id = p.appointment_id AND ${visitOwnPayment("p")} AND n.settled_at IS NULL), 0))`;
+
+const FAILED = "(SELECT COUNT(*) FROM refunds r WHERE r.payment_id = p.id AND r.status = 'failed')";
+
+/**
+ * Where a payment's refunds stood as a drawer opened. The sum alone would miss a refund sent and failed since, and one
+ * Razorpay never answered, which may have been made.
+ */
+export interface RefundsSoFar {
+  /** In paise: refunded, on its way, or owed. */
+  readonly given_back: number;
+  /** How many refunds of it failed. */
+  readonly failed: number;
+  /** How many drawers have asked for one. */
+  readonly asked: number;
+}
+
+/** RefundsSoFar as columns of a query over the payment `p`. */
+export const REFUNDS_SO_FAR = `${GIVEN_BACK} AS given_back, ${FAILED} AS failed,
+  (SELECT COUNT(*) FROM refund_asks k WHERE k.payment_id = p.id) AS asked`;
+
+/** Where the refunds of each of the person's payments stand, by payment. */
+export async function refundsSoFarOf(db: D1Database, personId: string): Promise<Map<string, RefundsSoFar>> {
+  const { results } = await db
+    .prepare(`SELECT p.id, ${REFUNDS_SO_FAR} FROM payments p WHERE p.person_id = ?1`)
+    .bind(personId)
+    .all<RefundsSoFar & { id: string }>();
+  return new Map(results.map(({ id, ...soFar }) => [id, soFar]));
+}
+
+/** How long an ask cut off holds the payment: past the two calls, ten seconds each, that a refund makes at most. */
+const HELD_FOR_MS = 2 * 60_000;
+
+export interface RefundAsk {
+  readonly paymentId: string;
+  /** The key of the drawer it is asked from. */
+  readonly key: string;
+  readonly seen: RefundsSoFar;
+  readonly amount: number;
+}
+
+/**
+ * Claims the payment for this ask, in one statement: only where its refunds stand as the drawer saw them, this drawer's
+ * own earlier press apart, and no other drawer's is being asked. False, with nothing written, where not.
+ */
+export async function claimRefund(db: D1Database, ask: RefundAsk, now: Date): Promise<boolean> {
+  const { meta } = await db
+    .prepare(
+      `INSERT INTO refund_asks (drawer_key, payment_id, amount, asked_at)
+       SELECT ?1, p.id, ?3, ?4 FROM payments p
+        WHERE p.id = ?2 AND ${GIVEN_BACK} = ?5 AND ${FAILED} = ?6
+          AND (SELECT COUNT(*) FROM refund_asks k WHERE k.payment_id = p.id AND k.drawer_key <> ?1) = ?7
+          AND NOT EXISTS (SELECT 1 FROM refund_asks k WHERE k.payment_id = p.id AND k.drawer_key <> ?1
+                           AND k.ended_at IS NULL AND k.asked_at > ?8)
+       ON CONFLICT (drawer_key) DO UPDATE SET amount = excluded.amount, asked_at = excluded.asked_at, ended_at = NULL
+        WHERE refund_asks.payment_id = excluded.payment_id`,
+    )
+    .bind(
+      ...[ask.key, ask.paymentId, ask.amount, now.toISOString()],
+      ...[ask.seen.given_back, ask.seen.failed, ask.seen.asked],
+      new Date(now.getTime() - HELD_FOR_MS).toISOString(),
+    )
+    .run();
+  return meta.changes > 0;
+}
+
+/** Lets the payment go once Razorpay answered, or gave no answer: another refund of it may be asked for. */
+export async function endRefundAsk(db: D1Database, key: string, now: Date): Promise<void> {
+  await db.prepare("UPDATE refund_asks SET ended_at = ?2 WHERE drawer_key = ?1").bind(key, now.toISOString()).run();
+}
+
+/** What the drawer asked for already, in paise; null where it has asked for nothing of this payment. */
+export const askedFrom = (db: D1Database, paymentId: string, key: string): Promise<number | null> =>
+  db
+    .prepare("SELECT amount FROM refund_asks WHERE drawer_key = ?1 AND payment_id = ?2")
+    .bind(key, paymentId)
+    .first<number>("amount");

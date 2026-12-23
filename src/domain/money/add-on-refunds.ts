@@ -14,7 +14,7 @@ import { paymentsTab } from "../platform/alerts.ts";
 import { codeOnVisit, type VisitCode } from "./discount-code-uses.ts";
 import { cancelAtRazorpay, type ClosingDeps } from "./payment-link-close.ts";
 import type { Price } from "./price-book.ts";
-import { GIVEN_BACK } from "./payment-refunds.ts";
+import { GIVEN_BACK } from "./refund-asks.ts";
 import { askRefund, refundLeftToOps, refundReceipt } from "./refunds.ts";
 
 /** A payment the client made, what is left of it in paise, and our ID for it; null for none taken. */

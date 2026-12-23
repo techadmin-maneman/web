@@ -12,7 +12,7 @@ import { restoreRedeemedIf } from "./credits.ts";
 import { CANNOT_SERVICE } from "../../policy/in-job-steps.ts";
 import { closeLinkUnpaid } from "./payment-link-close.ts";
 import type { LinkDeps } from "./payment-links.ts";
-import { GIVEN_BACK } from "./payment-refunds.ts";
+import { GIVEN_BACK } from "./refund-asks.ts";
 import { askRefund, refundLeftToOps, refundReceipt } from "./refunds.ts";
 
 /** How to give a payment back, and to tell ops where Razorpay will not. */

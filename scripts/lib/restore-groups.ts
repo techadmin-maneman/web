@@ -171,6 +171,7 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
     tables: [
       "payments",
       "refunds",
+      "refund_asks",
       "razorpay_events",
       "payment_links",
       "advance_links",
