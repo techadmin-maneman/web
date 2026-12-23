@@ -1,8 +1,9 @@
 // What an edit of a flow may not do (docs/decisions/0437-locked-flows.md): what starts it and whom it is for stay as they
-// are, a message is neither added nor given another text, and a locked step keeps what its lock names.
+// are, a message is neither added nor given another text, none is left to go in the night, and a locked step keeps what
+// its lock names.
 
 import { momentless } from "./flow-moments.ts";
-import { isTimed } from "./flow-place.ts";
+import { isTimed, waitsBefore } from "./flow-place.ts";
 import { reachedFrom, type FlowDefinition, type FlowStep, type StepLocks } from "./flows.ts";
 
 /** What a "place" lock leaves open: whether the step is on, and what follows it. */
@@ -67,6 +68,33 @@ function shapeProblems({ steps }: FlowDefinition): string[] {
 const unsent = (was: FlowDefinition, now: FlowDefinition): FlowStep[] =>
   now.steps.filter(({ kind, id }) => kind === "message" && isTimed(was, id) && !isTimed(now, id));
 
+/**
+ * The messages that would go at once as a wait in days is over, which is as its day begins, at midnight. No wait has a
+ * time of day of its own; one that had would let them.
+ */
+const inTheNight = (flow: FlowDefinition): string[] =>
+  flow.steps.flatMap((step) => {
+    if (step.kind !== "message" || step.goes !== "any_time") return [];
+    const isInDays = waitsBefore(flow, step.id).some(({ until }) => "by" in until && "days" in until.by);
+    return isInDays ? [step.id] : [];
+  });
+
+/** Those an edit leaves so; one the version in force already sent so stays. */
+function newInTheNight(was: FlowDefinition, now: FlowDefinition): string[] {
+  const before = new Set(inTheNight(was));
+  return inTheNight(now).filter((id) => !before.has(id));
+}
+
+/** An edit with those sent from the reminder hour instead, the one other time they may go. */
+export function fromTheHour(was: FlowDefinition, now: FlowDefinition): FlowDefinition {
+  const late = new Set(newInTheNight(was, now));
+  if (late.size === 0) return now;
+  const steps = now.steps.map((step) =>
+    step.kind === "message" && late.has(step.id) ? { ...step, goes: "from_reminder_hour" as const } : step,
+  );
+  return { ...now, steps };
+}
+
 /** Why an edit of a version may not be kept; empty where it may. Locks that cannot be read, null, let nothing be. */
 export function editProblems(was: FlowDefinition, now: FlowDefinition, locks: StepLocks | null): string[] {
   if (locks === null) return ["its locks cannot be read"];
@@ -78,6 +106,7 @@ export function editProblems(was: FlowDefinition, now: FlowDefinition, locks: St
     ...asked.map((part) => `its ${part} may not be changed`),
     ...spoken.map(({ id }) => `${id} has words the flow did not have`),
     ...unsent(was, now).map(({ id }) => `${id} has no wait before it`),
+    ...newInTheNight(was, now).map((id) => `${id} goes at once after a wait in days`),
     ...momentless(was, now).map((id) => `${id} counts from what not everyone there has`),
     ...lockedProblems(was, now, locks),
   ];

@@ -1,7 +1,7 @@
 // What ops may change on a flow's page, and the keeping of it: each edit is the whole flow as it leaves it
 // (./flow-edit.ts), kept as the flow's draft, which sends nothing until it is published.
 
-import { editProblems, textOf } from "@rules/policy/flow-edits.ts";
+import { editProblems, fromTheHour, textOf } from "@rules/policy/flow-edits.ts";
 import type { FlowDefinition } from "@rules/policy/flows.ts";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { editing as copy, supersededBy } from "../content/flow-drawers.ts";
@@ -45,16 +45,18 @@ export function editingOf(
   const brought = versions.find((each) => each.published_at !== null && each.published_by === null)?.definition ?? null;
   if (locked || mark === null || locks === null || inForce === null || brought === null) return null;
   const standing = textOf(shown);
+  // A message an edit leaves to go at midnight goes from the reminder hour with it, so "At once" is no choice there.
+  const kept = (now: FlowDefinition): FlowDefinition => fromTheHour(inForce, now);
   return {
     errors: refusedWords(first),
     release: brought,
     versions: versions.flatMap(({ definition }) => (definition === null ? [] : [definition])),
     allows: (now): now is FlowDefinition =>
-      now !== null && textOf(now) !== standing && editProblems(inForce, now, locks).length === 0,
+      now !== null && textOf(kept(now)) !== standing && editProblems(inForce, kept(now), locks).length === 0,
     keep: async (now) => {
-      const answer = await send(mark, now);
+      const answer = await send(mark, kept(now));
       return answer.ok ? null : errorText(refusedWords(answer.first ?? null), answer);
     },
-    send: (now) => send(mark, now),
+    send: (now) => send(mark, kept(now)),
   };
 }

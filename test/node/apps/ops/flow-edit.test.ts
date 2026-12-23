@@ -34,7 +34,7 @@ import { pathOf, treeOf } from "../../../../apps/ops/src/flows/flow-tree.ts";
 import { comesByFall, fallMoved, watchable } from "../../../../apps/ops/src/flows/flow-ways.ts";
 import type { FlowRead } from "../../../../apps/ops/src/flows/step-words.ts";
 import { flowChanges } from "../../../../src/policy/flow-diff.ts";
-import { editProblems, textOf } from "../../../../src/policy/flow-edits.ts";
+import { editProblems, fromTheHour, textOf } from "../../../../src/policy/flow-edits.ts";
 import { FlowDefinition, nowhereIn, problemsOf, type FlowStep } from "../../../../src/policy/flows.ts";
 import { FLOW_READS, flowRead } from "./flow-reads.ts";
 
@@ -70,8 +70,8 @@ const pathIn = (flow: FlowRead, id: string) => {
 
 describe("a message", () => {
   it("goes at another time, till another, and is switched off and on", () => {
-    const now = whole(AFTER, messageLate(messageGoes(AFTER.definition, "nudge", "any_time"), "nudge", "any"));
-    expect(stepIn(now, "nudge")).toMatchObject({ goes: "any_time", late: "any" });
+    const now = whole(AFTER, messageLate(messageGoes(AFTER.definition, "follow_up", "any_time"), "follow_up", "any"));
+    expect(stepIn(now, "follow_up")).toMatchObject({ goes: "any_time", late: "any" });
     const off = whole(AFTER, switched(AFTER.definition, "nudge", false));
     expect(flowChanges(AFTER.definition, off)).toEqual([{ change: "off", step: "nudge" }]);
     expect(switched(off, "nudge", true)).toEqual(AFTER.definition);
@@ -221,7 +221,8 @@ describe("a step's place", () => {
         for (const now of [removed(flow.definition, id), ...places.map((place) => moved(flow, id, place))]) {
           if (now === null) continue;
           const lost = nowhereIn(now).filter(({ of }) => of !== "fall");
-          const refused = editProblems(flow.definition, now, {}).filter((problem) => !UNOFFERED.test(problem));
+          const kept = fromTheHour(flow.definition, now);
+          const refused = editProblems(flow.definition, kept, {}).filter((problem) => !UNOFFERED.test(problem));
           expect([flow.id, id, lost, refused]).toEqual([flow.id, id, [], []]);
         }
       }

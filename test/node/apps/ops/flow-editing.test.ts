@@ -5,12 +5,12 @@ import { describe, expect, it } from "vitest";
 import { placesIn, removingWords } from "../../../../apps/ops/src/flows/drawer-words.ts";
 import { asksFor, keyOf } from "../../../../apps/ops/src/flows/conditions.ts";
 import { editingOf } from "../../../../apps/ops/src/flows/editing.ts";
-import { latesOf, messageGoes, removed } from "../../../../apps/ops/src/flows/flow-edit.ts";
+import { latesOf, messageGoes, removed, waitOf } from "../../../../apps/ops/src/flows/flow-edit.ts";
 import { treeOf } from "../../../../apps/ops/src/flows/flow-tree.ts";
 import { openingAt } from "../../../../apps/ops/src/flows/flow-ways.ts";
 import type { FlowRead } from "../../../../apps/ops/src/flows/step-words.ts";
 import { countsFrom, lengthSet } from "../../../../apps/ops/src/flows/wait-length.ts";
-import type { FlowStep, StepLocks } from "../../../../src/policy/flows.ts";
+import type { FlowDefinition, FlowStep, StepLocks } from "../../../../src/policy/flows.ts";
 import { FLOW_READS, flowRead } from "./flow-reads.ts";
 
 const AFTER = flowRead("after");
@@ -39,7 +39,7 @@ const editing = (flow: FlowRead, more: { locked?: boolean; step_locks?: StepLock
   );
 
 describe("what may be changed", () => {
-  const later = messageGoes(AFTER.definition, "nudge", "any_time");
+  const later = messageGoes(AFTER.definition, "follow_up", "any_time");
 
   it("offers an edit that changes something, and none that changes nothing", () => {
     expect(editing(AFTER)?.allows(later)).toBe(true);
@@ -48,9 +48,31 @@ describe("what may be changed", () => {
   });
 
   it("offers none of a locked step, and nothing where the flow or its locks shut it", () => {
-    expect(editing(AFTER, { step_locks: { nudge: "place" } })?.allows(later)).toBe(false);
+    expect(editing(AFTER, { step_locks: { follow_up: "place" } })?.allows(later)).toBe(false);
     expect(editing(AFTER, { locked: true })).toBeNull();
     expect(editing(AFTER, { step_locks: null })).toBeNull();
+  });
+
+  it("offers no message at once after a wait in days, and sends one from 6 pm once its wait is in them", async () => {
+    expect(editing(AFTER)?.allows(messageGoes(AFTER.definition, "nudge", "any_time"))).toBe(false);
+    const sent: FlowDefinition[] = [];
+    const ours = { ...AFTER, definition: later };
+    const flow = { mark: "m", locked: false, step_locks: {}, version: 1 };
+    const versions = [versionOf(ours, 2, { published_at: null }), versionOf(AFTER, 1, {})];
+    const page = editingOf({ ...flow, versions }, later, (_, now) => {
+      sent.push(now);
+      return send();
+    });
+    const inDays = waitOf(ours, AFTER.definition, "few_hours", { unit: "days", many: 1 });
+    const still = waitOf(ours, AFTER.definition, "few_hours", { unit: "hours", many: 5 });
+    expect([page?.allows(inDays), page?.allows(still)]).toEqual([true, true]);
+    await page?.keep(inDays);
+    await page?.send(inDays);
+    await page?.keep(still);
+    const goes = sent.map(({ steps }) =>
+      steps.flatMap((step) => (step.id === "follow_up" && "goes" in step ? step.goes : [])),
+    );
+    expect(goes).toEqual([["from_reminder_hour"], ["from_reminder_hour"], ["any_time"]]);
   });
 
   it("takes what a release brought from the newest version nobody published by hand", () => {

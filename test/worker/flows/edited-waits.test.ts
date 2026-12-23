@@ -163,7 +163,11 @@ const goes = (id: string, when: "any_time" | "from_reminder_hour") =>
   steps((step) => (step.id === id && step.kind === "message" ? { ...step, goes: when } : step));
 
 it("sends a message set to go at once before the reminder hour, and the one after it from that hour", async () => {
-  await opsPublish("after", goes("nudge", "any_time"));
+  // Two days on in hours, as a message at once after a wait in days would go at midnight.
+  const inHours = steps((step) =>
+    step.id === "two_days" && step.kind === "wait" ? { ...step, until: { after: "visit", by: { hours: 40 } } } : step,
+  );
+  await opsPublish("after", (flow) => goes("nudge", "any_time")(inHours(flow)));
   await aDemo();
   const sent = async (now: Date) =>
     (await passOf([AFTER_DEMO, FIT_NUDGES], now, { held: { awaiting: new Set(), reviewLink: null } })).length;

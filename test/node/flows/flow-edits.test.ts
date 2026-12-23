@@ -1,14 +1,14 @@
 // What an edit of a flow may not do (src/policy/flow-edits.ts).
 
 import { describe, expect, it } from "vitest";
-import { editProblems } from "../../../src/policy/flow-edits.ts";
+import { editProblems, fromTheHour } from "../../../src/policy/flow-edits.ts";
 import type { FlowDefinition, FlowStep, StepLocks } from "../../../src/policy/flows.ts";
 
 const message = (id: string, next: string): Extract<FlowStep, { kind: "message" }> => ({
   id,
   kind: "message",
   template: `${id}_v1`,
-  goes: "any_time",
+  goes: "from_reminder_hour",
   late: "any",
   next,
 });
@@ -29,7 +29,7 @@ const flow = (steps: FlowStep[], more: Partial<FlowDefinition> = {}): FlowDefini
   ...more,
 });
 
-const booked = message("booked", "two_days");
+const booked = { ...message("booked", "two_days"), goes: "any_time" } as const;
 const nudge = message("nudge", "arrived");
 const arrived = message("arrived", "end");
 const was = flow([booked, wait("two_days", 2, "nudge"), nudge, arrived, end]);
@@ -38,7 +38,7 @@ const LOCKS: StepLocks = { booked: "place", arrived: "all" };
 describe("an edit of a flow", () => {
   it("may change a wait, switch a message off and add a step after one locked in its place", () => {
     const steps = [
-      message("booked", "day"),
+      { ...booked, next: "day" },
       wait("day", 1, "two_days"),
       wait("two_days", 3, "nudge"),
       { ...nudge, off: true as const },
@@ -59,7 +59,8 @@ describe("an edit of a flow", () => {
   it("may not delay a message locked in its place, by its hour or by a step before it", () => {
     const later = flow([{ ...booked, goes: "from_reminder_hour" }, ...was.steps.slice(1)]);
     expect(editProblems(was, later, { booked: "place" })).toEqual(["booked is locked and changed"]);
-    const delayed = flow([wait("day", 1, "booked"), ...was.steps]);
+    const hour: FlowStep = { id: "hour", kind: "wait", until: { after: "visit", by: { hours: 1 } }, next: "booked" };
+    const delayed = flow([hour, ...was.steps]);
     expect(editProblems(was, delayed, { booked: "place" })).toEqual(["booked is locked and moved"]);
   });
 
@@ -85,6 +86,38 @@ describe("an edit of a flow", () => {
     expect(editProblems(was, without, {})).toEqual(["nudge has no wait before it", "arrived has no wait before it"]);
     const other = flow([message("booked", "day"), wait("day", 1, "nudge"), nudge, arrived, end]);
     expect(editProblems(was, other, {})).toEqual([]);
+  });
+
+  it("may not have a message go at once after a wait in days, but for one that did already", () => {
+    const hours: FlowStep = { id: "hours", kind: "wait", until: { after: "visit", by: { hours: 3 } }, next: "nudge" };
+    const atOnce = { ...message("nudge", "end"), goes: "any_time" } as const;
+    const told = message("booked", "hours");
+    const base = flow([told, hours, atOnce, end]);
+    const night = ["nudge goes at once after a wait in days"];
+    // Its wait put in days, a wait in days put between, and one switched off, which may be switched on again.
+    const inDays = flow([told, { ...hours, until: { after: "visit", by: { days: 0 } } }, atOnce, end]);
+    const between = flow([told, { ...hours, next: "day" }, wait("day", 1, "nudge"), atOnce, end]);
+    const off = flow([...inDays.steps.slice(0, 2), { ...atOnce, off: true }, end]);
+    for (const now of [inDays, between, off]) {
+      expect(editProblems(base, now, {})).toEqual(night);
+      expect(editProblems(base, fromTheHour(base, now), {})).toEqual([]);
+      expect(fromTheHour(base, now).steps.find(({ id }) => id === "nudge")).toMatchObject({
+        goes: "from_reminder_hour",
+      });
+    }
+    // By a branch between them too.
+    const which: FlowStep = {
+      id: "which",
+      kind: "branch",
+      paths: [{ when: [{ fact: "demo" }], next: "nudge" }],
+      otherwise: "end",
+    };
+    const branched = flow([told, { ...hours, next: "day" }, wait("day", 1, "which"), which, atOnce, end]);
+    expect(editProblems(base, branched, {})).toEqual(night);
+    const longer = flow([told, wait("hours", 9, "nudge"), atOnce, end]);
+    expect(editProblems(inDays, longer, {})).toEqual([]);
+    expect(fromTheHour(inDays, longer)).toBe(longer);
+    expect(fromTheHour(base, base)).toBe(base);
   });
 
   it("may not have a wait count from what only those another event started have", () => {
