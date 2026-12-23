@@ -12,10 +12,12 @@ import {
   ownWordsOf,
 } from "../../../src/domain/messages/own-messages.ts";
 import { approveWording, setWording } from "../../../src/domain/messages/wording-edits.ts";
+import { goBack } from "../../../src/domain/messages/wordings-let-go.ts";
 import { messageWords } from "../../../src/domain/messages/wordings.ts";
+import type { OwnMessageId } from "../../../src/policy/own-messages.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { aPerson } from "../fixtures/index.ts";
-import { added, ASHA, BOOK, passAll, promotional, STOP } from "./own-message-fixtures.ts";
+import { aboutTheirVisit, added, ASHA, BOOK, passAll, promotional, STOP } from "./own-message-fixtures.ts";
 
 const AT = { flow: "after", step: "thanks" };
 
@@ -86,6 +88,150 @@ describe("a message given another kind", () => {
     // Made on the revision before: someone was first.
     expect(await changeOwnMessage(env.DB, change, ASHA)).toEqual({ outcome: "conflict" });
   });
+
+  const run = (sql: string, ...values: (string | number)[]) =>
+    env.DB.prepare(sql)
+      .bind(...values)
+      .run();
+  /** A version of a flow that sends it, in force from when the version is given. */
+  const sentBy = (id: string, version: number, more: object = {}) =>
+    run(
+      "INSERT INTO flow_versions (flow_id, version, live_at, definition) VALUES ('after', ?1, ?2, ?3)",
+      ...[version, NOW.toISOString()],
+      JSON.stringify({ steps: [{ id: "say", kind: "message", template: id, ...more }] }),
+    );
+  const toVisit = async (id: OwnMessageId) => {
+    const { revision = "" } = (await ownMessage(env.DB, id)) ?? {};
+    return (await changeOwnMessage(env.DB, { id, name: "Another day", kind: "visit", revision }, ASHA)).outcome;
+  };
+
+  it("keeps its kind, and may be renamed, while a flow that is on sends it", async () => {
+    const id = await added();
+    await sentBy(id, 90);
+    expect(await toVisit(id)).toBe("in_use");
+    const { kind, revision = "" } = (await ownMessage(env.DB, id)) ?? {};
+    expect(kind).toBe("promotional");
+    const renamed = { id, name: "Another day", kind: "promotional", revision } as const;
+    expect(await changeOwnMessage(env.DB, renamed, ASHA)).toEqual({ outcome: "changed" });
+    await run("UPDATE flows SET is_on = 0 WHERE id = 'after'");
+    expect(await toVisit(id)).toBe("changed");
+  });
+
+  it("keeps its kind while someone is still in a version before that sends it", async () => {
+    const id = await added();
+    await sentBy(id, 90);
+    await sentBy("review_request_v1", 91);
+    await aPerson({ id: "p" });
+    await run(
+      `INSERT INTO flow_runs (id, flow_id, version, person_id, subject_kind, subject_id, event, counted_from, moment_at,
+         started_at) VALUES ('r', 'after', 90, 'p', 'person', 'p', 'number_left', ?1, ?1, ?1)`,
+      NOW.toISOString(),
+    );
+    expect(await toVisit(id)).toBe("in_use");
+    await run("UPDATE flow_runs SET ended_at = ?1, outcome = 'done'", NOW.toISOString());
+    expect(await toVisit(id)).toBe("changed");
+  });
+
+  it("may change where the step that sends it is switched off", async () => {
+    const id = await added();
+    await sentBy(id, 90, { off: true });
+    expect(await toVisit(id)).toBe("changed");
+  });
+
+  it("keeps its kind while its new words cannot be read, as they would be lost", async () => {
+    const id = await added();
+    await run("UPDATE message_wording_texts SET buttons = '[{}]' WHERE language = 'hi'");
+    expect(await toVisit(id)).toBe("unreadable");
+    expect(await ownMessage(env.DB, id)).toMatchObject({ kind: "promotional" });
+  });
+
+  it("is refused where someone's change, new words or a flow comes between the look and the write", async () => {
+    const id = await added();
+    /** The database, with one write of someone else's before the first of these. */
+    const beatenBy = (write: () => Promise<unknown>) =>
+      new Proxy(env.DB, {
+        get(db, key) {
+          if (key !== "batch") return Reflect.get(db, key, db) as unknown;
+          return async (statements: D1PreparedStatement[]) => {
+            await write();
+            return db.batch(statements);
+          };
+        },
+      });
+    const now = async () => {
+      const row = await ownMessage(env.DB, id);
+      const words = await messageWords(env.DB, id);
+      return { row, revision: row?.revision ?? "", next: words.next?.revision ?? null };
+    };
+    const toVisits = async (db: D1Database) => {
+      const { revision } = await now();
+      return (await changeOwnMessage(db, { id, name: "Another day", kind: "visit", revision }, ASHA)).outcome;
+    };
+    const write = async (db: D1Database, text: string) => {
+      const { row, next } = await now();
+      const own = ownWordsOf(row, BOOK);
+      const labels = row?.kind === "visit" ? ["Pick a day"] : ["Pick a day", STOP.en];
+      const words = { message: id, language: "en", text, labels, revision: next, sentBy: AT } as const;
+      return (await setWording(db, { ...words, ...(own && { own }) }, ASHA)).outcome;
+    };
+    expect(await toVisits(beatenBy(() => write(env.DB, "Hi {{1}}, any day.")))).toBe("conflict");
+    expect((await messageWords(env.DB, id)).next?.texts.en?.form.body).toBe("Hi {{1}}, any day.");
+    expect(await toVisits(beatenBy(() => sentBy(id, 90)))).toBe("conflict");
+    await run("UPDATE flows SET is_on = 0 WHERE id = 'after'");
+    expect(
+      await write(
+        beatenBy(() => toVisits(env.DB)),
+        "Hi {{1}}, one more.",
+      ),
+    ).toBe("conflict");
+    expect((await now()).row?.kind).toBe("visit");
+  });
+});
+
+describe("the visit's day, once a flow about none sends the message too", () => {
+  const visits = () => added(aboutTheirVisit());
+  const own = { kind: "visit", aboutVisit: false, bookingPage: BOOK } as const;
+
+  it("is refused in new words, and as words that say it are approved", async () => {
+    const id = await visits();
+    const revision = (await messageWords(env.DB, id)).next?.revision ?? "";
+    const words = {
+      message: id,
+      language: "en",
+      text: "Hi {{1}}, see you {{2}} then.",
+      labels: [],
+      sentBy: AT,
+    } as const;
+    expect(await setWording(env.DB, { ...words, revision, own }, ASHA)).toEqual({ outcome: "visit_day" });
+    const approval = { message: id, revision, sentBy: AT };
+    expect(await approveWording(env.DB, { ...approval, own }, ASHA)).toEqual({ outcome: "visit_day" });
+    expect(await approveWording(env.DB, { ...approval, own: { ...own, aboutVisit: true } }, ASHA)).toEqual({
+      outcome: "approved",
+    });
+  });
+
+  it("is refused in the words before, which ops would go back to", async () => {
+    const id = await visits();
+    const approved = async () => {
+      const revision = (await messageWords(env.DB, id)).next?.revision ?? "";
+      expect(await approveWording(env.DB, { message: id, revision, sentBy: AT }, ASHA)).toEqual({
+        outcome: "approved",
+      });
+      await passAll(id);
+    };
+    await approved();
+    for (const [language, text] of [
+      ["en", "Hi {{1}}, see you soon."],
+      ["hi", "नमस्ते {{1}}, जल्द मिलते हैं।"],
+    ] as const) {
+      const revision = (await messageWords(env.DB, id)).next?.revision ?? null;
+      await setWording(env.DB, { message: id, language, text, labels: [], revision, sentBy: AT, own }, ASHA);
+    }
+    await approved();
+    const back = { message: id, revision: (await messageWords(env.DB, id)).goingRevision ?? "", sentBy: AT };
+    expect(await goBack(env.DB, { ...back, own }, ASHA)).toEqual({ outcome: "visit_day" });
+    expect(await goBack(env.DB, back, ASHA)).toEqual({ outcome: "let_go" });
+  });
 });
 
 describe("a copied message", () => {
@@ -110,6 +256,18 @@ describe("a copied message", () => {
     expect(copied.id).not.toBe(first);
     expect(await ownMessage(env.DB, copied.id)).toMatchObject({ name: "Pick another day (copy)", copiedFrom: null });
     expect((await messageWords(env.DB, copied.id)).going.hi?.name).toBe("passed_as");
+  });
+
+  it("waits to be approved where WhatsApp has not passed the first's own template", async () => {
+    await env.DB.prepare(
+      `UPDATE message_template_texts SET status = 'awaiting'
+       WHERE language = 'en' AND name IN (SELECT name FROM message_template_versions WHERE message = 'fit_nudge_v1')`,
+    ).run();
+    const copied = await copyMessage(env.DB, { from: "fit_nudge_v1", name: "The nudge (copy)" }, ASHA);
+    if (copied.outcome !== "copied") throw new Error(copied.outcome);
+    const { going, next } = await messageWords(env.DB, copied.id);
+    expect(going).toEqual({ en: null, hi: null });
+    expect(next?.texts.en?.status).toBe("draft");
   });
 
   it("is none of a message no flow sends in its own time", async () => {

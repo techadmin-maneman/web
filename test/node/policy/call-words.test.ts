@@ -34,6 +34,8 @@ describe("a call's words", () => {
     ["Hello {first name}, a word.", "holes"],
     ["Hello {{ 1 }}, a word.", "holes"],
     ["Hello {{1}, a word.", "holes"],
+    ["Hello {{first_name}}, a word.", "holes"],
+    ["Hello {{1\u200B}}, a word.", "holes"],
     ["Hello, about your hair system.", "hair_system"],
     ["Hello, it is Rs. 500 today.", "price"],
     ["Hello, see example.com for more.", "link"],

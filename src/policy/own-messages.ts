@@ -49,7 +49,10 @@ export const withoutBookingLink = (text: string, address: string): string =>
 
 const HOLES = /\{\{\d+\}\}/g;
 
-export type OwnWordRefusal = WordRefusal | "link" | "language" | "visit_day";
+/** The booking link with nothing against it but a sentence's punctuation: anything else would be read as its address. */
+const LINK_ALONE = /(?<=^|[\s([“‘"'])\{\{3\}\}(?=[.,!?;:)\]”’"'।…]*(?:\s|$))/g;
+
+export type OwnWordRefusal = WordRefusal | "link" | "link_space" | "language" | "visit_day";
 
 /** Why the words of a message ops write are refused; null where they may be kept. */
 export function ownWordRefusal(
@@ -64,6 +67,7 @@ export function ownWordRefusal(
   // A brace left over is a detail typed wrong, which would go out as it was typed.
   if (/[{}]/.test(text.replace(HOLES, (each) => (known.has(each) ? "" : each)))) return "holes";
   if (!aboutVisit && text.includes(hole("visit_day"))) return "visit_day";
+  if (text.replace(LINK_ALONE, "").includes(hole("booking_link"))) return "link_space";
   if (text.length > longest) return "length";
   // There are no words before these, so they are read beside a text with their details alone, a line for a line.
   const said = withBookingLink(text, "-");

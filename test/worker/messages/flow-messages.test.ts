@@ -31,7 +31,7 @@ describe("the messages ops may give new words", () => {
   it("are those the flows send, and no other", async () => {
     const all: ReadonlyMap<string, object> = await messages();
     const { message, flow, step } = await anOpenOne();
-    expect(all.get(message)).toEqual({ locked: false, flow, step });
+    expect(all.get(message)).toEqual({ locked: false, aboutVisit: true, flow, step });
     expect(all.get("login_code_v1")).toMatchObject({ locked: true });
     expect(all.has("cohort_app_v1")).toBe(false);
   });

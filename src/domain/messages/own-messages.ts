@@ -18,6 +18,7 @@ import { isTimed, TIMED_KINDS, UNDER_LAUNCHES } from "../../policy/timed-message
 import { auditStatementWhen, opsEntry, type AuditEntry, type Written } from "../platform/audit.ts";
 import { ownButtons, type OwnWords } from "./own-words.ts";
 import type { OwnStep } from "../../policy/flow-walk.ts";
+import { awaitingOf } from "./template-rows.ts";
 import { ownFormGiven, versionStatements, type WordingRefusal } from "./wording-edits.ts";
 import { hasWordsSql } from "./wording-in-force.ts";
 import { messageWords, type Did, type Forms } from "./wordings.ts";
@@ -165,12 +166,23 @@ function inKind(form: TemplateForm | null, kind: OwnMessageKind): TemplateForm |
   return { ...form, category: categoryOfOwn(kind), buttons: [...links, ...ownButtons(kind, 0, form.language)] };
 }
 
-export type MessageChanged = { readonly outcome: "changed" | "conflict" | "kind_locked" };
+export type MessageChanged = { readonly outcome: "changed" | "conflict" | "kind_locked" | "in_use" | "unreadable" };
+
+/**
+ * In SQL, whether a flow that is on sends the message ?6, in the version in force or in one before that someone is still
+ * in (a run's version is `versionOf`'s, src/domain/flows/runs.ts).
+ */
+const IS_SENT_NOW = `EXISTS (SELECT 1 FROM flows f JOIN flow_versions v ON v.flow_id = f.id
+    JOIN json_each(v.definition, '$.steps') s
+  WHERE f.is_on = 1 AND s.value ->> '$.template' = ?6 AND s.value ->> '$.off' IS NOT 1
+    AND (v.version = (SELECT MAX(n.version) FROM flow_versions n WHERE n.flow_id = f.id AND n.live_at IS NOT NULL)
+      OR EXISTS (SELECT 1 FROM flow_runs r WHERE r.flow_id = f.id AND r.ended_at IS NULL
+        AND COALESCE(r.on_version, r.walked_version, r.version) = v.version)))`;
 
 /**
  * Renames a message, or gives it another kind. The kind's consent and WhatsApp's category change with it, so its words
  * of the kind before are let go, those going out included, and stand as a new version, to be approved. A copy of one of
- * the code's keeps that one's kind.
+ * the code's keeps that one's kind, and so does one a flow that is on sends: it would have no words to go in.
  */
 export async function changeOwnMessage(
   db: D1Database,
@@ -187,6 +199,15 @@ export async function changeOwnMessage(
   const revision = crypto.randomUUID();
   const at = written.now.toISOString();
   const { going, goingRevision, next, newestVersion } = await messageWords(db, id);
+  if (isNewKind) {
+    // A new version of words that cannot be read would be of the ones before them, or of none.
+    if (next?.isUnread === true) return { outcome: "unreadable" };
+    const sent = await db
+      .prepare(`SELECT ${IS_SENT_NOW.replace("?6", "?1")} AS is_sent`)
+      .bind(id)
+      .first("is_sent");
+    if (sent === 1) return { outcome: "in_use" };
+  }
   const newest: Forms = next === null ? going : { en: next.texts.en?.form ?? null, hi: next.texts.hi?.form ?? null };
   const forms: Forms = { en: inKind(newest.en, kind), hi: inKind(newest.hi, kind) };
   const setBy = (language: ChatLanguage): Did | null => next?.texts[language]?.set ?? null;
@@ -195,8 +216,8 @@ export async function changeOwnMessage(
       .prepare(
         // By the newest words as they were read, too: words changed meanwhile would be lost to the new kind's version.
         `UPDATE flow_messages SET name = ?1, kind = ?2, revision = ?3, changed_by = ?4, changed_at = ?5
-         WHERE id = ?6 AND revision = ?7 AND (?8 = 0 OR (SELECT w.revision FROM message_wordings w
-           WHERE w.message = ?6 AND w.let_go_at IS NULL ORDER BY w.version DESC LIMIT 1) IS ?9)`,
+         WHERE id = ?6 AND revision = ?7 AND (?8 = 0 OR ((SELECT w.revision FROM message_wordings w
+           WHERE w.message = ?6 AND w.let_go_at IS NULL ORDER BY w.version DESC LIMIT 1) IS ?9 AND NOT ${IS_SENT_NOW}))`,
       )
       .bind(
         name,
@@ -263,8 +284,11 @@ export async function copyMessage(
   const id = newOwnMessageId();
   const revision = crypto.randomUUID();
   const { now } = written;
+  const isPassed = !isTimed(from) || !(await awaitingOf(db, [from])).has(from);
   const passed =
-    going.en !== null && going.hi !== null ? { passed: { as: going.en.name, approved: goingApproved } } : {};
+    isPassed && going.en !== null && going.hi !== null
+      ? { passed: { as: going.en.name, approved: goingApproved } }
+      : {};
   await db.batch([
     inserted(db, { id, name, kind, aboutVisit, copiedFrom, revision }, written),
     ...(forms.en === null && forms.hi === null

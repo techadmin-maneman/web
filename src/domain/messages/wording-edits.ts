@@ -2,7 +2,13 @@
 // from the words going out, checked, and approved once for both languages. Every write names the revision it was made
 // on, so of two people at once one is refused.
 
-import { hindiButtons, renumbered, type ApprovedButton, type TemplateForm } from "../../config/approved-templates.ts";
+import {
+  hindiButtons,
+  renumbered,
+  STOP,
+  type ApprovedButton,
+  type TemplateForm,
+} from "../../config/approved-templates.ts";
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
 import {
   isOwnMessage,
@@ -15,7 +21,7 @@ import {
 import { addsAddress, isWrittenIn, wordRefusal, type WordRefusal } from "../../policy/word-checks.ts";
 import { auditStatementWhen, opsEntry, type AuditEntry, type Written } from "../platform/audit.ts";
 import type { SentBy } from "./flow-messages.ts";
-import { ownBase, type OwnWords } from "./own-words.ts";
+import { mayBeSaid, ownBase, type OwnWords } from "./own-words.ts";
 import { idsOf, letGo } from "./wordings-let-go.ts";
 import { hasEnded, isDraft, isUnsent, messageWords, type Did, type Forms, type Wording } from "./wordings.ts";
 
@@ -34,7 +40,7 @@ const labelOf = (button: ApprovedButton): string => ("label" in button ? button.
 
 type Refusal = WordRefusal | "link" | "language";
 /** What is wrong with a text, or, after "button_", with a button's label. */
-export type WordingRefusal = OwnWordRefusal | "button_locked" | `button_${Refusal}`;
+export type WordingRefusal = OwnWordRefusal | "button_locked" | "button_stop" | `button_${Refusal}`;
 
 /**
  * What every line is held to; no address, UPI ID or phone number typed in, as a link of ours is a button's, or a detail;
@@ -48,6 +54,11 @@ function refusalOf(language: ChatLanguage, ...line: Parameters<typeof wordRefusa
   return isWrittenIn(text, language) ? null : "language";
 }
 
+const sameLabel = (one: string, other: string): boolean => one.trim().toLowerCase() === other.trim().toLowerCase();
+/** Whether a label is the stop button's, in either language: on any other it would promise what that does not do. */
+const saysStop = (label: string): boolean =>
+  [STOP, ...hindiButtons([STOP])].some((button) => sameLabel(label, labelOf(button)));
+
 /** The buttons with the labels given them, in order; or why they may not have them. */
 function relabelled(
   buttons: readonly ApprovedButton[],
@@ -58,6 +69,7 @@ function relabelled(
   if (buttons.some((button, index) => labelIsLocked(button) && labels[index] !== labelOf(button)))
     return "button_locked";
   if (labels.some((label) => label.trim() === "" || label.length > LONGEST_LABEL)) return "button_length";
+  if (buttons.some((button, index) => !labelIsLocked(button) && saysStop(labels[index] ?? ""))) return "button_stop";
   for (const [index, button] of buttons.entries()) {
     const refused = labelIsLocked(button)
       ? null
@@ -331,17 +343,14 @@ async function backToGoing({ db, given, written }: Batch, next: Wording): Promis
 }
 
 export type WordingApproved = {
-  readonly outcome: "approved" | "conflict" | "nothing_new" | "language_missing" | "buttons_differ" | "unreadable";
+  readonly outcome:
+    "approved" | "conflict" | "nothing_new" | "language_missing" | "buttons_differ" | "visit_day" | "unreadable";
 };
 
 /** Approves a message's new words, both languages at once, under a name of their own at WhatsApp. */
 export async function approveWording(
   db: D1Database,
-  {
-    message,
-    revision,
-    sentBy,
-  }: { readonly message: WordedMessage; readonly revision: string; readonly sentBy: SentBy | null },
+  { message, revision, sentBy, own }: Pick<WordsGiven, "message" | "sentBy" | "own"> & { readonly revision: string },
   written: Written,
 ): Promise<WordingApproved> {
   const { next } = await messageWords(db, message);
@@ -351,6 +360,7 @@ export async function approveWording(
   if (!isDraft(next)) return { outcome: "conflict" };
   if (next.texts.en === undefined || next.texts.hi === undefined) return { outcome: "language_missing" };
   if (next.texts.en.form.buttons.length !== next.texts.hi.form.buttons.length) return { outcome: "buttons_differ" };
+  if (!mayBeSaid({ en: next.texts.en.form, hi: next.texts.hi.form }, own)) return { outcome: "visit_day" };
   const name = nameOf(message, next.version);
   const at = written.now.toISOString();
   const [approved] = await db.batch([

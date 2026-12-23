@@ -6,6 +6,7 @@ import {
   engineFor,
   wordProblems,
   type CallStep,
+  type FlowEvent,
   type FlowWords,
   type OwnMessage,
 } from "../../../src/policy/flow-words.ts";
@@ -73,6 +74,13 @@ describe("the words of one", () => {
     expect(refusal("नमस्ते {{1}}, आपकी विज़िट {{2}} को है।", { language: "hi" })).toBeNull();
   });
 
+  it.each(["Pick a day (on {{3}}).", "Is it {{3}}?", "{{3}}\nSee you soon.", "“{{3}}”, any day."])(
+    "takes the booking link beside a space, a line's end or a sentence's punctuation, as in %j",
+    (line) => {
+      expect(refusal(`Hi {{1}}.\n${line}`)).toBeNull();
+    },
+  );
+
   it.each([
     ["  ", "empty"],
     ["Hi {{1}}, it is {{4}} today.", "holes"],
@@ -81,6 +89,13 @@ describe("the words of one", () => {
     ["Hi {{ 1 }}, a word.", "holes"],
     ["Hi {{1}, a word.", "holes"],
     ["Hi {{1}}}, a word.", "holes"],
+    ["Hi {{first_name}}, a word.", "holes"],
+    ["Hi {{1\u200B}}, a word.", "holes"],
+    ["Hi {{1}}.\nMore on {{3}}ing.", "link_space"],
+    ["Hi {{1}}.\nMore on {{3}}/free-now today.", "link_space"],
+    ["Hi {{1}}.\nMore on {{3}}.html today.", "link_space"],
+    ["Hi {{1}}.\nMore on x{{3}} today.", "link_space"],
+    ["Hi {{1}}.\nMore on {{3}}{{3}} today.", "link_space"],
     ["{{1}}, a word for you.", "starts_on_detail"],
     ["Hi, we come on {{2}}", "ends_on_detail"],
     ["Hi {{1}}, about your hair.", "first_line"],
@@ -106,29 +121,45 @@ describe("the words of one", () => {
 
 describe("publishing a flow that holds one", () => {
   const passed = { category: "marketing", hasStop: true, saysVisitDay: false };
-  const problems = (steps: FlowStep[], own: OwnMessage | null, more: Partial<FlowWords> = {}) =>
-    wordProblems(
-      { steps },
-      { messages: new Map(own === null ? [] : [[ID, own]]), calls: new Map(), aboutVisit: true, ...more },
-    );
+  const startedBy = (events: FlowEvent[]) => events.map((event) => ({ event, often: "every_time" as const }));
+  const problems = (
+    steps: FlowStep[],
+    own: Partial<OwnMessage> | null,
+    { calls = new Map(), events = ["visit_booked"] }: Partial<FlowWords> & { events?: FlowEvent[] } = {},
+  ) => {
+    const whole: OwnMessage = { kind: "promotional", needsVisit: false, words: passed, ...own };
+    const messages = new Map(own === null ? [] : [[ID, whole]]);
+    return wordProblems({ steps, starts: startedBy(events) }, { messages, calls });
+  };
 
   it("takes one whose words are passed under its consent", () => {
-    expect(problems([message(ID)], { kind: "promotional", words: passed })).toEqual([]);
+    expect(problems([message(ID)], {})).toEqual([]);
     expect(problems([message("visit_reminder_v1")], null)).toEqual([]);
   });
 
-  it.each<[string, OwnMessage | null, string]>([
+  it.each<[string, Partial<OwnMessage> | null, string]>([
     ["is not there", null, "is not there"],
-    ["has no words passed", { kind: "promotional", words: null }, "has not passed"],
-    ["has promotional words under a visit's consent", { kind: "visit", words: passed }, "too low a consent"],
-    ["is promotional with no stop button", { kind: "promotional", words: { ...passed, hasStop: false } }, "no button"],
+    ["has no words passed", { words: null }, "has not passed"],
+    ["has promotional words under a visit's consent", { kind: "visit" }, "too low a consent"],
+    ["is promotional with no stop button", { words: { ...passed, hasStop: false } }, "no button"],
   ])("refuses one that %s", (_, own, why) => {
     expect(problems([message(ID)], own)).toEqual([expect.stringContaining(why)]);
   });
 
-  it("refuses the visit's day where the flow is about none", () => {
-    const own: OwnMessage = { kind: "visit", words: { category: "utility", hasStop: false, saysVisitDay: true } };
-    expect(problems([message(ID)], own, { aboutVisit: false })).toEqual([expect.stringContaining("about none")]);
+  it("refuses the visit's day where any of the flow's starts is about none", () => {
+    const own = { kind: "visit", words: { category: "utility", hasStop: false, saysVisitDay: true } } as const;
+    expect(problems([message(ID)], own)).toEqual([]);
+    expect(problems([message(ID)], own, { events: ["visit_booked", "number_left"] })).toEqual([
+      expect.stringContaining("about none"),
+    ]);
+  });
+
+  it("refuses a copy written from its visit only where none of the flow's starts is about one", () => {
+    const copy = { needsVisit: true };
+    expect(problems([message(ID)], copy, { events: ["own_patch_marked", "own_patch_service_done"] })).toEqual([]);
+    expect(problems([message(ID)], copy, { events: ["own_patch_marked"] })).toEqual([
+      expect.stringContaining("is written from a visit"),
+    ]);
   });
 
   it("asks nothing of a step switched off", () => {

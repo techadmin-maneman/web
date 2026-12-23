@@ -232,13 +232,15 @@ describe("a message about their visit", () => {
     expect(await sending()).toMatchObject({ ...SKIPPED, why: "its words say a detail there is nothing for" });
   });
 
-  it("is not sent once ops make it promotional, until those words have passed", async () => {
+  it("is not sent once ops make it promotional while its flow is off, until those words have passed", async () => {
     await aDemo();
     const id = await passedAboutVisit();
     await queued(id, { visit: true });
     const { revision = "" } = (await ownMessage(env.DB, id)) ?? {};
     const change = { id, name: "The day before", kind: "promotional", revision } as const;
+    await run("UPDATE flows SET is_on = 0 WHERE id = 'credits'");
     expect(await changeOwnMessage(env.DB, change, ASHA)).toEqual({ outcome: "changed" });
+    await run("UPDATE flows SET is_on = 1 WHERE id = 'credits'");
     expect(await sending()).toMatchObject({ ...SKIPPED, why: "no consent to its kind of message" });
     await agreesToLaunches();
     await run("UPDATE outbound_messages SET state = 'queued'");
@@ -315,7 +317,10 @@ describe("a message that follows a visit", () => {
 
   it.each([
     ["a day it waits for", { event: "demo_done", until: { after: "visit", by: { days: 1 } } }],
-    ["a run that began as the visit was booked", { event: "visit_booked", until: { after: "visit", by: { hours: 3 } } }],
+    [
+      "a run that began as the visit was booked",
+      { event: "visit_booked", until: { after: "visit", by: { hours: 3 } } },
+    ],
   ])("goes days late, after %s", async (_what, timed) => {
     await aDemo({ window_start: YESTERDAY, status: "completed" });
     await queued(await passedAboutVisit(), { visit: true, late: "same_day", ...timed });

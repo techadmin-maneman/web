@@ -18,6 +18,8 @@ interface WordsInForce {
 /** A message ops wrote, as publishing asks after it. */
 export interface OwnMessage {
   readonly kind: OwnMessageKind;
+  /** Whether it is a copy written from the visit its flow is about. */
+  readonly needsVisit: boolean;
   /** Null until WhatsApp has passed both languages. */
   readonly words: WordsInForce | null;
 }
@@ -55,8 +57,6 @@ export interface FlowWords {
   readonly messages: ReadonlyMap<string, OwnMessage>;
   /** The words approved for each call, by its step; none where no one has approved any. */
   readonly calls: ReadonlyMap<string, CallWords>;
-  /** Whether the flow is about a visit. */
-  readonly aboutVisit: boolean;
 }
 
 /** A value as text, its keys in one order, so that two that say the same are the same. */
@@ -78,13 +78,20 @@ export const callWordsOf = ({ script, asks, tries, hours_apart, longest }: CallW
 export const sameCallWords = (one: CallWords, other: CallWords): boolean =>
   evened(callWordsOf(one)) === evened(callWordsOf(other));
 
-function messageProblem(id: string, message: OwnMessage | undefined, aboutVisit: boolean): string | null {
+type Starts = Pick<FlowDefinition, "starts">;
+
+function messageProblem(id: string, message: OwnMessage | undefined, { starts }: Starts): string | null {
   if (message === undefined) return `${id} sends a message that is not there`;
-  const { kind, words } = message;
+  const { kind, needsVisit, words } = message;
+  // One start about a visit is enough: a person who came by another is written to from the visit they had.
+  if (needsVisit && !starts.some(({ event }) => startsAboutVisit(event))) {
+    return `${id} is written from a visit, and the flow starts from none`;
+  }
   if (words === null) return `${id} has words WhatsApp has not passed in both languages`;
   if (!mayGoAs(kind, words.category)) return `${id} has words filed as ${words.category}, under too low a consent`;
   if (kind === "promotional" && !words.hasStop) return `${id} is promotional, and has no button to stop it`;
-  if (words.saysVisitDay && !aboutVisit) return `${id} says the day of a visit, and the flow is about none`;
+  if (words.saysVisitDay && !isAboutVisit({ starts }))
+    return `${id} says the day of a visit, and the flow is about none`;
   return null;
 }
 
@@ -94,12 +101,12 @@ function callProblem(step: CallStep, approved: CallWords | undefined): string | 
 }
 
 /** What is wrong with the words of a version's messages and calls, those switched off left out; empty where nothing is. */
-export const wordProblems = ({ steps }: Pick<FlowDefinition, "steps">, words: FlowWords): string[] =>
+export const wordProblems = ({ steps, starts }: Pick<FlowDefinition, "steps" | "starts">, words: FlowWords): string[] =>
   steps.flatMap((step) => {
     if ((step.kind !== "message" && step.kind !== "call") || step.off === true) return [];
     if (step.kind === "call") return callProblem(step, words.calls.get(step.id)) ?? [];
     if (!isOwnMessage(step.template)) return [];
-    return messageProblem(step.id, words.messages.get(step.template), words.aboutVisit) ?? [];
+    return messageProblem(step.id, words.messages.get(step.template), { starts }) ?? [];
   });
 
 /** Whether a step needs engine 3: a message ops wrote, or a call that says a first name, which engine 2 reads out as "{{1}}". */

@@ -43,3 +43,10 @@ export const ownBase = (
   imageHeader: false,
   buttons: ownButtons(kind, labels.length, language),
 });
+
+/** Whether words may go in every flow that sends them: a visit's day is said in none but one about a visit. */
+export const mayBeSaid = (
+  { en, hi }: Readonly<Record<ChatLanguage, TemplateForm | null>>,
+  own: OwnWords | undefined,
+): boolean =>
+  own === undefined || own.aboutVisit || ![en, hi].some((form) => form?.takes.includes(OWN_DETAILS.visit_day) === true);

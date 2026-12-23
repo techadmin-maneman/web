@@ -201,9 +201,9 @@ const setRoute = opsRoute({
     400: errorResponse(
       "invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.hair_system, " +
         "text.price, text.visits, text.placeholder, text.length, text.first_line, text.starts_on_detail, " +
-        "text.visit_day (in a message whose flow is about no visit), " +
+        "text.visit_day (in a message a flow about no visit has), text.link_space (words against the booking link), " +
         "text.ends_on_detail, text.link (a web or an email address, a UPI ID or a phone number typed in), " +
-        "text.language (Hindi in the English, or English in the Hindi), labels.locked, labels.length, labels.holes, " +
+        "text.language (Hindi in the English, or English in the Hindi), labels.locked, labels.stop (the stop button's on another), labels.length, labels.holes, " +
         "labels.hair_system, labels.price, labels.visits, labels.placeholder, labels.link or labels.language",
     ),
     404: errorResponse("not_found: no flow sends it, and ops did not write it"),
@@ -225,7 +225,8 @@ const approveRoute = opsRoute({
   responses: {
     200: answer,
     400: errorResponse(
-      "invalid_request: fields names hi where no Hindi is written, or buttons where the two languages have not as many",
+      "invalid_request: fields names hi where no Hindi is written, buttons where the two languages have not as many, or " +
+        "text.visit_day where they say a visit's day and a flow that has the message is about none",
     ),
     404: errorResponse("not_found: no flow sends it, and ops did not write it"),
     409: errorResponse(
@@ -269,6 +270,10 @@ const goBackRoute = opsRoute({
   request: { params, body: revisionBody("MessageWordsGoBack", "The `revision` of the words going out.") },
   responses: {
     200: answer,
+    400: errorResponse(
+      "invalid_request: fields names text.visit_day where the ones before say a visit's day and a flow that has the " +
+        "message is about none",
+    ),
     404: errorResponse("not_found: no flow sends it, and ops did not write it"),
     409: errorResponse(
       "superseded: others go out since they were read; not_changeable: the message is locked, or ops wrote it and it had none before",
@@ -334,10 +339,12 @@ export function registerOpsMessageWords(app: App): void {
     const held = await heldMessage(c, c.req.valid("param").message);
     if (held === null) return refuse(c, "not_found");
     if (held.locked) return refuse(c, "not_changeable");
-    const given = { message: held.message, sentBy: held.sentBy, revision: c.req.valid("json").revision };
+    const own = ownWordsOf(held.own, bookingPageOf(c));
+    const given = { message: held.message, sentBy: held.sentBy, own, revision: c.req.valid("json").revision };
     const { outcome } = await approveWording(c.env.DB, given, writtenBy(c));
     if (outcome === "language_missing") return refuse(c, "invalid_request", ["hi"]);
     if (outcome === "buttons_differ") return refuse(c, "invalid_request", ["buttons"]);
+    if (outcome === "visit_day") return refuse(c, "invalid_request", ["text.visit_day"]);
     if (outcome === "unreadable") return refuse(c, "not_changeable");
     if (outcome !== "approved") return refuse(c, "superseded");
     const message = await asItStands(c, held);
@@ -360,9 +367,11 @@ export function registerOpsMessageWords(app: App): void {
     const held = await heldMessage(c, c.req.valid("param").message);
     if (held === null) return refuse(c, "not_found");
     if (held.locked) return refuse(c, "not_changeable");
-    const given = { message: held.message, sentBy: held.sentBy, revision: c.req.valid("json").revision };
+    const own = ownWordsOf(held.own, bookingPageOf(c));
+    const given = { message: held.message, sentBy: held.sentBy, own, revision: c.req.valid("json").revision };
     const { outcome } = await goBack(c.env.DB, given, writtenBy(c));
     if (outcome === "conflict") return refuse(c, "superseded");
+    if (outcome === "visit_day") return refuse(c, "invalid_request", ["text.visit_day"]);
     if (outcome === "only_ones") return refuse(c, "not_changeable");
     return c.json({ message: await asItStands(c, held) }, 200);
   });

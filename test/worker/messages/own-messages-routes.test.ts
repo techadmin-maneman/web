@@ -75,6 +75,12 @@ const inFlow = (template: string, locked: 0 | 1) =>
     .run()
     .then(() => env.DB.prepare("UPDATE flows SET locked = ?2 WHERE id = ?1").bind(FLOW, locked).run());
 
+/** Has every version of the flow start from one event. */
+const startedBy = (event: string) =>
+  env.DB.prepare("UPDATE flow_versions SET definition = json_set(definition, '$.starts', json(?2)) WHERE flow_id = ?1")
+    .bind(FLOW, JSON.stringify([{ event, often: "every_time" }]))
+    .run();
+
 describe("a message ops add", () => {
   it("answers with the consent its kind brings, and refuses one that is given", async () => {
     expect(await add()).toMatchObject({ consent: "whatsapp_launches", kind_locked: false, locked: false });
@@ -103,6 +109,11 @@ describe("a message ops add", () => {
     const words = { en: { text: "Hi {{1}}, come for Rs. 500 today.", button: null }, hi: null };
     const refused = await ask("POST", "flow-messages", adding({ words }));
     expect(await errorOf(refused)).toEqual([400, "invalid_request", ["en.text.price"]]);
+    const stops = { en: { text: EN, button: ` ${STOP.en.toUpperCase()}` }, hi: null };
+    expect(await errorOf(await ask("POST", "flow-messages", adding({ words: stops })))).toEqual([
+      ...[400, "invalid_request"],
+      ["en.labels.stop"],
+    ]);
     const nowhere = await ask("POST", "flow-messages", adding({ flow: "nowhere" }));
     expect(await errorOf(nowhere)).toEqual([404, "not_found", undefined]);
   });
@@ -150,6 +161,42 @@ describe("a change of a message ops wrote", () => {
       "superseded",
       undefined,
     ]);
+  });
+
+  it("to another kind is refused while a flow that is on sends it, and to another name is not", async () => {
+    const { message, revision } = await add();
+    await inFlow(message, 0);
+    const change = { name: "Another day", kind: "visit", revision };
+    expect(await errorOf(await ask("PATCH", `flow-messages/${message}`, change))).toEqual([409, "in_use", undefined]);
+    const renamed = await ask("PATCH", `flow-messages/${message}`, { ...change, kind: "promotional" });
+    expect(renamed.status).toBe(200);
+  });
+
+  it.each(["\u200B\u2060", "Pick\u202Eyad a", "Pick\u2066 a day", "—"])("to the name %j is refused", async (name) => {
+    const { message, revision } = await add();
+    const answer = await ask("PATCH", `flow-messages/${message}`, { name, kind: "promotional", revision });
+    expect((await errorOf(answer)).slice(0, 2)).toEqual([400, "invalid_request"]);
+  });
+
+  it("to say the visit's day is refused once a flow about no visit sends it", async () => {
+    const day = { en: { text: "Hi {{1}}, see you on {{2}} then.", button: null }, hi: null };
+    await startedBy("visit_booked");
+    const { message, about_visit: says } = await add({ kind: "visit", words: day });
+    expect(says).toBe(true);
+    await inFlow(message, 0);
+    await startedBy("number_left");
+    const { messages } = await (await ask("GET", "flow-messages")).json<{ messages: Own[] }>();
+    expect(messages).toMatchObject([{ message, about_visit: false }]);
+    const { revision, details } = await wordsOf(message);
+    expect(details.map(({ name }) => name)).not.toContain("visit day");
+    const given = { language: "en", text: "Hi {{1}}, see you {{2}} then.", labels: [], revision };
+    const refused = await ask("PATCH", `message-words/${message}`, given);
+    expect(await errorOf(refused)).toEqual([400, "invalid_request", ["text.visit_day"]]);
+    const hindi = { ...given, language: "hi", text: "नमस्ते {{1}}, जल्द मिलते हैं।" };
+    expect((await ask("PATCH", `message-words/${message}`, hindi)).status).toBe(200);
+    const approval = { revision: (await wordsOf(message)).revision };
+    const unapproved = await ask("POST", `message-words/${message}/approve`, approval);
+    expect(await errorOf(unapproved)).toEqual([400, "invalid_request", ["text.visit_day"]]);
   });
 
   it("is refused, as its words' is, while a flow that has it is locked", async () => {

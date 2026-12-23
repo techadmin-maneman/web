@@ -2,6 +2,7 @@
 // locked ones to read alone (docs/decisions/0437-locked-flows.md).
 
 import { isKnownTemplate } from "../../config/message-templates.ts";
+import { isAboutVisit } from "../../policy/flow-words.ts";
 import type { FlowDefinition, StepLocks } from "../../policy/flows.ts";
 import { isOwnMessage, type WordedMessage } from "../../policy/own-messages.ts";
 
@@ -36,6 +37,8 @@ export interface SentBy {
 }
 export interface FlowMessage extends SentBy {
   readonly locked: boolean;
+  /** Whether every flow that sends it is about a visit, whose day its words may then say. */
+  readonly aboutVisit: boolean;
 }
 
 /**
@@ -46,11 +49,23 @@ export function flowMessages(flows: readonly LockedFlow[]): ReadonlyMap<WordedMe
   const messages = new Map<WordedMessage, FlowMessage>();
   const allLocked = flows.some(hidesALock);
   for (const flow of flows) {
-    const steps = [flow.in_force, flow.draft].flatMap((version) => version?.definition?.steps ?? []);
-    for (const step of steps) {
+    const steps = [flow.in_force, flow.draft].flatMap((version) => {
+      const definition = version?.definition ?? null;
+      return definition === null ? [] : definition.steps.map((step) => ({ step, about: isAboutVisit(definition) }));
+    });
+    for (const { step, about } of steps) {
       if (step.kind !== "message" || !(isKnownTemplate(step.template) || isOwnMessage(step.template))) continue;
-      const first = messages.get(step.template) ?? { flow: flow.id, step: step.id, locked: allLocked };
-      messages.set(step.template, { ...first, locked: first.locked || isLocked(flow, step.id) });
+      const first = messages.get(step.template) ?? {
+        flow: flow.id,
+        step: step.id,
+        locked: allLocked,
+        aboutVisit: true,
+      };
+      messages.set(step.template, {
+        ...first,
+        locked: first.locked || isLocked(flow, step.id),
+        aboutVisit: first.aboutVisit && about,
+      });
     }
   }
   return messages;

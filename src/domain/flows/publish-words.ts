@@ -1,9 +1,10 @@
 // What publishing a flow asks of the words in it that ops wrote (src/policy/flow-words.ts), read: each message's as
 // WhatsApp has passed them, and each call's as they were approved.
 
-import { wordProblems, isAboutVisit, type OwnMessage } from "../../policy/flow-words.ts";
+import { wordProblems, type OwnMessage } from "../../policy/flow-words.ts";
 import type { FlowDefinition } from "../../policy/flows.ts";
 import { isOwnMessage, OWN_DETAILS, type OwnMessageId } from "../../policy/own-messages.ts";
+import { needsVisit } from "../../policy/timed-messages.ts";
 import { approvedCallWords } from "./call-wordings.ts";
 import { ownMessage } from "../messages/own-messages.ts";
 import { hasStop } from "../messages/template-form.ts";
@@ -12,13 +13,14 @@ import { wordedForms, wordsStatement } from "../messages/wording-in-force.ts";
 async function messageAsPublished(db: D1Database, id: OwnMessageId): Promise<OwnMessage | null> {
   const message = await ownMessage(db, id);
   if (message === null) return null;
+  const what = { kind: message.kind, needsVisit: needsVisit(message.copiedFrom) };
   const { results } = await wordsStatement(db, [id]).all();
   const forms = wordedForms(results);
   // Words whose rows cannot be read are none, as the sender takes them.
-  if (forms === null || typeof forms === "string") return { kind: message.kind, words: null };
+  if (forms === null || typeof forms === "string") return { ...what, words: null };
   const { en, hi } = forms;
   return {
-    kind: message.kind,
+    ...what,
     words: {
       // Filed as two kinds, they go as neither.
       category: en.category === hi.category ? en.category : `${en.category} and ${hi.category}`,
@@ -38,5 +40,5 @@ export async function publishWordProblems(db: D1Database, flow: string, definiti
     approvedCallWords(db, flow),
   ]);
   const messages = new Map(read.flatMap(([id, message]) => (message === null ? [] : [[id, message] as const])));
-  return wordProblems(definition, { messages, calls, aboutVisit: isAboutVisit(definition) });
+  return wordProblems(definition, { messages, calls });
 }

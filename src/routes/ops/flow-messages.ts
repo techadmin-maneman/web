@@ -24,7 +24,14 @@ import { isAboutVisit } from "../../policy/flow-words.ts";
 import { consentOfOwn, isOwnMessage, OWN_MESSAGE_KINDS, type OwnMessageId } from "../../policy/own-messages.ts";
 import { bookingPageOf, fieldOf } from "./message-words.read.ts";
 
-const Name = z.string().trim().min(1).max(100);
+/** Marks nobody sees that turn the text after them round, so a name would read as another. */
+const TURNS_TEXT = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/;
+const Name = z
+  .string()
+  .trim()
+  .min(1)
+  .max(100)
+  .refine((name) => /[\p{L}\p{N}]/u.test(name) && !TURNS_TEXT.test(name), "not a name that can be read");
 const Kind = z
   .enum(OWN_MESSAGE_KINDS)
   .openapi({ description: "visit: about their visit. promotional: anything else." });
@@ -147,7 +154,10 @@ const setRoute = opsRoute({
     200: answer("The message as it now stands"),
     400: errorResponse("invalid_request: fields names kind for a copy of one of the app's own, which keeps its kind"),
     404: errorResponse("not_found: ops wrote no such message"),
-    409: errorResponse("superseded: someone changed it, or its words, first; not_changeable: the message is locked"),
+    409: errorResponse(
+      "superseded: someone changed it, or its words, first; not_changeable: the message is locked, or its new words " +
+        "cannot be read and are given up first; in_use: a flow that is on sends it, so its kind stays",
+    ),
   },
 });
 
@@ -177,22 +187,30 @@ const writtenBy = (c: Ops) => ({ actor: actorOf(c), requestId: c.var.requestId, 
 
 const flowsNow = (c: Ops) => listFlows(c.env.DB, c.var.deps.now(), c.var.log);
 
-/** Whether a message's words, its name and its kind are locked: by a flow that has it, or by one that cannot be read. */
-function locksOf(flows: Awaited<ReturnType<typeof flowsNow>>): (message: OwnMessageId) => boolean {
+/**
+ * How a message stands in the flows: locked, its words, name and kind, by one that has it or one that cannot be read; and
+ * about a visit only where every one that sends it is.
+ */
+function inFlows(flows: Awaited<ReturnType<typeof flowsNow>>) {
   const sent = flowMessages(flows);
   const allLocked = flows.some(hidesALock);
-  return (message) => sent.get(message)?.locked ?? allLocked;
+  return ({ id, aboutVisit }: Pick<OwnMessageRow, "id" | "aboutVisit">) => {
+    const flow = sent.get(id);
+    return { locked: flow?.locked ?? allLocked, about_visit: aboutVisit && flow?.aboutVisit !== false };
+  };
 }
 
-const shown = ({ id, name, kind, aboutVisit, copiedFrom, revision }: OwnMessageRow, locked: boolean) => ({
+const shown = (
+  { id, name, kind, copiedFrom, revision }: OwnMessageRow,
+  flows: ReturnType<ReturnType<typeof inFlows>>,
+) => ({
   message: id,
   name,
   kind,
   kind_locked: copiedFrom !== null,
   consent: consentOfOwn(kind),
-  about_visit: aboutVisit,
   copied_from: copiedFrom,
-  locked,
+  ...flows,
   revision,
 });
 
@@ -200,14 +218,14 @@ const shown = ({ id, name, kind, aboutVisit, copiedFrom, revision }: OwnMessageR
 async function written(c: Ops, id: OwnMessageId) {
   const [message, flows] = await Promise.all([ownMessage(c.env.DB, id), flowsNow(c)]);
   if (message === null) throw new Error("the message just written is not there");
-  return { message: shown(message, locksOf(flows)(id)) };
+  return { message: shown(message, inFlows(flows)(message)) };
 }
 
 export function registerOpsFlowMessages(app: App): void {
   app.openapi(listRoute, async (c) => {
     const [messages, flows] = await Promise.all([ownMessages(c.env.DB), flowsNow(c)]);
-    const isLocked = locksOf(flows);
-    return c.json({ messages: messages.map((message) => shown(message, isLocked(message.id))) }, 200);
+    const standing = inFlows(flows);
+    return c.json({ messages: messages.map((message) => shown(message, standing(message))) }, 200);
   });
 
   app.openapi(addRoute, async (c) => {
@@ -240,9 +258,11 @@ export function registerOpsFlowMessages(app: App): void {
     if (!isOwnMessage(id)) return refuse(c, "not_found");
     const [message, flows] = await Promise.all([ownMessage(c.env.DB, id), flowsNow(c)]);
     if (message === null) return refuse(c, "not_found");
-    if (locksOf(flows)(id)) return refuse(c, "not_changeable");
+    if (inFlows(flows)(message).locked) return refuse(c, "not_changeable");
     const { outcome } = await changeOwnMessage(c.env.DB, { id, ...c.req.valid("json") }, writtenBy(c));
     if (outcome === "conflict") return refuse(c, "superseded");
+    if (outcome === "in_use") return refuse(c, "in_use");
+    if (outcome === "unreadable") return refuse(c, "not_changeable");
     if (outcome === "kind_locked") return refuse(c, "invalid_request", ["kind"]);
     return c.json(await written(c, id), 200);
   });

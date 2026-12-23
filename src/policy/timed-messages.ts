@@ -32,6 +32,16 @@ export type TimedTemplate = keyof typeof TIMED_KINDS;
 export const isTimed = (template: string | undefined): template is TimedTemplate =>
   template !== undefined && Object.hasOwn(TIMED_KINDS, template);
 
+/** Those written from no visit of the flow's own: the service to come, the credits, or the person alone. */
+const FROM_NO_VISIT: ReadonlySet<MessageKind> = new Set<MessageKind>([
+  "next_service_reminder",
+  "credits_expiring",
+  "own_patch_nudge",
+]);
+/** Whether a template is written from the visit its flow is about, so it goes in no flow that starts from none. */
+export const needsVisit = (template: string | null): boolean =>
+  template !== null && isTimed(template) && !FROM_NO_VISIT.has(TIMED_KINDS[template]);
+
 /** The messages the launch alert's consent is asked for; a visit's is for the rest. */
 export const UNDER_LAUNCHES: ReadonlySet<MessageKind> = new Set<MessageKind>([
   "fit_nudge",

@@ -139,6 +139,12 @@ describe("publishing a flow", () => {
     if (next !== null) await approveWording(env.DB, { message, revision: next.revision, sentBy }, ASHA);
     await passAll(message);
   };
+  const copied = async (from: string) => {
+    const copy = await copyMessage(env.DB, { from, name: "A copy" }, ASHA);
+    if (copy.outcome !== "copied") throw new Error(copy.outcome);
+    await pass(copy.id);
+    return copy.id;
+  };
 
   it("takes a call only in the words approved last, for its own step of its own flow", async () => {
     const refused = [expect.stringContaining("no one has approved")];
@@ -187,11 +193,18 @@ describe("publishing a flow", () => {
     await pass(id);
     expect(await problems(flow([note(id)]))).toEqual([]);
     expect(await problems(flow([note(id)], "number_left"))).toEqual([expect.stringContaining("about none")]);
-    const copy = await copyMessage(env.DB, { from: "visit_reminder_v1", name: "The evening before" }, ASHA);
-    if (copy.outcome !== "copied") throw new Error("not copied");
-    await pass(copy.id);
-    expect(await problems(flow([note(copy.id)], "number_left"))).not.toContainEqual(
-      expect.stringContaining("about none"),
+    const copy = await copied("next_visit_due_v1");
+    expect(await problems(flow([note(copy)], "service_due"))).toEqual([expect.stringContaining("not passed")]);
+  });
+
+  it("refuses a copy of a visit's message in a flow that starts from none", async () => {
+    const [reminder, credits] = [await copied("visit_reminder_v1"), await copied("credits_expiring_v2")];
+    expect(await problems(flow([note(reminder)]))).toEqual([]);
+    expect(await problems(flow([note(reminder)], "number_left"))).toEqual([
+      expect.stringContaining("is written from a visit"),
+    ]);
+    expect(await problems(flow([note(credits)], "credits_ending"))).not.toContainEqual(
+      expect.stringContaining("is written from a visit"),
     );
   });
 });

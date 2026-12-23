@@ -30,7 +30,7 @@ export const bookingPageOf = (c: Ops): string => `${PUBLIC_ORIGIN[c.var.config.e
 /** A message whose words the console reads and changes. */
 export interface Held {
   readonly message: WordedMessage;
-  /** What it is, for one ops wrote; null for the app's own. */
+  /** What it is, for one ops wrote, about a visit only where every flow that sends it is; null for the app's own. */
   readonly own: OwnMessageRow | null;
   /** The flow and the step that send it; null for one ops wrote that is in no flow yet. */
   readonly sentBy: SentBy | null;
@@ -47,7 +47,13 @@ export async function heldMessage(c: Ops, message: string): Promise<Held | null>
   ]);
   const sent = flowMessages(flows).get(message);
   if (own === null && (sent === undefined || isOwnMessage(message))) return null;
-  return { message, own, sentBy: sent ?? null, locked: sent?.locked ?? flows.some(hidesALock) };
+  const aboutVisit = own?.aboutVisit === true && sent?.aboutVisit !== false;
+  return {
+    message,
+    own: own && { ...own, aboutVisit },
+    sentBy: sent ?? null,
+    locked: sent?.locked ?? flows.some(hidesALock),
+  };
 }
 
 /** The field a refusal names, "text.price" or "labels.length". */
@@ -72,7 +78,7 @@ const ownDetails = ({ aboutVisit }: OwnMessageRow): number[] =>
   Object.values(OWN_DETAILS).filter((number) => aboutVisit || number !== OWN_DETAILS.visit_day);
 
 export async function asItStands(c: Ops, { message, own, locked }: Held) {
-  const { going, goingApproved, goingRevision, hasBefore, next } = await messageWords(c.env.DB, message);
+  const { going, goingApproved, goingRevision, before, next } = await messageWords(c.env.DB, message);
   // A copy of one of the app's says that one's details, and is read as that one is.
   const opsOwn = own?.copiedFrom === null ? own : null;
   const wordsOf = (form: TemplateForm) => {
@@ -103,7 +109,7 @@ export async function asItStands(c: Ops, { message, own, locked }: Held) {
       en: going.en === null ? null : wordsOf(going.en),
       hi: going.hi === null ? null : wordsOf(going.hi),
       approved: goingApproved,
-      revision: hasBefore ? goingRevision : null,
+      revision: before === null ? null : goingRevision,
     },
     new:
       next === null || next.isUnread

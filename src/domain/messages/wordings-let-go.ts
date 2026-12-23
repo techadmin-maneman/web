@@ -5,6 +5,7 @@
 import { isOwnMessage, type WordedMessage } from "../../policy/own-messages.ts";
 import { auditStatementWhen, opsEntry, type AuditEntry, type Written } from "../platform/audit.ts";
 import type { SentBy } from "./flow-messages.ts";
+import { mayBeSaid, type OwnWords } from "./own-words.ts";
 import { inForceSql, passedSql } from "./wording-in-force.ts";
 import { messageWords } from "./wordings.ts";
 
@@ -62,7 +63,7 @@ interface Named {
   readonly sentBy: SentBy | null;
 }
 /** `only_ones`: a message ops wrote has no words but these, and would be left with none. */
-export type WordsLetGo = { readonly outcome: "let_go" | "conflict" | "only_ones" };
+export type WordsLetGo = { readonly outcome: "let_go" | "conflict" | "only_ones" | "visit_day" };
 
 /** What the log names a message by: the flow and the step that send it, where one does. */
 export const idsOf = (sentBy: SentBy | null): Readonly<Record<string, string>> =>
@@ -89,10 +90,15 @@ export async function giveUpWording(db: D1Database, named: Named, written: Writt
  * Leaves the words going out for the ones that did before them, at once: WhatsApp has passed those, or they are the
  * code's. They stay until ops approve others: newer words on their way go too, or would take over once passed.
  */
-export async function goBack(db: D1Database, named: Named, written: Written): Promise<WordsLetGo> {
-  const { goingRevision, hasBefore } = await messageWords(db, named.message);
+export async function goBack(
+  db: D1Database,
+  named: Named & { readonly own?: OwnWords },
+  written: Written,
+): Promise<WordsLetGo> {
+  const { goingRevision, before } = await messageWords(db, named.message);
   if (goingRevision !== named.revision) return { outcome: "conflict" };
-  if (!hasBefore) return { outcome: "only_ones" };
+  if (before === null) return { outcome: "only_ones" };
+  if (!mayBeSaid(before, named.own)) return { outcome: "visit_day" };
   const holds = `id = ${inForceSql("message_wordings.message")}`;
   const entry = entryOf(named, "message_words.go_back", written);
   const isLetGo = await letGo(db, { ...named, holds, withNewer: true, entry, now: written.now });
