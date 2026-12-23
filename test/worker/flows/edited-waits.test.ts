@@ -5,6 +5,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
 import { AFTER_DEMO, FIT_NUDGES } from "../../../src/domain/flows/after-visit.ts";
 import { moveAll } from "../../../src/domain/flows/moving.ts";
+import { EVENING_BEFORE } from "../../../src/domain/flows/visit-day.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { FlowDefinition, FlowStep } from "../../../src/policy/flows.ts";
 import { markDatabase } from "../basics.ts";
@@ -114,6 +115,32 @@ it.each([
   await sentBy(0);
   await moveAll({ db: env.DB, now: evening(2 + from), log: createLogger() }, FIGURES);
   expect(await sentBy(9, 2 + from)).toEqual([`${String(6 + from)} fit_last_nudge`]);
+});
+
+it("reminds of a visit booked before a longer wait was published as was said then, and of one booked after by the new", async () => {
+  const booked = (window_start: string, first_seen_at: string) =>
+    aVisit({
+      person_id: CLIENT,
+      type: "service",
+      status: "scheduled",
+      window_start,
+      first_seen_at,
+      technician_id: "t1",
+    });
+  // Two days off as the wait becomes three days: by the new version its reminder's day has gone.
+  await booked("2026-09-23T06:30:00.000Z", "2026-09-20T06:30:00.000Z");
+  await opsPublish(
+    "day",
+    steps((step) =>
+      step.id === "evening_before" && step.kind === "wait"
+        ? { ...step, until: { before: "visit", by: { days: 3 } } }
+        : step,
+    ),
+  );
+  await booked("2026-09-26T06:30:00.000Z", evening(0).toISOString());
+  const sent: number[] = [];
+  for (const day of [0, 1, 2, 3, 4]) sent.push((await passOf([EVENING_BEFORE], evening(day))).length);
+  expect(sent).toEqual([0, 1, 1, 0, 0]);
 });
 
 it("sends what follows a wait that counts from a message, by when that went", async () => {

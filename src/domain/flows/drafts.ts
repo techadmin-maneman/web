@@ -4,12 +4,14 @@
 
 import type { Rows } from "../../lib/rows.ts";
 import { storedJson } from "../../lib/stored-json.ts";
+import type { Logger } from "../../log.ts";
 import type { PublishFault } from "../../policy/flow-checks.ts";
 import { unansweredIn } from "../../policy/flow-answers.ts";
 import { flowChanges } from "../../policy/flow-diff.ts";
 import { editProblems } from "../../policy/flow-edits.ts";
 import { ENGINE, FlowDefinition, StepLocks } from "../../policy/flows.ts";
 import { auditStatementWhen, opsEntry, type AuditAction, type Written } from "../platform/audit.ts";
+import { enterStarted } from "./coming.ts";
 import { faultsNow, markOf } from "./draft-state.ts";
 import { settingValues } from "./flows.ts";
 
@@ -157,12 +159,13 @@ export async function discardDraft(db: D1Database, edit: Edit): Promise<{ readon
 
 /**
  * Puts the draft in force, held once more to the locks and to every check, as they stand now. A client part-way goes on
- * by the version they started on.  Its engine is this release's, whatever it holds: the one before serves only its
+ * by the version they started on, one whose first wait is still to come among them. Its engine is this release's, whatever it holds: the one before serves only its
  * own versions' waits, so it passes over this one (docs/decisions/0441-calls-in-the-flows.md).
  */
 export async function publishDraft(
   db: D1Database,
   edit: Edit,
+  log: Logger,
 ): Promise<{ readonly kind: "done" } | Refused | { readonly kind: "faults"; readonly faults: PublishFault[] }> {
   const standing = await standingOf(db, edit);
   if ("kind" in standing) return standing;
@@ -170,11 +173,13 @@ export async function publishDraft(
   if (draft === null) return { kind: "moved" };
   const definition = read(() => storedJson(FlowDefinition, draft.text, "flow_versions.definition"));
   if (definition === null) return { kind: "faults", faults: [{ check: "whole", problem: "it cannot be read" }] };
+  const valueOf = await settingValues(db);
   const faults: PublishFault[] = [
-    ...(await faultsNow(db, definition, { locks, valueOf: await settingValues(db) })),
+    ...(await faultsNow(db, definition, { locks, valueOf })),
     ...refusedBy(edit.id, standing, definition).map((problem) => ({ check: "whole" as const, problem })),
   ];
   if (faults.length > 0) return { kind: "faults", faults };
+  await enterStarted({ db, now: edit.now, log, valueOf }, { id: edit.id, ...live });
   const at = edit.now.toISOString();
   return landedOr(
     await wrote(db, edit, {

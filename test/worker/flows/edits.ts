@@ -4,6 +4,7 @@ import { env } from "cloudflare:workers";
 import { expect } from "vitest";
 import { publishDraft, saveDraft } from "../../../src/domain/flows/drafts.ts";
 import { markOf } from "../../../src/domain/flows/draft-state.ts";
+import { createLogger } from "../../../src/log.ts";
 import { FlowDefinition } from "../../../src/policy/flows.ts";
 import { NOW } from "../helpers.ts";
 
@@ -22,6 +23,6 @@ export async function opsPublish(
   const text = await newest(flow);
   const definition = change(FlowDefinition.parse(JSON.parse(text)));
   expect(await saveDraft(env.DB, { ...edit, based_on: await markOf(text), definition })).toEqual({ kind: "done" });
-  const draft = await markOf(await newest(flow));
-  expect(await publishDraft(env.DB, { ...edit, based_on: draft })).toEqual({ kind: "done" });
+  const draft = { ...edit, based_on: await markOf(await newest(flow)) };
+  expect(await publishDraft(env.DB, draft, createLogger())).toEqual({ kind: "done" });
 }

@@ -347,7 +347,7 @@ function registerDrafts(app: App): void {
 
   app.openapi(publishRoute, async (c) => {
     const { id } = c.req.valid("param");
-    const published = await publishDraft(c.env.DB, editOf(c, id, c.req.valid("json").based_on));
+    const published = await publishDraft(c.env.DB, editOf(c, id, c.req.valid("json").based_on), c.var.log);
     if (published.kind === "faults") {
       return refuse(c, "not_ready", [...new Set(published.faults.map(({ check }) => check))]);
     }

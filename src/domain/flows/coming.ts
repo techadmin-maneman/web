@@ -1,12 +1,13 @@
 // Who has started a flow and has no run yet: the engine enters a run only once its first wait may have come (./pass.ts),
 // so a demo done this morning or a visit booked for next week is in none. Each is counted at the wait they will be
-// entered at. Read for showing alone: nothing is entered here.
+// entered at, for showing; and as a draft is published each is entered, to finish on the version they started on.
 
 import type { Logger } from "../../log.ts";
 import type { ValueOf } from "../../policy/flow-times.ts";
 import { DAY_BEFORE_REMINDER_HOUR } from "../../policy/job-visibility.ts";
 import { problemsOf, type FlowDefinition } from "../../policy/flows.ts";
 import { spanOf, type FlowToRun, type Pass, type Source } from "./pass.ts";
+import { enterRuns } from "./runs.ts";
 import { servedBy } from "./served.ts";
 import { TIMED_SOURCES } from "./sources.ts";
 
@@ -29,19 +30,26 @@ export interface Coming {
 
 type Start = Omit<Coming, "step"> & { readonly moment_at: string };
 
-/** What a source will enter from now on. What has started and may be entered is asked as `entering` asks it (./runs.ts). */
-async function comingFrom(pass: Pass, flow: FlowToRun, source: Source): Promise<Coming[]> {
+/** The waits a source's starts may stand at, and the starts from the first of them on; null where it starts nobody. */
+async function startsOf(pass: Pass, flow: FlowToRun, source: Source) {
   const waits = servedBy(pass, flow, source).flatMap(({ wait, by }) => {
     // Nobody starts at a wait that counts from a step: the step is still to come.
     const span = by === "moment" ? spanOf(flow, wait, pass) : null;
     return span === null ? [] : [{ wait, from: span.from }];
   });
-  if (waits.length === 0) return [];
+  if (waits.length === 0) return null;
   // Null is no lower limit, and each source has its own way of reading it.
   const froms = waits.flatMap((each) => each.from ?? []).toSorted();
   const from = froms.length < waits.length ? null : (froms[0] ?? null);
   const to = new Date(pass.now.getTime() + AHEAD_MS).toISOString();
-  const starts = await source.starts(pass, { from, to });
+  return { waits, starts: await source.starts(pass, { from, to }) };
+}
+
+/** What a source will enter from now on. What has started and may be entered is asked as `entering` asks it (./runs.ts). */
+async function comingFrom(pass: Pass, flow: FlowToRun, source: Source): Promise<Coming[]> {
+  const found = await startsOf(pass, flow, source);
+  if (found === null) return [];
+  const { waits, starts } = found;
   const { results } = await pass.db
     .prepare(
       `SELECT s.person_id, s.subject_id, s.moment_at FROM (${starts.sql}) s
@@ -59,27 +67,47 @@ async function comingFrom(pass: Pass, flow: FlowToRun, source: Source): Promise<
   });
 }
 
+interface OneVersion {
+  readonly id: string;
+  readonly version: number;
+  readonly definition: FlowDefinition;
+}
+
+/** A flow by one version of it, with what enters it; nothing does for one the engine cannot walk (./timed.ts). */
+const startedOn = (
+  reads: ComingReads,
+  { id, version, definition }: OneVersion,
+): { readonly pass: Pass; readonly flow: FlowToRun; readonly sources: readonly Source[] } => ({
+  // No start asks the hour.
+  pass: { ...reads, hours: DAY_BEFORE_REMINDER_HOUR, kinds: {} },
+  flow: { id, version, versions: new Map([[version, definition]]) },
+  sources: problemsOf(definition).length > 0 ? [] : TIMED_SOURCES.filter((source) => source.flow === id),
+});
+
 /** Everyone who has started a flow and has no run of it yet, each start once, at the first of the waits it may stand at. */
 export async function comingInto(
-  { db, now, log, valueOf }: ComingReads,
-  flow: { readonly id: string; readonly on: boolean; readonly version: number; readonly definition: FlowDefinition },
+  reads: ComingReads,
+  { on, ...of }: OneVersion & { readonly on: boolean },
 ): Promise<Coming[]> {
-  const { id, on, version, definition } = flow;
-  // The engine enters nobody it has no run of into a flow that is off, and nobody into one it cannot walk (./timed.ts).
-  if (!on || problemsOf(definition).length > 0) return [];
-  const pass: Pass = {
-    db,
-    now,
-    log,
-    // No start asks the hour.
-    hours: DAY_BEFORE_REMINDER_HOUR,
-    valueOf,
-    kinds: {},
-  };
-  const entered: FlowToRun = { id, version, versions: new Map([[version, definition]]) };
-  const sources = TIMED_SOURCES.filter((source) => source.flow === id);
-  const found = (await Promise.all(sources.map((source) => comingFrom(pass, entered, source)))).flat();
-  const places = definition.steps.map((step) => step.id);
+  // The engine enters nobody it has no run of into a flow that is off.
+  if (!on) return [];
+  const { pass, flow, sources } = startedOn(reads, of);
+  const found = (await Promise.all(sources.map((source) => comingFrom(pass, flow, source)))).flat();
+  const places = of.definition.steps.map((step) => step.id);
   const first = found.toSorted((a, b) => places.indexOf(a.step) - places.indexOf(b.step));
   return [...Map.groupBy(first, (each) => each.subject_id).values()].flatMap((starts) => starts.slice(0, 1));
+}
+
+/** Enters each of those on the version in force, before a newer one is and takes them. */
+export async function enterStarted(reads: ComingReads, of: OneVersion): Promise<void> {
+  const { pass, flow, sources } = startedOn(reads, of);
+  for (const source of sources) {
+    const found = await startsOf(pass, flow, source);
+    if (found === null) continue;
+    const { sql, values } = found.starts;
+    // ?3 is now (`entering`): a service not due yet has started nothing.
+    const started = { sql: `SELECT c.* FROM (${sql}) c WHERE c.came_at <= ?3`, values };
+    let entered = 1;
+    while (entered > 0) entered = await enterRuns(pass.db, flow, started, pass.now);
+  }
 }
