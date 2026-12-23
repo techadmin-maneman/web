@@ -1,4 +1,4 @@
-// A version of a flow past what a release can run (migrations/0318_flow_engines.sql): the release goes on with the newest
+// A version of a flow past what a release can run (migrations/0320_flow_engines.sql): the release goes on with the newest
 // it can, those already on the later one included, and each keeps its place there for the release that can.
 
 import { env } from "cloudflare:workers";

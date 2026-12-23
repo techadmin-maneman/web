@@ -24,7 +24,7 @@ type EnteredFlow = { readonly id: string; readonly version: number };
 const READABLE = `(SELECT COALESCE(MAX(v.version), ?2) FROM flow_versions v
   WHERE v.flow_id = ?1 AND v.live_at IS NOT NULL AND v.version <= ?2 AND v.engine <= ${String(ENGINE_BEFORE)})`;
 
-/** The version run `r` is on, and its place there, whichever release can run it (migrations/0318_flow_engines.sql). */
+/** The version run `r` is on, and its place there, whichever release can run it (migrations/0320_flow_engines.sql). */
 export const versionOf = (r: string): string => `COALESCE(${r}.on_version, ${r}.walked_version, ${r}.version)`;
 export const stepOf = (r: string): string => `IIF(${r}.on_version IS NULL, ${r}.step, ${r}.on_step)`;
 export const leftOf = (r: string): string => `IIF(${r}.on_version IS NULL, ${r}.step_left, ${r}.on_left)`;
