@@ -198,7 +198,7 @@ describe("POST /api/payments/{id}/refund", () => {
     };
     expect(await codeOf(await refund("Goodwill", { amount: 500_000, key: DRAWER }))).toBe("refund_not_due");
     payments = working;
-    expect(await codeOf(await refund("Goodwill", { amount: 400_000, key: OTHER }))).toBe("terms_changed");
+    expect(await codeOf(await refund("Goodwill", { amount: 400_000, key: OTHER }))).toBe("refund_not_due");
     expect(payments.made.refunds).toEqual([{ paymentId: "pay_twice", amount: 500_000 }]);
     const kept = await env.DB.prepare("SELECT action FROM audit_log WHERE action LIKE 'payment.%'").all();
     expect(kept.results).toEqual([{ action: "payment.refund_unanswered" }]);
@@ -390,7 +390,13 @@ describe("POST /api/payments/{id}/refund", () => {
     };
     expect(await codeOf(await refund("Goodwill", { amount: 500_000, key: DRAWER }))).toBe("unavailable");
     payments = working;
-    expect(await codeOf(await refund("Goodwill", { amount: 500_000, key: OTHER }))).toBe("terms_changed");
+    // Nothing the new drawer saw has changed since it opened, so it is told of the refund that may be on its way.
+    const seen = await seenNow();
+    const again = { reason: "Goodwill", amount: 500_000, key: OTHER, seen };
+    expect(await codeOf(await send(again))).toBe("refund_not_due");
+    // One opened before the first was asked for saw less.
+    expect(await codeOf(await send({ ...again, seen: { ...seen, asked: 0 } }))).toBe("terms_changed");
+    expect(await codeOf(await send({ ...again, seen: { ...seen, failed: 1 } }))).toBe("terms_changed");
     expect(payments.made.refunds).toEqual([{ paymentId: "pay_twice", amount: 500_000 }]);
   });
 
@@ -491,7 +497,7 @@ describe("POST /api/payments/{id}/refund", () => {
         .bind(OTHER, PAYMENT, askedAt.toISOString())
         .run();
     await cutOff(new Date(NOW.getTime() - 60_000));
-    expect(await codeOf(await refund())).toBe("terms_changed");
+    expect(await codeOf(await refund())).toBe("refund_not_due");
     await cutOff(new Date(NOW.getTime() - 121_000));
     expect(await codeOf(await refund())).toBe("sent");
   });

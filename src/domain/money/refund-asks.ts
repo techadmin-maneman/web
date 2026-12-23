@@ -61,6 +61,22 @@ export interface RefundAsk {
   readonly receipt: string;
 }
 
+/** The payment `p`'s refunds stand as the drawer saw them, its own ask apart. This and HELD are bound by `asSeen`. */
+const AS_SEEN = `${GIVEN_BACK} = ?3 AND ${FAILED} = ?4
+  AND (SELECT COUNT(*) FROM refund_asks k WHERE k.payment_id = p.id AND k.drawer_key <> ?1) = ?5`;
+
+/** Another drawer's ask holds the payment `p`: it is still being asked, was cut off, or was never answered. */
+const HELD = `EXISTS (SELECT 1 FROM refund_asks k WHERE k.payment_id = p.id AND k.drawer_key <> ?1
+  AND k.ended_at IS NULL AND k.asked_at > ?6)`;
+
+type Drawer = Pick<RefundAsk, "paymentId" | "key" | "seen">;
+
+/** ?1 to ?6 of AS_SEEN and HELD, the payment being ?2. */
+const asSeen = ({ key, paymentId, seen }: Drawer, now: Date) => [
+  ...[key, paymentId, seen.given_back, seen.failed, seen.asked],
+  new Date(now.getTime() - HELD_FOR_MS).toISOString(),
+];
+
 /**
  * The payment ?1's refund under the receipt ?2 was asked for before and Razorpay never said, so it may be made: by a
  * drawer, or by a cancel or an add-on taken off, whose open alert says so.
@@ -88,21 +104,12 @@ export async function claimRefund(
   const claim = db
     .prepare(
       `INSERT INTO refund_asks (drawer_key, payment_id, amount, asked_at, receipt)
-       SELECT ?1, p.id, ?3, ?4, ?9 FROM payments p
-        WHERE p.id = ?2 AND ${GIVEN_BACK} = ?5 AND ${FAILED} = ?6
-          AND (SELECT COUNT(*) FROM refund_asks k WHERE k.payment_id = p.id AND k.drawer_key <> ?1) = ?7
-          AND NOT EXISTS (SELECT 1 FROM refund_asks k WHERE k.payment_id = p.id AND k.drawer_key <> ?1
-                           AND k.ended_at IS NULL AND k.asked_at > ?8)
+       SELECT ?1, p.id, ?7, ?8, ?9 FROM payments p WHERE p.id = ?2 AND ${AS_SEEN} AND NOT ${HELD}
        ON CONFLICT (drawer_key) DO UPDATE SET asked_at = excluded.asked_at, receipt = excluded.receipt, ended_at = NULL,
          unanswered = 1
         WHERE refund_asks.payment_id = excluded.payment_id AND refund_asks.amount = excluded.amount`,
     )
-    .bind(
-      ...[ask.key, ask.paymentId, ask.amount, now.toISOString()],
-      ...[ask.seen.given_back, ask.seen.failed, ask.seen.asked],
-      new Date(now.getTime() - HELD_FOR_MS).toISOString(),
-      ask.receipt,
-    );
+    .bind(...asSeen(ask, now), ask.amount, now.toISOString(), ask.receipt);
   const [before, claimed] = await db.batch<{ asked_before: number }>([
     db.prepare(ASKED_BEFORE).bind(ask.paymentId, ask.receipt),
     claim,
@@ -120,6 +127,13 @@ export async function endRefundAsk(db: D1Database, ask: { readonly key: string; 
     .bind(ask.key, ask.at.toISOString())
     .run();
 }
+
+/** Whether the refunds stand as the drawer saw them, and what holds the payment is another drawer's ask, still open. */
+export const heldByAnother = async (db: D1Database, ask: Drawer, now: Date): Promise<boolean> =>
+  (await db
+    .prepare(`SELECT 1 AS held FROM payments p WHERE p.id = ?2 AND ${AS_SEEN} AND ${HELD}`)
+    .bind(...asSeen(ask, now))
+    .first("held")) !== null;
 
 /**
  * What the drawer asked for already, in paise, and how many other drawers have asked for a refund of the payment; null

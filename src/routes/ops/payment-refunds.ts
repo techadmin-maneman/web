@@ -75,7 +75,7 @@ const refundRoute = opsRoute({
     ),
     404: errorResponse("not_found: no captured payment, or the client is outside the caller's cities"),
     409: errorResponse(
-      "refund_not_due: the payment is refunded already, or its refund is on its way; paid_by_upi: it was paid by " +
+      "refund_not_due: the payment is refunded already, or a refund of it is or may be on its way; paid_by_upi: it was paid by " +
         "UPI to the bank, which is how ops refund it; payment_held: an advance a fit is being booked net of, at " +
         "Checkout or by a booking link, until that fit is booked or its hold lets go; terms_changed: another refund " +
         "of it was sent, asked for or failed since the drawer opened; refund_asked: the drawer asked for another " +
@@ -101,7 +101,7 @@ export function registerOpsPaymentRefunds(app: App): void {
     };
     const refunded = await refundPayment(c.env.DB, c.var.deps, asked, written(c));
     if (refunded.kind === "missing") return refuse(c, "not_found");
-    if (refunded.kind === "nothing_left") return refuse(c, "refund_not_due");
+    if (refunded.kind === "nothing_left" || refunded.kind === "may_be_on_its_way") return refuse(c, "refund_not_due");
     if (refunded.kind === "changed") return refuse(c, "terms_changed");
     if (refunded.kind === "asked_another_sum") return refuse(c, "refund_asked");
     if (refunded.kind === "more_than_left" || refunded.kind === "in_full_only") {
