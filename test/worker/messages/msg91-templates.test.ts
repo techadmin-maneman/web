@@ -59,7 +59,7 @@ describe("the templates held", () => {
   it.each([
     ["no list", { hasError: false, templates: [] }],
     ["a refusal", { hasError: true, data: [] }],
-    ["rows of another shape alone", { hasError: false, data: [{ title: "a" }, 7] }],
+    ["rows of another shape alone", { hasError: false, data: [{ title: "a" }, { name: "a", langs: [] }, 7] }],
   ])("are not known from an answer that holds %s, and the log says so", async (_what, answer) => {
     const logs = captureLogs();
     expect(await answering(LIST_URL, () => json(answer)).list()).toBeNull();
@@ -67,7 +67,8 @@ describe("the templates held", () => {
     expect(told).toEqual([expect.objectContaining({ level: "warn" })]);
   });
 
-  it("are none where the list is empty", async () => {
-    expect(await answering(LIST_URL, () => json({ hasError: false, data: [] })).list()).toEqual([]);
+  it("are none where the list is empty, or its templates have no language", async () => {
+    for (const data of [[], [{ name: "a", languages: [] }]])
+      expect(await answering(LIST_URL, () => json({ hasError: false, data })).list()).toEqual([]);
   });
 });
