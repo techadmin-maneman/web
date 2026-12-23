@@ -138,7 +138,7 @@ describe("an add-on taken off", () => {
   it("goes back under a new receipt where ops' refund of it failed before, once, and is Finance's if that fails", async () => {
     await theVisit(DYE.code);
     await theyAgree(DYE.code, DYE.price.amount);
-    const { id = "", razorpay_payment_id: paymentId } = await linkPaid(DYE.code, DYE.price.amount);
+    const { id = "", razorpay_payment_id: paymentId = "" } = await linkPaid(DYE.code, DYE.price.amount);
     const refund = { paymentId, amount: DYE.price.amount };
     await payments.refund(paymentId, { amount: refund.amount, notes: {}, receipt: `p-${id}` });
     await env.DB.prepare(
