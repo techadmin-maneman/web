@@ -76693,7 +76693,7 @@ Request body:
     },
     "about_visit": {
       "type": "boolean",
-      "description": "Whether its words may say the day of a visit."
+      "description": "Whether the flows that send it are about a visit, so that words ops wrote may say its day. What a copy of the app's own may say is in `details`, with its words."
     },
     "copied_from": {
       "anyOf": [
