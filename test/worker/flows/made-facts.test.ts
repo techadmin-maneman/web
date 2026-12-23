@@ -10,7 +10,17 @@ import { createLogger } from "../../../src/log.ts";
 import { MADE_FLOW_FACTS, type MadeFact, type StartEvent } from "../../../src/policy/flow-starts.ts";
 import { ENGINE, type OnlyFor } from "../../../src/policy/flows.ts";
 import { markDatabase } from "../basics.ts";
-import { aConsent, aHold, aLead, aPayment, aPerson, aRefund, aTechnician, aVisit } from "../fixtures/index.ts";
+import {
+  aConsent,
+  aCustomOrder,
+  aHold,
+  aLead,
+  aPayment,
+  aPerson,
+  aRefund,
+  aTechnician,
+  aVisit,
+} from "../fixtures/index.ts";
 import { writeRow, type RowOf } from "../fixtures/rows.ts";
 import { FIGURES, minute } from "./timed-pass.ts";
 
@@ -96,6 +106,16 @@ describe("what a flow ops made knows of whoever is in it", () => {
       "person_lost",
       "review_asked",
     ]);
+  });
+
+  it("knows of a hair patch on order for them, until the order is cancelled", async () => {
+    await aFlow("number_left");
+    await leadOf("asha");
+    await looks();
+    await aCustomOrder({ person_id: "asha" });
+    expect((await facts()).asha).toContain("on_order");
+    await env.DB.prepare("UPDATE custom_orders SET state = 'cancelled'").run();
+    expect((await facts()).asha).not.toContain("on_order");
   });
 
   it.each<[string, RowOf<"appointments">, MadeFact[]]>([
