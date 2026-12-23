@@ -3,7 +3,7 @@
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import { refundedMessage, type AutoRefundReason } from "../money/auto-refunds.ts";
 import { beforeAsking, type BeforeAsking } from "../money/refund-asks.ts";
-import { refundReceipt, type RefundOutcome } from "../money/refunds.ts";
+import { RefundNotKept, refundReceipt, type RefundOutcome } from "../money/refunds.ts";
 import { askWhereFree } from "../money/system-refunds.ts";
 import {
   type ConfirmOptions,
@@ -164,13 +164,14 @@ async function refundOnce({
   if (claimedFor === null) return { kind: "refunded_before", paymentId: payment.razorpay_payment_id };
   // Let go, so the refund can be asked for again: its receipt keeps Razorpay from making it twice.
   const letGo = () => db.prepare("UPDATE slot_holds SET refunded_at = NULL WHERE id = ?1").bind(holdId).run();
-  let outcome: RefundOutcome;
+  let outcome: RefundOutcome | null = null;
   try {
     const asked = await askedForHold(db, payments, { holdId, payment, reason }, now);
-    for (const statement of asked.ended) await statement.run();
     outcome = asked.outcome;
+    for (const statement of asked.ended) await statement.run();
   } catch (error) {
-    await letGo();
+    // One Razorpay has made keeps its mark: a hold whose money went back is never booked.
+    if (!(error instanceof RefundNotKept) && outcome?.kind !== "refunded") await letGo();
     throw error;
   }
   if (outcome.kind === "refunded") {

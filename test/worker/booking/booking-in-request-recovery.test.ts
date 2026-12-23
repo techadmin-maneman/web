@@ -274,4 +274,31 @@ describe("money owed back on a hold", () => {
     expect(await letGo()).toMatchObject({ kind: "refunded", paymentId: "pay_lost" });
     expect(payments.made.refunds).toHaveLength(1);
   });
+
+  it("stays marked refunded where the database fails once Razorpay has made it, so its visit is never booked", async () => {
+    await fittedClient();
+    const ordered = await heldAndOrdered();
+    await webhook("payment.captured", "evt_paid", payment("pay_made", ordered, at(13 * 60)), fakeDependencies());
+    await env.DB.batch([
+      env.DB.prepare("UPDATE slot_holds SET state = 'held', refunded_at = NULL WHERE id = ?1").bind(ordered.holdId),
+      env.DB.prepare("DELETE FROM refund_asks"),
+      env.DB.prepare("DELETE FROM refunds"),
+    ]);
+    const payments = createStubPayments();
+    await env.DB.prepare(
+      `CREATE TRIGGER keeping_fails BEFORE INSERT ON refunds BEGIN SELECT RAISE(ABORT, 'the database failed'); END`,
+    ).run();
+    try {
+      const letGo = giveBack({ db: env.DB, payments, now: NOW }, ordered.holdId, "test");
+      await expect(letGo).rejects.toThrow("the database failed");
+    } finally {
+      await env.DB.prepare("DROP TRIGGER keeping_fails").run();
+    }
+    expect(payments.made.refunds).toHaveLength(1);
+    expect(
+      await env.DB.prepare("SELECT refunded_at FROM slot_holds WHERE id = ?1").bind(ordered.holdId).first(),
+    ).toEqual({
+      refunded_at: NOW.toISOString(),
+    });
+  });
 });

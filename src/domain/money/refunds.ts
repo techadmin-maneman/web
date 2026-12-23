@@ -102,13 +102,21 @@ async function recordAsked(record: RefundRecord, razorpayPaymentId: string, refu
   await record.db.batch([refund, askHeardOf(record.db, razorpayPaymentId, asked.receipt, at)]);
 }
 
+/** Razorpay made the refund, and writing it down failed. */
+export class RefundNotKept extends Error {
+  override readonly name = "RefundNotKept";
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause });
+  }
+}
+
 /**
  * Asks for a refund, and asks once more at once if Razorpay gave no answer. A refusal after no answer is not taken
  * as one, since Razorpay may refuse a payment already refunded before it reads the receipt. Nor is one when the
  * refund was `askedBefore`, by a request whose outcome is not known.
  *
- * A refund Razorpay made is written down after its answer, outside the asking: should that write fail, the error
- * goes up as it is, never read as Razorpay refusing a refund it made, and the refund stays owed to be asked for again
+ * A refund Razorpay made is written down after its answer, outside the asking: should that write fail, a
+ * RefundNotKept goes up, never read as Razorpay refusing a refund it made, and the refund stays owed to be asked for again
  * under the same receipt, which Razorpay answers with the refund already made.
  */
 export async function askRefund(
@@ -121,7 +129,11 @@ export async function askRefund(
   if (paidOutsideRazorpay(paymentId)) return { kind: "refused", error: new Error("paid by UPI: refund it by UPI") };
   const made = await askRazorpay(payments, paymentId, refund, options.askedBefore ?? false);
   if (made.kind === "refunded" && made.refundId !== null) {
-    await recordAsked(options.record, paymentId, made.refundId, refund);
+    try {
+      await recordAsked(options.record, paymentId, made.refundId, refund);
+    } catch (error) {
+      throw new RefundNotKept(error);
+    }
   }
   return made;
 }
