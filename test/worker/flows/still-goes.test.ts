@@ -90,6 +90,14 @@ const credits = (endsInDays: number) => (person: string) =>
     // The last instant of its day in India.
     expiresAt: new Date(Date.parse(after(endsInDays * DAY + 6 * HOUR)) - 1),
   }).run();
+/** The days before free visits run out that ops remind of them, set anew. */
+const remindedOn = (first: number, last: number): Change => {
+  return (_person, at) =>
+    run(
+      "INSERT OR REPLACE INTO ops_settings (name, value, set_by, set_at) VALUES ('credit_reminder_days', ?1, 'ops', ?2)",
+      ...[JSON.stringify({ first, last }), at],
+    );
+};
 const creditsUsed: Change = (person, at) => clawBack(env.DB, "ops", person, new Date(at));
 
 const welcomed = (daysAgo: number) => async (person: string) => {
@@ -254,6 +262,8 @@ const STEPS: readonly Step[] = [
       NOTHING,
       ["the visits were used", "neither goes", creditsUsed],
       ["the last week came", "the code's alone goes", null, 24 * DAY],
+      ["the day of the last reminder changed", "both go", remindedOn(30, 5)],
+      ["its own day came to be later", "the code's alone goes", remindedOn(20, 7)],
     ],
   },
   {
@@ -263,6 +273,7 @@ const STEPS: readonly Step[] = [
       NOTHING,
       ["the visits were used", "neither goes", creditsUsed],
       ["the visits ended", "neither goes", null, 8 * DAY],
+      ["the day of the first reminder changed", "both go", remindedOn(40, 7)],
     ],
   },
   {
