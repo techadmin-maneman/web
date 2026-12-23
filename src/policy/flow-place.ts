@@ -159,13 +159,13 @@ export function waitsBefore(flow: Pick<Walkable, "steps">, id: string): Wait[] {
   return leading.filter((wait, at) => leading.findIndex((each) => timeOf(each) === timeOf(wait)) === at);
 }
 
-function isAfterCall({ steps }: Pick<Walkable, "steps">, id: string): boolean {
+function isAfterCall({ steps }: Pick<FlowDefinition, "steps">, id: string): boolean {
   const byId = new Map(steps.map((step) => [step.id, step]));
   return steps.some((each) => "longest" in each && reachedFrom(byId, each.id).has(id));
 }
 
 /** Whether the engine sends a message, after a wait or a call; one after neither goes from the write it tells of alone. */
-export const isTimed = (flow: Pick<Walkable, "steps">, id: string): boolean =>
+export const isTimed = (flow: Pick<FlowDefinition, "steps">, id: string): boolean =>
   waitsBefore(flow, id).length > 0 || isAfterCall(flow, id);
 
 /** The step a wait counts from; null for one that counts from a time, or waits for an event. */

@@ -172,7 +172,7 @@ it("sends a message set to go at once before the reminder hour, and the one afte
 });
 
 it("begins a call before the reminder hour, to be placed in hours of its own", async () => {
-  const call = {
+  const call: FlowStep = {
     id: "ring",
     kind: "call",
     script: { en: "Hello from Mane Man", hi: "" },
@@ -183,7 +183,7 @@ it("begins a call before the reminder hour, to be placed in hours of its own", a
     longest: { days: 1 },
     if_none: "going_ahead",
     next: "going_ahead",
-  } as const;
+  };
   // No call can be written on the page yet, so the version is.
   const newest = "SELECT definition FROM flow_versions WHERE flow_id = 'after' ORDER BY version DESC LIMIT 1";
   const was = FlowDefinition.parse(JSON.parse((await env.DB.prepare(newest).first<string>("definition")) ?? ""));
