@@ -250,9 +250,8 @@ const ownNameOf = ({ messages }: FlowRead, step: Of<"message"> | Of<"call">): st
 export const nameWords = (flow: FlowRead, step: Of<"message"> | Of<"call">): string =>
   ownNameOf(flow, step) ?? MESSAGES[`${flow.id}.${step.id}`] ?? copy.unnamed[step.kind];
 
-/** Whether a step is the first on a path of these words: ops may have moved it since a release put it there. */
+/** Whether a step is the first on a branch's path of these words: ops may have moved it since a release put it there. */
 const isFirstOn = (flow: FlowRead, id: string, words: string): boolean =>
-  flow.definition.asides?.some(({ next, name }) => next === id && name === words) === true ||
   flow.definition.steps.some(
     (step) =>
       step.kind === "branch" && step.paths.some(({ next, when }) => next === id && whenWords(flow, when) === words),
@@ -262,6 +261,8 @@ const isFirstOn = (flow: FlowRead, id: string, words: string): boolean =>
 export function placeWords(flow: FlowRead, id: string): string {
   const step = flow.definition.steps.find((each) => each.id === id);
   if (step === undefined) return copy.nowhere;
+  const aside = flow.definition.asides?.find(({ next }) => next === id);
+  if (aside !== undefined) return aside.name;
   const named = PLACES[`${flow.id}.${id}`];
   if (named !== undefined && isFirstOn(flow, id, named)) return named;
   if (step.kind === "wait") return waitWords(flow, step);

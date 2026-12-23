@@ -12,7 +12,7 @@ import { expectSending, heldBack } from "./form-drawer.ts";
 import { drawers, editing as words, supersededBy } from "../../apps/ops/src/content/flow-drawers.ts";
 import { flowChanges } from "../../src/policy/flow-diff.ts";
 import { FlowDefinition } from "../../src/policy/flows.ts";
-import { flowPage, flows, steps } from "../../apps/ops/src/content/flows.ts";
+import { CHANGES, flowPage, flows, steps } from "../../apps/ops/src/content/flows.ts";
 
 type Flow = typeof OPEN;
 
@@ -441,4 +441,21 @@ test("only reads for a Care manager", async ({ page }) => {
   await expect(drawer).toContainText("3 hours after the demo");
   // Its Close alone: no row to change, nothing to remove.
   await expect(drawer.getByRole("button")).toHaveCount(1);
+});
+
+test("offers no two places that read alike to a fall-off, new or there already", async ({ page }) => {
+  const readAlike = async (drawer: Locator) => {
+    const names = (await box(drawer, drawers.theyGoTo).locator("option").allTextContents()).filter(Boolean);
+    expect(names.length).toBeGreaterThan(3);
+    return names.filter((name, at) => names.indexOf(name) !== at);
+  };
+  await open(page, OPEN);
+  await add(page, "fall");
+  expect(await readAlike(drawerOf(page, words.add.fall))).toEqual([]);
+  await page.reload();
+  await at(page, "path:going_ahead:0").getByRole("button").first().click();
+  await drawerOf(page, drawers.titles.path).getByRole("button", { name: CHANGES.own_patch_unmarked }).click();
+  const drawer = drawerOf(page, drawers.titles.fall);
+  await button(drawer, `Change ${drawers.theyGoTo}`).click();
+  expect(await readAlike(drawer)).toEqual([]);
 });

@@ -18,7 +18,7 @@ import {
 import { laterThan, stepsGone } from "../../../../apps/ops/src/flows/drawer-words.ts";
 import { changesSaid, changeWords, checksOf, readAs } from "../../../../apps/ops/src/flows/publish-words.ts";
 import { pathsOfStep, treeOf } from "../../../../apps/ops/src/flows/flow-tree.ts";
-import { askWords } from "../../../../apps/ops/src/flows/step-words.ts";
+import { askWords, placeWords } from "../../../../apps/ops/src/flows/step-words.ts";
 import { flowChanges } from "../../../../src/policy/flow-diff.ts";
 import type { FlowDefinition, FlowStep } from "../../../../src/policy/flows.ts";
 import { flowRead } from "./flow-reads.ts";
@@ -55,6 +55,7 @@ describe("a draft's changes in words", () => {
     ]);
     const asides = AFTER.definition.asides?.map((aside) => ({ ...aside, name: "Gone quiet" })) ?? [];
     expect(said({ ...AFTER.definition, asides })).toEqual(["Path: Lost, now Gone quiet"]);
+    expect(placeWords(readAs(AFTER, { ...AFTER.definition, asides }), "lost_wait")).toBe("Gone quiet");
   });
 
   it("names each step added or removed by its kind", () => {
@@ -163,9 +164,13 @@ describe("a draft's changes beside each other", () => {
   it("tell two steps apart that paths of one name lead to", () => {
     const to = (step: string) => lines(pathAdded(AFTER, "may_follow", { when: [{ fact: "fit_booked" }], to: step }));
     const [week, day, booked] = [to("week_own"), to("day_own"), to("week_booked")];
-    expect(week).toEqual([expect.stringMatching(/ added, to “7 days after the demo, after They wear /)]);
-    expect(day).toEqual([expect.stringMatching(/ added, to “8 days after the demo, after They wear /)]);
-    expect(booked).toEqual([expect.stringMatching(/ added, to “7 days after the demo, after A fit is booked or /)]);
+    expect(week).toEqual([
+      expect.stringMatching(/ added, to “They wear their own hair patch, 7 days after the demo”$/),
+    ]);
+    expect(day).toEqual([expect.stringMatching(/ added, to “They wear their own hair patch, 8 days after the demo”$/)]);
+    expect(booked).toEqual([
+      expect.stringMatching(/ added, to “A fit is booked or a hair patch is on order, 7 days after the demo”$/),
+    ]);
   });
 
   it("name the way of those a wait is past for, where a step is put on it", () => {

@@ -293,7 +293,6 @@ export const COUNTED_MESSAGE: Readonly<Record<string, string>> = {
 
 /** A path's first wait, called by its path where the same wait stands on more than one. */
 export const PLACES: Readonly<Record<string, string>> = {
-  "after.lost_wait": "Lost",
   "after.week_own": "They wear their own hair patch",
   "after.day_own": "They wear their own hair patch",
   "after.week_booked": "A fit is booked or a hair patch is on order",
