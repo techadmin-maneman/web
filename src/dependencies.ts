@@ -104,9 +104,12 @@ function keyedVendorsFor(config: StaticConfig, deps: { fetch: typeof fetch; log:
   return {
     geocode: lazily(() => createGeocodeProvider(providers.GEOCODE_PROVIDER, settings.geocode.apiKey, deps)),
     routes: lazily(() => createRoutesProvider(providers.ROUTES_PROVIDER, settings.routes.apiKey, deps)),
-    calling: lazily(() => createCallingProvider(providers.CALLING_PROVIDER, settings.calling, deps)),
     hr: lazily(() => createHrProvider(providers.HR_PROVIDER, settings.frappe, deps)),
-    instagram: settings.instagram === null ? null : createInstagram(settings.instagram.token, deps),
+    // Made at once, as making either costs nothing.
+    ready: {
+      calling: createCallingProvider(providers.CALLING_PROVIDER, settings.calling, deps),
+      instagram: settings.instagram === null ? null : createInstagram(settings.instagram.token, deps),
+    },
   };
 }
 
@@ -137,7 +140,7 @@ export function productionDependencies(config: StaticConfig): DependencyFactory 
     const cards = lazily(() => createCardComposer(env.IMAGES));
     const formPhotos = lazily(() => createFormPhotos(env.IMAGES, http));
     const push = lazily(() => createPush({ keys: settings.push, fetch: httpFetch, log, now }));
-    const { geocode, routes, calling, hr, instagram } = keyedVendorsFor(config, http);
+    const { geocode, routes, hr, ready } = keyedVendorsFor(config, http);
     return {
       fetch: httpFetch,
       now,
@@ -151,10 +154,7 @@ export function productionDependencies(config: StaticConfig): DependencyFactory 
       get messaging() {
         return messaging();
       },
-      get calling() {
-        return calling();
-      },
-      instagram,
+      ...ready,
       get alert() {
         return alert();
       },

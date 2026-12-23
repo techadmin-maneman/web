@@ -23,6 +23,7 @@ CREATE TABLE calls (
   ask_at TEXT,
   provider TEXT,
   provider_call_id TEXT,
+  -- What it came to; while it is due again, what the last try did.
   result TEXT CHECK (result IN ('done', 'asked_for_person', 'asked_not_to_be_called', 'call_later', 'wrong_number',
     'no_answer', 'busy', 'voicemail', 'failed')),
   -- How long they spoke.
@@ -35,7 +36,7 @@ CREATE TABLE calls (
   created_at TEXT NOT NULL,
   ended_at TEXT,
   UNIQUE (flow_run_id, flow_step),
-  CHECK ((state = 'ended') = (result IS NOT NULL))
+  CHECK (state <> 'ended' OR result IS NOT NULL)
 );
 CREATE INDEX calls_open ON calls (state, due_at) WHERE state IN ('due', 'placing', 'placed');
 CREATE INDEX calls_by_person ON calls (person_id);
