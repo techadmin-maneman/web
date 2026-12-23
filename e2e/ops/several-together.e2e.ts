@@ -324,7 +324,7 @@ test("retires several quick replies together", async ({ page }) => {
   const reply = (id: string, title: string) => ({ id, title, text: "We will call you today." });
   let replies = [
     reply("a1000000-0000-4000-8000-000000000001", "Call back"),
-    reply("a1000000-0000-4000-8000-000000000002", "On the way"),
+    reply("a1000000-0000-4000-8000-000000000002", "On our way"),
     reply("a1000000-0000-4000-8000-000000000003", "Parking"),
   ];
   const retiring: Answers = {
@@ -337,11 +337,11 @@ test("retires several quick replies together", async ({ page }) => {
   };
   await open(page, "/settings/quick-replies", retiring);
   const copy = care.quick.retiringSeveral;
-  const chosen = await ask(page, ["Call back", "On the way"], copy.open);
-  await expect(chosen).toContainText(copy.ask(["Call back", "On the way"]));
+  const chosen = await ask(page, ["Call back", "On our way"], copy.open);
+  await expect(chosen).toContainText(copy.ask(["Call back", "On our way"]));
   await chosen.getByRole("button", { name: copy.open, exact: true }).click();
   await expect(toast(page, copy.done(2))).toBeVisible();
-  await expect(page.getByRole("main")).not.toContainText("On the way");
+  await expect(page.getByRole("main")).not.toContainText("On our way");
   await expect(page.getByRole("main")).toContainText("Parking");
 });
 
@@ -353,7 +353,7 @@ test("says what retiring several came to though another was retired by its own b
     title,
     text: "We will call you today.",
   });
-  const [call, way, after] = [reply(1, "Call back"), reply(2, "On the way"), reply(3, "Parking")];
+  const [call, way, after] = [reply(1, "Call back"), reply(2, "On our way"), reply(3, "Parking")];
   let replies = [call, way, after];
   const retired = (id: string) => {
     replies = replies.filter((each) => each.id !== id);

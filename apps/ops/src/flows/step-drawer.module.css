@@ -1,0 +1,56 @@
+/* The drawer of a flow's start, step, path or fall-off (StepDrawer.tsx), over the record's own rows (packages/ui). */
+
+.sub {
+  display: block;
+  color: var(--ui-text-muted);
+  font-size: var(--fs-13);
+}
+
+/* On a phone a row's button is a finger's height, over the lines beside it and moving none of them. */
+@media (max-width: 760px) {
+  .link {
+    --local-reach: calc((var(--tap) - var(--sp-24)) / 2);
+
+    position: relative;
+    min-height: var(--tap);
+    margin-block: calc(-1 * var(--local-reach));
+  }
+}
+
+.note {
+  margin-bottom: var(--sp-16);
+}
+
+.said {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+}
+
+/* The rows after the words follow on from their last, as one list. */
+.said + * {
+  margin-top: 0;
+}
+
+.missing {
+  color: var(--ui-text-muted);
+}
+
+/* A message stands under its row's name as a call's words do: the row keeps its own room. */
+.said p {
+  margin-top: 0;
+}
+
+.finds {
+  margin: var(--sp-16) 0;
+}
+
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.after {
+  border-top: var(--hairline) solid var(--ui-line);
+}

@@ -10,6 +10,7 @@ import {
 } from "../../../src/config/approved-templates.ts";
 import { HINDI_APPROVED, HINDI_TEXTS } from "../../../src/config/hindi-templates.ts";
 import { COHORT_TEMPLATES, isKnownTemplate, sendsToApp, TEMPLATES } from "../../../src/config/message-templates.ts";
+import { samplesOf } from "../../../src/domain/messages/template-samples.ts";
 
 const VARIABLES = /\{\{(\d+)\}\}/g;
 /** Every template submitted, in both languages, but the login code: WhatsApp writes its words. */
@@ -45,6 +46,28 @@ describe("the templates submitted to WhatsApp", () => {
     expect(arrived.body).toBe("Hi {{1}}, {{2}} is at your door for your visit.");
     expect(approvedParams(arrived, ["Arjun", "service visit", "Thu", "12–4 pm", "Imran"])).toEqual(["Arjun", "Imran"]);
     expect(approvedParams(arrived, ["Arjun"])).toBeNull();
+  });
+
+  it("read with their samples as they would when sent: money where money goes, an order's number for an order", () => {
+    for (const template of WRITTEN) {
+      const params = approvedParams(template, samplesOf(template.name, template.language)) ?? [];
+      const said = template.body.replace(VARIABLES, (_whole, position: string) => params[Number(position) - 1] ?? "{{");
+      expect(said, template.name).not.toContain("{{");
+      expect(said, template.name).not.toMatch(/(?:refunded|received\.|link\.)\s+(?!Rs\. \d)/);
+      expect(said, template.name).not.toMatch(/(?:\border|ऑर्डर) (?!CU-\d)/);
+      expect(said, template.name).not.toMatch(/Pay by (?!\w{3} \d{1,2} \w{3}, \d)/);
+    }
+  });
+
+  it("name the same sums with their samples in Hindi as in English", () => {
+    const sums = (template: (typeof WRITTEN)[number]): string[] => {
+      const params = approvedParams(template, samplesOf(template.name, template.language)) ?? [];
+      return params.filter((param) => param.startsWith("Rs. ")).sort();
+    };
+    for (const hindi of SUBMITTED_TEMPLATES.hi) {
+      const english = SUBMITTED_TEMPLATES.en.find(({ name }) => name === hindi.name);
+      if (english !== undefined) expect(sums(hindi), hindi.name).toEqual(sums(english));
+    }
   });
 
   it("send a login code as an authentication template, and leave out the stop line and the replies in an open chat", () => {
