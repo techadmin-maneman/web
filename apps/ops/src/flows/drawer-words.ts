@@ -27,17 +27,49 @@ export function lockNote(flow: FlowView, step: FlowStep): string | null {
   return flow.id === "day" && step.id === "arrived" ? copy.locks.arrived : copy.locks.money;
 }
 
+/** The steps one leads to straight on. */
+function leadsTo(step: FlowStep): readonly (string | null)[] {
+  if (step.kind === "end") return [];
+  return step.kind === "branch" ? [...step.paths.map(({ next }) => next), step.otherwise] : [step.next, otherWay(step)];
+}
+
+/** The nearest step that every way to this one passes, which is where the ways that meet at it parted. */
+function partedAt(steps: readonly FlowStep[], id: string): FlowStep | undefined {
+  /** The steps on the ways to this one, nearest first, a step left out with all that lead here by it alone. */
+  const waysHere = (without?: FlowStep): FlowStep[] => {
+    const found: FlowStep[] = [];
+    const left = [id];
+    for (let at = left.shift(); at !== undefined; at = left.shift()) {
+      const next = at;
+      const before = steps.filter((step) => step !== without && !found.includes(step) && leadsTo(step).includes(next));
+      found.push(...before);
+      left.push(...before.map((step) => step.id));
+    }
+    return found;
+  };
+  const isStart = (step: FlowStep): boolean => !steps.some((each) => leadsTo(each).includes(step.id));
+  return waysHere().find((step) => !waysHere(step).some(isStart));
+}
+
+/** What a step comes after, of the steps that lead to it: where they differ, the branch they parted at. */
+function afterStep(flow: FlowRead, id: string): string | null {
+  const { steps } = flow.definition;
+  const before = steps.filter((step) => leadsTo(step).includes(id));
+  const [first] = before;
+  if (first === undefined) return null;
+  if (new Set(before.map((step) => stepName(flow, step))).size === 1) return stepName(flow, first);
+  const parted = partedAt(steps, id);
+  // A message some are sent on the way, where the others come straight on, is what the step follows.
+  const [only, ...others] = before.filter((step) => step !== parted);
+  return stepName(flow, only?.kind === "message" && others.length === 0 ? only : (parted ?? first));
+}
+
 /** The one thing a step comes after: the step before it, else the path or the fall-off that leads to it. */
 export function afterWhat(flow: FlowRead, id: string): string {
   const { steps, asides = [], falls = [] } = flow.definition;
   if (steps[0]?.id === id) return copy.theStart;
-  const before =
-    steps.find((step) => step.kind !== "end" && step.kind !== "branch" && step.next === id) ??
-    steps.find(
-      (step) => step.kind === "branch" && (step.otherwise === id || step.paths.some(({ next }) => next === id)),
-    ) ??
-    steps.find((step) => otherWay(step) === id);
-  if (before !== undefined) return stepName(flow, before);
+  const before = afterStep(flow, id);
+  if (before !== null) return before;
   const aside = asides.find(({ next }) => next === id);
   if (aside !== undefined) return aside.name;
   const ofBranches = steps.flatMap((step) =>

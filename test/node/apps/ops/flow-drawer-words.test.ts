@@ -14,6 +14,7 @@ import {
   thenWords,
   watchedWords,
 } from "../../../../apps/ops/src/flows/drawer-words.ts";
+import { CHANGES } from "../../../../apps/ops/src/content/flows.ts";
 import { allPaths, dropOf, pathOf, pathsOfStep, treeOf } from "../../../../apps/ops/src/flows/flow-tree.ts";
 import type { FlowView } from "../../../../apps/ops/src/flows/flow-view.ts";
 import type { FlowRead } from "../../../../apps/ops/src/flows/step-words.ts";
@@ -49,6 +50,50 @@ describe("the drawers of a flow", () => {
     expect(afterWhat(after, "nudge")).toBe("Nudge them?");
     // Only a path aside leads there.
     expect(afterWhat(after, "lost_wait")).toBe("Lost");
+  });
+
+  it("name the branch the ways parted at, where those that meet at a step differ", () => {
+    const said = Object.fromEntries(
+      [
+        ["day", "demo_soon"],
+        ["day", "soon"],
+        ["fit", "weeks"],
+        ["next", "past_due"],
+        ["payments", "booked"],
+        ["referrals", "whose"],
+        ["waitlist", "launch"],
+        // Only a message some are sent stands between the branch and this wait.
+        ["after", "two_days"],
+        // Every way here waits as long, so the wait is true of them all.
+        ["after", "still_going_ahead"],
+        ["credits", "any_last"],
+        ["next", "still_due"],
+      ].map(([flow = "", step = ""]) => [`${flow}.${step}`, afterWhat(flowRead(flow), step)]),
+    );
+    expect(said).toEqual({
+      "day.demo_soon": "Which reminder?",
+      "day.soon": "Told in the last 4 hours?",
+      "fit.weeks": "May we ask for a review?",
+      "next.past_due": "Which reminder?",
+      "payments.booked": "Whose hair patch?",
+      "referrals.whose": "Held for a check?",
+      "waitlist.launch": "May we tell them?",
+      "after.two_days": "After the demo",
+      "after.still_going_ahead": "7 days after the demo",
+      "credits.any_last": "3 days before they run out",
+      "next.still_due": "3 days after the service is due",
+    });
+  });
+
+  it("say that a service of ours done, as well as a visit booked, ends the nudge of an own hair patch", () => {
+    const own = flowRead("own");
+    const ownTree = treeOf(own);
+    expect(pathsOfStep(ownTree, "welcomed").map(({ label }) => label)).toContain(
+      "A visit is booked or our service is done",
+    );
+    const booked = dropOf(ownTree, "welcomed.booked");
+    expect(booked && fallTo(own, booked.drop)).toBe("A visit is booked or our service is done");
+    expect(CHANGES.own_patch_visit_booked).toBe("A visit is booked, or our service is done");
   });
 
   it("say where each path of a branch leads", () => {
