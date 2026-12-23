@@ -87,6 +87,9 @@ describe("the Flows page's words for a step", () => {
   it("asks how lately by the time that stands now, a setting's too", () => {
     expect(askWords(flowRead("day"), "told_soon")).toBe("Told in the last 4 hours?");
     expect(askWords(flowRead("day"), "in_time")).toBe("Told within 3 minutes?");
+    // One day is by the day in India, so a reminder of yesterday evening is not of the last day (src/policy/flow-walk.ts).
+    const reminded = [{ sent: ["tomorrow" as const], within: { days: 1 } }];
+    expect(whenWords(flowRead("day"), reminded)).toBe("Reminded today");
   });
 
   it("counts in the list's short line the starts it doesn't name", () => {

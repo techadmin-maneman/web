@@ -419,7 +419,7 @@ export const steps = {
   starts: (what: string) => `${what} starts`,
   not: (fact: string) => `Not: ${fact}`,
   within: (length: string) => `Within ${length}`,
-  remindedToday: "Reminded in the last day",
+  remindedToday: "Reminded today",
   toldWithin: (length: string) => `Told in the last ${length}`,
   didntGo: (message: string) => `${message} didn’t go`,
   answered: (name: string, answer: string) => `${name}: ${answer}`,
