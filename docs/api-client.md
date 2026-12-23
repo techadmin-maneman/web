@@ -15945,7 +15945,7 @@ Request body:
     },
     "made_again": {
       "type": "boolean",
-      "description": "A failed refund made again since, as another entry; false for any other refund."
+      "description": "A failed refund of which all was sent again since, as other entries; false for any other refund."
     },
     "destination": {
       "anyOf": [
@@ -16430,7 +16430,7 @@ Request body:
           },
           "amount": {
             "type": "integer",
-            "description": "In paise."
+            "description": "In paise: a delayed one's is what is still to send of it."
           },
           "status": {
             "type": "string",
@@ -16699,7 +16699,7 @@ Request body:
     },
     "made_again": {
       "type": "boolean",
-      "description": "A failed refund made again since, as another entry; false for any other refund."
+      "description": "A failed refund of which all was sent again since, as other entries; false for any other refund."
     },
     "destination": {
       "anyOf": [

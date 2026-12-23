@@ -224,12 +224,13 @@ test("says first that a task changed meanwhile, and reads the board again", asyn
 test("offers no Close for erasure follow-ups or guarantee claims chosen together", async ({ page }) => {
   await open(page, ERASURES);
   await page.getByRole("checkbox", { name: tables.chooseAll }).check();
-  await expect(page.getByText(tables.chosen(2))).toBeVisible();
-  await expect(page.getByRole("button", { name: opsCopy.tasks.bulk.close(2) })).toHaveCount(0);
+  const bar = page.getByRole("group", { name: tables.chosen(2) });
+  await expect(bar).toBeVisible();
+  await expect(bar.getByRole("button", { name: opsCopy.tasks.close.erasureFollowUp.open, exact: true })).toHaveCount(0);
   await open(page, CLAIMS);
   await page.getByRole("checkbox", { name: tables.chooseAll }).check();
-  await expect(page.getByText(tables.chosen(2))).toBeVisible();
-  await expect(page.getByRole("button", { name: opsCopy.tasks.bulk.close(2) })).toHaveCount(0);
+  await expect(bar).toBeVisible();
+  await expect(bar.getByRole("button", { name: opsCopy.tasks.close.guaranteeClaim.open, exact: true })).toHaveCount(0);
 });
 
 test("says it could not confirm the changes whose answers never came, and keeps every task chosen", async ({

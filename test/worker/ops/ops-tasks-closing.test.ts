@@ -184,7 +184,8 @@ describe("POST /api/tasks/{group}/{id}/close", () => {
     expect(await closures()).toMatchObject([{ task_group: "at_risk_client", subject_id: VISIT }]);
   });
 
-  // Each written for Rohit and for Vikram; closing Rohit's takes his alone off the board.
+  // Each written for Rohit and for Vikram; closing Rohit's takes theirs alone off the board. A refund's is closed for
+  // the sum left of it (refund-left-closing.test.ts).
   const BEFORE = "2026-09-20T04:30:00.000Z";
   const doneVisit = async (person: string, type = "first_fit") =>
     (await aVisit({ person_id: person, type, status: "completed", window_start: "2026-09-10T04:30:00.000Z" })).id ?? "";
@@ -244,7 +245,7 @@ describe("POST /api/tasks/{group}/{id}/close", () => {
       return keyed("outbound_messages", { person_id: person, ...about, ...refused, attempts: 1, created_at: BEFORE });
     },
   } satisfies Record<
-    Exclude<(typeof CLOSABLE_TASK_GROUPS)[number], "partial_visit">,
+    Exclude<(typeof CLOSABLE_TASK_GROUPS)[number], "partial_visit" | "payment_to_refund">,
     (person: string) => Promise<string>
   >;
 

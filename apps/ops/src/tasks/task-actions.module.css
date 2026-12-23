@@ -1,11 +1,4 @@
-/* What ./TaskActions.tsx alone draws; what it shares is in ./tasks.module.css. */
-
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-12);
-  margin-top: var(--sp-4);
-}
+/* What ./BulkActions.tsx, ./CloseTask.tsx and ./NewTask.tsx draw; what they share is in ./tasks.module.css. */
 
 /* Why every task chosen closes, and the button that closes them (./BulkActions.tsx), on one line in the panel. */
 .closeAll {
@@ -30,11 +23,6 @@
 .reason {
   min-height: var(--sp-48);
   resize: vertical;
-}
-
-.formActions {
-  display: flex;
-  gap: var(--sp-8);
 }
 
 /* A task written by hand (./NewTask.tsx): its boxes one under another, the client found and chosen, the search beside

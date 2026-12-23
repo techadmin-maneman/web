@@ -61,11 +61,6 @@ console.log(`${base}'s code, with this branch's migrations, in ${deployed}`);
 // Seven name every service, price, Books item or use of the kit that a service visit has, and a newer schema sells one
 // more (docs/decisions/0406-service-your-own-patch.md): the deployed code lists it for ops, offers it to no client, and
 // would sell it only to a client who names it, which no screen of ours does.
-// Four count on a flow's one version, and a newer schema gives seven flows a second
-// (docs/decisions/0440-flows-move-by-events.md), which the deployed code runs nobody by: three read the flows for ops,
-// on no screen of ours, and get it as a draft that cannot be read, and one adds a second by hand. One holds an evening's
-// run to a number of rows, and passing over those versions reads eleven more, one each time a flow is loaded, whatever
-// the history.
 const NEWER_SCHEMA_TESTS = [
   "restoring the whole database",
   "starts from a row in every table",
@@ -88,11 +83,6 @@ const NEWER_SCHEMA_TESTS = [
   "is found by its name, whatever its case, and kept, so the invoice pass bills on it",
   "follows a service the console holds, retired or not, and refuses a pair it does not, whatever the book prices",
   "lists every service the price book prices that uses the kit: no consultation, which uses nothing",
-  "gives one in full, with what each setting it links to stands at now",
-  "tells, in the list and in the flow, of a wait its settings put before the one it follows",
-  "tells of a version that leads nowhere beside the flow, and still gives the others",
-  "sends nothing, and says why only where it cannot be read",
-  "reads no more in the evening, when the next service's reminders run, as the history doubles",
 ];
 const skipNewerSchemaTests = `^(?!.*(${NEWER_SCHEMA_TESTS.join("|")})).*$`;
 

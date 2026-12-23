@@ -2,6 +2,7 @@
 // a hand. Each is the console's client's (../api.ts), one function a route, so a call is found, and changed, in one
 // place.
 
+import type { Sent } from "@maneman/web-kit/api";
 import { client, type TaskGroup, type ClosableGroup } from "../api.ts";
 import type { paths } from "../api-schema.ts";
 import type { Department } from "@rules/policy/access.ts";
@@ -10,19 +11,20 @@ import type { LeaveKind } from "../lib/LeaveKind.tsx";
 /** What Done is narrowed to; each left out is not narrowed. */
 export type DoneAsked = NonNullable<paths["/api/tasks/done"]["get"]["parameters"]["query"]>;
 
+/** Why a task is closed, and what its group asks besides. */
+type TaskClosing = Sent<paths["/api/tasks/{group}/{id}/close"]["post"]>;
+
 export const tasksApi = {
   /** A task made a member of staff's, by their Access e-mail, or nobody's with null (ADR 0092). */
   setTaskOwner: (group: TaskGroup["group"], id: string, owner: string | null) =>
     client.put("/api/tasks/{group}/{id}/owner", { path: { group, id }, body: { owner } }),
   /**
    * A visit left partly done, closed without a follow-up; the reason is kept with it, under the caller's name. A
-   * guarantee claim's may say why its hair system failed, which marks it failed (ADR 0273).
+   * guarantee claim's may say why its hair system failed, which marks it failed (ADR 0273); a failed refund's says the
+   * sum left as it was read, and closes only while that is still what is left (ADR 0434).
    */
-  closeTask: (group: ClosableGroup, id: string, reason: string, failure: string | null = null) =>
-    client.post("/api/tasks/{group}/{id}/close", {
-      path: { group, id },
-      body: failure === null ? { reason } : { reason, failure_reason: failure },
-    }),
+  closeTask: (group: ClosableGroup, id: string, closing: TaskClosing) =>
+    client.post("/api/tasks/{group}/{id}/close", { path: { group, id }, body: closing }),
   /** A task written by hand for a department, about a client or the city chosen (ADR 0302). */
   writeTask: (task: {
     what: string;
@@ -38,7 +40,7 @@ export const tasksApi = {
   /** A task snoozed put back on the board now (ADR 0411). */
   unsnoozeTask: (group: TaskGroup["group"], id: string) =>
     client.post("/api/tasks/{group}/{id}/unsnooze", { path: { group, id } }),
-  /** The tasks that left the board over some days, narrowed as asked: how and who cleared each (ADR 0434). */
+  /** The tasks that left the board over some days, narrowed as asked: how and who cleared each. */
   done: (asked: DoneAsked) => client.get("/api/tasks/done", { query: asked }),
   /** A task written by hand marked done; it leaves the board. */
   markTaskDone: (id: string) => client.post("/api/tasks/staff/{id}/done", { path: { id } }),

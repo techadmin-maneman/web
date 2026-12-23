@@ -2,7 +2,7 @@ import type { Route } from "@playwright/test";
 import { expect, outsideContract, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, empty, json, TASKS, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
-import { CLOSABLE, detail, kindsListed, NO_ALERTS, open, PLAIN, row, STATUTORY } from "./tasks-fixtures.ts";
+import { CLOSABLE, closing, detail, kindsListed, NO_ALERTS, open, PLAIN, row, STATUTORY } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
 import { LATEST } from "../../packages/ui/words.ts";
@@ -408,65 +408,6 @@ test("names a one visit asked for, and a fitted client’s payment still owed, w
   await expect(page.getByRole("button", { name: /^(Copy link|Send again) · Nikhil Suri/ })).toHaveCount(0);
 });
 
-// Money owed back that no refund reached waited nowhere.
-test("lists each payment to refund, why, and what is owed back, and leads to the client’s payments", async ({
-  page,
-}) => {
-  const task = (id: string, name: string, detail: string, facts: Facts) => ({
-    id,
-    person: { id: "22000000-0000-4000-8000-000000000030", name },
-    facts,
-    detail,
-    since: "2027-09-20T07:30:00.000Z",
-    due: "2027-09-21T07:30:00.000Z",
-    owner: null,
-  });
-  await open(page, {
-    overdue: 0,
-    truncated: false,
-    low_stock_places: 0,
-    snoozed: [],
-    lapsed: 0,
-    staff: [],
-    groups: [
-      {
-        group: "payment_to_refund",
-        count: 3,
-        ...PLAIN,
-        tasks: [
-          task("96000000-0000-4000-8000-000000000031", "Nikhil Suri", "let_go 200000 pay_Q1late", {
-            group: "payment_to_refund",
-            why: "let_go",
-            amount: 200000,
-            payment: "pay_Q1late",
-          }),
-          task("96000000-0000-4000-8000-000000000032", "Manoj Iyer", "refund_failed 3540000 pay_Q2fail", {
-            group: "payment_to_refund",
-            why: "refund_failed",
-            amount: 3540000,
-            payment: "pay_Q2fail",
-          }),
-          task("96000000-0000-4000-8000-000000000033", "Rohit Malhotra", "not_fitted 2100000 pay_Q3fit", {
-            group: "payment_to_refund",
-            why: "not_fitted",
-            amount: 2100000,
-            payment: "pay_Q3fit",
-          }),
-        ],
-      },
-    ],
-  });
-  await expect.poll(() => kindsListed(page)).toEqual([opsCopy.tasks.groups.payment_to_refund].sort());
-  await expect(row(page, "Nikhil Suri")).toContainText("Rs. 2,000 to refund on pay_Q1late · refund refused");
-  await expect(row(page, "Manoj Iyer")).toContainText("Rs. 35,400 to refund on pay_Q2fail · refund failed");
-  // A fit paid for before it started, then booked for another day (ADR 0358).
-  await expect(row(page, "Rohit Malhotra")).toContainText("Rs. 21,000 to refund on pay_Q3fit · not fitted");
-  await expect(row(page, "Manoj Iyer").getByRole("link", { name: "Manoj Iyer", exact: true })).toHaveAttribute(
-    "href",
-    "/clients/22000000-0000-4000-8000-000000000030/payments",
-  );
-});
-
 // A no-show once named its technician alone and led nowhere.
 test("names the client of a no-show, and leads to their visits and to the case", async ({ page }) => {
   await open(page);
@@ -745,8 +686,8 @@ test("lists a client's ask for a hair system made to order, and closes it once o
 
   const drawer = await detail(page, "Rohit Malhotra");
   await drawer.getByRole("button", { name: opsCopy.tasks.close.madeToOrder.open }).click();
-  await drawer.getByLabel(opsCopy.tasks.close.madeToOrder.label).fill("Ordered in 9 by 10; fitting booked");
-  await drawer.getByRole("button", { name: opsCopy.tasks.close.confirm }).click();
+  await closing(page).getByLabel(opsCopy.tasks.close.madeToOrder.label).fill("Ordered in 9 by 10; fitting booked");
+  await closing(page).getByRole("button", { name: opsCopy.tasks.close.confirm }).click();
   await expect
     .poll(() => closed)
     .toEqual([

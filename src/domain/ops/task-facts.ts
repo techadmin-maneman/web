@@ -283,9 +283,13 @@ export type TaskFacts =
   | {
       readonly group: "payment_to_refund";
       readonly why: "let_go" | "refund_failed" | "not_fitted";
-      /** In paise. */
+      /** In paise: for a refund that failed, what is still to send of it. */
       readonly amount: number;
       readonly payment: string;
+      /** What failed, and when; null for a payment none failed of. */
+      readonly failed: { readonly amount: number; readonly at: Instant } | null;
+      /** What was sent since it failed, and when last; null while nothing was. */
+      readonly sent: { readonly amount: number; readonly at: Instant } | null;
     };
 
 /** A queue's row as the facts are read from it: its group, and the JSON object its statement wrote. */

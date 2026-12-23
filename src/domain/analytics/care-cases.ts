@@ -18,6 +18,14 @@ interface CaseRow {
 
 const dayOf = (at: string | null) => (at === null ? null : indiaDate(new Date(at)));
 
+/**
+ * The span `s` of a refund that failed was closed for less: a payment keeps its last closing alone, and its next span
+ * goes by that closing's ID (REFUND_OWED_FAILED, src/domain/money/payment-refunds.ts).
+ */
+const closedForLess = `s.task_group = 'payment_to_refund' AND COALESCE((SELECT n.episode <> s.episode FROM task_spans n
+    WHERE n.subject_id = s.subject_id AND n.task_group = s.task_group AND n.opened_at >= s.closed_at
+    ORDER BY n.opened_at LIMIT 1), 0)`;
+
 export async function careCaseRows(db: D1Database): Promise<TableRows> {
   const { results } = await db
     .prepare(
@@ -27,7 +35,7 @@ export async function careCaseRows(db: D1Database): Promise<TableRows> {
        UNION ALL
        SELECT 't:' || s.id, 'task', s.city, s.task_group, s.opened_at, s.closed_at,
          EXISTS (SELECT 1 FROM task_closures c WHERE c.task_group = s.task_group AND c.subject_id = s.subject_id
-           AND c.closed_at BETWEEN s.opened_at AND s.closed_at)
+           AND c.closed_at BETWEEN s.opened_at AND s.closed_at) OR (${closedForLess})
        FROM task_spans s`,
     )
     .all<CaseRow>();

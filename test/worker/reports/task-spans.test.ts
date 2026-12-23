@@ -118,4 +118,28 @@ describe("each task's span", () => {
     );
     expect(cases.every((row) => !String(row.case_key).includes("v1"))).toBe(true);
   });
+
+  it("still marks a refund closed for less once the payment's next one is closed too, and none that was sent", async () => {
+    const span = (id: string, episode: string, day: string) =>
+      env.DB.prepare(
+        `INSERT INTO task_spans (id, task_group, subject_id, episode, city, opened_at, closed_at, person_id)
+         VALUES (?1, 'payment_to_refund', 'pay-1', ?2, 'Gurgaon', ?3 || 'T05:00:00.000Z', ?3 || 'T09:00:00.000Z', 'p-rohit')`,
+      ).bind(id, episode, day);
+    await env.DB.batch([
+      span("sent", "", "2026-09-01"),
+      span("less", "", "2026-09-03"),
+      span("less-again", "closing-1", "2026-09-05"),
+      // The payment keeps its last closing alone.
+      env.DB.prepare(
+        `INSERT INTO task_closures (id, task_group, subject_id, reason, closed_by, closed_at)
+         VALUES ('closing-2', 'payment_to_refund', 'pay-1', 'Agreed for less', 'ops@maneman.in', '2026-09-05T08:00:00.000Z')`,
+      ),
+    ]);
+    const cases = (await careCaseRows(env.DB)).rows;
+    expect(Object.fromEntries(cases.map((row) => [row.case_key, row.closed_without_doing]))).toEqual({
+      "t:sent": false,
+      "t:less": true,
+      "t:less-again": true,
+    });
+  });
 });

@@ -114,6 +114,8 @@ export const RazorpayRefundSchema = z.object({
   status: z.string(),
   speed_processed: z.string().nullish(),
   speed_requested: z.string().nullish(),
+  /** Ours, for a refund asked for here; none for one made in Razorpay's dashboard. */
+  receipt: z.string().nullish(),
   /** Unix seconds. */
   created_at: z.number(),
 });

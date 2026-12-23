@@ -13,6 +13,8 @@ import { CLOSE, tasks } from "../content.ts";
 import { Left } from "../lib/Left.tsx";
 import { orderCalled, patchCalled, taskClientPath, technicianOf, visitDayOf } from "../lib/task-links.ts";
 import { nameParts } from "../lib/who.ts";
+import { indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { rupees } from "@maneman/web-kit/money";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { BookFromTask } from "./BookFromTask.tsx";
 import { DecideLink } from "./DecideLink.tsx";
@@ -89,6 +91,17 @@ function aboutOf(task: Task, subject: string): { term: string; details: string }
   return { term: tasks.about.visit, details: visitDayOf(task.facts, task.since) };
 }
 
+/** What failed of a refund, what was sent since and what is left, once some was sent. */
+function refundLines({ facts }: Task): { term: string; details: string }[] {
+  if (facts.group !== "payment_to_refund" || facts.failed === null || facts.sent === null) return [];
+  const sumOn = ({ amount, at }: { amount: number; at: string }) => `${rupees(amount)}, ${shortDate(indiaDate(at))}`;
+  return [
+    { term: tasks.about.refundFailed, details: sumOn(facts.failed) },
+    { term: tasks.about.sentSince, details: sumOn(facts.sent) },
+    { term: tasks.about.leftToSend, details: rupees(facts.amount) },
+  ];
+}
+
 function Facts({
   group,
   task,
@@ -105,6 +118,7 @@ function Facts({
         { term: tasks.columns.what, details: tasks.groups[group] },
         { term, details: who },
         ...(task.facts.group === "kit_request" ? [{ term: tasks.about.why, details: whyAsked(task.facts) }] : []),
+        ...refundLines(task),
         { term: tasks.columns.owner, details: owner === null ? <NoValue /> : ownerName(owner) },
       ]}
     />

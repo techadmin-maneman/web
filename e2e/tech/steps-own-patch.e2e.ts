@@ -21,7 +21,7 @@ import {
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
-import { JOB_ID, ROHITS_PROFILE } from "./fixtures.ts";
+import { JOB_ID, ROHITS_PROFILE, todayInIndia } from "./fixtures.ts";
 import { atTheDoor, deviceRecordOnPhone, heldOnPhone } from "./on-phone.ts";
 import { ago, shots, startedThrough, stepAction, throughTheTasks, writesTo } from "./steps-fixtures.ts";
 
@@ -345,7 +345,7 @@ for (const recorded of [false, true]) {
     page,
   }) => {
     const STOPPED = whatStopped({ note: "stuck", fields: [], unserviced: true });
-    await page.clock.install();
+    await page.clock.install({ time: new Date(`${todayInIndia()}T04:05:00.000Z`) });
     const fake = await onTheService(page, ACCEPTED);
     const sent: (string | null)[] = [];
     const failing = `**/api/tech/jobs/${JOB_ID}/outcome`;

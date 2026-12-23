@@ -306,7 +306,8 @@ export const dueAt = (since: Date, group: TaskGroup, sla: Slas = TASK_SLA_HOURS)
  * client, a patch of somebody else's ending soon, a fit closed without the client's sign-off, a fit guarantee claim and a low rating, each closed with what
  * came of the call; a City matter, closed with what was done; consumables short of what a job expects, closed once
  * checked against the kit; a technician's ask to move a visit, a client's ask for a hair system
- * made to order, and a message WhatsApp refused, closed with what was done; and an erasure finished in the CRM, closed
+ * made to order, and a message WhatsApp refused, closed with what was done; a payment to refund, only once part of what
+ * failed was sent since, with why the rest is not; and an erasure finished in the CRM, closed
  * with no words kept, since its person is erased. Every other group leaves the board only when its thing is done.
  */
 export const CLOSABLE_TASK_GROUPS = [
@@ -322,6 +323,7 @@ export const CLOSABLE_TASK_GROUPS = [
   "reschedule_request",
   "made_to_order_ask",
   "message_undelivered",
+  "payment_to_refund",
 ] as const satisfies readonly TaskGroup[];
 
 /**

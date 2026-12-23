@@ -57,6 +57,16 @@ describe("an alert's headline", () => {
     for (const each of words) expect(each).toContain(`Use the visit's reference, ${visit}.`);
   });
 
+  it("reads whole for a refund that failed, with a client and with none", () => {
+    const failed = { refund: "rfnd_TnFaWt08eJm3cD", payment: "pay_TnFaWt08eJm3cE", amount: 50_000 };
+    const words = [true, false].map((hasClient) => ALERT_WORDS.refund_failed({ ...failed, hasClient }));
+    expect(words.map((each) => headlineOf(each))).toEqual([
+      "Send what Payment to refund in Tasks says is left, from Razorpay's dashboard: Razorpay failed a refund of Rs. 500.",
+      "Look at the payment's refunds in Razorpay's dashboard, and send again what failed: Razorpay failed a refund of Rs. 500, and no task lists a payment with no client.",
+    ]);
+    for (const each of words) expect(each).toContain(`Refund ${failed.refund} of payment ${failed.payment}.`);
+  });
+
   it("reads whole for a custom order its fit's invoice was sent, or drafted, without", () => {
     const { books_order_left_off, invoice_draft } = ALERT_WORDS;
     const uuid = "6a000000-0000-4000-8000-000000000008";

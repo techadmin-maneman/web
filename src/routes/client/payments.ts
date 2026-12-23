@@ -128,7 +128,7 @@ const RefundEntrySchema = z
     ...money,
     status: z.enum(["created", "processed", "failed"]),
     made_again: z.boolean().openapi({
-      description: "A failed refund made again since, as another entry; false for any other refund.",
+      description: "A failed refund of which all was sent again since, as other entries; false for any other refund.",
     }),
     destination: z
       .union([z.string(), z.null()])
@@ -171,7 +171,7 @@ const OpenRefundSchema = z
   .object({
     id: z.uuid(),
     date: z.iso.date().openapi({ description: "India's calendar date it was made." }),
-    amount: z.number().int().openapi({ description: "In paise." }),
+    amount: z.number().int().openapi({ description: "In paise: a delayed one's is what is still to send of it." }),
     status: z.enum(["created", "failed"]).openapi({ description: "created: on its way; failed: delayed." }),
     speed: z.union([z.string(), z.null()]).openapi({ description: "normal (5 to 7 working days) or instant." }),
   })
@@ -284,7 +284,7 @@ export function registerClientPayments(app: App): void {
     const session = clientOf(c);
     const [owed, entries, credits] = await Promise.all([
       owedPayments(c.env.DB, session.subjectId, c.var.deps.now()),
-      paymentEntries(c.env.DB, session.subjectId, c.var.deps.now()),
+      paymentEntries(c.env.DB, session.subjectId, c.var.deps.now(), "client"),
       creditLines(c.env.DB, session.subjectId, c.var.deps.now()),
     ]);
     return c.json({ owed, entries, credits }, 200);

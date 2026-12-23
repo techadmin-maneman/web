@@ -8730,7 +8730,7 @@ export interface components {
             custom_order: boolean;
             /** @enum {string} */
             status: "created" | "processed" | "failed";
-            /** @description A failed refund made again since, as another entry; false for any other refund. */
+            /** @description A failed refund of which all was sent again since, as other entries; false for any other refund. */
             made_again: boolean;
             /** @description Where the money goes back to: the payment's method. */
             destination: string | null;
@@ -8860,7 +8860,7 @@ export interface components {
                  * @description India's calendar date it was made.
                  */
                 date: string;
-                /** @description In paise. */
+                /** @description In paise: a delayed one's is what is still to send of it. */
                 amount: number;
                 /**
                  * @description created: on its way; failed: delayed.
@@ -8926,7 +8926,7 @@ export interface components {
             custom_order: boolean;
             /** @enum {string} */
             status: "created" | "processed" | "failed";
-            /** @description A failed refund made again since, as another entry; false for any other refund. */
+            /** @description A failed refund of which all was sent again since, as other entries; false for any other refund. */
             made_again: boolean;
             /** @description Where the money goes back to: the payment's method. */
             destination: string | null;
