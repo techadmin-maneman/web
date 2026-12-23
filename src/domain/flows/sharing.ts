@@ -2,6 +2,7 @@
 // force says of each other one whether it stays on, and one write does both, from the moment it was asked for: nobody
 // falls between them, and only someone a pass enters in the moment before the write lands may be in both.
 
+import type { Rows } from "../../lib/rows.ts";
 import { storedJson } from "../../lib/stored-json.ts";
 import { sharedStarts } from "../../policy/flow-starts.ts";
 import { FlowDefinition } from "../../policy/flows.ts";
@@ -111,7 +112,7 @@ export async function leftToOthers(
 ): Promise<HadBy[]> {
   const { results } = await db
     .prepare(
-      `SELECT DISTINCT f.id AS flow, s.value ->> '$.event' AS event, f.made_at,
+      `SELECT DISTINCT f.id AS flow, s.value ->> '$.event' AS event, f.made_at, f.is_on,
          (SELECT MAX(a.at) FROM audit_log a
            WHERE a.subject_kind = 'flow' AND a.subject_id = ?1 AND a.action = 'flow.off') AS went_off
        FROM flows f JOIN flow_versions v ON v.flow_id = f.id AND v.live_at IS NOT NULL
@@ -122,9 +123,13 @@ export async function leftToOthers(
        ORDER BY f.id, event`,
     )
     .bind(id, made ? 1 : 0)
-    .all<Pick<HadBy, "flow" | "event"> & { readonly made_at: string | null; readonly went_off: string | null }>();
-  return results.flatMap(({ flow, event, made_at, went_off }) => {
-    const isEver = BY_DAY.has(event) && others[flow] !== "on";
+    .all<
+      Pick<HadBy, "flow" | "event"> & Pick<Rows["flows"], "made_at" | "is_on"> & { readonly went_off: string | null }
+    >();
+  return results.flatMap(({ flow, event, made_at, is_on, went_off }) => {
+    // Nothing is asked again of one on that ops kept beside it before.
+    const isKeptBeside = is_on === 1 && others[flow] !== "off";
+    const isEver = BY_DAY.has(event) && !isKeptBeside;
     if (!isEver && !goesOn) return [];
     const alike = made && made_at !== null && !BY_DAY.has(event);
     return [{ flow, event, from: isEver ? "" : (went_off ?? ""), to: now.toISOString(), alike }];

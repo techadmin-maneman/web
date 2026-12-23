@@ -94,8 +94,9 @@ export async function enterMadeFlow(reads: Pick<Pass, "db" | "now" | "log" | "va
   const [found] = await loadFlows(reads.db, [id]);
   const flow = found?.flow ?? null;
   if (found === undefined || flow === null) return;
-  // No start asks the hour.
-  const pass: Pass = { ...reads, hours: DAY_BEFORE_REMINDER_HOUR, kinds: {} };
+  // The hour a day that is worked out begins at, as each minute's look has it: another would leave out who came since.
+  const hours = reads.valueOf({ setting: "reminder_hour" }) ?? DAY_BEFORE_REMINDER_HOUR;
+  const pass: Pass = { ...reads, hours, kinds: {} };
   const from = new Date(reads.now.getTime() - LOOKS_FAR_BACK_MS);
   let entered = 1;
   while (entered > 0) entered = await enterMade(pass, { flow, lives: found.lives }, { from, hourly: true });

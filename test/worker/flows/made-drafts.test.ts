@@ -1,6 +1,6 @@
 // A flow ops made, edited, published and switched over the console's API (src/routes/ops/flows.ts): what starts it and whom
 // it is for are theirs to change, and one that shares a start with another is chosen for. Everyone is made up. NOW is
-// Monday 21 September 2026, half past two in India.
+// Monday 21 September 2026, noon in India.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -33,8 +33,8 @@ const run = (sql: string, ...values: unknown[]) =>
 const rows = async (sql: string) => (await env.DB.prepare(sql).all()).results;
 const runs = () => rows("SELECT flow_id AS flow, person_id AS who FROM flow_runs ORDER BY flow_id, person_id");
 const flows = () => rows("SELECT id, is_on FROM flows WHERE made_at IS NOT NULL ORDER BY id");
-const looks = async (at: Date) => {
-  const pass = passOf({ db: env.DB, now: at, log: createLogger(), hours: 18, figures: FIGURES });
+const looks = async (at: Date, hours = 18) => {
+  const pass = passOf({ db: env.DB, now: at, log: createLogger(), hours, figures: FIGURES });
   return serveMadeFlows(env.DB, () => Promise.resolve(pass), await madeSources(env.DB));
 };
 const leadAt = (who: string, at: Date) => aLead(who, { source: "form", created_at: at.toISOString() });
@@ -472,6 +472,50 @@ describe("a flow switched off", () => {
     expect(await rows("SELECT flow_id AS flow, person_id AS who FROM flow_runs")).toEqual([
       { flow: "credits", who: ONE },
     ]);
+  });
+
+  describe("by a day that is worked out", () => {
+    const endingToday = () =>
+      grantCredits(env.DB, {
+        ...{ personId: ONE, visits: 1, source: "ops", sourceId: "today", now: later(-60 * 24 * 60) },
+        expiresAt: new Date(NOW.getTime() + CREDIT_REMINDER_DAYS.first * 86_400_000),
+      }).run();
+    const inOps = () => rows("SELECT flow_id AS flow, person_id AS who FROM flow_runs WHERE flow_id <> 'credits'");
+    /** Ten past five, and seventeen minutes past, when the hour's look is. */
+    const [SWITCHED, LOOKED] = [later(310), later(317)];
+
+    it("keeps whoever came at ops' own hour, though it goes off before its next look", async () => {
+      await run(
+        "INSERT INTO ops_settings (name, value, set_by, set_at) VALUES ('reminder_hour', '17', 'ops', ?1)",
+        later(-600).toISOString(),
+      );
+      await endingToday();
+      for (const id of ["one", "two"]) await made(id, defined("credits_ending"));
+      expect(await write("one", "publish", { others: { credits: "on" } })).toEqual([200]);
+      now = SWITCHED;
+      expect(await write("two", "publish", { others: { credits: "on", one: "off" } })).toEqual([200]);
+      await looks(LOOKED, 17);
+      expect(await inOps()).toEqual([{ flow: "one", who: ONE }]);
+    });
+
+    it("leaves whom it took to one ops kept on beside it, published again since", async () => {
+      await run("UPDATE flows SET begins_at = ?1", later(-90 * 24 * 60).toISOString());
+      await endingToday();
+      await made("two", defined("credits_ending"));
+      expect(await write("two", "publish", { others: { credits: "on" } })).toEqual([200]);
+      await serve([CREDITS_ENDING], later(365));
+      expect(await rows("SELECT flow_id AS flow, person_id AS who FROM flow_runs")).toEqual([
+        { flow: "credits", who: ONE },
+      ]);
+      now = later(366);
+      const longer = { ...DAY, until: { after: "trigger", by: { days: 2 } } };
+      expect(await write("two", "draft", { definition: defined("credits_ending", { steps: [longer, END] }) })).toEqual([
+        200,
+      ]);
+      expect(await write("two", "publish", { others: {} })).toEqual([200]);
+      await looks(new Date("2026-09-21T13:17:00.000Z"));
+      expect(await inOps()).toEqual([{ flow: "two", who: ONE }]);
+    });
   });
 
   it("is not taken from again by one that knows the same person by another record", async () => {
