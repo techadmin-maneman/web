@@ -10,7 +10,11 @@ import {
   COUNTED_VISIT,
   EVENTS,
   FACTS,
+  MESSAGES,
   NOT_FACTS,
+  OFTEN,
+  ONCE_FOR,
+  PLACES,
   RESULTS,
   steps as copy,
 } from "../content/flows.ts";
@@ -112,7 +116,18 @@ export function whenWords(flow: FlowRead, when: readonly Condition[]): string {
   return said.length === 0 ? last : `${said.join(", ")} or ${last}`;
 }
 
-export const askWords = (flow: FlowRead, step: string): string => ASKS[`${flow.id}.${step}`] ?? copy.which;
+/** Whether a branch parts the flow by what started it: its first step, asking of nothing else. */
+export const isByStart = ({ definition }: FlowRead, step: FlowStep): boolean =>
+  step.kind === "branch" &&
+  step.id === definition.steps[0]?.id &&
+  step.paths.every(({ when }) => when.every((asked) => "event" in asked));
+
+/** What a branch asks. */
+export function askWords(flow: FlowRead, id: string): string {
+  const step = flow.definition.steps.find((each) => each.id === id);
+  if (step !== undefined && isByStart(flow, step)) return copy.whatStarted;
+  return ASKS[`${flow.id}.${id}`] ?? copy.which;
+}
 
 export function goesWords(flow: FlowRead, { goes }: Of<"message">): string {
   if (goes === "any_time") return copy.atOnce;
@@ -185,3 +200,22 @@ export const reachWords = (steps: readonly { readonly kind: string }[]): string 
     steps.filter(({ kind }) => kind === "message").length,
     steps.filter(({ kind }) => kind === "call").length,
   );
+
+/** A message's or a call's name; a step added since has none in the page's words, so its kind stands for it. */
+export const nameWords = (flow: FlowRead, step: Of<"message"> | Of<"call">): string =>
+  MESSAGES[`${flow.id}.${step.id}`] ?? copy.unnamed[step.kind];
+
+/** Where a line leads, as a person would say it: a path's first wait by the path's own name. */
+export function placeWords(flow: FlowRead, id: string): string {
+  const named = PLACES[`${flow.id}.${id}`];
+  if (named !== undefined) return named;
+  const step = flow.definition.steps.find((each) => each.id === id);
+  if (step === undefined) return copy.nowhere;
+  if (step.kind === "wait") return waitWords(flow, step);
+  if (step.kind === "branch") return askWords(flow, id);
+  return step.kind === "end" ? copy.ends[step.outcome] : nameWords(flow, step);
+}
+
+/** How often a start takes someone: "Once a payment", by what it is about. */
+export const oftenWords = ({ event, often }: FlowDefinition["starts"][number]): string =>
+  (often === "once_a_subject" ? ONCE_FOR[event] : undefined) ?? OFTEN[often];

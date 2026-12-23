@@ -429,6 +429,9 @@ export const steps = {
   orWithin: (length: string) => `or within ${length}`,
   which: "Which?",
   whatStarted: "What started it?",
+  unnamed: { message: "WhatsApp message", call: "Call" },
+  nowhere: "Nowhere",
+  ends: { done: "End", nothing_sent: "Nothing sent", care_task: "A task for Care" },
   reaches: (messages: number, calls: number): string =>
     [
       ...(messages > 0 ? [counted(messages, "message", "messages")] : []),

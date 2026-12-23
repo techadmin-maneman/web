@@ -1,7 +1,14 @@
 // What the Flows page says of the steps the migrations bring (apps/ops/src/flows/step-words.ts).
 
 import { describe, expect, it } from "vitest";
-import { askWords, lateWords, waitWords, whenWords, type FlowRead } from "../../../../apps/ops/src/flows/step-words.ts";
+import {
+  askWords,
+  lateWords,
+  placeWords,
+  waitWords,
+  whenWords,
+  type FlowRead,
+} from "../../../../apps/ops/src/flows/step-words.ts";
 import { linksOf } from "../../../../src/policy/flow-lengths.ts";
 import { FlowDefinition } from "../../../../src/policy/flows.ts";
 import { databaseThrough } from "../../database/migrations.ts";
@@ -51,9 +58,10 @@ describe("the Flows page's words for a step", () => {
   it("has words of its own for every wait, path and question", () => {
     for (const flow of FLOWS) {
       for (const step of flow.definition.steps) {
+        expect(placeWords(flow, step.id), step.id).not.toMatch(/_|Nowhere|WhatsApp message|Which\?$/);
         if (step.kind === "wait") expect(waitWords(flow, step)).not.toMatch(/_|undefined|Some time/);
         if (step.kind !== "branch") continue;
-        if (step.id !== flow.definition.steps[0]?.id) expect(askWords(flow, step.id), step.id).not.toBe("Which?");
+        expect(askWords(flow, step.id), step.id).not.toBe("Which?");
         for (const { when } of step.paths) expect(whenWords(flow, when)).not.toMatch(/_|undefined|^: /);
       }
     }
