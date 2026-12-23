@@ -100,8 +100,8 @@ const MessageWordsSchema = z
       .strict()
       .openapi({
         description:
-          "The words in force, in both languages until WhatsApp passes the new ones in both. The Hindi goes to clients " +
-          "only for the messages up to the demo; a later one goes in English.",
+          "The words in force, in both languages until WhatsApp passes the new ones in both. The Hindi goes to whoever " +
+          "chose it.",
       }),
     new: z
       .union([

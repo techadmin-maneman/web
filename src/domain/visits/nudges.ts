@@ -67,5 +67,5 @@ export async function composeNudge(
   if (message.kind === "review_request" && reviewLink === null) return { skip: "no review link is set" };
   if (!(await consentGiven(db, message.personId, "whatsapp_launches"))) return { skip: NO_LAUNCHES_CONSENT };
   const params = message.kind === "review_request" && reviewLink !== null ? [name, reviewLink] : [name];
-  return { template: TEMPLATE_OF[message.kind], params };
+  return { template: TEMPLATE_OF[message.kind], params, hindi: {} };
 }

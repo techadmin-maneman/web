@@ -7,9 +7,13 @@ import { rupees } from "@maneman/web-kit/money";
 import { VISIT_TYPE_NAMES, type VisitType } from "../../config/visit-types.ts";
 import { toBase64Url } from "../../lib/base64url.ts";
 import { firstNameOf } from "../../lib/names.ts";
+import { indiaTime } from "../../lib/india-time.ts";
 import { insertRow } from "../../lib/sql.ts";
 import type { Logger } from "../../log.ts";
+import { minuteOf } from "../../policy/day-plan.ts";
+import { hindiDate, hindiTime } from "../../policy/hindi-dates.ts";
 import { queueMessage } from "../messages/queued-messages.ts";
+import type { Composed } from "../messages/visit-message-text.ts";
 
 /** Puts a message already in the outbox on the messaging queue now; one the queue refuses, the sweeper sends later. */
 export type SendNow = (messageId: string) => Promise<unknown>;
@@ -142,15 +146,13 @@ export async function openPayLink(db: D1Database, token: string, now: Date): Pro
 /**
  * The message for a token: {{1}} the first name, {{2}} the amount, {{3}} what it pays for, {{4}} until when, and {{5}}
  * our address for it, which the approved template draws as its button; an advance's in its own words. Skipped once the
- * link has closed.
+ * link has closed. What it pays for is said as it was when the link was made, in Hindi too.
  */
 export async function composePaymentLink(
   db: D1Database,
   sent: { readonly token: string; readonly personId: string; readonly origin: string },
   now: Date,
-): Promise<
-  { readonly template: "payment_link_v1" | "advance_link_v1"; readonly params: string[] } | { readonly skip: string }
-> {
+): Promise<Composed> {
   const link = await db
     .prepare(
       `SELECT l.amount, l.what, l.open_until, l.subject_kind, p.name, ${CLOSED_WITH_VISIT} AS closed
@@ -160,9 +162,11 @@ export async function composePaymentLink(
     .first<{ amount: number; what: string; open_until: string; subject_kind: string; name: string; closed: number }>();
   if (link === null) return { skip: "no such payment link" };
   if (link.closed === 1 || link.open_until <= now.toISOString()) return { skip: "the payment link has closed" };
-  const until = `${shortDate(indiaDate(link.open_until))}, ${indiaClock(link.open_until)}`;
+  const day = indiaDate(link.open_until);
+  const until = `${shortDate(day)}, ${indiaClock(link.open_until)}`;
   return {
     template: link.subject_kind === "advance" ? "advance_link_v1" : "payment_link_v1",
     params: [firstNameOf(link.name), rupees(link.amount), link.what, until, `${sent.origin}/pay/${sent.token}`],
+    hindi: { 4: `${hindiDate(day)}, ${hindiTime(minuteOf(indiaTime(new Date(link.open_until))))}` },
   };
 }

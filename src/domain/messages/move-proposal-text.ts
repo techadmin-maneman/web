@@ -64,7 +64,7 @@ export async function composeMoveProposed(
   const bookedFor = indiaDate(new Date(row.window_start));
   const oneVisit = row.one_visit === "booked";
   const hindi = {
-    2: hindiVisit(oneVisit),
+    2: hindiVisit(row.type, oneVisit),
     3: hindiDate(bookedFor),
     4: hindiDate(row.date),
     5: hindiHours(hours),
@@ -80,6 +80,6 @@ export async function composeMoveProposed(
       timeRange(hours.start, hours.end),
       YOUR_TECHNICIAN,
     ],
-    ...(oneVisit || row.type === "consultation" ? { hindi } : {}),
+    hindi,
   });
 }

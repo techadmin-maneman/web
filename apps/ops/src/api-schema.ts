@@ -43538,7 +43538,7 @@ export interface components {
             locked: boolean;
             /** @description Where its new words stand. draft: ours to approve. approved: by us, and not sent to WhatsApp yet. not_received: they never reached WhatsApp. refused: by WhatsApp in a language, filed as promotional included. unreadable: what is kept of them cannot be read, and they are given up before any others are begun. Null where it has none but those going out. */
             standing: ("draft" | "approved" | "with_whatsapp" | "not_received" | "refused" | "unreadable") | null;
-            /** @description The words in force, in both languages until WhatsApp passes the new ones in both. The Hindi goes to clients only for the messages up to the demo; a later one goes in English. */
+            /** @description The words in force, in both languages until WhatsApp passes the new ones in both. The Hindi goes to whoever chose it. */
             going: {
                 en: components["schemas"]["MessageWordsGoing"] | null;
                 hi: components["schemas"]["MessageWordsGoing"] | null;

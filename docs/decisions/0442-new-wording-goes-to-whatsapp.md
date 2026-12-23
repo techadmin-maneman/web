@@ -79,8 +79,8 @@ and the other old.
 
 - The console has no screen for this yet; its API is `/api/message-words`. The Flows page shows the new words once they
   go out, and the old until then.
-- A Hindi text goes only where the message's details are said in Hindi, which is up to the demo; Hindi given to a later
-  message is kept and passed, and not sent yet.
+- A message's Hindi goes to whoever chose Hindi, before the demo and after it
+  ([0377](0377-messages-in-hindi.md), amended with this).
 - Should MSG91's list ever leave out a template WhatsApp still has, its words go back to the ones before after a day,
   and are given and approved again to return.
 - A message sent again keeps what it did the first time: a confirmation does not ask for the building and the questions

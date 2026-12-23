@@ -71,7 +71,8 @@ describe("the welcome", () => {
     await agrees();
     expect(await mark()).not.toBeNull();
     const composed = await compose("own_patch_welcome");
-    expect(composed).toEqual({ template: "own_patch_welcome_v1", params: ["Rohit", "https://maneman.in/book"] });
+    const params = ["Rohit", "https://maneman.in/book"];
+    expect(composed).toEqual({ template: "own_patch_welcome_v1", params, hindi: {} });
     if ("template" in composed) expect(renderMessage(composed.template, composed.params)).not.toContain("Rs.");
 
     const later = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
@@ -175,6 +176,7 @@ describe("the nudge", () => {
     expect(await compose("own_patch_nudge")).toEqual({
       template: "own_patch_nudge_v1",
       params: ["Rohit", "https://maneman.in/book"],
+      hindi: {},
     });
   });
 
@@ -279,6 +281,7 @@ describe("the first service of their own hair patch", () => {
     const says = {
       template: "own_patch_care_v1",
       params: ["Rohit", "https://maneman.in/guides/looking-after-a-hair-patch"],
+      hindi: {},
     };
     expect(await composeFollowUp(env.DB, about, evening())).toEqual(says);
     // Its words may thank them for having us today.

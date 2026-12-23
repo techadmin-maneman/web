@@ -214,5 +214,9 @@ export async function stopByReply(
 export async function composeMessagesStopped(db: D1Database, personId: string): Promise<Composed> {
   const person = await db.prepare("SELECT name FROM people WHERE id = ?1").bind(personId).first<{ name: string }>();
   if (person === null) return { skip: "no such person" };
-  return { template: "messages_stopped_v1", params: [hasName(person.name) ? firstNameOf(person.name) : "there"] };
+  return {
+    template: "messages_stopped_v1",
+    params: [hasName(person.name) ? firstNameOf(person.name) : "there"],
+    hindi: {},
+  };
 }

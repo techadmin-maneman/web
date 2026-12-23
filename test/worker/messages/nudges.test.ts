@@ -139,8 +139,12 @@ describe("the nudges to book the fit", () => {
       { kind: "fit_last_nudge", subject_id: aWeek },
       { kind: "fit_nudge", subject_id: twoDays },
     ]);
-    expect(await compose("fit_nudge", twoDays)).toEqual({ template: "fit_nudge_v1", params: ["Rohit"] });
-    expect(await compose("fit_last_nudge", aWeek)).toEqual({ template: "fit_last_nudge_v1", params: ["Rohit"] });
+    expect(await compose("fit_nudge", twoDays)).toEqual({ template: "fit_nudge_v1", params: ["Rohit"], hindi: {} });
+    expect(await compose("fit_last_nudge", aWeek)).toEqual({
+      template: "fit_last_nudge_v1",
+      params: ["Rohit"],
+      hindi: {},
+    });
   });
 
   it("go to no one with a reason not to go ahead or a fit booked, and one queued is let go once a fit is", async () => {
@@ -201,6 +205,7 @@ describe("the review request", () => {
     expect(await compose("review_request", fitted)).toEqual({
       template: "review_request_v1",
       params: ["Rohit", REVIEW],
+      hindi: {},
     });
     expect(await compose("review_request", fitted, null)).toEqual({ skip: "no review link is set" });
 
@@ -229,7 +234,11 @@ describe("the invite for a friend", () => {
     const second = await visit("service", "2026-09-21T04:30:00.000Z");
     await nudge(EVENING, HOUR, APPROVED);
     expect(await queued()).toEqual([{ kind: "referral_nudge", subject_id: second }]);
-    expect(await compose("referral_nudge", second)).toEqual({ template: "referral_nudge_v1", params: ["Rohit"] });
+    expect(await compose("referral_nudge", second)).toEqual({
+      template: "referral_nudge_v1",
+      params: ["Rohit"],
+      hindi: {},
+    });
   });
 
   it("does not go after the first service visit, nor the third", async () => {

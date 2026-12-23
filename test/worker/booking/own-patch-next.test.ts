@@ -90,6 +90,7 @@ describe("the next service of their own hair patch", () => {
     expect(await composeNextServiceReminder(env.DB, last, who.id, EVENING)).toEqual({
       template: "next_visit_due_v1",
       params: [expect.any(String), "service visit", "Mon 28 Sep"],
+      hindi: { 2: "सर्विस अपॉइंटमेंट", 3: "सोम 28 सितंबर" },
     });
     expect(await remindOfNextService(EVENING, NEXT_VISIT_DAYS)).toHaveLength(1);
     expect(await remindOfNextService(EVENING, NEXT_VISIT_DAYS)).toEqual([]);
