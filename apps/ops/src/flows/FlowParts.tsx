@@ -37,10 +37,13 @@ export function Lock({ page, step }: { page: FlowPage; step: string }) {
   );
 }
 
+export function ChangedDot() {
+  return <span className={styles.changed} role="img" aria-label={copy.changed} title={copy.changed} />;
+}
+
 /** The dot of what the draft changes: a step by its id, a path as `path:<id>`, a fall-off as `fall:<id>`. */
 export function Changed({ page, part }: { page: FlowPage; part: string }) {
-  if (!page.flow.changed.has(part)) return null;
-  return <span className={styles.changed} role="img" aria-label={copy.changed} title={copy.changed} />;
+  return page.flow.changed.has(part) ? <ChangedDot /> : null;
 }
 
 /** Whether a message that is on waits for WhatsApp to approve it. */

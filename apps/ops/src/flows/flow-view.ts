@@ -21,6 +21,8 @@ export interface FlowView extends Omit<Flow, "links"> {
   readonly isOutOfOrder: boolean;
   /** The waits of the version drawn that end after the one they should come before. */
   readonly swapped: Flow["versions"][number]["swapped"];
+  /** Whether a draft is drawn that changes anything, what it takes out included. */
+  readonly isChanged: boolean;
   /** What the draft drawn changes: a step by its id, a path as `path:<id>`, a fall-off as `fall:<id>`. */
   readonly changed: ReadonlySet<string>;
 }
@@ -51,6 +53,7 @@ export function viewOf(flow: Flow, shown: Shown): FlowView | null {
     value,
     ...(key === undefined ? {} : { key }),
   }));
+  const changes = draft === undefined ? [] : (flow.draft_state?.changes ?? []);
   const brought = flow.versions.find((each) => each.published_at !== null && each.published_by === null);
   return {
     ...flow,
@@ -59,11 +62,8 @@ export function viewOf(flow: Flow, shown: Shown): FlowView | null {
     brought: brought?.definition ?? undefined,
     isOutOfOrder: version.problems.length > 0 || flow.problems.length > 0,
     swapped: version.swapped,
-    changed: new Set(
-      draft === undefined
-        ? []
-        : (flow.draft_state?.changes ?? []).map((change) => changedAt(definition, change)).filter((at) => at !== null),
-    ),
+    isChanged: changes.length > 0,
+    changed: new Set(changes.map((change) => changedAt(definition, change)).filter((at) => at !== null)),
   };
 }
 

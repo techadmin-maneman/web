@@ -12,7 +12,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { flowPage as copy } from "../content/flows.ts";
 import { Column } from "./CanvasSteps.tsx";
 import { FlowMap } from "./FlowMap.tsx";
-import { Changed, FallRow, Lock, PathHead } from "./FlowParts.tsx";
+import { ChangedDot, FallRow, Lock, PathHead } from "./FlowParts.tsx";
 import { foldable } from "./flow-tree.ts";
 import type { FlowPage, FlowView } from "./flow-view.ts";
 import { startWords } from "./step-words.ts";
@@ -88,17 +88,16 @@ function fitting(canvas: HTMLElement, tree: HTMLElement): number {
   return fits;
 }
 
-/** The key to the dot of what the draft changes, and to the lock, where only some of the steps are locked. */
+/** The key to the dot of what the draft changes, though all it changes is gone, and to the lock of some steps alone. */
 function Key({ page }: { page: FlowPage }) {
   const step = page.flow.definition.steps.find(({ id }) => page.flow.step_locks?.[id] === "all");
-  const [part] = page.flow.changed;
   const isSomeLocked = !page.flow.locked && step !== undefined;
-  if (!isSomeLocked && part === undefined) return null;
+  if (!isSomeLocked && !page.flow.isChanged) return null;
   return (
     <span className={styles.legend}>
-      {part !== undefined && (
+      {page.flow.isChanged && (
         <span className={styles.key}>
-          <Changed page={page} part={part} /> {copy.changed}
+          <ChangedDot /> {copy.changed}
         </span>
       )}
       {isSomeLocked && (

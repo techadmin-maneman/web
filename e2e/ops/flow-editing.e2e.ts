@@ -2,7 +2,7 @@
 // switched off and on, and what is added to it. Every flow, person and count is made up.
 
 import type { Locator, Page, Route } from "@playwright/test";
-import { fallAdded, fallChanged, OWN, removed } from "../../apps/ops/src/flows/flow-edit.ts";
+import { fallAdded, fallChanged, fallRemoved, OWN, removed } from "../../apps/ops/src/flows/flow-edit.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
@@ -12,7 +12,7 @@ import { expectSending, heldBack } from "./form-drawer.ts";
 import { drawers, editing as words, supersededBy } from "../../apps/ops/src/content/flow-drawers.ts";
 import { flowChanges } from "../../src/policy/flow-diff.ts";
 import { FlowDefinition } from "../../src/policy/flows.ts";
-import { flows, steps } from "../../apps/ops/src/content/flows.ts";
+import { flowPage, flows, steps } from "../../apps/ops/src/content/flows.ts";
 
 type Flow = typeof OPEN;
 
@@ -204,6 +204,18 @@ for (const size of [LAPTOP, PHONE]) {
     await expect(head).not.toContainText("0 steps");
   });
 }
+
+test("keeps the key to what changed where a fall-off taken out leaves nothing to mark", async ({ page }) => {
+  await page.setViewportSize(LAPTOP);
+  const was = drafted();
+  const now = FlowDefinition.parse(was.versions[0]?.definition);
+  const definition = fallRemoved(now, "going_ahead.unmarked");
+  const changes = flowChanges(now, definition);
+  const versions = was.versions.map((version, at) => (at === 0 ? { ...version, definition } : version));
+  await open(page, { ...was, versions, draft_state: was.draft_state && { ...was.draft_state, changes } });
+  await expect(page.getByText(flowPage.changed, { exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: flowPage.changed })).toHaveCount(1);
+});
 
 test("gives the keyboard to the heading once a step is removed", async ({ page }) => {
   const was = drafted();
