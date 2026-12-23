@@ -56,26 +56,32 @@ const BY_DAY = `(${WORKED_OUT.map((event) => `'${event}'`).join(", ")})`;
 /**
  * Whether the start `s` is a visit moved that the run `o` of a flow ops made goes on with: one still open follows its visit
  * wherever it is moved (./following-visits.ts), though it took an earlier move alone. One whose version starts by no move
- * leaves the move to others.
+ * leaves the move to others. A visit moved is one booked to a flow a release brought that has had no run of it
+ * (./visit-day.ts).
  */
 const followsMove = (o: string, s: string): string =>
-  `(${s}.event = 'visit_moved' AND ${o}.ended_at IS NULL AND ${o}.subject_id = ${s}.subject_id
-    AND EXISTS (SELECT 1 FROM flow_versions fv JOIN json_each(fv.definition, '$.starts')
-      ON json_each.value ->> '$.event' = 'visit_moved' WHERE fv.flow_id = ${o}.flow_id AND fv.version = ${versionOf(o)}))`;
+  `(${s}.event IN ('visit_booked', 'visit_moved') AND ${o}.ended_at IS NULL AND ${o}.subject_id = ${s}.subject_id
+    AND EXISTS (SELECT 1 FROM flows ff JOIN flow_versions fv ON fv.flow_id = ff.id
+      JOIN json_each(fv.definition, '$.starts') ON json_each.value ->> '$.event' = 'visit_moved'
+      WHERE ff.id = ${o}.flow_id AND ff.made_at IS NOT NULL AND fv.version = ${versionOf(o)}))`;
+
+/** Whether the time `at` is in a stretch another flow had a start, as `flows.had_by` keeps it. */
+const whileHad = (at: string): string =>
+  `(${at} >= json_each.value ->> '$.from' AND ${at} <= json_each.value ->> '$.to')`;
 
 /**
  * Whether the start `s` is in another flow that took it while flow ?1 was off, or that had it as it came about then,
  * though it was told of late (./sharing.ts). A flow a release brought and one ops made may each know the same start by a
  * subject of its own: a person's mark as wearing a patch of theirs is one, and their free visits by the day they end. A
- * visit moved is one booked to a flow a release brought that has had no run of it (./visit-day.ts).
+ * visit one ops made took by a move of then stays there wherever it is moved later, while it is still in it.
  */
 export const tookBesideSql = (s: string): string =>
   `EXISTS (SELECT 1 FROM flows me JOIN json_each(me.had_by) JOIN flow_runs o
      ON o.flow_id = json_each.value ->> '$.flow' AND o.person_id = ${s}.person_id
      WHERE me.id = ?1 AND (json_each.value ->> '$.event' = ${s}.event OR (json_each.value ->> '$.alike' = 0
          AND json_each.value ->> '$.event' = 'visit_moved' AND ${s}.event = 'visit_booked'))
-       AND ((o.started_at >= json_each.value ->> '$.from' AND o.started_at <= json_each.value ->> '$.to'
-           AND (o.started_at >= ${s}.came_at OR ${s}.event IN ${BY_DAY}))
+       AND ((${whileHad("o.started_at")} AND (o.started_at >= ${s}.came_at OR ${s}.event IN ${BY_DAY}))
+         OR ((${whileHad("o.started_at")} OR ${whileHad("o.moment_at")}) AND ${followsMove("o", s)})
          OR (${s}.event NOT IN ${BY_DAY}
            AND ${s}.came_at >= json_each.value ->> '$.from' AND ${s}.came_at < json_each.value ->> '$.to'))
        AND (o.event = ${s}.event OR ${s}.event IN ('visit_booked', 'visit_moved'))

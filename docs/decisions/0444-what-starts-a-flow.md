@@ -43,7 +43,8 @@ promoted to by each.
    the other alone: a visit moved then starts the flow that is on, and whoever the one switched off still holds finishes
    what they are in. Where the flow that is on does not take that visit, having no such start or not being for them, one
    a release brought still does while it holds them, so that they are reminded.
-   A visit moved again stays with the flow that follows it, though that one starts once a visit or is off by then.
+   A visit moved again stays with the flow of ops' own that follows it, though that one starts once a visit or is off by
+   then, whichever flow is on.
    A flow switched on again takes whoever started meanwhile, one of ops' own up to 48 hours back, but for those another
    flow took: those in a run of it, by a start it had, in the version then in force, while it was on, or as it went on
    (`flows.had_by`). Whoever it was not for, or who came while it had no such start, is taken. A service due and free
