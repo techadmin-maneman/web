@@ -75482,6 +75482,25 @@ Request body:
     "hi_approved": {
       "type": "boolean",
       "description": "Whether WhatsApp has approved the Hindi; until it has, everyone gets the English."
+    },
+    "new_words": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "draft",
+            "approved",
+            "with_whatsapp",
+            "not_received",
+            "refused",
+            "unreadable"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Where its new words stand; null where it has none."
     }
   },
   "required": [
@@ -75490,7 +75509,8 @@ Request body:
     "consent",
     "en",
     "hi",
-    "hi_approved"
+    "hi_approved",
+    "new_words"
   ],
   "additionalProperties": false
 }
@@ -78916,6 +78936,25 @@ Request body:
       "type": "integer",
       "description": "How many of its messages WhatsApp has not approved."
     },
+    "new_words": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "draft",
+            "approved",
+            "with_whatsapp",
+            "not_received",
+            "refused",
+            "unreadable"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Where its messages' new words stand, the most pressing of them; null where none has any."
+    },
     "version": {
       "anyOf": [
         {
@@ -78985,6 +79024,7 @@ Request body:
     "messages",
     "calls",
     "awaiting",
+    "new_words",
     "version",
     "published_at",
     "published_by",

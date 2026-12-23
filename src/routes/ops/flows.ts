@@ -12,9 +12,10 @@ import { discardDraft, publishDraft, saveDraft } from "../../domain/flows/drafts
 import { switchFlow } from "../../domain/flows/switching.ts";
 import { changesIn, flowInFull, listFlows, type Flow } from "../../domain/flows/flows.ts";
 import { stepMessages } from "../../domain/flows/step-messages.ts";
+import { wordingStandings } from "../../domain/messages/wordings.ts";
 import { MESSAGE_CONSENTS } from "../../policy/consents.ts";
 import { FLOW_EVENTS, FlowDefinition, StepLocks } from "../../policy/flows.ts";
-import { WORDING_STANDINGS } from "../../policy/wording-standings.ts";
+import { mostPressing, WORDING_STANDINGS, type WordingStanding } from "../../policy/wording-standings.ts";
 
 const ProblemsSchema = z.array(z.string()).openapi({
   description:
@@ -50,6 +51,9 @@ const FlowSummarySchema = z
     messages: z.array(z.string()).openapi({ description: "The message each step sends, in the order of the steps." }),
     calls: z.number().int().openapi({ description: "How many of its steps call the client." }),
     awaiting: z.number().int().openapi({ description: "How many of its messages WhatsApp has not approved." }),
+    new_words: z.union([z.enum(WORDING_STANDINGS), z.null()]).openapi({
+      description: "Where its messages' new words stand, the most pressing of them; null where none has any.",
+    }),
     version: z.union([z.number().int(), z.null()]).openapi({ description: "The version in force, if any." }),
     ...publishedFields,
     draft: z.union([z.number().int(), z.null()]).openapi({ description: "The draft's number; null without one." }),
@@ -101,6 +105,9 @@ const StepMessageSchema = z
     hi: z.union([StepWordsSchema, z.null()]).openapi({ description: "Null where no Hindi is written." }),
     hi_approved: z.boolean().openapi({
       description: "Whether WhatsApp has approved the Hindi; until it has, everyone gets the English.",
+    }),
+    new_words: z.union([z.enum(WORDING_STANDINGS), z.null()]).openapi({
+      description: "Where its new words stand; null where it has none.",
     }),
   })
   .strict()
@@ -303,7 +310,12 @@ const switchRoute = opsRoute({
 
 const shownOf = ({ in_force, draft }: Flow): FlowDefinition | null => (in_force ?? draft)?.definition ?? null;
 
-function summaryOf(flow: Flow, unapproved: ReadonlySet<string>) {
+interface Standings {
+  readonly unapproved: ReadonlySet<string>;
+  readonly newWords: ReadonlyMap<string, WordingStanding>;
+}
+
+function summaryOf(flow: Flow, { unapproved, newWords }: Standings) {
   const { id, name, on, locked, in_force, draft, problems, in_it } = flow;
   const definition = shownOf(flow);
   const messages = definition?.steps.flatMap((step) => (step.kind === "message" ? [step.template] : [])) ?? [];
@@ -318,6 +330,7 @@ function summaryOf(flow: Flow, unapproved: ReadonlySet<string>) {
     only_for: definition?.only_for ?? [],
     messages,
     awaiting: messages.filter((template) => unapproved.has(template)).length,
+    new_words: mostPressing(messages.flatMap((template) => newWords.get(template) ?? [])),
     calls: definition?.steps.filter(({ kind }) => kind === "call").length ?? 0,
     version: in_force?.version ?? null,
     published_at: in_force?.published_at ?? null,
@@ -390,12 +403,13 @@ export function registerOpsFlows(app: App): void {
 
   app.openapi(listRoute, async (c) => {
     const flows = await listFlows(c.env.DB, c.var.deps.now(), c.var.log);
-    const { messages: said } = await stepMessages(
-      c.env.DB,
-      flows.flatMap((flow) => shownOf(flow) ?? []),
-    );
+    const definitions = flows.flatMap((flow) => shownOf(flow) ?? []);
+    const [{ messages: said }, newWords] = await Promise.all([
+      stepMessages(c.env.DB, definitions),
+      wordingStandings(c.env.DB),
+    ]);
     const unapproved = new Set(said.flatMap(({ template, approved }) => (approved ? [] : [template])));
-    return c.json({ flows: flows.map((flow) => summaryOf(flow, unapproved)) }, 200);
+    return c.json({ flows: flows.map((flow) => summaryOf(flow, { unapproved, newWords })) }, 200);
   });
 
   app.openapi(flowRoute, async (c) => {

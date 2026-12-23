@@ -91,6 +91,18 @@ test("lists each flow with what starts it, who is in it and what there is to do,
   await expect(page.getByRole("heading", { level: 1, name: DEMO })).toBeVisible();
 });
 
+test("says which flow has new words to see to, on the list and on the message's card", async ({ page }) => {
+  const listed = { flows: FLOWS.flows.map((flow) => (flow.id === "after" ? { ...flow, new_words: "draft" } : flow)) };
+  const messages = AFTER_THE_DEMO.messages.map((said, at) => (at === 0 ? { ...said, new_words: "refused" } : said));
+  await open(page, {
+    "GET /api/flows": json(listed),
+    "GET /api/flows/{id}": json({ flow: { ...AFTER_THE_DEMO, messages } }),
+  });
+  await expect(at(page, "follow_up")).toContainText(copy.refused);
+  await page.goto("/settings/flows");
+  await expect(page.getByRole("row").filter({ hasText: DEMO })).toContainText(flows.newWords.draft);
+});
+
 test("says which flow has a step out of order, on the list and on its page", async ({ page }) => {
   const problems = ["two_days leads to nowhere, which is missing"];
   const broken = { flows: FLOWS.flows.map((flow) => (flow.id === "after" ? { ...flow, problems } : flow)) };

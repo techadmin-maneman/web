@@ -13,6 +13,7 @@ import { comingInto, type Coming, type ComingReads } from "./coming.ts";
 import { draftState, faultsOf, markOf, type DraftState } from "./draft-state.ts";
 import { stepOf, versionOf as runVersionOf } from "./runs.ts";
 import { TIMED_SOURCES } from "./sources.ts";
+import type { WordingStanding } from "../../policy/wording-standings.ts";
 import { wordingStandings } from "../messages/wordings.ts";
 import { stepMessages, type StepMessage } from "./step-messages.ts";
 
@@ -200,7 +201,7 @@ export interface FlowInFull extends Flow {
   /** How many clients are still on a version before the one in force, which they finish on. */
   readonly on_older: number;
   /** What the messages of the version in force and of the draft say now. */
-  readonly messages: StepMessage[];
+  readonly messages: (StepMessage & { readonly new_words: WordingStanding | null })[];
   /** What an edit made now is made from: the draft, or the version in force without one; null with neither. */
   readonly mark: string | null;
   /** Null without a draft. */
@@ -253,7 +254,7 @@ export async function flowInFull(db: D1Database, id: string, now: Date, log: Log
     on_older: clientsIn(id, older) ?? 0,
     links: linksNow(flow.versions, valueOf),
     reminder_hour: valueOf({ setting: "reminder_hour" }),
-    messages: said.messages,
+    messages: said.messages.map((each) => ({ ...each, new_words: standings.get(each.template) ?? null })),
     mark: edited === null ? null : await markOf(edited),
     draft_state: await draftState(db, id, {
       was,

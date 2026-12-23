@@ -45,15 +45,32 @@ export function Changed({ page, part }: { page: FlowPage; part: string }) {
   return page.flow.changed.has(part) ? <ChangedDot /> : null;
 }
 
-/** Whether a message that is on waits for WhatsApp to approve it. */
-const isWithWhatsApp = (page: FlowPage, step: FlowStep): boolean =>
-  step.kind === "message" && step.off !== true && messageOf(page.flow, step)?.approved === false;
+type Standing = NonNullable<FlowPage["flow"]["messages"][number]["new_words"]>;
+
+/** What a message's card says of its new words. */
+const NEW_WORDS = {
+  draft: [copy.toApprove, "attention"],
+  not_received: [copy.toApprove, "attention"],
+  approved: [copy.withWhatsApp, "attention"],
+  with_whatsapp: [copy.withWhatsApp, "attention"],
+  refused: [copy.refused, "error"],
+  unreadable: [copy.unread, "error"],
+} as const satisfies Record<Standing, readonly [string, string]>;
+
+/** What is to see to in the words of a message that is on: its new ones, or its own while WhatsApp has yet to pass them. */
+function wordsBadge(page: FlowPage, step: FlowStep) {
+  if (step.kind !== "message" || step.off === true) return null;
+  const message = messageOf(page.flow, step);
+  if ((message?.new_words ?? null) !== null) return NEW_WORDS[message?.new_words ?? "draft"];
+  return message?.approved === false ? NEW_WORDS.with_whatsapp : null;
+}
+const isWithWhatsApp = (page: FlowPage, step: FlowStep): boolean => wordsBadge(page, step)?.[0] === copy.withWhatsApp;
 
 /** What is to see to on a message or a call; nothing where all is well. */
 export function StepBadge({ page, step }: { page: FlowPage; step: Reach }) {
   if (step.off === true) return <Badge tone="neutral">{copy.off}</Badge>;
-  if (!isWithWhatsApp(page, step)) return null;
-  return <Badge tone="attention">{copy.withWhatsApp}</Badge>;
+  const [words, tone] = wordsBadge(page, step) ?? [];
+  return tone === undefined ? null : <Badge tone={tone}>{words}</Badge>;
 }
 
 /** The first of what a message or a call says, on one line; a call's past its hello. */

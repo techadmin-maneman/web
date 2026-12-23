@@ -23,6 +23,7 @@ interface Summary {
   in_it: number | null;
   calls: number;
   awaiting: number;
+  new_words: string | null;
 }
 
 interface Version {
@@ -35,7 +36,7 @@ interface Version {
 
 interface Flow extends Omit<
   Summary,
-  "starts" | "only_for" | "messages" | "calls" | "awaiting" | "draft" | "published_by"
+  "starts" | "only_for" | "messages" | "calls" | "awaiting" | "new_words" | "draft" | "published_by"
 > {
   step_locks: Record<string, string> | null;
   versions: Version[];
@@ -49,6 +50,7 @@ interface Flow extends Omit<
     en: { body: string; buttons: string[]; stop: string | null } | null;
     hi: { body: string } | null;
     hi_approved: boolean;
+    new_words: string | null;
   }[];
 }
 
@@ -308,8 +310,17 @@ describe("the flows", () => {
     };
     const before = await said("payments", "advance_link_v1");
     await reworded("advance_link_v1", "with_whatsapp");
-    expect(await said("payments", "advance_link_v1")).toEqual(before);
+    const listed = async () => (await flows()).find(({ id }) => id === "payments")?.new_words;
+    expect([before?.new_words, await said("payments", "advance_link_v1")]).toEqual([
+      null,
+      { ...before, new_words: "with_whatsapp" },
+    ]);
+    // The list tells the one that needs someone soonest.
+    expect(await listed()).toBe("with_whatsapp");
+    await reworded("custom_order_paid_v1", "refused");
+    expect(await listed()).toBe("refused");
     await run("UPDATE message_wording_texts SET status = 'passed'");
+    expect(await listed()).toBeNull();
     // Only its new words have a Hindi, so its samples are the English ones.
     expect(await said("payments", "advance_link_v1")).toMatchObject({
       approved: true,

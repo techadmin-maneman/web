@@ -42744,6 +42744,8 @@ export interface components {
             hi: components["schemas"]["FlowMessageWords"] | null;
             /** @description Whether WhatsApp has approved the Hindi; until it has, everyone gets the English. */
             hi_approved: boolean;
+            /** @description Where its new words stand; null where it has none. */
+            new_words: ("draft" | "approved" | "with_whatsapp" | "not_received" | "refused" | "unreadable") | null;
         };
         FlowMessageWords: {
             body: string;
@@ -43205,6 +43207,8 @@ export interface components {
             calls: number;
             /** @description How many of its messages WhatsApp has not approved. */
             awaiting: number;
+            /** @description Where its messages' new words stand, the most pressing of them; null where none has any. */
+            new_words: ("draft" | "approved" | "with_whatsapp" | "not_received" | "refused" | "unreadable") | null;
             /** @description The version in force, if any. */
             version: number | null;
             /** @description Null for the draft. */

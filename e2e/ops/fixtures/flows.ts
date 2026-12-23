@@ -128,6 +128,7 @@ export const AFTER_THE_DEMO: Flow = {
       en: { body: "Hi Rohit, your demo is done.\nAny question, reply here.", buttons: ["Open the app"], stop: null },
       hi: { body: "नमस्ते Rohit, आपका डेमो हो गया।", buttons: ["ऐप खोलें"], stop: null },
       hi_approved: false,
+      new_words: null,
     },
     {
       template: "fit_last_nudge_v1",
@@ -136,6 +137,7 @@ export const AFTER_THE_DEMO: Flow = {
       en: { body: "Hi Rohit, still thinking it over?", buttons: ["Book"], stop: "Stop these messages" },
       hi: null,
       hi_approved: false,
+      new_words: null,
     },
   ],
   waiting: { few_hours: 1, ring: 2, week_none: 3 },
@@ -254,6 +256,7 @@ const AFTER_LISTED: Listed = {
   messages: ["consultation_follow_up_v3", "fit_last_nudge_v1"],
   calls: 1,
   awaiting: 0,
+  new_words: null,
   version: 1,
   published_at: "2027-08-30T06:00:00.000Z",
   published_by: null,
