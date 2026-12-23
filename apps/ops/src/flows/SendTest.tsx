@@ -75,6 +75,7 @@ export function SendTest({ name, people, languages, send, sending, onSent, onClo
           {(control) => (
             <KeySelect
               control={control}
+              disabled={busy}
               value={to}
               choices={people}
               onChange={(next) => {
@@ -88,6 +89,7 @@ export function SendTest({ name, people, languages, send, sending, onSent, onClo
           {(control) => (
             <KeySelect
               control={control}
+              disabled={busy}
               value={language}
               choices={LANGUAGES.filter(([each]) => languages.includes(each))}
               onChange={(next) => {

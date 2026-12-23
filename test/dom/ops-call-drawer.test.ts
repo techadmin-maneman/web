@@ -165,7 +165,7 @@ describe("a call's words changed in its drawer", () => {
     const offered = pencils().length;
     expect(offered).toBeGreaterThan(0);
     await press(copy.versions.now);
-    expect(text()).toContain("Hello Rohan, a word?");
+    expect(text()).toContain("Hello Rohit, a word?");
     expect(pencils()).toHaveLength(0);
     await press(copy.versions.new);
     expect(pencils()).toHaveLength(offered);
@@ -190,8 +190,8 @@ describe("a call's new words approved", () => {
     await open(draft);
     write = takes(approved);
     await press(copy.approve.title);
-    expect(text()).toContain("Hi Rohan, is now good?");
-    expect(text()).toContain("नमस्ते रोहन, अभी ठीक है?");
+    expect(text()).toContain("Hi Rohit, is now good?");
+    expect(text()).toContain("नमस्ते रोहित, अभी ठीक है?");
     await press(copy.approve.both);
     expect(sent).toEqual([{ call: "POST /words/approve", body: { revision: DRAFT } }]);
     expect(text()).toContain(callSaid.notes.approved);

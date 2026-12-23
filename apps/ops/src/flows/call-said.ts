@@ -12,7 +12,7 @@ export type CallStanding = components["schemas"]["CallStanding"];
 export type CallWords = components["schemas"]["CallWords"];
 
 const DETAILS = [
-  { mark: "{{1}}", name: "first name", en: "Rohan", hi: "रोहन" },
+  { mark: "{{1}}", name: "first name", en: "Rohit", hi: "रोहित" },
 ] as const satisfies readonly StepSaid["details"][number][];
 
 const textIn = (held: { readonly words: CallWords } | null, language: Language): string | null =>

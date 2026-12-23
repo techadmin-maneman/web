@@ -120,6 +120,8 @@ describe("a test of a call's words", () => {
     await send();
     expect(sent).toEqual([{ to: NEHA, language: "hi", revision: GOING }]);
     expect(text()).toContain(callSaid.test.calling("Neha"));
+    // Another chosen now would be named as the one being called.
+    for (const box of document.querySelectorAll("select")) expect(box.disabled).toBe(true);
     await pass(3000);
     expect(text()).toContain(callSaid.test.calling("Neha"));
     await pass(3000);

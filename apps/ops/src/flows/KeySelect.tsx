@@ -9,13 +9,16 @@ export function KeySelect(props: {
   readonly value: string;
   readonly choices: readonly (readonly [key: string, words: string])[];
   readonly onChange: (key: string) => void;
+  /** Out of use, while what it was chosen for is on its way. */
+  readonly disabled?: boolean;
 }) {
-  const { control, value, choices, onChange } = props;
+  const { control, value, choices, onChange, disabled } = props;
   return (
     <Select
       {...control}
       width="area"
       value={value}
+      disabled={disabled}
       onChange={(event) => {
         onChange(event.target.value);
       }}

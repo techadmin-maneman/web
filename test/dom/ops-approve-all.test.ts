@@ -172,7 +172,7 @@ describe("a flow's new words approved together", () => {
     });
 
     it("read it by its own look, and approve it last, as it was read", async () => {
-      for (const said of ["First call", "Hello Rohan, is now good?", "Thank you."]) expect(text()).toContain(said);
+      for (const said of ["First call", "Hello Rohit, is now good?", "Thank you."]) expect(text()).toContain(said);
       await press(copy.approve.all);
       expect(approved.at(-1)).toEqual(["ring", FIRST]);
       expect([approved.length, onClose.mock.calls.length]).toEqual([3, 1]);
