@@ -1,0 +1,187 @@
+// What each step of a flow says on the page, put together from its row and the page's words (../content/flows.ts): how
+// long a wait is, what a path is for, when a message goes and how late it still may.
+
+import type { FlowDefinition, FlowStep, Length } from "@rules/policy/flows.ts";
+import { dayClock } from "@maneman/web-kit/dates";
+import {
+  ASKS,
+  AWAITED,
+  COUNTED_MESSAGE,
+  COUNTED_VISIT,
+  EVENTS,
+  FACTS,
+  NOT_FACTS,
+  RESULTS,
+  steps as copy,
+} from "../content/flows.ts";
+
+type Of<Kind extends FlowStep["kind"]> = Extract<FlowStep, { kind: Kind }>;
+type Condition = Of<"branch">["paths"][number]["when"][number];
+type Timed = Exclude<Of<"wait">["until"], { events: unknown }>;
+type Moment = Extract<Timed, { after: unknown }>["after"];
+
+/** A flow as its steps' words read it: its version, and what the settings it links to stand at. */
+export interface FlowRead {
+  readonly id: string;
+  readonly definition: FlowDefinition;
+  readonly links: readonly { readonly setting: string; readonly key?: string; readonly value: number | null }[];
+  readonly reminder_hour: number | null;
+}
+
+const upper = (words: string): string => words.replace(/^./, (first) => first.toUpperCase());
+/** For the middle of a line: "WhatsApp" and "UPI" keep their capitals. */
+export const lower = (words: string): string =>
+  words.replace(/^(?!WhatsApp)[A-Z](?=[a-z’ ])/, (first) => first.toLowerCase());
+
+/** A length's unit and the number it stands at, its setting's where it links to one; null where that names none. */
+function amountOf(flow: FlowRead, length: Length): { unit: keyof typeof copy.units; many: number | null } {
+  const [unit, amount] = Object.entries(length)[0] as [keyof typeof copy.units, number | FlowAmount];
+  if (typeof amount === "number") return { unit, many: amount };
+  const value = flow.links.find((link) => link.setting === amount.setting && link.key === amount.key)?.value ?? null;
+  return { unit, many: value === null ? null : value + (amount.plus ?? 0) };
+}
+interface FlowAmount {
+  readonly setting: string;
+  readonly key?: string;
+  readonly plus?: number;
+}
+
+/** "3 hours", "1 day"; minutes that make whole hours are said in hours. */
+export function lengthWords(flow: FlowRead, length: Length): string {
+  const { unit, many } = amountOf(flow, length);
+  if (many === null) return copy.someTime;
+  const inHours = unit === "minutes" && many > 0 && many % 60 === 0;
+  const [one, several] = copy.units[inHours ? "hours" : unit];
+  const said = inHours ? many / 60 : many;
+  return `${String(said)} ${said === 1 ? one : several}`;
+}
+
+const visitOf = (flow: FlowRead, step: string): string =>
+  COUNTED_VISIT[`${flow.id}.${step}`] ?? COUNTED_VISIT[flow.id] ?? copy.visit;
+
+function momentWords(flow: FlowRead, step: string, moment: Moment): string {
+  if (typeof moment === "object") return COUNTED_MESSAGE[`${flow.id}.${moment.step}`] ?? copy.message;
+  if (moment === "visit") return visitOf(flow, step);
+  return { credits_end: copy.runOut, service_due: copy.due, trigger: copy.begins }[moment];
+}
+
+export function waitWords(flow: FlowRead, { id, until }: Of<"wait">): string {
+  if ("events" in until) {
+    const [event] = until.events;
+    if (event === undefined) return copy.someTime;
+    const awaited = AWAITED[event] ?? copy.until(EVENTS[event]);
+    return until.longest === null ? awaited : `${awaited}, ${copy.atMost(lengthWords(flow, until.longest))}`;
+  }
+  const isBefore = "before" in until;
+  const moment = isBefore ? until.before : until.after;
+  const what = momentWords(flow, id, moment);
+  const { unit, many } = amountOf(flow, until.by);
+  if (many === 0) {
+    if (moment === "credits_end" || moment === "service_due") return copy.theDay(what);
+    return copy.asSoonAs(moment === "visit" ? copy.starts(what) : what);
+  }
+  if (isBefore && moment === "visit" && unit === "days" && many === 1) return copy.dayBefore(what);
+  return (isBefore ? copy.before : copy.after)(lengthWords(flow, until.by), what);
+}
+
+/** What a branch's condition says, as a path's label. */
+function conditionWords(flow: FlowRead, asked: Condition): string {
+  if ("fact" in asked) return FACTS[asked.fact];
+  if ("not" in asked) return NOT_FACTS[asked.not] ?? copy.not(lower(FACTS[asked.not]));
+  if ("event" in asked) return upper(EVENTS[asked.event]);
+  if ("sent" in asked) {
+    return "days" in asked.within ? copy.remindedToday : copy.toldWithin(lengthWords(flow, asked.within));
+  }
+  if ("within" in asked) return copy.within(lengthWords(flow, asked.within));
+  if ("result" in asked) {
+    const message = COUNTED_MESSAGE[`${flow.id}.${asked.step}`];
+    if (asked.result === "not_sent" && message !== undefined) return copy.didntGo(upper(message));
+    return RESULTS[asked.result] ?? asked.result;
+  }
+  const call = flow.definition.steps.find((step) => step.id === asked.step);
+  const name = (call?.kind === "call" ? call.asks.find(({ key }) => key === asked.answer)?.name : undefined) ?? "";
+  if ("known" in asked) return copy.answered(name, copy.known);
+  if (typeof asked.is === "string") return copy.answered(name, asked.is);
+  return copy.answered(name, asked.is ? copy.yes : copy.no);
+}
+
+/** A path's conditions as one line: "A fit is booked or a patch is on order". */
+export function whenWords(flow: FlowRead, when: readonly Condition[]): string {
+  const said = when.map((asked, at) => (at === 0 ? upper : lower)(conditionWords(flow, asked)));
+  const last = said.pop() ?? "";
+  return said.length === 0 ? last : `${said.join(", ")} or ${last}`;
+}
+
+export const askWords = (flow: FlowRead, step: string): string => ASKS[`${flow.id}.${step}`] ?? copy.which;
+
+export function goesWords(flow: FlowRead, { goes }: Of<"message">): string {
+  if (goes === "any_time") return copy.atOnce;
+  if (flow.reminder_hour === null) return copy.fromReminderHour;
+  return copy.fromHour(dayClock(`${String(flow.reminder_hour).padStart(2, "0")}:00`));
+}
+
+/** The waits nearest a step, before it or after it, each found by the way the steps lead. */
+function nearestWait(
+  flow: FlowRead,
+  from: string,
+  way: "before" | "after",
+  counts: (wait: Of<"wait">) => boolean = () => true,
+): Of<"wait"> | null {
+  const { steps } = flow.definition;
+  const leads = (step: FlowStep): string[] => {
+    if (step.kind === "end") return [];
+    return step.kind === "branch" ? [...step.paths.map(({ next }) => next), step.otherwise] : [step.next];
+  };
+  const seen = new Set<string>([from]);
+  const left = [from];
+  for (let id = left.shift(); id !== undefined; id = left.shift()) {
+    const at = id;
+    const here = steps.find((step) => step.id === at);
+    const beside =
+      way === "before"
+        ? steps.filter((step) => leads(step).includes(at))
+        : steps.filter((step) => here !== undefined && leads(here).includes(step.id));
+    const wait = beside.find((step) => step.kind === "wait" && counts(step));
+    if (wait !== undefined) return wait;
+    for (const step of beside) if (!seen.has(step.id)) left.push(step.id);
+    for (const step of beside) seen.add(step.id);
+  }
+  return null;
+}
+
+/** Till when a message may still go, as a line goes on: "until 2 days after the demo"; null where it always may. */
+export function lateWords(flow: FlowRead, { id, late }: Of<"message">): string | null {
+  if (late === "any") return null;
+  if (late === "same_day") return copy.thatDay;
+  if (late === "until_next_wait") {
+    const next = nearestWait(flow, id, "after");
+    return next === null ? null : lower(copy.until(lower(waitWords(flow, next))));
+  }
+  // Only a wait that counts down has its moment still to come.
+  const before = nearestWait(flow, id, "before", ({ until }) => late !== "until_moment" || "before" in until);
+  const until = before === null || "events" in before.until ? null : before.until;
+  if (late === "until_moment") {
+    if (before === null || until === null) return lower(copy.until(copy.starts(visitOf(flow, id))));
+    const moment = "before" in until ? until.before : until.after;
+    const what = momentWords(flow, before.id, moment);
+    return lower(copy.until(moment === "visit" ? copy.starts(what) : what));
+  }
+  // Hours past a wait of hours after the visit are said from the visit, where the two make whole days.
+  const more = amountOf(flow, late);
+  if (before !== null && until !== null && "after" in until && more.unit === "hours" && more.many !== null) {
+    const waited = amountOf(flow, until.by);
+    const total = waited.unit === "hours" && waited.many !== null ? waited.many + more.many : null;
+    if (total !== null && total % 24 === 0) {
+      const what = momentWords(flow, before.id, until.after);
+      return lower(copy.until(copy.after(lengthWords(flow, { days: total / 24 }), what)));
+    }
+  }
+  return copy.orWithin(lengthWords(flow, late));
+}
+
+/** "3 messages, 2 calls": what reaches a client, counted together. */
+export const reachWords = (steps: readonly { readonly kind: string }[]): string =>
+  copy.reaches(
+    steps.filter(({ kind }) => kind === "message").length,
+    steps.filter(({ kind }) => kind === "call").length,
+  );

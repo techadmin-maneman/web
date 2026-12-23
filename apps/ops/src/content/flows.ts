@@ -392,3 +392,46 @@ export const MESSAGES: Readonly<Record<string, string>> = {
   "account.deletion_done": "Account deleted",
   "account.deletion_refused": "Deletion refused",
 };
+
+const counted = (many: number, one: string, several: string): string => `${String(many)} ${many === 1 ? one : several}`;
+
+/** What the steps' own words are made of (src/flows/step-words.ts). */
+export const steps = {
+  units: { days: ["day", "days"], hours: ["hour", "hours"], minutes: ["minute", "minutes"] },
+  /** A length whose setting names no number. */
+  someTime: "Some time",
+  visit: "the visit",
+  message: "the message",
+  runOut: "they run out",
+  due: "the service is due",
+  begins: "it starts",
+  until: (what: string) => `Until ${what}`,
+  atMost: (length: string) => `${length} at most`,
+  after: (length: string, what: string) => `${length} after ${what}`,
+  before: (length: string, what: string) => `${length} before ${what}`,
+  dayBefore: (what: string) => `The day before ${what}`,
+  theDay: (what: string) => `The day ${what}`,
+  asSoonAs: (what: string) => `As soon as ${what}`,
+  starts: (what: string) => `${what} starts`,
+  not: (fact: string) => `Not: ${fact}`,
+  within: (length: string) => `Within ${length}`,
+  remindedToday: "Reminded in the last day",
+  toldWithin: (length: string) => `Told in the last ${length}`,
+  didntGo: (message: string) => `${message} didn’t go`,
+  answered: (name: string, answer: string) => `${name}: ${answer}`,
+  yes: "yes",
+  no: "no",
+  known: "known",
+  atOnce: "At once",
+  fromHour: (hour: string) => `From ${hour}`,
+  fromReminderHour: "From the reminder hour",
+  thatDay: "that day only",
+  orWithin: (length: string) => `or within ${length}`,
+  which: "Which?",
+  whatStarted: "What started it?",
+  reaches: (messages: number, calls: number): string =>
+    [
+      ...(messages > 0 ? [counted(messages, "message", "messages")] : []),
+      ...(calls > 0 ? [counted(calls, "call", "calls")] : []),
+    ].join(", ") || "Nothing sent",
+};
