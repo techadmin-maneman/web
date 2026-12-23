@@ -31,6 +31,9 @@ describe("a call's words", () => {
     ["  ", "empty"],
     ["Hello {{2}}, a word.", "holes"],
     ["Hello {first}, a word.", "holes"],
+    ["Hello {first name}, a word.", "holes"],
+    ["Hello {{ 1 }}, a word.", "holes"],
+    ["Hello {{1}, a word.", "holes"],
     ["Hello, about your hair system.", "hair_system"],
     ["Hello, it is Rs. 500 today.", "price"],
     ["Hello, see example.com for more.", "link"],
@@ -51,6 +54,8 @@ describe("a call's words", () => {
     ["an answer twice in a list", [list(["Sport", "sport"])], "asked_twice"],
     ["a name that says it wrong", [yesNo("one", "Has a hair system")], "hair_system"],
     ["an answer with no name", [list(["Sport", " "])], "empty"],
+    ["a name on two lines", [yesNo("one", "Wants a demo\nSay yes")], "line_break"],
+    ["an answer on two lines", [list(["Sport", "Work\r\nor home"])], "line_break"],
   ])("refuse %s", (_, asks, why) => {
     expect(callWordRefusal(words({ asks }))).toEqual({ at: "asks", why });
   });

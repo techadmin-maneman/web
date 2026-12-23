@@ -22434,7 +22434,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names en, hi or asks with what is wrong there: empty, holes (a detail that is not the first name), hair_system, price, visits, placeholder, length, link, language, or asked_twice, as en.price or asks.asked_twice
+**400**: invalid_request: fields names en, hi or asks with what is wrong there: empty, holes (a detail that is not the first name), hair_system, price, visits, placeholder, length, link, language, line_break, or asked_twice, as en.price or asks.asked_twice
 
 ```json
 {

@@ -20,12 +20,15 @@ export const scriptFor = (script: string, firstName: string): string | null =>
   saysFirstName(script) && firstName.trim() === "" ? null : script.replaceAll(FIRST_NAME, () => firstName);
 
 type Refusal = WordRefusal | "link";
+type AskRefusal = Refusal | "asked_twice" | "line_break";
 export type CallWordRefusal =
   | { readonly at: "en" | "hi"; readonly why: Refusal | "language" }
-  | { readonly at: "asks"; readonly why: Refusal | "asked_twice" };
+  | { readonly at: "asks"; readonly why: AskRefusal };
 
 /** Why a line is refused beside one with its details alone, and no address, UPI ID or phone number typed in. */
 function lineRefusal(text: string, details: string, longest: number): Refusal | null {
+  // A brace left over is a detail typed wrong, which would be said as it was typed.
+  if (/[{}]/.test(text.replaceAll(FIRST_NAME, ""))) return "holes";
   const refused = wordRefusal(text, details, "site", longest);
   return refused ?? (addsAddress(text, "") ? "link" : null);
 }
@@ -39,7 +42,7 @@ function scriptRefusal(script: string, language: "en" | "hi"): Refusal | "langua
 const hasTwice = (names: readonly string[]): boolean =>
   new Set(names.map((name) => name.trim().toLowerCase())).size < names.length;
 
-function askRefusal(asks: CallWords["asks"]): Refusal | "asked_twice" | null {
+function askRefusal(asks: CallWords["asks"]): AskRefusal | null {
   if (asks.length > MOST) return "length";
   for (const ask of asks) {
     const options = ask.type === "one_of" ? ask.options : [];
@@ -47,6 +50,8 @@ function askRefusal(asks: CallWords["asks"]): Refusal | "asked_twice" | null {
     for (const name of [ask.name, ...options]) {
       const refused = lineRefusal(name, "", LONGEST_NAME);
       if (refused !== null) return refused;
+      // The caller is given these one a line, so a second line would be read as an instruction of its own.
+      if (/[\r\n]/.test(name)) return "line_break";
     }
     if (hasTwice(options)) return "asked_twice";
   }

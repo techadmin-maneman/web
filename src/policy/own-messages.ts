@@ -47,7 +47,7 @@ export const withBookingLink = (text: string, address: string): string =>
 export const withoutBookingLink = (text: string, address: string): string =>
   text.replaceAll(address, () => hole("booking_link"));
 
-const HOLES = /\{\{\d+\}\}|\{[a-zA-Z]+\}/g;
+const HOLES = /\{\{\d+\}\}/g;
 
 export type OwnWordRefusal = WordRefusal | "link" | "language" | "visit_day";
 
@@ -61,7 +61,8 @@ export function ownWordRefusal(
   }: { readonly language: "en" | "hi"; readonly aboutVisit: boolean; readonly longest: number },
 ): OwnWordRefusal | null {
   const known = new Set(Object.values(OWN_DETAILS).map((number) => `{{${String(number)}}}`));
-  if ([...text.matchAll(HOLES)].some(([each]) => !known.has(each))) return "holes";
+  // A brace left over is a detail typed wrong, which would go out as it was typed.
+  if (/[{}]/.test(text.replace(HOLES, (each) => (known.has(each) ? "" : each)))) return "holes";
   if (!aboutVisit && text.includes(hole("visit_day"))) return "visit_day";
   if (text.length > longest) return "length";
   // There are no words before these, so they are read beside a text with their details alone, a line for a line.
