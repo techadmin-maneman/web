@@ -27,6 +27,18 @@ it("draws the version in force where there is no draft, and the draft where noth
   expect(drawn(flowWith(null, [version(3, 3)]), "live")).toBe(3);
 });
 
+it("says a draft is out of order by its waits alone, and the version in force by anything wrong with it", () => {
+  const nowhere = { ...version(3, 3), problems: ["order leads to nowhere, which is missing"] };
+  const swapped = { ...nowhere, swapped: [{ step: "wait_2", before: "wait_1" }] } as unknown as typeof nowhere;
+  const isOutOfOrder = (flow: Flow, shown: "draft" | "live") => viewOf(flow, shown)?.isOutOfOrder;
+  expect(isOutOfOrder(flowWith(2, [nowhere, version(2, 2)]), "draft")).toBe(false);
+  expect(isOutOfOrder(flowWith(2, [swapped, version(2, 2)]), "draft")).toBe(true);
+  expect(isOutOfOrder(flowWith(2, [swapped, version(2, 2)]), "live")).toBe(false);
+  expect(isOutOfOrder(flowWith(2, [{ ...version(2, 2), problems: nowhere.problems }]), "draft")).toBe(true);
+  const unread = { ...flowWith(2, [version(2, 2)]), problems: ["its locks cannot be read"] };
+  expect(isOutOfOrder(unread, "draft")).toBe(true);
+});
+
 const { steps } = definition;
 const branch = steps.find((step) => step.kind === "branch");
 
