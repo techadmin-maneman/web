@@ -8,7 +8,7 @@ import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { ENGINE } from "../../../src/policy/flows.ts";
 import type { OutboundMessage } from "../../../src/providers/messaging/index.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
-import { captureLogs, fakeDependencies, markDatabase } from "../helpers.ts";
+import { captureLogs, fakeDependencies, markDatabase } from "../basics.ts";
 import { aConsent } from "../fixtures/index.ts";
 import { eraseByMobile } from "../erasing.ts";
 import { FIRST, KEPT, merge, MERGED, rows, SECOND, twoRecords } from "../merging/merged.ts";

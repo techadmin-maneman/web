@@ -3,7 +3,6 @@
 
 import { MESSAGE_KINDS, type MessageKind } from "./message-kinds.ts";
 import type { MessagePurpose } from "../policy/consents.ts";
-import type { WordedMessage } from "../policy/own-messages.ts";
 import { isOneOf } from "../lib/one-of.ts";
 
 export const TEMPLATES = {
@@ -279,6 +278,12 @@ export const TEMPLATES = {
 
 /** A template's name: a misspelt one is a type error, never a message that does not go. */
 export type TemplateName = keyof typeof TEMPLATES;
+
+/** The ID of a message ops wrote, which a flow's step names it by: no template of the code's begins so. */
+export type OwnMessageId = `own_${string}`;
+
+/** A message whose words ops may give: one of the code's, or one they wrote. */
+export type WordedMessage = TemplateName | OwnMessageId;
 
 /** The templates Growth may send a cohort's members, each under the launch alert's consent (`cohort_message`). */
 export const COHORT_TEMPLATES = ["cohort_consultation_v1", "cohort_app_v1"] as const satisfies readonly TemplateName[];

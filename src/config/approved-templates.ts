@@ -4,11 +4,10 @@
 // A link a text ends with becomes a button, since a template may not end on a variable.
 
 import { HINDI_BUTTONS, HINDI_LINKS, HINDI_TEXTS } from "./hindi-templates.ts";
-import { RESULT_TEMPLATE, sendsToApp, TEMPLATES, type TemplateName } from "./message-templates.ts";
+import { RESULT_TEMPLATE, sendsToApp, TEMPLATES, type TemplateName, type WordedMessage } from "./message-templates.ts";
 import { QUESTIONS_WORDS } from "./questions-form.ts";
 import { NEXT_VERSION } from "./template-versions.ts";
 import type { ChatLanguage } from "./whatsapp-menu.ts";
-import type { WordedMessage } from "../policy/own-messages.ts";
 
 export { AWAITING_APPROVAL, inForce, NEXT_VERSION } from "./template-versions.ts";
 

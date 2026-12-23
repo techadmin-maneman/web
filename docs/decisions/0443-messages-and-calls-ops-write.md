@@ -62,4 +62,4 @@ button to stop it, or say a detail there is nothing for. WhatsApp may file as pr
   `test/worker/messages/own-messages.test.ts`, `test/worker/messages/own-messages-at-whatsapp.test.ts`,
   `test/worker/messages/own-messages-routes.test.ts`, `test/worker/flows/own-sends.test.ts`,
   `test/worker/flows/own-steps.test.ts`, `test/worker/flows/own-people.test.ts`,
-  `test/worker/calls/call-wordings.test.ts`, `test/worker/calls/placing-calls.test.ts`
+  `test/worker/flows/call-wordings.test.ts`, `test/worker/calls/placing-calls.test.ts`

@@ -1,9 +1,9 @@
-// The words of a flow's call (src/domain/calls/call-wordings.ts), written and approved a version at a time, and what
+// The words of a flow's call (src/domain/flows/call-wordings.ts), written and approved a version at a time, and what
 // publishing a flow asks of the words ops wrote in it (src/domain/flows/publish-words.ts). All of it is made up.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { approveCallWords, callWordings, setCallWords } from "../../../src/domain/calls/call-wordings.ts";
+import { approveCallWords, callWordings, setCallWords } from "../../../src/domain/flows/call-wordings.ts";
 import { publishWordProblems } from "../../../src/domain/flows/publish-words.ts";
 import { copyMessage } from "../../../src/domain/messages/own-messages.ts";
 import { approveWording } from "../../../src/domain/messages/wording-edits.ts";

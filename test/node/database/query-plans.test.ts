@@ -180,6 +180,8 @@ const SMALL_TABLES = new Set([
   // A row a new wording ops give a message, and one a language: they grow with ops' work, not with clients.
   "message_wordings",
   "message_wording_texts",
+  // A row a message ops write themselves: they grow with ops' work, not with clients.
+  "flow_messages",
   // A row a flow of messages, and one a version of it: they grow with ops' work, not with clients.
   "flows",
   "flow_versions",

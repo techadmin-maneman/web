@@ -1,5 +1,5 @@
 // The words of a flow's call, behind Access (Growth): its script, what it finds out, its tries and its longest wait,
-// given and approved a version at a time. They are approved with us alone (src/domain/calls/call-wordings.ts).
+// given and approved a version at a time. They are approved with us alone (src/domain/flows/call-wordings.ts).
 
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
@@ -9,7 +9,7 @@ import {
   setCallWords,
   type CallAt,
   type CallWording,
-} from "../../domain/calls/call-wordings.ts";
+} from "../../domain/flows/call-wordings.ts";
 import { listFlows } from "../../domain/flows/flows.ts";
 import { isLocked } from "../../domain/messages/flow-messages.ts";
 import { actorOf } from "../../http/audit.ts";

@@ -4,7 +4,7 @@
 import { wordProblems, isAboutVisit, type OwnMessage } from "../../policy/flow-words.ts";
 import type { FlowDefinition } from "../../policy/flows.ts";
 import { isOwnMessage, OWN_DETAILS, type OwnMessageId } from "../../policy/own-messages.ts";
-import { approvedCallWords } from "../calls/call-wordings.ts";
+import { approvedCallWords } from "./call-wordings.ts";
 import { ownMessage } from "../messages/own-messages.ts";
 import { hasStop } from "../messages/template-form.ts";
 import { wordedForms, wordsStatement } from "../messages/wording-in-force.ts";
