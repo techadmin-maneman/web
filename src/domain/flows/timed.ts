@@ -8,7 +8,7 @@ import type { ValueOf } from "../../policy/flow-times.ts";
 import { ENGINE, FlowDefinition, problemsOf } from "../../policy/flows.ts";
 import type { OpsInputs } from "../platform/ops-settings.ts";
 import { hasHourCome, serve, type FlowToRun, type Pass, type Source } from "./pass.ts";
-import { messageStep, type Held } from "./step-kinds.ts";
+import { callStep, messageStep, type Held } from "./step-kinds.ts";
 
 /** The settings a timed flow's lengths link to, as the job has them. */
 export type TimedFigures = Pick<
@@ -104,7 +104,8 @@ interface TimedDone {
 /** One job's pass over the flows its sources are of. Before any city's hour has come, nothing at all is read. */
 export async function serveTimed(given: TimedPass, sources: readonly Source[]): Promise<TimedDone> {
   const { figures, held, ...rest } = given;
-  const pass: Pass = { ...rest, valueOf: figuresOf(figures), kinds: { message: messageStep(given.db, held) } };
+  const kinds = { message: messageStep(given.db, held), call: callStep };
+  const pass: Pass = { ...rest, valueOf: figuresOf(figures), kinds };
   const due = sources.filter((source) => hasHourCome(pass, source));
   if (due.length === 0) return { messages: [], flows: [] };
   const flows = await loadFlows(given.db, [...new Set(due.map(({ flow }) => flow))]);

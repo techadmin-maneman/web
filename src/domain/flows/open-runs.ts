@@ -4,8 +4,10 @@
 import { askedNotSql } from "../../lib/asked-not.ts";
 import { hasNumberSql } from "../../lib/mobile.ts";
 import type { SqlValue } from "../../lib/sql.ts";
+import type { Answers } from "../../policy/calls.ts";
 import type { Span } from "../../policy/flow-times.ts";
 import type { FlowFact, RunNow } from "../../policy/flow-walk.ts";
+import { mayBeCalledSql } from "../calls/call-stops.ts";
 import { reminderHourCame } from "../cities/city-rules.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import type { Pass, Source } from "./pass.ts";
@@ -103,12 +105,14 @@ function runOf(row: Row, reads: RunReads): OpenRun {
       facts: new Set(facts),
       done,
       waiting: new Set(steps.filter(({ state }) => state === "waiting").map(({ step }) => step)),
+      answers: new Map(Object.entries(JSON.parse(text(row, "answers")) as Record<string, Answers>)),
     },
     lastSent: new Map(Object.entries(sent).map(([kind, last]) => [kind, new Date(last)])),
     reach: {
       erased: row.erased === 1,
       hasNumber: row.has_number === 1,
       askedNot: row.asked_not === 1,
+      mayBeCalled: row.may_be_called === 1,
       agreedToVisits: row.visits_agreed === 1,
       agreedToLaunches: row.launches_agreed === 1,
       hourCame: row.hour_came === 1,
@@ -155,11 +159,14 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
          ${reads.since ?? "NULL"} AS since, ${known?.result ?? "NULL"} AS known_result, ${known?.at ?? "NULL"} AS known_at,
          (SELECT json_group_array(json_object('step', d.step, 'state', d.state, 'result', d.result, 'at', d.at))
            FROM flow_steps_done d WHERE d.run_id = r.id) AS steps,
+         (SELECT json_group_object(c.flow_step, json(c.answers)) FROM calls c
+           WHERE c.flow_run_id = r.id AND c.answers IS NOT NULL) AS answers,
          (SELECT json_group_array(e.id) FROM flow_events e WHERE e.person_id = r.person_id) AS told,
          (SELECT json_group_object(each.kind, each.at) FROM (SELECT m.kind, MAX(m.created_at) AS at
            FROM outbound_messages m WHERE ${sent} GROUP BY m.kind) each) AS sent,
          p.erased_at IS NOT NULL AS erased, ${hasNumberSql("p.mobile_e164")} AS has_number,
-         ${askedNotSql("p.id")} AS asked_not, ${latestConsentSql("p.id", "whatsapp_visits")} AS visits_agreed,
+         ${askedNotSql("p.id")} AS asked_not, ${mayBeCalledSql("p.id")} AS may_be_called,
+         ${latestConsentSql("p.id", "whatsapp_visits")} AS visits_agreed,
          ${latestConsentSql("p.id", "whatsapp_launches")} AS launches_agreed, ${came?.sql ?? "0"} AS hour_came
          ${facts.join("")}
        FROM flow_runs r JOIN people p ON p.id = r.person_id ${reads.joins ?? ""}
