@@ -99,6 +99,7 @@ const VERSION = {
   published_by: null,
   definition: DEFINITION,
   problems: [],
+  swapped: [],
 };
 
 export const AFTER_THE_DEMO: Flow = {
@@ -138,6 +139,23 @@ export const AFTER_THE_DEMO: Flow = {
 export const withVersion = (changed: Partial<Flow["versions"][number]>): Flow => ({
   ...AFTER_THE_DEMO,
   versions: [{ ...VERSION, ...changed }],
+});
+
+/** The same flow as a setting can put it out of order: its second wait ends after those that follow it. */
+export const SWAPPED = withVersion({
+  definition: {
+    ...DEFINITION,
+    steps: DEFINITION.steps.map((step) =>
+      step.id === "two_days" && step.kind === "wait" ? { ...step, until: { after: "visit", by: { days: 9 } } } : step,
+    ),
+  },
+  problems: ["week_own comes before two_days, which it follows"],
+  swapped: [{ step: "two_days", before: "week_own" }],
+});
+
+/** The same flow with a fall-off that ends it, as Visit day's does. */
+export const ENDS = withVersion({
+  definition: { ...DEFINITION, falls: [{ id: "lost", happens: "demo_lost", next: "end" }], asides: [] },
 });
 
 type Listed = OpsReply<"/api/flows">["flows"][number];

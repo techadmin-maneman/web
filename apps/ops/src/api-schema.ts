@@ -41098,6 +41098,11 @@ export interface components {
             definition: components["schemas"]["FlowDefinition"] | null;
             /** @description What is wrong with it, for whoever mends it; empty for one that can be walked from its start to an end. */
             problems: string[];
+            /** @description The waits out of order as the settings stand: each ends after the one it should come before. */
+            swapped: {
+                step: string;
+                before: string;
+            }[];
         };
         FlowDefinition: {
             starts: {

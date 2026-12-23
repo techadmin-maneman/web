@@ -70583,6 +70583,26 @@ Request body:
         "type": "string"
       },
       "description": "What is wrong with it, for whoever mends it; empty for one that can be walked from its start to an end."
+    },
+    "swapped": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string"
+          },
+          "before": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "step",
+          "before"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The waits out of order as the settings stand: each ends after the one it should come before."
     }
   },
   "required": [
@@ -70590,7 +70610,8 @@ Request body:
     "published_at",
     "published_by",
     "definition",
-    "problems"
+    "problems",
+    "swapped"
   ],
   "additionalProperties": false
 }

@@ -5,7 +5,7 @@
 import { storedJson } from "../../lib/stored-json.ts";
 import type { Rows } from "../../lib/rows.ts";
 import type { Logger } from "../../log.ts";
-import { linksOf, outOfOrder, type SettingLink } from "../../policy/flow-lengths.ts";
+import { linksOf, swappedWaits, swappedWords, type SettingLink, type Swapped } from "../../policy/flow-lengths.ts";
 import { FlowDefinition, problemsOf, StepLocks } from "../../policy/flows.ts";
 import { settingStates } from "../platform/ops-settings.ts";
 import { TIMED_SOURCES } from "./sources.ts";
@@ -21,6 +21,8 @@ interface FlowVersion {
   readonly definition: FlowDefinition | null;
   /** What is wrong with it, as the settings it links to stand; none for one that can be walked from start to end. */
   readonly problems: string[];
+  /** Of those, the waits out of order. */
+  readonly swapped: Swapped[];
 }
 
 export interface Flow {
@@ -80,11 +82,12 @@ function versionOf(row: FlowRow, locks: StepLocks | null, valueOf: ValueOf, log:
     { flow: id, column: `definition of version ${String(version)}` },
     log,
   );
+  const swapped = definition === null ? [] : swappedWaits(definition, valueOf);
   const problems =
     definition === null
       ? [`version ${String(version)} cannot be read`]
-      : [...problemsOf(definition, locks ?? {}), ...outOfOrder(definition, valueOf)];
-  return [{ version, published_at, published_by, definition, problems }];
+      : [...problemsOf(definition, locks ?? {}), ...swapped.map(swappedWords)];
+  return [{ version, published_at, published_by, definition, problems, swapped }];
 }
 
 /** A flow and the versions of it that were read, from its rows, newest version first. */

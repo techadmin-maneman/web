@@ -115,7 +115,14 @@ describe("the flows", () => {
     const first = "week comes before first_days, which it follows";
     const problems = [first, "day_none comes before first_days, which it follows"];
     expect((await flows()).filter((each) => each.problems.length > 0)).toMatchObject([{ id: "fit", problems }]);
-    expect(await flow("fit")).toMatchObject({ problems, versions: [{ problems }, { problems: [first] }] });
+    const week = { step: "first_days", before: "week" };
+    expect(await flow("fit")).toMatchObject({
+      problems,
+      versions: [
+        { problems, swapped: [week, { step: "first_days", before: "day_none" }] },
+        { problems: [first], swapped: [week] },
+      ],
+    });
   });
 
   it("keeps a draft apart from the version in force, which a later one published replaces", async () => {

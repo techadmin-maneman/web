@@ -58,6 +58,9 @@ const FlowVersionSchema = z
       .union([z.object(FlowDefinition.shape).strict().openapi("FlowDefinition"), z.null()])
       .openapi({ description: "Null where its row cannot be read." }),
     problems: ProblemsSchema,
+    swapped: z.array(z.object({ step: z.string(), before: z.string() }).strict()).openapi({
+      description: "The waits out of order as the settings stand: each ends after the one it should come before.",
+    }),
   })
   .strict()
   .openapi("FlowVersion");
