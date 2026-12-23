@@ -92,7 +92,7 @@ test("shows the changes and checks as they are now where someone changed the flo
   await button(page, words.publish.button).click();
   const drawer = drawerOf(page, words.publish.button);
   await button(drawer, words.publish.yes).click();
-  await expect(drawer).toContainText(words.publish.moved);
+  await expect(drawer).toContainText(words.publish.movedBy("Neha", theirs.draft_state?.edited_at ?? ""));
   await expect(drawer).toContainText(words.faults.approved(OPEN.name));
   await expect(button(drawer, words.publish.yes)).toBeDisabled();
 });

@@ -11,6 +11,7 @@ import { Notice } from "@maneman/ui/Notice";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import form from "@maneman/ui/forms.module.css";
 import { drawers, editing } from "../content/flow-drawers.ts";
+import { staffName, whoWords } from "../lib/who.ts";
 import type { Flow, FlowView } from "./flow-view.ts";
 import { changeWords, checksOf } from "./publish-words.ts";
 import styles from "./publish-drawer.module.css";
@@ -29,6 +30,10 @@ interface Props {
   readonly onClose: () => void;
 }
 
+/** Who changed the flow first and when, where the activity log tells. */
+const movedWords = ({ edited_by: who, edited_at: at }: Props["state"]): string =>
+  who === null || at === null ? copy.moved : copy.movedBy(staffName(whoWords(who)), at);
+
 export function PublishDrawer({ state, live, draft, isMoved, busy, refusal, onPublish, onClose }: Props) {
   const checks = checksOf(draft, state.faults);
   const isReady = checks.every(({ isMet }) => isMet);
@@ -45,7 +50,7 @@ export function PublishDrawer({ state, live, draft, isMoved, busy, refusal, onPu
   );
   return (
     <FormDrawer title={copy.button} sub={draft.name} busy={busy} foot={foot} onClose={onClose}>
-      {isMoved && <Notice tone="warning">{copy.moved}</Notice>}
+      {isMoved && <Notice tone="warning">{movedWords(state)}</Notice>}
       <section className={form.group}>
         <h3 className={form.ruleTitle}>{copy.changes}</h3>
         <ul className={styles.changes}>
