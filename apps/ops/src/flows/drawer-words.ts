@@ -1,7 +1,7 @@
 // What the drawers of a flow's page say of a step, a path or a fall-off, put together from the flow and the page's words
 // (../content/flow-drawers.ts): why it is locked, what it comes after and where it leads.
 
-import { isHeldToWords } from "@rules/policy/flow-edits.ts";
+import { isHeldToWords, NAMES_A_TIME } from "@rules/policy/flow-edits.ts";
 import { fallsOf, reachedFrom, type Fall, type FlowDefinition, type FlowStep } from "@rules/policy/flows.ts";
 import { CHANGES } from "../content/flows.ts";
 import { drawers as copy, editing } from "../content/flow-drawers.ts";
@@ -32,7 +32,10 @@ export function stepName(flow: FlowRead, step: FlowStep): string {
 export function lockNote(flow: FlowView, step: FlowStep): string | null {
   if (flow.locked || flow.step_locks === null) return copy.locks.flow(flow.name);
   const lock = lockOf(flow, step.id);
-  if (lock === null) return isHeldToWords(flow.definition, step.id) ? copy.locks.words : null;
+  if (lock === null) {
+    if (step.kind === "message") return NAMES_A_TIME.has(step.template) ? copy.locks.ownWords : null;
+    return isHeldToWords(flow.definition, step.id) ? copy.locks.words : null;
+  }
   if (lock === "place") return copy.locks.place;
   if (step.kind !== "message") return copy.locks.others;
   return flow.id === "day" && step.id === "arrived" ? copy.locks.arrived : copy.locks.money;

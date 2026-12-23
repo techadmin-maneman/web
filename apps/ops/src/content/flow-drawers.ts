@@ -17,6 +17,7 @@ export const drawers = {
     money: "Locked: it tells of money.",
     others: "Locked: a message that goes at once depends on it.",
     words: "Locked: the message after it says when it goes.",
+    ownWords: "Its words say when it goes, so its time is locked.",
     place: "Goes the moment it happens, so its time and place are locked.",
   },
   comesAfter: "Comes after",

@@ -154,8 +154,9 @@ describe("the drawers of a flow", () => {
     expect(note("arrived", { arrived: "all" })).toBe("Locked: a no-show ruling relies on this message.");
     expect(note("in_time", { in_time: "all" })).toBe("Locked: a message that goes at once depends on it.");
     expect(note("at_gate", { at_gate: "place" })).toBe("Goes the moment it happens, so its time and place are locked.");
-    expect(note("soon", {})).toBeNull();
+    expect(note("arrived", {})).toBeNull();
     expect(note("evening_before", {})).toBe("Locked: the message after it says when it goes.");
+    expect(note("soon", {})).toBe("Its words say when it goes, so its time is locked.");
     expect(note("soon", {}, true)).toBe("Everything in Visit day is locked.");
     expect(note("soon", null)).toBe("Everything in Visit day is locked.");
   });
