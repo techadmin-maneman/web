@@ -20,6 +20,7 @@ import { actorOf } from "../../http/audit.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
+import { isSetInFlow } from "../../policy/flow-settings.ts";
 import {
   boundsOf,
   checkValue,
@@ -53,8 +54,10 @@ const NumberValue = z.union([z.number().int(), z.record(z.string(), z.number().i
 /** One choice per key: the shape a rule of choices takes. */
 const ChoiceValue = z.record(z.string(), z.string());
 
-/** The rules ops may set, by name: the listing names them as the path that sets one does. */
-const SettingName = z.enum(OPS_SETTINGS.map((setting) => setting.name) as [string, ...string[]]);
+/** The rules ops may set, by name: the listing names them as the path that sets one does. A flow's waits are set there. */
+const SettingName = z.enum(
+  OPS_SETTINGS.map((setting) => setting.name).filter((name) => !isSetInFlow(name)) as [string, ...string[]],
+);
 
 /** What every rule says of itself, whatever its figures are. */
 const Described = {
@@ -209,7 +212,9 @@ export function registerOpsSettings(app: App): void {
   app.openapi(settingsRoute, async (c) => {
     const [states, access] = await Promise.all([settingStates(c.env.DB), callerAccess(c)]);
     // Each rule only to one whose roles reach its area.
-    const seen = states.filter((state) => !access.enforced || meetsNeed(access, ruleNeed(state.setting.name, "view")));
+    const seen = states.filter(
+      ({ setting: { name } }) => !isSetInFlow(name) && (!access.enforced || meetsNeed(access, ruleNeed(name, "view"))),
+    );
     return c.json({ settings: seen.map((state) => stateBody(state, c.var.config.settings)) }, 200);
   });
 

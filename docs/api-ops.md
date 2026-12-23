@@ -75636,18 +75636,21 @@ Request body:
                     "minimum": 1,
                     "maximum": 10
                   },
+                  "hours_apart": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 72
+                  },
                   "hours": {
                     "type": "object",
                     "properties": {
                       "from": {
                         "type": "integer",
-                        "minimum": 0,
-                        "maximum": 23
+                        "minimum": 9
                       },
                       "to": {
                         "type": "integer",
-                        "minimum": 1,
-                        "maximum": 24
+                        "maximum": 21
                       }
                     },
                     "required": [
@@ -75801,6 +75804,7 @@ Request body:
                   "script",
                   "asks",
                   "tries",
+                  "hours_apart",
                   "hours",
                   "longest",
                   "if_none",
@@ -85997,13 +86001,9 @@ Request body:
         "drive_learning",
         "payment_links",
         "arrival_notice_min",
-        "move_proposal_hours",
         "guarantee_days",
         "ratings",
-        "credit_reminder_days",
-        "check_in_days",
         "patch_wear",
-        "own_patch_nudge_days",
         "referral_monthly_cap",
         "tryon_look_days",
         "cohort_message_days",
@@ -86211,13 +86211,9 @@ Request body:
         "drive_learning",
         "payment_links",
         "arrival_notice_min",
-        "move_proposal_hours",
         "guarantee_days",
         "ratings",
-        "credit_reminder_days",
-        "check_in_days",
         "patch_wear",
-        "own_patch_nudge_days",
         "referral_monthly_cap",
         "tryon_look_days",
         "cohort_message_days",
