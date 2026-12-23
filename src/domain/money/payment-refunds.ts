@@ -113,7 +113,7 @@ export async function refundPayment(
   // A part that is all that is left is the whole, so the same sum always has the same receipt.
   const receipt = refundReceipt(
     amount === left
-      ? { kind: "payment", paymentId: asked.paymentId, failed: drawer.seen.failed }
+      ? { kind: "payment", paymentId: asked.paymentId, held: drawer.seen.failed }
       : { kind: "payment_part", key: drawer.key },
   );
   const claimed = await claimRefund(db, { paymentId, ...drawer, amount, receipt }, written.now);
@@ -143,7 +143,7 @@ export async function refundPayment(
   if (outcome.kind === "unanswered") await keepUnanswered();
   else {
     const answer = outcome.kind === "refunded" ? "made" : "refused";
-    await endRefundAsk(db, { key: drawer.key, at: written.now, answer });
+    await endRefundAsk(db, { key: drawer.key, at: written.now, answer }).run();
   }
   if (outcome.kind !== "refunded") {
     await deps.alertOnce({

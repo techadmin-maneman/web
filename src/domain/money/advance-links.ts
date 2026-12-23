@@ -442,7 +442,7 @@ export async function refundAdvancesOfFit(
     .bind(fitId)
     .all<{ id: string; person_id: string; razorpay_payment_id: string; amount: number; failed: number }>();
   for (const paid of results) {
-    const receipt = refundReceipt({ kind: "payment", paymentId: paid.id, failed: paid.failed });
+    const receipt = refundReceipt({ kind: "payment", paymentId: paid.id, held: paid.failed });
     const outcome = await askRefund(
       deps.payments,
       paid.razorpay_payment_id,

@@ -8,8 +8,9 @@ import { visitOwnPayment } from "../../config/statuses.ts";
 export const ASKED_BACK = `(p.refunded_amount
     + COALESCE((SELECT SUM(r.amount) FROM refunds r WHERE r.payment_id = p.id AND r.status = 'created'), 0))`;
 
-/** How much of it is refunded or on its way back, what a cancel or a ruling owes and has not yet asked for too. */
+/** How much of it is refunded or on its way back, what the system owes and has not yet asked for too. */
 export const GIVEN_BACK = `(${ASKED_BACK}
+    + COALESCE((SELECT SUM(o.amount) FROM refunds_owed o WHERE o.payment_id = p.id AND o.settled_at IS NULL), 0)
     + COALESCE((SELECT SUM(c.refund_amount) FROM visit_changes c
                  WHERE c.payment_id = p.id AND c.refund_amount > 0
                    AND c.razorpay_refund_id IS NULL AND c.refund_settled_at IS NULL), 0)
@@ -121,18 +122,83 @@ export async function claimRefund(
   return (claimed?.meta.changes ?? 0) > 0 ? { askedBefore: before?.results[0]?.asked_before === 1 } : null;
 }
 
+/** How many refunds of the payment `p` we hold, whatever became of them, in SQL. */
+const REFUNDS_HELD = "(SELECT COUNT(*) FROM refunds r WHERE r.payment_id = p.id)";
+
+/** Where a payment stands as the system is about to ask a refund of it. */
+export interface BeforeAsking {
+  readonly razorpay_payment_id: string;
+  readonly amount: number;
+  /** In paise: refunded or on its way. */
+  readonly sent: number;
+  /** How many refunds of it we hold. */
+  readonly held: number;
+  /** The receipt of this debt's last ask, and Razorpay's answer to it; null for none. */
+  readonly receipt: string | null;
+  readonly answer: "made" | "refused" | null;
+}
+
+export const beforeAsking = (db: D1Database, paymentId: string, key: string): Promise<BeforeAsking | null> =>
+  db
+    .prepare(
+      `SELECT p.razorpay_payment_id, p.amount, ${ASKED_BACK} AS sent, ${REFUNDS_HELD} AS held, k.receipt, k.answer
+       FROM payments p LEFT JOIN refund_asks k ON k.drawer_key = ?2 AND k.payment_id = p.id WHERE p.id = ?1`,
+    )
+    .bind(paymentId, key)
+    .first<BeforeAsking>();
+
+export interface SystemAsk {
+  readonly paymentId: string;
+  /** What the debt is known by, once ever. */
+  readonly key: string;
+  readonly amount: number;
+  readonly receipt: string;
+  readonly before: Pick<BeforeAsking, "sent" | "held">;
+  /** SQL over ?9, the debt's ID: whether it is still to be settled. */
+  readonly stillOwed: { readonly sql: string; readonly id: string };
+}
+
+/**
+ * Claims the payment for a refund the system owes: only while the debt is unsettled, the payment's refunds stand as
+ * they were read, and no ask of it is out, this debt's own included, so two runs at once ask once. False where not.
+ */
+export async function claimForSystem(db: D1Database, ask: SystemAsk, now: Date): Promise<boolean> {
+  const claimed = await db
+    .prepare(
+      `INSERT INTO refund_asks (drawer_key, payment_id, amount, asked_at, receipt, nth)
+       SELECT ?1, p.id, ?3, ?4, ?5, ${ASKED} + 1 FROM payments p
+        WHERE p.id = ?2 AND ${ASKED_BACK} = ?6 AND ${REFUNDS_HELD} = ?7 AND ${ask.stillOwed.sql}
+          AND NOT EXISTS (SELECT 1 FROM refund_asks k
+                           WHERE k.payment_id = p.id AND k.ended_at IS NULL AND k.asked_at > ?8)
+       ON CONFLICT (drawer_key) DO UPDATE SET amount = excluded.amount, asked_at = excluded.asked_at,
+         receipt = excluded.receipt, ended_at = NULL, answer = NULL, nth = excluded.nth`,
+    )
+    .bind(
+      ...[ask.key, ask.paymentId, ask.amount, now.toISOString(), ask.receipt, ask.before.sent, ask.before.held],
+      ...[new Date(now.getTime() - HELD_FOR_MS).toISOString(), ask.stillOwed.id],
+    )
+    .run();
+  return claimed.meta.changes > 0;
+}
+
+/** Whether another ask of the payment than the key's has no answer, so a refusal now may be for one that was made. */
+export const anotherUnanswered = async (db: D1Database, paymentId: string, key: string): Promise<boolean> =>
+  (await db
+    .prepare("SELECT 1 FROM refund_asks WHERE payment_id = ?1 AND drawer_key <> ?2 AND answer IS NULL LIMIT 1")
+    .bind(paymentId, key)
+    .first()) !== null;
+
 /**
  * Lets the payment go once Razorpay answered: another refund of it may be asked for. Only the press claimed at `at`: the
  * same drawer's next one, still being asked, holds the payment until its own answer.
  */
-export async function endRefundAsk(
+export function endRefundAsk(
   db: D1Database,
   ask: { readonly key: string; readonly at: Date; readonly answer: "made" | "refused" },
-): Promise<void> {
-  await db
+): D1PreparedStatement {
+  return db
     .prepare("UPDATE refund_asks SET ended_at = ?2, answer = ?3 WHERE drawer_key = ?1 AND asked_at = ?2")
-    .bind(ask.key, ask.at.toISOString(), ask.answer)
-    .run();
+    .bind(ask.key, ask.at.toISOString(), ask.answer);
 }
 
 /**

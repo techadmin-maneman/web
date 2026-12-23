@@ -21,10 +21,10 @@ type RefundFor =
       readonly appointmentId: string;
     }
   /**
-   * What is left of a payment, refunded by ops (./payment-refunds.ts), and how many of its refunds had failed by then:
-   * Razorpay takes a receipt once, a refund it took and failed later included, so the next has another.
+   * All that is left of a payment, and how many refunds of it are held by then: Razorpay takes a receipt once, a refund
+   * it took and failed later included, so the next has another.
    */
-  | { readonly kind: "payment"; readonly paymentId: string; readonly failed?: number }
+  | { readonly kind: "payment"; readonly paymentId: string; readonly held?: number }
   /** Part of a payment refunded by ops, under the key the console's drawer made once, when it opened. */
   | { readonly kind: "payment_part"; readonly key: string }
   /** A custom order refunded in full (./custom-order-refunds.ts). */
@@ -59,7 +59,7 @@ export function refundReceipt(refund: RefundFor): string {
     case "no_show":
       return `${NO_SHOW_RECEIPTS[refund.why]}-${refund.appointmentId}`;
     case "payment":
-      return `p${refund.failed ? String(refund.failed) : ""}-${refund.paymentId}`;
+      return `p${refund.held ? String(refund.held) : ""}-${refund.paymentId}`;
     case "payment_part":
       return `pp-${refund.key}`;
     case "custom_order":

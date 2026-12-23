@@ -280,7 +280,7 @@ export async function giveBackLink(
 ): Promise<void> {
   const payment = await paidByLink(db, link);
   if (payment === null) return;
-  const receipt = refundReceipt({ kind: "payment", paymentId: payment.id, failed: payment.failed });
+  const receipt = refundReceipt({ kind: "payment", paymentId: payment.id, held: payment.failed });
   await giveBack(db, deps, { ...link, payment, amount: payment.left, receipt }, now);
 }
 
