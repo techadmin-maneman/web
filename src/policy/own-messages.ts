@@ -40,9 +40,6 @@ export type WordedMessage = TemplateName | OwnMessageId;
 export const OWN_DETAILS = { first_name: 1, visit_day: 2, booking_link: 3 } as const;
 const hole = (detail: keyof typeof OWN_DETAILS): string => `{{${String(OWN_DETAILS[detail])}}}`;
 
-/** Whether the words say a detail. */
-export const saysDetail = (text: string, detail: keyof typeof OWN_DETAILS): boolean => text.includes(hole(detail));
-
 /**
  * The words with the booking page's address in them. It is the same for everyone, so WhatsApp is given it as text, and
  * the words may end on it, as they may not on a detail that varies.
@@ -68,7 +65,7 @@ export function ownWordRefusal(
 ): OwnWordRefusal | null {
   const known = new Set(Object.values(OWN_DETAILS).map((number) => `{{${String(number)}}}`));
   if ([...text.matchAll(HOLES)].some(([each]) => !known.has(each))) return "holes";
-  if (!aboutVisit && saysDetail(text, "visit_day")) return "visit_day";
+  if (!aboutVisit && text.includes(hole("visit_day"))) return "visit_day";
   if (text.length > longest) return "length";
   // There are no words before these, so they are read beside a text with their details alone, a line for a line.
   const said = withBookingLink(text, "-");
