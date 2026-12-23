@@ -191,7 +191,7 @@ export const APPROVED_TEMPLATES: readonly ApprovedTemplate[] = (Object.keys(TEMP
 /** An English template's buttons with their Hindi labels; one with none keeps its English. */
 export const hindiButtons = (buttons: readonly ApprovedButton[]): ApprovedButton[] =>
   buttons.map((button) => {
-    if (button.kind === "copy_code" || button.kind === "review") return button;
+    if (button.kind === "copy_code") return button;
     const label = button.kind === "link" ? (HINDI_LINKS[button.label] ?? button.label) : HINDI_BUTTONS[button.kind];
     return { ...button, label };
   });

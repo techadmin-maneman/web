@@ -1,7 +1,7 @@
 // What a changed line must keep before the Words page saves it (src/policy/word-checks.ts).
 
 import { describe, expect, it } from "vitest";
-import { APPROVED_TEMPLATES, SUBMITTED_TEMPLATES } from "../../../src/config/approved-templates.ts";
+import { APPROVED_TEMPLATES, hindiButtons, SUBMITTED_TEMPLATES } from "../../../src/config/approved-templates.ts";
 import { inParams } from "../../../src/domain/messages/wording-edits.ts";
 import { addsAddress, isWrittenIn, longestOf, wordRefusal } from "../../../src/policy/word-checks.ts";
 
@@ -145,6 +145,13 @@ describe("an address, a UPI ID or a phone number typed into a message", () => {
   ])("is not seen in a time or a date: %s", (said) => {
     expect(addsAddress(said, "Hello.")).toBe(false);
   });
+});
+
+it("lets the labels a first Hindi text begins with through, whatever the message", () => {
+  for (const { name, buttons } of APPROVED_TEMPLATES) {
+    const labels = hindiButtons(buttons).flatMap((button) => ("label" in button ? [button.label] : []));
+    expect([name, labels.filter((label) => !isWrittenIn(label, "hi"))]).toEqual([name, []]);
+  }
 });
 
 it("lets every message's text through as it stands, and as if its words were new", () => {
