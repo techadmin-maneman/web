@@ -91,13 +91,13 @@ async function goBackTo(atT: readonly string[]): Promise<void> {
   ]);
 }
 
-/** The runbook's steps: the export, back to <T>, the switch on again, and the carry-back. */
-async function restoreWholeDatabase(leave: readonly string[] = []) {
+/** The runbook's steps: the export, `last` the writes just before it, back to <T>, the switch on again, the carry-back. */
+async function restoreWholeDatabase(leave: readonly string[] = [], last: readonly string[] = []) {
   const atT = await exportDatabase();
   await run(WRITTEN_SINCE_T);
   const by = { actor: { kind: "staff", id: "ops@example.com" }, requestId: "merge" } as const;
   expect(await mergeClients(env.DB, { ...MERGED_SINCE_T, ...by })).toBe("merged");
-  await run([MAINTENANCE_ON]);
+  await run([...last, MAINTENANCE_ON]);
   const now = await exportDatabase();
   const carry = carryBack(asFile(now), await keysOfDatabase(), leave);
   await goBackTo(atT);
@@ -174,6 +174,14 @@ describe("restoring the whole database", () => {
       "tech_alerts",
       "lead_owners",
       "waitlist_entries",
+      "flow_events",
     ]);
+  });
+
+  it("leaves nothing told to the flows by the rows it puts back, so it moves no client", async () => {
+    const { now, after } = await restoreWholeDatabase([], ["DELETE FROM flow_events"]);
+
+    expect(rowsByTable(now).flow_events).toBeUndefined();
+    expect(rowsByTable(after).flow_events).toBeUndefined();
   });
 });

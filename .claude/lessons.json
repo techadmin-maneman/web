@@ -4600,6 +4600,19 @@
    "merged": [
     "M431"
    ]
+  },
+  {
+   "id": "M434",
+   "class": "data",
+   "triggers": [
+    "data"
+   ],
+   "check": "automated",
+   "text": "a trigger that writes to a table none wrote to, or a second row where the release before reads one: name neither from memory. Run restore-carry.test.ts here, and main's own test files that read the table, cron-reads.test.ts among them, on the branch's migrations; what rightly fails goes in NEWER_SCHEMA_TESTS before the push",
+   "source": "CI on #1161",
+   "added": "2026-12-23",
+   "ref": "test/worker/platform/restore-carry.test.ts",
+   "automate": "test"
   }
  ]
 }
