@@ -339,8 +339,9 @@ describe("promotional messages of the flows", () => {
   });
 
   it("are as many as is set", async () => {
-    const pass = passOf({ db: env.DB, now: NOW, log: createLogger(), hours: 18, figures: FIGURES });
-    await serveMadeFlows(env.DB, () => Promise.resolve({ ...pass, promotionsADay: 2 }));
+    const figures = { ...FIGURES, personLimits: { talks: 1, promotions: 2 } };
+    const pass = passOf({ db: env.DB, now: NOW, log: createLogger(), hours: 18, figures });
+    await serveMadeFlows(env.DB, () => Promise.resolve(pass));
     expect(await promoted()).toHaveLength(2);
   });
 });

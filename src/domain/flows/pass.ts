@@ -17,7 +17,7 @@ import {
 } from "../../policy/flow-walk.ts";
 import { holdsPlace, mayReturn, momentsAhead, settle, type Place } from "../../policy/flow-place.ts";
 import type { FlowDefinition, FlowStep } from "../../policy/flows.ts";
-import { PROMOTIONS_A_DAY } from "../../policy/promotions.ts";
+import { PERSON_LIMITS } from "../../policy/person-limits.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
 import { openRuns, type Bind, type Later, type OpenRun, type RunReads } from "./open-runs.ts";
 import { closeRuns, enterRuns, letGoPastLongest, recordResult, writePass, type Starts } from "./runs.ts";
@@ -176,7 +176,7 @@ export async function doOpen(
     readonly taking?: Taking;
   },
 ): Promise<string[]> {
-  const { now, kinds, promotionsADay = PROMOTIONS_A_DAY } = pass;
+  const { now, kinds, promotionsADay = PERSON_LIMITS.promotions } = pass;
   const { taking = new Taking() } = given;
   const promotions = new Promotions(promotionsADay);
   const settled: Parameters<typeof writePass>[1]["settled"][number][] = [];

@@ -1,6 +1,7 @@
 // Someone in a flow whose first step is a call, for the tests of its calls.
 
 import { env } from "cloudflare:workers";
+import { CALL_TIMES } from "../../../src/policy/calls.ts";
 import { ENGINE, FlowDefinition } from "../../../src/policy/flows.ts";
 import { captureLogs, markDatabase } from "../basics.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
@@ -10,6 +11,10 @@ export const MOBILE = "+919810000062";
 /** Half past eleven in the morning in India. */
 export const NOW = new Date("2026-10-05T06:00:00Z");
 export const after = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
+
+/** What ops set for the calls, as it is before anybody sets it. */
+export const LIMITS = { ...CALL_TIMES, talks: 1 };
+export const limits = () => Promise.resolve(LIMITS);
 
 export const FLOW = FlowDefinition.parse({
   starts: [{ event: "number_left", often: "once_a_person" }],

@@ -7,7 +7,7 @@ import type { SqlValue } from "../../lib/sql.ts";
 import { NOTHING_CAME } from "../../policy/flow-walk.ts";
 import { ENGINE_BEFORE, type FlowDefinition, type FlowStep } from "../../policy/flows.ts";
 import { PROMOTIONAL_STEPS, promotionsSince, promotionsSql } from "../messages/promotions.ts";
-import { PROMOTIONS_A_DAY } from "../../policy/promotions.ts";
+import { PERSON_LIMITS } from "../../policy/person-limits.ts";
 import { queueFlowMessages } from "../messages/queued-messages.ts";
 
 /** How many runs a pass enters; the next pass takes the rest. */
@@ -158,7 +158,7 @@ interface PassWritten {
 
 /** Writes what a pass came to, in one batch. */
 export async function writePass(db: D1Database, pass: PassWrites, now: Date): Promise<PassWritten> {
-  const { settled, promotionsADay = PROMOTIONS_A_DAY, begun = [], standing = [], ended = [] } = pass;
+  const { settled, promotionsADay = PERSON_LIMITS.promotions, begun = [], standing = [], ended = [] } = pass;
   const at = now.toISOString();
   const steps = [
     ...settled.map(({ message, ...each }) => {

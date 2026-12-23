@@ -4,7 +4,6 @@
 
 import { mayCallNumber, type CallingSettings } from "../../config/calling-settings.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";
-import { indiaHour } from "../../lib/india-time.ts";
 import { standingRecord } from "../../lib/second-numbers.ts";
 import { answersOf, isTriedAgain, keptNote, type CallResult } from "../../policy/calls.ts";
 import type { Ask, FlowStep } from "../../policy/flows.ts";
@@ -26,6 +25,7 @@ import {
   giveResults,
   makeCalls,
   referenceOf,
+  type CallLimits,
   type Claimed,
   type PlacedCallRow,
   type Served,
@@ -37,7 +37,8 @@ export interface Calling {
   readonly provider: CallingProvider | null;
   readonly settings: Pick<CallingSettings, "allowlist"> | null;
   readonly requestId: string;
-  readonly mostADay: number;
+  /** Read only in a minute with a call to look at. */
+  readonly limits: () => Promise<CallLimits>;
   /** The minute's outside calls, shared with its other jobs: one refused waits for the next minute. */
   readonly budget: CallBudget;
 }
@@ -80,16 +81,13 @@ async function readBack(
   await db.batch([ends, ...stops]);
 }
 
-/** The hour of the day in India. */
-const hourOf = (now: Date): number => Number(indiaHour(now).slice(-2));
-
 const REACHED_NOBODY = { result: "failed" as CallResult, seconds: 0, transcript: [], note: null, answers: {} };
 
 async function place(served: Served, calling: Calling & { readonly provider: CallingProvider }, due: Try) {
   const { db, now, log } = served.pass;
   const { provider, settings, budget } = calling;
   if (!budget.spend(1)) return;
-  const call: Claimed | null = await claimCall(served, due, { provider: provider.name, hour: hourOf(now) });
+  const call: Claimed | null = await claimCall(served, due, provider.name);
   if (call === null) return;
   const { script, asks, hours_apart: hoursApart } = JSON.parse(call.step) as CallStep;
   const theirs = (await readsHindi(db, call.person_id)) ? "hi" : "en";
@@ -132,12 +130,12 @@ export async function serveCalls(
   sources: readonly Source[],
   calling: Calling,
 ): Promise<TimedDone> {
-  const { provider, mostADay } = calling;
+  const { provider } = calling;
   const { flows: ids, open } = await callsToLookAt(db);
   if (ids.length === 0 && !open) return { messages: [], flows: [] };
   const pass = await makePass();
   const { now } = pass;
-  const served = { pass, sources, mostADay };
+  const served = { pass, sources, limits: await calling.limits() };
   await letGo(pass);
   if (provider !== null)
     await each(pass, await callsToRead(served, provider.name), (call) =>
@@ -153,7 +151,7 @@ export async function serveCalls(
   if (provider !== null) await makeCalls(db, now);
   await dropCalls(pass);
   if (provider !== null) {
-    const due = await callsToPlace(served, hourOf(now));
+    const due = await callsToPlace(served);
     await each(pass, due, (call) => place(served, { ...calling, provider }, call));
   }
   return { messages, flows: flows.map(({ id, name, problems }) => ({ id, name, problems })) };

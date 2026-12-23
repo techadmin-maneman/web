@@ -2,13 +2,14 @@
 // at once, and does nothing the second time: each asks the state it changes from, and the try it is about.
 
 import { askedNotSql } from "../../lib/asked-not.ts";
-import { DAY_MS } from "../../lib/durations.ts";
+import { DAY_MS, MINUTE_MS } from "../../lib/durations.ts";
 import { indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { hasNumberSql } from "../../lib/mobile.ts";
 import type { Rows } from "../../lib/rows.ts";
 import type { SqlValue } from "../../lib/sql.ts";
-import { CALL_HOURS } from "../../policy/calls.ts";
+import type { CallTimes } from "../../policy/calls.ts";
 import { ENGINE, ENGINE_OF_CALLS } from "../../policy/flows.ts";
+import type { PersonLimits } from "../../policy/person-limits.ts";
 import type { CallNews, EndedCall } from "../../providers/calling/index.ts";
 import { standsSql, wroteAtSql, type Bind } from "../flows/open-runs.ts";
 import type { Pass, Source } from "../flows/pass.ts";
@@ -30,9 +31,11 @@ const HOLDS_NEXT_MS = 60 * 60_000;
 export interface Served {
   readonly pass: Pass;
   readonly sources: readonly Source[];
-  /** How many talks with one person a day may have. */
-  readonly mostADay: number;
+  readonly limits: CallLimits;
 }
+
+/** What ops set for the calls: when any is placed, and how many talks with one person a day may have. */
+export type CallLimits = CallTimes & Pick<PersonLimits, "talks">;
 
 /** The values of a statement, the first of them given, and what binds the next. */
 function binding(...first: SqlValue[]): { readonly values: SqlValue[]; readonly bind: Bind } {
@@ -89,20 +92,23 @@ const mayStillGoSql = (c: string, served: Served, bind: Bind): string =>
    AND EXISTS (SELECT 1 FROM flow_runs r WHERE r.id = ${c}.flow_run_id AND r.ended_at IS NULL AND ${stepOf("r")} IS ${c}.flow_step)`;
 
 /**
- * That it may be placed in this hour of India's: its flow is on, nothing told of its person is yet to be looked at, no
- * other call of theirs is under way, none was answered with nobody able to tell what they said, and the day has room for
- * another talk with them.
+ * That it may be placed at this time of India's day: its flow is on, nothing told of its person is yet to be looked at, no
+ * other call of theirs is under way, none was answered with nobody able to tell what they said, the day has room for
+ * another talk with them, and both its step's hours and those ops set have come and are not over.
  */
-const mayGoNowSql = (c: string, hour: string, { pass: { now }, mostADay }: Served, bind: Bind): string =>
-  `EXISTS (SELECT 1 FROM flows f WHERE f.id = ${c}.flow_id AND f.is_on = 1)
+function mayGoNowSql(c: string, { pass: { now }, limits }: Served, bind: Bind): string {
+  const midnight = indiaInstant(indiaDate(now), "00:00");
+  const minute = bind(Math.floor((now.getTime() - midnight.getTime()) / MINUTE_MS));
+  return `EXISTS (SELECT 1 FROM flows f WHERE f.id = ${c}.flow_id AND f.is_on = 1)
    AND NOT EXISTS (SELECT 1 FROM flow_events e WHERE e.person_id = ${c}.person_id AND e.looked_at IS NULL)
    AND NOT EXISTS (SELECT 1 FROM calls o WHERE o.person_id = ${c}.person_id AND o.id <> ${c}.id
      AND o.state IN ('placing', 'placed') AND o.placed_at > ${bind(new Date(now.getTime() - HOLDS_NEXT_MS).toISOString())})
    AND NOT EXISTS (SELECT 1 FROM calls o WHERE o.person_id = ${c}.person_id AND o.id <> ${c}.id AND ${holdsNextSql("o")})
    AND (SELECT COUNT(*) FROM calls o WHERE o.person_id = ${c}.person_id AND ${talkedSql("o")}
-     AND o.placed_at >= ${bind(indiaInstant(indiaDate(now), "00:00").toISOString())}) < ${bind(mostADay)}
-   AND ${hour} >= MAX(${stepSql(c)} ->> '$.hours.from', ${String(CALL_HOURS.from)})
-   AND ${hour} < MIN(${stepSql(c)} ->> '$.hours.to', ${String(CALL_HOURS.to)})`;
+     AND o.placed_at >= ${bind(midnight.toISOString())}) < ${bind(limits.talks)}
+   AND ${minute} >= MAX(60 * (${stepSql(c)} ->> '$.hours.from'), ${bind(limits.opens)})
+   AND ${minute} < MIN(60 * (${stepSql(c)} ->> '$.hours.to'), ${bind(limits.closes)})`;
+}
 
 /** The flows with a version that may call, and whether a call is open: all a minute reads while neither is there. */
 export async function callsToLookAt(db: D1Database): Promise<{ flows: string[]; open: boolean }> {
@@ -225,13 +231,13 @@ export function endTry(
 }
 
 /** The calls that may be placed now, the longest due first. */
-export async function callsToPlace(served: Served, hour: number): Promise<Try[]> {
+export async function callsToPlace(served: Served): Promise<Try[]> {
   const { db, now } = served.pass;
-  const { values, bind } = binding(now.toISOString(), hour, PER_MINUTE);
+  const { values, bind } = binding(now.toISOString(), PER_MINUTE);
   const { results } = await db
     .prepare(
-      `SELECT c.id, c.tries FROM calls c WHERE c.state = 'due' AND c.due_at <= ?1 AND ${mayGoNowSql("c", "?2", served, bind)}
-         AND ${mayStillGoSql("c", served, bind)} ORDER BY c.due_at LIMIT ?3`,
+      `SELECT c.id, c.tries FROM calls c WHERE c.state = 'due' AND c.due_at <= ?1 AND ${mayGoNowSql("c", served, bind)}
+         AND ${mayStillGoSql("c", served, bind)} ORDER BY c.due_at LIMIT ?2`,
     )
     .bind(...values)
     .all<Try>();
@@ -252,19 +258,15 @@ export interface Claimed extends Try {
  * it. One claimed is never claimed again unless the provider said it was not placed. What the try before came to stays
  * until this one has come to something.
  */
-export async function claimCall(
-  served: Served,
-  call: Try,
-  by: { readonly provider: string; readonly hour: number },
-): Promise<Claimed | null> {
+export async function claimCall(served: Served, call: Try, provider: string): Promise<Claimed | null> {
   const { db, now } = served.pass;
-  const { values, bind } = binding(call.id, call.tries, now.toISOString(), by.provider, by.hour);
+  const { values, bind } = binding(call.id, call.tries, now.toISOString(), provider);
   const [claim, read] = await db.batch<Claimed>([
     db
       .prepare(
         `UPDATE calls SET state = 'placing', tries = tries + 1, placed_at = ?3, provider = ?4, provider_call_id = NULL,
            number_left_at = NULL
-         WHERE id = ?1 AND tries = ?2 AND state = 'due' AND ${mayGoNowSql("calls", "?5", served, bind)}
+         WHERE id = ?1 AND tries = ?2 AND state = 'due' AND ${mayGoNowSql("calls", served, bind)}
            AND ${mayStillGoSql("calls", served, bind)}`,
       )
       .bind(...values),

@@ -11,7 +11,7 @@ import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { ENGINE } from "../../../src/policy/flows.ts";
 import { captureLogs, markDatabase } from "../basics.ts";
-import { FLOW, MOBILE, PERSON, after, ended, idOfCall, run, theStep } from "../calls/someone-to-call.ts";
+import { FLOW, MOBILE, PERSON, after, ended, idOfCall, limits, run, theStep } from "../calls/someone-to-call.ts";
 import { LINES, type Line } from "../calls/two-providers.ts";
 import { aConsent, aLead } from "../fixtures/index.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
@@ -21,7 +21,7 @@ let line: Line;
 const passAt = (now: Date) => passOf({ db: env.DB, now, log: createLogger(), hours: 18, figures: FIGURES });
 const look = (at: number) => serveMadeFlows(env.DB, () => Promise.resolve(passAt(after(at))));
 const calls = async (at: number) => {
-  const calling = { provider: line.provider, settings: { allowlist: [] }, requestId: "calls", mostADay: 1 };
+  const calling = { provider: line.provider, settings: { allowlist: [] }, requestId: "calls", limits };
   const pass = () => Promise.resolve(passAt(after(at)));
   return serveCalls(env.DB, pass, await madeSources(env.DB), { ...calling, budget: createCallBudget(40) });
 };

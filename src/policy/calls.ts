@@ -20,8 +20,14 @@ export type CallResult = (typeof CALL_RESULTS)[number];
 /** The hours of the day in India any call is placed between, at the widest. */
 export const CALL_HOURS = { from: 9, to: 21 } as const;
 
-/** How many calls a day may come to a talk with one person, across every flow. */
-export const TALKS_A_DAY = 1;
+/** The times ops set for the calls, in minutes past midnight in India, never outside CALL_HOURS. */
+export const CALL_TIMES_KEYS = ["opens", "closes"] as const;
+export type CallTimes = Readonly<Record<(typeof CALL_TIMES_KEYS)[number], number>>;
+export const CALL_TIMES: CallTimes = { opens: CALL_HOURS.from * 60, closes: CALL_HOURS.to * 60 };
+
+/** Times that each fit their bounds but not each other: the calls end after they begin. */
+export const callTimesConflicts = ({ opens, closes }: CallTimes): (readonly [string, string])[] =>
+  closes <= opens ? [["closes", "opens"]] : [];
 
 /** What the Timeline says a call came to: its result, or that nobody can say it was made. */
 export const TOLD_RESULTS = [...CALL_RESULTS, "not_confirmed"] as const;

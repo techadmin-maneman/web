@@ -7,7 +7,6 @@ import { ALERT_WORDS } from "../config/alert-words.ts";
 import type { MessagingMessage } from "../config/pipeline.ts";
 import type { ReminderHours } from "../domain/cities/city-rules.ts";
 import { serveCalls } from "../domain/calls/placing-calls.ts";
-import { TALKS_A_DAY } from "../policy/calls.ts";
 import { madeSources, serveMadeFlows } from "../domain/flows/made-flows.ts";
 import { moveAll, moveTold } from "../domain/flows/moving.ts";
 import type { Pass, Source } from "../domain/flows/pass.ts";
@@ -77,12 +76,13 @@ async function madeFlowsJob(context: CronContext): Promise<void> {
 
 /** The flows' calls. */
 async function flowCallsJob(context: CronContext): Promise<void> {
-  const { env, deps, config, log, budget } = context;
+  const { env, deps, config, log, budget, inputs } = context;
   const { calling: settings } = config.settings;
-  const calling = {
-    ...{ provider: deps.calling, settings, budget },
-    ...{ requestId: "flow-calls", mostADay: TALKS_A_DAY },
+  const limits = async () => {
+    const { callTimes, personLimits } = await inputs();
+    return { ...callTimes, talks: personLimits.talks };
   };
+  const calling = { provider: deps.calling, settings, budget, requestId: "flow-calls", limits };
   const sources = [...TIMED_SOURCES, ...(await madeSources(env.DB))];
   const done = await serveCalls(env.DB, passOfMinute(context), sources, calling);
   const count = await finish({ env, deps, log }, done, calling.requestId);

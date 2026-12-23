@@ -81,6 +81,46 @@ describe("the minute's jobs", () => {
     expect(await runJob(after(1441), null)).toHaveLength(1);
   });
 
+  describe("by what ops set", () => {
+    const setRule = (name: string, value: object) =>
+      run(
+        "INSERT INTO ops_settings (name, value, set_by, set_at) VALUES (?1, ?2, 'ops@localhost', ?3)",
+        ...[name, JSON.stringify(value), NOW.toISOString()],
+      );
+
+    // NOW is 11:30 am.
+    it.each([
+      ["places none before the calls begin", { opens: 691, closes: 1260 }, 0],
+      ["places none once they end", { opens: 540, closes: 690 }, 0],
+      ["places one as they begin", { opens: 690, closes: 1260 }, 1],
+      ["places one until they end", { opens: 540, closes: 691 }, 1],
+    ])("%s", async (_what, hours, placed) => {
+      const line = LINES[0][1]();
+      await setRule("call_hours", hours);
+      await runJob(NOW, line);
+      expect(await theCall()).toMatchObject({ tries: placed });
+      expect(line.asked).toHaveLength(placed);
+    });
+
+    it("talks with one person as often as a day may have", async () => {
+      const visit = { id: "demo-2", person_id: PERSON, type: "consultation", status: "completed" } as const;
+      await aTechnician({ id: "t2" });
+      await aVisit({ ...visit, window_start: after(-180).toISOString(), technician_id: "t2" });
+      await run(
+        `INSERT INTO flow_runs (id, flow_id, version, on_version, person_id, subject_kind, subject_id, event, counted_from,
+           moment_at, started_at) SELECT 'run-2', flow_id, version, on_version, person_id, subject_kind, 'demo-2', event,
+           counted_from, moment_at, started_at FROM flow_runs`,
+      );
+      const line = LINES[0][1]();
+      await setRule("person_limits", { talks: 2, promotions: 1 });
+      await runJob(NOW, line);
+      line.ends(line.asked[0]?.reference ?? "", { result: "done", seconds: 20 });
+      await runJob(after(3), line);
+      await runJob(after(4), line);
+      expect(line.asked).toHaveLength(2);
+    });
+  });
+
   describe("once they write to us", () => {
     const flowWith = (falls: typeof FLOW.falls) => {
       const hello = { id: "hello", kind: "message", template: "first_check_in_v1", goes: "any_time", late: "any" };

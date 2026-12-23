@@ -1,7 +1,9 @@
 // The settings of payment links, a visit's messages and moves, free visits, referrals, the try-on and the WhatsApp menu,
 // in the Rules table of ./ops-settings.ts.
 
+import { MINUTE_OF_DAY } from "../config/setting-units.ts";
 import { AD_LIMIT_KEYS, AD_LIMITS } from "./ad-limits.ts";
+import { CALL_TIMES, CALL_TIMES_KEYS, callTimesConflicts } from "./calls.ts";
 import { ARRIVAL_NOTICE_MIN } from "./check-in.ts";
 import { CREDIT_REMINDER_DAYS, CREDIT_REMINDER_KEYS, creditReminderConflicts } from "./credit-reminders.ts";
 import { PATCH_RULE, PATCH_RULE_KEYS } from "./current-patch.ts";
@@ -11,6 +13,7 @@ import { MOVE_PROPOSAL_HOURS } from "./dispatch.ts";
 import { GUARANTEE_DAYS } from "./fit-guarantee.ts";
 import { LEAD_RULE_KEYS, LEAD_RULES } from "./leads.ts";
 import { OWN_PATCH_NUDGE_DAYS, OWN_PATCH_NUDGE_DAYS_AT_MOST } from "./own-patch.ts";
+import { PERSON_LIMIT_KEYS, PERSON_LIMITS } from "./person-limits.ts";
 import { RATING_KEYS, RATINGS } from "./ratings.ts";
 import { REFERRAL_MONTHLY_CAP } from "./fraud-holds.ts";
 import type { OpsSetting } from "./ops-settings.ts";
@@ -87,6 +90,28 @@ export const CLIENT_SETTINGS = [
       rate_within_days: { min: 1, max: 90 },
     },
     fallback: RATINGS,
+  },
+  {
+    // When the flows' calls are placed (src/domain/calls/calls.ts).
+    name: "call_hours",
+    title: "Call hours",
+    note: "The times the assistant's calls are placed between, from 9 am to 9 pm at the widest.",
+    unit: MINUTE_OF_DAY,
+    min: CALL_TIMES.opens,
+    max: CALL_TIMES.closes,
+    keys: CALL_TIMES_KEYS,
+    fallback: CALL_TIMES,
+    conflicts: (value) => callTimesConflicts(value),
+  },
+  {
+    name: "person_limits",
+    title: "Limits for one person",
+    note: "Conversations by phone and promotional messages one person has in a day, across every flow.",
+    unit: "a day",
+    min: 1,
+    max: 5,
+    keys: PERSON_LIMIT_KEYS,
+    fallback: PERSON_LIMITS,
   },
   {
     name: "credit_reminder_days",

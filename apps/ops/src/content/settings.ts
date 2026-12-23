@@ -423,6 +423,8 @@ export const settings = {
         rate_within_days: "Rated within",
       },
       check_in_days: { first: "First follow-up", second: "Second follow-up" },
+      call_hours: { opens: "Calls from", closes: "Calls until" },
+      person_limits: { talks: "Conversations by phone", promotions: "Promotional messages" },
       // A patch we did not supply (docs/decisions/0407-the-patch-they-wear.md).
       patch_wear: {
         mono: PATCH_NAMES.mono,
