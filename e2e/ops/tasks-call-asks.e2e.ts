@@ -10,7 +10,7 @@ import { ASK, asking, ASKS, DECIDE, ROHIT, ROHITS, VIKRAM, type Stands } from ".
 import { holding } from "./fixtures/whoami.ts";
 import { detail, list, NO_ALERTS, open, row, rows } from "./tasks-fixtures.ts";
 import { openClient, openTasks } from "./clients-fixtures.ts";
-import { tasks } from "../../apps/ops/src/content.ts";
+import { tasks, waiting } from "../../apps/ops/src/content.ts";
 import { callAsks as copy } from "../../apps/ops/src/content/call-asks.ts";
 import { said } from "../../apps/ops/src/content/said.ts";
 import { channelNamed } from "../../src/policy/channels.ts";
@@ -474,3 +474,35 @@ test("reads a dash for what was never kept of them, and one language with nothin
         .locator("+ dd"),
     ).toContainText("—");
 });
+
+for (const { width, hasTouch } of [
+  { width: 601, hasTouch: false },
+  { width: 640, hasTouch: false },
+  { width: 700, hasTouch: false },
+  { width: 761, hasTouch: false },
+  { width: 601, hasTouch: true },
+])
+  test.describe(`at ${String(width)}, by ${hasTouch ? "a finger" : "a mouse"}, a task long overdue`, () => {
+    test.use({ hasTouch, isMobile: hasTouch, viewport: { width, height: 900 } });
+    test("says for how long inside its column, clear of whose it is", async ({ page }) => {
+      const late = { due: "2027-09-10T06:30:00.000Z", owner: "priyanka.shah@maneman.test" };
+      const groups = ASKS.groups.map((group) => ({
+        ...group,
+        tasks: group.tasks.map((task) => ({ ...task, ...late })),
+      }));
+      const board = { ...ASKS, overdue: 2, groups };
+      await open(page, board, NO_ALERTS, asking({ board }).answers);
+      const listed = row(page, ROHIT.name);
+      const heading = page.getByRole("columnheader", { name: tasks.columns.owner, exact: true });
+      const cells = [waiting.over(12), "Priyanka"].map((name) => listed.getByRole("cell", { name, exact: true }));
+      for (const cell of [...cells, heading]) {
+        const past = await cell.evaluate((node) => {
+          const words = document.createRange();
+          words.selectNodeContents(node);
+          const inside = node.getBoundingClientRect().right - parseFloat(getComputedStyle(node).paddingRight);
+          return words.getBoundingClientRect().right - inside;
+        });
+        expect.soft(past).toBeLessThanOrEqual(0.5);
+      }
+    });
+  });

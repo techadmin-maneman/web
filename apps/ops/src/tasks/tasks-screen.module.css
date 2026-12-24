@@ -101,8 +101,9 @@
 
 @media (max-width: 760px) {
   .table {
-    --who: 17%;
-    --due: 16%;
+    --who: 15%;
+    --due: 7.5rem;
+    --owner: 4.5rem;
   }
 }
 
