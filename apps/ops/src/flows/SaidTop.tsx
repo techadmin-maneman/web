@@ -30,7 +30,7 @@ import {
   type StepSaid,
   type Version,
 } from "./said.ts";
-import { TypedIn, useTyped, useTypedIn } from "./Unsaved.tsx";
+import { TypedIn, useTyped, useTypedIn } from "../lib/Unsaved.tsx";
 import styles from "./said.module.css";
 
 const VERSIONS = [
