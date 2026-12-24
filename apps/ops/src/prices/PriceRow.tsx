@@ -4,6 +4,7 @@
 // a first (src/policy/prices.ts).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { Refusal } from "@maneman/ui/Refusal";
 import { TextButton } from "@maneman/ui/TextLink";
 import { DateInput, Field, Label, NumberInput, type FieldControl } from "@maneman/ui/Field";
 import { EditableRow } from "@maneman/ui/EditableRow";
@@ -206,35 +207,41 @@ export function PricesToCome(props: {
   readonly onSaved: () => Promise<void>;
 }) {
   const [busy, once] = useOneAtATime();
+  const [refused, setRefused] = useState<string | null>(null);
   // On a page the price reads at its row's end, as a setting does; those to come stand beneath it there.
   const onPage = useContext(ChangeInDialog);
   const toCome = props.prices.filter((price) => price.valid_from > props.today).reverse();
   if (toCome.length === 0) return null;
   return (
-    <ul className={classes(styles.list, onPage && styles.onPage)}>
-      {toCome.map((price) => (
-        <li key={price.valid_from} className={styles.line}>
-          <span>{copy.upcoming(priceText(price), shortDate(price.valid_from))}</span>
-          <TextButton
-            icon={ACTION_ICONS.undo2}
-            compact
-            busy={busy}
-            aria-label={copy.takeBack(shortDate(price.valid_from))}
-            onClick={() =>
-              void once(async () => {
-                const answer = await pricesApi.withdrawPrice({
-                  item: props.item,
-                  tier: props.tier,
-                  valid_from: price.valid_from,
-                });
-                if (answer.ok) await props.onSaved();
-              })
-            }
-          >
-            {copy.withdraw}
-          </TextButton>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className={classes(styles.list, onPage && styles.onPage)}>
+        {toCome.map((price) => (
+          <li key={price.valid_from} className={styles.line}>
+            <span>{copy.upcoming(priceText(price), shortDate(price.valid_from))}</span>
+            <TextButton
+              icon={ACTION_ICONS.undo2}
+              compact
+              busy={busy}
+              aria-label={copy.takeBack(shortDate(price.valid_from))}
+              onClick={() =>
+                void once(async () => {
+                  setRefused(null);
+                  const answer = await pricesApi.withdrawPrice({
+                    item: props.item,
+                    tier: props.tier,
+                    valid_from: price.valid_from,
+                  });
+                  if (answer.ok) await props.onSaved();
+                  else setRefused(errorText(errors, answer));
+                })
+              }
+            >
+              {copy.withdraw}
+            </TextButton>
+          </li>
+        ))}
+      </ul>
+      {refused !== null && <Refusal said={refused} />}
+    </>
   );
 }
