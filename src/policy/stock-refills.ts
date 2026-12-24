@@ -2,6 +2,7 @@
 // visits booked already ask for that place, else what lifts it to one above its level, or one SKU where it has none. Each
 // place is worked out alone against what the visits' moves leave: taken in turn they would use up the warehouse on paper.
 
+import { heldBy } from "./stock-expiry.ts";
 import type { Coming, PlaceAt, Standing, StockMove } from "./stock-moves.ts";
 import { deliveredTo, sourcesOf, supplierOf } from "./stock-sources.ts";
 import type { Worked } from "./stock-to-send.ts";
@@ -41,6 +42,7 @@ const refill = (
   needs: [],
   leadDays: null,
   comingId: null,
+  goodOn: null,
   ...move,
 });
 
@@ -107,6 +109,6 @@ export function stockRefills(at: Standing, worked: readonly Worked[], levels: Re
     const [own, size] = [levels.get(each.code), at.sizes.get(each.code)];
     if (own === undefined || size === undefined) return [];
     const item: Item = { worked: each, size, coming: coming.get(each.code) ?? [] };
-    return refillsOf(at, item, own, new Map((held.get(each.code) ?? []).map((row) => [row.place, row.quantity])));
+    return refillsOf(at, item, own, heldBy(held.get(each.code) ?? []));
   });
 }

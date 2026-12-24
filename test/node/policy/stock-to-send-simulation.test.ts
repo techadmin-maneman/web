@@ -74,6 +74,7 @@ function world(seed: number): Standing & { readonly size: number } {
     zones: ZONES,
     sizes: new Map([[CODE, size]]),
     held: places.map((place) => ({ code: CODE, place: place.id, quantity: roll.chance(0.4) ? 0 : amount(4) })),
+    inUse: [],
     coming: Array.from({ length: roll.upTo(3) }, (_, nth) => {
       const kind = roll.one(["transfer", "order"] as const);
       const to = roll.one(kind === "order" ? stores : places.filter((place) => place.active)).id;
@@ -115,6 +116,7 @@ function hubWorld(seed: number): ReturnType<typeof world> {
     zones: ZONES,
     sizes: new Map([[CODE, size]]),
     held: [{ code: CODE, place: "central", quantity: (1 + roll.upTo(2)) * size }],
+    inUse: [],
     coming: [
       { kind: "transfer", id: "on-its-way-0", code: CODE, to: "hub-north", quantity: size, free: size, from: "x" },
     ],
@@ -214,6 +216,7 @@ function done(at: ReturnType<typeof world>, moves: readonly StockMove[]): Return
   return {
     ...at,
     held: at.held.map((row) => ({ ...row, quantity: row.quantity + change(row.place) })),
+    inUse: [],
     coming: [
       ...at.coming,
       ...sent.map((move): Coming => ({

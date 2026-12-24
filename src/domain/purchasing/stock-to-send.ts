@@ -1,12 +1,13 @@
 // What is read to say what to send or order for the visits booked (docs/decisions/0451-what-to-send-or-order.md): what
 // each place holds and what is on its way or on order, beside what the visits booked in the days ahead use; the working
 // out is src/policy/stock-to-send.ts, and src/policy/stock-refills.ts for a place that is low. Only what is
-// free to send is counted or offered, held or on its way (src/domain/inventory/free-stock.ts); a client's next fit asks for
-// no piece but the one made for them.
+// free to send is counted or offered, held or on its way (src/domain/inventory/free-stock.ts), and what expires inside
+// those days only for the visits it is good for; a client's next fit asks for no piece but the one made for them. What a
+// visit under way uses stays in its technician's kit until its use is recorded.
 
-import { bookedAhead } from "../../config/statuses.ts";
+import { bookedAhead, statusIn, VISIT_LIVE, VISIT_UNDER_WAY } from "../../config/statuses.ts";
 import { tierOf, type VisitType } from "../../config/visit-types.ts";
-import { indiaDate } from "../../lib/india-time.ts";
+import { addDays, indiaDate } from "../../lib/india-time.ts";
 import { read, readAll } from "../../lib/read-all.ts";
 import type { Rows } from "../../lib/rows.ts";
 import type { Coming, Standing, StockMove, Terms, Use } from "../../policy/stock-moves.ts";
@@ -15,7 +16,7 @@ import { cityOf } from "../../policy/stock-sources.ts";
 import { workedOut } from "../../policy/stock-to-send.ts";
 import type { Levels } from "../../policy/stock.ts";
 import { visitCity } from "../clients/places.ts";
-import { freeStock, isUnfit, KEPT, type Free } from "../inventory/free-stock.ts";
+import { freeStock, freeUntil, isUnfit, KEPT, type Free } from "../inventory/free-stock.ts";
 import { allPlaces, WAREHOUSE, type StockPlace } from "../inventory/stock-places.ts";
 import { codedFits, FIT_COLUMNS, weeksAhead, type FitRow } from "./stock-demand.ts";
 
@@ -41,6 +42,8 @@ interface OpenOrder {
 
 export interface ToSend {
   readonly moves: readonly StockMove[];
+  /** The last day looked ahead to: a transfer is of nothing that expires before it, but where its move says otherwise. */
+  readonly last: string;
   /** What each place that is low or out is to be sent or have ordered, a tool's aside. */
   readonly refills: readonly Refill[];
   readonly places: readonly StockPlace[];
@@ -63,6 +66,9 @@ type VisitUse = {
 };
 type Fit = FitRow & { technician_id: string | null; allotted: number; own_pieces: number };
 type Moving = Rows["stock_transfers"] & { kept: number };
+type InUse = { code: string; place: string; quantity: number };
+type Until = { code: string; place: string; until: string; quantity: number };
+type Carried = { transfer_id: string; until: string; quantity: number };
 type Item = { code: string; sku_size: number; tool: number } & Levels;
 type OrderLine = {
   id: string;
@@ -88,6 +94,16 @@ const CARRIED_UNFIT = `MAX(0, COALESCE((SELECT -SUM(lm.quantity) FROM stock_move
     CROSS JOIN stock_lot_moves lm ON lm.movement_id = m.id CROSS JOIN stock_lots l ON l.id = lm.lot_id
     WHERE m.created_at >= t.sent_at AND m.transfer_id = t.id AND ${isUnfit("l", "?1")}), 0))`;
 
+/** What each transfer on its way carries of each last day from `?1` and before `?2`, less the pieces kept from anyone else. */
+const CARRIED_UNTIL = `SELECT t.id AS transfer_id, l.expires_on AS until, -SUM(lm.quantity)
+      - (SELECT COUNT(*) FROM stock_units u INDEXED BY stock_units_by_transfer JOIN stock_lots ul ON ul.id = u.lot_id
+         WHERE u.transfer_id = t.id AND u.state = 'in_transit' AND ul.expires_on = l.expires_on AND ${KEPT}) AS quantity
+    FROM stock_transfers t INDEXED BY stock_transfers_in_transit
+    CROSS JOIN stock_movements m INDEXED BY stock_movements_latest ON m.created_at >= t.sent_at AND m.transfer_id = t.id
+    CROSS JOIN stock_lot_moves lm ON lm.movement_id = m.id CROSS JOIN stock_lots l ON l.id = lm.lot_id
+    WHERE t.state = 'in_transit' AND l.expires_on >= ?1 AND l.expires_on < ?2 AND l.recalled_at IS NULL
+    GROUP BY t.id, l.expires_on`;
+
 /** The pieces made for the visit's client and not yet fitted, held fit to use or still to come: their custom orders paid for. */
 const OWN_PIECES = `(SELECT COUNT(*) FROM custom_orders k WHERE k.person_id = a.person_id AND k.state = 'paid'
     AND k.refunded_at IS NULL AND NOT EXISTS (SELECT 1 FROM stock_units u INDEXED BY stock_units_reserved
@@ -106,7 +122,33 @@ function withoutOwnPieces(fits: readonly Fit[]): Fit[] {
 
 const ALLOTTED = "(a.technician_id IS NOT NULL AND a.technician_draft = 0) AS allotted";
 
-const standing = (db: D1Database, today: string, days: number) => {
+/** A visit `a` begun, starting before `?1`, whose use is not recorded yet. */
+const UNDER_WAY = `a.window_start < ?1 AND ${statusIn("a.status", VISIT_LIVE)} AND ${statusIn("a.status", VISIT_UNDER_WAY)}
+    AND a.deleted_at IS NULL AND a.technician_id IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM stock_movements used WHERE used.appointment_id = a.id AND used.reason = 'used')`;
+
+/** What the visits under way use of the consumables, and the fits among them. */
+const underWay = (db: D1Database, today: string, to: string) => ({
+  using: read<InUse>(
+    db
+      .prepare(
+        `SELECT u.consumable_code AS code, a.technician_id AS place, SUM(u.quantity) AS quantity FROM appointments a
+         JOIN consumable_usage u ON u.visit_type = a.type AND u.tier = ${tierOf("a.tier")}
+         WHERE ${UNDER_WAY} AND u.quantity > 0 GROUP BY 1, 2`,
+      )
+      .bind(to),
+  ),
+  fitting: read<Fit>(
+    db
+      .prepare(
+        `SELECT ${FIT_COLUMNS}, a.technician_id, ${ALLOTTED}, ${OWN_PIECES} AS own_pieces FROM appointments a
+         WHERE ${UNDER_WAY} AND a.type IN ('first_fit', 'replacement') ORDER BY a.window_start`,
+      )
+      .bind(to, null, today),
+  ),
+});
+
+const standing = (db: D1Database, today: string, days: number, last: string) => {
   const { from, to } = weeksAhead(today, days);
   return readAll(db, {
     used: read<VisitUse>(
@@ -129,7 +171,10 @@ const standing = (db: D1Database, today: string, days: number) => {
         )
         .bind(from, to, today),
     ),
+    ...underWay(db, today, to),
     held: read<Free>(freeStock(db, today)),
+    until: read<Until>(freeUntil(db, today, last)),
+    carried: read<Carried>(db.prepare(CARRIED_UNTIL).bind(today, last)),
     moving: read<Moving>(
       db
         .prepare(
@@ -172,28 +217,38 @@ const standing = (db: D1Database, today: string, days: number) => {
   });
 };
 
-/** The moves asked for by a city in reach. */
-export const askedWithin = (moves: readonly StockMove[], within: (city: string | null) => boolean): StockMove[] =>
-  moves.filter((move) => move.needs.some((need) => within(need.city)));
+/** What each place holds, what of it expires before the last day looked ahead to apart from the rest. */
+function heldApart(held: readonly Free[], until: readonly Until[]): Standing["held"] {
+  const soon = Map.groupBy(until, (row) => `${row.place}/${row.code}`);
+  return held.flatMap((row) => {
+    let left = row.quantity;
+    const apart = (soon.get(`${row.place}/${row.code}`) ?? []).map((lot) => {
+      const quantity = Math.min(left, lot.quantity);
+      left -= quantity;
+      return { ...row, quantity, until: lot.until };
+    });
+    return [...apart, { ...row, quantity: left }];
+  });
+}
 
-/** How many of those still wait to be sent or ordered: the number beside Stock. */
-export const waitingCount = (moves: readonly StockMove[], within: (city: string | null) => boolean): number =>
-  askedWithin(moves, within).filter((move) => move.comingId === null).length;
+type Read = Awaited<ReturnType<typeof standing>>;
+type Coded = Awaited<ReturnType<typeof codedFits<Fit>>>;
 
-/** Everything to send or order for the visits booked in the days ahead from `today`, and what is on its way. */
-export async function toSendAndOrder(db: D1Database, today: string, days: number): Promise<ToSend> {
-  const [rows, places] = await Promise.all([standing(db, today, days), allPlaces(db)]);
-  const fits = await codedFits(db, withoutOwnPieces(rows.fits));
-  const uses: Use[] = [
-    ...rows.used.map((row) => ({ ...row, technicianId: row.technician_id, allotted: row.allotted === 1 })),
-    ...fits.flatMap(({ fit, code }) => {
-      if (code === null) return [];
-      const day = indiaDate(new Date(fit.window_start));
-      const { city, technician_id: technicianId } = fit;
-      return [{ code, day, quantity: 1, city, technicianId, allotted: fit.allotted === 1 }];
-    }),
-  ];
-  const coming: Coming[] = [
+/** What the visits booked use: their consumables, and a hair patch a fit. */
+const usesOf = (used: readonly VisitUse[], fits: Coded): Use[] => [
+  ...used.map((row) => ({ ...row, technicianId: row.technician_id, allotted: row.allotted === 1 })),
+  ...fits.flatMap(({ fit, code }) => {
+    if (code === null) return [];
+    const day = indiaDate(new Date(fit.window_start));
+    const { city, technician_id: technicianId } = fit;
+    return [{ code, day, quantity: 1, city, technicianId, allotted: fit.allotted === 1 }];
+  }),
+];
+
+/** What is on its way or on an open order. */
+function comingOf(rows: Pick<Read, "moving" | "carried" | "ordered">): Coming[] {
+  const carried = Map.groupBy(rows.carried, (row) => row.transfer_id);
+  return [
     ...rows.moving.map((row) => ({
       kind: "transfer" as const,
       id: row.id,
@@ -201,6 +256,7 @@ export async function toSendAndOrder(db: D1Database, today: string, days: number
       to: row.to_place,
       quantity: row.quantity,
       free: Math.max(0, row.quantity - row.kept),
+      soon: carried.get(row.id) ?? [],
       from: row.from_place,
     })),
     ...rows.ordered.map((row) => ({
@@ -213,12 +269,51 @@ export async function toSendAndOrder(db: D1Database, today: string, days: number
       from: row.supplier_id,
     })),
   ];
+}
+
+const ordersOf = (ordered: readonly OrderLine[]): ToSend["orders"] =>
+  new Map(
+    ordered.map((row) => [
+      `${row.id}/${row.code}`,
+      {
+        id: row.id,
+        number: row.number,
+        state: row.state,
+        expectedOn: row.expected_on,
+        draftedBy: row.drafted_by,
+        draftedAt: row.drafted_at,
+      },
+    ]),
+  );
+
+/** The moves asked for by a city in reach. */
+export const askedWithin = (moves: readonly StockMove[], within: (city: string | null) => boolean): StockMove[] =>
+  moves.filter((move) => move.needs.some((need) => within(need.city)));
+
+/** How many of those still wait to be sent or ordered: the number beside Stock. */
+export const waitingCount = (moves: readonly StockMove[], within: (city: string | null) => boolean): number =>
+  askedWithin(moves, within).filter((move) => move.comingId === null).length;
+
+/** Everything to send or order for the visits booked in the days ahead from `today`, and what is on its way. */
+export async function toSendAndOrder(db: D1Database, today: string, days: number): Promise<ToSend> {
+  const last = addDays(today, days - 1);
+  const [rows, places] = await Promise.all([standing(db, today, days, last), allPlaces(db)]);
+  const coded = await codedFits(db, withoutOwnPieces([...rows.fitting, ...rows.fits]));
+  const begun = new Set<Fit>(rows.fitting);
+  const fits = coded.filter(({ fit }) => !begun.has(fit));
+  const fitting = coded.flatMap(({ fit, code }) =>
+    begun.has(fit) && code !== null && fit.technician_id !== null
+      ? [{ code, place: fit.technician_id, quantity: 1 }]
+      : [],
+  );
+  const uses = usesOf(rows.used, fits);
   const at: Standing = {
     places,
     zones: new Map(rows.cities.map((city) => [city.name, city.zone])),
     sizes: new Map(rows.items.map((item) => [item.code, item.sku_size])),
-    held: rows.held,
-    coming,
+    held: heldApart(rows.held, rows.until),
+    inUse: [...rows.using, ...fitting],
+    coming: comingOf(rows),
     uses,
     terms: rows.terms,
   };
@@ -227,22 +322,11 @@ export async function toSendAndOrder(db: D1Database, today: string, days: number
   const offered = new Set(rows.items.map((item) => item.code));
   return {
     moves: worked.flatMap(({ moves }) => moves),
+    last,
     refills: stockRefills(at, worked, levels),
     places,
     sent: new Map(rows.moving.map((row) => [row.id, { at: row.sent_at, by: row.sent_by }])),
-    orders: new Map(
-      rows.ordered.map((row) => [
-        `${row.id}/${row.code}`,
-        {
-          id: row.id,
-          number: row.number,
-          state: row.state,
-          expectedOn: row.expected_on,
-          draftedBy: row.drafted_by,
-          draftedAt: row.drafted_at,
-        },
-      ]),
-    ),
+    orders: ordersOf(rows.ordered),
     unmatched: fits.flatMap(({ fit, code, hasProfile }) =>
       code === null
         ? [

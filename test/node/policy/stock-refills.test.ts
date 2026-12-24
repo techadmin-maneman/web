@@ -49,6 +49,7 @@ function opened(held: Readonly<Record<string, number>>, more: Partial<Standing> 
     zones: new Map(),
     sizes: new Map([["glue", 100]]),
     held: Object.entries(held).map(([place, quantity]) => ({ code: "glue", place, quantity })),
+    inUse: [],
     coming: [],
     uses: [],
     terms: [TERMS],
@@ -102,7 +103,7 @@ describe("what a Low or Out place's button opens", () => {
 
   it("is nothing for a retired item, or one On hand does not list", () => {
     expect(opened({ central: 900 }, { sizes: new Map() })).toEqual({});
-    const standing = { places: PLACES, zones: new Map(), sizes: new Map([["glue", 100]]), held: [], coming: [] };
+    const standing = { places: PLACES, zones: new Map(), sizes: new Map([["glue", 100]]), held: [], inUse: [], coming: [] };
     expect(stockRefills({ ...standing, uses: [], terms: [] }, [], new Map())).toEqual([]);
   });
 });
@@ -179,6 +180,7 @@ describe("on random stock", () => {
       zones: new Map(),
       sizes: new Map([["glue", 100]]),
       held: PLACES.map(({ id }) => ({ code: "glue", place: id, quantity: upTo(2) === 0 ? 0 : upTo(400) })),
+      inUse: [],
       coming: upTo(3) === 0 ? [coming("transfer", PLACES[upTo(4)]?.id ?? "central")] : [],
       uses: Array.from({ length: upTo(6) }, () => {
         const city = upTo(1) === 0 ? "Agra" : "Bhopal";

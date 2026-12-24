@@ -8,9 +8,10 @@
 // whole SKUs can be sent, so a kit is met by whole ones.
 
 import { firstLack, neededDays, type Brings } from "./stock-days.ts";
+import { heldBy, soonFirst, withoutInUse, type Own } from "./stock-expiry.ts";
 import {
   firstShort,
-  inTurn,
+  onItsWay,
   type Coming,
   type Need,
   type PlaceAt,
@@ -64,11 +65,11 @@ class Working {
   private readonly usedOfKit: ReadonlyMap<string | undefined, number>;
   private readonly usedOfCity: ReadonlyMap<string | null, number>;
 
-  constructor(code: string, size: number, at: Standing, own: Pick<Standing, "held" | "coming" | "uses">) {
+  constructor(code: string, size: number, at: Standing, own: Own) {
     this.code = code;
     this.size = size;
     this.at = at;
-    this.heldAt = new Map(own.held.map((row) => [row.place, Math.max(0, row.quantity)]));
+    this.heldAt = heldBy(own.held);
     this.kitOf = new Map(own.uses.map((use) => [use, kitOf(at, use)]));
     this.ofKit = Map.groupBy(own.uses, (use) => this.kitOf.get(use)?.id);
     this.ofCity = Map.groupBy(own.uses, (use) => cityOf(at, use));
@@ -92,20 +93,7 @@ class Working {
   /** The row a parcel on its way is listed as. */
   private listed(each: Pooled): Draft {
     if (each.row !== null) return each.row;
-    const row: Draft = {
-      id: each.id,
-      code: this.code,
-      kind: each.kind,
-      from: each.kind === "transfer" ? each.from : null,
-      supplierId: each.kind === "order" ? each.from : null,
-      to: each.to,
-      amount: each.quantity,
-      there: null,
-      day: null,
-      needs: [],
-      leadDays: null,
-      comingId: each.id,
-    };
+    const row: Draft = onItsWay(each);
     each.row = row;
     this.moves.push(row);
     return row;
@@ -256,6 +244,7 @@ class Working {
       needs: [],
       leadDays: null,
       comingId: null,
+      goodOn: null,
       ...row,
     };
     this.moves.push(draft);
@@ -446,11 +435,14 @@ class Working {
   left(place: PlaceAt): number {
     return this.held(place.id) - this.gave(place.id);
   }
+}
 
-  /** The moves in the order they are needed, each with what its place holds when its turn comes. */
-  settled(): StockMove[] {
-    return inTurn(this.code, this.moves, this.heldAt);
-  }
+function worked(code: string, size: number, at: Standing, own: Own): Working {
+  const working = new Working(code, size, at, own);
+  const cities = working.groups();
+  for (const city of cities) working.meetCity(city);
+  working.dateRows(cities);
+  return working;
 }
 
 /** One stock code worked out: its moves, each in the order needed, and what a place has left, and can spare, after them. */
@@ -470,17 +462,23 @@ export function workedOut(at: Standing): Worked[] {
   );
   const held = Map.groupBy(at.held, (row) => row.code);
   const coming = Map.groupBy(at.coming, (row) => row.code);
+  const inUse = Map.groupBy(at.inUse, (row) => row.code);
   return [...new Set([...at.sizes.keys(), ...coming.keys()])].sort().map((code) => {
     const size = at.sizes.get(code);
     // A retired item is asked for by nobody, but what of it is on its way still has to be received.
-    const own = { held: held.get(code) ?? [], coming: coming.get(code) ?? [], uses: uses.get(code) ?? [] };
-    const working = new Working(code, size ?? 1, at, size === undefined ? { ...own, uses: [] } : own);
-    const cities = working.groups();
-    for (const city of cities) working.meetCity(city);
-    working.dateRows(cities);
+    const own = {
+      held: withoutInUse(held.get(code) ?? [], inUse.get(code) ?? []),
+      coming: coming.get(code) ?? [],
+      uses: size === undefined ? [] : (uses.get(code) ?? []),
+    };
+    let working = new Working(code, size ?? 1, at, own);
+    const moves = soonFirst(at, size ?? 1, own, (each) => {
+      working = worked(code, size ?? 1, at, each);
+      return working.moves;
+    });
     return {
       code,
-      moves: working.settled(),
+      moves,
       left: (place) => working.left(place),
       spare: (place, toCity) => working.spare(place, toCity),
     };

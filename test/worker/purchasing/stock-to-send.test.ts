@@ -4,7 +4,8 @@
 // What these hold: a booked visit's use is asked for from the place that has it, by the India day it is needed; what is
 // on its way or on an open order, a draft included, is not asked for again; a retired item is asked for by nobody; a
 // fit no stock code is known for is named apart, with why; stock expired, recalled or reserved to a client's custom order is never offered,
-// on its way or held, nor is one of that client's fits or that order counted with the rest; and a city's staff read their
+// on its way or held, nor is one of that client's fits or that order counted with the rest; a lot is offered only for a
+// visit it is still good on the day of; what a visit under way uses is offered to nobody; and a city's staff read their
 // own cities alone, their own need of an order that serves another too, and no order, supplier or stock figure of a place
 // out of their reach.
 
@@ -126,6 +127,99 @@ describe("what to send or order for the visits booked", () => {
   });
 });
 
+describe("a visit under way", () => {
+  const begin = (id: string) =>
+    env.DB.prepare("UPDATE appointments SET status = 'in_progress' WHERE id = ?1").bind(id).run();
+  const asks = async () => (await list()).moves.map(({ kind, from, to }) => ({ kind, from, to }));
+  const elsewhere = { technician: SAMEER, city: "Mumbai" };
+
+  beforeEach(async () => {
+    await env.DB.prepare("UPDATE technicians SET city = 'Mumbai' WHERE id = ?1").bind(SAMEER).run();
+  });
+
+  it("keeps what it uses in its technician's kit until its use is recorded", async () => {
+    await job.opsPost("/api/stock/deliveries", { consumable_code: "solvent", quantity: 10 });
+    await job.opsPost("/api/stock/transfers", { consumable_code: "solvent", quantity: 10, from: "central", to: IMRAN });
+    await env.DB.prepare("UPDATE appointments SET window_start = '2026-09-21T05:30:00.000Z' WHERE id = 'v1'").run();
+    await visit("later", "service", "standard", "2026-09-24T05:30:00.000Z", elsewhere);
+    await begin("v1");
+    expect(await asks()).toEqual([{ kind: "order", from: null, to: "central" }]);
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO job_events (id, appointment_id, event_id, technician_id, kind, body, occurred_at, received_at,
+           updated_at)
+         VALUES ('step', 'v1', 'step', ?1, 'consumables', '{}', ?2, ?2, ?2)`,
+      ).bind(IMRAN, NOW.toISOString()),
+      env.DB.prepare(
+        `INSERT INTO stock_movements (id, consumable_code, location, technician_id, quantity, reason, appointment_id,
+           job_event_id, actor_kind, actor, created_at)
+         VALUES ('used', 'solvent', 'kit', ?1, -4, 'used', 'v1', 'step', 'technician', ?1, ?2)`,
+      ).bind(IMRAN, NOW.toISOString()),
+    ]);
+    // Six are left, too few to send: what was used is not counted off them again.
+    await visit("next", "service", "standard", "2026-09-22T05:30:00.000Z");
+    expect((await list()).moves).toMatchObject([
+      { kind: "order", amount: 4, day: "2026-09-22" },
+      { kind: "order", amount: 10, day: "2026-09-24" },
+    ]);
+  });
+
+  it("keeps the hair patch being fitted", async () => {
+    await env.DB.prepare(
+      `INSERT INTO services (kind, tier, name, minutes, sort, updated_by, updated_at)
+       VALUES ('first_fit', 'essential', 'Mane Man Essential', 120, 1, 'test', ?1)`,
+    )
+      .bind(NOW.toISOString())
+      .run();
+    const spec = { base_width_in: 8, base_length_in: 10, colour: "1B", grey_percent: 20, density_percent: 100 };
+    const added = await job.opsPost("/api/hair-systems", { product: "essential", ...spec, unit_cost: 1_200_000 });
+    const { code } = await added.json<{ code: string }>();
+    await env.DB.prepare("DELETE FROM appointments").run();
+    await job.opsPost("/api/stock/deliveries", { consumable_code: code, quantity: 1 });
+    await job.opsPost("/api/stock/transfers", { consumable_code: code, quantity: 1, from: "central", to: IMRAN });
+    await visit("now", "first_fit", "essential", "2026-09-21T05:30:00.000Z");
+    await visit("later", "first_fit", "essential", "2026-09-24T05:30:00.000Z", elsewhere);
+    for (const id of ["now", "later"]) await aHairProfile(`person-${id}`);
+    const before = await asks();
+    expect(before).toEqual([{ kind: "order", from: null, to: "central" }]);
+    await begin("now");
+    expect(await asks()).toEqual(before);
+  });
+});
+
+describe("a lot that expires inside the weeks ahead", () => {
+  const deliver = (quantity: number, lot: string, expires_on: string) =>
+    job.opsPost("/api/stock/deliveries", { consumable_code: "solvent", quantity, lot_code: lot, expires_on });
+  const asks = async () =>
+    (await list()).moves.map(({ kind, amount, day, goodOn, comingId }) => [
+      ...[kind, amount, day, goodOn, comingId === null],
+    ]);
+
+  it("is offered for the visits up to its last day alone, held or on its way", async () => {
+    await visit("v2", "service", "standard", "2026-10-08T05:30:00.000Z");
+    await deliver(100, "SOON", "2026-09-30");
+    expect(await asks()).toEqual([
+      ["transfer", 10, "2026-09-24", "2026-09-24", true],
+      ["order", 10, "2026-10-08", null, true],
+    ]);
+    await deliver(100, "GOOD", "2028-01-01");
+    expect(await asks()).toEqual([
+      ["transfer", 10, "2026-09-24", "2026-09-24", true],
+      ["transfer", 10, "2026-10-08", null, true],
+    ]);
+    const { moves } = await (await request(job.ops, "/api/stock/to-send")).json<{ moves: { good_on: string }[] }>();
+    expect(moves.map(({ good_on }) => good_on)).toEqual(["2026-09-24", "2026-10-18"]);
+    await job.opsPost("/api/stock/transfers", {
+      ...{ consumable_code: "solvent", quantity: 10, from: "central", to: IMRAN, wait_for_scan: true },
+      ...{ listed_at: NOW.toISOString(), good_on: "2026-09-24" },
+    });
+    expect(await asks()).toEqual([
+      ["transfer", 10, "2026-09-24", null, false],
+      ["transfer", 10, "2026-10-08", null, true],
+    ]);
+  });
+});
+
 describe("stock expired or recalled", () => {
   const deliver = (quantity: number, lot: string, expires_on: string) =>
     job.opsPost("/api/stock/deliveries", { consumable_code: "solvent", quantity, lot_code: lot, expires_on });
@@ -135,11 +229,12 @@ describe("stock expired or recalled", () => {
     job.opsPost("/api/stock/transfers", {
       ...{ consumable_code: "solvent", quantity, from: "central", to: IMRAN, wait_for_scan: true },
       listed_at: NOW.toISOString(),
+      good_on: "2026-09-24",
     });
 
   beforeEach(async () => {
     // Good to the end of its day: the 21st is today.
-    await deliver(4, "TODAY", "2026-09-21");
+    await deliver(4, "VISIT", "2026-09-24");
     await deliver(50, "PAST", "2026-09-20");
     await deliver(50, "BACK", "2028-01-01");
     await recalled("BACK");
@@ -164,14 +259,14 @@ describe("stock expired or recalled", () => {
       error: { code: "invalid_request", fields: ["quantity.held"] },
     });
     const both = await Promise.all([sent(4), sent(4)]);
-    expect(both.map((answer) => answer.status).sort()).toEqual([200, 400]);
+    expect(both.map((answer) => answer.status).sort()).toEqual([200, 409]);
     const { results } = await env.DB.prepare(
       "SELECT l.lot_code, b.quantity FROM stock_lot_balances b JOIN stock_lots l ON l.id = b.lot_id ORDER BY 1",
     ).all();
     expect(results).toEqual([
       { lot_code: "BACK", quantity: 50 },
       { lot_code: "PAST", quantity: 50 },
-      { lot_code: "TODAY", quantity: 0 },
+      { lot_code: "VISIT", quantity: 0 },
     ]);
   });
 
@@ -181,7 +276,7 @@ describe("stock expired or recalled", () => {
       { amount: 4, day: "2026-09-24" },
       { kind: "order", amount: 6 },
     ]);
-    await recalled("TODAY");
+    await recalled("VISIT");
     expect((await list()).moves).toMatchObject([
       { kind: "order", amount: 10, day: "2026-09-24" },
       { comingId: expect.any(String) as string, amount: 4, day: null },

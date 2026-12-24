@@ -6,6 +6,8 @@
 export const VISIT_LIVE = ["scheduled", "dispatched", "in_progress"] as const;
 /** A visit its technician has not begun. */
 export const VISIT_NOT_BEGUN = ["scheduled", "dispatched"] as const;
+/** A visit its technician has begun, and not ended. */
+export const VISIT_UNDER_WAY = ["in_progress"] as const;
 /** A visit called off: cancelled, or ended before it was done. */
 export const VISIT_CALLED_OFF = ["cancelled", "terminated"] as const;
 

@@ -112,6 +112,11 @@ const MoveSchema = z
       z.null(),
     ]),
     lead_days: z.union([z.number().int(), z.null()]),
+    good_on: z.union([z.iso.date(), z.null()]).openapi({
+      description:
+        "A transfer still to be sent is of nothing that expires before this, the last day it is needed on; null for " +
+        "any other move.",
+    }),
     sent: z.union([
       z.object({ transfer_id: z.string(), at: z.iso.datetime(), by: z.union([z.string(), z.null()]) }).strict(),
       z.null(),
@@ -218,6 +223,7 @@ function servedFrom(
       needed_on: need?.day ?? null,
       need: need === undefined ? null : { of: need.of, city: need.city, has: need.has, uses: need.uses },
       lead_days: isKeptBack ? null : move.leadDays,
+      good_on: move.kind === "transfer" && move.comingId === null ? (move.goodOn ?? list.last) : null,
       sent: sent === undefined ? null : { transfer_id: move.id, at: sent.at, by: reached ? sent.by : null },
       // An item no supplier lists is said to be so to anyone who needs it.
       kept_back: isKeptBack && move.supplierId !== null ? state : null,

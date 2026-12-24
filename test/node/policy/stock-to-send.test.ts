@@ -40,6 +40,7 @@ function asked(
     zones: new Map(),
     sizes: new Map([["glue", 100]]),
     held: Object.entries(held).map(([place, quantity]) => ({ code: "glue", place, quantity })),
+    inUse: [],
     coming: [],
     uses: [
       { code: "glue", day: "2031-03-05", quantity: 90, city: "Agra", technicianId, allotted: technicianId !== null },
@@ -125,6 +126,7 @@ function pieces(world: {
     zones: world.zones ?? new Map(),
     sizes: new Map([["glue", world.size ?? 1]]),
     held: Object.entries(world.held ?? {}).map(([place, quantity]) => ({ code: "glue", place, quantity })),
+    inUse: [],
     coming: (world.coming ?? []).map(([kind, to, quantity, free = quantity], nth) => ({
       kind,
       id: `coming-${String(nth + 1)}`,
@@ -561,6 +563,7 @@ describe("a visit whose city keeps no stock", () => {
           zones: new Map(),
           sizes: new Map([["glue", 100]]),
           held: [{ code: "glue", place: "kit-bhopal", quantity: held }],
+          inUse: [],
           coming: [],
           uses: [
             { code: "glue", day: "2031-03-05", quantity: 90, city: null, technicianId: "kit-bhopal", allotted: false },

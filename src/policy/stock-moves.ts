@@ -30,6 +30,8 @@ export interface Coming {
   readonly quantity: number;
   /** What of it anyone may use: the whole, less what is reserved to a client's order. */
   readonly free: number;
+  /** What of that expires inside the weeks ahead, and the last day it is good. */
+  readonly soon?: readonly { readonly until: string; readonly quantity: number }[];
   /** The place it was sent from, or the supplier it was ordered from. */
   readonly from: string;
 }
@@ -50,7 +52,15 @@ export interface Standing {
   /** The codes that may be sent or ordered, a retired one left out, with the size of its SKU. */
   readonly sizes: ReadonlyMap<string, number>;
   /** What each place can part with: what it holds, less what is reserved to a client's order. */
-  readonly held: readonly { readonly code: string; readonly place: string; readonly quantity: number }[];
+  readonly held: readonly {
+    readonly code: string;
+    readonly place: string;
+    readonly quantity: number;
+    /** The last day it is good, where that is inside the weeks ahead. */
+    readonly until?: string;
+  }[];
+  /** What the visits under way are using of what each kit holds, not yet taken off it. */
+  readonly inUse: readonly { readonly code: string; readonly place: string; readonly quantity: number }[];
   readonly coming: readonly Coming[];
   readonly uses: readonly Use[];
   readonly terms: readonly Terms[];
@@ -86,7 +96,26 @@ export interface StockMove {
   readonly leadDays: number | null;
   /** The transfer or the order it is on its way as; null while it still waits. */
   readonly comingId: string | null;
+  /** The last day it is needed on, for stock that expires inside the weeks ahead; null for stock that lasts them. */
+  readonly goodOn: string | null;
 }
+
+/** The row a parcel on its way is listed as, with nobody known to need it yet. */
+export const onItsWay = (each: Coming): StockMove => ({
+  id: each.id,
+  code: each.code,
+  kind: each.kind,
+  from: each.kind === "transfer" ? each.from : null,
+  supplierId: each.kind === "order" ? each.from : null,
+  to: each.to,
+  amount: each.quantity,
+  there: null,
+  day: null,
+  needs: [],
+  leadDays: null,
+  comingId: each.id,
+  goodOn: null,
+});
 
 /** An item's moves in the order they are needed, each with its ID and what its place holds when its turn comes. */
 export function inTurn(code: string, moves: readonly StockMove[], held: ReadonlyMap<string, number>): StockMove[] {
