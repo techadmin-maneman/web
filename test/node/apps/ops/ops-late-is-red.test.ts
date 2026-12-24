@@ -25,3 +25,38 @@ it("draws the shared parts' late marks in the error's red", () => {
   expect(css).toMatch(/\.late\.replacement \{\s*border-left-color: var\(--status-error\)/);
   expect(readFileSync(`${SCREENS}/lib/left.module.css`, "utf8")).toMatch(/\.late \{[^}]*var\(--status-error\)/);
 });
+
+/** What is wrong, taken back or beyond mending: nothing about it waits, and nothing runs low. */
+const WRONG = {
+  "clients/consents.module.css": ["withdrawn"],
+  "deletion-requests/erasure.module.css": ["confirm", "warning"],
+  "payments/distance.module.css": ["unmeasured", "over"],
+  "payments/no-shows.module.css": ["closedEarly"],
+};
+
+it("draws what is wrong, taken back or beyond mending in the error's red", () => {
+  for (const [file, names] of Object.entries(WRONG)) {
+    const css = readFileSync(`${SCREENS}/${file}`, "utf8");
+    for (const name of names) {
+      const body = new RegExp(`\\.${name} \\{([^}]*)`).exec(css)?.[1];
+      expect(body, `${file} .${name}`).toContain("var(--status-error)");
+    }
+  }
+});
+
+it("names no style late, overdue, expired, failed or withdrawn in the tone of what waits", () => {
+  const styles = readdirSync(SCREENS, { recursive: true, encoding: "utf8" })
+    .map((file) => file.replaceAll("\\", "/"))
+    .filter((file) => file.endsWith(".css") && !file.startsWith("flows/"));
+  const wrong = styles.flatMap((file) =>
+    [
+      ...readFileSync(`${SCREENS}/${file}`, "utf8")
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .matchAll(/([^{};]+)\{([^{}]*)\}/g),
+    ]
+      .filter(([, selector = ""]) => /\.\w*(late|overdue|expired|failed|withdrawn)\b/i.test(selector))
+      .filter(([, , body = ""]) => body.includes("--status-warning"))
+      .map(([, selector = ""]) => `${file}: ${selector.trim()}`),
+  );
+  expect(wrong).toEqual([]);
+});
