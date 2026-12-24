@@ -103,7 +103,14 @@ describe("what a Low or Out place's button opens", () => {
 
   it("is nothing for a retired item, or one On hand does not list", () => {
     expect(opened({ central: 900 }, { sizes: new Map() })).toEqual({});
-    const standing = { places: PLACES, zones: new Map(), sizes: new Map([["glue", 100]]), held: [], inUse: [], coming: [] };
+    const standing = {
+      places: PLACES,
+      zones: new Map(),
+      sizes: new Map([["glue", 100]]),
+      held: [],
+      inUse: [],
+      coming: [],
+    };
     expect(stockRefills({ ...standing, uses: [], terms: [] }, [], new Map())).toEqual([]);
   });
 });
