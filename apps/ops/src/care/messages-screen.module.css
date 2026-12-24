@@ -200,6 +200,7 @@
   }
 
   .list:has(+ .pane > p:only-child) {
+    overflow: clip;
     border-bottom-right-radius: inherit;
     border-bottom-left-radius: inherit;
   }
