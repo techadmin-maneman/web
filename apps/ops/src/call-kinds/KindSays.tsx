@@ -56,7 +56,9 @@ export function KindSays(props: Props) {
               <div>
                 <h3>{copy.texts[part]}</h3>
                 {text === "" ? (
-                  <p className={styles.quiet}>{copy.notWritten}</p>
+                  <p>
+                    <span className={styles.quiet}>{copy.notWritten}</span>
+                  </p>
                 ) : (
                   <p lang={part === "opening_hi" ? "hi" : undefined}>
                     {before === null || version === "now" ? (

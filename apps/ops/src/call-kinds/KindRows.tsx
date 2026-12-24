@@ -130,7 +130,7 @@ export function KindFinds({ shape, added, onEdit }: PartProps & { readonly added
         actions={<Add label={copy.addAnswer} edit={{ what: "find", key: null }} onEdit={onEdit} />}
       >
         {finds.length === 0 ? (
-          <EmptyState look="panel" line={copy.finds.none} />
+          <EmptyState look="line" line={copy.finds.none} />
         ) : (
           <Rows
             id="finds"
@@ -190,7 +190,7 @@ export function KindKnows({ shape, onEdit }: PartProps) {
           className={styles.fold}
           summary={
             <>
-              <strong>{copy.setUp.title}</strong> {saysSetUp(shape)}
+              <strong>{copy.setUp.title}</strong> <span className={styles.quiet}>{saysSetUp(shape)}</span>
             </>
           }
         >

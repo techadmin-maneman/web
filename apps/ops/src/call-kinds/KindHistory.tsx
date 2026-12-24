@@ -2,6 +2,7 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { RowButton } from "@maneman/ui/Button";
+import { classes } from "@maneman/ui/classes";
 import { Panel } from "@maneman/ui/Panel";
 import { dayMonth, indiaDate } from "@maneman/web-kit/dates";
 import { callKinds as copy } from "../content/call-kinds.ts";
@@ -30,7 +31,7 @@ export function KindHistory({ history: past, onBack }: Props) {
   if (past.length === 0) return null;
   return (
     <Panel titleId="history" title={copy.history.title}>
-      <div className={styles.past}>
+      <div className={classes(styles.inset, styles.past)}>
         <ol className={history.versions}>
           {past.map((each, at) => {
             const by = copy.history.by(staffName(whoWords(each.approved.by)), dayMonth(indiaDate(each.approved.at)));

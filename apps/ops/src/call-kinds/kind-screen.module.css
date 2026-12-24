@@ -33,9 +33,38 @@
   flex: none;
 }
 
-.fold,
-.past {
+.inset {
   padding: var(--sp-16) var(--row-inset);
+}
+
+.fold {
+  padding: 0 var(--row-inset);
+}
+
+.fold strong {
+  margin-inline-end: var(--sp-8);
+}
+
+.quiet {
+  color: var(--ui-text-muted);
+  font-size: var(--fs-13);
+}
+
+/* What each version changed starts at one line down the list, whoever approved it. */
+.past ol {
+  display: grid;
+  grid-template-columns: fit-content(50%) minmax(min-content, 1fr) auto;
+}
+
+.past li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+/* A long name wraps before it takes the room of what was changed. */
+.past li > :first-child {
+  min-width: 0;
 }
 
 .words {
@@ -51,6 +80,11 @@
   align-items: start;
 }
 
+/* A pencil stands taller than the name beside it, so it takes no room above or below the row. */
+.word > :last-child:not(:first-child) {
+  margin-block: calc(-1 * var(--sp-8));
+}
+
 .words h3 {
   margin: 0;
   color: var(--ui-text-muted);
@@ -64,11 +98,6 @@
   font-size: var(--fs-15);
   line-height: var(--lh-160);
   white-space: pre-line;
-}
-
-.words p.quiet {
-  color: var(--ui-text-muted);
-  font-size: var(--fs-13);
 }
 
 .words ins {
