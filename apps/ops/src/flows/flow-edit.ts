@@ -1,6 +1,7 @@
 // What ops change in a flow, each edit the whole flow as it then stands (docs/decisions/0436-flows-as-data.md). The
 // server holds every one of them to the flow's locks as it is kept.
 
+import { CALL_HOURS } from "@rules/policy/calls.ts";
 import { textOf } from "@rules/policy/flow-edits.ts";
 import { amountNow } from "@rules/policy/flow-lengths.ts";
 import { momentsAt } from "@rules/policy/flow-moments.ts";
@@ -44,12 +45,18 @@ const withStep = (flow: FlowDefinition, id: string, change: (step: FlowStep) => 
 });
 
 /** An ID no version of the flow has used, so that what is counted and named by a step's ID is never another's. */
-export function freshId(kind: "wait" | "branch" | "end" | "fall", versions: readonly FlowDefinition[]): string {
+export function freshId(
+  kind: "message" | "wait" | "branch" | "end" | "fall",
+  versions: readonly FlowDefinition[],
+): string {
   const said = JSON.stringify(versions);
   let at = 1;
   while (said.includes(`added_${kind}_${String(at)}"`)) at += 1;
   return `added_${kind}_${String(at)}`;
 }
+
+/** A new call's ID. Its words are kept by it apart from the flow, so it is never one two people adding at once share. */
+export const callId = (): string => `added_call_${crypto.randomUUID().replaceAll("-", "").slice(0, 16)}`;
 
 // ————— A message —————
 
@@ -266,6 +273,18 @@ const added = (flow: FlowRead, place: string, step: (now: string) => FlowStep): 
   const its = step(opening.now);
   return pruned(opening.lead({ ...flow.definition, steps: [...flow.definition.steps, its] }, its.id));
 };
+
+export type NewMessage = Pick<Of<"message">, "id" | "template" | "goes" | "late">;
+export const messageAdded = (flow: FlowRead, place: string, message: NewMessage) =>
+  added(flow, place, (next) => ({ ...message, kind: "message", next }));
+
+export type NewCall = Pick<Of<"call">, "id" | "tries" | "hours_apart" | "longest"> & { readonly name: string };
+/** A call that says nothing yet: its words are put in it as they are approved. Without a result it goes on the same way. */
+export const callAdded = (flow: FlowRead, place: string, call: NewCall) =>
+  added(flow, place, (next) => ({
+    ...{ ...call, kind: "call", script: { en: "", hi: "" }, asks: [], hours: { ...CALL_HOURS } },
+    ...{ if_none: next, next },
+  }));
 
 export interface NewWait extends Typed {
   readonly id: string;

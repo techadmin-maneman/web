@@ -7,6 +7,7 @@ import { client } from "../api.ts";
 type Given = components["schemas"]["MessageWordsSet"];
 
 export const messageWordsApi = {
+  add: (message: components["schemas"]["OwnMessageAdd"]) => client.post("/api/flow-messages", { body: message }),
   words: (message: string) => client.get("/api/message-words/{message}", { path: { message } }),
   keep: (message: string, given: Given) =>
     client.patch("/api/message-words/{message}", { path: { message }, body: given }),

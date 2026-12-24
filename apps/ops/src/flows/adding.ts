@@ -13,18 +13,21 @@ import {
   endedAt,
   fallAdded,
   freshId,
+  latesOf,
+  messageAdded,
   ON,
   OWN,
   pastTo,
   waitAdded,
   type Counted,
   type IfPast,
+  type NewMessage,
 } from "./flow-edit.ts";
 import { pathsAround, type FlowTree } from "./flow-tree.ts";
 import { comesByFall, openingAt, watchable } from "./flow-ways.ts";
 import type { FlowRead } from "./step-words.ts";
 
-export type AddKind = "wait" | "branch" | "fall" | "end";
+export type AddKind = "message" | "wait" | "branch" | "fall" | "end";
 export interface Adding {
   readonly kind: AddKind;
   readonly place: string;
@@ -111,6 +114,26 @@ export function countsOpen({ flow, editing }: Omit<AddTo, "tree">, place: string
   );
 }
 
+/** A message ops are yet to write, as it would stand at a place. */
+function blankMessage({ flow, editing }: Omit<AddTo, "tree">, place: string, goes: NewMessage["goes"]) {
+  const id = freshId("message", editing.versions);
+  const now = messageAdded(flow, place, { id, template: `own_${"0".repeat(24)}`, goes, late: "any" });
+  return editing.allows(now) ? { id, now: editing.kept(now) } : null;
+}
+
+/** When a new message at a place may go: at once only where that is not midnight, as a wait in days ends. */
+export const goesOpen = (to: Omit<AddTo, "tree">, place: string): NewMessage["goes"][] =>
+  (["any_time", "from_reminder_hour"] as const).filter((goes) => {
+    const blank = blankMessage(to, place, goes);
+    return blank?.now.steps.some((step) => step.id === blank.id && step.kind === "message" && step.goes === goes);
+  });
+
+/** How late a new message at a place may still go. */
+export function latesOpen(to: Omit<AddTo, "tree">, place: string): ReturnType<typeof latesOf> {
+  const blank = blankMessage(to, place, "from_reminder_hour");
+  return blank === null ? [] : latesOf(blank.now, blank.id);
+}
+
 function withBranch({ flow, editing }: Omit<AddTo, "tree">, place: string): FlowDefinition | null {
   const [first] = asksOf(flow);
   const id = freshId("branch", editing.versions);
@@ -140,6 +163,7 @@ export function addsAt(to: AddTo, place: string, parts?: readonly string[]): Add
   const { flow, editing } = to;
   if (answersOf(flow.id).length === 0 || openingAt(flow, place) === null) return [];
   return [
+    ...(goesOpen(to, place).length > 0 ? (["message"] as const) : []),
     ...(countsOpen(to, place).length > 0 ? (["wait"] as const) : []),
     ...(editing.allows(withBranch(to, place)) ? (["branch"] as const) : []),
     ...((parts ?? partsOpen(to)).includes(watchedAt(to, place)) ? (["fall"] as const) : []),

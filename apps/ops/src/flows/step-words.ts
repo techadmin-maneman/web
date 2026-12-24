@@ -244,11 +244,11 @@ export const reachWords = (steps: readonly { readonly kind: string }[]): string 
     steps.filter(({ kind }) => kind === "call").length,
   );
 
-/** What ops call a message they wrote; undefined for a call, and for one of the code's. */
+/** What ops call a message or a call they wrote; undefined for one of the code's. */
 const ownNameOf = ({ messages }: FlowRead, step: Of<"message"> | Of<"call">): string | undefined =>
   step.kind === "message"
     ? (messages?.find(({ template }) => template === step.template)?.name ?? undefined)
-    : undefined;
+    : step.name;
 
 /** A message's or a call's name; a step added since has none in the page's words, so its kind stands for it. */
 export const nameWords = (flow: FlowRead, step: Of<"message"> | Of<"call">): string =>

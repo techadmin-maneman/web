@@ -13,6 +13,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { drawers as copy, editing as words } from "../content/flow-drawers.ts";
 import { CHANGES } from "../content/flows.ts";
 import { AddBranch } from "./AddBranch.tsx";
+import { AddMessage } from "./AddMessage.tsx";
 import {
   changesAt,
   countsOpen,
@@ -220,7 +221,7 @@ function EndWhere({ to, place: first, onDone, onChosen }: FormProps & { onChosen
   );
 }
 
-const FORMS = { wait: AddWait, branch: AddBranch, fall: AddFall } as const;
+const FORMS = { message: AddMessage, wait: AddWait, branch: AddBranch, fall: AddFall } as const;
 
 /** The flow ended at a place, asked once. What was refused is said on the page. */
 function EndHere(props: Omit<FormProps, "place"> & { adding: Adding; chosen: FlowPage["chosen"] }) {

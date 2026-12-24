@@ -22,6 +22,8 @@ export interface Editing {
   readonly release: FlowDefinition;
   /** Every version it has had, for an ID none of them has used. */
   readonly versions: readonly FlowDefinition[];
+  /** An edit as it would be kept: a message it leaves to go at midnight goes from the reminder hour instead. */
+  readonly kept: (now: FlowDefinition) => FlowDefinition;
   /** Whether an edit changes anything, and nothing that is locked. */
   readonly allows: (now: FlowDefinition | null) => now is FlowDefinition;
   /** Null once it is kept, else why it is not. */
@@ -53,6 +55,7 @@ export function editingOf(
     errors: refusedWords(first),
     release: brought,
     versions: versions.flatMap(({ definition }) => (definition === null ? [] : [definition])),
+    kept,
     allows: (now): now is FlowDefinition =>
       now !== null && textOf(kept(now)) !== standing && editProblems(inForce, kept(now), locks, said).length === 0,
     keep: async (now) => {

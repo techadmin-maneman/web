@@ -1,0 +1,7 @@
+/* What is read among boxes stands on their line. */
+.shown {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-block-size: var(--control-height);
+}
