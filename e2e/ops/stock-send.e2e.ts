@@ -6,6 +6,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fails, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { BOOK } from "./purchasing-fixtures.ts";
+import { expectSending, heldBack } from "./form-drawer.ts";
 import { openToSend, SHORT_STOCK, TO_SEND } from "./stock-to-send-fixtures.ts";
 import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
 import { stockToSend as copy } from "../../apps/ops/src/content/stock-to-send.ts";
@@ -89,6 +90,16 @@ test("sends a transfer as it is filled in, once however it is pressed, and its r
   await expect(row).toContainText("Neha Kapoor");
   await expect(panel(page).getByRole("button", { name: TO_KARAN })).toHaveCount(0);
   await expect(panel(page).getByRole("heading", { name: copy.title })).toBeFocused();
+});
+
+test("stays open while it sends, with nothing in it to press", async ({ page }) => {
+  const sending = heldBack(json(SHORT_STOCK));
+  await openThen(page, (moves) => moves, { "POST /api/stock/transfers": sending.reply });
+  await act(page, TO_KARAN);
+  await press(page, copy.drawer.send.transfer);
+  await expectSending(drawer(page));
+  sending.release();
+  await expect(drawer(page)).toHaveCount(0);
 });
 
 test("sends another amount from another place", async ({ page }) => {
