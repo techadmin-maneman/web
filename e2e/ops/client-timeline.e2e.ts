@@ -186,6 +186,10 @@ test("tells the messages our flows sent beside their calls, under the contacts, 
   expect(await told(page)).toEqual([
     ["WhatsApp, Fit nudge · New leadPick a day for your free demo at home.10:04 am", `${HERE}/messages`],
     ["Assistant’s call, no answer · New lead10:12 am", null],
+    [
+      "WhatsApp, Pick another day · New leadSorry, that day went. Pick another for your demo.9:32 am",
+      `${HERE}/messages`,
+    ],
     ["WhatsApp, Demo booked · New lead9:36 am", `${HERE}/messages`],
   ]);
   await expect(filter(page, copy.kinds.contact)).toHaveText(/3$/);

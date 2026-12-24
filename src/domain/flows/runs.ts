@@ -52,7 +52,7 @@ const BY_DAY = `(${WORKED_OUT.map((event) => `'${event}'`).join(", ")})`;
 /** The steps a step leads to, as the rows of `json_tree` over it. */
 const LEADS_ON = "next.key IN ('next', 'if_past', 'if_none', 'otherwise') AND next.type = 'text'";
 
-/** Whether the step `w` is a wait of days before the visit: one of hours leads to no reminder (./once-an-evening.ts). */
+/** Whether the step `w` is a wait of days before the visit: one of hours leaves a visit moved to the flow that is on. */
 const DAYS_BEFORE = "(w.value ->> '$.until.before' = 'visit' AND w.value -> '$.until.by.days' IS NOT NULL)";
 
 /** Whether the run `o`, on the version `fv`, is before such a wait still, wherever the visit is moved. */

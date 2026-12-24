@@ -11,9 +11,9 @@ import { enterIfAble, switchFlow } from "../../../src/domain/flows/switching.ts"
 import { EVENING_BEFORE } from "../../../src/domain/flows/visit-day.ts";
 import { createLogger } from "../../../src/log.ts";
 import { FlowDefinition } from "../../../src/policy/flows.ts";
-import { aTechnician, aVisit } from "../fixtures/index.ts";
+import { aConsent, aTechnician, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
-import { aboutTheirVisit, added, passAll } from "../messages/own-message-fixtures.ts";
+import { aboutTheirVisit, added, passAll, promotional } from "../messages/own-message-fixtures.ts";
 import { passOf as serve } from "./timed-pass.ts";
 import { begin, brought, later, looks, personAt, run } from "./two-flows.ts";
 
@@ -38,6 +38,7 @@ const OWN = "own_message";
 const STEPS = {
   "a day before": [...before(1, "first_check_in_v1"), END],
   "a day before, in words ops wrote": [...before(1, OWN), END],
+  "a day before, in words that promote": [...before(1, OWN), END],
   "a day before, in our reminder's words": [...before(1, "visit_reminder_v1"), END],
   "a day before, and once after it": [
     ...before(1, "first_check_in_v1", "after"),
@@ -85,7 +86,7 @@ const booked = (minute: number) =>
 /** Ops' own flow takes over from the Visit day. */
 async function takesOver(steps: Told): Promise<void> {
   const starts = ["visit_booked", "visit_moved"].map((event) => ({ event, often: "anew" }));
-  const own = await added(aboutTheirVisit());
+  const own = await added(steps === "a day before, in words that promote" ? promotional() : aboutTheirVisit());
   await passAll(own);
   const text = JSON.stringify({ starts, only_for: [], leaves: [], steps: STEPS[steps], falls: [] }).replace(OWN, own);
   const definition = FlowDefinition.parse(JSON.parse(text));
@@ -274,6 +275,13 @@ describe("a visit another flow held as the Visit day went on again", () => {
     };
     expect(await dropped(4)).toEqual([]);
     expect(await dropped(6)).toEqual(["not_sent"]);
+  });
+
+  it.each(ORDERS)("is told of by the Visit day though the other's promotes that evening, %s", async (order) => {
+    await aConsent(WHO, { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1" });
+    await bothHold("a day before, in words that promote");
+    await evening(START - DAY + 4 * HOUR, ["sent", 1], order);
+    expect((await reached(0)).toSorted()).toEqual(["day", "two"]);
   });
 
   // One no other flow would take: a message refused is Care's to see, as it is of any flow.

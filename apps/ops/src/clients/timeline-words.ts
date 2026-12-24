@@ -178,7 +178,11 @@ function saidOf(line: Line, about: About): Said {
       return { icon: ACTION_ICONS.phoneOutgoing, ...said, opens: null };
     }
     case "message": {
-      const said = { what: copy.message(messageKindName(line.message)), text: line.text, beside: line.flow };
+      const said = {
+        what: copy.message(line.called ?? messageKindName(line.message)),
+        text: line.text,
+        beside: line.flow,
+      };
       return { icon: ACTION_ICONS.send, ...said, opens: "messages" };
     }
     case "follow_up": {

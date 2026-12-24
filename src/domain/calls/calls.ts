@@ -85,12 +85,15 @@ const runStandsSql = (c: string, { pass, sources }: Served, bind: Bind): string 
 
 /**
  * That call `c`, under way, goes on: its person may be called, what started its run still stands, and nothing moved the
- * run but words of theirs. Those came since it was placed, or up to ten minutes before and were told of late.
+ * run but words of theirs. Those came since it was placed, or up to ten minutes before and were told of late. It is over
+ * where ops stopped everyone in the flow since, whatever else had ended their run.
  */
 const goesOnSql = (c: string, served: Served, bind: Bind): string =>
   `EXISTS (SELECT 1 FROM flow_runs r JOIN people p ON p.id = r.person_id WHERE r.id = ${c}.flow_run_id AND ${mayCallThemSql}
      AND ((r.ended_at IS NULL AND ${stepOf("r")} IS ${c}.flow_step)
-       OR ${wroteAtSql("r")} >= strftime('%Y-%m-%dT%H:%M:%fZ', ${c}.placed_at, '-10 minutes')))
+       OR ${wroteAtSql("r")} >= strftime('%Y-%m-%dT%H:%M:%fZ', ${c}.placed_at, '-10 minutes'))
+     AND NOT EXISTS (SELECT 1 FROM audit_log a WHERE a.subject_kind = 'flow' AND a.subject_id = r.flow_id
+       AND a.action = 'flow.off' AND a.detail ->> '$.stopped' = 1 AND a.at >= ${c}.placed_at))
    AND ${runStandsSql(c, served, bind)}`;
 
 /** That it may be placed as things stand: what started its run still does, and the run is at its step. */

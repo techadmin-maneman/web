@@ -177,9 +177,9 @@ export const CALLS_STORY = {
   ],
 } satisfies Timeline;
 
-const MESSAGE = { kind: "message", by: NOBODY, flow: "New lead" } as const;
+const MESSAGE = { kind: "message", by: NOBODY, flow: "New lead", called: null } as const;
 
-/** What a flow sent a lead beside its call: one in its words, and one sent before they were kept. */
+/** What a flow sent a lead beside its call: one in its words, one ops wrote, and one sent before words were kept. */
 export const MESSAGES_STORY = {
   lines: [
     {
@@ -187,6 +187,10 @@ export const MESSAGES_STORY = {
       text: "Pick a day for your free demo at home.",
     },
     ...CALLS_STORY.lines.filter(({ id }) => id === "call-4"),
+    {
+      ...{ ...MESSAGE, id: "m-3", at: "2027-09-17T04:02:00.000Z", message: "flow_message", called: "Pick another day" },
+      text: "Sorry, that day went. Pick another for your demo.",
+    },
     { ...MESSAGE, id: "m-1", at: "2027-09-16T04:06:00.000Z", message: "consultation_confirmation", text: null },
   ],
 } satisfies Timeline;

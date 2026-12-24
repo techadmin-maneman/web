@@ -5646,6 +5646,20 @@
    "added": "2026-12-24",
    "ref": "test/node/flows/flow-diff.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M514",
+   "class": "messaging",
+   "triggers": [
+    "messaging",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "A message held to once across flows counts another run of the same flow too: a visit moved within its day starts a flow anew, and its reminder has gone already.",
+   "source": "Logic FAIL on 51799d29a",
+   "added": "2026-12-24",
+   "ref": "test/worker/flows/made-sends.test.ts",
+   "automate": "test"
   }
  ]
 }

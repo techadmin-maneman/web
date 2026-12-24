@@ -20,6 +20,7 @@ import {
 } from "../fixtures/index.ts";
 import { writeRow, type RowOf } from "../fixtures/rows.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { added } from "../messages/own-message-fixtures.ts";
 import { MOBILE, OTHER, person, PERSON, UNKNOWN } from "./ops-clients-fixtures.ts";
 import { enforce, holdRole, listStaff, opsAs, person as staffPerson } from "./staff-fixtures.ts";
 
@@ -212,11 +213,19 @@ describe("GET /api/clients/{id}/timeline", () => {
     await aMessage("m-2", { state: "queued", sent_at: null, text: null });
     await aMessage("m-3", { state: "failed" });
     await aMessage("m-4", { flow_run_id: null, flow_step: null });
+    // One ops wrote goes by the name they gave it.
+    const own = await added();
+    await run("UPDATE message_wordings SET name = 'own_w1' WHERE message = ?1", own);
+    await aMessage("m-5", { kind: "flow_message", template_version: "own_w1", sent_at: "2026-09-02T04:07:00.000Z" });
 
     expect(await of("message")).toEqual([
       {
+        ...{ id: "m-5", at: "2026-09-02T04:07:00.000Z", by: { side: "nobody", name: null }, kind: "message" },
+        ...{ message: "flow_message", called: "Pick another day", flow: "New lead", text: "Pick a day." },
+      },
+      {
         ...{ id: "m-1", at: "2026-09-02T04:06:00.000Z", by: { side: "nobody", name: null }, kind: "message" },
-        ...{ message: "fit_nudge", flow: "New lead", text: "Pick a day." },
+        ...{ message: "fit_nudge", called: null, flow: "New lead", text: "Pick a day." },
       },
     ]);
   });

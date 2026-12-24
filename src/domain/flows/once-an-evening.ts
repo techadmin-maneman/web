@@ -1,6 +1,7 @@
 // One reminder of a visit a day, whichever flow sends it (docs/decisions/0445-what-starts-a-flow.md, point 9): a flow that
 // went off finishes with whoever it has, and the one in its place takes their visit as it is moved. A message gives way
-// only to one that reaches the client, about the same visit on the same day.
+// only to one that reaches the client, about the same visit on the same day. A flow ops made may start anew as a visit is
+// moved, and then its own earlier run counts too.
 
 import type { MessageKind } from "../../config/message-kinds.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
@@ -8,9 +9,10 @@ import { addDays, indiaDate } from "../../lib/india-time.ts";
 import { offsetOf, type ValueOf } from "../../policy/flow-times.ts";
 import { actionsAfter, isWait, type Action, type Walkable } from "../../policy/flow-walk.ts";
 import type { OpenRun } from "./open-runs.ts";
+import { isPromotionSql } from "./promotions.ts";
 import { versionOf } from "./runs.ts";
 import { definitionOf } from "./sharing.ts";
-import { messageKindOf } from "./step-kinds.ts";
+import { isPromotional, messageKindOf } from "./step-kinds.ts";
 
 /** The message that tells of tomorrow's visit: a second says nothing new, though ops keep both flows on. */
 const REMINDER = "visit_reminder" satisfies MessageKind;
@@ -28,6 +30,9 @@ const daysFromVisit = (steps: Walkable["steps"], id: string, valueOf: ValueOf): 
   });
 
 interface Told {
+  readonly run: string;
+  /** Whether the flow's own, in another run. */
+  readonly own: number;
   readonly visit: string;
   readonly kind: string;
   readonly step: string;
@@ -37,6 +42,7 @@ interface Told {
   /** When the visit was to start as this was written, before any move since. */
   readonly stood: string;
   readonly state: "queued" | "sent";
+  readonly promotes: number;
   /** Whether both flows are on, which is ops' choice: each then says its own. */
   readonly together: number;
 }
@@ -68,10 +74,10 @@ export class RemindedToday {
   }
 
   /**
-   * What another flow has said this evening of a run's visit, on the day it now stands on, that a step of the run would say
-   * again: `sent`, or `queued` while it may yet be refused. Null for nothing.
+   * What another flow, or another run of this one, has said this evening of a run's visit, on the day it now stands on, that
+   * a step of the run would say again: `sent`, or `queued` while it may yet be refused. Null for nothing.
    */
-  async by({ about, now: run }: OpenRun, step: Action, steps: Walkable["steps"]): Promise<Told["state"] | null> {
+  async by({ id, about, now: run }: OpenRun, step: Action, steps: Walkable["steps"]): Promise<Told["state"] | null> {
     const { now, valueOf } = this.#reads;
     const visit = run.moments.visit;
     if (about.kind !== "appointment" || visit === undefined || messageKindOf(step) === null) return null;
@@ -82,12 +88,19 @@ export class RemindedToday {
     const stands = indiaDate(visit);
     // One that goes late, as the other was still queued, is of the evening it was for.
     const evenings = [indiaDate(now), ...days.map((from) => addDays(stands, from))];
+    // The same step is the same message. Another flow's is as good but for one that promotes, which tells of no visit, and
+    // where ops keep both flows on.
+    const repeats = ({ kind, own, together, promotes, ...told }: Told): boolean => {
+      if (kind === REMINDER && reminds) return true;
+      return own === 1 ? told.step === step.id : together === 0 && promotes === 0 && !isPromotional(step);
+    };
     const same = (await this.#told).filter(
-      ({ kind, together, stood, ...told }) =>
+      ({ kind, stood, ...told }) =>
+        told.run !== id &&
         told.visit === about.id &&
         evenings.includes(indiaDate(new Date(told.at))) &&
         indiaDate(new Date(stood)) === stands &&
-        (together === 0 || (kind === REMINDER && reminds)) &&
+        repeats({ kind, stood, ...told }) &&
         // The reminder is one whatever wait leads to it, one of hours before the visit too.
         (kind === REMINDER || daysFromVisit(definitionOf(told.definition)?.steps ?? [], told.step, valueOf).length > 0),
     );
@@ -99,14 +112,14 @@ export class RemindedToday {
     const visits = this.#runs.flatMap(({ about }) => (about.kind === "appointment" ? [about.id] : []));
     const { results } = await db
       .prepare(
-        `SELECT m.subject_id AS visit, m.kind, m.flow_step AS step, v.definition, m.created_at AS at,
+        `SELECT o.id AS run, o.flow_id = ?2 AS own, m.subject_id AS visit, m.kind, m.flow_step AS step, v.definition, m.created_at AS at,
            CASE WHEN m.state = 'sent' AND m.delivered_at IS NULL AND m.sent_at > ?3 THEN 'queued' ELSE m.state END AS state,
-           ${stoodAt("m.created_at")} AS stood,
+           ${stoodAt("m.created_at")} AS stood, ${isPromotionSql("m")} AS promotes,
            f.is_on = 1 AND (SELECT me.is_on FROM flows me WHERE me.id = ?2) = 1 AS together
          FROM json_each(?1) given JOIN outbound_messages m ON m.subject_id = given.value AND m.subject_kind = 'appointment'
            JOIN appointments a ON a.id = m.subject_id
-           JOIN flow_runs o ON o.id = m.flow_run_id AND o.flow_id <> ?2
-           JOIN flows f ON f.id = o.flow_id
+           JOIN flow_runs o ON o.id = m.flow_run_id
+           JOIN flows f ON f.id = o.flow_id AND (o.flow_id <> ?2 OR f.made_at IS NOT NULL)
            JOIN flow_versions v ON v.flow_id = o.flow_id AND v.version = ${versionOf("o")}
          WHERE m.state IN ('queued', 'sent')`,
       )

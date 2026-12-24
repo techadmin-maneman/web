@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChatPress } from "../../../src/config/whatsapp-menu.ts";
 import { callsToLookAt } from "../../../src/domain/calls/calls.ts";
 import { fileInbound } from "../../../src/domain/care/file-inbound.ts";
+import { switchFlow } from "../../../src/domain/flows/switching.ts";
 import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
 import { readOpsInputs } from "../../../src/domain/platform/ops-settings.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
@@ -263,6 +264,14 @@ describe("the minute's jobs", () => {
           () => env.DB.batch(toldToStop(env.DB, { personId: PERSON, requestId: "r", now: NOW, source: "on_call" })),
         ],
         ["have the visit moved", () => run("UPDATE appointments SET window_start = '2026-10-12T06:00:00.000Z'")],
+        [
+          "are stopped with the flow by ops",
+          async () => {
+            const by = { actor: { kind: "staff" as const, id: "growth@maneman.in" }, requestId: "off", now: after(2) };
+            const off = { id: "after", on: false, stop_them: true, others: {}, ...by };
+            expect(await switchFlow(env.DB, off, createLogger())).toEqual({ kind: "done" });
+          },
+        ],
       ] as const)("is stopped all the same where they %s too", async (_what, change) => {
         await says(1);
         await change();

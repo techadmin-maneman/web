@@ -17,11 +17,18 @@ const isOwnPromotionSql = (m: string): string =>
      JOIN flow_messages own ON own.id = own_step.value ->> '$.template'
      WHERE own_run.id = ${m}.flow_run_id AND own.kind = 'promotional'))`;
 
+/** Whether the message `m` is promotional, the code's or one ops wrote. */
+export const isPromotionSql = (m: string): string => `(${m}.kind IN (${PROMOTIONAL}) OR ${isOwnPromotionSql(m)})`;
+
 /** Since when a promotional message counts towards the day's: midnight in India. */
 export const promotionsSince = (now: Date): string => indiaInstant(indiaDate(now), "00:00").toISOString();
 
-/** How many of them went to `person`, or are about to, from `since` on, each a piece of the SQL around it. */
+/**
+ * How many of them went to `person` from `since` on, or wait to since the day before, each a piece of the SQL around it.
+ * One stuck for longer holds back none that is due days after it.
+ */
 export const promotionsSql = (person: string, since: string): string =>
   `(SELECT COUNT(*) FROM outbound_messages promo INDEXED BY outbound_messages_by_person WHERE promo.person_id = ${person}
-     AND promo.created_at >= ${since} AND promo.state NOT IN ('skipped', 'failed')
-     AND (promo.kind IN (${PROMOTIONAL}) OR ${isOwnPromotionSql("promo")}))`;
+     AND promo.state NOT IN ('skipped', 'failed')
+     AND (COALESCE(promo.sent_at, promo.created_at) >= ${since}
+       OR (promo.state = 'queued' AND promo.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', ${since}, '-1 day'))) AND ${isPromotionSql("promo")})`;

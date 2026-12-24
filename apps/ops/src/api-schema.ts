@@ -39524,6 +39524,8 @@ export interface components {
             kind: "message";
             /** @description What the message is, as visit_reminder. */
             message: string;
+            /** @description The name ops gave a message they wrote; null for one of ours. */
+            called: string | null;
             /** @description The name of the flow that sent it. */
             flow: string;
             /** @description Its words as they went; null for one sent before they were kept. */

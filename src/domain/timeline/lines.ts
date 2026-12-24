@@ -59,6 +59,8 @@ export type TimelineLine =
   | (Line & {
       readonly kind: "message";
       readonly message: string;
+      /** The name ops gave one they wrote; null for one of ours. */
+      readonly called: string | null;
       readonly flow: string;
       readonly text: string | null;
     })

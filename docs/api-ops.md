@@ -57368,6 +57368,17 @@ Request body:
           "type": "string",
           "description": "What the message is, as visit_reminder."
         },
+        "called": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The name ops gave a message they wrote; null for one of ours."
+        },
         "flow": {
           "type": "string",
           "description": "The name of the flow that sent it."
@@ -57390,6 +57401,7 @@ Request body:
         "by",
         "kind",
         "message",
+        "called",
         "flow",
         "text"
       ],

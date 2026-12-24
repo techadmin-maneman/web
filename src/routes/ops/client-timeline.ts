@@ -76,6 +76,7 @@ const TimelineLineSchema = z
         ...line,
         kind: z.literal("message"),
         message: z.string().openapi({ description: "What the message is, as visit_reminder." }),
+        called: words.openapi({ description: "The name ops gave a message they wrote; null for one of ours." }),
         flow: z.string().openapi({ description: "The name of the flow that sent it." }),
         text: words.openapi({ description: "Its words as they went; null for one sent before they were kept." }),
       })
