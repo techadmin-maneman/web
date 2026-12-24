@@ -93,6 +93,9 @@ export const ERROR_CODES = [
   "device_revoked",
   "sign_in_stopped",
   "superseded",
+  // A flow put in force beside another that starts from the same thing, with nothing said of whether that one stays on
+  // (docs/decisions/0436-flows-as-data.md).
+  "shares_start",
   "out_of_order",
   "not_today",
   "already_started",
@@ -339,6 +342,7 @@ export const ERROR_STATUS = {
   device_revoked: 401,
   sign_in_stopped: 403,
   superseded: 409,
+  shares_start: 409,
   out_of_order: 409,
   not_today: 409,
   already_started: 409,

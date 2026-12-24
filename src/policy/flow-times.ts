@@ -3,6 +3,7 @@
 // pass from the settings as they stand, so one changed needs no run mended. Days are India's.
 
 import { addDays, indiaDate, indiaInstant } from "../lib/india-time.ts";
+import { inDaytime } from "./flow-daytime.ts";
 import { amountNow, type SettingLink } from "./flow-lengths.ts";
 import type { FlowStep } from "./flows.ts";
 
@@ -43,6 +44,9 @@ export function offsetOf(
 }
 
 const startOf = (day: string): number => indiaInstant(day, "00:00").getTime();
+/** The time of day a wait in days ends: the start of its day where it names none. */
+export const timeOf = ({ until }: Wait): string =>
+  "events" in until || until.at === undefined ? "00:00" : inDaytime(until.at);
 const iso = (ms: number): string => new Date(ms).toISOString();
 
 /**
@@ -52,7 +56,11 @@ const iso = (ms: number): string => new Date(ms).toISOString();
 export function cameIfBefore(wait: Wait, now: Date, valueOf: ValueOf): string | null {
   const offset = offsetOf(wait, valueOf);
   if (offset === null) return null;
-  if ("days" in offset) return iso(startOf(addDays(indiaDate(now), 1 - offset.days)));
+  if ("days" in offset) {
+    const today = indiaDate(now);
+    const hasTimeCome = now >= indiaInstant(today, timeOf(wait));
+    return iso(startOf(addDays(today, (hasTimeCome ? 1 : 0) - offset.days)));
+  }
   return iso(now.getTime() - offset.ms + (offset.ms <= 0 ? 1 : 0));
 }
 
@@ -67,6 +75,11 @@ export function openSpan(
   if (to === null || offset === null) return null;
   if (typeof late === "object") {
     const size = sizeOf(late, valueOf);
+    // One with a time of day is late so long after that time, and any other so long after its day began.
+    if (size !== null && "days" in offset && timeOf(wait) !== "00:00") {
+      const ago = new Date(now.getTime() - ("days" in size ? size.days * DAY_MS : size.ms));
+      return { from: cameIfBefore(wait, ago, valueOf), to };
+    }
     return size === null ? null : { from: iso(Date.parse(to) - ("days" in size ? size.days * DAY_MS : size.ms)), to };
   }
   switch (late) {
@@ -77,15 +90,27 @@ export function openSpan(
     case "until_next_wait":
       return { from: next === undefined ? null : cameIfBefore(next, now, valueOf), to };
     case "same_day":
-      return { from: iso("days" in offset ? Date.parse(to) - DAY_MS : startOf(indiaDate(now)) - offset.ms), to };
+      return {
+        from: iso(
+          "days" in offset ? startOf(addDays(indiaDate(now), -offset.days)) : startOf(indiaDate(now)) - offset.ms,
+        ),
+        to,
+      };
   }
 }
 
-/** When a wait's time comes, for its moment: the start of its day where it is in days. Null as above. */
+/** When a length from `now` is over, each day of it 24 hours; `now` itself where its setting names no number. */
+export function overAt(length: Length, now: Date, valueOf: ValueOf): Date {
+  const size = sizeOf(length, valueOf);
+  if (size === null) return now;
+  return new Date(now.getTime() + ("days" in size ? size.days * DAY_MS : size.ms));
+}
+
+/** When a wait's time comes, for its moment: its time of day, or the start of its day, where it is in days. Null as above. */
 export function cameAt(wait: Wait, moment: Date, valueOf: ValueOf): Date | null {
   const offset = offsetOf(wait, valueOf);
   if (offset === null) return null;
-  if ("days" in offset) return new Date(startOf(addDays(indiaDate(moment), offset.days)));
+  if ("days" in offset) return indiaInstant(addDays(indiaDate(moment), offset.days), timeOf(wait));
   return new Date(moment.getTime() + offset.ms);
 }
 

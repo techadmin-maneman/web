@@ -5661,7 +5661,7 @@
    "automate": "test"
   },
   {
-   "id": "M517",
+   "id": "M520",
    "class": "a11y",
    "triggers": [
     "focus"
@@ -5687,7 +5687,7 @@
    "automate": "test"
   },
   {
-   "id": "M518",
+   "id": "M521",
    "class": "logic",
    "triggers": [
     "list"
@@ -5700,7 +5700,7 @@
    "automate": "test"
   },
   {
-   "id": "M519",
+   "id": "M522",
    "class": "ui",
    "triggers": [
     "focus"
@@ -5713,7 +5713,7 @@
    "automate": "test"
   },
   {
-   "id": "M520",
+   "id": "M523",
    "class": "ui",
    "triggers": [
     "list"
@@ -5726,7 +5726,7 @@
    "automate": "test"
   },
   {
-   "id": "M521",
+   "id": "M524",
    "class": "ui",
    "triggers": [
     "focus"
@@ -5739,7 +5739,7 @@
    "automate": "test"
   },
   {
-   "id": "M522",
+   "id": "M525",
    "class": "logic",
    "triggers": [
     "api",
@@ -5767,7 +5767,7 @@
    "automate": "test"
   },
   {
-   "id": "M523",
+   "id": "M526",
    "class": "logic",
    "triggers": [
     "messaging",
@@ -5781,7 +5781,7 @@
    "automate": "test"
   },
   {
-   "id": "M524",
+   "id": "M527",
    "class": "logic",
    "triggers": [
     "messaging",
@@ -5792,6 +5792,48 @@
    "source": "PR-33-round-3",
    "added": "2026-12-24",
    "ref": "test/node/flows/flow-timing.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M517",
+   "class": "messaging",
+   "triggers": [
+    "messaging",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "A message held to once across flows counts another run of the same flow too: a visit moved within its day starts a flow anew, and its reminder has gone already.",
+   "source": "Logic FAIL on 51799d29a",
+   "added": "2026-12-24",
+   "ref": "test/worker/flows/made-sends.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M518",
+   "class": "messaging",
+   "triggers": [
+    "messaging",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "What stands for a visit's reminder is a message that tells of the visit, never any step a wait before it leads to; and a flow switched off is tested with a visit it holds moved past the end of its first run, twice, as its new time is entered only while a run is open.",
+   "source": "The master's check of 51799d29a",
+   "added": "2026-12-24",
+   "ref": "test/worker/flows/held-visit-moved.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M519",
+   "class": "messaging",
+   "triggers": [
+    "messaging",
+    "data"
+   ],
+   "check": "automated",
+   "text": "A visit's row that says cancelled may be one a late, charged move replaced: whatever tells a client, or asks whether a visit was called off, leaves out one with a visit_changes row of kind 'replaced', and a hold on a cancelled visit's messages follows only the ways a cancelled visit takes out of a check.",
+   "source": "Logic FAIL on a941a0de9",
+   "added": "2026-12-24",
+   "ref": "test/worker/flows/made-sends.test.ts",
    "automate": "test"
   }
  ]

@@ -100,7 +100,7 @@ const agreesToLaunches = (granted = 1) =>
 
 /** A flow switched off as ops do, whoever is in it stopped or let finish. */
 async function switchedOff(id: string, stop_them: boolean, now = NOW): Promise<void> {
-  expect(await switchFlow(env.DB, { ...ASHA, now, id, on: false, stop_them }, createLogger())).toEqual({
+  expect(await switchFlow(env.DB, { ...ASHA, now, id, on: false, stop_them, others: {} }, createLogger())).toEqual({
     kind: "done",
   });
 }
@@ -312,7 +312,7 @@ describe("a message ops wrote, once queued, is not sent", () => {
   ])("nor once its flow, which stopped them, is on again: %s", async (_what, change) => {
     await change();
     await switchedOff("next", true);
-    const on = { ...ASHA, id: "next", on: true, stop_them: false };
+    const on = { ...ASHA, id: "next", on: true, stop_them: false, others: {} };
     expect(await switchFlow(env.DB, on, createLogger())).toEqual({ kind: "done" });
     expect(await sending()).toMatchObject({ ...SKIPPED, why: "they were stopped with its flow" });
   });

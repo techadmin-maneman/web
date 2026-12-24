@@ -9,6 +9,7 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { discardDraft, publishDraft, saveDraft } from "../../domain/flows/drafts.ts";
+import { deleteFlow } from "../../domain/flows/publishing.ts";
 import { switchFlow } from "../../domain/flows/switching.ts";
 import { changesIn, flowInFull, listFlows, type Flow } from "../../domain/flows/flows.ts";
 import { stepMessages } from "../../domain/flows/step-messages.ts";
@@ -17,6 +18,7 @@ import { wordingStandings } from "../../domain/messages/wordings.ts";
 import { MESSAGE_CONSENTS } from "../../policy/consents.ts";
 import { FLOW_EVENTS, FlowDefinition, StepLocks } from "../../policy/flows.ts";
 import { mostPressing, WORDING_STANDINGS, type WordingStanding } from "../../policy/wording-standings.ts";
+import { DraftStateSchema } from "./flows.schemas.ts";
 
 const ProblemsSchema = z.array(z.string()).openapi({
   description:
@@ -116,56 +118,6 @@ const StepMessageSchema = z
   })
   .strict()
   .openapi("FlowMessage");
-
-/** A step, path or fall-off a change or a fault is of, by its ID, for the page to name. */
-const Named = z.string();
-const Path = z.number().int();
-/** The way a step was put on: after a step or on a branch's path, first on a path aside, or of a fall-off's own. */
-const PutOnSchema = z.union([
-  z.object({ step: z.union([Named, z.null()]), path: z.union([Path, z.literal("past"), z.null()]) }).strict(),
-  z.object({ aside: Named }).strict(),
-  z.object({ fall: Named }).strict(),
-  z.null(),
-]);
-const ChangeSchema = z
-  .union([
-    z.object({ change: z.enum(["added", "moved"]), step: Named, on: PutOnSchema }).strict(),
-    z
-      .object({
-        change: z.enum(["removed", "until", "past", "goes", "late", "unless", "off", "call", "paths_order"]),
-        step: Named,
-      })
-      .strict(),
-    z.object({ change: z.enum(["aside_named", "aside_leads"]), aside: Named }).strict(),
-    z
-      .object({ change: z.literal("leads"), step: z.union([Named, z.null()]), path: z.union([Path, z.null()]) })
-      .strict(),
-    z.object({ change: z.enum(["path_added", "path_removed", "path_asks"]), step: Named, path: Path }).strict(),
-    z.object({ change: z.enum(["fall_added", "fall_removed", "fall_changed"]), fall: Named }).strict(),
-  ])
-  .openapi("FlowChange");
-
-const FaultSchema = z
-  .union([
-    z.object({ check: z.literal("waits"), step: Named, before: Named }).strict(),
-    z.object({ check: z.literal("nowhere"), of: z.enum(["step", "fall", "aside"]), id: Named }).strict(),
-    z.object({ check: z.enum(["unreached", "launches", "approved"]), step: Named }).strict(),
-    z.object({ check: z.literal("new_words"), step: Named, standing: z.enum(WORDING_STANDINGS) }).strict(),
-    z.object({ check: z.literal("untrue"), step: Named, word: z.string(), wait: z.union([Named, z.null()]) }).strict(),
-    z.object({ check: z.literal("words"), step: Named, problem: z.string() }).strict(),
-    z.object({ check: z.literal("whole"), problem: z.string() }).strict(),
-  ])
-  .openapi("FlowFault");
-
-const DraftStateSchema = z
-  .object({
-    changes: z.array(ChangeSchema).openapi({ description: "What it changes of the version in force." }),
-    faults: z.array(FaultSchema).openapi({ description: "What stops it being published; none where it may be." }),
-    edited_by: z.union([z.string(), z.null()]),
-    edited_at: z.union([z.iso.datetime(), z.null()]),
-  })
-  .strict()
-  .openapi("FlowDraft");
 
 const FlowSchema = z
   .object({
@@ -281,16 +233,33 @@ const discardRoute = opsRoute({
   responses: { ...answered, 404: errorResponse("not_found"), 409: errorResponse(`${MOVED}; ${LOCKED}`) },
 });
 
+const OtherFlows = z
+  .record(z.string(), z.enum(["on", "off"]))
+  .optional()
+  .openapi({ description: "Whether each other flow that starts from the same thing stays on, by its ID." });
+
+const PublishBody = {
+  required: true,
+  ...json(
+    z
+      .object({ ...Edited, others: OtherFlows })
+      .strict()
+      .openapi("FlowPublish"),
+  ),
+};
+
 const publishRoute = opsRoute({
   method: "post",
   path: "/api/flows/{id}/publish",
   summary:
     "Put a flow's draft in force for whoever starts it from now; a client part-way finishes on the version they started",
-  request: { params, body: MarkedBody },
+  request: { params, body: PublishBody },
   responses: {
     ...answered,
     404: errorResponse("not_found"),
-    409: errorResponse(`${MOVED}; ${LOCKED}; not_ready: a check stops it, and fields names each`),
+    409: errorResponse(
+      `${MOVED}; ${LOCKED}; not_ready: a check stops it, and fields names each; shares_start: fields names the flows on that start from the same thing`,
+    ),
   },
 });
 
@@ -302,13 +271,27 @@ const switchRoute = opsRoute({
     params,
     body: {
       required: true,
-      ...json(z.object({ on: z.boolean(), stop_them: z.boolean() }).strict().openapi("FlowSwitch")),
+      ...json(z.object({ on: z.boolean(), stop_them: z.boolean(), others: OtherFlows }).strict().openapi("FlowSwitch")),
     },
   },
   responses: {
     ...answered,
     404: errorResponse("not_found"),
-    409: errorResponse("superseded: it is so already; not_changeable: no one may change it"),
+    409: errorResponse(
+      "superseded: it is so already; not_changeable: no one may change it, or it was never published; shares_start: fields names the flows on that start from the same thing",
+    ),
+  },
+});
+
+const deleteRoute = opsRoute({
+  method: "delete",
+  path: "/api/flows/{id}",
+  summary: "Delete a flow never published, which nobody was ever in",
+  request: { params },
+  responses: {
+    204: { description: "Deleted" },
+    404: errorResponse("not_found"),
+    409: errorResponse("not_changeable: it was published once, or a release brought it; switch it off instead"),
   },
 });
 
@@ -395,7 +378,9 @@ function registerDrafts(app: App): void {
 
   app.openapi(publishRoute, async (c) => {
     const { id } = c.req.valid("param");
-    const published = await publishDraft(c.env.DB, editOf(c, id, c.req.valid("json").based_on), c.var.log);
+    const { based_on, others = {} } = c.req.valid("json");
+    const published = await publishDraft(c.env.DB, { ...editOf(c, id, based_on), others }, c.var.log);
+    if (published.kind === "unchosen") return refuse(c, "shares_start", [...published.flows]);
     if (published.kind === "faults") {
       return refuse(c, "not_ready", [...new Set(published.faults.map(({ check }) => check))]);
     }
@@ -411,8 +396,10 @@ export function registerOpsFlows(app: App): void {
   app.openapi(switchRoute, async (c) => {
     const { id } = c.req.valid("param");
     const by = { actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() };
-    const { kind } = await switchFlow(c.env.DB, { id, ...c.req.valid("json"), ...by }, c.var.log);
-    if (kind !== "done") return refuse(c, REFUSALS[kind]);
+    const { others = {}, ...turned } = c.req.valid("json");
+    const switched = await switchFlow(c.env.DB, { id, ...turned, others, ...by }, c.var.log);
+    if (switched.kind === "unchosen") return refuse(c, "shares_start", [...switched.flows]);
+    if (switched.kind !== "done") return refuse(c, REFUSALS[switched.kind]);
     const body = await flowBody(c, id);
     return body === null ? refuse(c, "not_found") : c.json(body, 200);
   });
@@ -432,5 +419,12 @@ export function registerOpsFlows(app: App): void {
   app.openapi(flowRoute, async (c) => {
     const body = await flowBody(c, c.req.valid("param").id);
     return body === null ? refuse(c, "not_found") : c.json(body, 200);
+  });
+
+  app.openapi(deleteRoute, async (c) => {
+    const by = { actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() };
+    const deleted = await deleteFlow(c.env.DB, { id: c.req.valid("param").id, ...by });
+    if (deleted === "deleted") return c.body(null, 204);
+    return refuse(c, deleted === "gone" ? "not_found" : "not_changeable");
   });
 }

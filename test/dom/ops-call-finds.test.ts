@@ -4,7 +4,8 @@
 import { act, createElement, useState, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Ask, Length } from "@rules/policy/flows.ts";
+import type { Ask } from "@rules/policy/flow-asks.ts";
+import type { Length } from "@rules/policy/flows.ts";
 import { callSaid as copy } from "../../apps/ops/src/content/call-said.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { CallFinds, LateRow, TriesRow, type Keep } from "../../apps/ops/src/flows/CallFinds.tsx";
@@ -134,7 +135,9 @@ describe("an answer a call finds out", () => {
   });
 
   it("marks the box that was refused: its name, or the choices of a list", async () => {
-    await show(createElement(CallFinds, { asks: [ABOUT], used: [], keep: () => Promise.resolve({ ok: true }) }));
+    await show(
+      createElement(CallFinds, { asks: [ABOUT], used: [], keep: () => Promise.resolve({ ok: true as const }) }),
+    );
     await press(`${EDITING.change} ${copy.finds.answer(1)}`);
     await type(2, "Looks");
     await press(EDITING.save);
@@ -215,12 +218,8 @@ describe("how late a call may go", () => {
       "Up to 36 hours later",
       "Up to 3 days later",
     ]);
-    // Days end with the calendar's day, not as many hours on.
-    expect([1, 2, 3].map((days) => saysLate({ days }))).toEqual([
-      "Until the end of that day",
-      "Until the end of the next day",
-      "Until the end of the day 2 days later",
-    ]);
+    // A day is 24 hours, so one kept in days reads as the same length in hours does.
+    expect([1, 2, 3].map((days) => saysLate({ days }))).toEqual([24, 48, 72].map((hours) => saysLate({ hours })));
     expect(saysLate({ days: { setting: "check_in_days" } })).toBe(copy.late.set);
   });
 });

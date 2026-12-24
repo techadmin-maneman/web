@@ -8,7 +8,7 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { quantity } from "@maneman/web-kit/figures";
 import type { Answer, ToldResult } from "@rules/policy/calls.ts";
-import type { Ask } from "@rules/policy/flows.ts";
+import type { Ask } from "@rules/policy/flow-asks.ts";
 import { timeline } from "../content/timeline.ts";
 import styles from "./step-drawer.module.css";
 

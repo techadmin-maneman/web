@@ -16,11 +16,12 @@ export interface InFlow {
   /** When that one was published; null for a draft. */
   readonly liveAt: string | null;
   readonly newest: FlowDefinition;
+  /** The version in force and its number; null and 0 before the first publish of a flow ops made. */
   readonly liveVersion: number;
-  readonly live: FlowDefinition;
+  readonly live: FlowDefinition | null;
 }
 
-/** The flow as its next version begins; null where there is none in force, or one cannot be read. */
+/** The flow as its next version begins; null where there is none, or a version of it cannot be read. */
 export async function inFlow(db: D1Database, flow: string): Promise<InFlow | null> {
   // By what each is and not by its number: a release may bring a version over a draft.
   const { results } = await db
@@ -31,8 +32,8 @@ export async function inFlow(db: D1Database, flow: string): Promise<InFlow | nul
     .bind(flow)
     .all<Pick<Rows["flow_versions"], "version" | "definition" | "live_at">>();
   const live = results.find((row) => row.live_at !== null);
-  if (live === undefined) return null;
   const newest = results.find((row) => row.live_at === null) ?? live;
+  if (newest === undefined) return null;
   const read = (text: string) => storedJson(FlowDefinition, text, "flow_versions.definition");
   try {
     return {
@@ -40,16 +41,16 @@ export async function inFlow(db: D1Database, flow: string): Promise<InFlow | nul
       version: newest.version,
       liveAt: newest.live_at,
       newest: read(newest.definition),
-      liveVersion: live.version,
-      live: read(live.definition),
+      liveVersion: live?.version ?? 0,
+      live: live === undefined ? null : read(live.definition),
     };
   } catch {
     return null;
   }
 }
 
-export const callIn = ({ steps }: FlowDefinition, id: string): CallStep | undefined =>
-  steps.find((step): step is CallStep => step.kind === "call" && step.id === id);
+export const callIn = (flow: FlowDefinition | null | undefined, id: string): CallStep | undefined =>
+  flow?.steps.find((step): step is CallStep => step.kind === "call" && step.id === id);
 
 /** What a call said in each version of its flow that went live, the newest first. */
 export async function callHeard(db: D1Database, { flow, step }: CallAt): Promise<readonly CallStep[]> {
@@ -114,8 +115,8 @@ export async function callStanding(db: D1Database, at: CallAt): Promise<CallStan
   const [wordings, flow, heard] = await Promise.all([allCallWordings(db, at), inFlow(db, at.flow), callHeard(db, at)]);
   const approved = wordings.filter((each) => each.approved !== null);
   const newest = wordings.at(-1) ?? null;
-  const live = flow === null ? undefined : callIn(flow.live, at.step);
-  const drafted = flow === null ? undefined : callIn(flow.newest, at.step);
+  const live = callIn(flow?.live, at.step);
+  const drafted = callIn(flow?.newest, at.step);
   // The draft's own last: its branches stand beside those.
   const said = [
     ...heard.toReversed(),

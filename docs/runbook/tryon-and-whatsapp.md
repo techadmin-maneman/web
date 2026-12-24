@@ -138,6 +138,12 @@ Search again, for each flow, and place who should be:
 
 ## Rolling back a release of the flows
 
+- **From the release where ops make flows (ADR 0445) to the one before it.** Nothing is to be done, but tell ops what holds
+  until it is released again:
+  - A flow ops made takes nobody and moves nobody, and a message of one still queued is skipped. Once the release is back it
+    takes whoever started it in the last 48 hours.
+  - Each flow a release brought goes by the last version that release can run: one published since with this one is passed
+    over.
 - **From the release where ops change the flows (ADR 0444) to the one before it.** Nothing is to be done, but tell ops what
   holds until it is released again:
   - Each flow they published goes by the last version a release brought, with its old waits, steps and words. Whoever is

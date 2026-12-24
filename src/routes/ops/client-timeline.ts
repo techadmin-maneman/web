@@ -16,7 +16,7 @@ import { groupsSeenOf } from "../../http/task-board.ts";
 import { TOLD_RESULTS } from "../../policy/calls.ts";
 import { CHANNEL_CODES } from "../../policy/channels.ts";
 import { CONSENT_PURPOSES, CONSENT_SOURCES } from "../../policy/consents.ts";
-import { ASK_TYPES } from "../../policy/flows.ts";
+import { ASK_TYPES } from "../../policy/flow-asks.ts";
 import { CONTACT_OUTCOMES, CONTACT_WAYS } from "../../policy/leads.ts";
 import { TASK_EXIT_HOWS, TASK_GROUPS } from "../../policy/tasks.ts";
 
@@ -69,6 +69,16 @@ const TimelineLineSchema = z
               .strict(),
           )
           .openapi({ description: "What the call was to find out, with each answer; null for one not known." }),
+      })
+      .strict(),
+    z
+      .object({
+        ...line,
+        kind: z.literal("message"),
+        message: z.string().openapi({ description: "What the message is, as visit_reminder." }),
+        called: words.openapi({ description: "The name ops gave a message they wrote; null for one of ours." }),
+        flow: z.string().openapi({ description: "The name of the flow that sent it." }),
+        text: words.openapi({ description: "Its words as they went; null for one sent before they were kept." }),
       })
       .strict(),
     z

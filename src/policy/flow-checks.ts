@@ -2,7 +2,9 @@
 // the page to say in words: the waits in order, every way leading somewhere, launch messages only to those who said yes,
 // every message approved, none with new words WhatsApp has yet to pass, and none at a time its words deny.
 
+import { CALL_TIMES } from "./calls.ts";
 import { swappedWaits, type SettingLink } from "./flow-lengths.ts";
+import { neverRungIn } from "./flow-place-by.ts";
 import { untrueIn, type Untrue } from "./flow-timing.ts";
 import type { WordProblem } from "./flow-words.ts";
 import { fallsOf, followsOf, nowhereIn, publishProblems, unreachedIn } from "./flows.ts";
@@ -90,6 +92,10 @@ function reachedUnasked(flow: FlowDefinition): ReadonlySet<string> {
 /** Why a draft may not be published; empty where it may. A message switched off is asked for no consent, approval or new words. */
 export function publishFaults(flow: FlowDefinition, against: CheckedAgainst): PublishFault[] {
   const { locks, valueOf, approved, launches, standings, callsToApprove, times, was } = against;
+  const callHours = {
+    opens: valueOf({ setting: "call_hours", key: "opens" }) ?? CALL_TIMES.opens,
+    closes: valueOf({ setting: "call_hours", key: "closes" }) ?? CALL_TIMES.closes,
+  };
   const unasked = reachedUnasked(flow);
   const sent = flow.steps.filter((step) => step.kind === "message" && step.off !== true);
   const told = (has: (template: string, id: string) => boolean): string[] =>
@@ -116,5 +122,9 @@ export function publishFaults(flow: FlowDefinition, against: CheckedAgainst): Pu
       .map(({ id }) => ({ check: "new_words" as const, step: id, standing: "draft" as const })),
     ...(was === null ? [] : untrueIn(was, flow, times)).map((untrue) => ({ check: "untrue" as const, ...untrue })),
     ...whole.map((problem) => ({ check: "whole" as const, problem })),
+    ...neverRungIn(flow, callHours, valueOf).map((id) => ({
+      check: "whole" as const,
+      problem: `${id} is never within the call hours`,
+    })),
   ];
 }

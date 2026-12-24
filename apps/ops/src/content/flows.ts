@@ -6,7 +6,8 @@ import type { FlowChange } from "@rules/policy/flow-changes.ts";
 import type { FlowDefinition } from "@rules/policy/flows.ts";
 
 type FlowEvent = FlowDefinition["starts"][number]["event"];
-type FlowFact = FlowDefinition["only_for"][number];
+type FlowFact = FlowDefinition["leaves"][number];
+type Audience = Exclude<Extract<FlowDefinition["only_for"][number], string>, FlowFact>;
 
 /** What starts a flow, said after "Starts when". */
 export const EVENTS: Readonly<Record<FlowEvent, string>> = {
@@ -161,6 +162,16 @@ export const NOT_FACTS: Readonly<Partial<Record<FlowFact, string>>> = {
   own_patch: "No longer wear their own hair patch",
 };
 
+/** Who a flow is for besides: where they are with us, and what the visit is for. */
+export const AUDIENCE: Readonly<Record<Audience, string>> = {
+  lead: "Leads",
+  consulted: "Demo done",
+  fitted: "Fitted",
+  active: "Active",
+  a_fit: "A fit",
+  a_service: "A service",
+};
+
 /** What a fall-off watches for, said after "If". */
 export const CHANGES: Readonly<Record<FlowChange, string>> = {
   demo_lost: "The demo is lost",
@@ -181,6 +192,7 @@ export const CHANGES: Readonly<Record<FlowChange, string>> = {
   person_put_right: "It’s put right",
   credits_used: "The last free visit is used",
   credits_given_back: "A free visit is given back",
+  replied: "They reply",
 };
 
 /** How a step that reaches them went: a message's results, then a call's. */
@@ -500,6 +512,7 @@ export const flowPage = {
     second_service: { starts: "a second service is done", who: "The second service" },
   } satisfies Partial<Record<FlowFact, { starts: string; who: string }>>,
   everyone: "Everyone",
+  cameByLink: "Came by a campaign link",
   region: (flow: string) => `${flow}, its steps`,
   steps: "Steps",
   atAnyStep: "At any step",

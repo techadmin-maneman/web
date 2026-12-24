@@ -3,6 +3,7 @@
 
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
+import { isStopReply } from "../../../src/policy/consents.ts";
 import { MOST_TRIES } from "../../../src/policy/flows.ts";
 import { databaseThrough } from "../database/migrations.ts";
 
@@ -90,6 +91,32 @@ describe("the runbook's searches", () => {
   });
 });
 
+describe("the runbook's look for a STOP with no row", () => {
+  it("finds each reply that means stop, and nobody whose stop is kept or who only wrote the word", () => {
+    const wrote = db.prepare(
+      `INSERT INTO chat_messages (id, conversation_id, direction, author, text, sent_at, created_at)
+       VALUES (?1, ?2, ?3, 'client', ?4, ?5, ?5)`,
+    );
+    const chat = db.prepare(
+      `INSERT INTO conversations (id, person_id, mobile_e164, state, opened_at, last_message_at, created_at, updated_at)
+       VALUES (?1, ?1, (SELECT mobile_e164 FROM people WHERE id = ?1), 'open', '2026-01-01', '2026-01-01', '2026-01-01', '2026-01-01')`,
+    );
+    for (const person of ["placed", "not_placed"]) chat.run(person);
+    const found = () => db.prepare(statement("SELECT c.person_id, MAX(m.sent_at)")).all();
+    wrote.run("asked", "not_placed", "in", "Stop calling at night", "2026-02-01");
+    wrote.run("ours", "not_placed", "out", "STOP", "2026-02-01");
+    expect(found()).toEqual([]);
+    for (const [nth, words] of ["Stop.", "UNSUBSCRIBE", "stop all!", "बंद करें", "ये मैसेज बंद करें"].entries()) {
+      expect(isStopReply(words)).toBe(true);
+      db.exec("DELETE FROM chat_messages WHERE conversation_id = 'placed'");
+      wrote.run(`m${String(nth)}`, "placed", "in", words, "2026-02-02");
+      expect(found()).toMatchObject([{ person_id: "placed", at: "2026-02-02" }]);
+    }
+    db.exec("INSERT INTO call_stops (id, person_id, source, at) VALUES ('s', 'placed', 'whatsapp_stop', '2026-02-02')");
+    expect(found()).toEqual([]);
+  });
+});
+
 describe("the runbook's rolling back", () => {
   it("leaves nothing of a client erased meanwhile, and all of another's", () => {
     const people = ["placed", "not_placed"];
@@ -158,6 +185,24 @@ describe("the runbook's calls", () => {
     const named = db.prepare(statement("SELECT c.provider")).all();
     const before = Array.from({ length: MOST_TRIES - 1 }, (_, at) => `all.${String(at + 1)}`);
     expect(named.map((row) => String(row.call)).toSorted()).toEqual([...before, "lost.1", "theirs"].toSorted());
+  });
+
+  it("keep the calls and the stop of a record merged meanwhile, on the one kept", () => {
+    db.exec(`INSERT INTO calls (id, person_id, flow_id, flow_step, flow_version, state, tries, tries_most, provider,
+        provider_call_id, due_at, ended_at, result, created_at)
+      VALUES ('c', 'placed', 'after', 'call', 1, 'ended', 1, 1, 'bolna', 'theirs', '2026-01-01', '2026-01-01',
+        'asked_not_to_be_called', '2026-01-01');
+      INSERT INTO call_stops (id, person_id, source, at) VALUES ('s', 'placed', 'on_call', '2026-01-01');
+      UPDATE people SET merged_into = 'not_placed', erased_at = '2026-01-02' WHERE id = 'placed'`);
+    db.prepare(statement("UPDATE calls SET person_id")).run();
+    db.prepare(statement("UPDATE call_stops SET person_id")).run();
+    expect(db.prepare(statement("SELECT c.provider")).all()).toEqual([]);
+    db.prepare(statement("DELETE FROM calls")).run();
+    db.prepare(statement("DELETE FROM call_stops")).run();
+    expect(db.prepare("SELECT id, person_id FROM calls").all()).toMatchObject([{ id: "c", person_id: "not_placed" }]);
+    expect(db.prepare("SELECT id, person_id FROM call_stops").all()).toMatchObject([
+      { id: "s", person_id: "not_placed" },
+    ]);
   });
 
   it("give a stop, run again, to whoever asked since, dated at their last", () => {

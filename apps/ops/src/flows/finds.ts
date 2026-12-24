@@ -2,7 +2,8 @@
 // choices with commas between; and how late the call may go, in words.
 
 import { isSame } from "@rules/policy/call-words.ts";
-import type { Ask, Length } from "@rules/policy/flows.ts";
+import type { Ask } from "@rules/policy/flow-asks.ts";
+import type { Length } from "@rules/policy/flows.ts";
 import { callSaid as copy } from "../content/call-said.ts";
 import { steps } from "../content/flows.ts";
 import type { CallWords } from "./call-said.ts";
@@ -67,13 +68,13 @@ export function keyFor({ name, type }: AskTyped, asks: readonly Ask[], used: rea
 const amountOf = (many: number, unit: keyof typeof steps.units): string =>
   `${String(many)} ${steps.units[unit][many === 1 ? 0 : 1]}`;
 
-/** "Up to 4 hours later". Days are counted by the calendar (src/policy/flow-times.ts), so whole ones are kept in hours. */
+/** "Up to 4 hours later". A day of it is 24 hours, as the engine counts it (`overAt`, src/policy/flow-times.ts). */
 export function saysLate(longest: Length): string {
   const [unit, many] = Object.entries(longest)[0] as [keyof typeof steps.units, Length[keyof Length]];
   if (typeof many !== "number") return copy.late.set;
-  if (unit === "days") return copy.late.dayEnd(many - 1);
-  if (unit === "minutes" || many % 24 !== 0) return copy.late.value(amountOf(many, unit));
-  return many === 24 ? copy.late.day : copy.late.value(amountOf(many / 24, "days"));
+  const days = { days: many, hours: many / 24, minutes: null }[unit];
+  if (days === null || !Number.isInteger(days)) return copy.late.value(amountOf(many, unit));
+  return days === 1 ? copy.late.day : copy.late.value(amountOf(days, "days"));
 }
 
 /** The lengths offered for how late a call may go, by how each reads. */

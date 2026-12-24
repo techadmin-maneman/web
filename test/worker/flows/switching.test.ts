@@ -1,6 +1,5 @@
 // A flow switched off and on from the console (src/domain/flows/switching.ts): who is in it is stopped only where ops say
-// so, whoever started while it was off is in it once it is on again, for what is still to come, and no one switches a
-// locked flow.
+// so, whoever started it before or meanwhile is in it once it is on again, and no one switches a locked flow.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
@@ -14,12 +13,13 @@ import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW } from "../helpers.ts";
 import { post } from "../ops/staff-fixtures.ts";
 import { opsPublish } from "./edits.ts";
-import { passOf, remindOfTomorrow } from "./timed-pass.ts";
+import { FIGURES, passOf, remindOfTomorrow } from "./timed-pass.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 const HOUR = 3_600_000;
 let ops: App;
 
+const run = (sql: string) => env.DB.prepare(sql).run();
 const switched = async (on: boolean, stop_them = false, id = "after") =>
   (await post(ops, `/api/flows/${id}/switch`, { on, stop_them })).status;
 const runs = async () =>
@@ -169,9 +169,38 @@ it.each([
   expect(await open()).toHaveLength(1);
 });
 
+it("takes nobody while it is off, though ops' figures come to say they started before it was", async () => {
+  await run("UPDATE flows SET begins_at = '2026-01-01T00:00:00.000Z'");
+  await run("UPDATE people SET service_every_days = 30");
+  const days = (count: number) => new Date(NOW.getTime() + count * 24 * HOUR);
+  await grantCredits(env.DB, {
+    ...{ personId: PERSON, visits: 1, source: "ops", sourceId: "grant", now: days(-9), expiresAt: days(34) },
+  }).run();
+  const done = days(-18).toISOString();
+  await aVisit({ person_id: PERSON, status: "completed", window_start: done, synced_at: done });
+  expect([await switched(false, false, "credits"), await switched(false, false, "next")]).toEqual([200, 200]);
+  const nextVisitDays = { ...FIGURES.nextVisitDays, reminder_before_due: 14 };
+  const figures = { creditReminderDays: { ...FIGURES.creditReminderDays, first: 40 }, nextVisitDays };
+  expect(await passOf([CREDITS_ENDING, NEXT_SERVICE], evening(), { figures })).toEqual([]);
+  expect(await runs()).toEqual([]);
+});
+
+it("goes off though whoever started it cannot be entered", async () => {
+  await demoAt(NOW.getTime() - HOUR);
+  await env.DB.prepare(
+    "CREATE TRIGGER no_entry BEFORE INSERT ON flow_runs BEGIN SELECT RAISE(ABORT, 'no entry'); END",
+  ).run();
+  try {
+    expect(await switched(false)).toBe(200);
+  } finally {
+    await env.DB.prepare("DROP TRIGGER no_entry").run();
+  }
+  expect(await env.DB.prepare("SELECT is_on FROM flows WHERE id = 'after'").first("is_on")).toBe(0);
+});
+
 it("takes whoever started while it was off once it is on, for what is still to come", async () => {
   await switched(false);
-  await demoAt(NOW.getTime() - 6 * HOUR);
+  await demoAt(NOW.getTime());
   await passOf([AFTER_DEMO], evening());
   expect(await runs()).toEqual([]);
   await switched(true);

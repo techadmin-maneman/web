@@ -250,6 +250,9 @@ export interface Rows {
     readonly answers: string | null;
     readonly created_at: string;
     readonly ended_at: string | null;
+    readonly number_left_at: string | null;
+    readonly missed: number;
+    readonly missed_on: string | null;
   };
   readonly campaign_links: {
     readonly id: string;
@@ -919,6 +922,8 @@ export interface Rows {
     readonly made_id: string | null;
     readonly at: string;
     readonly due_at: string | null;
+    readonly place_by: string | null;
+    readonly ahead_of: string | null;
   };
   readonly flow_versions: {
     readonly flow_id: string;
@@ -938,6 +943,9 @@ export interface Rows {
     readonly locked: number;
     readonly step_locks: string;
     readonly begins_at: string | null;
+    readonly made_at: string | null;
+    readonly takes_until: string | null;
+    readonly had_by: string | null;
   };
   readonly forecast_accuracy: {
     readonly run_id: string;
@@ -1870,6 +1878,7 @@ export interface Rows {
     readonly friend_visits: number | null;
     readonly credit_valid_days: number | null;
     readonly told_notice: string | null;
+    readonly granted_at: string | null;
   };
   readonly referral_channels: {
     readonly id: string;

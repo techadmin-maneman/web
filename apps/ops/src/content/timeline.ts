@@ -75,6 +75,8 @@ export const timeline = {
     transcript: "Transcript",
     assistant: "Assistant",
   },
+  /** A message one of our flows sent. */
+  message: (name: string) => `WhatsApp, ${name}`,
   followUp: (when: string | null) => (when === null ? "Follow-up set" : keptWhole(`Follow-up set for ${when}`)),
   stages: {
     fitted: "Now a client, fitted",

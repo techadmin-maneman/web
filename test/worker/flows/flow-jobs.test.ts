@@ -4,12 +4,14 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it, vi } from "vitest";
 import { AFTER_DEMO, AFTER_FIT } from "../../../src/domain/flows/after-visit.ts";
+import { ENGINE } from "../../../src/policy/flows.ts";
 import { DAY_BEFORE_REMINDER_HOUR } from "../../../src/policy/job-visibility.ts";
-import { sendDue } from "../../../src/scheduled/flow-jobs.ts";
+import type { CronContext } from "../../../src/scheduled/cron.ts";
+import { FLOW_JOBS, sendDue } from "../../../src/scheduled/flow-jobs.ts";
 import { createLogger } from "../../../src/log.ts";
 import { aPerson, aVisit } from "../fixtures/index.ts";
-import { ENGINE } from "../../../src/policy/flows.ts";
-import { markDatabase, NOW } from "../basics.ts";
+import { fakeDependencies, LOCAL_CONFIG, markDatabase, NOW } from "../basics.ts";
+import { FLOW } from "../calls/someone-to-call.ts";
 import { added, passAll, promotional, standAll } from "../messages/own-message-fixtures.ts";
 import { FIGURES } from "./timed-pass.ts";
 
@@ -53,8 +55,113 @@ it("sends nothing of a flow that cannot be walked, tells ops, and closes the ale
   await env.DB.prepare("UPDATE flow_versions SET live_at = ?1 WHERE flow_id = 'fit'").bind(NOW.toISOString()).run();
   await define(kept);
   expect(await serve()).toBe(1);
-  expect(resolveAlert).toHaveBeenCalledWith("flow_stopped:fit");
+  expect(resolveAlert).toHaveBeenCalledWith("flow_stopped:after", "flow_stopped:fit");
   expect(alertOnce).toHaveBeenCalledTimes(2);
+});
+
+it("sees to the calls of the minute though a flow ops made could not be served", async () => {
+  const { id = "" } = await aPerson({ mobile_e164: "+919810000094" });
+  const at = NOW.toISOString();
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO flows (id, name, position, is_on, locked, step_locks, begins_at, made_at)
+       VALUES ('made', 'Made', 90, 1, 0, '{}', ?1, ?1)`,
+    ).bind(at),
+    // Wanted by no step, so the minute's look drops it.
+    env.DB.prepare(
+      `INSERT INTO calls (id, person_id, flow_id, flow_step, flow_version, state, tries, tries_most, due_at, created_at)
+       VALUES ('left', ?1, 'credits', 'first', 1, 'due', 0, 1, ?2, ?2)`,
+    ).bind(id, at),
+  ]);
+  const figures = {
+    ...FIGURES,
+    callTimes: { opens: 540, closes: 1260 },
+    personLimits: { talks: 1, unanswered: 3, promotions: 1 },
+  };
+  const inputs = vi.fn().mockRejectedValueOnce(new Error("not read")).mockResolvedValue(figures);
+  const job = FLOW_JOBS.find(({ name }) => name === "flow_calls");
+  const context = {
+    env,
+    config: LOCAL_CONFIG,
+    log: createLogger(),
+    deps: { ...fakeDependencies({ now: () => NOW }), calling: null },
+    inputs,
+  } as unknown as CronContext;
+
+  await expect(job?.run(context)).rejects.toThrow("not read");
+  expect(await env.DB.prepare("SELECT state FROM calls").first("state")).toBe("dropped");
+});
+
+it("tells ops of a flow whose call the calling hours leave no time for, until they do or it is off", async () => {
+  const at = NOW.toISOString();
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO flows (id, name, position, is_on, locked, step_locks, begins_at, made_at)
+       VALUES ('ring', 'Ring new leads', 90, 1, 0, '{}', ?1, ?1)`,
+    ).bind(at),
+    env.DB.prepare(
+      `INSERT INTO flow_versions (flow_id, version, live_at, published_at, engine, definition)
+       VALUES ('ring', 1, ?1, ?1, ?2, ?3)`,
+    ).bind(at, ENGINE, JSON.stringify(FLOW)),
+  ]);
+  const alertOnce = vi.fn(() => Promise.resolve());
+  const resolveAlert = vi.fn(() => Promise.resolve());
+  const minuteWith = async (opens: number) => {
+    const figures = {
+      ...FIGURES,
+      callTimes: { opens, closes: 1260 },
+      personLimits: { talks: 1, unanswered: 3, promotions: 1 },
+    };
+    await FLOW_JOBS.find(({ name }) => name === "flow_calls")?.run({
+      env,
+      config: LOCAL_CONFIG,
+      log: createLogger(),
+      deps: { ...fakeDependencies({ now: () => NOW }), calling: null, alertOnce, resolveAlert },
+      inputs: () => Promise.resolve(figures),
+    } as unknown as CronContext);
+  };
+  const KEY = "flow_hours:ring";
+  // Its call may be placed from 10 am to 7 pm.
+  await minuteWith(1140);
+  expect(alertOnce).toHaveBeenCalledExactlyOnceWith({
+    key: KEY,
+    message: expect.stringContaining('"Ring new leads"') as string,
+  });
+  const closed = () => resolveAlert.mock.calls.flat();
+  expect(closed()).not.toContain(KEY);
+  await minuteWith(1139);
+  expect(closed()).toContain(KEY);
+  resolveAlert.mockClear();
+  await env.DB.prepare("UPDATE flows SET is_on = 0 WHERE id = 'ring'").run();
+  await minuteWith(1140);
+  expect(closed()).toContain(KEY);
+  expect(alertOnce).toHaveBeenCalledTimes(1);
+
+  // Off, or mended in a version since, it still has whoever began before.
+  const { id = "" } = await aPerson({ mobile_e164: "+919810000095" });
+  const within = (step: string) =>
+    env.DB.prepare(
+      `INSERT INTO flow_runs (id, flow_id, version, person_id, subject_kind, subject_id, event, counted_from, moment_at,
+         started_at, step) VALUES (?1, 'ring', 1, ?2, 'person', ?1, 'number_left', ?3, ?3, ?3, ?1)`,
+    )
+      .bind(step, id, at)
+      .run();
+  await within("thanks");
+  alertOnce.mockClear();
+  await minuteWith(1140);
+  expect(alertOnce).not.toHaveBeenCalled();
+  await within("first");
+  const told = { key: KEY, message: expect.stringMatching(/"Ring new leads".*1 in it/) as string };
+  await minuteWith(1140);
+  expect(alertOnce).toHaveBeenLastCalledWith(told);
+  await env.DB.prepare(
+    `INSERT INTO flow_versions (flow_id, version, live_at, published_at, engine, definition)
+     SELECT flow_id, 2, live_at, published_at, engine, replace(definition, '"to":19', '"to":20') FROM flow_versions WHERE flow_id = 'ring'`,
+  ).run();
+  await env.DB.prepare("UPDATE flows SET is_on = 1 WHERE id = 'ring'").run();
+  alertOnce.mockClear();
+  await minuteWith(1140);
+  expect(alertOnce).toHaveBeenLastCalledWith(told);
 });
 
 it("tells ops where WhatsApp ends the words of a flow that is on, and closes the alert once new ones pass", async () => {

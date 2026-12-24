@@ -31,6 +31,7 @@ import { owed, unsettled } from "../../../src/domain/money/refunds-owed.ts";
 import { attributionStatements } from "../../../src/domain/merging/merge-attribution.ts";
 import { endStatements, moveStatements, upkeepStatements } from "../../../src/domain/merging/merge-records.ts";
 import { openRuns } from "../../../src/domain/flows/open-runs.ts";
+import { NO_PLACE, placeSet, stepOf } from "../../../src/domain/flows/run-places.ts";
 import { figuresOf, serveTimed } from "../../../src/domain/flows/timed.ts";
 import { hasHairQuestionsSql } from "../../../src/domain/clients/hair-profiles.ts";
 import { notAClientSql, onlyWroteSql } from "../../../src/domain/clients/not-a-client.ts";
@@ -57,6 +58,7 @@ import { CHECK_IN_DAYS } from "../../../src/policy/follow-ups.ts";
 import { DAY_BEFORE_REMINDER_HOUR } from "../../../src/policy/job-visibility.ts";
 import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
 import { OWN_PATCH_NUDGE_DAYS } from "../../../src/policy/own-patch.ts";
+import { PERSON_LIMITS } from "../../../src/policy/person-limits.ts";
 import { SOURCES } from "../flows/sources.ts";
 import { databaseThrough } from "./migrations.ts";
 
@@ -366,12 +368,14 @@ const FRAGMENTS: Readonly<Record<string, (...names: never[]) => string>> = {
   paidAtVisit: STATUSES.paidAtVisit,
   paidNotBooked,
   personOfNumberSql,
+  placeSet,
   priorityColumns,
   recordsOfSql,
   signInNumberSql,
   standingRecordSql,
   statusIn: STATUSES.statusIn,
   statusNotIn: STATUSES.statusNotIn,
+  stepOf,
   tierOf,
   unsettled,
   visitCity,
@@ -379,6 +383,9 @@ const FRAGMENTS: Readonly<Record<string, (...names: never[]) => string>> = {
   waitsOnUs,
   wroteSince,
 };
+
+/** The SQL constants a file imports, by name: those it declares are read where they stand. */
+const IMPORTED = new Map<string, string>(Object.entries({ NO_PLACE }));
 
 /** A status set a fragment is handed, by its name in src/config/statuses.ts. */
 const STATUS_SETS = new Map<string, unknown>(Object.entries(STATUSES));
@@ -392,7 +399,7 @@ function statementsIn(file: string): Statement[] {
   const textOf = (node: ts.Node | undefined): string | null => {
     if (node === undefined) return null;
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
-    if (ts.isIdentifier(node)) return textOf(constants.get(node.text));
+    if (ts.isIdentifier(node)) return textOf(constants.get(node.text)) ?? IMPORTED.get(node.text) ?? null;
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
       const fragment = FRAGMENTS[node.expression.text];
       // A name passed at run time, as `now`, plans the same as a parameter.
@@ -480,6 +487,9 @@ function fullReads(db: DatabaseSync, sql: string): string[] {
       const [, name = "", index] = scan;
       // A constant, a JSON value taken apart, or a result SQLite made itself from a subquery.
       if (name === "CONSTANT" || name === "json_each" || name.startsWith("(")) return false;
+      // JSON under an alias, the only virtual tables there are; and rows a statement makes as it goes, each read once.
+      if (detail.startsWith(`SCAN ${name} VIRTUAL TABLE`)) return false;
+      if (new RegExp(`\\bWITH RECURSIVE ${name}\\b`).test(sql)) return false;
       if (!tables.has(name) && new RegExp(`\\)\\s+(?:AS\\s+)?${name}\\b`, "i").test(sql)) return false;
       if (SMALL_TABLES.has(tables.get(name) ?? name)) return false;
       if (pointsAtWritten(db, sql, name)) return false;
@@ -624,6 +634,7 @@ describe("a pass of the timed flows", () => {
         creditReminderDays: CREDIT_REMINDER_DAYS,
         nextVisitDays: NEXT_VISIT_DAYS,
         ownPatchNudgeDays: OWN_PATCH_NUDGE_DAYS,
+        personLimits: PERSON_LIMITS,
       };
       const { flows } = await serveTimed({ ...pass, db: recording(db, built), figures }, [source]);
       expect(flows).toMatchObject([{ id: source.flow, problems: [] }]);

@@ -202,9 +202,24 @@ describe("a call at a place", () => {
     readonly waiting?: readonly string[];
     readonly answers?: Answers;
     readonly steps?: typeof LEAD.steps;
+    readonly falls?: typeof LEAD.falls;
+    readonly wroteAt?: Date;
+    readonly enteredAt?: Date;
+    readonly sentAt?: Date;
   }
   function stands(place: Place, then: Then = {}) {
-    const { now = CAME, facts = [], done = {}, waiting = [], answers, steps = LEAD.steps } = then;
+    const {
+      now = CAME,
+      facts = [],
+      done = {},
+      waiting = [],
+      answers,
+      steps = LEAD.steps,
+      falls = LEAD.falls ?? [],
+      wroteAt,
+      enteredAt = CAME,
+      sentAt,
+    } = then;
     const run: RunNow = {
       event: "number_left",
       moments: { trigger: CAME },
@@ -213,10 +228,12 @@ describe("a call at a place", () => {
       done: new Map(Object.entries(done).map(([step, [result, when]]) => [step, { result, at: when }])),
       waiting: new Set(waiting),
       answers: new Map(answers === undefined ? [] : [["first", answers]]),
-      sentAt: () => null,
+      sentAt: () => sentAt ?? null,
       gone: () => false,
+      wroteAt: wroteAt ?? null,
+      enteredAt,
     };
-    const lead = { ...LEAD, steps, falls: LEAD.falls ?? [] };
+    const lead = { ...LEAD, steps, falls };
     const { step, open, ended } = settle(lead, run, place, { now, valueOf: () => null });
     return { step, open: open === null ? null : [open.step.id, open.after], ended };
   }
@@ -232,6 +249,24 @@ describe("a call at a place", () => {
     expect(stands(at("first"), { facts: ["own_patch"] })).toMatchObject({ step: null, ended: "done" });
     const lost = stands(at("first"), { facts: ["demo_lost"], waiting: ["first"] });
     expect(lost).toMatchObject({ step: null, ended: "left" });
+  });
+
+  it("is made after a message whose own check asks whether it went, and by a check since asked again", () => {
+    const steps = FlowDefinition.shape.steps.parse([
+      {
+        id: "ask",
+        kind: "branch",
+        paths: [{ when: [{ sent: ["told"], within: { days: 1 } }], next: "end" }],
+        otherwise: "told",
+      },
+      says("told", "own"),
+      { id: "own", kind: "branch", paths: [{ when: [{ fact: "own_patch" }], next: "end" }], otherwise: "ring" },
+      calls("ring", "end", { if_none: "end" }),
+      end("end"),
+    ]);
+    const told = { steps, done: { told: ["sent", CAME] }, sentAt: CAME, now: later(1) } as const;
+    expect(stands(at("ring"), told)).toMatchObject({ step: "ring", open: ["ring", "ring"] });
+    expect(stands(at("ring"), { ...told, facts: ["own_patch"] })).toMatchObject({ step: null, ended: "done" });
   });
 
   it("goes on by what was found out, and by the way for the rest where it was not", () => {
@@ -271,30 +306,46 @@ describe("a call at a place", () => {
     expect(stands(START, { steps })).toMatchObject({ step: "none", open: ["none", "none"] });
   });
 
+  describe("after a message", () => {
+    const { steps } = FlowDefinition.parse({
+      ...LEAD,
+      steps: [
+        { id: "at_once", kind: "wait", until: { after: "trigger", by: { minutes: 0 } }, next: "hello" },
+        says("hello", "answered"),
+        {
+          id: "answered",
+          kind: "branch",
+          paths: [{ when: [{ step: "hello", result: "replied" }], next: "end" }],
+          otherwise: "first",
+        },
+        calls("first", "end"),
+        says("none", "end"),
+        end("end"),
+      ],
+    });
+    const falls = [{ id: "reply", happens: "replied" as const, next: "end" }];
+    const went = { done: { hello: ["sent", CAME] }, steps } as const;
+
+    it("is not made to one who replied, and is to one who wrote before it or never", () => {
+      expect(stands(at("hello"), { ...went, wroteAt: later(1) })).toMatchObject({ step: null, ended: "done" });
+      for (const wroteAt of [undefined, later(-1), CAME])
+        expect(stands(at("hello"), { ...went, wroteAt })).toMatchObject({ open: ["first", "at_once"] });
+    });
+
+    it("is left by a reply while it waits to be placed, and not by words from before the message", () => {
+      const waits = { ...went, falls, waiting: ["first"] };
+      expect(stands(at("first"), { ...waits, wroteAt: later(1) })).toMatchObject({ step: null, ended: "left" });
+      expect(stands(at("first"), { ...waits, wroteAt: later(-1) })).toMatchObject({ step: "first", ended: null });
+    });
+
+    it("is left by words since they were in the flow where no message went, and not by those before", () => {
+      const notSent = { ...went, falls, done: { hello: ["not_sent", CAME] }, enteredAt: later(1) } as const;
+      expect(stands(at("hello"), { ...notSent, wroteAt: later(1) })).toMatchObject({ open: ["first", "at_once"] });
+      expect(stands(at("hello"), { ...notSent, wroteAt: later(2) })).toMatchObject({ step: null, ended: "left" });
+    });
+  });
+
   it("goes at once where only a fall-off leads to it", () => {
     expect(stands(at("second"))).toMatchObject({ step: "second", open: ["second", "second"] });
-  });
-});
-
-describe("what a version with fall-offs may hold", () => {
-  const problems = (change: object) => problemsOf(FlowDefinition.parse({ ...AFTER, ...change }));
-
-  it("refuses one that leads nowhere, is there twice, or goes back from no path", () => {
-    expect(problems({ falls: [{ id: "lost", happens: "demo_lost", next: "gone" }] })).toContain(
-      "the fall-off lost leads nowhere",
-    );
-    expect(problems({ falls: [...flow.falls, ...flow.falls] })).toContain("two fall-offs have one ID");
-    expect(problems({ falls: [{ id: "lost", happens: "demo_lost", back: true }] })).toContain(
-      "lost goes back, from no path",
-    );
-  });
-
-  it("refuses what no path shows, and fall-offs in a version that holds no place", () => {
-    expect(problems({ leaves: ["demo_lost"] })).toContain("it holds a place, and leaves by a fact and no fall-off");
-    const steps = AFTER.steps.map((step) =>
-      step.id === "nudge" ? { ...step, unless: [{ fact: "demo_lost" }] } : step,
-    );
-    expect(problems({ steps })).toContain("nudge is held back by a condition no path shows");
-    expect(problems({ falls: undefined })).toContain("it has fall-offs, and does not say it holds a place");
   });
 });

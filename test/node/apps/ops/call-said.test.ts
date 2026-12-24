@@ -65,8 +65,8 @@ describe("a call's words in its drawer", () => {
       pastOf(standing({ history: history(older) }), "hi").map((past) => past.shared);
     expect(shared({})).toEqual([["Tries: 3 at most, 2 hours apart"], ["Tries: 2 at most, 2 hours apart"]]);
     expect(shared({ tries: now.tries, longest: { days: 2 } })).toEqual([
-      ["How late: Until the end of that day"],
-      ["How late: Until the end of the next day"],
+      ["How late: Up to a day later"],
+      ["How late: Up to 2 days later"],
     ]);
     const asks: CallStanding["history"][number]["words"]["asks"] = [
       { key: "demo", name: "Wants a demo", type: "yes_no" },

@@ -9,7 +9,7 @@ import { errorResponse, refuse, type ErrorCode } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { TOLD_RESULTS } from "../../policy/calls.ts";
-import { ASK_TYPES } from "../../policy/flows.ts";
+import { ASK_TYPES } from "../../policy/flow-asks.ts";
 import { callParams, heldCall, writtenBy } from "./call-words.ts";
 
 const PATH = "/api/flows/{id}/calls/{step}/test";

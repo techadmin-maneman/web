@@ -46,20 +46,20 @@ export interface Flow {
   /** What is wrong with the flow as it stands, its draft aside. */
   readonly problems: string[];
   /**
-   * How many clients are in it now, from what starts it on; null for a flow that holds nobody (`TIMED_SOURCES`), whose
-   * messages go at once.
+   * How many clients are in it now, from what starts it on; null for a flow a release brought that holds nobody
+   * (`TIMED_SOURCES`), whose messages go at once.
    */
   readonly in_it: number | null;
 }
 
-type FlowRow = Pick<Rows["flows"], "id" | "name" | "is_on" | "locked" | "step_locks"> & {
+type FlowRow = Pick<Rows["flows"], "id" | "name" | "is_on" | "locked" | "step_locks" | "made_at"> & {
   // Null together, for a flow with no version.
   readonly version: number | null;
   readonly definition: string | null;
 } & Pick<Rows["flow_versions"], "published_at" | "published_by">;
 
 // A version is in force from `live_at`; its other dates are for the releases before (docs/decisions/0441-calls-in-the-flows.md).
-const FIELDS = `f.id, f.name, f.is_on, f.locked, f.step_locks,
+const FIELDS = `f.id, f.name, f.is_on, f.locked, f.step_locks, f.made_at,
   v.version, v.definition, v.live_at AS published_at, v.published_by`;
 
 /** What a column holds, or null and a line in the log where it cannot be read. */
@@ -138,16 +138,16 @@ interface InIt {
 }
 
 /** How many clients those are, each once; null where the flow holds nobody. */
-function clientsIn(id: string, all: readonly InIt[]): number | null {
+function clientsIn({ id, made_at }: Pick<FlowRow, "id" | "made_at">, all: readonly InIt[]): number | null {
   const clients = new Set(all.map(({ person_id }) => person_id)).size;
-  return clients > 0 || TIMED_SOURCES.some(({ flow }) => flow === id) ? clients : null;
+  return clients > 0 || made_at !== null || TIMED_SOURCES.some(({ flow }) => flow === id) ? clients : null;
 }
 
 /** Who has started a flow and has no run yet, by its version in force. */
-function comingOf(reads: ComingReads, { id, on, in_force }: Omit<Flow, "in_it">): Promise<Coming[]> {
+function comingOf(reads: ComingReads, { id, in_force }: Omit<Flow, "in_it">): Promise<Coming[]> {
   const definition = in_force?.definition ?? null;
   if (in_force === null || definition === null) return Promise.resolve([]);
-  return comingInto(reads, { id, on, version: in_force.version, definition });
+  return comingInto(reads, { id, version: in_force.version, definition });
 }
 
 /** Every flow in the list's order, with its version in force and its draft. */
@@ -169,7 +169,7 @@ export async function listFlows(db: D1Database, now: Date, log: Logger): Promise
     rows.slice(0, 1).map(async (first) => {
       const { versions: _, ...flow } = flowOf(first, rows, reads);
       const all = [...(inThem.get(first.id) ?? []), ...(await comingOf(reads, flow))];
-      return { ...flow, in_it: clientsIn(first.id, all) };
+      return { ...flow, in_it: clientsIn(first, all) };
     }),
   );
   return Promise.all(listed);
@@ -258,8 +258,8 @@ export async function flowInFull(db: D1Database, id: string, now: Date, log: Log
   const byStep = Map.groupBy([...here, ...coming], ({ step }) => step);
   return {
     ...flow,
-    in_it: clientsIn(id, [...runs.results, ...coming]),
-    on_older: clientsIn(id, older) ?? 0,
+    in_it: clientsIn(first, [...runs.results, ...coming]),
+    on_older: clientsIn(first, older) ?? 0,
     links: linksNow(flow.versions, valueOf),
     reminder_hour: valueOf({ setting: "reminder_hour" }),
     messages: said.messages.map((each) => ({ ...each, new_words: standings.get(each.template) ?? null })),
@@ -279,7 +279,7 @@ export async function flowInFull(db: D1Database, id: string, now: Date, log: Log
             }),
     }),
     waiting: Object.fromEntries(
-      [...byStep].flatMap(([step, at]) => (step === null ? [] : [[step, clientsIn(id, at) ?? 0] as const])),
+      [...byStep].flatMap(([step, at]) => (step === null ? [] : [[step, clientsIn(first, at) ?? 0] as const])),
     ),
   };
 }

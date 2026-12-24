@@ -331,7 +331,7 @@ describe("a call's new words approved", () => {
     await open(draftOf({ ...NEXT, longest: { hours: 4 } }));
     await press(copy.approve.title);
     expect(text()).toContain("Up to 4 hours later");
-    expect(text()).toContain("Until the end of that day");
+    expect(text()).toContain("Up to a day later");
   });
 
   it("show what they find out and the tries once, only where those change", async () => {

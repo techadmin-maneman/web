@@ -21172,7 +21172,7 @@ Request body:
 
 ```json
 {
-  "$ref": "#/components/schemas/FlowDraftNamed"
+  "$ref": "#/components/schemas/FlowPublish"
 }
 ```
 
@@ -21302,7 +21302,7 @@ Request body:
 }
 ```
 
-**409**: superseded: someone changed or published it since; read the flow again; not_changeable: no one may change it, or its version in force cannot be read; not_ready: a check stops it, and fields names each
+**409**: superseded: someone changed or published it since; read the flow again; not_changeable: no one may change it, or its version in force cannot be read; not_ready: a check stops it, and fields names each; shares_start: fields names the flows on that start from the same thing
 
 ```json
 {
@@ -21321,7 +21321,8 @@ Request body:
               "enum": [
                 "not_ready",
                 "not_changeable",
-                "superseded"
+                "superseded",
+                "shares_start"
               ]
             }
           },
@@ -21478,7 +21479,7 @@ Request body:
 }
 ```
 
-**409**: superseded: it is so already; not_changeable: no one may change it
+**409**: superseded: it is so already; not_changeable: no one may change it, or it was never published; shares_start: fields names the flows on that start from the same thing
 
 ```json
 {
@@ -21496,7 +21497,8 @@ Request body:
               "type": "string",
               "enum": [
                 "not_changeable",
-                "superseded"
+                "superseded",
+                "shares_start"
               ]
             }
           },
@@ -21667,6 +21669,157 @@ One flow, with the steps of every version it has had
               "type": "string",
               "enum": [
                 "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### DELETE /api/flows/{id}
+
+Delete a flow never published, which nobody was ever in
+
+**204**: Deleted
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: not_changeable: it was published once, or a release brought it; switch it off instead
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable"
               ]
             }
           },
@@ -53316,6 +53469,7 @@ Request body:
             "device_revoked",
             "sign_in_stopped",
             "superseded",
+            "shares_start",
             "out_of_order",
             "not_today",
             "already_started",
@@ -58350,6 +58504,96 @@ Request body:
         "kind": {
           "type": "string",
           "enum": [
+            "message"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "description": "What the message is, as visit_reminder."
+        },
+        "called": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The name ops gave a message they wrote; null for one of ours."
+        },
+        "flow": {
+          "type": "string",
+          "description": "The name of the flow that sent it."
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its words as they went; null for one sent before they were kept."
+        }
+      },
+      "required": [
+        "id",
+        "at",
+        "by",
+        "kind",
+        "message",
+        "called",
+        "flow",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "One line's alone, within its kind."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "by": {
+          "type": "object",
+          "properties": {
+            "side": {
+              "type": "string",
+              "enum": [
+                "client",
+                "staff",
+                "technician",
+                "nobody"
+              ]
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "side",
+            "name"
+          ],
+          "additionalProperties": false,
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
             "follow_up"
           ]
         },
@@ -62886,6 +63130,7 @@ Request body:
             "device_revoked",
             "sign_in_stopped",
             "superseded",
+            "shares_start",
             "out_of_order",
             "not_today",
             "already_started",
@@ -74788,64 +75033,93 @@ Request body:
     "only_for": {
       "type": "array",
       "items": {
-        "type": "string",
-        "enum": [
-          "agreed_to_launches",
-          "lets_us_tell_of_launches",
-          "agreed_to_visits",
-          "person_lost",
-          "on_order",
-          "own_patch",
-          "own_patch_welcomed",
-          "questions_left",
-          "review_asked",
-          "fit_booked",
-          "fit_was_booked",
-          "own_service_booked_or_done",
-          "visit_booked_or_own_service_done",
-          "asked_to_be_told",
-          "city_alone",
-          "told_of_opening",
-          "already_booked",
-          "books_in_app",
-          "address_not_served",
-          "address_on_account",
-          "demo",
-          "one_visit",
-          "demo_lost",
-          "pays_in_app",
-          "replacement",
-          "own_patch_service",
-          "second_service",
-          "visit_cancelled",
-          "missed_by_us",
-          "booked_since",
-          "service_overdue",
-          "paid",
-          "paid_by_credit",
-          "covered_by_code",
-          "pays_at_visit",
-          "charged",
-          "refunded",
-          "part_refunded",
-          "credit_back",
-          "credit_kept",
-          "credit_gone",
-          "was_a_move",
-          "advance",
-          "order_payment_recorded",
-          "upi_payment_recorded",
-          "visit_price_paid",
-          "order_refunded",
-          "visit_given_back",
-          "credits_used",
-          "referrer",
-          "referral_held",
-          "referral_refused",
-          "given_nothing",
-          "friend_given_nothing",
-          "both_given_the_same",
-          "deletion_refused"
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "agreed_to_launches",
+              "lets_us_tell_of_launches",
+              "agreed_to_visits",
+              "person_lost",
+              "on_order",
+              "own_patch",
+              "own_patch_welcomed",
+              "questions_left",
+              "review_asked",
+              "fit_booked",
+              "fit_was_booked",
+              "own_service_booked_or_done",
+              "visit_booked_or_own_service_done",
+              "asked_to_be_told",
+              "city_alone",
+              "told_of_opening",
+              "already_booked",
+              "books_in_app",
+              "address_not_served",
+              "address_on_account",
+              "demo",
+              "one_visit",
+              "demo_lost",
+              "pays_in_app",
+              "replacement",
+              "own_patch_service",
+              "second_service",
+              "visit_cancelled",
+              "missed_by_us",
+              "booked_since",
+              "service_overdue",
+              "paid",
+              "paid_by_credit",
+              "covered_by_code",
+              "pays_at_visit",
+              "charged",
+              "refunded",
+              "part_refunded",
+              "credit_back",
+              "credit_kept",
+              "credit_gone",
+              "was_a_move",
+              "advance",
+              "order_payment_recorded",
+              "upi_payment_recorded",
+              "visit_price_paid",
+              "order_refunded",
+              "visit_given_back",
+              "credits_used",
+              "referrer",
+              "referral_held",
+              "referral_refused",
+              "given_nothing",
+              "friend_given_nothing",
+              "both_given_the_same",
+              "deletion_refused"
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "lead",
+              "consulted",
+              "fitted",
+              "active",
+              "a_fit",
+              "a_service"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "came_by": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "required": [
+              "came_by"
+            ],
+            "additionalProperties": false
+          }
         ]
       }
     },
@@ -76089,6 +76363,10 @@ Request body:
                           }
                         ]
                       },
+                      "at": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
                       "if_past": {
                         "type": "string",
                         "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
@@ -76252,6 +76530,10 @@ Request body:
                             "additionalProperties": false
                           }
                         ]
+                      },
+                      "at": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
                       },
                       "if_past": {
                         "type": "string",
@@ -77070,7 +77352,8 @@ Request body:
                                   "lost_or_unmarked",
                                   "person_put_right",
                                   "credits_used",
-                                  "credits_given_back"
+                                  "credits_given_back",
+                                  "replied"
                                 ]
                               },
                               "next": {
@@ -77112,7 +77395,8 @@ Request body:
                                   "lost_or_unmarked",
                                   "person_put_right",
                                   "credits_used",
-                                  "credits_given_back"
+                                  "credits_given_back",
+                                  "replied"
                                 ]
                               },
                               "back": {
@@ -77176,7 +77460,8 @@ Request body:
                             "lost_or_unmarked",
                             "person_put_right",
                             "credits_used",
-                            "credits_given_back"
+                            "credits_given_back",
+                            "replied"
                           ]
                         },
                         "next": {
@@ -77218,7 +77503,8 @@ Request body:
                             "lost_or_unmarked",
                             "person_put_right",
                             "credits_used",
-                            "credits_given_back"
+                            "credits_given_back",
+                            "replied"
                           ]
                         },
                         "back": {
@@ -77311,7 +77597,8 @@ Request body:
                   "lost_or_unmarked",
                   "person_put_right",
                   "credits_used",
-                  "credits_given_back"
+                  "credits_given_back",
+                  "replied"
                 ]
               },
               "next": {
@@ -77353,7 +77640,8 @@ Request body:
                   "lost_or_unmarked",
                   "person_put_right",
                   "credits_used",
-                  "credits_given_back"
+                  "credits_given_back",
+                  "replied"
                 ]
               },
               "back": {
@@ -77421,7 +77709,8 @@ Request body:
                         "lost_or_unmarked",
                         "person_put_right",
                         "credits_used",
-                        "credits_given_back"
+                        "credits_given_back",
+                        "replied"
                       ]
                     },
                     "next": {
@@ -77463,7 +77752,8 @@ Request body:
                         "lost_or_unmarked",
                         "person_put_right",
                         "credits_used",
-                        "credits_given_back"
+                        "credits_given_back",
+                        "replied"
                       ]
                     },
                     "back": {
@@ -78192,64 +78482,93 @@ Request body:
         "only_for": {
           "type": "array",
           "items": {
-            "type": "string",
-            "enum": [
-              "agreed_to_launches",
-              "lets_us_tell_of_launches",
-              "agreed_to_visits",
-              "person_lost",
-              "on_order",
-              "own_patch",
-              "own_patch_welcomed",
-              "questions_left",
-              "review_asked",
-              "fit_booked",
-              "fit_was_booked",
-              "own_service_booked_or_done",
-              "visit_booked_or_own_service_done",
-              "asked_to_be_told",
-              "city_alone",
-              "told_of_opening",
-              "already_booked",
-              "books_in_app",
-              "address_not_served",
-              "address_on_account",
-              "demo",
-              "one_visit",
-              "demo_lost",
-              "pays_in_app",
-              "replacement",
-              "own_patch_service",
-              "second_service",
-              "visit_cancelled",
-              "missed_by_us",
-              "booked_since",
-              "service_overdue",
-              "paid",
-              "paid_by_credit",
-              "covered_by_code",
-              "pays_at_visit",
-              "charged",
-              "refunded",
-              "part_refunded",
-              "credit_back",
-              "credit_kept",
-              "credit_gone",
-              "was_a_move",
-              "advance",
-              "order_payment_recorded",
-              "upi_payment_recorded",
-              "visit_price_paid",
-              "order_refunded",
-              "visit_given_back",
-              "credits_used",
-              "referrer",
-              "referral_held",
-              "referral_refused",
-              "given_nothing",
-              "friend_given_nothing",
-              "both_given_the_same",
-              "deletion_refused"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "agreed_to_launches",
+                  "lets_us_tell_of_launches",
+                  "agreed_to_visits",
+                  "person_lost",
+                  "on_order",
+                  "own_patch",
+                  "own_patch_welcomed",
+                  "questions_left",
+                  "review_asked",
+                  "fit_booked",
+                  "fit_was_booked",
+                  "own_service_booked_or_done",
+                  "visit_booked_or_own_service_done",
+                  "asked_to_be_told",
+                  "city_alone",
+                  "told_of_opening",
+                  "already_booked",
+                  "books_in_app",
+                  "address_not_served",
+                  "address_on_account",
+                  "demo",
+                  "one_visit",
+                  "demo_lost",
+                  "pays_in_app",
+                  "replacement",
+                  "own_patch_service",
+                  "second_service",
+                  "visit_cancelled",
+                  "missed_by_us",
+                  "booked_since",
+                  "service_overdue",
+                  "paid",
+                  "paid_by_credit",
+                  "covered_by_code",
+                  "pays_at_visit",
+                  "charged",
+                  "refunded",
+                  "part_refunded",
+                  "credit_back",
+                  "credit_kept",
+                  "credit_gone",
+                  "was_a_move",
+                  "advance",
+                  "order_payment_recorded",
+                  "upi_payment_recorded",
+                  "visit_price_paid",
+                  "order_refunded",
+                  "visit_given_back",
+                  "credits_used",
+                  "referrer",
+                  "referral_held",
+                  "referral_refused",
+                  "given_nothing",
+                  "friend_given_nothing",
+                  "both_given_the_same",
+                  "deletion_refused"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "lead",
+                  "consulted",
+                  "fitted",
+                  "active",
+                  "a_fit",
+                  "a_service"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "came_by": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "came_by"
+                ],
+                "additionalProperties": false
+              }
             ]
           }
         },
@@ -79493,6 +79812,10 @@ Request body:
                               }
                             ]
                           },
+                          "at": {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
                           "if_past": {
                             "type": "string",
                             "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
@@ -79656,6 +79979,10 @@ Request body:
                                 "additionalProperties": false
                               }
                             ]
+                          },
+                          "at": {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
                           },
                           "if_past": {
                             "type": "string",
@@ -80474,7 +80801,8 @@ Request body:
                                       "lost_or_unmarked",
                                       "person_put_right",
                                       "credits_used",
-                                      "credits_given_back"
+                                      "credits_given_back",
+                                      "replied"
                                     ]
                                   },
                                   "next": {
@@ -80516,7 +80844,8 @@ Request body:
                                       "lost_or_unmarked",
                                       "person_put_right",
                                       "credits_used",
-                                      "credits_given_back"
+                                      "credits_given_back",
+                                      "replied"
                                     ]
                                   },
                                   "back": {
@@ -80580,7 +80909,8 @@ Request body:
                                 "lost_or_unmarked",
                                 "person_put_right",
                                 "credits_used",
-                                "credits_given_back"
+                                "credits_given_back",
+                                "replied"
                               ]
                             },
                             "next": {
@@ -80622,7 +80952,8 @@ Request body:
                                 "lost_or_unmarked",
                                 "person_put_right",
                                 "credits_used",
-                                "credits_given_back"
+                                "credits_given_back",
+                                "replied"
                               ]
                             },
                             "back": {
@@ -80715,7 +81046,8 @@ Request body:
                       "lost_or_unmarked",
                       "person_put_right",
                       "credits_used",
-                      "credits_given_back"
+                      "credits_given_back",
+                      "replied"
                     ]
                   },
                   "next": {
@@ -80757,7 +81089,8 @@ Request body:
                       "lost_or_unmarked",
                       "person_put_right",
                       "credits_used",
-                      "credits_given_back"
+                      "credits_given_back",
+                      "replied"
                     ]
                   },
                   "back": {
@@ -80825,7 +81158,8 @@ Request body:
                             "lost_or_unmarked",
                             "person_put_right",
                             "credits_used",
-                            "credits_given_back"
+                            "credits_given_back",
+                            "replied"
                           ]
                         },
                         "next": {
@@ -80867,7 +81201,8 @@ Request body:
                             "lost_or_unmarked",
                             "person_put_right",
                             "credits_used",
-                            "credits_given_back"
+                            "credits_given_back",
+                            "replied"
                           ]
                         },
                         "back": {
@@ -80933,6 +81268,35 @@ Request body:
 }
 ```
 
+### FlowPublish
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "based_on": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "others": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "enum": [
+          "on",
+          "off"
+        ]
+      },
+      "description": "Whether each other flow that starts from the same thing stays on, by its ID."
+    }
+  },
+  "required": [
+    "based_on"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### FlowSwitch
 
 ```json
@@ -80944,6 +81308,17 @@ Request body:
     },
     "stop_them": {
       "type": "boolean"
+    },
+    "others": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "enum": [
+          "on",
+          "off"
+        ]
+      },
+      "description": "Whether each other flow that starts from the same thing stays on, by its ID."
     }
   },
   "required": [
@@ -81060,64 +81435,93 @@ Request body:
     "only_for": {
       "type": "array",
       "items": {
-        "type": "string",
-        "enum": [
-          "agreed_to_launches",
-          "lets_us_tell_of_launches",
-          "agreed_to_visits",
-          "person_lost",
-          "on_order",
-          "own_patch",
-          "own_patch_welcomed",
-          "questions_left",
-          "review_asked",
-          "fit_booked",
-          "fit_was_booked",
-          "own_service_booked_or_done",
-          "visit_booked_or_own_service_done",
-          "asked_to_be_told",
-          "city_alone",
-          "told_of_opening",
-          "already_booked",
-          "books_in_app",
-          "address_not_served",
-          "address_on_account",
-          "demo",
-          "one_visit",
-          "demo_lost",
-          "pays_in_app",
-          "replacement",
-          "own_patch_service",
-          "second_service",
-          "visit_cancelled",
-          "missed_by_us",
-          "booked_since",
-          "service_overdue",
-          "paid",
-          "paid_by_credit",
-          "covered_by_code",
-          "pays_at_visit",
-          "charged",
-          "refunded",
-          "part_refunded",
-          "credit_back",
-          "credit_kept",
-          "credit_gone",
-          "was_a_move",
-          "advance",
-          "order_payment_recorded",
-          "upi_payment_recorded",
-          "visit_price_paid",
-          "order_refunded",
-          "visit_given_back",
-          "credits_used",
-          "referrer",
-          "referral_held",
-          "referral_refused",
-          "given_nothing",
-          "friend_given_nothing",
-          "both_given_the_same",
-          "deletion_refused"
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "agreed_to_launches",
+              "lets_us_tell_of_launches",
+              "agreed_to_visits",
+              "person_lost",
+              "on_order",
+              "own_patch",
+              "own_patch_welcomed",
+              "questions_left",
+              "review_asked",
+              "fit_booked",
+              "fit_was_booked",
+              "own_service_booked_or_done",
+              "visit_booked_or_own_service_done",
+              "asked_to_be_told",
+              "city_alone",
+              "told_of_opening",
+              "already_booked",
+              "books_in_app",
+              "address_not_served",
+              "address_on_account",
+              "demo",
+              "one_visit",
+              "demo_lost",
+              "pays_in_app",
+              "replacement",
+              "own_patch_service",
+              "second_service",
+              "visit_cancelled",
+              "missed_by_us",
+              "booked_since",
+              "service_overdue",
+              "paid",
+              "paid_by_credit",
+              "covered_by_code",
+              "pays_at_visit",
+              "charged",
+              "refunded",
+              "part_refunded",
+              "credit_back",
+              "credit_kept",
+              "credit_gone",
+              "was_a_move",
+              "advance",
+              "order_payment_recorded",
+              "upi_payment_recorded",
+              "visit_price_paid",
+              "order_refunded",
+              "visit_given_back",
+              "credits_used",
+              "referrer",
+              "referral_held",
+              "referral_refused",
+              "given_nothing",
+              "friend_given_nothing",
+              "both_given_the_same",
+              "deletion_refused"
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "lead",
+              "consulted",
+              "fitted",
+              "active",
+              "a_fit",
+              "a_service"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "came_by": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "required": [
+              "came_by"
+            ],
+            "additionalProperties": false
+          }
         ]
       }
     },
@@ -83791,6 +84195,7 @@ Request body:
         "staff.role_take",
         "access.roles_use",
         "access.roles_back",
+        "flow.delete",
         "flow.draft",
         "flow.discard",
         "flow.off",
@@ -91475,6 +91880,8 @@ Request body:
         "arrival_notice_min",
         "guarantee_days",
         "ratings",
+        "call_hours",
+        "person_limits",
         "patch_wear",
         "referral_monthly_cap",
         "tryon_look_days",
@@ -91685,6 +92092,8 @@ Request body:
         "arrival_notice_min",
         "guarantee_days",
         "ratings",
+        "call_hours",
+        "person_limits",
         "patch_wear",
         "referral_monthly_cap",
         "tryon_look_days",

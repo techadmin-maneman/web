@@ -53,7 +53,7 @@ export const PHOTO_ALLOWANCE = {
  * look at the phones that ring for a message (src/domain/care/message-alerts.ts), the chats to make leads of
  * (src/domain/care/leads-from-chats.ts), the payouts whose fee is unread (src/domain/money/razorpay-settlements.ts),
  * the ad accounts' last read (src/domain/money/ad-spend.ts), the records merged in the last day
- * (src/domain/merging/late-rows.ts), the photographs of chats still to come or left (src/domain/care/chat-photos.ts),
+ * (src/domain/merging/late-rows.ts), looked at twice, for their rows and for their files, the photographs of chats still to come or left (src/domain/care/chat-photos.ts),
  * the staff whose leads another must have (src/domain/leads/lead-owners.ts), the last few days' fits with no Care
  * person (src/domain/care/care-people.ts), and those welcomed to a service of their own hair patch
  * (src/domain/visits/own-patch-messages.ts), and the cancelled fits whose advance is still to give back
@@ -68,14 +68,15 @@ export const PHOTO_ALLOWANCE = {
  * (src/domain/money/refunds-owed.ts), fourteen;
  * and beside it, each job's own record, its lease taken and its outcome noted,
  * and the hour's look for a job missed: about four rows a job, whatever the history
- * (docs/decisions/0195-the-cron-a-job-at-a-time.md). An evening run over the test's history read 802 rows with 89 jobs
+ * (docs/decisions/0195-the-cron-a-job-at-a-time.md). An evening run over the test's history read 818 rows with 90 jobs
  * (23 December 2026), which leaves ten.
  */
-export const cronRowsReadPerQuietRun = (jobs: number): number => 456 + 4 * jobs;
+export const cronRowsReadPerQuietRun = (jobs: number): number => 468 + 4 * jobs;
 /**
  * The most statements one minute's run may send D1, its own record's included: a fifth of the 1,000 an invocation may
  * send, so a job that loops over a table fails here before it fails in a run.
- * test/worker/jobs/cron-reads.test.ts holds every minute of the hour to it, over a history.
+ * test/worker/jobs/cron-reads.test.ts holds every minute of the hour to it, over a history, with one flow of ops' own that
+ * calls: the busiest sends 172 (23 December 2026), and each more such flow about three.
  */
 export const CRON_STATEMENTS_PER_RUN = 200;
 

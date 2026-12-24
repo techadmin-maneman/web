@@ -58,11 +58,6 @@ export const callSaid = {
     label: "How late",
     day: "Up to a day later",
     value: (amount: string) => `Up to ${amount} later`,
-    /** For a length in days, which runs to the end of a day and not to an hour of it; `after` is how many days on. */
-    dayEnd: (after: number) => {
-      if (after === 0) return "Until the end of that day";
-      return after === 1 ? "Until the end of the next day" : `Until the end of the day ${String(after)} days later`;
-    },
     /** For a length that is a setting's. */
     set: "As set in Settings",
   },

@@ -129,7 +129,7 @@ describe("a call's words in its flow", () => {
     await approve();
     await write(THREE);
     const based_on = await markOf((await inFlow(env.DB, "after"))?.text ?? "");
-    const publishing = await publishDraft(env.DB, { ...ASHA, id: "after", based_on }, createLogger());
+    const publishing = await publishDraft(env.DB, { ...ASHA, id: "after", based_on, others: {} }, createLogger());
     expect(publishing).toMatchObject({
       kind: "faults",
       faults: [{ check: "new_words", step: "ring", standing: "draft" }],
@@ -229,7 +229,9 @@ describe("a call's words in its flow", () => {
   /** The flow published by someone else, its draft as it stands. */
   const published = async () => {
     const based_on = await markOf((await inFlow(env.DB, "after"))?.text ?? "");
-    expect(await publishDraft(env.DB, { ...ASHA, id: "after", based_on }, createLogger())).toEqual({ kind: "done" });
+    expect(await publishDraft(env.DB, { ...ASHA, id: "after", based_on, others: {} }, createLogger())).toEqual({
+      kind: "done",
+    });
   };
 
   it("published at the same moment are not told as let go, and no draft is begun", async () => {
@@ -343,7 +345,7 @@ describe("a call's words in its flow", () => {
       env.DB.prepare("UPDATE flows SET step_locks = ?1 WHERE id = 'after'")
         .bind(JSON.stringify({ [id]: "place" }))
         .run();
-    const after = async () => (await inFlow(env.DB, "after"))?.live.steps[1]?.id ?? "";
+    const after = async () => (await inFlow(env.DB, "after"))?.live?.steps[1]?.id ?? "";
 
     it("are approved where the call is the one locked, their tries among them", async () => {
       await lock("ring");
@@ -388,6 +390,67 @@ describe("a call's words in its flow", () => {
     }
     await write(saying(TWO.script.en, { asks: [{ key: "wants", name: "Wants to come", type: "yes_no" }] }));
     expect(await approve()).toEqual(DONE);
+  });
+
+  describe("in a flow ops made, before its first publish", () => {
+    const OWN = { flow: "theirs", step: "ring" };
+    const END: FlowStep = { id: "end", kind: "end", outcome: "done" };
+    const own = (words: CallWords) =>
+      FlowDefinition.parse({
+        ...{ starts: [{ event: "number_left", often: "every_time" }], only_for: [], leaves: [], falls: [] },
+        steps: [{ id: "ring", kind: "call", ...words, hours: { from: 10, to: 19 }, if_none: "end", next: "end" }, END],
+      });
+    const mark = async () => markOf((await inFlow(env.DB, "theirs"))?.text ?? "");
+    const draft = async (words: CallWords) =>
+      saveDraft(env.DB, { ...ASHA, id: "theirs", based_on: await mark(), definition: own(words) });
+    const newestOf = async () => (await callStanding(env.DB, OWN)).revision ?? "";
+    const writes = async (words: CallWords) =>
+      changeCallWords(env.DB, { ...OWN, words, revision: (await newestOf()) || null }, ASHA);
+    const approves = async () => approveCallWords(env.DB, { ...OWN, revision: await newestOf() }, ASHA);
+    const waiting = async () => {
+      const { going, next } = await callStanding(env.DB, OWN);
+      return [going, next?.words.script.en, next?.isDraft];
+    };
+
+    beforeEach(async () => {
+      const values = [NOW.toISOString(), JSON.stringify({ ...own(ONE), steps: [END] })];
+      await env.DB.batch([
+        env.DB.prepare(
+          `INSERT INTO flows (id, name, position, is_on, locked, step_locks, made_at)
+           VALUES ('theirs', 'Theirs', 90, 0, 0, '{}', ?1)`,
+        ).bind(values[0]),
+        env.DB.prepare("INSERT INTO flow_versions (flow_id, version, definition) VALUES ('theirs', 1, ?1)").bind(
+          values[1],
+        ),
+      ]);
+    });
+
+    it("are said by its draft only once approved", async () => {
+      const unheard = { kind: "refused", problems: ["ring has words no one approved"] };
+      expect(await draft(ONE)).toEqual(unheard);
+      await writes(ONE);
+      expect(await draft(ONE)).toEqual(unheard);
+      expect(await approves()).toEqual(DONE);
+      expect(await draft(ONE)).toEqual({ kind: "done" });
+      expect(await draft(TWO)).toEqual(unheard);
+    });
+
+    it("are changed, approved and let go in it, and heard once it is published", async () => {
+      await writes(ONE);
+      await approves();
+      await draft(ONE);
+      await writes(TWO);
+      expect(await waiting()).toEqual([null, EN.two, true]);
+      expect(await discardCallWords(env.DB, { ...OWN, revision: await newestOf() }, ASHA)).toEqual(DONE);
+      expect(await waiting()).toEqual([null, EN.one, false]);
+      await writes(TWO);
+      expect(await approves()).toEqual(DONE);
+      expect(await waiting()).toEqual([null, EN.two, false]);
+      const publishing = { ...ASHA, id: "theirs", based_on: await mark(), others: {} };
+      expect(await publishDraft(env.DB, publishing, createLogger())).toEqual({ kind: "done" });
+      expect((await callStanding(env.DB, OWN)).going?.words.script.en).toBe(EN.two);
+      expect(await draft(TWO)).toEqual({ kind: "done" });
+    });
   });
 
   it("tell every answer the call has had, each as it last was", async () => {

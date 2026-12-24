@@ -177,6 +177,27 @@ describe("a flow's new words approved together", () => {
     expect(text()).toContain("Any questions?");
   });
 
+  it.each([
+    ["the other is still refused", "Still thinking?"],
+    ["somebody else approved the other", null],
+  ])("name one approved here that came back as a draft, where %s", async (_, left) => {
+    // The first goes and the second is refused; then somebody changes the first.
+    const second = draftOf("first_nudge_v1", LATER, "Still thinking?");
+    kept = kept.map((each) => (each.revision === SECOND ? second : each));
+    await press(copy.approve.all);
+    expect(text()).not.toContain("Thank you.");
+    isUntrue = left !== null;
+    kept = [
+      draftOf("after_demo_v1", LATER, "Thank you, truly."),
+      left === null ? { ...second, standing: "with_whatsapp" } : second,
+    ];
+    await press(copy.approve.both);
+    expect(text()).toContain("Thank you, truly.");
+    expect(text()).toContain(`“Follow-up”: ${copy.approve.moved}`);
+    if (left === null) expect(text()).toContain(`“First nudge”: ${copy.approve.approved}`);
+    else expect(text()).toContain(left);
+  });
+
   it("close at once where nothing is left to approve as they open", async () => {
     kept = kept.map((each) => ({ ...each, standing: "with_whatsapp" }));
     act(() => {

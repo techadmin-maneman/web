@@ -196,7 +196,7 @@ export async function changeCallWords(
   const { revision, words } = given;
   const [wordings, flow] = await Promise.all([allCallWordings(db, given), inFlow(db, given.flow)]);
   const newest = wordings.at(-1);
-  const inDraft = flow === null ? undefined : callIn(flow.newest, given.step);
+  const inDraft = callIn(flow?.newest, given.step);
   const wasApproved = wordings.some((each) => each.approved !== null && sameCallWords(each.words, words));
   if (flow !== null && inDraft !== undefined && wasApproved && revision !== null) {
     if (newest?.revision !== revision) return { outcome: "conflict" };

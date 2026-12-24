@@ -4,7 +4,9 @@
 
 import { z } from "zod";
 
-import { CALL_RESULTS } from "./calls.ts";
+import { CALL_HOURS, CALL_RESULTS } from "./calls.ts";
+import { Ask } from "./flow-asks.ts";
+import { nightProblems } from "./flow-daytime.ts";
 import { FLOW_CHANGES } from "./flow-changes.ts";
 
 const Id = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/);
@@ -143,6 +145,12 @@ export const FLOW_FACTS = [
 ] as const;
 const Fact = z.enum(FLOW_FACTS);
 
+/** Who a flow may be for besides: where they are with us, one at a time, and what the visit it is about is for. */
+export const FLOW_AUDIENCE = ["lead", "consulted", "fitted", "active", "a_fit", "a_service"] as const;
+/** One thing true of everyone a flow takes; `came_by` is the campaign link they came by. */
+const OnlyFor = z.union([Fact, z.enum(FLOW_AUDIENCE), z.strictObject({ came_by: z.string().min(1).max(64) })]);
+export type OnlyFor = z.infer<typeof OnlyFor>;
+
 /** A link to the setting that holds a number, and what is added to it, for a wait that ends that long after another. */
 const Link = z.strictObject({
   setting: z.string().min(1),
@@ -178,17 +186,15 @@ const STEP_RESULTS = {
   branch: [],
   end: [],
 } as const satisfies Record<string, readonly string[]>;
-type StepKind = keyof typeof STEP_RESULTS;
 
 /**
  * What this release can run, and what any release still in use can: 1 is messages, waits, checks and fall-offs, 2 calls
- * too, 3 the messages ops write themselves, 4 what ops publish, with waits of their own.
+ * too, 3 the messages ops write themselves, 4 what ops publish, with waits of their own, 5 a reply and a time of day too.
  */
-export const ENGINE = 4;
+export const ENGINE = 5;
 export const ENGINE_BEFORE = 1;
-
-/** The kinds this release can run. A flow with any other is read and shown, and refused at publishing. */
-const RUNNABLE: ReadonlySet<StepKind> = new Set<StepKind>(["message", "call", "wait", "branch", "end"]);
+/** The first that has calls. */
+export const ENGINE_OF_CALLS = 2;
 
 /** One question of a branch. An answer that is missing, or does not fit its type, meets none of them. */
 const Condition = z.union([
@@ -206,18 +212,6 @@ const Condition = z.union([
 ]);
 
 type Condition = z.infer<typeof Condition>;
-
-const Ask = z.discriminatedUnion("type", [
-  z.strictObject({ key: Id, name: z.string().min(1), type: z.enum(["yes_no", "day", "number", "words"]) }),
-  z.strictObject({
-    key: Id,
-    name: z.string().min(1),
-    type: z.literal("one_of"),
-    options: z.array(z.string().min(1)).min(2),
-  }),
-]);
-export type Ask = z.infer<typeof Ask>;
-export const ASK_TYPES = ["yes_no", "day", "number", "words", "one_of"] as const satisfies readonly Ask["type"][];
 
 const Message = z.strictObject({
   id: Id,
@@ -243,9 +237,9 @@ const Call = z.strictObject({
   tries: z.int().min(1).max(MOST_TRIES),
   /** How long after a try that reached nobody the next one is due. */
   hours_apart: z.int().min(1).max(72),
-  /** The hours of the day in India it may be placed between: from 9 am to 9 pm at the widest. */
+  /** The hours of the day in India it may be placed between. */
   hours: z
-    .strictObject({ from: z.int().min(9), to: z.int().max(21) })
+    .strictObject({ from: z.int().min(CALL_HOURS.from), to: z.int().max(CALL_HOURS.to) })
     .refine(({ from, to }) => from < to, "the hours end before they start"),
   /** The longest the flow waits for its result, and what follows without one. */
   longest: Length,
@@ -253,6 +247,8 @@ const Call = z.strictObject({
   off: z.literal(true).optional(),
   next: Id,
 });
+/** A time of day in India, "HH:MM". */
+const TimeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 /** What of a call is approved: all that its person hears or is asked, how often they are rung and how long it waits. */
 export const CallWords = Call.pick({ script: true, asks: true, tries: true, hours_apart: true, longest: true });
 export type CallWords = z.infer<typeof CallWords>;
@@ -263,9 +259,10 @@ const Wait = z.strictObject({
     /**
      * `if_past`: where someone goes for whom the time had come before what the flow is about was there, such as the
      * visit booked or the credits given; `next` without one. A time in days had come on that day itself.
+     * `at`: the time of day a wait in days ends, the start of its day without one.
      */
-    z.strictObject({ before: Moment, by: Distance, if_past: Id.optional() }),
-    z.strictObject({ after: Moment, by: Distance, if_past: Id.optional() }),
+    z.strictObject({ before: Moment, by: Distance, at: TimeOfDay.optional(), if_past: Id.optional() }),
+    z.strictObject({ after: Moment, by: Distance, at: TimeOfDay.optional(), if_past: Id.optional() }),
     /** `longest` and what follows without the event; both null to wait as long as it takes. */
     z.strictObject({ events: z.array(Event).min(1), longest: Length.nullable(), if_none: Id.nullable() }),
   ]),
@@ -305,7 +302,7 @@ const Often = z.enum(["every_time", "anew", "once_a_subject", "once_a_person"]);
 export const FlowDefinition = z.strictObject({
   starts: z.array(z.strictObject({ event: Event, often: Often })).min(1),
   /** Who it takes: all of these true of them. */
-  only_for: z.array(Fact),
+  only_for: z.array(OnlyFor),
   /** When a run ends early, for good: any of these true as a step is reached. Only for what cannot come undone. */
   leaves: z.array(Fact),
   steps: z.array(Step).min(1),
@@ -415,7 +412,12 @@ function stepProblems(steps: Steps, step: FlowStep): string[] {
     typeof moment === "object" &&
     !reachedFrom(steps, moment.step).has(step.id) &&
     !isAfterSent(steps, moment.step, step.id);
-  return [...loops, ...(early ? [`${step.id} counts from ${moment.step}, not before it`] : [])];
+  const timed = step.until.at !== undefined && !("days" in step.until.by);
+  return [
+    ...loops,
+    ...(timed ? [`${step.id} has a time of day and waits no days`] : []),
+    ...(early ? [`${step.id} counts from ${moment.step}, not before it`] : []),
+  ];
 }
 
 /** What of a step can never come about: an event it asks after, or the time a message has until. */
@@ -534,7 +536,5 @@ export const problemsOf = (flow: FlowDefinition, locks: StepLocks = {}): string[
 export const publishProblems = (definition: FlowDefinition, locks: StepLocks | null): string[] => [
   ...(locks === null ? ["its locks cannot be read"] : []),
   ...problemsOf(definition, locks ?? {}),
-  ...definition.steps
-    .filter((step) => !RUNNABLE.has(step.kind))
-    .map((step) => `${step.id} is a ${step.kind}, which cannot run yet`),
+  ...nightProblems(definition),
 ];

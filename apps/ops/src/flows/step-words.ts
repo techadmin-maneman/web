@@ -7,6 +7,7 @@ import { dayClock } from "@maneman/web-kit/dates";
 import {
   ASKS,
   ASKS_WITHIN,
+  AUDIENCE,
   AWAITED,
   COUNTED_MESSAGE,
   COUNTED_VISIT,
@@ -126,10 +127,10 @@ function conditionWords(flow: FlowRead, asked: Condition): string {
 }
 
 /** Several things as one line: "A fit is booked, they’re lost or a patch is on order". */
-export function eitherWords(all: readonly string[]): string {
+export function eitherWords(all: readonly string[], joined: "or" | "and" = "or"): string {
   const said = all.map((words, at) => (at === 0 ? upper : lower)(words));
   const last = said.pop() ?? "";
-  return said.length === 0 ? last : `${said.join(", ")} or ${last}`;
+  return said.length === 0 ? last : `${said.join(", ")} ${joined} ${last}`;
 }
 
 /** A path's conditions as one line. */
@@ -280,8 +281,8 @@ export const oftenWords = ({ event, often }: FlowDefinition["starts"][number]): 
   (often === "once_a_subject" ? ONCE_FOR[event] : undefined) ?? OFTEN[often];
 
 const onlyFor = (flow: FlowRead): { starts: string; who: string } | undefined => {
-  const [only] = flow.definition.only_for;
-  return only !== undefined && only in flowPage.onlyFor
+  const [only, ...others] = flow.definition.only_for;
+  return typeof only === "string" && others.length === 0 && only in flowPage.onlyFor
     ? flowPage.onlyFor[only as keyof typeof flowPage.onlyFor]
     : undefined;
 };
@@ -293,11 +294,16 @@ export function startWords(flow: FlowRead): string {
   return flowPage.startsWhen(onlyFor(flow)?.starts ?? EVENTS[first.event]);
 }
 
-/** Who a flow takes. */
+function audienceWords(only: FlowDefinition["only_for"][number]): string {
+  if (typeof only !== "string") return flowPage.cameByLink;
+  return only in AUDIENCE ? AUDIENCE[only as keyof typeof AUDIENCE] : FACTS[only as keyof typeof FACTS];
+}
+
+/** Who a flow takes: all of these are true of them. */
 export function whoWords(flow: FlowRead): string {
   const { only_for: only } = flow.definition;
   if (only.length === 0) return flowPage.everyone;
-  return onlyFor(flow)?.who ?? eitherWords(only.map((fact) => FACTS[fact]));
+  return onlyFor(flow)?.who ?? eitherWords(only.map(audienceWords), "and");
 }
 
 /** When a message goes and how late it still may, on its card; null for one that always goes at once. */

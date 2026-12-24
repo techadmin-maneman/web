@@ -68,7 +68,8 @@ const revisionOf = (words: ReadWords): string | null =>
 
 /** What somebody else did to one of them since it was read: changed it, or left nothing of it to approve. */
 function changeTo(now: ReadWords, seen: ReadWords): string | null {
-  if (isOpen(now) && revisionOf(now) === revisionOf(seen)) return null;
+  if (!isOpen(now) && !isOpen(seen)) return null;
+  if (isOpen(now) && isOpen(seen) && revisionOf(now) === revisionOf(seen)) return null;
   if ("message" in seen) {
     if (!("message" in now)) return null;
     return (isOpen(now) ? movedMessage : overMessage)(now.message, seen.message);
@@ -76,13 +77,23 @@ function changeTo(now: ReadWords, seen: ReadWords): string | null {
   return "call" in now ? (isOpen(now) ? movedCall : overCall)(now.call, seen.call) : null;
 }
 
-/** What others did meanwhile to those of `seen`, by name where `isOne` does not say there is one alone. */
-export function changesTo(now: readonly ReadWords[], seen: readonly ReadWords[], isOne: boolean): string | null {
-  const told = seen.flatMap((before) => {
+interface Pressed {
+  /** Them all as they were last read. */
+  readonly read: readonly ReadWords[];
+  /** Those this press approved, before the one it stopped at. */
+  readonly approved: readonly ReadWords[];
+  readonly at: ReadWords;
+}
+
+/** What others did meanwhile to those last read, by name where there are several. */
+export function changesTo(now: readonly ReadWords[], { read, approved, at }: Pressed): string | null {
+  const isAlone = read.filter(isOpen).length === 1 && now.filter(isOpen).every(({ id }) => id === at.id);
+  const told = read.flatMap((before) => {
     const each = now.find(({ id }) => id === before.id);
-    const words = each === undefined ? null : changeTo(each, before);
+    if (each === undefined || (!isOpen(each) && approved.includes(before))) return [];
+    const words = changeTo(each, before);
     if (words === null) return [];
-    return isOne ? words : copy.approve.ofOne(before.name, words);
+    return isAlone ? words : copy.approve.ofOne(before.name, words);
   });
   return told.length === 0 ? null : told.join(" ");
 }

@@ -516,10 +516,11 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       "attached_by",
       "attach_reason",
       "referrer_visits",
+      "granted_at",
       "updated_at",
     ],
     whyLeftOut:
-      "Our keys; our checks against misuse of invites; which member of staff reviewed or attached the invite, and their notes; and what the friend who invited them was given.",
+      "Our keys; our checks against misuse of invites; which member of staff reviewed or attached the invite, and their notes; what the friend who invited them was given; and when it was granted, which their own free visits' dates give.",
     erasure: {
       blanks: ["friend_first_name", "review_reason", "attach_reason"],
       why: "Their first name, as their friend saw it, and ops' notes go; the invite's grant stays.",

@@ -45,7 +45,8 @@ export interface RaisedAlert {
 }
 
 export type AlertOnce = (raised: RaisedAlert) => Promise<void>;
-export type ResolveAlert = (key: string) => Promise<void>;
+/** Closes the open alert of each key, in one write. */
+export type ResolveAlert = (...keys: string[]) => Promise<void>;
 
 /** The client's Payments tab, where an alert about their money is acted on. */
 export const paymentsTab = (personId: string): string => `/clients/${personId}/payments`;
@@ -214,8 +215,13 @@ export async function retellUndelivered(deps: {
 }
 
 export function createResolveAlert(deps: { db: D1Database; now: () => Date }): ResolveAlert {
-  return async (key) => {
-    await resolveAlertStatement(deps.db, key, deps.now()).run();
+  return async (...keys) => {
+    // Each its own value, as a list read from JSON counts among the rows a run may read.
+    const given = keys.map((_, at) => `?${String(at + 2)}`).join(", ");
+    await deps.db
+      .prepare(`UPDATE alerts SET resolved_at = ?1 WHERE key IN (${given}) AND resolved_at IS NULL`)
+      .bind(deps.now().toISOString(), ...keys)
+      .run();
   };
 }
 

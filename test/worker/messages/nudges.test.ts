@@ -127,19 +127,21 @@ describe("a consultation's reminder", () => {
 
 describe("the nudges to book the fit", () => {
   it("go two days and a week after a consultation the client is going ahead from, once each, from the evening", async () => {
-    const twoDays = await visit("consultation", "2026-09-19T04:30:00.000Z");
-    const aWeek = await visit("consultation", "2026-09-14T04:30:00.000Z");
-    await visit("consultation", "2026-09-18T04:30:00.000Z"); // three days before: neither
+    const demo = await visit("consultation", "2026-09-19T04:30:00.000Z");
+    await visit("consultation", "2026-09-18T04:30:00.000Z"); // a day more: neither, on either evening
+    const aWeekOn = new Date(EVENING.getTime() + 5 * 24 * 60 * MINUTE);
 
     expect(await nudge(NOW, HOUR, APPROVED)).toEqual([]);
-    expect(await nudge(EVENING, HOUR, APPROVED)).toHaveLength(2);
-    expect(await nudge(EVENING, HOUR, APPROVED)).toEqual([]);
+    for (const now of [EVENING, aWeekOn]) {
+      expect(await nudge(now, HOUR, APPROVED)).toHaveLength(1);
+      expect(await nudge(now, HOUR, APPROVED)).toEqual([]);
+    }
     expect(await queued()).toEqual([
-      { kind: "fit_last_nudge", subject_id: aWeek },
-      { kind: "fit_nudge", subject_id: twoDays },
+      { kind: "fit_last_nudge", subject_id: demo },
+      { kind: "fit_nudge", subject_id: demo },
     ]);
-    expect(await compose("fit_nudge", twoDays)).toEqual({ template: "fit_nudge_v1", params: ["Rohit"], hindi: {} });
-    expect(await compose("fit_last_nudge", aWeek)).toEqual({
+    expect(await compose("fit_nudge", demo)).toEqual({ template: "fit_nudge_v1", params: ["Rohit"], hindi: {} });
+    expect(await compose("fit_last_nudge", demo)).toEqual({
       template: "fit_last_nudge_v1",
       params: ["Rohit"],
       hindi: {},

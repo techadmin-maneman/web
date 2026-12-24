@@ -36,8 +36,9 @@ export function ApproveAll({ flow, steps: asked, reread, onClose }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the last of them goes
   }, [isNothingLeft]);
 
-  /** Those not approved yet as `seen` was refused, it among them. */
-  const leftFrom = (seen: ReadWords) => open.slice(open.indexOf(seen));
+  /** What others did to them, a press of ours having got as far as `at`: those it approved are no news. */
+  const toldOf = (now: readonly ReadWords[], at: ReadWords) =>
+    changesTo(now, { read: valueOfLoad(loaded) ?? [], approved: open.slice(0, open.indexOf(at)), at });
   /** Reads them again, as someone changed one first: what is left to approve is then as it is now. */
   const readAgain = async (seen: ReadWords) => {
     const answer = await read();
@@ -48,7 +49,7 @@ export function ApproveAll({ flow, steps: asked, reread, onClose }: Props) {
     answered(answer.body);
     if (!answer.body.some(isOpen)) return;
     await reread();
-    setMoved(changesTo(answer.body, leftFrom(seen), open.length === 1) ?? copy.approve.moved);
+    setMoved(toldOf(answer.body, seen) ?? copy.approve.moved);
   };
   const approve = () =>
     void once(async () => {
@@ -62,7 +63,7 @@ export function ApproveAll({ flow, steps: asked, reread, onClose }: Props) {
         const left = await read();
         if (left.ok) {
           answered(left.body);
-          setMoved(changesTo(left.body, leftFrom(words), open.length === 1));
+          setMoved(toldOf(left.body, words));
         }
         setRefusal(refusedWords(words, answer, flow));
         return;

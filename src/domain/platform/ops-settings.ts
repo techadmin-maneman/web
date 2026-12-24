@@ -53,8 +53,10 @@ import type { StockUsage } from "../../policy/stock-usage.ts";
 import { auditStatement, type AuditActor } from "./audit.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
 import type { Logger } from "../../log.ts";
+import type { CallTimes } from "../../policy/calls.ts";
 import type { CheckInDays } from "../../policy/follow-ups.ts";
 import type { PatchRule } from "../../policy/current-patch.ts";
+import type { PersonLimits } from "../../policy/person-limits.ts";
 
 /** How long an isolate holds the store before reading it again. The staleness window. */
 export const SETTINGS_TTL_MS = MINUTE_MS;
@@ -138,6 +140,8 @@ export interface OpsInputs {
   readonly creditReminderDays: CreditReminderDays;
   /** Days after a fit that the client's check-ins go (src/policy/follow-ups.ts). */
   readonly checkInDays: CheckInDays;
+  readonly callTimes: CallTimes;
+  readonly personLimits: PersonLimits;
   /** Days after the welcome that someone who wears their own hair patch is nudged (src/policy/own-patch.ts). */
   readonly ownPatchNudgeDays: number;
   /** How long a patch we did not supply is worn, and when Care call before it ends (src/policy/current-patch.ts). */
@@ -216,6 +220,8 @@ function shape(values: OpsValues): OpsInputs {
     ratings: values.ratings,
     creditReminderDays: values.credit_reminder_days,
     checkInDays: values.check_in_days,
+    callTimes: values.call_hours,
+    personLimits: values.person_limits,
     patchWear: values.patch_wear,
     ownPatchNudgeDays: values.own_patch_nudge_days,
     referralMonthlyCap: values.referral_monthly_cap,
