@@ -97,7 +97,7 @@ function StandingLine(props: {
       </div>
     );
   }
-  return <p className={styles.line}>{copy.intro}</p>;
+  return null;
 }
 
 /** The way to close a fit the client will not, or cannot, sign in their app: recorded as declined, with why. */

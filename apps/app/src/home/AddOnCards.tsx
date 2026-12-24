@@ -21,20 +21,17 @@ function Payment({ asked }: { readonly asked: AddOnAsked }) {
   if (asked.payment === "free") return <p className={styles.promptLine}>{copy.free}</p>;
   if (asked.url === null) return <p className={styles.promptLine}>{home.ownPatch.noLink(amount)}</p>;
   return (
-    <>
-      <p className={styles.promptLine}>{copy.sent}</p>
-      <ButtonLink
-        variant="primary"
-        size="action"
-        className={styles.accept}
-        href={asked.url}
-        target="_blank"
-        rel="noopener"
-      >
-        {home.ownPatch.pay(amount)}
-        <VisuallyHidden>{`, ${home.owed.newTab}`}</VisuallyHidden>
-      </ButtonLink>
-    </>
+    <ButtonLink
+      variant="primary"
+      size="action"
+      className={styles.accept}
+      href={asked.url}
+      target="_blank"
+      rel="noopener"
+    >
+      {home.ownPatch.pay(amount)}
+      <VisuallyHidden>{`, ${home.owed.newTab}`}</VisuallyHidden>
+    </ButtonLink>
   );
 }
 

@@ -147,19 +147,16 @@ describe("a refund on its payment's page, while the payment stays paid", () => {
     expect(line).toMatch(/ · 5\u00a0to\u00a07\u00a0working\u00a0days$/u);
   });
 
-  it("leaves no word of a late refund's line alone beneath the rest, on the payment's page or its own", () => {
+  it("says a refund is late in a word, on the payment's page and its own", () => {
     const line = openRefundLine(
       { id: "r", date: "2030-09-02", amount: 4_720_000, status: "created", speed: "normal" },
       "2030-09-20",
     );
-    expect([line, payments.lateRefund]).toEqual([
-      expect.stringMatching(/ than\u00a0it\u00a0should$/u),
-      expect.stringMatching(/ than\u00a0it\u00a0should$/u),
-    ]);
+    expect([line, payments.lateRefund]).toEqual([expect.stringMatching(/ · late$/u), "Refund late"]);
   });
 
   it("says a refund past its working days is late, and one the bank turned down is delayed", () => {
-    expect(open({ date: "2030-09-02" })).toBe("Rs. 47,200 processing · taking longer than it should");
+    expect(open({ date: "2030-09-02" })).toBe("Rs. 47,200 processing · late");
     expect(open({ date: "2030-09-02", status: "failed" })).toBe("Rs. 47,200 delayed: we’re on it");
   });
 });
@@ -240,7 +237,7 @@ describe("the credits among the payments", () => {
     const line = credit({});
     expect(creditMeta(line, 2030)).toBe("19 Sep · free service visit");
     expect(creditStatus(line)).toBe("Covered");
-    expect(creditAmount(line)).toEqual({ amount: "Rs. 0", count: "1 visit used" });
+    expect(creditAmount(line)).toEqual({ amount: "Rs. 0", count: "1 visit" });
   });
 
   it("say a free service visit is lost on a late cancel or a charged no-show, and back after a cancel in time", () => {
@@ -249,7 +246,7 @@ describe("the credits among the payments", () => {
       "19 Sep · missed visit, we waited 16 min",
     );
     expect(creditStatus(credit({ event: "returned", visits: 1 }))).toBe("Returned");
-    expect(creditAmount(credit({ event: "returned", visits: 1 }))).toEqual({ amount: "Rs. 0", count: "1 visit back" });
+    expect(creditAmount(credit({ event: "returned", visits: 1 }))).toEqual({ amount: "Rs. 0", count: "1 visit" });
   });
 
   it("say where free service visits added came from, and how many", () => {

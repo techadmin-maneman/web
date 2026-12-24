@@ -211,7 +211,7 @@ export const creditStatus = (line: CreditLine) => payments.credits.status[line.e
 export function creditAmount(line: CreditLine): { amount: string | null; count: string } {
   return {
     amount: line.visit === null ? null : rupees(0),
-    count: payments.credits.count(line.event, Math.abs(line.visits)),
+    count: payments.credits.count(Math.abs(line.visits)),
   };
 }
 

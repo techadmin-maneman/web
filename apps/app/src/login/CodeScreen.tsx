@@ -6,8 +6,7 @@ import { IconButton } from "@maneman/ui/IconButton";
 import { apiNow } from "@maneman/web-kit/clock";
 import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
 import { classes } from "@maneman/ui/classes";
-import { GLYPHS, ICONS } from "@maneman/brand/icons";
-import { Icon } from "@maneman/ui/Icon";
+import { ICONS } from "@maneman/brand/icons";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useEffect, useRef, useState, type RefCallback } from "react";
 import type { LoginChallenge } from "../api.ts";
@@ -193,12 +192,6 @@ export function CodeScreen(props: Props) {
           </p>
         )}
         {message !== null && problem?.kind === "limited" && <MessageUs />}
-        {challenge.channel === "sms" && (
-          <div className={styles.automatic}>
-            <Icon d={GLYPHS.bubble} size="sm" />
-            {copy.automatic}
-          </div>
-        )}
         <Links offerSms={offerSms} closed={closed} resendIn={resendIn} {...props} />
         {closed && <div ref={props.turnstileBox} className={styles.turnstile} />}
         {/* Said once, as the countdown runs out; the count itself is shown and not spoken. */}

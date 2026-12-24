@@ -125,7 +125,6 @@ function Friends({ state }: { state: Refer }) {
           );
         })}
       </ul>
-      <p className={styles.only}>{copy.only}</p>
     </>
   );
 }

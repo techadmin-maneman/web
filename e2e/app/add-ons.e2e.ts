@@ -88,7 +88,7 @@ test("each add-on is agreed to at its length and price beneath the visit, then p
     return route.fulfill({ status: 204 });
   });
   await agree(page, "Dye").dblclick();
-  await expect(card(page, "Dye")).toContainText(copy.sent);
+  await expect(payLink(page, "Dye")).toBeVisible();
   await expect(payLink(page, "Dye")).toHaveAttribute("href", `${LINK}-dye`);
   await expect(payLink(page, "Dye")).toHaveAttribute("target", "_blank");
   await expect(agree(page, "Dye")).toHaveCount(0);
@@ -154,7 +154,7 @@ test("one card's yes on its way holds up no other, and one refused reads Home ag
   await expect(card(page, "Scalp care")).toContainText(copy.now(20, "Rs. 900"));
   await expect(card(page, "Scalp care").getByRole("alert")).toHaveText(copy.repriced);
   letGo();
-  await expect(card(page, "Dye")).toContainText(copy.sent);
+  await expect(payLink(page, "Dye")).toBeVisible();
   await expect(agree(page, "Scalp care")).toBeEnabled();
 });
 

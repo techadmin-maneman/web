@@ -171,7 +171,7 @@ export function HairSystemScreen() {
           <ListRow
             icon={CLIENT_ICONS.layers}
             title={hairSystems.compare}
-            meta={own === null ? hairSystems.compareMeta : hairSystems.compareMetaTheirs}
+            meta={own === null ? hairSystems.compareMeta : undefined}
             to="/hair-patches"
             chevron
           />

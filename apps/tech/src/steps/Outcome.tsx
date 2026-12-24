@@ -187,14 +187,13 @@ function useCloseNotes(
   });
   const fields = (
     <div className={styles.notes}>
-      {/* Under a section's head, as the prototype draws it, the box named for a screen reader, where it shows beneath. */}
+      {/* Under a section's head, as the prototype draws it, the box named for a screen reader. */}
       <div>
         <SectionHead size="list" title={copy.outcome.nextNote} />
         <Field label={copy.outcome.nextNote} labelHidden className={styles.noteBox}>
           {(control) => (
             <TextArea
               {...control}
-              placeholder={copy.outcome.notePlaceholder}
               maxLength={HANDOFF_MAX_CHARS}
               rows={3}
               value={note}
@@ -204,7 +203,6 @@ function useCloseNotes(
             />
           )}
         </Field>
-        <p className={styles.noteWhere}>{copy.outcome.nextNoteWhere}</p>
       </div>
       <Field label={copy.outcome.alert}>
         {(control) => (

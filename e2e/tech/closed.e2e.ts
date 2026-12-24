@@ -619,7 +619,6 @@ test("a demo closed sends an advance link from its own section, after the sheet 
   await sheet.getByRole("button", { name: copy.sheet.send }).click();
 
   const sure = page.getByRole("dialog", { name: copy.sure.title("Rohit M.", "Rs. 9,000") });
-  await expect(sure).toContainText(copy.sure.body);
   expect(await axeViolations(page)).toEqual([]);
   await sure.getByRole("button", { name: copy.sheet.send }).click();
   // Back on the sheet while it sends, as Change to a service is.

@@ -157,9 +157,7 @@ function LeftOpen(props: {
       onOpen={() => {
         go(`/jobs/${job.id}`);
       }}
-    >
-      {copy.leftOpenBody}
-    </ProblemCard>
+    />
   ));
 }
 
@@ -215,10 +213,6 @@ export function TodayScreen() {
           after={after}
           cards={round}
         />
-      )}
-      {/* Every job closed: said under the title, where the next job would be. */}
-      {day.state === "loaded" && next === undefined && jobs.length > 0 && (
-        <p className={styles.allDone}>{copy.noMore}</p>
       )}
       {day.state === "loaded" && (
         <LaterToday

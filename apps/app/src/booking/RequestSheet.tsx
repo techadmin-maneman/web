@@ -70,7 +70,6 @@ export function RequestSheet(props: {
           <h2 className={styles.changeTitle} id="request-title">
             {copy.title}
           </h2>
-          <p>{copy.lede}</p>
           <VisuallyHidden as="p" id="request-day">
             {copy.day}
           </VisuallyHidden>

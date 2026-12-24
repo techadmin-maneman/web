@@ -69,13 +69,6 @@ function periodsOf(day: Day) {
   });
 }
 
-/** How many minutes after the time picked the technician may arrive: the same for every start. */
-function arrivalMinutes(days: readonly Day[]): number | null {
-  const start = days.find((day) => day.starts.length > 0)?.starts[0];
-  if (start === undefined) return null;
-  return Math.round((Date.parse(start.arrives_by) - Date.parse(start.starts_at)) / 60_000);
-}
-
 /** Later days, up to the last a visit may be booked on: asking for them, and whether that failed. */
 export interface LaterDays {
   readonly busy: boolean;
@@ -109,7 +102,6 @@ function Earliest(props: {
         <ListRow
           icon={GLYPHS.clock}
           title={copy.earliest(shortDate(earliest.date), indiaClock(earliest.start.starts_at))}
-          meta={copy.tapToChoose}
           chevron
           onClick={() => {
             onChoose(earliest.date, earliest.start.starts_at);
@@ -120,7 +112,6 @@ function Earliest(props: {
         <ListRow
           icon={CLIENT_ICONS.calendar}
           title={copy.dueOn(shortDate(due.date), indiaClock(dueStart))}
-          meta={copy.tapToChoose}
           chevron
           onClick={() => {
             onChoose(due.date, dueStart);
@@ -264,7 +255,6 @@ export function WhenStep(props: {
   const { availability } = props;
   const { days } = availability;
   const fullLine = offeredFullLine(days, props.offered, props.date);
-  const minutes = arrivalMinutes(days);
   return (
     <Frame
       title={props.title}
@@ -300,7 +290,6 @@ export function WhenStep(props: {
         onChooseDate={props.onChooseDate}
         onChooseStart={props.onChooseStart}
       />
-      {minutes !== null && <p className={styles.arrival}>{copy.arrival(minutes)}</p>}
     </Frame>
   );
 }

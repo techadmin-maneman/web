@@ -54,7 +54,8 @@ test("asks a client with no address for it first, then books", async ({ page }) 
   await openSheet(page);
   const where = page.getByRole("dialog", { name: appCopy.profile.where });
   await expect(where.getByText(appCopy.booking.step(1, 3))).toBeAttached();
-  await expect(where.getByText(appCopy.booking.address.why)).toBeVisible();
+  // No rule above the form, where nothing stands over it to part from.
+  await expect(where.locator("form")).toHaveCSS("border-top-width", "0px");
   await scanOf(page);
   await where.getByLabel(appCopy.profile.form.flat).fill("House 4417");
   await where.getByLabel(appCopy.profile.form.line1).fill("Tower C");
@@ -124,10 +125,7 @@ test("offers no day at an address we do not come to, but the address to change a
   );
   await openSheet(page);
   const where = page.getByRole("dialog", { name: appCopy.profile.where });
-  await expect(where.getByRole("alert")).toHaveText(
-    "We don’t come to 122018 yet. Change your address below, or join the waitlist.",
-    { timeout: 30_000 },
-  );
+  await expect(where.getByRole("alert")).toHaveText(appCopy.booking.notServed.line("122018"), { timeout: 30_000 });
   await expect(where.getByLabel(appCopy.profile.form.pincode)).toHaveValue("122018");
   await expect(where.getByRole("button", { name: appCopy.booking.address.save })).toBeVisible();
   await expect(where.getByRole("link", { name: appCopy.profile.form.waitlist })).toHaveAttribute("href", /\/book$/);

@@ -337,7 +337,7 @@ test("asks the client to send the ask on WhatsApp where it cannot reach us, and 
     status: 422,
     json: { error: { code: "not_made_to_order", request_id: "e2e" } },
   });
-  await expect(made.getByRole("status")).toContainText(copy.line);
+  await expect(made.getByRole("status")).toHaveText(copy.title);
   await expect(made.getByRole("link", { name: copy.ask })).toHaveAttribute(
     "href",
     new RegExp(encodeURIComponent(copy.asking(CHEAPER.visit))),

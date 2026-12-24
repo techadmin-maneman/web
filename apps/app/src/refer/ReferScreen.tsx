@@ -61,28 +61,24 @@ function RewardCard({ state }: { state: Refer }) {
   );
 }
 
-/** The friends fitted through the client's invites, newest first, each with the visits they earned. */
+/** The friends fitted through the client's invites, newest first, each with the visits they earned; nothing with none. */
 function Fitted({ state }: { state: Refer }) {
+  if (state.fitted.length === 0) return null;
   return (
     <section aria-labelledby="fitted">
       <h2 className={styles.section} id="fitted">
         {refer.fittedTitle}
       </h2>
-      {state.fitted.length > 0 && (
-        <ListRows>
-          {state.fitted.map((friend, index) => (
-            <ListRow
-              key={`${friend.month}-${String(index)}`}
-              title={friend.first_name ?? refer.fitted.unnamed}
-              meta={refer.fitted.when(listMonth(friend.month, yearInIndia(apiNow())))}
-              end={
-                friend.visits > 0 ? <span className={styles.plus}>{refer.plusVisits(friend.visits)}</span> : undefined
-              }
-            />
-          ))}
-        </ListRows>
-      )}
-      <p className={styles.note}>{refer.fitted.only}</p>
+      <ListRows>
+        {state.fitted.map((friend, index) => (
+          <ListRow
+            key={`${friend.month}-${String(index)}`}
+            title={friend.first_name ?? refer.fitted.unnamed}
+            meta={refer.fitted.when(listMonth(friend.month, yearInIndia(apiNow())))}
+            end={friend.visits > 0 ? <span className={styles.plus}>{refer.plusVisits(friend.visits)}</span> : undefined}
+          />
+        ))}
+      </ListRows>
     </section>
   );
 }

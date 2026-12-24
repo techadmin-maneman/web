@@ -13,14 +13,14 @@ const PRICE = { covered: false, code: null };
 
 describe("a one visit’s card", () => {
   it("says no price before the visit, only that it is paid if the client goes ahead, once fitted (ADR 0361)", () => {
-    expect(oneVisitLines(PRICE, false)).toEqual(["You pay only if you go ahead", "Paid once fitted"]);
+    expect(oneVisitLines(PRICE, false)).toEqual(["You pay only if you go ahead", "Pay once it’s fitted"]);
   });
 
   it("names the code on it, and gives no amount off", () => {
     expect(oneVisitLines({ covered: false, code: "TENPC" }, false)).toEqual([
       "You pay only if you go ahead",
       "Code TENPC applied",
-      "Paid once fitted",
+      "Pay once it’s fitted",
     ]);
   });
 

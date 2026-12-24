@@ -78,7 +78,7 @@ it("is the same form in both languages, but for its words", () => {
   expect(shapeOf(questionsForm("hi", pictureOf))).toEqual(shapeOf(questionsForm("en", pictureOf)));
 });
 
-it("is in the app's words", () => {
+it("is in the app's words, but for its button and what it says once sent", () => {
   const words = QUESTIONS_WORDS.en;
   expect(words.stage).toBe(questions.stage);
   for (const stage of CLIENT_STAGES) {
@@ -89,8 +89,6 @@ it("is in the app's words", () => {
   expect(words.remedies).toBe(questions.remedies);
   expect(words.remedyNames).toEqual(questions.remedyNames);
   expect(questions.skin).toBe(`${words.skin} (optional)`);
-  expect(words.send).toBe(questions.send);
-  expect([words.sent.heading, words.sent.body]).toEqual(questions.sent);
   expect(words.sent.done).toBe(questions.done);
 });
 
@@ -98,7 +96,7 @@ it("is told of in the app too, where the reminder's alert opens the questions an
   const alert = { id: "a", kind: "hair_questions", visit_id: "v1", update: null, at: "", read: false };
   expect(alertWords(alert)).toEqual({
     title: "Your visit is tomorrow",
-    line: "A few questions help your technician prepare.",
+    line: "Answer a few questions.",
     to: "/questions",
   });
 });

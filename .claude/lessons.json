@@ -6360,6 +6360,33 @@
    "id": "M567",
    "class": "state",
    "triggers": [
+    "copy",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "the line that said a list is empty is cut and its heading stays over nothing: with no rows the whole section goes; the app scrolls inside its frame, so picture each page at its full height, not the first screen",
+   "source": "PR 59 audit of 1878886e6",
+   "added": "2026-12-24",
+   "ref": "e2e/app/refer.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M568",
+   "class": "styles",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a class cut from a rule that several selectors share takes its body with it and joins the selector left to the next rule: read every changed stylesheet's rules base against head, and hold a label over a title smaller than the title",
+   "source": "PR 59 round 1 on 2c08d0391 (ui, logic)",
+   "added": "2026-12-24",
+   "ref": "e2e/app/refer.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M569",
+   "class": "state",
+   "triggers": [
     "write",
     "form"
    ],
@@ -6371,7 +6398,7 @@
    "automate": "test"
   },
   {
-   "id": "M568",
+   "id": "M570",
    "class": "state",
    "triggers": [
     "ui",
@@ -6385,7 +6412,7 @@
    "automate": "test"
   },
   {
-   "id": "M569",
+   "id": "M571",
    "class": "state",
    "triggers": [
     "write",
@@ -6399,7 +6426,7 @@
    "automate": "test"
   },
   {
-   "id": "M570",
+   "id": "M572",
    "class": "state",
    "triggers": [
     "form"

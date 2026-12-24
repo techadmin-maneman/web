@@ -6,12 +6,6 @@
   padding: var(--sp-20) var(--screen-gutter) 0;
 }
 
-.line {
-  margin: 0;
-  font-size: var(--fs-16);
-  line-height: var(--lh-145);
-}
-
 .done {
   margin: 0;
   font-size: var(--fs-16);
@@ -28,6 +22,11 @@
   flex-direction: column;
   gap: var(--sp-12);
   margin-top: var(--sp-16);
+}
+
+/* Before the first ask nothing stands over it. */
+.ways:first-child {
+  margin-top: 0;
 }
 
 .panel {

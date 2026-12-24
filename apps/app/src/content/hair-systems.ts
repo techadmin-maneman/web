@@ -19,7 +19,7 @@ const monthsLength = (months: number): string => {
 export const hairSystems = {
   wearing: "Wearing now",
   fitted: "Fitted",
-  replaceDue: "Replace due",
+  replaceDue: "Replacement due",
   lastService: "Last service",
   noneYet: "None yet",
   nextDue: "Next due",
@@ -37,13 +37,9 @@ export const hairSystems = {
   wornUntil: (month: string) => keptWhole(`Until ${month}`),
   compare: "Compare the four hair patches",
   compareMeta: "You can change at each replacement",
-  compareMetaTheirs: "For when yours is due",
   none: "No hair patch on record yet.",
   /** The four compared. */
-  lede: "Every hair patch is fitted and serviced at home. The difference is the base.",
-  ledeFitted: "You can change at each replacement.",
-  /** A lead once consulted, who alone is given prices before their first fit (ADR 0361). */
-  ledeConsulted: "Your technician recommended one at your demo.",
+  lede: "All fitted and serviced at home.",
   firstFit: "First fit",
   replacementPrice: "Replacement",
   lasts: "Lasts",
@@ -55,7 +51,7 @@ export const hairSystems = {
   /** A service visit's interval with no price beside it, before the consultation: "Every 4 weeks". */
   everyAlone: (days: number) => capitalised(every(days)),
   /** Before the consultation, when no price is given. */
-  ledeUnpriced: "Your technician recommends one at your demo and quotes its price.",
+  ledeUnpriced: "Your technician quotes the price at your demo.",
   /** A first fit's or a replacement's price in its parts: "Hair patch Rs. 25,000 + service visit Rs. 1,200". */
   parts: (hairSystem: string, serviceVisit: string) =>
     keptWhole(`Hair patch ${hairSystem} + service visit ${serviceVisit}`),
