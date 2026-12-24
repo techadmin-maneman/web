@@ -536,7 +536,10 @@ export const flowPage = {
   unread: "Can’t be read",
   inIt: (clients: number) => `· ${String(clients)} in it now`,
   beingCalled: (clients: number) => `${String(clients)} being called`,
-  tries: (many: number, from: string, to: string) => `Up to ${counted(many, "try", "tries")}, ${from} to ${to}`,
+  tries: (many: number, hours: string) => `Up to ${counted(many, "try", "tries")}, ${hours}`,
+  fromTo: (from: string, to: string) => `${from} to ${to}`,
+  /** A call whose own hours the call hours in Settings leave out. */
+  outsideHours: "outside call hours",
   rightAfter: "Right after, even if they reply",
   open: (path: string) => `Open: ${path}`,
   fold: (path: string) => `Fold: ${path}`,

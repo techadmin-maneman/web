@@ -1,6 +1,7 @@
 // What each step of a flow says on the page, put together from its row and the page's words (../content/flows.ts): how
 // long a wait is, what a path is for, when a message goes and how late it still may.
 
+import { rungBetween, type CallTimes } from "@rules/policy/calls.ts";
 import { textOf } from "@rules/policy/flow-edits.ts";
 import type { FlowDefinition, FlowStep, Length } from "@rules/policy/flows.ts";
 import { dayClock } from "@maneman/web-kit/dates";
@@ -38,6 +39,8 @@ export interface FlowRead {
   readonly definition: FlowDefinition;
   readonly links: readonly { readonly setting: string; readonly key?: string; readonly value: number | null }[];
   readonly reminder_hour: number | null;
+  /** The times in Settings, which every call's own hours are cut to. */
+  readonly call_hours: CallTimes;
   /** As a release last brought it, which the page's own names for its branches were written for. */
   readonly brought?: FlowDefinition | undefined;
   /** What its messages are called where ops wrote them. */
@@ -313,8 +316,17 @@ export function timeWords(flow: FlowRead, step: Of<"message">): string | null {
   return `${goesWords(flow, step)}, ${late}`;
 }
 
-/** An hour of the day as it is said: 9 am, and midnight where the day ends. */
-export const hourWords = (hour: number): string => dayClock(`${String(hour % 24).padStart(2, "0")}:00`);
+/** A minute of the day as it is said: 9 am, 9:30 am. */
+const minuteWords = (minute: number): string =>
+  dayClock([Math.floor(minute / 60), minute % 60].map((each) => String(each).padStart(2, "0")).join(":"));
+
+/** When a call can really go: "10 am to 7 pm". */
+export function callHoursWords({ call_hours }: FlowRead, { hours }: Of<"call">): string {
+  const between = rungBetween(hours, call_hours);
+  return between === null
+    ? flowPage.outsideHours
+    : flowPage.fromTo(minuteWords(between.opens), minuteWords(between.closes));
+}
 
 /** The first of what a message says, past its greeting, on one line. */
 export const lineWords = (body: string): string =>

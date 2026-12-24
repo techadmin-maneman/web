@@ -121,6 +121,7 @@ export const AFTER_THE_DEMO: Flow = {
   versions: [VERSION],
   links: [],
   reminder_hour: 18,
+  call_hours: { opens: 540, closes: 1260 },
   messages: [
     {
       template: "consultation_follow_up_v3",

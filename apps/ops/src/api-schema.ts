@@ -43899,6 +43899,11 @@ export interface components {
             }[];
             /** @description The hour in India `from_reminder_hour` stands for now, but in a city with an hour of its own. */
             reminder_hour: number | null;
+            /** @description The times set for every call, in minutes past midnight in India; a step's own hours are cut to them. */
+            call_hours: {
+                opens: number;
+                closes: number;
+            };
             /** @description What each message of the version in force and of the draft says now, its variables filled with made-up samples. */
             messages: components["schemas"]["FlowMessage"][];
             /** @description The calls whose new words no one has approved, by their step's ID. */
@@ -44037,6 +44042,7 @@ export interface components {
                 id: string;
                 /** @enum {string} */
                 kind: "call";
+                name?: string;
                 script: {
                     en: string;
                     hi: string;
@@ -44506,6 +44512,7 @@ export interface components {
                     id: string;
                     /** @enum {string} */
                     kind: "call";
+                    name?: string;
                     script: {
                         en: string;
                         hi: string;

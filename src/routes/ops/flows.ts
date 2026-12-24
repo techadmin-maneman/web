@@ -142,6 +142,10 @@ const FlowSchema = z
     reminder_hour: z.union([z.number().int(), z.null()]).openapi({
       description: "The hour in India `from_reminder_hour` stands for now, but in a city with an hour of its own.",
     }),
+    call_hours: z.object({ opens: z.number().int(), closes: z.number().int() }).strict().openapi({
+      description:
+        "The times set for every call, in minutes past midnight in India; a step's own hours are cut to them.",
+    }),
     messages: z.array(StepMessageSchema).openapi({
       description:
         "What each message of the version in force and of the draft says now, its variables filled with made-up samples.",

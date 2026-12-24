@@ -74805,6 +74805,23 @@ Request body:
       ],
       "description": "The hour in India `from_reminder_hour` stands for now, but in a city with an hour of its own."
     },
+    "call_hours": {
+      "type": "object",
+      "properties": {
+        "opens": {
+          "type": "integer"
+        },
+        "closes": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "opens",
+        "closes"
+      ],
+      "additionalProperties": false,
+      "description": "The times set for every call, in minutes past midnight in India; a step's own hours are cut to them."
+    },
     "messages": {
       "type": "array",
       "items": {
@@ -74865,6 +74882,7 @@ Request body:
     "versions",
     "links",
     "reminder_hour",
+    "call_hours",
     "messages",
     "calls_to_approve",
     "waiting",
@@ -75928,6 +75946,11 @@ Request body:
                 "enum": [
                   "call"
                 ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
               },
               "script": {
                 "type": "object",
@@ -79377,6 +79400,11 @@ Request body:
                     "enum": [
                       "call"
                     ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
                   },
                   "script": {
                     "type": "object",
