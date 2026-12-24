@@ -5,20 +5,18 @@
 
 import { Badge } from "@maneman/ui/Badge";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { ExpandedRow, ExpandListRow, ExpandRows, useOpened } from "@maneman/ui/ExpandRows";
-import { ListRow, ListRows, type EndTone } from "@maneman/ui/ListRow";
+import { ExpandedRow, ExpandRows, useOpened } from "@maneman/ui/ExpandRows";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
 import { Segmented } from "@maneman/ui/Segmented";
 import { ACTIONS, CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
-import { ListTotal, Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
+import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { classes } from "@maneman/ui/classes";
-import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
+import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { addDays, indiaDate, listDate } from "@maneman/web-kit/dates";
 import { sumOf } from "@maneman/web-kit/figures";
-import { amountsWhole, dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { roundRupees } from "@maneman/web-kit/money";
 import type { ReactNode, RefObject } from "react";
 import type { Stock } from "../api.ts";
@@ -28,20 +26,25 @@ import { stock as copy } from "../content/stock.ts";
 import { stockToSend } from "../content/stock-to-send.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useIsPhone } from "../lib/media.ts";
-import {
-  groupsOf,
-  needsOf,
-  placeOrder,
-  pressing,
-  statesOf,
-  valueOf,
-  type Group,
-  type Kept,
-  type StockView,
-} from "./kept-stock.ts";
+import { groupsOf, placeOrder, pressing, valueOf, type Group, type Kept, type StockView } from "./kept-stock.ts";
 import { placeName } from "./StockForm.tsx";
-import { StateBadge, type State } from "./stock-state.tsx";
-import { ActsCell, type Act } from "./to-send-parts.tsx";
+import { StateBadge } from "./stock-state.tsx";
+import { ActsCell } from "./to-send-parts.tsx";
+import { PhoneList } from "./OnHandList.tsx";
+import {
+  comingAt,
+  comingIn,
+  expiryLine,
+  groupName,
+  heldIn,
+  lastCounted,
+  nameOf,
+  soonest,
+  standing,
+  valueLine,
+  type Drawn,
+  type View,
+} from "./on-hand-words.ts";
 import type { Costs } from "./useCosts.ts";
 import styles from "./on-hand.module.css";
 
@@ -75,55 +78,6 @@ export function OnHandSwitch(props: {
 const COUNTED = "early";
 const COMING = "second";
 const EXPIRES = "third";
-
-const standing = ({ kept }: Group): string =>
-  copy.standing(statesOf(kept).map(({ state, count }) => ({ word: state.word, count })));
-
-const soonest = ({ kept }: Group): string | null =>
-  kept.flatMap(({ expires }) => expires ?? []).reduce<string | null>((a, b) => (a === null || b < a ? b : a), null);
-
-const lastCounted = ({ kept }: Group): string | null =>
-  kept.flatMap(({ countedAt }) => countedAt ?? []).reduce<string | null>((a, b) => (a === null || b > a ? b : a), null);
-
-/** What each view says of its rows. */
-interface View {
-  readonly by: StockView;
-  readonly stock: Stock;
-  readonly costs: Costs;
-  /** What a place's button does about an item; null for those who may neither send nor order, who have no column. */
-  readonly actsOf: ((kept: Kept) => readonly Act[]) | null;
-}
-
-const heldIn = ({ by }: View, { item, kept }: Group): string =>
-  by === "item"
-    ? copy.held(
-        sumOf(kept, (each) => each.quantity),
-        item,
-      )
-    : copy.items(kept.filter(({ quantity }) => quantity > 0).length);
-
-/** What is on its way to the row's places, or how many items are on their way to the place; null for nothing. */
-function comingIn({ by }: View, { item, kept }: Group): string | null {
-  const coming = kept.filter(({ onItsWay }) => onItsWay > 0);
-  if (coming.length === 0) return null;
-  if (by === "place") return copy.items(coming.length);
-  return copy.coming(
-    copy.held(
-      sumOf(coming, (each) => each.onItsWay),
-      item,
-    ),
-  );
-}
-
-const comingAt = ({ item, onItsWay }: Kept): string | null =>
-  onItsWay > 0 ? copy.coming(copy.held(onItsWay, item)) : null;
-
-/** A row beneath: the place of an item, or the item at a place. */
-const nameOf = ({ by, stock }: View, { item, place }: Kept): string =>
-  keptWhole(by === "item" ? placeName(stock, place.id) : dotsKept(item.name));
-
-const groupName = ({ by, stock }: View, { item, place }: Group): string =>
-  keptWhole(by === "item" ? dotsKept(item.name) : placeName(stock, place.id));
 
 const countedOn = (stock: Stock, at: string): string => listDate(indiaDate(at), Number(stock.today.slice(0, 4)));
 
@@ -192,13 +146,10 @@ function columnsOf(view: View): readonly Column<Group>[] {
       figure: true,
       className: styles.value,
       givesWay: EXPIRES,
+      under: copy.columns.held,
     },
   ];
 }
-
-/** At cost, in a line of a row's detail; null where there is none to say. */
-const valueLine = ({ costs }: View, kept: readonly Kept[]): string | null =>
-  costs !== null && typeof costs === "object" ? roundRupees(valueOf(kept, costs.at)) : null;
 
 /** At cost: nothing while the costs load, so the column keeps its place. */
 function Value({ kept, costs }: { readonly kept: readonly Kept[]; readonly costs: Costs }) {
@@ -232,12 +183,6 @@ function Status({ kept: { item, state, enough, level } }: { readonly kept: Kept 
       {level !== null && <CellDetail>{copy.reorderAt(copy.held(level, item))}</CellDetail>}
     </>
   );
-}
-
-/** The day the soonest lot expires, or expired, in a line of a row's detail. */
-function expiryLine(stock: Stock, on: string | null): string | null {
-  if (on === null) return null;
-  return copy.phone[on < stock.today ? "expired" : "expires"](listDate(on, Number(stock.today.slice(0, 4))));
 }
 
 interface BeneathHeldProps {
@@ -302,12 +247,6 @@ function metaOf({ by }: View, { item, place }: Group): string | undefined {
   return item.retired ? copy.retired : undefined;
 }
 
-interface Drawn {
-  readonly view: View;
-  readonly table: TableView<Group>;
-  readonly opened: ReturnType<typeof useOpened>;
-}
-
 function DeskTable({ view, table, opened }: Drawn) {
   const { by, stock, costs, actsOf } = view;
   return (
@@ -365,80 +304,6 @@ function DeskTable({ view, table, opened }: Drawn) {
         <TableTotal view={table} after={actsOf === null ? 0 : 1} />
       </Table>
     </TableScroll>
-  );
-}
-
-const endToneOf = (state: State | null): EndTone => {
-  if (state === null) return "plain";
-  return state.tone === "error" ? "error" : "warning";
-};
-
-const BELOW = { rule: "warning" } as const;
-
-/** On a phone the row itself opens the drawer. */
-function pressOf(acts: readonly Act[]) {
-  const [act] = acts;
-  return act !== undefined && "press" in act ? { chevron: true, onClick: act.press } : {};
-}
-
-/** A place's phone row of an item, or an item's of a place: how it stands at the end, else what is held. */
-function KeptListRow({ view, kept }: { readonly view: View; readonly kept: Kept }) {
-  const { item, state, level, expires } = kept;
-  const { stock } = view;
-  const held = copy.held(kept.quantity, item);
-  const coming = comingAt(kept);
-  return (
-    <ListRow
-      title={nameOf(view, kept)}
-      meta={amountsWhole(
-        dotted(
-          state === null ? null : held,
-          kept.reserved > 0 ? copy.reserved(kept.reserved) : null,
-          level === null ? null : copy.reorderAt(copy.held(level, item)),
-          expiryLine(stock, expires),
-          coming === null ? null : copy.phone.onItsWay(coming),
-        ),
-      )}
-      end={state?.word ?? amountsWhole(held)}
-      endTone={endToneOf(state)}
-      {...(state?.need === "below" ? BELOW : {})}
-      {...pressOf(view.actsOf?.(kept) ?? [])}
-    />
-  );
-}
-
-function PhoneList({ view, table, opened }: Drawn) {
-  return (
-    <>
-      <ListRows label={copy.onHand} inPanel>
-        {table.shown.map((group) => {
-          const coming = comingIn(view, group);
-          return (
-            <ExpandListRow
-              key={group.key}
-              {...opened(group.key)}
-              title={groupName(view, group)}
-              meta={amountsWhole(
-                dotted(
-                  heldIn(view, group),
-                  coming === null ? null : copy.phone.onItsWay(coming),
-                  standing(group) || null,
-                  view.by === "item" && group.item.retired ? copy.retired : null,
-                  valueLine(view, group.kept),
-                ),
-              )}
-              label={groupName(view, group)}
-              {...(needsOf(group.kept)[0] === 0 ? {} : BELOW)}
-            >
-              {group.kept.map((kept) => (
-                <KeptListRow key={`${kept.item.code} ${kept.place.id}`} view={view} kept={kept} />
-              ))}
-            </ExpandListRow>
-          );
-        })}
-      </ListRows>
-      <ListTotal view={table} />
-    </>
   );
 }
 

@@ -197,6 +197,13 @@ for (const touch of [false, true]) {
   });
 }
 
+test("says what the stock comes to once the value's own column has given way", async ({ page }) => {
+  await page.setViewportSize({ width: 601, height: 900 });
+  await openLow(page);
+  await expect(onHand(page).getByRole("columnheader", { name: stock.columns.value })).toBeHidden();
+  await expect(onHand(page).locator("tfoot").getByText(`${stock.columns.value}: Rs.`)).toBeVisible();
+});
+
 test("opens the drawer from the row itself on a phone, and from no other", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openLow(page);
@@ -210,4 +217,13 @@ test("opens the drawer from the row itself on a phone, and from no other", async
   await expect(drawer(page)).toContainText("Delhi stockroom has 500 ml");
   await expect(drawer(page).getByRole("textbox")).toHaveValue("2");
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("goes to Suppliers from the row itself on a phone, where none lists the item", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openLow(page);
+  await onHand(page)
+    .getByRole("button", { name: /^Knot sealer/ })
+    .click();
+  await expect(onHand(page).getByRole("link", { name: /^National warehouse/ })).toHaveAttribute("href", "/suppliers");
 });
