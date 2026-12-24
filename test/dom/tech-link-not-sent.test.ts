@@ -9,6 +9,7 @@ import type { Job } from "../../apps/tech/src/api.ts";
 import { closeOut } from "../../apps/tech/src/content.ts";
 import { AdvanceLink } from "../../apps/tech/src/steps/Advance.tsx";
 import { PaymentLink } from "../../apps/tech/src/steps/ClosedParts.tsx";
+import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
 
@@ -40,10 +41,13 @@ beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   openDialogsAsJsdomCan();
   answers = [];
-  vi.stubGlobal("fetch", () => {
-    const next = answers.length > 1 ? answers.shift() : answers[0];
-    return next?.() ?? Promise.reject(new TypeError("no answer set"));
-  });
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("tech", () => {
+      const next = answers.length > 1 ? answers.shift() : answers[0];
+      return next?.();
+    }),
+  );
   page = document.createElement("div");
   document.body.append(page);
   root = createRoot(page);
@@ -60,7 +64,7 @@ afterEach(() => {
 const lost = () => Promise.reject(new TypeError("connection lost"));
 const refused = (code: string, status: number) => () =>
   Promise.resolve(Response.json({ error: { code, request_id: "r-1" } }, { status }));
-const unread = () => Promise.resolve(new Response("<h1>Bad gateway</h1>", { status: 502 }));
+const unread = () => Promise.resolve(new Response("<h1>Too many requests</h1>", { status: 429 }));
 const went = () => Promise.resolve(Response.json({ outcome: "resent" }));
 
 const show = (what: ReactElement) => {
