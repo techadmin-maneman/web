@@ -83968,6 +83968,8 @@ Request body:
         "remedy.ask",
         "remedy.approve",
         "remedy.decline",
+        "call_ask.agree",
+        "call_ask.decline",
         "word.publish",
         "partner_payout.record",
         "partner_payout.delete",

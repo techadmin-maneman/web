@@ -67,6 +67,8 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "remedy.ask": "Remedy sent for approval",
   "remedy.approve": "Remedy approved",
   "remedy.decline": "Remedy declined",
+  "call_ask.agree": "Call agreed",
+  "call_ask.decline": "Call turned down",
   "word.publish": "Site words published",
   "partner_payout.record": "Partner payment recorded",
   "partner_payout.delete": "Partner payment deleted",

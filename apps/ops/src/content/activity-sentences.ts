@@ -458,6 +458,8 @@ export const DONE: Readonly<Record<ActivityAction, string>> = {
   "remedy.ask": "asked for a remedy to be approved for {name}",
   "remedy.approve": "approved a remedy for {name}",
   "remedy.decline": "declined a remedy for {name}",
+  "call_ask.agree": "agreed to our assistant calling {name}",
+  "call_ask.decline": "decided against our assistant calling {name}",
   "word.publish": "published the site’s words",
   "partner_payout.record": "recorded a payment to {name}",
   "partner_payout.delete": "deleted a payment to {name}",

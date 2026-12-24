@@ -7,10 +7,10 @@ import { visitStandsSql } from "./calls.ts";
 import { mayCallThemSql, mayRingSql } from "./who-may-be-called.ts";
 
 /** When the time for the call of the step `d` is over. */
-const OVER = "MIN(d.due_at, COALESCE(d.place_by, d.due_at))";
+export const OVER = "MIN(d.due_at, COALESCE(d.place_by, d.due_at))";
 
 /** That call `c` is for the step its run stands at, its person may be called, and its time is not over at `now`, an SQL value. */
-const isComingSql = (c: string, now: string): string =>
+export const isComingSql = (c: string, now: string): string =>
   `${c}.state = 'due' AND ${visitStandsSql(c)} AND EXISTS (SELECT 1 FROM flow_steps_done d
      JOIN flow_runs r ON r.id = d.run_id JOIN people p ON p.id = r.person_id
      WHERE d.run_id = ${c}.flow_run_id AND d.step = ${c}.flow_step AND d.made_id = ${c}.id AND d.state = 'waiting'
