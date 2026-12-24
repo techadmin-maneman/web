@@ -93,6 +93,12 @@ export const MeSchema = z
         "True while a first fit ops booked for them waits on its payment link, which GET /api/me/held-bookings " +
         "gives: the app offers no first fit beside it.",
     }),
+    visit_held: z.boolean().openapi({
+      description: "True while any visit ops booked for them waits on its payment link, a first fit among them.",
+    }),
+    custom_order_to_pay: z.boolean().openapi({
+      description: "True while a custom order of theirs, which GET /api/me/custom-orders gives, waits for payment.",
+    }),
     remake: z.union([RemakeSchema, z.null()]).openapi({
       description: "Null when none; a partly done visit's while another visit is booked, a recall's never.",
     }),

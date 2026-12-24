@@ -5,7 +5,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { card, JOB_ID, jobsToday, todayInIndia } from "./fixtures.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
-import { stepAction, startedThrough, writesTo } from "./steps-fixtures.ts";
+import { errorColour, stepAction, startedThrough, writesTo } from "./steps-fixtures.ts";
 import type { Page } from "@playwright/test";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
@@ -145,7 +145,7 @@ test("a visit closed done asks nothing of the kind", async ({ page }) => {
   await expect(page.getByRole("region", { name: closeOut.payment.title })).toHaveCount(0);
 });
 
-test("Resend says when the link has been texted as often as today allows, and when there is no signal", async ({
+test("Resend says why the link was not texted, and not sent only where the API says so, until it is", async ({
   page,
   context,
 }) => {
@@ -162,11 +162,36 @@ test("Resend says when the link has been texted as often as today allows, and wh
   fake.resendRefused = "rate_limited";
   await link.getByRole("button", { name: closeOut.payment.resend }).click();
   await expect(link.getByRole("status")).toHaveText(closeOut.payment.failed.rate_limited);
+  // The link did go today, so its state stands.
+  await expect(link.getByText(closeOut.payment.notPaid, { exact: true })).toBeVisible();
+  await expect(link.getByRole("status")).toHaveCSS("color", await errorColour(link.getByRole("status")));
 
+  // No signal leaves it too: the text may have gone, and the answer been lost.
   fake.online = false;
   await context.setOffline(true);
   await link.getByRole("button", { name: closeOut.payment.resend }).click();
   await expect(link.getByRole("status")).toHaveText(closeOut.payment.failed.offline);
+  await expect(link.getByText(closeOut.payment.notPaid, { exact: true })).toBeVisible();
+  await expect(link.getByRole("status")).toHaveCSS("color", await errorColour(link.getByRole("status")));
+
+  // Refused, it was not sent, and the day's limit after that does not say it was.
+  fake.online = true;
+  await context.setOffline(false);
+  for (const code of ["unavailable", "rate_limited"] as const) {
+    fake.resendRefused = code;
+    await link.getByRole("button", { name: closeOut.payment.resend }).click();
+    const why = code === "rate_limited" ? closeOut.payment.failed.rate_limited : closeOut.payment.failed.unknown;
+    await expect(link.getByRole("status")).toHaveText(why);
+    await expect(link.getByText(closeOut.advance.notSent, { exact: true })).toBeVisible();
+    await expect(link.getByText(closeOut.payment.notPaid, { exact: true })).toHaveCount(0);
+  }
+
+  // Sent at last, both go back.
+  fake.resendRefused = null;
+  await link.getByRole("button", { name: closeOut.payment.resend }).click();
+  await expect(link.getByRole("status")).toHaveText(closeOut.payment.said.resent);
+  await expect(link.getByText(closeOut.payment.notPaid, { exact: true })).toBeVisible();
+  await expect(link.getByRole("status")).not.toHaveCSS("color", await errorColour(link.getByRole("status")));
 });
 
 test("a way to finish the work chosen with no signal is kept, and goes to ops once there is", async ({
@@ -646,6 +671,36 @@ test("an advance link is texted again while open, and a new one offered once it 
   const sheet = page.getByRole("dialog", { name: copy.sheet.title });
   await expect(sheet).toContainText(`${copy.sheet.advance}Rs. 10,000 incl. GST (20%)`);
   await expect(sheet).toContainText(`${copy.sheet.link}Open 24 hours`);
+});
+
+test("an advance link that could not be texted again says it was not sent, until one is", async ({ page }) => {
+  const fake = await fakeTech(page);
+  fake.advance = { ...ADVANCE, state: "sent", hours: null, url: "https://rzp.io/i/MMadv957" };
+  let code: string | null = "rate_limited";
+  await page.route(`**/api/tech/jobs/${JOB_ID}/advance-link/resend`, (route) =>
+    code === null
+      ? route.fulfill({ json: { outcome: "resent" } })
+      : route.fulfill({ status: code === "rate_limited" ? 429 : 503, json: { error: { code, request_id: "r-1" } } }),
+  );
+  await closedGoingAhead(page, fake);
+  const copy = closeOut.advance;
+  const advance = page.getByRole("region", { name: copy.title });
+  const resend = advance.getByRole("button", { name: closeOut.payment.resend });
+  await resend.click();
+  await expect(advance.getByRole("status")).toHaveCSS("color", await errorColour(advance.getByRole("status")));
+  await expect(advance.getByText(closeOut.payment.notPaid, { exact: true })).toBeVisible();
+
+  code = "unavailable";
+  await resend.click();
+  await expect(advance.getByRole("status")).toHaveText(copy.failed.unavailable);
+  await expect(advance.getByRole("status")).toHaveCSS("color", await errorColour(advance.getByRole("status")));
+  await expect(advance.getByText(copy.notSent, { exact: true })).toBeVisible();
+
+  code = null;
+  await resend.click();
+  await expect(advance.getByRole("status")).toHaveText(copy.said.resent);
+  await expect(advance.getByRole("status")).not.toHaveCSS("color", await errorColour(advance.getByRole("status")));
+  await expect(advance.getByText(closeOut.payment.notPaid, { exact: true })).toBeVisible();
 });
 
 test("an advance says why none can be sent, and offers nothing, with no hair patch recommended", async ({ page }) => {

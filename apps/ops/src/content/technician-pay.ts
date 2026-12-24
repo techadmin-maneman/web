@@ -3,7 +3,7 @@
 
 import { dayMonth, fullMonth, indiaClock, indiaDate } from "@maneman/web-kit/dates";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
-import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const technicianPay = {
   /** The rate refused, with the most a visit may pay. */
@@ -120,6 +120,10 @@ export const technicianPay = {
     /** The month's visit and holiday pay sent to Frappe HR's payroll (docs/hr/frappe-hr-design.md). */
     payroll: {
       send: "Send to payroll",
+      /** Asked before a month is sent, with who it pays and how much. */
+      ask: (month: string) => keptWhole(`Send ${month} pay to payroll?`),
+      covers: (technicians: string, total: string) => dotted(technicians, total),
+      sendMonth: (month: string) => keptWhole(`Send ${month} pay`),
       /** The toast once a send has gone through. */
       sentNow: "Sent to payroll.",
       /** When it went, and who sent it; `by` is null for the monthly run. */

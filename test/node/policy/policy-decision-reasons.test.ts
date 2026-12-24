@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { needsReason } from "../../../src/policy/decision-reasons.ts";
 
 describe("decision reasons", () => {
-  it("asks a reason of a referral reward kept held, and none of one released", () => {
+  it("asks a reason of a referral reward refused, and none of one released", () => {
     expect(needsReason("referral", "approve")).toBe(false);
     expect(needsReason("referral", "reject")).toBe(true);
   });

@@ -78,6 +78,8 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "flows/SaidFoot.tsx": 1,
   "flows/SaidTop.tsx": 1,
   "flows/SendTest.tsx": 1,
+  // The act a question asks about, with the sum, the order, the lot or the month it is about to act on.
+  "lib/AskFirst.tsx": 1,
 };
 
 function filesUnder(directory: string): string[] {

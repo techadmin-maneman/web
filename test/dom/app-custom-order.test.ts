@@ -1,12 +1,13 @@
 // A custom order on the client's Home (apps/app/src/home/CustomOrderCard.tsx;
 // docs/decisions/0177-custom-orders-in-the-app.md): ready to order with a way to pay, paid, being made by the day
-// promised, or arrived; and nothing where it cannot be read.
+// promised, or arrived; and, where it cannot be read, Try again in its place while one waits on payment.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { forgetKept } from "@maneman/ui/useLoad";
 import { CustomOrderCard } from "../../apps/app/src/home/CustomOrderCard.tsx";
-import { home } from "../../apps/app/src/content.ts";
+import { errors, home } from "../../apps/app/src/content.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 
@@ -25,13 +26,15 @@ const order = (over: Record<string, unknown>) => ({
   ...over,
 });
 
-async function show(answer: Response, fitBooked = false) {
+const NOT_READ = { error: { code: "unavailable", request_id: "r-1" } };
+
+async function show(answer: Response, { fitBooked = false, toPay = false } = {}) {
   vi.stubGlobal(
     "fetch",
     contractChecked("client", () => Promise.resolve(answer)),
   );
   act(() => {
-    root.render(createElement(CustomOrderCard, { fitBooked }));
+    root.render(createElement(CustomOrderCard, { fitBooked, toPay, offline: false }));
   });
   await answered();
 }
@@ -47,6 +50,7 @@ afterEach(() => {
     root.unmount();
   });
   page.remove();
+  forgetKept();
   vi.unstubAllGlobals();
 });
 
@@ -73,12 +77,35 @@ describe("a custom order on Home", () => {
   });
 
   it("does not say we’ll message to book the fitting once it is booked", async () => {
-    await show(Response.json({ orders: [order({ status: "arrived" })] }), true);
+    await show(Response.json({ orders: [order({ status: "arrived" })] }), { fitBooked: true });
     expect(page.textContent).toBe(copy.arrived);
   });
 
-  it("shows nothing where its orders cannot be read", async () => {
-    await show(Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 }));
+  it("shows nothing where its orders cannot be read and none waits on payment", async () => {
+    await show(Response.json(NOT_READ, { status: 503 }));
     expect(page.textContent).toBe("");
+  });
+
+  it("says one to pay for did not load, and Try again hands its focus to the link to pay", async () => {
+    const answers = [Response.json(NOT_READ, { status: 503 })];
+    const orders = [order({ number: 2, status: "paid" }), order({ pay_url: "https://rzp.io/i/abc" })];
+    vi.stubGlobal(
+      "fetch",
+      contractChecked("client", () => Promise.resolve(answers.shift() ?? Response.json({ orders }))),
+    );
+    act(() => {
+      root.render(createElement(CustomOrderCard, { fitBooked: false, toPay: true, offline: false }));
+    });
+    expect(page.textContent).toBe("");
+    await answered();
+    const again = page.querySelector("button");
+    expect([page.querySelector("p")?.textContent, again?.textContent]).toEqual([copy.failed, errors.retry]);
+    again?.focus();
+    act(() => {
+      again?.click();
+    });
+    await answered();
+    expect(page.textContent).not.toContain(copy.failed);
+    expect(document.activeElement).toBe(page.querySelector("a"));
   });
 });

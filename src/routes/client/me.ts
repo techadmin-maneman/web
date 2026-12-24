@@ -39,6 +39,7 @@ import { offeredAmong, servicesOnDay } from "../../domain/booking/services.ts";
 import { homePrompts, promptFacts, whatHomeOffers } from "../../domain/clients/home-prompt.ts";
 import { currentAddress, liveContact } from "../../domain/clients/profile.ts";
 import { spendableCredits } from "../../domain/money/credits.ts";
+import { customOrdersOf } from "../../domain/purchasing/custom-orders.ts";
 import { heldOneVisitPrice, owedPayments, requestedOneVisitPrice } from "../../domain/money/one-visit-money.ts";
 import { pendingInviteOf } from "../../domain/referrals/referrals.ts";
 import { canRefer, clientStateOf, isFitted, missedVisit, nextVisit } from "../../domain/visits/client-visits.ts";
@@ -255,6 +256,16 @@ async function usageOf(c: Context<AppEnv>, personId: string) {
   return { usage_measured: measured, person_key: key };
 }
 
+/** What waits on a payment link ops sent: a first fit, any visit, a custom order. */
+async function waitsOnPayment(db: D1Database, personId: string, now: Date) {
+  const [held, orders] = await Promise.all([heldToPayOf(db, personId, now), customOrdersOf(db, personId)]);
+  return {
+    first_fit_held: held.some((each) => each.type === "first_fit"),
+    visit_held: held.length > 0,
+    custom_order_to_pay: orders.some((each) => each.status === "awaiting_payment"),
+  };
+}
+
 /** What the settings let the client book by themselves, and whether a fit is paid for before it. */
 const bookingSettings = (c: Context<AppEnv>) => ({
   self_serve: c.var.config.settings.selfServeBooking,
@@ -273,7 +284,7 @@ export function registerClientMe(app: App): void {
     // Each read is a trip to D1 and back, so the reads that need nothing from each other go together.
     const nameOnInvite = c.var.config.settings.referrerNameOnInvite;
     const missed = missedVisit(db, personId);
-    const heldToPay = heldToPayOf(db, personId, now);
+    const toPay = waitsOnPayment(db, personId, now);
     const usage = usageOf(c, personId);
     const refers = canRefer(db, personId);
     const alerts = homeAlerts(c, personId, now);
@@ -323,7 +334,7 @@ export function registerClientMe(app: App): void {
         next_visit: upcoming,
         consulted: fitted ? null : recap,
         being_booked: await beingBookedBody(db, underWay),
-        first_fit_held: (await heldToPay).some((each) => each.type === "first_fit"),
+        ...(await toPay),
         missed_visit: await missed,
         payment_owed: owed[0] ?? null,
         ...(await alerts),
