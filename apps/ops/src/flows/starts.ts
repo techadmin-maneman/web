@@ -1,12 +1,10 @@
 // What a flow may start from and be only for, as ops choose them: the starts by group, which flows have each already,
 // how often each may take someone, and whom a flow may be for (docs/decisions/0436-flows-as-data.md).
 
-import { dayOfStart, mayBothTake, type StartEvent } from "@rules/policy/flow-starts.ts";
+import { dayOfStart, mayBothTake, type FlowEvent, type StartEvent } from "@rules/policy/flow-starts.ts";
 import { FLOW_AUDIENCE, type FlowDefinition, type OnlyFor } from "@rules/policy/flows.ts";
-import type { Choice } from "@maneman/ui/Field";
 import { startWords as copy } from "../content/flow-making.ts";
 import { AUDIENCE, EVENTS, FACTS, flowPage, ONCE_FOR } from "../content/flows.ts";
-import type { FlowSummary } from "./flows-api.ts";
 import { upper } from "./step-words.ts";
 
 type Often = FlowDefinition["starts"][number]["often"];
@@ -32,7 +30,13 @@ export const START_GROUPS: Readonly<Record<keyof typeof copy.groups, readonly St
 
 export const startName = (event: StartEvent): string => upper(EVENTS[event]);
 
-type Started = Pick<FlowSummary, "id" | "name" | "on" | "starts" | "only_for">;
+interface Started {
+  readonly id: string;
+  readonly name: string;
+  readonly on: boolean;
+  readonly starts: readonly FlowEvent[];
+  readonly only_for: readonly OnlyFor[];
+}
 
 /** The flows on now that start from an event. */
 export const startedBy = (flows: readonly Started[], event: StartEvent): Started[] =>
@@ -88,7 +92,10 @@ export function onlyChoices(events: readonly StartEvent[], links: readonly Named
 }
 
 /** The box's choices, everyone first. */
-export const onlyOptions = (offered: readonly OnlyFor[], links: readonly NamedLink[]): readonly Choice[] => [
+export const onlyOptions = (
+  offered: readonly OnlyFor[],
+  links: readonly NamedLink[],
+): readonly (readonly [string, string])[] => [
   ["", flowPage.everyone],
   ...offered.map((only) => [onlyKey(only), onlyName(only, links)] as const),
 ];
