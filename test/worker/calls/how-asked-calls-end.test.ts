@@ -31,6 +31,8 @@ const asked = {
 };
 
 let line: Line;
+/** Whether anybody calls, and how many calls a day may have: as set, unless a test says otherwise. */
+let calling: { readonly isOn: boolean; readonly most: typeof limits };
 
 async function aFlow(more: object): Promise<void> {
   const at = after(-10).toISOString();
@@ -53,8 +55,11 @@ async function minute(at: number): Promise<void> {
   const pass = () => Promise.resolve(passOf({ db: env.DB, now, log, hours: 18, figures: FIGURES }));
   await moveTold({ db: env.DB, now, log }, () => Promise.resolve(FIGURES));
   await serveMadeFlows(env.DB, pass, await madeSources(env.DB));
-  const calling = { provider: line.provider, settings: { allowlist: [] }, requestId: "calls", limits };
-  await serveCalls(env.DB, pass, await madeSources(env.DB), { ...calling, budget: createCallBudget(40) });
+  const by = { settings: { allowlist: [] }, requestId: "calls", limits: calling.most };
+  await serveCalls(env.DB, pass, await madeSources(env.DB), {
+    ...{ ...by, provider: calling.isOn ? line.provider : null },
+    budget: createCallBudget(40),
+  });
 }
 
 const says = async (answer: "call" | "dont_call", at: number) =>
@@ -97,16 +102,33 @@ beforeEach(async () => {
   captureLogs();
   await markDatabase();
   line = LINES[0][1]();
+  calling = { isOn: true, most: limits };
   await insertPerson(PERSON, MOBILE, "Karan Bhatia");
   await aConsent(PERSON);
   await aLead(PERSON, { source: "form", created_at: after(-1).toISOString() });
 });
 
-const WAYS: readonly (readonly [string, () => Promise<unknown>])[] = [
+/** Each way it ends, and what one rung before comes to where that is not their last try: the wait for it ran out. */
+const WAYS: readonly (readonly [string, () => Promise<unknown>, "nothing_came"?])[] = [
   ["turned down", () => says("dont_call", 7)],
   ["left undecided", () => minute(26 * 60)],
   ["told not to call", () => toldNotToCall(7)],
   ["a wrong number to another flow", () => wrongElsewhere(7)],
+  [
+    "given a yes on a day with no call left",
+    async () => {
+      calling = { isOn: true, most: async () => ({ ...(await limits()), talks: 0 }) };
+      await says("call", 7);
+    },
+    "nothing_came",
+  ],
+  [
+    "still asked about as calling is switched off",
+    () => {
+      calling = { isOn: false, most: limits };
+      return Promise.resolve();
+    },
+  ],
   [
     "told not to call in its step's last minute",
     async () => {
@@ -117,9 +139,9 @@ const WAYS: readonly (readonly [string, () => Promise<unknown>])[] = [
 ];
 
 it.each(
-  WAYS.flatMap(([way, ends]) => [
+  WAYS.flatMap(([way, ends, ranOut = "no_answer"]) => [
     { way, ends, rung: 0, result: "not_called", hears: "thanks" },
-    { way, ends, rung: 1, result: "no_answer", hears: "quiet" },
+    { way, ends, rung: 1, result: ranOut, hears: "quiet" },
   ]),
 )("comes to $result where it was rung $rung times and is $way", async ({ ends, rung, result, hears }) => {
   await aFlow({ steps: [{ ...first, next: "asked" }, asked, thanks, quiet, end] });
@@ -171,6 +193,31 @@ it.each(RUNG)("comes to $result where it was rung $rung times and the visit is c
   if (then.rung === 1) await rungOnce();
   await run("UPDATE appointments SET status = 'cancelled'");
   await endsUnheard(then);
+});
+
+it("is asked about anew where the visit is moved, and comes to not called", async () => {
+  const ahead = { id: "day_before", kind: "wait", until: { before: "visit", by: { days: 1 } }, next: "first" };
+  await aFlow({
+    starts: [{ event: "visit_booked", often: "once_a_person" }],
+    steps: [ahead, { ...first, next: "asked" }, asked, thanks, quiet, end],
+  });
+  await aTechnician({ id: "t1" });
+  const visit = { id: "visit-1", person_id: PERSON, type: "service", status: "scheduled" } as const;
+  const starts = { window_start: after(DAY + 210).toISOString(), first_seen_at: after(-1).toISOString() };
+  await aVisit({ ...visit, ...starts, technician_id: "t1" });
+  await minute(0);
+  await run("UPDATE appointments SET window_start = ?1", after(3 * DAY + 210).toISOString());
+  for (const at of [1, 2]) await minute(at);
+  const asks = async () => (await env.DB.prepare("SELECT outcome FROM call_asks ORDER BY asked_at").all()).results;
+  expect(await asks()).toEqual([{ outcome: "let_go" }]);
+  expect(await heard()).toEqual([]);
+  await minute(2 * DAY);
+  expect(await asks()).toEqual([{ outcome: "let_go" }, { outcome: null }]);
+  await says("dont_call", 2 * DAY + 1);
+  await minute(2 * DAY + 2);
+  expect(line.asked).toEqual([]);
+  expect(await theStep()).toEqual({ state: "done", result: "not_called" });
+  expect(await heard()).toEqual([{ step: "thanks", result: "sent" }]);
 });
 
 it("hears nothing that says we rang where a reply takes them straight to the call's own check", async () => {
