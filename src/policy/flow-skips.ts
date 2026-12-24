@@ -5,6 +5,7 @@ import { textOf } from "./flow-edits.ts";
 import { followsOf, reachedFrom, type FlowDefinition, type FlowStep } from "./flows.ts";
 
 type Steps = ReadonlyMap<string, FlowStep>;
+const stepsById = ({ steps }: FlowDefinition): Steps => new Map(steps.map((step) => [step.id, step]));
 
 /** Where a wait skips to, and what follows it; null for one that does not, or whose skip leaves the flow. */
 function skipOf(steps: Steps, id: string): { readonly next: string; readonly to: string } | null {
@@ -38,7 +39,7 @@ function between(steps: Steps, { next, to }: { readonly next: string; readonly t
 
 /** Those waits, by their IDs. */
 export function skipsOver(was: FlowDefinition, now: FlowDefinition): ReadonlySet<string> {
-  const [old, held] = [was, now].map(({ steps }) => new Map(steps.map((step) => [step.id, step]))) as [Steps, Steps];
+  const [old, held] = [stepsById(was), stepsById(now)];
   const isOther = (id: string): boolean => {
     const [before, after] = [skipOf(old, id), skipOf(held, id)];
     if (before === null || before.to !== after?.to) return false;
