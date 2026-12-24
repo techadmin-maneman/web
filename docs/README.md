@@ -4,14 +4,15 @@ Where to read, by what you are here to do. The repository's own `README.md` says
 
 ## Start
 
-| Document                                 | Read it for                                                                                  |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------- |
-| [start-here.md](start-here.md)           | New to the code: the first hour, where each feature lives, and a first change walked through |
-| [walkthrough.md](walkthrough.md)         | The whole platform as its users meet it: a booking, a visit, a payment, a referral, an alert |
-| [getting-started.md](getting-started.md) | Everything running on your laptop, with stub vendors                                         |
-| [glossary.md](glossary.md)               | Which word means what, where one thing has several names                                     |
-| [front-ends.md](front-ends.md)           | The four front ends: how each is built, run, tested and deployed, and what they share        |
-| [patterns.md](patterns.md)               | How a screen is put together: the shared parts, sending, saying what happened, console pages |
+| Document                                 | Read it for                                                                                          |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| [start-here.md](start-here.md)           | New to the code: the first hour, where each feature lives, and a first change walked through         |
+| [walkthrough.md](walkthrough.md)         | The whole platform as its users meet it: a booking, a visit, a payment, a referral, an alert         |
+| [getting-started.md](getting-started.md) | Everything running on your laptop, with stub vendors                                                 |
+| [glossary.md](glossary.md)               | Which word means what, where one thing has several names                                             |
+| [front-ends.md](front-ends.md)           | The four front ends: how each is built, run, tested and deployed, and what they share                |
+| [design-standard.md](design-standard.md) | How every screen looks and works: the rules, what each action does, numbers and dates                |
+| [patterns.md](patterns.md)               | How a screen is put together: the shared parts, what asks first, saying what happened, console pages |
 
 ## Change
 

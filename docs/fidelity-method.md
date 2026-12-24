@@ -21,7 +21,7 @@ Any difference in type, spacing, colour or order is a defect, but for the depart
 
 ## The client and technician apps
 
-No harness pairs them now (ADR 0275). Their pairs were cropped from Phase 2's boards in `design/phase2`, frame by frame at 390 px; each app was since rebuilt to its redesign's prototype (`design/client-redesign/`, `design/tech-redesign/`), which draws no boards to crop a frame from, so the pairs compared the apps with a design they no longer follow, and the client app's run stopped at Home. Each change to either app is checked against its prototype screen by screen as it is reviewed (`.claude/rules/review-before-push.md`), at 360 and 390 px and, for the technician app, with its text at 130%. The Phase 2 pairs, their method and their departures from the boards are in this file's history before ADR 0275.
+No harness pairs them now (ADR 0275). Their pairs were cropped from Phase 2's boards in `design/phase2`, frame by frame at 390 px; each app was since rebuilt to its redesign's prototype (`design/client-redesign/`, `design/tech-redesign/`), which draws no boards to crop a frame from, so the pairs compared the apps with a design they no longer follow, and the client app's run stopped at Home. Each change to either app is checked against its approved drawing, screen by screen, as it is reviewed (`.claude/rules/review-before-push.md`), at 360 and 390 px and, for the technician app, with its text at 130%. The prototype shows the layout only. The Phase 2 pairs, their method and their departures from the boards are in this file's history before ADR 0275.
 
 ## The referral landing
 
