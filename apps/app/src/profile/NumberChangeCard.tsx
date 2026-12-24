@@ -94,7 +94,6 @@ function ProvingCodes({
         onCheck((["old", "new"] as const).filter((which) => !proven(which)));
       }}
     >
-      <p className={styles.cardBody}>{copy.codes}</p>
       {(["old", "new"] as const).map((which) => (
         <div key={which} className={styles.formField}>
           <p className={styles.formLabel} aria-hidden="true">
@@ -154,7 +153,6 @@ function StartChange({
       }}
     >
       {decided !== null && <Decided decided={decided} />}
-      <p className={styles.cardBody}>{copy.body}</p>
       <Field
         labelHidden
         announce

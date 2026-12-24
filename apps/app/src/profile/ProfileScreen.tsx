@@ -59,25 +59,13 @@ function ProfileRows({ now }: { now: Profile | null }) {
   return (
     <ListRows>
       {fitted && worn !== null && (
-        <ListRow
-          icon={CLIENT_ICONS.layers}
-          title={profileMenu.hairSystem}
-          meta={profileMenu.hairSystemMeta(worn.name)}
-          to="/hair-patch"
-          chevron
-        />
+        <ListRow icon={CLIENT_ICONS.layers} title={profileMenu.hairSystem} meta={worn.name} to="/hair-patch" chevron />
       )}
-      <ListRow
-        icon={CLIENT_ICONS.receipt}
-        title={profileMenu.payments}
-        meta={profileMenu.paymentsMeta}
-        to="/profile/payments"
-        chevron
-      />
+      <ListRow icon={CLIENT_ICONS.receipt} title={profileMenu.payments} to="/profile/payments" chevron />
       <ListRow
         icon={CLIENT_ICONS.flag}
         title={profileMenu.issues}
-        meta={openIssues(me) > 0 ? profileMenu.issuesMeta(openIssues(me)) : profileMenu.issuesNone}
+        meta={openIssues(me) > 0 ? profileMenu.issuesMeta(openIssues(me)) : undefined}
         to="/visits/issues"
         chevron
       />
@@ -88,13 +76,7 @@ function ProfileRows({ now }: { now: Profile | null }) {
         to="/profile/address"
         chevron
       />
-      <ListRow
-        icon={GLYPHS.shield}
-        title={profileMenu.privacy}
-        meta={profileMenu.privacyMeta}
-        to="/profile/privacy"
-        chevron
-      />
+      <ListRow icon={GLYPHS.shield} title={profileMenu.privacy} to="/profile/privacy" chevron />
       <ListRow
         icon={CLIENT_ICONS.chat}
         title={profileMenu.help}
@@ -102,13 +84,7 @@ function ProfileRows({ now }: { now: Profile | null }) {
         href={whatsappChat(whatsapp.number)}
         chevron
       />
-      <ListRow
-        icon={CLIENT_ICONS.user}
-        title={profileMenu.account}
-        meta={profileMenu.accountMeta}
-        to="/profile/account"
-        chevron
-      />
+      <ListRow icon={CLIENT_ICONS.user} title={profileMenu.account} to="/profile/account" chevron />
     </ListRows>
   );
 }
