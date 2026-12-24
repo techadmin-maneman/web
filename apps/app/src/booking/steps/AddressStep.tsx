@@ -24,9 +24,9 @@ export function AddressStep(props: {
   const copy = booking.address;
   return (
     <Frame title={profile.where} step={props.step} onClose={props.onClose}>
-      {props.address === null && (
-        <p className={styles.why} role={props.refused ? "alert" : undefined}>
-          {props.refused ? copy.refused : copy.why}
+      {props.address === null && props.refused && (
+        <p className={styles.why} role="alert">
+          {copy.refused}
         </p>
       )}
       <AddressForm address={props.address} saveLabel={copy.save} onSaved={props.onSaved} />
@@ -44,7 +44,7 @@ export function NotServedStep(props: { address: Address; onSaved: () => void; on
   return (
     <Frame title={profile.where} onClose={props.onClose}>
       <p className={styles.why} role="alert">
-        {copy.line(address.pincode)} {copy.body}
+        {copy.line(address.pincode)}
       </p>
       <AddressForm address={address} saveLabel={booking.address.save} onSaved={onSaved} />
       <ButtonLink

@@ -159,14 +159,6 @@
   }
 }
 
-/* The promise of any time picked, under the times. */
-.sheet .arrival {
-  margin-top: var(--sp-16);
-  font-size: var(--fs-13);
-  line-height: var(--lh-145);
-  color: var(--ink-500);
-}
-
 /* The time picked, over Continue. */
 .sheet .summary {
   margin-bottom: var(--sp-12);
@@ -237,17 +229,6 @@
 /* A credit covers it, or a code took some off: the price before, struck through. */
 .was {
   font-variant-numeric: tabular-nums;
-  color: var(--ink-500);
-}
-
-/* Razorpay's ways to pay, beside the lock. */
-.sheet .razorpay {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--sp-8);
-  margin-top: var(--sp-16);
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
   color: var(--ink-500);
 }
 
@@ -438,13 +419,7 @@
   margin: 0 0 var(--sp-12);
 }
 
-/* The outcome step. Within the sheet, so its margin outweighs the sheet's own for a paragraph. */
-.sheet .caption {
-  margin-bottom: var(--sp-16);
-  font-size: var(--fs-14);
-  color: var(--ink-500);
-}
-
+/* The outcome step. */
 .outcome {
   font-size: var(--fs-22);
   line-height: var(--lh-130);

@@ -99,7 +99,6 @@ test("takes a visit that costs nothing to Confirm, never to a payment", async ({
   await expect(confirm.getByText(appCopy.booking.pay.free, { exact: true })).toBeVisible();
   await expect(confirm.getByRole("button", { name: appCopy.booking.pay.confirm })).toBeVisible();
   await expect(confirm.getByRole("button", { name: new RegExp(`^${appCopy.booking.pay.pay("")}`) })).toHaveCount(0);
-  await expect(confirm.getByText(appCopy.booking.pay.razorpay)).toHaveCount(0);
 });
 
 test("says a visit moves or cancels free at any time where the booking is sold so", async ({ page }) => {

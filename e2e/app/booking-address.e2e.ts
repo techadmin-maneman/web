@@ -54,7 +54,6 @@ test("asks a client with no address for it first, then books", async ({ page }) 
   await openSheet(page);
   const where = page.getByRole("dialog", { name: appCopy.profile.where });
   await expect(where.getByText(appCopy.booking.step(1, 3))).toBeAttached();
-  await expect(where.getByText(appCopy.booking.address.why)).toBeVisible();
   await scanOf(page);
   await where.getByLabel(appCopy.profile.form.flat).fill("House 4417");
   await where.getByLabel(appCopy.profile.form.line1).fill("Tower C");

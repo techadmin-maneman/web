@@ -172,23 +172,16 @@ describe("a replacement's choice of hair system", () => {
     expect(page.textContent).toContain(copy.wasDue("Mane Man Active", "Sun 6 Dec"));
   });
 
-  it("says what a change means: its price and life, its service, and that the old one costs nothing", () => {
+  it("says what a change means: its service, and that the old one costs nothing", () => {
     draw(NATURAL);
     const said = page.querySelector('[role="status"]')?.textContent ?? "";
     expect(said).toContain(copy.from(copy.upgrade, "Mane Man Active", "Mane Man Natural"));
-    expect(said).toContain(copy.costs("Rs. 18,000", 6));
     expect(said).toContain(copy.serviceChanges("Rs. 2,000", "every 30 days", "Rs. 2,500", "every 30 days"));
     expect(said).toContain(copy.oldBack("Mane Man Active"));
   });
 
-  it("says a service that stays the same stays", () => {
-    expect(changeLine(ESSENTIAL, WORN, PACKAGES)).toBe(
-      [
-        copy.costs("Rs. 12,000", 4),
-        copy.serviceStays("Rs. 2,000", "every 30 days"),
-        copy.oldBack("Mane Man Active"),
-      ].join(" "),
-    );
+  it("says nothing of a service that stays the same", () => {
+    expect(changeLine(ESSENTIAL, WORN, PACKAGES)).toBe(copy.oldBack("Mane Man Active"));
   });
 
   it("still offers the choice without the packages' facts", () => {
