@@ -6500,6 +6500,20 @@
    "added": "2026-12-24",
    "ref": "e2e/ops/flow-new-steps.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M578",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a reach narrowed for one tight group: set on that group, at the widths and on the side where it is tight, never on the shared control; measured under a finger on a wide screen too, where icons are drawn smaller and stand closer than on a phone",
+   "source": "#1178 review round 5",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/presses.e2e.ts",
+   "automate": "test"
   }
  ]
 }
