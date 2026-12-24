@@ -43,6 +43,7 @@ interface Flow extends Omit<
   versions: Version[];
   links: { setting: string; key?: string; value: number | null }[];
   reminder_hour: number | null;
+  promotion_hours: { opens: number; closes: number; now: boolean };
   call_hours: { opens: number; closes: number };
   waiting: Record<string, number>;
   messages: {
@@ -50,6 +51,7 @@ interface Flow extends Omit<
     name: string | null;
     approved: boolean;
     consent: string | null;
+    promotional: boolean;
     en: { body: string; buttons: string[]; stop: string | null } | null;
     hi: { body: string } | null;
     hi_approved: boolean;
@@ -116,6 +118,16 @@ describe("the flows", () => {
     expect(after.links.map(({ value }) => value)).toEqual([41, 11]);
     expect(after.reminder_hour).toBe(19);
     expect(after.call_hours).toEqual({ opens: 660, closes: 1080 });
+  });
+
+  it("gives the hours of its promotional messages, whether they are on now, and which messages keep them", async () => {
+    // It is noon in India.
+    expect((await flow("own")).promotion_hours).toEqual({ opens: 540, closes: 1260, now: true });
+    await set("promotion_hours", { opens: 780, closes: 1260 });
+    const { promotion_hours: hours, messages } = await flow("own");
+    expect(hours).toEqual({ opens: 780, closes: 1260, now: false });
+    const kept = messages.flatMap(({ template, promotional }) => (promotional ? [template] : []));
+    expect(kept.toSorted()).toEqual(["own_patch_nudge_v1", "own_patch_welcome_v1"]);
   });
 
   it("tells, in the list and in the flow, of a wait its settings put before the one it follows", async () => {

@@ -1,6 +1,7 @@
 // A search box whose results open in a panel beneath it, under their groups' names (WAI-ARIA's combobox with a
-// listbox): the console's search, in its header and on a phone's search sheet. The arrow keys move through the
-// results, Enter opens the one moved to or the first, Escape closes the panel and a press outside it too.
+// listbox): the console's search, in its header and on a phone's search sheet, and a form's box with a long list. The
+// arrow keys move through the results. Enter chooses the one moved to, or the first once something is typed. Escape
+// closes the panel, and so does a press outside it; `inPlace`, it stays open until the form is sent.
 //
 //   <SearchMenu label={copy.search} value={text} onChange={setText} none={copy.none}
 //     groups={[{ key: "clients", name: copy.clients, results: [{ key, label, detail, onChoose }] }]} />
@@ -28,8 +29,8 @@ export interface SearchGroup {
   readonly results: readonly SearchResult[];
 }
 
-/** Whether the panel is open, the result moved to, and the box's keys: arrows to move, Enter to open, Escape out. */
-function useMenu(value: string, results: readonly SearchResult[], stands: boolean | undefined) {
+/** Whether the panel is open, the result moved to, and its keys: arrows to move, Enter to open, Escape out. */
+function useMenu(value: string, results: readonly SearchResult[], stands?: boolean, inPlace?: boolean) {
   const root = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState(false);
   const [active, setActive] = useState(-1);
@@ -40,14 +41,33 @@ function useMenu(value: string, results: readonly SearchResult[], stands: boolea
   }, [value]);
   useEffect(() => {
     if (!opened || stands !== undefined) return;
-    const away = (event: PointerEvent) => {
-      if (event.target instanceof Node && root.current?.contains(event.target) !== true) setOpened(false);
+    // In place it covers nothing, and shut by a press elsewhere it would move what was pressed: it goes as a form is sent.
+    const leaving = inPlace ? "submit" : "pointerdown";
+    const away = (event: Event) => {
+      // What is told to the document is of a node in it.
+      if (root.current?.contains(event.target as Node) !== true) setOpened(false);
     };
-    document.addEventListener("pointerdown", away);
+    document.addEventListener(leaving, away);
     return () => {
-      document.removeEventListener("pointerdown", away);
+      document.removeEventListener(leaving, away);
     };
-  }, [opened, stands]);
+  }, [opened, stands, inPlace]);
+  // Heard as the page has it, before the row it may be in puts its value back; and the drawer goes by the browser's own
+  // Escape, which only this stops.
+  useEffect(() => {
+    const menu = root.current;
+    if (!open || stands !== undefined || menu === null) return;
+    const escape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOpened(false);
+    };
+    menu.addEventListener("keydown", escape);
+    return () => {
+      menu.removeEventListener("keydown", escape);
+    };
+  }, [open, stands]);
   const choose = (result: SearchResult | undefined) => {
     if (result === undefined) return;
     setOpened(false);
@@ -64,10 +84,8 @@ function useMenu(value: string, results: readonly SearchResult[], stands: boolea
       setActive((now) => (now + step + results.length) % results.length);
     } else if (event.key === "Enter") {
       event.preventDefault();
-      choose(results[active] ?? results[0]);
-    } else if (event.key === "Escape" && open && stands === undefined) {
-      event.stopPropagation();
-      setOpened(false);
+      // With nothing typed, only one moved to: the first of a whole list is nobody's choice.
+      choose(results[active] ?? (value.trim() === "" ? undefined : results[0]));
     }
   };
   return {
@@ -81,6 +99,11 @@ function useMenu(value: string, results: readonly SearchResult[], stands: boolea
     },
   };
 }
+
+/** Brings the result moved to into what the list shows. */
+const inView = (option: HTMLElement | null): void => {
+  option?.scrollIntoView({ block: "nearest" });
+};
 
 /** The panel: each group's name over its results, the one moved to marked; a line where nothing is found. */
 function Results({
@@ -116,6 +139,7 @@ function Results({
                 role="option"
                 tabIndex={-1}
                 aria-selected={at === active}
+                ref={at === active ? inView : null}
                 className={styles.option}
                 onPointerDown={(event) => {
                   // The box keeps the keyboard, so the panel stays open until the choice is made.
@@ -146,6 +170,7 @@ export function SearchMenu({
   none,
   keyHint,
   open: stands,
+  inPlace,
   control,
   inputRef,
   className,
@@ -165,7 +190,9 @@ export function SearchMenu({
    * stays shut, as once a form's box holds the one chosen. Left out, it opens and closes over the page.
    */
   readonly open?: boolean;
-  /** What a form's row gives its box, whose name then goes to it: refused, the box is marked, and read with why. */
+  /** Opened, the panel moves down what follows the box: for a long list in a form, which would cover the rest of it. */
+  readonly inPlace?: boolean;
+  /** What a form's row gives its box, which its name then names: refused, the box is marked, and read with why. */
   readonly control?: FieldControl | undefined;
   readonly inputRef?: Ref<HTMLInputElement>;
   readonly className?: string | undefined;
@@ -173,13 +200,12 @@ export function SearchMenu({
   const id = useId();
   const shown = groups.filter((group) => group.results.length > 0);
   const results = shown.flatMap((group) => group.results);
-  const menu = useMenu(value, results, stands);
+  const menu = useMenu(value, results, stands, inPlace);
   const box = (own: FieldControl) => (
     <div className={boxStyles.box}>
       <Icon className={boxStyles.icon} d={GLYPHS.search} size="xs" />
       <TextInput
         {...own}
-        aria-label={control === undefined ? undefined : label}
         ref={inputRef}
         type="search"
         className={classes(boxStyles.input, keyHint !== undefined && styles.hinted)}
@@ -214,7 +240,11 @@ export function SearchMenu({
       ) : (
         <div className={boxStyles.search}>{box(control)}</div>
       )}
-      <div className={classes(styles.panel, stands === true && styles.inPlace)} data-ground="card" hidden={!menu.open}>
+      <div
+        className={classes(styles.panel, (inPlace ?? stands) === true && styles.inPlace)}
+        data-ground="card"
+        hidden={!menu.open}
+      >
         <Results id={id} label={label} groups={shown} active={menu.active} onChoose={menu.choose} />
         {value.trim() !== "" && results.length === 0 && <p className={styles.none}>{none}</p>}
       </div>

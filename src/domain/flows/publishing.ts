@@ -8,7 +8,9 @@ import {
   BESIDE,
   choicesRefused,
   flowsSharing,
+  goingOff,
   leftToOthers,
+  noneCameSince,
   switchingOff,
   withHadBy,
   type Others,
@@ -76,9 +78,13 @@ export async function putInForce(db: D1Database, given: Publishing): Promise<Pub
            engine = ${String(ENGINE)}
          WHERE flow_id = ?1 AND version = ?2 AND live_at IS NULL AND definition = ?3
            AND (SELECT MAX(l.version) FROM flow_versions l WHERE l.flow_id = ?1 AND l.live_at IS NOT NULL) IS ?6
-           AND (SELECT f.is_on FROM flows f WHERE f.id = ?1) = ?7 AND ${BESIDE} = ?8`,
+           AND (SELECT f.is_on FROM flows f WHERE f.id = ?1) = ?7 AND ${BESIDE} = ?8
+           AND ${noneCameSince("?10", "?4")}`,
       )
-      .bind(id, draft.version, draft.text, at, given.actor.id, live?.version ?? null, wasOn ? 1 : 0, beside, version),
+      .bind(
+        ...([id, draft.version, draft.text, at, given.actor.id, live?.version ?? null] as const),
+        ...([wasOn ? 1 : 0, beside, version, JSON.stringify(goingOff(others))] as const),
+      ),
     auditStatementWhen(db, opsEntry(given, "flow.publish", { kind: "flow", id }, detail), now, {
       sql: "changes() = 1",
       binds: [],

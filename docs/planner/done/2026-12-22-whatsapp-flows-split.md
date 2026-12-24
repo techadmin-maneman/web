@@ -73,7 +73,7 @@ Each pull request is a section of the plan. The drawings are in `../web-pr-21/.h
 ## Not in scope
 
 - Growth's cohort messages, the STOP answer and the after-hours reply (answer 7).
-- AI calls: the engine is made ready for them in PRs 29 and 30, and they are built in PRs 36 and 37: [ai-calls-in-flows](2026-12-22-ai-calls-in-flows.md).
+- AI calls: the engine is made ready for them in PRs 29 and 30, and they are built in PRs 36 and 37: [ai-calls-in-flows](../tickets/2026-12-22-ai-calls-in-flows.md).
 - Delaying or re-routing a message that goes at once (answer 1).
 
 ## Done when
@@ -88,15 +88,8 @@ Each pull request is a section of the plan. The drawings are in `../web-pr-21/.h
 
 ## Open
 
-To check again when each is built:
-
-- **PR 26** (branch read at a90c5e291): changes `chat-opened.ts`, `file-inbound.ts` and `waiting-chats.ts`, so a message from a number someone gave up opens a new chat. The "Replied" branch must follow the person, never the number.
-- **PR 26's migrations** 0310 and 0311 clash with main's 0310. Take migration and ADR numbers only after merging main.
-- **PR 27:** changes `messageInChat` for a number passed to a new person. Re-read it, and test that a run never follows the number to its new holder.
-- **PRs 23 and 24:** look for new shared drawer or table parts, and changes to the recall message.
-- **Templates:** re-list every template, `AWAITING_APPROVAL`, `HINDI_APPROVED` and `NEXT_VERSION`, and compare with MSG91's `--status`.
-- **PR 33, the stop button:** a send refuses a row that has lost the button that stops messages by comparing it with the code's text, and a missing
-  text the same way (`lostItsStop` and `missingFrom`, `src/domain/messages/template-rows.ts`). Once PR 33 takes the code's texts away, both need another
-  basis, such as the row's own category: a promotional text with no stop button is never sent.
-- **Message kinds and timers:** re-run the flows inventory (written at 4695bae89). The advance link has been added since, and any new kind needs an owning flow.
-- **Words page:** see whether production holds edited message words in `word_versions`. MSG91 ignores them today, so PR 28 must not start sending them.
+- A call nobody took runs until its longest is over, so a message "At once" behind it may go late in the evening. It is to end once it can ring nobody
+  any more, by the same reckoning as a call that was never placed.
+- After a release is taken back, a flow whose newest version only the later engine reads goes on by the version before, but the page can neither show nor
+  change it.
+- The rest is in [0449](../../decisions/0449-ops-make-flows.md), under Consequences.

@@ -45,7 +45,7 @@ function open(definition: FlowDefinition, id: string, mayChange = true) {
   const versions = [
     { version: 1, definition, published_at: "2026-12-01T00:00:00Z", published_by: null, problems: [], swapped: [] },
   ];
-  const kept = { mark: "m", locked: false, step_locks: {}, version: 1, versions };
+  const kept = { made: false, mark: "m", locked: false, step_locks: {}, version: 1, versions };
   const editing = mayChange ? editingOf(kept, definition, send) : null;
   const shown = { flow, tree: treeOf(flow), editing, choose: vi.fn(), add: vi.fn() } as unknown as FlowPage;
   const step = definition.steps.find((each) => each.id === id);

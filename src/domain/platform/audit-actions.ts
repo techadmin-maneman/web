@@ -391,6 +391,9 @@ export const AUDIT_ACTIONS = [
   "access.roles_use",
   "access.roles_back",
   // The WhatsApp flows (docs/decisions/0436-flows-as-data.md): a flow's draft kept, taken back, or put in force.
+  "flow.add",
+  "flow.copy",
+  "flow.rename",
   "flow.delete",
   "flow.draft",
   "flow.discard",

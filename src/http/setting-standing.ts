@@ -5,6 +5,7 @@ import { cityRules } from "../domain/cities/city-rules.ts";
 import { settingStates } from "../domain/platform/ops-settings.ts";
 import { leadsPastHorizon } from "../domain/purchasing/lead-horizon.ts";
 import { checkValue, settingNamed } from "../policy/ops-settings.ts";
+import { PROMOTION_TIMES } from "../policy/promotion-times.ts";
 import { cityConflict, type Conflict, type Standing } from "../policy/setting-relations.ts";
 
 export async function settingStanding(db: D1Database): Promise<Standing> {
@@ -30,6 +31,7 @@ export async function settingStanding(db: D1Database): Promise<Standing> {
     roughRadius: figure("checkin_radius_approximate_m"),
     unlockHour: figure("address_unlock_hour"),
     reminderHour: figure("reminder_hour"),
+    promotionsClose: figures("promotion_hours").closes ?? PROMOTION_TIMES.closes,
     workingHours: { opens: day.opens ?? 0, closes: day.closes ?? 24 },
     breakHours: { from: booking.break_from ?? 24, to: booking.break_to ?? 0 },
     taskDeadlines: figures("task_sla_hours"),

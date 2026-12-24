@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { ApprovedButton, TemplateForm } from "../../config/approved-templates.ts";
 import { isKnownTemplate, type TemplateName } from "../../config/message-templates.ts";
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
+import { ENGINE } from "../../policy/flows.ts";
 import {
   categoryOfOwn,
   isOwnMessage,
@@ -170,13 +171,14 @@ export type MessageChanged = { readonly outcome: "changed" | "conflict" | "kind_
 
 /**
  * In SQL, whether a flow sends the message ?6: one that is on, in the version in force, or any, in one that someone is
- * still in, as they finish it though it is off (a run's version is `versionOf`'s, src/domain/flows/runs.ts).
+ * still in, as they finish it though it is off (a run's version is `versionOf`'s, src/domain/flows/runs.ts). A version
+ * of a later release counts beside the one this release runs in its place.
  */
 const IS_SENT_NOW = `EXISTS (SELECT 1 FROM flows f JOIN flow_versions v ON v.flow_id = f.id
     JOIN json_each(v.definition, '$.steps') s
   WHERE s.value ->> '$.template' = ?6 AND s.value ->> '$.off' IS NOT 1
-    AND ((f.is_on = 1 AND v.version = (SELECT MAX(n.version) FROM flow_versions n
-        WHERE n.flow_id = f.id AND n.live_at IS NOT NULL))
+    AND ((f.is_on = 1 AND v.live_at IS NOT NULL AND v.version >= (SELECT MAX(n.version) FROM flow_versions n
+        WHERE n.flow_id = f.id AND n.live_at IS NOT NULL AND n.engine <= ${String(ENGINE)}))
       OR EXISTS (SELECT 1 FROM flow_runs r WHERE r.flow_id = f.id AND r.ended_at IS NULL
         AND COALESCE(r.on_version, r.walked_version, r.version) = v.version)))`;
 
@@ -268,16 +270,17 @@ export type MessageCopied =
   { readonly outcome: "copied"; readonly id: OwnMessageId } | { readonly outcome: "no_source" };
 
 /**
- * Copies a message under a name of its own, with versions of its own from the start. It goes as the template WhatsApp
- * passed the first's words as until its own change; words WhatsApp has not passed in both languages wait to be approved.
+ * What copies a message under a name of its own, with versions of its own from the start; null where it is not copied. It
+ * goes as the template WhatsApp passed the first's words as until its own change; words WhatsApp has not passed in both
+ * languages wait to be approved.
  */
-export async function copyMessage(
+export async function copyingMessage(
   db: D1Database,
   { from, name }: { readonly from: string; readonly name: string },
   written: Written,
-): Promise<MessageCopied> {
+): Promise<{ readonly id: OwnMessageId; readonly statements: readonly D1PreparedStatement[] } | null> {
   const source = await sourceOf(db, from);
-  if (source === null || !(isOwnMessage(from) || isTimed(from))) return { outcome: "no_source" };
+  if (source === null || !(isOwnMessage(from) || isTimed(from))) return null;
   const { kind, aboutVisit, copiedFrom } = source;
   const { going, goingApproved, next } = await messageWords(db, from);
   const forms: Forms =
@@ -290,7 +293,7 @@ export async function copyMessage(
     isPassed && going.en !== null && going.hi !== null
       ? { passed: { as: going.en.name, approved: goingApproved } }
       : {};
-  await db.batch([
+  const statements = [
     inserted(db, { id, name, kind, aboutVisit, copiedFrom, revision }, written),
     ...(forms.en === null && forms.hi === null
       ? []
@@ -299,6 +302,17 @@ export async function copyMessage(
           ...{ ownRevision: revision, ...passed },
         })),
     auditedAt(db, { action: "copy", id, detail: { from } }, revision, written),
-  ]);
-  return { outcome: "copied", id };
+  ];
+  return { id, statements };
+}
+
+export async function copyMessage(
+  db: D1Database,
+  copy: { readonly from: string; readonly name: string },
+  written: Written,
+): Promise<MessageCopied> {
+  const copying = await copyingMessage(db, copy, written);
+  if (copying === null) return { outcome: "no_source" };
+  await db.batch([...copying.statements]);
+  return { outcome: "copied", id: copying.id };
 }

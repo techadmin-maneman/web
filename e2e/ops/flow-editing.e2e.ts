@@ -158,7 +158,7 @@ test("says on the page that someone else published the draft, with no drawer lef
 });
 
 test("switches a flow off, those in it stopped too where asked, and on again", async ({ page }) => {
-  const off: Flow = { ...OPEN, on: false, in_it: 0 };
+  const off: Flow = { ...OPEN, on: false, in_it: 0, waiting: {} };
   let next = off;
   const server = await open(page, OPEN, (on) => ({
     "POST /api/flows/{id}/switch": (route) => {
@@ -186,9 +186,9 @@ test("switches a flow off, those in it stopped too where asked, and on again", a
 });
 
 test("asks once before a flow nobody is in goes off, and before a draft is discarded", async ({ page }) => {
-  const empty: Flow = { ...drafted(), in_it: 0 };
+  const empty: Flow = { ...drafted(), in_it: 0, waiting: {} };
   const server = await open(page, empty, (on) => ({
-    "POST /api/flows/{id}/discard": takes(on, { ...OPEN, in_it: 0 }),
+    "POST /api/flows/{id}/discard": takes(on, { ...OPEN, in_it: 0, waiting: {} }),
   }));
   await button(page, words.turn.off).click();
   await expect(page.getByText(words.turn.asks)).toBeVisible();

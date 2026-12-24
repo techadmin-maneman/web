@@ -1,93 +1,39 @@
-// A flow's own actions, at the right of its page's head: switched off or on, and its draft discarded or published.
+// A flow's own actions, at the right of its page's head: renamed, copied, switched off or on, its draft discarded or
+// published, and one never published deleted.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
-import { CancelButton } from "@maneman/ui/CancelButton";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
-import { Field } from "@maneman/ui/Field";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Notice } from "@maneman/ui/Notice";
-import { Segmented } from "@maneman/ui/Segmented";
 import { Toast } from "@maneman/ui/Toast";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useMemo, useState } from "react";
 import { editing as words } from "../content/flow-drawers.ts";
+import { firstPublish, making, sharing } from "../content/flow-making.ts";
 import { PageActions } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
-import styles from "./flow-screen.module.css";
+import { go, settingsPath } from "../route.ts";
 import { viewOf, type Flow } from "./flow-view.ts";
 import { flowsApi } from "./flows-api.ts";
 import { focusHead } from "./focus-head.ts";
+import { sayAt } from "./just-made.ts";
+import { CopyFlow, RenameFlow } from "./NameFlow.tsx";
 import { PublishDrawer } from "./PublishDrawer.tsx";
+import type { Others } from "./SharedStarts.tsx";
+import { SwitchOff, SwitchOn } from "./SwitchFlow.tsx";
 
-type Asked = "off" | "discard" | "publish";
+type Asked = "rename" | "copy" | "delete" | "on" | "off" | "discard" | "publish";
 type Sent = { readonly ok: true } | ({ readonly ok: false } & Failure);
-const CHOICES = [
-  ["finish", words.turn.choices.finish],
-  ["stop", words.turn.choices.stop],
-] as const;
 
-interface OffProps {
-  readonly flow: Flow;
-  readonly busy: boolean;
-  readonly refusal: string | null;
-  readonly off: (stopsThem: boolean) => void;
-  readonly onClose: () => void;
+/** That a flow is published, and which others went off with it. */
+function publishedWords({ version }: Pick<Flow, "version">, goingOff: readonly string[]): string {
+  const done = version === null ? firstPublish.done : words.publish.done;
+  return goingOff.length === 0 ? done : `${done} ${sharing.nowOff(goingOff)}`;
 }
 
-/** Whoever is in the flow finishes it, or is stopped too; with nobody in it there is only a yes to ask. */
-function SwitchOff({ flow, busy, refusal, off, onClose }: OffProps) {
-  const [them, setThem] = useState<"finish" | "stop">("finish");
-  const { turn } = words;
-  const inIt = flow.in_it ?? 0;
-  if (inIt === 0) {
-    return (
-      <ConfirmSheet
-        title={turn.asks}
-        body={turn.body}
-        yes={turn.off}
-        no={turn.keep}
-        onYes={() => {
-          off(false);
-        }}
-        onNo={onClose}
-      />
-    );
-  }
-  const foot = (
-    <>
-      <Button
-        variant="primary"
-        size="small"
-        busy={busy}
-        onClick={() => {
-          off(them === "stop");
-        }}
-      >
-        {turn.off}
-      </Button>
-      <CancelButton disabled={busy} onClick={onClose} />
-      {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
-    </>
-  );
-  return (
-    <FormDrawer title={turn.off} sub={flow.name} busy={busy} foot={foot} onClose={onClose}>
-      <Field label={turn.inIt(inIt)}>
-        {() => (
-          <Segmented
-            className={styles.choice}
-            label={turn.inIt(inIt)}
-            options={CHOICES}
-            value={them}
-            onChange={setThem}
-          />
-        )}
-      </Field>
-    </FormDrawer>
-  );
-}
+/** What was chosen of the other flows, where any was asked of. */
+const said = (others: Others) => (Object.keys(others).length === 0 ? {} : { others });
 
 /** What is asked before it is done, and what came of it: a drawer stays open while it is sent, a sheet does not. */
 function useAsked(flow: Flow, isPublishable: boolean, reread: () => Promise<void>) {
@@ -98,67 +44,150 @@ function useAsked(flow: Flow, isPublishable: boolean, reread: () => Promise<void
   const [busy, once] = useOneAtATime();
   // Someone else published or discarded it: the drawer goes, and does not open by itself at the next change.
   if (asked === "publish" && !isPublishable) setAsked(null);
-  const inDrawer = asked === "publish" || (asked === "off" && (flow.in_it ?? 0) > 0);
+  const inDrawer =
+    asked === "publish" ||
+    asked === "rename" ||
+    asked === "copy" ||
+    asked === "on" ||
+    (asked === "off" && (flow.in_it ?? 0) > 0);
   const ask = (what: Asked | null) => () => {
     setRefusal(null);
     setMoved(false);
     setAsked(what);
   };
-  const didIt = async (said: string) => {
+  const didIt = async (words: string) => {
     setAsked(null);
-    setDone(({ times }) => ({ times: times + 1, words: said }));
+    setDone(({ times }) => ({ times: times + 1, words }));
     await reread();
     focusHead();
   };
-  const send = (call: () => Promise<Sent>, said: string) =>
-    void once(async () => {
-      setRefusal(null);
-      if (!inDrawer) setAsked(null);
-      const answer = await call();
-      if (!answer.ok) {
-        setRefusal(errorText(words.errors, answer));
-        return;
-      }
-      await didIt(said);
-    });
-  /** Refused as the flow is no longer as it was read: read again, so that the drawer says what is so now. */
-  const publish = (mark: string) =>
-    void once(async () => {
+  /** Sends it, and says what came of it but for a refusal `heard` sees to; answers whether it was done. */
+  const send = async (
+    call: () => Promise<Sent>,
+    did: () => Promise<void>,
+    heard: (code: string) => boolean | Promise<boolean> = () => false,
+  ) => {
+    let isDone = false;
+    await once(async () => {
       setRefusal(null);
       setMoved(false);
-      const answer = await flowsApi.publish(flow.id, mark);
-      if (answer.ok) {
-        await didIt(words.publish.done);
-        return;
-      }
-      if (answer.code === "superseded") setMoved(true);
-      else setRefusal(errorText(words.errors, answer));
-      if (answer.status === 409) await reread();
+      if (!inDrawer) setAsked(null);
+      const answer = await call();
+      isDone = answer.ok;
+      if (answer.ok) await did();
+      else if (!(await heard(answer.code))) setRefusal(errorText(words.errors, answer));
     });
-  return { asked, ask, send, publish, done, isMoved, busy, refusal, inDrawer };
+    return isDone;
+  };
+  const turn = (on: boolean, stopsThem: boolean, others: Others = {}) =>
+    send(
+      () => flowsApi.turn(flow.id, { on, stop_them: stopsThem, ...said(others) }),
+      () => didIt(words.turn.done[on ? "on" : "off"]),
+      (code) => {
+        // Another flow starts then too: whether it stays on is asked, and nothing was switched yet.
+        if (code !== "shares_start" || asked === "on") return false;
+        setAsked("on");
+        return true;
+      },
+    );
+  /** Refused as the flow is no longer as it was read: read again, so that what is said is so now. */
+  const rereadAs = (moved: string) => async (code: string) => {
+    if (code === moved) setMoved(true);
+    await reread();
+    return code === moved;
+  };
+  const publish = (based_on: string, others: Others, goingOff: readonly string[]) =>
+    send(
+      () => flowsApi.publish(flow.id, { based_on, ...said(others) }),
+      () => didIt(publishedWords(flow, goingOff)),
+      rereadAs("superseded"),
+    );
+  const discard = (mark: string) =>
+    send(
+      () => flowsApi.discard(flow.id, mark),
+      () => didIt(words.discard.done),
+    );
+  const remove = () =>
+    send(
+      () => flowsApi.remove(flow.id),
+      () => {
+        const list = settingsPath("flows");
+        sayAt(list, making.remove.done);
+        go(list);
+        return Promise.resolve();
+      },
+      rereadAs("not_changeable"),
+    );
+  return { asked, ask, didIt, turn, publish, discard, remove, done, isMoved, busy, refusal, inDrawer };
 }
 
-function SwitchButton(props: { isOn: boolean; busy: boolean; off: () => void; on: () => void }) {
-  const { isOn, busy, off, on } = props;
-  return (
-    <Button
-      variant="outline"
-      size="small"
-      busy={busy}
-      icon={isOn ? ACTION_ICONS.powerOff : ACTION_ICONS.power}
-      onClick={isOn ? off : on}
-    >
-      {isOn ? words.turn.off : words.turn.on}
-    </Button>
-  );
-}
+type Acts = ReturnType<typeof useAsked>;
 
 /** What the drawer that publishes a flow reads; null where there is nothing to publish, or it cannot be read. */
 function publishable(flow: Flow) {
   const { draft_state: state } = flow;
-  const [live, draft] = [viewOf(flow, "live"), viewOf(flow, "draft")];
-  if (state === null || state.changes.length === 0 || live === null || draft === null) return null;
-  return { state, live, draft };
+  const draft = viewOf(flow, "draft");
+  if (state === null || draft === null) return null;
+  if (flow.version === null) return { state, live: null, draft };
+  const live = viewOf(flow, "live");
+  return state.changes.length === 0 || live === null ? null : { state, live, draft };
+}
+
+/** Whether a copy can be made: nothing of it is locked, as the server asks, and it has something to copy. */
+const mayCopy = (flow: Flow): boolean =>
+  flow.step_locks !== null &&
+  Object.keys(flow.step_locks).length === 0 &&
+  viewOf(flow, flow.version === null ? "draft" : "live")?.definition.steps.some(
+    ({ kind }) => kind === "message" || kind === "call",
+  ) === true;
+
+interface HeadProps {
+  readonly flow: Flow;
+  readonly acts: Acts;
+  readonly isPublishable: boolean;
+}
+
+function HeadButtons({ flow, acts: { ask, turn, busy }, isPublishable }: HeadProps) {
+  const isNew = flow.version === null;
+  const hasDraft = flow.versions.some((version) => version.published_at === null);
+  const quiet = { variant: "outline", size: "small", busy } as const;
+  return (
+    <PageActions>
+      <Button {...quiet} icon={ACTION_ICONS.pencil} onClick={ask("rename")}>
+        {making.rename}
+      </Button>
+      {mayCopy(flow) && (
+        <Button {...quiet} icon={ACTION_ICONS.copy} onClick={ask("copy")}>
+          {making.copy}
+        </Button>
+      )}
+      {isNew && (
+        <Button {...quiet} icon={ACTION_ICONS.trash} onClick={ask("delete")}>
+          {making.remove.button}
+        </Button>
+      )}
+      {!isNew && flow.on && (
+        <Button {...quiet} icon={ACTION_ICONS.powerOff} onClick={ask("off")}>
+          {words.turn.off}
+        </Button>
+      )}
+      {!isNew && !flow.on && (
+        <Button {...quiet} icon={ACTION_ICONS.power} onClick={() => void turn(true, false)}>
+          {words.turn.on}
+        </Button>
+      )}
+      {!isNew && hasDraft && flow.mark !== null && (
+        <Button {...quiet} icon={ACTION_ICONS.undo2} onClick={ask("discard")}>
+          {words.discard.button}
+        </Button>
+      )}
+      {isPublishable && (
+        <Button {...quiet} variant="primary" icon={ACTION_ICONS.rocket} onClick={ask("publish")}>
+          {words.publish.button}
+        </Button>
+      )}
+    </PageActions>
+  );
 }
 
 /** What came of a press, for a screen reader too. */
@@ -168,80 +197,70 @@ const Said = ({ tone, children }: { tone: "bad" | "warning"; children: string })
   </Notice>
 );
 
+/** The question asked in a sheet, before its flow or its draft is gone. */
+function SheetAsked({ flow, acts }: { flow: Flow; acts: Acts }) {
+  const { asked, ask, discard, remove } = acts;
+  const { mark } = flow;
+  if (asked === "delete") {
+    return (
+      <ConfirmSheet
+        title={making.remove.asks(flow.name)}
+        body={making.remove.body}
+        yes={making.remove.button}
+        no={making.remove.keep}
+        onYes={() => void remove()}
+        onNo={ask(null)}
+      />
+    );
+  }
+  if (asked !== "discard" || mark === null) return null;
+  const changes = flow.draft_state?.changes.length ?? 0;
+  return (
+    <ConfirmSheet
+      title={words.discard.asks(changes)}
+      body={words.discard.body}
+      yes={words.discard.button}
+      no={words.discard.keep(changes)}
+      onYes={() => void discard(mark)}
+      onNo={ask(null)}
+    />
+  );
+}
+
 export function FlowActions({ flow, reread }: { flow: Flow; reread: () => Promise<void> }) {
   const may = useAccess().mayCall("POST /api/flows/{id}/switch");
   const ready = useMemo(() => publishable(flow), [flow]);
-  const acts = useAsked(flow, ready !== null, reread);
-  const { asked, ask, send, publish, done, isMoved, busy, refusal, inDrawer } = acts;
-  if (!may || flow.locked) return null;
-  const { discard } = words;
+  const live = useMemo(() => viewOf(flow, "live"), [flow]);
   const { mark } = flow;
-  const changes = flow.draft_state?.changes.length ?? 0;
-  const hasDraft = flow.versions.some((version) => version.published_at === null);
-  const turned = (on: boolean, stopsThem: boolean) => {
-    send(() => flowsApi.turn(flow.id, { on, stop_them: stopsThem }), words.turn.done[on ? "on" : "off"]);
-  };
+  const isPublishable = ready !== null && mark !== null;
+  const acts = useAsked(flow, isPublishable, reread);
+  if (!may || flow.locked) return null;
+  const { asked, ask, didIt, turn, publish, done, isMoved, busy, refusal, inDrawer } = acts;
+  const drawer = { busy, refusal, onClose: ask(null) };
   return (
     <>
-      <PageActions>
-        <SwitchButton
-          isOn={flow.on}
-          busy={busy}
-          off={ask("off")}
-          on={() => {
-            turned(true, false);
-          }}
-        />
-        {hasDraft && mark !== null && (
-          <Button variant="outline" size="small" busy={busy} icon={ACTION_ICONS.undo2} onClick={ask("discard")}>
-            {discard.button}
-          </Button>
-        )}
-        {ready !== null && mark !== null && (
-          <Button variant="primary" size="small" busy={busy} icon={ACTION_ICONS.rocket} onClick={ask("publish")}>
-            {words.publish.button}
-          </Button>
-        )}
-      </PageActions>
+      <HeadButtons flow={flow} acts={acts} isPublishable={isPublishable} />
       {refusal !== null && !inDrawer && <Said tone="bad">{refusal}</Said>}
-      {isMoved && ready === null && <Said tone="warning">{words.publish.gone}</Said>}
+      {isMoved && asked === null && <Said tone="warning">{words.publish.gone}</Said>}
       {done.times > 0 && <Toast key={done.times}>{done.words}</Toast>}
-      {asked === "publish" && ready !== null && mark !== null && (
+      {asked === "publish" && isPublishable && (
         <PublishDrawer
           {...ready}
+          {...drawer}
           isMoved={isMoved}
-          busy={busy}
-          refusal={refusal}
           reread={reread}
-          onPublish={() => {
-            publish(mark);
-          }}
-          onClose={ask(null)}
+          onPublish={(others, goingOff) => publish(mark, others, goingOff)}
         />
       )}
-      {asked === "off" && (
-        <SwitchOff
-          flow={flow}
-          busy={busy}
-          refusal={refusal}
-          off={(stopsThem) => {
-            turned(false, stopsThem);
-          }}
-          onClose={ask(null)}
-        />
+      {asked === "rename" && (
+        <RenameFlow flow={flow} reread={reread} onRenamed={() => didIt(making.renamed)} onClose={ask(null)} />
       )}
-      {asked === "discard" && mark !== null && (
-        <ConfirmSheet
-          title={discard.asks(changes)}
-          body={discard.body}
-          yes={discard.button}
-          no={discard.keep(changes)}
-          onYes={() => {
-            send(() => flowsApi.discard(flow.id, mark), discard.done);
-          }}
-          onNo={ask(null)}
-        />
+      {asked === "copy" && <CopyFlow flow={flow} onClose={ask(null)} />}
+      {asked === "off" && <SwitchOff {...drawer} flow={flow} off={(stopsThem) => void turn(false, stopsThem)} />}
+      {asked === "on" && live !== null && (
+        <SwitchOn {...drawer} live={live} on={(others) => turn(true, false, others)} />
       )}
+      <SheetAsked flow={flow} acts={acts} />
     </>
   );
 }

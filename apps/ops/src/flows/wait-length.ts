@@ -30,7 +30,7 @@ export function countsFrom(flow: FlowRead, step: Wait): { readonly all: readonly
   const { until } = step;
   const now: Counted =
     "before" in until ? { side: "before", moment: until.before } : { side: "after", moment: until.after };
-  const offered = countedAt(flow.definition, step.id);
+  const offered = countedAt(flow, step.id);
   const at = offered.findIndex(({ side, moment }) => side === now.side && sameMoment(moment, now.moment));
   return at === -1 ? { all: [now, ...offered], at: 0 } : { all: offered, at };
 }

@@ -9,6 +9,7 @@ import { answer, empty, fails, json, type Answers } from "./fixtures.ts";
 import { drafted, FLOWS, OPEN, wordsAsked } from "./fixtures/flows.ts";
 import { holding } from "./fixtures/whoami.ts";
 import { drawers, editing } from "../../apps/ops/src/content/flow-drawers.ts";
+import { flowPage } from "../../apps/ops/src/content/flows.ts";
 import { said } from "../../apps/ops/src/content/said.ts";
 import { CLOSE, DISMISS, EDITING } from "../../packages/ui/words.ts";
 
@@ -219,6 +220,35 @@ test("warns on the wait that makes a message's words untrue, and on no other ste
   await at(page, "few_hours").click();
   await expect(drawerOf(page, drawers.titles.wait)).toContainText("3 hours after the demo");
   await expect(warning).toHaveCount(0);
+});
+
+test("says the hours a promotional message goes in, and who waits for them, and neither of any other", async ({
+  page,
+}) => {
+  const [version] = OPEN.versions;
+  if (!version?.definition) throw new Error("the fixture has lost its version");
+  const { definition } = version;
+  const steps = definition.steps.map((step) =>
+    step.id === "last_nudge" && step.kind === "message" ? { ...step, goes: "any_time" as const } : step,
+  );
+  await open(page, {
+    ...OPEN,
+    versions: [{ ...version, definition: { ...definition, steps } }],
+    promotion_hours: { opens: 600, closes: 1200, now: false },
+    waiting: { ...OPEN.waiting, last_nudge: 3 },
+  });
+  // It is on a path folded as the page opens.
+  await button(page, flowPage.openAll).click();
+  await at(page, "last_nudge").click();
+  const drawer = page.getByRole("dialog");
+  await expect(drawer).toContainText(flowPage.fromTo("10 am", "8 pm"));
+  await expect(drawer.getByRole("link", { name: drawers.changeHours })).toHaveAttribute("href", /promotion_hours/);
+  await expect(drawer).toContainText(drawers.waitingUntil(3, "10 am"));
+  await page.keyboard.press("Escape");
+  await at(page, "follow_up").click();
+  await expect(drawer).toContainText(drawers.consent);
+  await expect(drawer).not.toContainText(flowPage.fromTo("10 am", "8 pm"));
+  await expect(drawer).not.toContainText(drawers.waitingNow);
 });
 
 test("only reads a message's words, new and past, for a Care manager", async ({ page }) => {

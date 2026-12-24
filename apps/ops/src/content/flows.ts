@@ -12,7 +12,7 @@ type Audience = Exclude<Extract<FlowDefinition["only_for"][number], string>, Flo
 /** What starts a flow, said after "Starts when". */
 export const EVENTS: Readonly<Record<FlowEvent, string>> = {
   number_left: "someone leaves their number",
-  messaged_us: "someone messages us on WhatsApp",
+  messaged_us: "someone new messages us on WhatsApp",
   tryon_done: "a try-on is done",
   area_not_served: "someone asks for an area we don’t serve",
   area_opened: "an area opens",
@@ -75,7 +75,7 @@ export const OFTEN: Readonly<Record<FlowDefinition["starts"][number]["often"], s
   every_time: "Every time",
   anew: "Every time, starting again",
   once_a_subject: "Once a visit",
-  once_a_person: "Once a client",
+  once_a_person: "Once a person",
 };
 
 /** Once for what the start is about, where that is not a visit. */
@@ -489,7 +489,14 @@ export const flows = {
     status: "Status",
     toDo: "To do",
   },
-  status: { locked: "Locked", on: "On", off: "Off" },
+  status: { locked: "Locked", on: "On", off: "Off", unpublished: "Not published" },
+  /** What a flow never published waits for; one with words at WhatsApp says how many. */
+  firstPublish: {
+    empty: "No messages or calls yet",
+    steps: "Steps to put right",
+    words: "Words to approve",
+    ready: "Ready to publish",
+  },
   outOfOrder: "Step out of order",
   hasOutOfOrder: (flow: string) => `${flow} has a step out of order.`,
   swapped: (wait: string, before: string) => `“${wait}” comes after “${before}”, which it should come before.`,
@@ -504,10 +511,14 @@ export const flows = {
     refused: "New words refused by WhatsApp",
     unreadable: "New words can’t be read",
   },
+  /** Of one ops published that nobody has come to since. */
+  nobodyYet: "Nobody in it yet",
   inItNow: (clients: number, older: number) =>
     `${counted(clients, "client", "clients")} in it now${older === 0 ? "" : `, ${String(older)} on an older version`}`,
   inItShort: (clients: number) => `${String(clients)} in it now`,
   waiting: (clients: number) => `${String(clients)} waiting`,
+  /** For the hours of promotional messages to open. */
+  waitingFor: (clients: number, time: string) => `${String(clients)} waiting for ${time}`,
 };
 
 /** The labels of a step's ways out (src/flows/flow-tree.ts). */

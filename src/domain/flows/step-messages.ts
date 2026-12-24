@@ -11,6 +11,7 @@ import { templatesToShow } from "../messages/template-rows.ts";
 import { samplesOf, wordedSamplesOf } from "../messages/template-samples.ts";
 import { messageWords } from "../messages/wordings.ts";
 import { timesIn } from "../messages/words-in-time.ts";
+import { isPromotion } from "./promotions.ts";
 
 interface Words {
   readonly body: string;
@@ -27,6 +28,8 @@ export interface StepMessage {
   readonly approved: boolean;
   /** Null for one that needs no consent. */
   readonly consent: MessageConsent | null;
+  /** Whether it goes only in the hours of promotional messages. */
+  readonly promotional: boolean;
   /** Null for a sign-in code, whose words are WhatsApp's own. */
   readonly en: Words | null;
   /** Null where no Hindi is written. */
@@ -66,6 +69,7 @@ async function ownStepMessage(db: D1Database, id: OwnMessageId): Promise<Said[]>
       name: message.name,
       approved: isGoing,
       consent: consentOfOwn(message.kind),
+      promotional: message.kind === "promotional",
       en: wordsOf(en, wordedSamplesOf(id, "en")),
       hi: wordsOf(hi, wordedSamplesOf(id, "hi")),
       hi_approved: isGoing,
@@ -88,6 +92,7 @@ export async function stepMessages(db: D1Database, versions: readonly FlowDefini
     name: null,
     approved: approved || worded !== null,
     consent: consentOfMessage(template),
+    promotional: isPromotion(template),
     en:
       worded === null ? wordsOf(forms.en, samplesOf(name, "en")) : wordsOf(worded.en, wordedSamplesOf(template, "en")),
     hi:

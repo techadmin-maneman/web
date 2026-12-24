@@ -108,11 +108,15 @@ export const AFTER_FIT: Source = { ...FIT, waits: ["few_hours", "first_days", "w
 /** The review asked for a week after a first fit. */
 export const REVIEW: Source = { ...FIT, waits: ["week"] };
 
+/** Whether the visit `a` is its client's second service done. */
+export const IS_SECOND_SERVICE = `a.type = 'service' AND a.status = 'completed' AND a.deleted_at IS NULL
+  AND (SELECT COUNT(*) FROM appointments s WHERE s.person_id = a.person_id AND s.type = 'service'
+    AND s.status = 'completed' AND s.deleted_at IS NULL AND s.window_start < a.window_start) = 1`;
+
 const SECOND_SERVICE: Followed = {
   event: "service_done",
   types: ["service"],
-  also: `(SELECT COUNT(*) FROM appointments s WHERE s.person_id = a.person_id AND s.type = 'service'
-    AND s.status = 'completed' AND s.deleted_at IS NULL AND s.window_start < a.window_start) = 1`,
+  also: IS_SECOND_SERVICE,
 };
 
 /** The invite for a friend, a few hours after the second service. */

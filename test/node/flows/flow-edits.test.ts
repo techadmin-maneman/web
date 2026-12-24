@@ -202,6 +202,33 @@ describe("an edit of a flow", () => {
     ).toEqual([]);
   });
 
+  it("may not have one go at once after a call that a wait in days with no time of day leads to", () => {
+    const goes = { ...message("nudge", "end"), goes: "any_time" as const };
+    const ring = (next: string, none = next) =>
+      ({
+        ...{ id: "ring", kind: "call", script: { en: "", hi: "" }, asks: [], tries: 1, hours_apart: 1 },
+        ...{ hours: { from: 10, to: 19 }, longest: { days: 1 }, if_none: none, next },
+      }) as const satisfies FlowStep;
+    const night = ["nudge goes at once after a wait in days"];
+    const after = (call: FlowStep) => flow([wait("day", 1, "ring"), call, goes, end]);
+    // Whichever way it is come to: somebody who may not be called is past it that minute.
+    for (const call of [ring("nudge"), ring("nudge", "end"), ring("end", "nudge")])
+      expect(madeEditProblems(after(call))).toEqual(night);
+    expect(madeEditProblems(after({ ...ring("end", "nudge"), off: true }))).toEqual(night);
+    const base = after(ring("end"));
+    expect(editProblems(base, fromTheHour(base, after(ring("nudge"))), {})).toEqual([]);
+    // A time of day at the wait, or no wait in days before the call, leaves it as it is.
+    const at: FlowStep = {
+      ...{ id: "day", kind: "wait", next: "ring" },
+      until: { after: "visit", by: { days: 1 }, at: "10:00" },
+    };
+    for (const steps of [
+      [at, ring("nudge"), goes, end],
+      [ring("nudge"), goes, end],
+    ])
+      expect(madeEditProblems(flow(steps))).toEqual([]);
+  });
+
   it("may link to no setting the flow did not, nor add to one it does", () => {
     const linked = (by: object) =>
       flow([

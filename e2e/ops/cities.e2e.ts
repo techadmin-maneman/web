@@ -264,20 +264,25 @@ test("shows a city’s own rule beside the national one, and gives it back to th
 });
 
 // A city's own figure may not break the national rule it keeps within; the record says which, in a sentence.
-test("says a city’s reminder time can’t go out after the address unlocks", async ({ page }) => {
-  await open(page, {
-    "PATCH /api/cities/{name}/rules/{rule}": json(
-      { error: { code: "figures_conflict", fields: ["reminder_hour", "address_unlock_hour"], request_id: "test" } },
-      422,
-    ),
+for (const [what, held, words] of [
+  ["go out after the address unlocks", "address_unlock_hour", copy.rules.conflicts.reminder_hour],
+  ["wait for promotional hours to end", "promotion_hours.closes", copy.rules.conflicts.promotion_hours],
+] as const) {
+  test(`says a city’s reminder time can’t ${what}`, async ({ page }) => {
+    await open(page, {
+      "PATCH /api/cities/{name}/rules/{rule}": json(
+        { error: { code: "figures_conflict", fields: ["reminder_hour", held], request_id: "test" } },
+        422,
+      ),
+    });
+    const record = await recordOf(page, "Mumbai");
+    await record.getByRole("button", { name: `${EDITING.change} ${copy.rules.names.reminder_hour}` }).click();
+    const box = record.getByRole("textbox", { name: copy.rules.names.reminder_hour });
+    await box.fill("21");
+    await box.press("Enter");
+    await expect(page.getByText(words, { exact: true })).toBeVisible();
   });
-  const record = await recordOf(page, "Mumbai");
-  await record.getByRole("button", { name: `${EDITING.change} ${copy.rules.names.reminder_hour}` }).click();
-  const box = record.getByRole("textbox", { name: copy.rules.names.reminder_hour });
-  await box.fill("21");
-  await box.press("Enter");
-  await expect(page.getByText(copy.rules.conflicts.reminder_hour, { exact: true })).toBeVisible();
-});
+}
 
 test("opens a city's own price on the GST its kind of thing carries, theirs to change", async ({ page }) => {
   await open(page);

@@ -13,17 +13,18 @@ import { flowPage as copy, flows } from "../content/flows.ts";
 import { useRecordHead, useRecordTitle } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useIsPhone } from "../lib/media.ts";
-import { settingsPath } from "../route.ts";
+import { flowPath, settingsPath } from "../route.ts";
 import { AddDrawer } from "./AddDrawer.tsx";
 import { addsIn, type Adding, type AddKind } from "./adding.ts";
 import { FlowActions } from "./FlowActions.tsx";
 import { FlowCanvas } from "./FlowCanvas.tsx";
 import { FlowRows } from "./FlowRows.tsx";
 import type { Editing } from "./editing.ts";
+import { JustMade } from "./JustMade.tsx";
 import { foldable, foldedAtFirst, pathsAround, treeOf } from "./flow-tree.ts";
 import { viewOf, type Chosen, type Flow, type FlowPage, type FlowView, type Shown } from "./flow-view.ts";
 import { flowsApi } from "./flows-api.ts";
-import { reachWords, waitWords } from "./step-words.ts";
+import { flowReaches, waitWords } from "./step-words.ts";
 import { StepDrawer } from "./StepDrawer.tsx";
 import { placesIn } from "./drawer-words.ts";
 import { useEditing } from "./useEditing.ts";
@@ -163,7 +164,10 @@ function FlowRecord({ flow, reread }: { flow: Flow; reread: () => Promise<void> 
   useRecordTitle(flow.name);
   useRecordHead(
     useMemo(() => {
-      const standing = flow.on ? "on" : "off";
+      const isNew = flow.version === null;
+      const turned = flow.on ? "on" : "off";
+      const standing = isNew ? "unpublished" : turned;
+      const tone = flow.on && !flow.locked ? "done" : "neutral";
       const changes = flow.draft_state?.changes.length ?? 0;
       const published = flow.versions.find(({ version }) => version === flow.version)?.published_at ?? null;
       return {
@@ -171,13 +175,15 @@ function FlowRecord({ flow, reread }: { flow: Flow; reread: () => Promise<void> 
         badges: [
           {
             words: flows.status[flow.locked ? "locked" : standing],
-            tone: flow.on && !flow.locked ? "done" : "neutral",
+            tone: isNew ? "attention" : tone,
           },
           ...(changes === 0 ? [] : [{ words: flows.notPublished(changes), tone: "attention" } as const]),
         ],
         facts: [
-          ...(view === null ? [] : [reachWords(view.definition.steps)]),
-          ...(flow.in_it === null ? [] : [flows.inItNow(flow.in_it, flow.on_older)]),
+          ...(view === null ? [] : [flowReaches(view.definition.steps)]),
+          ...(flow.in_it === null
+            ? []
+            : [flow.nobody_yet ? flows.nobodyYet : flows.inItNow(flow.in_it, flow.on_older)]),
           ...(flow.locked || published === null ? [] : [flows.published(published)]),
         ],
       };
@@ -187,8 +193,11 @@ function FlowRecord({ flow, reread }: { flow: Flow; reread: () => Promise<void> 
   return (
     <div className={styles.page}>
       <FlowActions flow={flow} reread={reread} />
+      <JustMade path={flowPath(flow.id)} />
       {view.isOutOfOrder && <Notice tone="warning">{orderWords(view)}</Notice>}
-      {hasDraft && <Segmented label={words.version} options={SHOWN} value={asked} onChange={setAsked} />}
+      {hasDraft && flow.version !== null && (
+        <Segmented label={words.version} options={SHOWN} value={asked} onChange={setAsked} />
+      )}
       <Steps flow={view} editing={editing} reread={reread} />
     </div>
   );

@@ -142,7 +142,8 @@ export async function setCallWords(db: D1Database, given: CallWordsGiven, writte
       ? db
           .prepare(
             `INSERT INTO call_wordings (words, revision, set_by, set_at, id, flow_id, step, version)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) ON CONFLICT (flow_id, step, version) DO NOTHING`,
+             SELECT ?1, ?2, ?3, ?4, ?5, id, ?7, ?8 FROM flows WHERE id = ?6
+             ON CONFLICT (flow_id, step, version) DO NOTHING`,
           )
           .bind(...by, crypto.randomUUID(), flow, step, (approved?.version ?? 0) + 1)
       : db

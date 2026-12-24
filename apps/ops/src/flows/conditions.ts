@@ -38,7 +38,7 @@ export function asksFor(
   at: number,
   before = stepsBefore(flow.definition, id),
 ): Condition[] {
-  const answers = answersOf(flow.id);
+  const answers = answersOf(flow.id, flow.made);
   const now = paths[at]?.when ?? [];
   const taken = new Set(paths.flatMap(({ when }) => when.map(keyOf)));
   const free = [

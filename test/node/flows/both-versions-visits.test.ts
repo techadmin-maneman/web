@@ -10,6 +10,7 @@ import { EVENING_BEFORE, TWO_HOURS_BEFORE } from "../../../src/domain/flows/visi
 import { createLogger } from "../../../src/log.ts";
 import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
 import { PERSON_LIMITS } from "../../../src/policy/person-limits.ts";
+import { PROMOTION_TIMES } from "../../../src/policy/promotion-times.ts";
 import { asD1, migratedDatabase } from "../d1-over-sqlite.ts";
 
 const FIGURES = {
@@ -18,6 +19,7 @@ const FIGURES = {
   nextVisitDays: NEXT_VISIT_DAYS,
   ownPatchNudgeDays: 3,
   personLimits: PERSON_LIMITS,
+  promotionTimes: PROMOTION_TIMES,
 };
 const HOURS = { national: 18, cities: new Map([["Pune", 20]]) };
 const AT_NOON = "2026-09-22T06:30:00.000Z";

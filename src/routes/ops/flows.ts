@@ -1,5 +1,4 @@
-// The WhatsApp flows, behind Access (Growth; docs/decisions/0436-flows-as-data.md): as they stand, and a draft of one kept,
-// discarded and published.
+// The WhatsApp flows, behind Access (Growth; docs/decisions/0436-flows-as-data.md), and the draft of one.
 
 import { z } from "@hono/zod-openapi";
 import { actorOf } from "../../http/audit.ts";
@@ -11,7 +10,9 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { discardDraft, publishDraft, saveDraft } from "../../domain/flows/drafts.ts";
 import { deleteFlow } from "../../domain/flows/publishing.ts";
 import { switchFlow } from "../../domain/flows/switching.ts";
-import { changesIn, flowInFull, listFlows, type Flow } from "../../domain/flows/flows.ts";
+import { FIRST_PUBLISH, firstPublishes, type FirstPublish } from "../../domain/flows/first-publish.ts";
+import { changesIn, flowInFull, listFlows, settingValues, type Flow } from "../../domain/flows/flows.ts";
+import { mayCopy } from "../../domain/flows/making.ts";
 import { stepMessages } from "../../domain/flows/step-messages.ts";
 import { callsToApprove } from "../../domain/flows/call-wordings.ts";
 import { wordingStandings } from "../../domain/messages/wordings.ts";
@@ -32,7 +33,7 @@ const flowFields = {
   problems: ProblemsSchema,
   in_it: z.union([z.number().int(), z.null()]).openapi({
     description:
-      "How many clients are in it now, from what starts it on; null for a flow that holds nobody, whose messages go at once.",
+      "How many clients are in it now, from what starts it on; null for a flow that holds nobody: one never published, or one whose messages go at once.",
   }),
 };
 
@@ -58,6 +59,11 @@ const FlowSummarySchema = z
     }),
     version: z.union([z.number().int(), z.null()]).openapi({ description: "The version in force, if any." }),
     ...publishedFields,
+    made: z.boolean().openapi({ description: "Whether ops made it, rather than a release." }),
+    copyable: z.boolean().openapi({ description: "Whether it may be copied: nothing of it is locked." }),
+    first_publish: z.union([z.enum(FIRST_PUBLISH), z.null()]).openapi({
+      description: "What one never published waits for before it can be; null for one that was, or cannot be read.",
+    }),
     draft: z.union([z.number().int(), z.null()]).openapi({ description: "The draft's number; null without one." }),
     draft_changes: z.union([z.number().int(), z.null()]).openapi({
       description: "How many changes the draft holds; null without one, or where it cannot be read.",
@@ -81,13 +87,14 @@ const FlowVersionSchema = z
   .strict()
   .openapi("FlowVersion");
 
-const FlowSchema = z
+export const FlowSchema = z
   .object({
     ...flowFields,
     step_locks: z.union([StepLocks, z.null()]).openapi({
       description:
         "The steps no edit may change: all of one, or its place alone. Null where they cannot be read, so none may be.",
     }),
+    made: z.boolean(),
     version: z.union([z.number().int(), z.null()]).openapi({ description: "The version in force, if any." }),
     versions: z.array(FlowVersionSchema).openapi({ description: "Every version, newest first; the draft among them." }),
     links: z
@@ -104,6 +111,13 @@ const FlowSchema = z
     reminder_hour: z.union([z.number().int(), z.null()]).openapi({
       description: "The hour in India `from_reminder_hour` stands for now, but in a city with an hour of its own.",
     }),
+    promotion_hours: z
+      .object({ opens: z.number().int(), closes: z.number().int(), now: z.boolean() })
+      .strict()
+      .openapi({
+        description:
+          "The times its promotional messages go between, in minutes past midnight in India, and whether they may go now.",
+      }),
     call_hours: z.object({ opens: z.number().int(), closes: z.number().int() }).strict().openapi({
       description:
         "The times set for every call, in minutes past midnight in India; a step's own hours are cut to them.",
@@ -115,12 +129,18 @@ const FlowSchema = z
     calls_to_approve: z.array(z.string()).openapi({
       description: "The calls whose new words no one has approved, by their step's ID.",
     }),
+    campaign_links: z.array(z.object({ id: z.string(), name: z.string() }).strict()).openapi({
+      description: "The campaign links any of its versions is only for, but one deleted since.",
+    }),
     waiting: z.record(z.string(), z.number().int()).openapi({
       description:
         "How many clients stand at each step of the version in force, by step, one who has just started it at the first wait still to come; one still on another version is in none.",
     }),
     awaiting_yes: z.record(z.string(), z.number().int()).openapi({
       description: "Of those, how many stand at a call that waits for Growth to say whether their number may be rung.",
+    }),
+    nobody_yet: z.boolean().openapi({
+      description: "Whether ops made it, it is published, and nobody has come to it since.",
     }),
     on_older: z.number().int().openapi({
       description: "How many clients are still on a version before the one in force, which they finish on.",
@@ -163,10 +183,12 @@ const flowRoute = opsRoute({
 });
 
 const Edited = { based_on: z.string().regex(/^[0-9a-f]{64}$/) };
-const params = z.object({ id: z.string().min(1).max(64) });
+export const params = z.object({ id: z.string().min(1).max(64) });
 const MOVED = "superseded: someone changed or published it since; read the flow again";
 const LOCKED = "not_changeable: no one may change it, or its version in force cannot be read";
-const answered = { 200: { description: "The flow as it is now", ...json(z.object({ flow: FlowSchema }).strict()) } };
+export const answered = {
+  200: { description: "The flow as it is now", ...json(z.object({ flow: FlowSchema }).strict()) },
+};
 
 const draftRoute = opsRoute({
   method: "post",
@@ -271,10 +293,11 @@ interface Standings {
   readonly newWords: ReadonlyMap<string, WordingStanding>;
   /** The calls whose new words no one has approved, by flow. */
   readonly calls: ReadonlyMap<string, ReadonlySet<string>>;
+  readonly firsts: ReadonlyMap<string, FirstPublish>;
 }
 
-function summaryOf(flow: Flow, { unapproved, newWords, calls }: Standings) {
-  const { id, name, on, locked, in_force, draft, problems, in_it } = flow;
+function summaryOf(flow: Flow, { unapproved, newWords, calls, firsts }: Standings) {
+  const { id, name, on, locked, in_force, draft, problems, in_it, made } = flow;
   const definition = shownOf(flow);
   const messages = definition?.steps.flatMap((step) => (step.kind === "message" ? [step.template] : [])) ?? [];
   // One switched off waits on nobody: its card says nothing of its new words, and publishing asks nothing of them.
@@ -303,6 +326,9 @@ function summaryOf(flow: Flow, { unapproved, newWords, calls }: Standings) {
     version: in_force?.version ?? null,
     published_at: in_force?.published_at ?? null,
     published_by: in_force?.published_by ?? null,
+    made,
+    copyable: mayCopy(flow),
+    first_publish: firsts.get(id) ?? null,
     draft: draft?.version ?? null,
     draft_changes: changesIn(flow),
   };
@@ -311,14 +337,14 @@ function summaryOf(flow: Flow, { unapproved, newWords, calls }: Standings) {
 const callsOn = (c: Context<AppEnv>): boolean => c.var.deps.calling !== null;
 
 /** The flow as the page reads it; null for none of that ID. */
-async function flowBody(c: Context<AppEnv>, id: string) {
+export async function flowBody(c: Context<AppEnv>, id: string) {
   const flow = await flowInFull(c.env.DB, id, { now: c.var.deps.now(), log: c.var.log, callsOn: callsOn(c) });
   if (flow === null) return null;
   const { in_force, draft: _, ...shown } = flow;
   return { flow: { ...shown, version: in_force?.version ?? null } };
 }
 
-const REFUSALS = { gone: "not_found", locked: "not_changeable", moved: "superseded" } as const;
+export const REFUSALS = { gone: "not_found", locked: "not_changeable", moved: "superseded" } as const;
 
 function registerDrafts(app: App): void {
   const editOf = (c: Context<AppEnv>, id: string, based_on: string) => ({
@@ -382,13 +408,14 @@ export function registerOpsFlows(app: App): void {
   app.openapi(listRoute, async (c) => {
     const flows = await listFlows(c.env.DB, c.var.deps.now(), c.var.log);
     const definitions = flows.flatMap((flow) => shownOf(flow) ?? []);
-    const [{ messages: said }, newWords, calls] = await Promise.all([
+    const [{ messages: said }, newWords, calls, firsts] = await Promise.all([
       stepMessages(c.env.DB, definitions),
       wordingStandings(c.env.DB),
       callsToApprove(c.env.DB),
+      firstPublishes(c.env.DB, flows, { valueOf: () => settingValues(c.env.DB), callsOn: callsOn(c) }),
     ]);
     const unapproved = new Set(said.flatMap(({ template, approved }) => (approved ? [] : [template])));
-    return c.json({ flows: flows.map((flow) => summaryOf(flow, { unapproved, newWords, calls })) }, 200);
+    return c.json({ flows: flows.map((flow) => summaryOf(flow, { unapproved, newWords, calls, firsts })) }, 200);
   });
 
   app.openapi(flowRoute, async (c) => {
