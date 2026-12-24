@@ -6535,6 +6535,34 @@
    "added": "2026-12-24",
    "ref": "test/dom/ops-library-changes.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M578",
+   "class": "async",
+   "triggers": [
+    "write",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a write whose answer was lost, seen done when its record was read again: its kept key is let go, or the same write asked for later is answered by the first and said to be done when it is not",
+   "source": "PR 48, review rounds 3 and 4; mended in PR 49",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-call-kind-sending.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M579",
+   "class": "async",
+   "triggers": [
+    "write",
+    "form"
+   ],
+   "check": "automated",
+   "text": "an add answered by nothing, or by an error with no code of ours, is said to be unconfirmed, never failed, and the list behind it is read again",
+   "source": "PR 48, review round 3; mended in PR 49",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-call-kinds.test.ts",
+   "automate": "test"
   }
  ]
 }
