@@ -94,5 +94,6 @@ export function saysFirst(first: CameFirst, today: string): string {
 /** The same over the page, which has what they changed now: it is to be read before anything else is pressed. */
 export function saysFirstOverPage(first: CameFirst, today: string): string {
   const words = saysFirst(first, today);
-  return first.what === "changed" || changesIn(first).length > 0 ? `${words} ${copy.first.lookAgain}` : words;
+  const isUnread = first.what === "changed" || (first.what === "approved" && first.changes.length > 0);
+  return isUnread ? `${words} ${copy.first.lookAgain}` : words;
 }

@@ -11,7 +11,9 @@ import { linesToRead, type Part } from "../../apps/ops/src/call-kinds/changed-li
 import type { Kind, KindList } from "../../apps/ops/src/call-kinds/kinds-api.ts";
 import { callKinds as copy } from "../../apps/ops/src/content/call-kinds.ts";
 import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
+import { said } from "../../apps/ops/src/content/said.ts";
 import { MEDIA } from "../../packages/brand/breakpoints.ts";
+import { CLOSE } from "../../packages/ui/words.ts";
 import { changesBetween, newKind, type CallKindShape } from "../../src/policy/call-kinds.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -62,6 +64,25 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const typeName = (name: string) => {
+  act(() => {
+    const box = document.querySelector("input");
+    if (box === null) throw new Error("no name box");
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, name);
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+};
+const pressNamed = (name: string) => {
+  act(() => {
+    const named = [...document.querySelectorAll("button")].filter(
+      (each) => (each.getAttribute("aria-label") ?? each.textContent) === name,
+    );
+    const last = named.at(-1);
+    if (last === undefined) throw new Error(`no button "${name}"`);
+    last.click();
+  });
+};
+
 describe("the kinds of call", () => {
   it("each tell their team, whether calls go by them, and the one thing they wait for", async () => {
     act(() => {
@@ -85,33 +106,50 @@ describe("the kinds of call", () => {
   it("are added for a team the person manages alone, and a name taken is said at its box", async () => {
     const onAdded = vi.fn();
     act(() => {
-      root.render(createElement(AddKind, { list: LIST, onAdded, onCancel: () => undefined }));
+      root.render(createElement(AddKind, { list: LIST, onAdded, onClose: () => undefined }));
     });
-    const [team, from] = page.querySelectorAll("select");
+    const [team, from] = document.querySelectorAll("select");
     expect([...(team?.options ?? [])].map(({ value }) => value)).toEqual(["growth"]);
     expect(from?.options).toHaveLength(LIST.kinds.length + 1);
-    const name = page.querySelector("input");
+    typeName(" Service due ");
     act(() => {
-      if (name === null) return;
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(name, " Service due ");
-      name.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    act(() => {
-      page.querySelector<HTMLButtonElement>("button[type=submit]")?.click();
+      document.querySelector<HTMLButtonElement>("button[type=submit]")?.click();
     });
     await answered();
     expect(sent).toEqual([{ name: "Service due", team: "growth", copy_from: null }]);
-    expect(page.textContent).toContain(copy.errors.twice);
+    expect(document.body.textContent).toContain(copy.errors.twice);
     expect(onAdded).not.toHaveBeenCalled();
 
     // The kind may have been added, so it is not said to have failed.
     isLost = true;
     act(() => {
-      page.querySelector<HTMLButtonElement>("button[type=submit]")?.click();
+      document.querySelector<HTMLButtonElement>("button[type=submit]")?.click();
     });
     await answered();
-    expect(page.textContent).toContain(UNCONFIRMED);
+    expect(document.body.textContent).toContain(UNCONFIRMED);
   });
+
+  it.each(["Cancel", CLOSE])(
+    "are not left half added by %s unasked, and nothing is asked with nothing typed",
+    (leave) => {
+      const onClose = vi.fn();
+      act(() => {
+        root.render(createElement(AddKind, { list: LIST, onAdded: () => undefined, onClose }));
+      });
+      pressNamed(leave);
+      expect(onClose).toHaveBeenCalledOnce();
+
+      typeName("Winter offer");
+      pressNamed(leave);
+      expect(onClose).toHaveBeenCalledOnce();
+      expect(document.body.textContent).toContain(said.unsaved.body(["name"]));
+      pressNamed(said.unsaved.no);
+      expect(document.querySelector("input")?.value).toBe("Winter offer");
+      pressNamed(leave);
+      pressNamed(said.unsaved.yes);
+      expect(onClose).toHaveBeenCalledTimes(2);
+    },
+  );
 
   it("mark what is new in their words, and show those on calls now beside them", () => {
     const by = { by: "asha@team.test", at: "2026-12-20T05:30:00.000Z" };

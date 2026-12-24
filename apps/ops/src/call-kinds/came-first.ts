@@ -12,8 +12,8 @@ export type CameFirst =
   | { readonly what: "approved"; readonly by: Did; readonly changes: readonly KindChange[] }
   /** Another team has the kind now, so it is not theirs to change. */
   | { readonly what: "team"; readonly team: Kind["team"] }
-  /** Who let a draft go is not told. */
-  | { readonly what: "discarded" }
+  /** Who let a draft go is not told; `changes` has what calls go by where the draft said otherwise. */
+  | { readonly what: "discarded"; readonly changes: readonly KindChange[] }
   | { readonly what: "changed"; readonly by: Did | null; readonly changes: readonly KindChange[] };
 
 /** The version a change is made over: the draft, else the one calls go by. */
@@ -35,9 +35,10 @@ export function cameFirst(read: Kind, now: Kind): CameFirst | null {
     return { what: "changed", by: now.draft.set, changes: changesBetween(newestShape(read), now.draft.shape) };
   }
   const { live } = now;
+  const changes = live === null ? [] : changesBetween(newestShape(read), live.shape);
   return live?.approved && live.version !== read.live?.version
-    ? { what: "approved", by: live.approved, changes: changesBetween(newestShape(read), live.shape) }
-    : { what: "discarded" };
+    ? { what: "approved", by: live.approved, changes }
+    : { what: "discarded", changes };
 }
 
 /** Whether the draft as it was read is what calls go by now: it was approved, by whoever `by` is. */

@@ -257,6 +257,8 @@ export const callKinds = {
     addAgain: "Add it again to put it with theirs.",
     lookAgain: "Look again before you go on.",
     theirs: (who: string, part: KindChange["part"]) => `${who}’s ${nouns[part]}`,
+    /** Over what stands of a part once a draft was let go, as nobody is named. */
+    onCalls: (part: KindChange["part"]) => `On calls now: ${nouns[part]}`,
   },
   add: "Add kind",
   name: "Name",

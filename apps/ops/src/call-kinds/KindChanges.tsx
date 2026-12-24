@@ -48,14 +48,19 @@ export function PartRead({ title, part, ...compared }: PartProps) {
   );
 }
 
-/** What somebody else changed since the kind was read: a text whole, to be put with one's own, and of a list its lines. */
+/**
+ * What stands since the kind was read, by whoever changed it, or as on calls now where a draft was let go: a text whole,
+ * to be put with one's own, and of a list its lines.
+ */
 export function Theirs({ first, since, now }: { first: CameFirst | null; since: Shape; now: Kind }) {
-  if (first?.what !== "changed" && first?.what !== "approved") return null;
+  if (first === null) return null;
+  const titleOf = (part: Part) =>
+    "by" in first ? copy.first.theirs(whoDid(first.by), part) : copy.first.onCalls(part);
   const parts = [...new Set(changesIn(first).map(({ part }) => part))];
   return parts.map((part) => (
     <PartRead
       key={part}
-      title={copy.first.theirs(whoDid(first.by), part)}
+      title={titleOf(part)}
       part={part}
       before={isText(part) ? null : since}
       now={newestShape(now)}

@@ -69,6 +69,8 @@ async function added(page: Page): Promise<string> {
   await drawer.getByLabel(copy.name).fill(name);
   await button(drawer, copy.add).click();
   await expect(drawer).toBeHidden();
+  await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
+  await keyboardGoesOn(page);
   await page.getByRole("link", { name, exact: true }).click();
   await expect(heading(page, name)).toBeVisible();
   return name;

@@ -21,12 +21,7 @@ const did = (by: string) => ({ by, at: NOW });
 const WHOAMI = {
   signed_in_as: ASHA,
   sign_out: null,
-  staff: {
-    enforced: false,
-    listed: true,
-    roles: [],
-    may_call: ["GET /api/flows", "GET /api/flows/{id}"],
-  },
+  staff: { enforced: false, listed: true, roles: [], may_call: ["GET /api/flows", "GET /api/flows/{id}"] },
   cities: [],
   every_city: true,
 };
@@ -54,8 +49,7 @@ const version = (number: number, shape: Shape, set: string, approved: string | n
 function kindOf(changes: Partial<Kind> = {}): Kind {
   return {
     ...{ id: "demo_booking", name: "Demo booking", team: "growth", mine: true, retired: null, keeps: false },
-    ...{ used_by: [], held_by: [], history: [], revision: revision() },
-    ...{ files: [], too_long: null },
+    ...{ used_by: [], held_by: [], history: [], files: [], too_long: null, revision: revision() },
     ...{ live: version(1, LIVE, ASHA, ASHA), draft: version(2, DRAFT, ASHA, null) },
     ...changes,
   };
@@ -215,6 +209,9 @@ const rohitChangesAndApproves = (changes: Partial<Shape>) => () => {
   rohitChanges(changes)();
   rohitApproves();
 };
+const discarded = () => {
+  kind = { ...kind, draft: null, revision: revision() };
+};
 const rohitApproves = () => {
   kind = { ...kind, live: version(2, kind.draft?.shape ?? LIVE, ASHA, ROHIT), draft: null, revision: revision() };
 };
@@ -285,12 +282,7 @@ describe("a kind of call's change", () => {
 
   it.each([
     ["taken out", rohitChanges({ finds: LIVE.finds })],
-    [
-      "discarded with its draft",
-      () => {
-        kind = { ...kind, draft: null, revision: revision() };
-      },
-    ],
+    ["discarded with its draft", discarded],
   ])("of an answer %s meanwhile puts it back once pressed again", async (_, theirs) => {
     await open();
     await press("Day that suits");
@@ -547,6 +539,17 @@ describe("two people at one kind of call", () => {
       await press(copy.save);
       expect(document.querySelector("dialog")).toBeNull();
     }
+  });
+
+  it.each(AT_ONCE)("read what calls go by of its $part, the draft discarded, before it is replaced", async (at) => {
+    kind = kindOf({ live: version(1, { ...LIVE, ...at.theirs }, ASHA, ASHA) });
+    await open();
+    await press(at.opener);
+    act(at.mine);
+    first = discarded;
+    await press(copy.save);
+    expect(alerts()).toEqual([`${copy.first.discarded} ${at.again}`]);
+    for (const words of [copy.first.onCalls(at.part), at.reads]) expect(top().textContent).toContain(words);
   });
 
   it.each(AT_ONCE)("approve only what they read of its $part", async (at) => {
