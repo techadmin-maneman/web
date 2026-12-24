@@ -65,7 +65,7 @@ const makeAsks = (db: D1Database, now: Date): D1PreparedStatement =>
     .prepare(
       `INSERT INTO call_asks (id, call_id, person_id, flow_id, flow_step, asked_at)
        SELECT lower(hex(randomblob(16))), c.id, c.person_id, c.flow_id, c.flow_step, ?1 FROM calls c
-       WHERE ${waitsForYesSql("c", "?1")}
+       WHERE c.state = 'due' AND ${waitsForYesSql("c", "?1")}
          AND NOT EXISTS (SELECT 1 FROM call_asks a WHERE a.call_id = c.id AND a.outcome IS NULL)
        LIMIT 100 ON CONFLICT DO NOTHING`,
     )

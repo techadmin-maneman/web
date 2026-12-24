@@ -12,7 +12,9 @@ import { OVER, waitsForYesSql } from "./call-asks.ts";
 import { stepSql } from "./calls.ts";
 
 /** Which of its flow's calls call `c` is, from 1. */
-const nthSql = (c: string): string => `(SELECT COUNT(*) FROM flow_versions v, json_each(v.definition, '$.steps') s
+export const nthSql = (
+  c: string,
+): string => `(SELECT COUNT(*) FROM flow_versions v, json_each(v.definition, '$.steps') s
     WHERE v.flow_id = ${c}.flow_id AND v.version = ${c}.flow_version AND s.value ->> '$.kind' = 'call'
       AND s.key <= (SELECT own.key FROM json_each(v.definition, '$.steps') own WHERE own.value ->> '$.id' = ${c}.flow_step))`;
 

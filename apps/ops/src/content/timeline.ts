@@ -4,7 +4,7 @@
 
 import { quantity } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import type { ToldResult } from "@rules/policy/calls.ts";
+import type { AskOutcome, ToldResult } from "@rules/policy/calls.ts";
 
 /** What a call of the assistant's came to. */
 const RESULTS: Readonly<Record<ToldResult, string>> = {
@@ -75,6 +75,13 @@ export const timeline = {
     transcript: "Transcript",
     assistant: "Assistant",
   },
+  /** What came of a call to a number nobody had proved. */
+  callAsk: {
+    call: "Call agreed, number not proved",
+    dont_call: "Call turned down, number not proved",
+    passed: "Not called, nobody decided in time",
+    proved: "Number proved, so the call went",
+  } satisfies Readonly<Record<AskOutcome, string>>,
   /** A message one of our flows sent. */
   message: (name: string) => `WhatsApp, ${name}`,
   followUp: (when: string | null) => (when === null ? "Follow-up set" : keptWhole(`Follow-up set for ${when}`)),

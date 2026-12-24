@@ -537,6 +537,7 @@ export const flowPage = {
   unread: "Can’t be read",
   inIt: (clients: number) => `· ${String(clients)} in it now`,
   beingCalled: (clients: number) => `${String(clients)} being called`,
+  waitingForYes: (clients: number) => `${String(clients)} waiting for a yes`,
   tries: (many: number, from: string, to: string) => `Up to ${counted(many, "try", "tries")}, ${from} to ${to}`,
   rightAfter: "Right after, even if they reply",
   open: (path: string) => `Open: ${path}`,

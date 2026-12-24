@@ -58780,6 +58780,83 @@ Request body:
         "kind": {
           "type": "string",
           "enum": [
+            "call_ask"
+          ]
+        },
+        "flow": {
+          "type": "string",
+          "description": "The name of the flow whose call it was."
+        },
+        "nth": {
+          "type": "integer",
+          "description": "Which of the flow's calls it was, from 1."
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "call",
+            "dont_call",
+            "passed",
+            "proved"
+          ],
+          "description": "What came of a call to a number nobody had proved; passed is that nobody decided in time."
+        }
+      },
+      "required": [
+        "id",
+        "at",
+        "by",
+        "kind",
+        "flow",
+        "nth",
+        "outcome"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "One line's alone, within its kind."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "by": {
+          "type": "object",
+          "properties": {
+            "side": {
+              "type": "string",
+              "enum": [
+                "client",
+                "staff",
+                "technician",
+                "nobody"
+              ]
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "side",
+            "name"
+          ],
+          "additionalProperties": false,
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
             "message"
           ]
         },
@@ -75249,6 +75326,13 @@ Request body:
       },
       "description": "How many clients stand at each step of the version in force, by step, one who has just started it at the first wait still to come; one still on another version is in none."
     },
+    "awaiting_yes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "description": "Of those, how many stand at a call that waits for Growth to say whether their number may be rung."
+    },
     "on_older": {
       "type": "integer",
       "description": "How many clients are still on a version before the one in force, which they finish on."
@@ -75291,6 +75375,7 @@ Request body:
     "messages",
     "calls_to_approve",
     "waiting",
+    "awaiting_yes",
     "on_older",
     "mark",
     "draft_state"

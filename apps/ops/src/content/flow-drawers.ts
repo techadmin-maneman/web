@@ -73,6 +73,8 @@ export const drawers = {
   /** Past the next one, or where not all come to one next. */
   skipsTo: (wait: string) => `Skips to “${wait}”`,
   waitingNow: "Waiting now",
+  forYes: (people: number) => `${counted(people, "person", "people")}, for a yes`,
+  openTasks: "Open Tasks",
 
   if: "If",
   orIf: "Or if",

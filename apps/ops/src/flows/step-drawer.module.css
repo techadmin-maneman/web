@@ -17,6 +17,13 @@
   }
 }
 
+/* A row's words with a link beneath them. */
+.over {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-8);
+}
+
 .note {
   margin-bottom: var(--sp-16);
 }

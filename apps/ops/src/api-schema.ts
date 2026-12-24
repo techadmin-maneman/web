@@ -40506,6 +40506,28 @@ export interface components {
                 name: string | null;
             };
             /** @enum {string} */
+            kind: "call_ask";
+            /** @description The name of the flow whose call it was. */
+            flow: string;
+            /** @description Which of the flow's calls it was, from 1. */
+            nth: number;
+            /**
+             * @description What came of a call to a number nobody had proved; passed is that nobody decided in time.
+             * @enum {string}
+             */
+            outcome: "call" | "dont_call" | "passed" | "proved";
+        } | {
+            /** @description One line's alone, within its kind. */
+            id: string;
+            /** Format: date-time */
+            at: string;
+            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name. */
+            by: {
+                /** @enum {string} */
+                side: "client" | "staff" | "technician" | "nobody";
+                name: string | null;
+            };
+            /** @enum {string} */
             kind: "message";
             /** @description What the message is, as visit_reminder. */
             message: string;
@@ -44126,6 +44148,10 @@ export interface components {
             calls_to_approve: string[];
             /** @description How many clients stand at each step of the version in force, by step, one who has just started it at the first wait still to come; one still on another version is in none. */
             waiting: {
+                [key: string]: number;
+            };
+            /** @description Of those, how many stand at a call that waits for Growth to say whether their number may be rung. */
+            awaiting_yes: {
                 [key: string]: number;
             };
             /** @description How many clients are still on a version before the one in force, which they finish on. */

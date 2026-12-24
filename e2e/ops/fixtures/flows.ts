@@ -144,6 +144,7 @@ export const AFTER_THE_DEMO: Flow = {
     },
   ],
   waiting: { few_hours: 1, ring: 2, week_none: 3 },
+  awaiting_yes: {},
 };
 
 type Words = OpsReply<"/api/message-words/{message}">["message"];
