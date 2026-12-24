@@ -258,6 +258,21 @@ describe("what a kit is brought", () => {
     ]);
   });
 
+  it("does not put off that day, where one parcel is for an early visit of the kit's and a later one", () => {
+    const moves = pieces({
+      held: { central: 20 },
+      uses: [
+        [5, "Agra", 1, "kit-agra"],
+        [10, "Agra", 4],
+        [25, "Agra", 4, "kit-agra"],
+      ],
+    });
+    expect(said(moves)).toEqual([
+      ["transfer", "central", "kit-agra", 5, 5],
+      ["transfer", "central", "room-agra", 4, 10],
+    ]);
+  });
+
   it("names the city it covers, where the kit has no visit of its own", () => {
     const [parcel, ...rest] = pieces({ coming: [["transfer", "kit-agra", 3]], uses: [[15, "Agra", 2]] });
     expect(rest).toEqual([]);

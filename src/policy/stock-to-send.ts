@@ -8,6 +8,7 @@
 // whole SKUs can be sent, so a kit is met by whole ones.
 
 import {
+  firstShort,
   inTurn,
   type Coming,
   type Need,
@@ -20,16 +21,6 @@ import { byName, cityTo, isOf, sourcesOf, supplierOf } from "./stock-sources.ts"
 import { orderQuantity } from "./supply-plan.ts";
 
 const sum = <T>(rows: readonly T[], of: (row: T) => number): number => rows.reduce((all, row) => all + of(row), 0);
-
-/** The first day the uses, in day order, pass what covers them; null while they do not. */
-function firstShort(uses: readonly Use[], cover: number): string | null {
-  let used = 0;
-  for (const use of uses) {
-    used += use.quantity;
-    if (used > cover) return use.day;
-  }
-  return null;
-}
 
 type Draft = { -readonly [Key in keyof StockMove]: StockMove[Key] };
 type Short = Omit<Need, "day">;
@@ -324,11 +315,9 @@ class Working {
   }
 
   /**
-   * What the kits of a city are brought, in two: what their own visits use, each from the day it is due, and what is
-   * over, what is on its way already first.
+   * What the kits of a city are brought over what their own visits use, what is on its way already first.
    */
   private broughtTo(kitIds: readonly string[], kits: readonly { brought: readonly Brought[]; over: number }[]) {
-    const parts: { amount: number; from: string }[] = [];
     const spares: { row: () => Draft; amount: number; due: string }[] = this.pool
       .filter((each) => !each.suggested && each.kind === "transfer" && kitIds.includes(each.to) && each.left > 0)
       .map((each) => ({ row: () => this.listed(each), amount: each.left, due: "9" }));
@@ -337,11 +326,10 @@ class Working {
       for (const { row, amount, due } of [...brought].reverse()) {
         const spare = Math.min(rest, amount);
         rest -= spare;
-        if (amount > spare) parts.push({ amount: amount - spare, from: due });
         if (spare > 0) spares.push({ row: () => row, amount: spare, due });
       }
     }
-    return { parts, spares };
+    return spares;
   }
 
   /** A city's visits met: its kits first, then the city, then an order for what no place has. */
@@ -370,8 +358,15 @@ class Working {
     const upToDay = (rows: readonly Use[], day: string) => sum(rows, (use) => (use.day <= day ? use.quantity : 0));
     const days = [...new Set(uses.map((use) => use.day))];
     const last = days.at(-1) ?? "";
-    const { parts, spares } = this.broughtTo(kitIds, kits);
-    const coverBy = (day: string) => cover + sum(parts, (part) => (part.from <= day ? part.amount : 0));
+    const parts: { amount: number; from: string }[] = [];
+    const spares = this.broughtTo(kitIds, kits);
+    // What a kit is brought for its own visits counts as they use it, so a later one's does not put off the city's day.
+    const ownBy = ({ uses: own, cover: has, brought, over }: (typeof kits)[number], day: string) => {
+      const all = sum(brought, (each) => each.amount);
+      return Math.min(all - over, Math.max(0, upToDay(own, day) - (has - all)));
+    };
+    const coverBy = (day: string) =>
+      cover + sum(kits, (kit) => ownBy(kit, day)) + sum(parts, (part) => (part.from <= day ? part.amount : 0));
     // What a kit has over its own visits is the city's from the first day the city is short.
     for (const each of spares) {
       const day = days.find((one) => upToDay(uses, one) > coverBy(one));

@@ -413,24 +413,25 @@ describe("what to send or order, on random stock", () => {
           (move) => move.comingId === null && rooms.includes(move.to ?? "") && !toKits.includes(move),
         );
         const days = [...new Set(end.ofCity(city).map((use) => use.day))].sort();
-        // What a kit needs of a parcel on its way for a later visit of its own is not the city's before then.
+        // What a kit is brought, or is on its way to it, for a later visit of its own is not the city's before then.
         const kitIds = new Set(end.inCity(city).flatMap(({ id, kind }) => (kind === "kit" ? [id] : [])));
         const endBy = (day: string): typeof end => ({
           ...end,
           comes: (id, kind) => {
             const free = end.comes(id, kind);
-            if (!kitIds.has(id)) return free;
-            const taken = (uses: readonly Use[]) =>
-              Math.min(free, Math.max(0, end.uses(uses) - end.heldAt(id) + end.out(id)));
+            if (!kitIds.has(id) || kind === "order") return free;
+            const sentIn = total(toKits, (move) =>
+              move.to === id && !rooms.includes(move.from ?? "") ? move.amount : 0,
+            );
+            const has = end.heldAt(id) - end.out(id) + end.into(id) - sentIn;
+            const taken = (uses: readonly Use[]) => Math.min(free + sentIn, Math.max(0, end.uses(uses) - has));
             return free - taken(end.ofKit(id)) + taken(end.ofKit(id).filter((use) => use.day <= day));
           },
         });
         ofCity.forEach((move, nth) => {
           tried += 1;
-          // A kit's transfer counts from the day the kit needs it.
           const first = days.find((day) => {
-            const due = toKits.filter((each) => (each.day ?? "") <= day || rooms.includes(each.from ?? ""));
-            return !hasEnough(at, endBy(day), city, day)([...due, ...others, ...ofCity.slice(0, nth)]);
+            return !hasEnough(at, endBy(day), city, day)([...toKits, ...others, ...ofCity.slice(0, nth)]);
           });
           // What is to come to the stockroom may be a kit's, for a later day: the row is then needed sooner.
           if (total(end.inCity(city), ({ id, kind }) => (kind === "stockroom" ? end.toCome(id) : 0)) > 0)

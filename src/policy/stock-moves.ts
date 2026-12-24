@@ -108,3 +108,13 @@ export function inTurn(code: string, moves: readonly StockMove[], held: Readonly
       return { ...move, id, there };
     });
 }
+
+/** The first day the uses, in day order, pass what covers them; null while they do not. */
+export function firstShort(uses: readonly Use[], cover: number): string | null {
+  let used = 0;
+  for (const use of uses) {
+    used += use.quantity;
+    if (used > cover) return use.day;
+  }
+  return null;
+}
