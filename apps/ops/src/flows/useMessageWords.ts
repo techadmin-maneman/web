@@ -25,12 +25,23 @@ export function refusedWords(refused: Refused, flow: FlowView, message: string, 
   return (isUntrue ? deniedWords(flow, message, texts) : null) ?? errorText(copy.errors, refused);
 }
 
+/** Whether the words may be written over: not while WhatsApp has new ones, nor where those can't be read. */
+const mayChange = ({ locked, standing }: MessageWords): boolean =>
+  !locked && standing !== "with_whatsapp" && standing !== "unreadable";
+
 /** Whether new words as they stand may be approved: a whole draft, or ones that never reached WhatsApp. */
 const mayApprove = (words: MessageWords): boolean =>
   (words.standing === "draft" && hasBoth(words)) || words.standing === "not_received";
 
+/** Why the ones before were not gone back to: the wait that denies them is what to change, as they are written already. */
+function refusedBack(refused: Refused, flow: FlowView, message: string, words: InEach | null): string {
+  if (!refused.fields.includes("text.untrue")) return errorText(copy.errors, refused);
+  const texts = [words?.en, words?.hi].flatMap((each) => each?.text ?? []);
+  return deniedWords(flow, message, texts, copy.history.untrue) ?? copy.history.untrueElsewhere;
+}
+
 /** Said over the words once somebody else left nothing of them to approve. */
-function overWords(now: MessageWords, before: MessageWords): string {
+export function overWords(now: MessageWords, before: MessageWords): string {
   if (now.standing === "draft") return movedWords(now, before);
   if (now.standing === "unreadable") return copy.discard.moved;
   if (now.standing !== null) return copy.approve.approved;
@@ -101,25 +112,25 @@ function writesOf({ message, flow, outcome, take, readAgain, closeApproval }: Wr
   const letGo = async (
     ask: () => Promise<Answered>,
     late: (now: MessageWords | null) => string | null,
-    words: InEach | null,
+    refusal: (answer: Refused) => string,
   ) => {
     start();
     const answer = await ask();
     if (answer.ok) await take(answer);
     else if (answer.code === "superseded") setLate(late(await readAgain()));
-    else setRefusal(refusedWords(answer, flow, message, words));
+    else setRefusal(refusal(answer));
   };
   const discard = (seen: MessageWords) =>
     letGo(
       () => api.discard(message, seen.revision ?? ""),
       (now) => lateWords(now, seen),
-      null,
+      (answer) => errorText(copy.errors, answer),
     );
   const goBack = (seen: MessageWords) =>
     letGo(
       () => api.goBack(message, seen.going.revision ?? ""),
       () => copy.discard.moved,
-      seen.history[1] ?? null,
+      (answer) => refusedBack(answer, flow, message, seen.history[1] ?? null),
     );
   return { approve, discard, goBack };
 }
@@ -142,7 +153,6 @@ export function useMessageWords(message: string, { flow, reread }: Pick<FlowPage
     return answer.body.message;
   };
   const isOpen = words !== null && !words.locked;
-  const standing = words?.standing ?? null;
 
   const keep = async (language: Language, text: string, labels: readonly string[]): Promise<string | null> => {
     if (words === null) return null;
@@ -150,7 +160,9 @@ export function useMessageWords(message: string, { flow, reread }: Pick<FlowPage
     const given = { language, text, labels: [...labels], revision, going_revision: going.revision };
     const answer = await api.keep(message, given);
     // Read again, so the next press names the words as they stand; what was typed stays in its box.
-    if (!answer.ok && answer.code === "superseded") await take(await read());
+    const now = !answer.ok && answer.code === "superseded" ? await take(await read()) : null;
+    if (now?.standing === "with_whatsapp") return copy.errors.template_awaiting;
+    if (now !== null && !mayChange(now)) return copy.errors.not_changeable;
     if (!answer.ok) return errorText(copy.errors, answer);
     setLate(null);
     await take(answer);
@@ -170,7 +182,7 @@ export function useMessageWords(message: string, { flow, reread }: Pick<FlowPage
     setLate(copy.test.moved);
   };
 
-  const mayKeep = isOpen && standing !== "with_whatsapp" && standing !== "unreadable";
+  const mayKeep = words !== null && mayChange(words);
   const canApprove = isOpen && mayApprove(words) && mayCall("POST /api/message-words/{message}/approve");
   return {
     loaded,

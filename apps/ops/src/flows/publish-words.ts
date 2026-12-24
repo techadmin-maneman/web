@@ -300,12 +300,23 @@ function faultWords(flow: FlowRead, fault: PublishFault, all: readonly PublishFa
   }
 }
 
-/** Why the flow open denies words to be approved or gone back to, as its publish check says it; null where another does. */
-export function deniedWords(flow: FlowView, message: string, texts: readonly string[]): string | null {
+/**
+ * Why the flow open denies words to be approved, as its publish check says it, or, of ones to be gone back to, as `tell`
+ * says it; null where another flow does.
+ */
+export function deniedWords(
+  flow: FlowView,
+  message: string,
+  texts: readonly string[],
+  tell?: (word: string, goes: string) => string,
+): string | null {
   const inForce = flow.versions.find(({ version }) => version === flow.version)?.definition ?? null;
   if (inForce === null) return null;
   const denied = deniedIn(inForce, message, texts.flatMap(timesNamed));
-  return denied === null ? null : faultWords(readAs(flow, inForce), { check: "untrue", ...denied });
+  if (denied === null) return null;
+  const shown = readAs(flow, inForce);
+  if (tell !== undefined && denied.wait !== null) return tell(denied.word, lower(named(shown, denied.wait)));
+  return faultWords(shown, { check: "untrue", ...denied });
 }
 
 /** Which of the checks a fault fails; null for one that is only told where it is wrong. */

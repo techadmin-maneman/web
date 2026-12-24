@@ -284,6 +284,37 @@ describe("a message's words changed in its drawer", () => {
     expect(sent.map(({ body }) => body)).toMatchObject([{ revision: DRAFT }, { revision: LATER }]);
   });
 
+  it.each([
+    ["WhatsApp has them", { ...draft, standing: "with_whatsapp" as const }, copy.errors.template_awaiting],
+    ["they were locked", { ...draft, locked: true }, copy.errors.not_changeable],
+  ])("stay in their box, the reason under it, once %s meanwhile", async (_, now, says) => {
+    await open(draft);
+    await change(0);
+    type("Hi {first name}, thank you all.");
+    kept = now;
+    write = () => refused("superseded", 409);
+    await press(EDITING.save);
+    expect(document.querySelector("textarea")?.value).toBe("Hi {first name}, thank you all.");
+    expect(text()).toContain(says);
+    // Pressed again, nothing is sent: the box holds the words until it is closed, and then only reads.
+    await press(EDITING.save);
+    expect(sent).toHaveLength(1);
+    expect(text()).toContain(copy.errors.not_changeable);
+    await press(EDITING.cancel);
+    expect(document.querySelector("textarea")).toBeNull();
+  });
+
+  it("stay in a button's box too, once WhatsApp has them meanwhile", async () => {
+    await open(draft);
+    await change(1);
+    const box = document.querySelector("input");
+    kept = { ...draft, standing: "with_whatsapp" };
+    write = () => refused("superseded", 409);
+    await press(EDITING.save);
+    expect(box?.isConnected).toBe(true);
+    expect(text()).toContain(copy.errors.template_awaiting);
+  });
+
   it("cannot be changed while WhatsApp has them, or by nobody at all where the flow is locked", async () => {
     await open({ ...draft, standing: "with_whatsapp" });
     expect(buttonsOf(copy.approve.title)).toHaveLength(0);
@@ -485,7 +516,17 @@ describe("a message's words left for the ones before", () => {
     write = () => refused("invalid_request", 400, ["text.untrue"]);
     await press(use()[0]?.ariaLabel ?? "");
     await press(copy.history.yes);
-    expect(text()).toMatch(/says “today”, and now goes 3 days before /);
+    expect(text()).toMatch(
+      /The words before say “today”, and this message goes 3 days before .+\. Change its wait first\./,
+    );
+  });
+
+  it("not where another flow's wait denies the ones before", async () => {
+    await open(had);
+    write = () => refused("invalid_request", 400, ["text.untrue"]);
+    await press(use()[0]?.ariaLabel ?? "");
+    await press(copy.history.yes);
+    expect(text()).toContain(copy.history.untrueElsewhere);
   });
 
   it("not where the message is locked, whose history only reads", async () => {

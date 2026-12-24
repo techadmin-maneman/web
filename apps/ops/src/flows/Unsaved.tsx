@@ -44,7 +44,10 @@ export function useTypedIn(): readonly [ReadonlySet<Language>, Tell] {
 
 export const TypedIn = Typing.Provider;
 
-/** `leave` does what leaves the drawer, once asked where something typed would be lost; `within` holds its boxes. */
+/**
+ * `leave` does what leaves the drawer, once asked where something typed would be lost; `within` holds its boxes, and
+ * `question` is what asks, drawn after the drawer's rows so none of them moves.
+ */
 export function useUnsaved() {
   const boxes = useRef(new Map<string, Language>());
   const [left, setLeft] = useState<{ readonly languages: readonly Language[]; readonly go: () => void } | null>(null);
@@ -60,25 +63,21 @@ export function useUnsaved() {
     if (languages.size === 0) go();
     else setLeft({ languages: (["en", "hi"] as const).filter((each) => languages.has(each)), go });
   };
-  const within = (children: ReactNode) => (
-    <Typing value={tell}>
-      {children}
-      {left !== null && (
-        <ConfirmSheet
-          title={copy.unsaved.asks}
-          body={copy.unsaved.body(left.languages.map((each) => copy.languages[each]))}
-          yes={copy.unsaved.yes}
-          no={copy.unsaved.no}
-          onYes={() => {
-            setLeft(null);
-            left.go();
-          }}
-          onNo={() => {
-            setLeft(null);
-          }}
-        />
-      )}
-    </Typing>
+  const within = (children: ReactNode) => <Typing value={tell}>{children}</Typing>;
+  const question = left !== null && (
+    <ConfirmSheet
+      title={copy.unsaved.asks}
+      body={copy.unsaved.body(left.languages.map((each) => copy.languages[each]))}
+      yes={copy.unsaved.yes}
+      no={copy.unsaved.no}
+      onYes={() => {
+        setLeft(null);
+        left.go();
+      }}
+      onNo={() => {
+        setLeft(null);
+      }}
+    />
   );
-  return { leave, within };
+  return { leave, within, question };
 }

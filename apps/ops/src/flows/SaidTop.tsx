@@ -130,10 +130,11 @@ function InLanguage({ said, language, isOld }: { said: StepSaid; language: Langu
         }
         start={() => typedFrom(text ?? "", said.details)}
         save={async (typed) => {
+          if (keep === null) return copy.errors.not_changeable;
           const kept = keptFrom(typed, said.details);
           // An empty box is the server's to answer: it takes out a Hindi nobody has had yet.
           const why = kept.trim() === "" ? null : detailsRefusal(kept, writtenOver(said, language), said.details);
-          return why ?? (await keep?.(language, kept)) ?? null;
+          return why ?? (await keep(language, kept));
         }}
       >
         {(control, typed, type) => (

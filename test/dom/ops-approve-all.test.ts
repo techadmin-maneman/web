@@ -125,6 +125,14 @@ describe("a flow's new words approved together", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it("say which one somebody else approved first, those left as they were", async () => {
+    kept = kept.map((each) => (each.revision === FIRST ? { ...each, standing: "with_whatsapp" } : each));
+    await press(copy.approve.all);
+    expect(text()).toContain(`“Follow-up”: ${copy.approve.approved}`);
+    expect(text()).toContain("Still thinking?");
+    expect(text()).not.toContain(copy.approve.moved);
+  });
+
   it("close at once where nothing is left to approve as they open", async () => {
     kept = kept.map((each) => ({ ...each, standing: "with_whatsapp" }));
     act(() => {

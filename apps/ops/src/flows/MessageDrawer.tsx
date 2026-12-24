@@ -87,7 +87,7 @@ function ButtonRows(props: {
   const { buttons, language, longest, mayChange, keep } = props;
   const labels = buttons.map(({ label }) => label);
   return buttons.map((button, at) => {
-    const key = `${language} ${String(mayChange)} ${String(at)}`;
+    const key = `${language} ${String(at)}`;
     if (button.locked) return <KeptButton key={key} button={button} language={language} mayChange={mayChange} />;
     return (
       <EditableRow<string>
@@ -132,7 +132,9 @@ export function saidOf(message: MessageWords, keep: Words["keep"]): StepSaid {
           language={language}
           longest={message.longest.label}
           mayChange={mayChange}
-          keep={async (labels) => (await keep?.(language, wordsFrom(message, language).text, labels)) ?? null}
+          keep={async (labels) =>
+            keep === null ? copy.errors.not_changeable : keep(language, wordsFrom(message, language).text, labels)
+          }
         />
       );
     },
@@ -316,7 +318,7 @@ export function MessageDrawer({ page, said, title, above, isLocked, rows, remove
   const [sentTo, setSentTo] = useState<string | null>(null);
   const approver = useRef<HTMLButtonElement>(null);
   const tester = useRef<HTMLButtonElement>(null);
-  const { leave, within } = useUnsaved();
+  const { leave, within, question } = useUnsaved();
   const endTest = (who: string | null) => {
     setSentTo(who);
     setTesting(false);
@@ -382,6 +384,7 @@ export function MessageDrawer({ page, said, title, above, isLocked, rows, remove
       {within(message !== null && <SaidTop said={saidOf(message, words.keep)} onLanguage={setChosen} />)}
       {loaded.state !== "loading" && rows(message && <StandingRows message={message} passed={said} />)}
       {message !== null && <History words={words} message={message} chosen={chosen} />}
+      {question}
     </FormDrawer>
   );
 }

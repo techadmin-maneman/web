@@ -12,7 +12,7 @@ import { saidOf } from "./MessageDrawer.tsx";
 import { messageWordsApi as api } from "./message-words-api.ts";
 import type { FlowView } from "./flow-view.ts";
 import type { MessageStep } from "./publish-words.ts";
-import { movedWords, refusedWords } from "./useMessageWords.ts";
+import { movedWords, overWords, refusedWords } from "./useMessageWords.ts";
 
 /** The words of several messages at once; the first that cannot be read tells for them all. */
 async function wordsOfAll(steps: readonly MessageStep[]) {
@@ -50,6 +50,7 @@ export function ApproveAll({ flow, steps: asked, reread, onClose }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the last of them goes
   }, [isNothingLeft]);
 
+  const nameOf = ({ message }: MessageWords) => steps.find(({ template }) => template === message)?.name ?? "";
   /** Reads them again, as someone changed one first: what is left to approve is then as it is now. */
   const readAgain = async (seen: MessageWords) => {
     const answer = await read();
@@ -61,7 +62,10 @@ export function ApproveAll({ flow, steps: asked, reread, onClose }: Props) {
     const now = answer.body.find(({ message }) => message === seen.message) ?? null;
     if (!answer.body.some(isToApprove)) return;
     await reread();
-    setMoved(movedWords(now, seen));
+    // Seen to by somebody else, it has left the drawer: which one is said over those still here.
+    setMoved(
+      now === null || isToApprove(now) ? movedWords(now, seen) : copy.approve.ofOne(nameOf(seen), overWords(now, seen)),
+    );
   };
   const approve = () =>
     void once(async () => {
@@ -81,7 +85,6 @@ export function ApproveAll({ flow, steps: asked, reread, onClose }: Props) {
       onClose();
     });
 
-  const nameOf = ({ message }: MessageWords) => steps.find(({ template }) => template === message)?.name ?? "";
   if (loaded.state !== "loaded" || isNothingLeft) {
     return (
       <FormDrawer title={copy.approve.title} sub={flow.name} onClose={onClose}>

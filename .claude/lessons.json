@@ -5706,7 +5706,7 @@
     "focus"
    ],
    "check": "automated",
-   "text": "what is typed in a row's box is lost unsaid where a toggle, or a foot button that opens another drawer in its place, takes the row off the screen: keep the row while it holds something typed, and ask before it goes",
+   "text": "what is typed in a row's box is lost unsaid where a toggle, or a foot button that opens another drawer in its place, takes the row off the screen, or where what is read again after a refusal says the value may no longer be changed: keep the row while it holds something typed, and ask before it goes",
    "source": "PR-33-round-1",
    "added": "2026-12-24",
    "ref": "test/dom/ops-message-drawer.test.ts",

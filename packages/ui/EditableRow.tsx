@@ -356,9 +356,10 @@ export function EditableRow<Draft>({
   // Name above value only in a drawer's pairs, or for a list's item: on a page every row stands one to a line, as a
   // setting does.
   const look = classes(!onPage && (asked ?? inPairs) && styles.stacked, item && styles.item, className);
-  const row = useEditing(start, save, opened);
+  const row = useEditing(start, save, opened && mayChange);
 
-  if (!mayChange || onPage || row.draft === null) {
+  // A box already open keeps what is typed in it, and why it was refused, though the value may no longer be changed.
+  if (onPage || row.draft === null) {
     return (
       <ReadingRow
         label={label}
@@ -372,7 +373,7 @@ export function EditableRow<Draft>({
         className={look}
         action={action}
       >
-        {onPage && mayChange && (
+        {onPage && (mayChange || row.draft !== null) && (
           <ChangeDialog label={label} value={now ?? value} words={words} unit={unit} row={row}>
             {children}
           </ChangeDialog>

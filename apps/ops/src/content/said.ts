@@ -90,6 +90,9 @@ export const said = {
       }`,
     yes: "Go back",
     no: "Not now",
+    untrue: (word: string, goes: string) =>
+      `The words before say “${word}”, and this message goes ${goes}. Change its wait first.`,
+    untrueElsewhere: "The words before name a time that another flow doesn’t send them at. Change its wait first.",
   },
   errors: {
     empty: "Enter the words.",
@@ -129,6 +132,8 @@ export const said = {
     /** Nothing is left to approve, as somebody else saw to it first. */
     approved: "Someone approved these words first.",
     discarded: "Someone discarded the new words first.",
+    /** Which one, where others are still to approve. */
+    ofOne: (message: string, said: string) => `“${message}”: ${said}`,
   },
   test: {
     title: "Send a test",
