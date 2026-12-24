@@ -212,7 +212,7 @@
   flex-shrink: 0;
   align-items: center;
   gap: var(--sp-16);
-  height: var(--btn-lg);
+  min-height: var(--btn-lg);
   padding: 0 var(--sp-20);
   border-bottom: var(--hairline) solid var(--line-200);
 }
@@ -222,10 +222,14 @@
   color: var(--ink-900);
 }
 
+/* A title of two lines makes the bar taller, never out of it. */
 .screenTitle {
   margin: 0;
+  padding: var(--sp-8) 0;
   font-size: var(--fs-22);
+  line-height: var(--lh-130);
   font-weight: var(--weight-semibold);
+  text-wrap: balance;
 }
 
 .screenBody {
