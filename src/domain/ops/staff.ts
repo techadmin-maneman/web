@@ -13,6 +13,8 @@ import { isOneOf } from "../../lib/one-of.ts";
 
 interface StaffMember {
   readonly email: string;
+  /** What a test of a message or a call goes to (./staff-mobiles.ts). */
+  readonly mobileE164: string | null;
   readonly active: boolean;
   readonly addedBy: string;
   readonly addedAt: string;
@@ -151,6 +153,7 @@ function heldRoles(results: readonly RoleRow[]): HeldRole[] {
 
 type StaffRow = {
   email: string;
+  mobile_e164: string | null;
   active: number;
   added_by: string;
   added_at: string;
@@ -173,7 +176,9 @@ export async function readStaffBook(db: D1Database): Promise<StaffBook> {
   const [mode, people, tokens, zones, cities, zoned] = await Promise.all([
     db.prepare(MODE).first<ModeRow>(),
     db
-      .prepare("SELECT email, active, added_by, added_at, changed_by, changed_at FROM staff ORDER BY email")
+      .prepare(
+        "SELECT email, mobile_e164, active, added_by, added_at, changed_by, changed_at FROM staff ORDER BY email",
+      )
       .all<StaffRow>(),
     db
       .prepare("SELECT client_id, label, added_by, added_at FROM staff_service_tokens ORDER BY added_at, client_id")
@@ -191,6 +196,7 @@ export async function readStaffBook(db: D1Database): Promise<StaffBook> {
     mode: modeOf(mode ?? undefined),
     people: people.results.map((row) => ({
       email: row.email,
+      mobileE164: row.mobile_e164,
       active: row.active === 1,
       addedBy: row.added_by,
       addedAt: row.added_at,

@@ -36,7 +36,7 @@ const Stands = z.looseObject({
   rejected_reason: text,
   rejection_reason: text,
 });
-const Held = Stands.extend({ name: z.string(), languages: z.array(Stands.extend({ language: z.string() })).catch([]) });
+const Held = Stands.extend({ name: z.string(), languages: z.array(Stands.extend({ language: z.string() })) });
 const Listed = z.looseObject({ hasError: z.literal(false).optional(), data: z.array(z.unknown()) });
 const Answer = z.looseObject({
   hasError: z.boolean().optional(),
@@ -71,23 +71,26 @@ export function createMsg91Templates(settings: Msg91Settings, deps: VendorFetchD
       return { outcome: "refused", reason: plain(answer.errors) ?? plain(answer.message), said };
     },
 
-    /** Every template it holds, by language; null where it gave no list. */
+    /** Every template it holds, by language; null where it gave no list, or none we can read, which the log is told. */
     async list(): Promise<HeldTemplate[] | null> {
       const call = { vendor: "msg91", step: "list_templates", timeoutMs: TIMEOUT_MS } as const;
       const response = await vendorFetch(deps, call, listUrl(settings.integratedNumber), { headers });
       if (response instanceof VendorUnreachable || !response.ok) return null;
-      const listed = Listed.safeParse(await response.json().catch(() => null)).data;
-      return (
-        listed?.data.flatMap((each) => {
-          const held = Held.safeParse(each).data;
-          return (held?.languages ?? []).map((one) => ({
-            name: held?.name ?? "",
-            language: one.language,
-            status: (one.status ?? "").toUpperCase(),
-            category: (one.category ?? held?.category ?? null)?.toUpperCase() ?? null,
-            reason: reasonOf(one),
-          }));
-        }) ?? null
+      const rows = Listed.safeParse(await response.json().catch(() => null)).data?.data;
+      const templates = rows?.flatMap((row) => Held.safeParse(row).data ?? []);
+      // Rows none of which can be read are no empty list: by one, words WhatsApp has would be taken as never received.
+      if (templates === undefined || (templates.length === 0 && rows?.length !== 0)) {
+        deps.log.warn("message_words_list_unread", { rows: rows?.length ?? null });
+        return null;
+      }
+      return templates.flatMap(({ name, category, languages }) =>
+        languages.map((one) => ({
+          name,
+          language: one.language,
+          status: (one.status ?? "").toUpperCase(),
+          category: (one.category ?? category ?? null)?.toUpperCase() ?? null,
+          reason: reasonOf(one),
+        })),
       );
     },
   };

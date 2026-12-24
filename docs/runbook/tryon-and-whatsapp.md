@@ -237,10 +237,9 @@ Where the alert names a message's new words, the fault is in `message_wordings` 
 
 New words ops have approved go out once WhatsApp has passed both languages. Once sent, they can't be changed until it
 answers, but ops can give them up at any time and begin again (docs/decisions/0442-new-wording-goes-to-whatsapp.md).
-Clients get the words before meanwhile, so nothing is urgent. Until the console has the screen, giving up is
-`POST /api/message-words/<message>/give-up` and going back to the words before is `…/go-back`, each with the `revision`
-of the words let go, as reading the message gives it. Going back also gives up newer words approved or with WhatsApp:
-the old ones then stay until ops approve others.
+Clients get the words before meanwhile, so nothing is urgent. Both are in the message's drawer, on its flow's page:
+"Discard words" gives the new ones up, and the tick beside the words before, in its History, goes back to them. Going
+back also gives up newer words approved or with WhatsApp: the old ones then stay until ops approve others.
 
 1. See where each language stands, with the query above. `approved` is not sent yet: the `message_words` job sends it
    within 15 minutes, unless `MESSAGE_WORDS_SUBMITTED` is `"false"` there, MSG91 refuses our key, or it gives no list the
@@ -253,7 +252,8 @@ the old ones then stay until ops approve others.
 3. Workers Logs shows each step: `message_words_submitted`, `message_words_answered`, `message_words_broken` for a row
    that can't be read, `message_words_gone` where WhatsApp refused a message as it no longer has its words, and
    `message_words_unclear` for an answer the code can't place: a state it does not know, or a pass that does not say how
-   WhatsApp files the text. The words stay as they stood until it is clear: tell whoever looks after the code.
+   WhatsApp files the text. The words stay as they stood until it is clear: tell whoever looks after the code. So too
+   `message_words_list_unread`, where MSG91 answered with no list we can read: nothing is sent to WhatsApp until it does.
 4. Words whose row can't be read are told as `unreadable`, and clients get the ones before. Give them up: the message can
    then have new ones.
 

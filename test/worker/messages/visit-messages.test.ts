@@ -137,7 +137,7 @@ describe("sending a visit message", () => {
     });
     expect(sent).toEqual([]);
     const row = await env.DB.prepare("SELECT state, last_error FROM outbound_messages").first();
-    expect(row).toEqual({ state: "skipped", last_error: "too late for a day-before reminder" });
+    expect(row).toEqual({ state: "skipped", last_error: "the visit is not tomorrow" });
   });
 
   describe("a visit moved after its reminder was written", () => {

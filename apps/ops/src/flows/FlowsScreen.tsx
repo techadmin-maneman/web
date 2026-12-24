@@ -27,9 +27,10 @@ function statusOf({ locked, on }: FlowSummary): string {
 }
 const reachesOf = ({ messages, calls }: FlowSummary): string => steps.reaches(messages.length, calls);
 /** The one thing to see to in a flow, the most pressing first; nothing where there is none. */
-function toDoOf({ problems, awaiting, draft_changes: changes }: FlowSummary): string {
+function toDoOf({ problems, awaiting, draft_changes: changes, new_words: words }: FlowSummary): string {
   if (problems.length > 0) return copy.outOfOrder;
   if (changes !== null && changes > 0) return copy.notPublished(changes);
+  if (words !== null) return copy.newWords[words];
   return awaiting > 0 ? copy.withWhatsApp(awaiting) : "";
 }
 

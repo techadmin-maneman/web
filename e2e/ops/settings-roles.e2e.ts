@@ -50,6 +50,7 @@ const STAFF: OpsReply<"/api/staff"> = {
     {
       email: "owner@maneman.in",
       active: true,
+      mobile: null,
       added_by: "migration 0069",
       added_at: AT,
       changed_by: null,
@@ -58,6 +59,7 @@ const STAFF: OpsReply<"/api/staff"> = {
     {
       email: "gurgaon.lead@maneman.in",
       active: true,
+      mobile: null,
       added_by: "owner@maneman.in",
       added_at: AT,
       changed_by: null,

@@ -10,16 +10,17 @@ import { givesAway, hairSystems } from "../../site/src/content/hair-systems.ts";
 
 type Word = OpsReply<"/api/words">["words"][number];
 
-const REMINDER: Word = {
-  key: "message:visit_reminder_v1",
+/** The one message changed here; every other is in its flow. */
+const REPLY: Word = {
+  key: "message:care_after_hours_v1",
   surface: "message",
   group: "Messages",
-  where: "visit_reminder_v1",
-  text: "Hi {{1}}, see you tomorrow.\nYour {{2}} is {{3}}, {{4}}, with {{5}}.",
+  where: "care_after_hours_v1",
+  text: "Thank you for your message.\nWe're back at {{1}} and will reply by {{2}}.",
   reviewed: true,
-  now: "Hi {{1}}, see you tomorrow.\nYour {{2}} is {{3}}, {{4}}, with {{5}}.",
+  now: "Thank you for your message.\nWe're back at {{1}} and will reply by {{2}}.",
   changed: null,
-  longest: 94,
+  longest: 108,
   on_site: null,
 };
 const HERO: Word = {
@@ -47,7 +48,7 @@ const FAQ: Word = {
 
 async function open(page: Page, extra: Parameters<typeof answer>[1] = {}) {
   await answer(page, {
-    "GET /api/words": json({ words: [REMINDER, HERO, FAQ], published: null, messages: "at_once" }),
+    "GET /api/words": json({ words: [REPLY, HERO, FAQ], published: null }),
     "GET /api/words/history": json({ versions: [] }),
     ...extra,
   });
@@ -73,29 +74,30 @@ test("lists every line with the wording in force, who changed it, and whether th
   // published, the line that waits says it all.
   await expect(page.getByText(copy.publish.waiting(1), { exact: true })).toBeVisible();
   await expect(page.getByText(copy.publish.never, { exact: true })).toHaveCount(0);
-  await expect(row(page, "Visit reminder")).toBeVisible();
+  await expect(row(page, "Care after hours")).toBeVisible();
 });
 
-test("changes a message where its wording reads, keeping its details", async ({ page }) => {
+test("changes the after-hours reply where its wording reads, keeping its details", async ({ page }) => {
   let sent: unknown = null;
   await open(page, {
     "POST /api/words": (route: Route) => {
       sent = route.request().postDataJSON();
       const now = (sent as { text: string }).text;
       return json({
-        word: { ...REMINDER, now, changed: { by: "growth@maneman.test", at: "2026-10-11T06:30:00.000Z" } },
+        word: { ...REPLY, now, changed: { by: "growth@maneman.test", at: "2026-10-11T06:30:00.000Z" } },
       })(route);
     },
   });
-  const record = await recordOf(page, "Visit reminder");
-  await expect(record.getByText(copy.form.keep("{{1}}, {{2}}, {{3}}, {{4}}, {{5}}"), { exact: false })).toBeVisible();
+  const record = await recordOf(page, "Care after hours");
+  await expect(record.getByText(copy.form.keep("{{1}}, {{2}}"), { exact: false })).toBeVisible();
+  await expect(record.getByText(copy.form.atOnce, { exact: true })).toBeVisible();
   await record.getByRole("button", { name: `${EDITING.change} ${copy.form.wording}` }).click();
-  const reworded = "Hi {{1}}, see you tomorrow.\n{{2}}: {{3}}, {{4}}, with {{5}}.";
+  const reworded = "Thank you for writing.\nWe're back at {{1}} and will reply by {{2}}.";
   await record.getByRole("textbox", { name: copy.form.wording }).fill(reworded);
   await record.getByRole("button", { name: EDITING.save }).click();
   await expect(record.getByRole("status")).toHaveText(EDITING.saved);
-  expect(sent).toEqual({ key: REMINDER.key, text: reworded });
-  await expect(row(page, "Visit reminder")).toContainText("see you tomorrow.");
+  expect(sent).toEqual({ key: REPLY.key, text: reworded });
+  await expect(row(page, "Care after hours")).toContainText("Thank you for writing.");
 });
 
 // A line was kept as last worded here, so a colleague's wording of it since was not shown.
@@ -105,7 +107,7 @@ test("shows a line as next read, after it was changed here", async ({ page }) =>
     now,
     changed: { by: "growth@maneman.test", at: "2026-10-11T06:30:00.000Z" },
   });
-  const list = (faq: Word) => ({ words: [REMINDER, HERO, faq], published: null, messages: "at_once" });
+  const list = (faq: Word) => ({ words: [REPLY, HERO, faq], published: null });
   const lines = changedBy(list(FAQ), list(worded("Ask us anything")), json({ word: worded("Your questions") }));
   await open(page, { "GET /api/words": lines.read, "POST /api/words": lines.write });
   const record = await recordOf(page, "Questions, title");
@@ -124,11 +126,9 @@ test("says why words are refused", async ({ page }) => {
       400,
     ),
   });
-  const record = await recordOf(page, "Visit reminder");
+  const record = await recordOf(page, "Care after hours");
   await record.getByRole("button", { name: `${EDITING.change} ${copy.form.wording}` }).click();
-  await record
-    .getByLabel(copy.form.wording)
-    .fill("Hi {{1}}, your fitting is tomorrow.\nYour {{2}} is {{3}}, {{4}}, with {{5}}.");
+  await record.getByLabel(copy.form.wording).fill("About your fitting.\nWe're back at {{1}} and will reply by {{2}}.");
   await record.getByRole("button", { name: EDITING.save }).click();
   await expect(record.getByRole("alert")).toHaveText(copy.errors.first_line);
 });
@@ -173,16 +173,15 @@ test("names each line in plain words, and opens the page it sits on", async ({ p
   };
   await open(page, {
     "GET /api/words": json({
-      words: [sticky, REMINDER],
+      words: [sticky, REPLY],
       published: { at: "2026-10-11T06:30:00.000Z", by: "5ef59a45.access", lines: 1 },
-      messages: "at_once",
     }),
   });
   await expect(page.getByText(/^Last published .+, automatically\.$/)).toBeVisible();
   const record = await recordOf(page, "Bar at the foot, WhatsApp button");
   await expect(record.getByRole("link", { name: copy.seePage })).toHaveAttribute("href", /^https?:\/\/[^/]+\/$/);
   await record.getByRole("button", { name: CLOSE }).click();
-  await expect((await recordOf(page, "Visit reminder")).getByRole("link", { name: copy.seePage })).toHaveCount(0);
+  await expect((await recordOf(page, "Care after hours")).getByRole("link", { name: copy.seePage })).toHaveCount(0);
 });
 
 // The four share their words, so a line says whose it is and opens the page that shows it: that one's own, or the
@@ -206,7 +205,7 @@ test("names each hair system's lines by it, and opens the page that shows each",
     line("site:hairSystems/givesAway.edge.label", givesAway.edge.label),
     line("site:hairSystems/givesAway.fit.label", givesAway.fit.label),
   );
-  await open(page, { "GET /api/words": json({ words: lines, published: null, messages: "at_once" }) });
+  await open(page, { "GET /api/words": json({ words: lines, published: null }) });
   const shownOn = [
     ...hairSystems.flatMap(({ name, slug }) => [
       [`${name}, parts 2, title`, `/hair-patches/${slug}`],

@@ -13,7 +13,6 @@
 
 import { CLIENT_ORIGIN, PUBLIC_ORIGIN } from "../config/environments.ts";
 import { messageClass, sendsToApp, stopLinkPurpose } from "../config/message-templates.ts";
-import { messageWording } from "../domain/words/message-wording.ts";
 import { MAX_SEND_ATTEMPTS } from "../config/pipeline.ts";
 import { type MessagingSettings } from "../config/settings.ts";
 import type { Dependencies } from "../dependencies.ts";
@@ -38,12 +37,12 @@ import { composeMessagesStopped, stopLink } from "../domain/messages/stop-messag
 import { composeCohortMessage } from "../domain/analytics/cohort-sends.ts";
 import { cohortMessageUsageEvent } from "../domain/attribution/usage-events.ts";
 import { composeLaunchAlert, composeWaitlistConfirmation } from "../domain/booking/waitlist.ts";
-import { isMessageStale, VISIT_MESSAGE_KINDS, type VisitMessageKind } from "../domain/messages/visit-messages.ts";
+import { stalenessOf, VISIT_MESSAGE_KINDS, type VisitMessageKind } from "../domain/messages/visit-messages.ts";
 import { composeVisitMessage, paidInApp } from "../domain/messages/visit-message-text.ts";
 import { composeTechnicianUpdate } from "../domain/messages/technician-updates.ts";
 import { alertFailed } from "./message-failed.ts";
 import { resultContent } from "./result-message.ts";
-import { inItsTemplate, sendInItsWords, type Content, type Said } from "./send-content.ts";
+import { friendErased, inItsTemplate, sendInItsWords, type Content, type Said } from "./send-content.ts";
 import { messageInChat } from "../domain/care/automatic-messages.ts";
 import { chatLeavesNumber } from "../domain/care/chat-opened.ts";
 import { composeMoveProposed } from "../domain/messages/move-proposal-text.ts";
@@ -53,11 +52,12 @@ import { MINUTE_MS } from "../lib/durations.ts";
 import { isOneOf } from "../lib/one-of.ts";
 import { MessagingMessageSchema } from "../config/pipeline.ts";
 import { runConsumer, type Settle } from "./consumer.ts";
+import { stoodAt } from "../domain/flows/once-an-evening.ts";
 import { composeOwnMessage, ownSendOf, type OwnSend } from "../domain/flows/own-sends.ts";
 import { consentOfOwn } from "../policy/own-messages.ts";
 import { composeRecallNotice } from "../domain/inventory/recall-notice.ts";
 import { isSwitchedOff } from "../domain/flows/switched-off.ts";
-import { composeFollowUp } from "../domain/visits/follow-ups.ts";
+import { composeFollowUp, heldToVisitDay } from "../domain/visits/follow-ups.ts";
 import { composeNudge } from "../domain/visits/nudges.ts";
 import { composeOwnPatchMessage } from "../domain/visits/own-patch-messages.ts";
 import { hasNumber } from "../lib/has-number.ts";
@@ -148,6 +148,8 @@ interface MessageRow {
   flow_step: string | null;
   /** What it went as, where it was sent before; null for one never sent. */
   template_version: string | null;
+  /** When its visit was to start, as the flow's run that sends it had it; null for one no run sends. */
+  visit_was: string | null;
   mobile_e164: string;
   name: string;
   /** One of our own scripts' records, or a staging test's (src/policy/staging-test-records.ts). */
@@ -181,9 +183,9 @@ async function visitContent(
 ): Promise<Content> {
   const composed = paidInApp(await composeVisitMessage(db, kind, row.subject_id, row.person_id), at.paysInApp);
   if ("skip" in composed) return composed;
-  const writtenAt = new Date(row.created_at);
-  const stale = await isMessageStale({ db, kind, appointmentId: row.subject_id, writtenAt, now: at.now });
-  return stale === null ? composed : { skip: stale };
+  const about = { appointmentId: row.subject_id, writtenAt: new Date(row.created_at), visitWas: row.visit_was };
+  const stale = await stalenessOf({ db, kind, ...about, now: at.now });
+  return "skip" in stale ? stale : { ...composed, ...stale };
 }
 
 /**
@@ -245,7 +247,7 @@ async function contentOf(
     case "first_check_in":
     case "second_check_in":
     case "own_patch_care":
-      return composeFollowUp(db, { kind: row.kind, visitId: row.subject_id, personId: row.person_id, origin }, now);
+      return composeFollowUp(db, { kind: row.kind, personId: row.person_id, origin });
     case "fit_nudge":
     case "fit_last_nudge":
     case "review_request":
@@ -294,7 +296,7 @@ async function composedOf(
 ): Promise<Content> {
   const own = await ownSendOf(db, row, at.now);
   if (own !== null && "skip" in own) return own;
-  const says = await contentOf(db, config, row, { ...at, own });
+  const says = await heldToVisitDay(db, row, await contentOf(db, config, row, { ...at, own }), at.now);
   if ("skip" in says) return says;
   const stopLink = await stopLinkOf(config, row, own, at.now);
   return { ...says, stopLink, ...(own === null ? {} : { own }) };
@@ -320,8 +322,7 @@ async function markSent(
   // None of it where its reader, or the friend it names to whoever invited them, was erased as it went.
   const unlessErased = (words: string) =>
     `(SELECT ${words} FROM people p WHERE p.id = outbound_messages.person_id AND p.erased_at IS NULL
-        AND NOT EXISTS (SELECT 1 FROM referral_attributions r JOIN people f ON f.id = r.referred_person_id
-          WHERE r.id = outbound_messages.subject_id AND f.erased_at IS NOT NULL))`;
+        AND NOT ${friendErased("outbound_messages.subject_id")})`;
   const marked = db
     .prepare(
       `UPDATE outbound_messages SET state = 'sent', provider_message_id = ?2, sent_at = ?3, last_error = NULL,
@@ -393,12 +394,10 @@ export async function sendMessage({
   const claim = await claimSend(db, messageId, now);
   if (claim === null) return {};
 
-  const wording = await messageWording(db, content.template, composed.stopLink !== undefined);
-  const to = { personId: row.person_id, mobileE164: row.mobile_e164 };
+  const to = { personId: row.person_id, mobileE164: row.mobile_e164, subjectId: row.subject_id };
   const { result, said, templateVersion } = await sendInItsWords(sending, to, composed, {
     ...content,
     ...(sendsToApp(content.template) ? { appLink: CLIENT_ORIGIN[config.environment] } : {}),
-    ...(wording === undefined ? {} : { wording }),
   });
 
   if (result.ok) {
@@ -435,13 +434,18 @@ export async function sendMessage({
   return {};
 }
 
-/** The message with its person, as the send reads it; null for an ID no message has. */
+/**
+ * The message with its person, as the send reads it; null for an ID no message has. A run of a flow ops made counts from
+ * when what starts it was recorded, not from the visit, so its visit is read as it stood when the message was written.
+ */
 function messageRowOf(db: D1Database, messageId: string): Promise<MessageRow | null> {
   return db
     .prepare(
       `SELECT m.state, m.attempts, m.created_at, m.kind, m.subject_id, m.person_id, m.flow_run_id, m.flow_step,
-         m.template_version, p.mobile_e164, p.name, p.test_record, p.erased_at
-       FROM outbound_messages m JOIN people p ON p.id = m.person_id
+         m.template_version, CASE WHEN f.made_at IS NULL THEN r.counted_from ELSE ${stoodAt("m.created_at")} END AS visit_was,
+         p.mobile_e164, p.name, p.test_record, p.erased_at
+       FROM outbound_messages m JOIN people p ON p.id = m.person_id LEFT JOIN flow_runs r ON r.id = m.flow_run_id
+         LEFT JOIN flows f ON f.id = r.flow_id LEFT JOIN appointments a ON m.subject_kind = 'appointment' AND a.id = m.subject_id
        WHERE m.id = ?1`,
     )
     .bind(messageId)

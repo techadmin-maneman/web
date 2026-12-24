@@ -301,6 +301,7 @@ describe("a custom order's payment recorded by hand", () => {
     expect(await composeCustomOrderPaid(env.DB, String(payment?.id), PERSON)).toEqual({
       template: "custom_order_paid_v1",
       params: ["Rohit", expect.stringMatching(/^CU-\d{4,}$/), "", "", "", "Rs. 45,000", payment?.reference],
+      hindi: {},
     });
     const audit = await audited("custom_order.payment_record");
     expect(audit).toMatchObject({ actor_kind: "staff", subject_id: PERSON });

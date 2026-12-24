@@ -7,7 +7,6 @@ import { classes } from "@maneman/ui/classes";
 import { Icon } from "@maneman/ui/Icon";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Pressable } from "@maneman/ui/Pressable";
-import { isHeldToWords } from "@rules/policy/flow-edits.ts";
 import type { Fall, FlowStep } from "@rules/policy/flows.ts";
 import { CHANGES, flowPage as copy, flows } from "../content/flows.ts";
 import { isLost, placeOf, splits, stepsIn, type Drop, type Path } from "./flow-tree.ts";
@@ -29,7 +28,7 @@ export const STEP_ICONS = {
 /** The lock of a step no one may change, where the flow is not locked whole: its head says that. */
 export function Lock({ page, step }: { page: FlowPage; step: string }) {
   const { flow } = page;
-  if (flow.locked || (lockOf(flow, step) !== "all" && !isHeldToWords(flow.definition, step))) return null;
+  if (flow.locked || lockOf(flow, step) !== "all") return null;
   return (
     <span className={styles.lock} role="img" aria-label={copy.locked} title={copy.locked}>
       <Icon d={ACTION_ICONS.lock} size="xs" />
@@ -46,15 +45,32 @@ export function Changed({ page, part }: { page: FlowPage; part: string }) {
   return page.flow.changed.has(part) ? <ChangedDot /> : null;
 }
 
-/** Whether a message that is on waits for WhatsApp to approve it. */
-const isWithWhatsApp = (page: FlowPage, step: FlowStep): boolean =>
-  step.kind === "message" && step.off !== true && messageOf(page.flow, step)?.approved === false;
+type Standing = NonNullable<FlowPage["flow"]["messages"][number]["new_words"]>;
+
+/** What a message's card says of its new words. */
+const NEW_WORDS = {
+  draft: [copy.toApprove, "attention"],
+  not_received: [copy.toApprove, "attention"],
+  approved: [copy.withWhatsApp, "attention"],
+  with_whatsapp: [copy.withWhatsApp, "attention"],
+  refused: [copy.refused, "error"],
+  unreadable: [copy.unread, "error"],
+} as const satisfies Record<Standing, readonly [string, string]>;
+
+/** What is to see to in the words of a message that is on: its new ones, or its own while WhatsApp has yet to pass them. */
+function wordsBadge(page: FlowPage, step: FlowStep) {
+  if (step.kind !== "message" || step.off === true) return null;
+  const message = messageOf(page.flow, step);
+  if ((message?.new_words ?? null) !== null) return NEW_WORDS[message?.new_words ?? "draft"];
+  return message?.approved === false ? NEW_WORDS.with_whatsapp : null;
+}
+const isWithWhatsApp = (page: FlowPage, step: FlowStep): boolean => wordsBadge(page, step)?.[0] === copy.withWhatsApp;
 
 /** What is to see to on a message or a call; nothing where all is well. */
 export function StepBadge({ page, step }: { page: FlowPage; step: Reach }) {
   if (step.off === true) return <Badge tone="neutral">{copy.off}</Badge>;
-  if (!isWithWhatsApp(page, step)) return null;
-  return <Badge tone="attention">{copy.withWhatsApp}</Badge>;
+  const [words, tone] = wordsBadge(page, step) ?? [];
+  return tone === undefined ? null : <Badge tone={tone}>{words}</Badge>;
 }
 
 /** The first of what a message or a call says, on one line; a call's past its hello. */

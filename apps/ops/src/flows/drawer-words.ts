@@ -1,7 +1,6 @@
 // What the drawers of a flow's page say of a step, a path or a fall-off, put together from the flow and the page's words
 // (../content/flow-drawers.ts): why it is locked, what it comes after and where it leads.
 
-import { isHeldToWords, NAMES_A_TIME } from "@rules/policy/flow-edits.ts";
 import type { PutOn } from "@rules/policy/flow-diff.ts";
 import { fallsOf, reachedFrom, type Fall, type FlowDefinition, type FlowStep } from "@rules/policy/flows.ts";
 import { CHANGES } from "../content/flows.ts";
@@ -24,14 +23,29 @@ function stepName(flow: FlowRead, step: FlowStep): string {
 export function lockNote(flow: FlowView, step: FlowStep): string | null {
   if (flow.locked || flow.step_locks === null) return copy.locks.flow(flow.name);
   const lock = lockOf(flow, step.id);
-  if (lock === null) {
-    if (step.kind === "message") return NAMES_A_TIME.has(step.template) ? copy.locks.ownWords : null;
-    return isHeldToWords(flow.definition, step.id) ? copy.locks.words : null;
-  }
+  if (lock === null) return null;
   if (lock === "place") return copy.locks.place;
   if (step.kind !== "message") return copy.locks.others;
   return flow.id === "day" && step.id === "arrived" ? copy.locks.arrived : copy.locks.money;
 }
+
+/**
+ * The messages whose words a changed step makes untrue, which hold the draft from going live; null for none. The step is
+ * the wait before them, or the message itself where its own hour, or how late it may go, is what changed.
+ */
+export function untrueNote(flow: FlowView, step: string): string | null {
+  const says = (flow.draft_state?.faults ?? []).flatMap((fault) => {
+    const isBy = fault.check === "untrue" && (fault.wait ?? fault.step) === step;
+    const message = isBy && flow.definition.steps.find(byId(fault.step));
+    return message ? [copy.untrue.says(stepName(flow, message), fault.word)] : [];
+  });
+  return says.length === 0 ? null : [...says, copy.untrue.change(says.length)].join(" ");
+}
+
+const byId =
+  (id: string) =>
+  (step: FlowStep): boolean =>
+    step.id === id;
 
 /** The steps one leads to straight on. */
 function leadsTo(step: FlowStep): readonly (string | null)[] {

@@ -6,6 +6,7 @@
 import { indiaDate } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import type { MessageKind } from "../../config/message-kinds.ts";
+import type { UntrueNow } from "../../policy/time-words.ts";
 import { underVisitsConsent, type Composed } from "../messages/visit-message-text.ts";
 
 export type FollowUpKind = Extract<
@@ -21,31 +22,46 @@ export async function composeFollowUp(
   db: D1Database,
   message: {
     readonly kind: FollowUpKind;
-    readonly visitId: string;
     readonly personId: string;
     readonly origin: string;
   },
-  now: Date,
 ): Promise<Composed> {
   const person = await db
     .prepare("SELECT name FROM people WHERE id = ?1 AND erased_at IS NULL")
     .bind(message.personId)
     .first<{ name: string }>();
   if (person === null) return { skip: "the client is erased" };
-  if (message.kind === "own_patch_care" && !(await wasToday(db, message.visitId, now)))
-    return { skip: "the visit was on an earlier day" };
-  const name = firstNameOf(person.name);
-  const composed = composedOf(message, name);
+  const composed = composedOf(message, firstNameOf(person.name));
   return "skip" in composed ? composed : underVisitsConsent(db, message.personId, composed);
 }
 
-/** Whether a visit is of today, in India: its thanks are for having us today. */
-async function wasToday(db: D1Database, visitId: string, now: Date): Promise<boolean> {
+/** The messages that follow a visit, which "today" and "just finished" are true of on the visit's own day alone. */
+const AFTER_VISIT: ReadonlySet<MessageKind> = new Set<MessageKind>([
+  "consultation_follow_up",
+  "fit_aftercare",
+  "first_check_in",
+  "second_check_in",
+  "own_patch_care",
+  "fit_nudge",
+  "fit_last_nudge",
+  "review_request",
+  "referral_nudge",
+]);
+
+/** What a message says, held to its visit's day where it follows one and its words name it; any other as it is. */
+export async function heldToVisitDay<Says extends object>(
+  db: D1Database,
+  message: { readonly kind: MessageKind; readonly subject_id: string },
+  says: Says,
+  now: Date,
+): Promise<Says & { readonly untrue?: UntrueNow }> {
+  if ("skip" in says || !AFTER_VISIT.has(message.kind)) return says;
   const start = await db
     .prepare("SELECT window_start FROM appointments WHERE id = ?1")
-    .bind(visitId)
+    .bind(message.subject_id)
     .first<string | null>("window_start");
-  return start !== null && indiaDate(new Date(start)) === indiaDate(now);
+  if (start !== null && indiaDate(new Date(start)) === indiaDate(now)) return says;
+  return { ...says, untrue: { today: "the visit was on an earlier day" } };
 }
 
 function composedOf(message: { readonly kind: FollowUpKind; readonly origin: string }, name: string): Composed {
@@ -54,12 +70,12 @@ function composedOf(message: { readonly kind: FollowUpKind; readonly origin: str
     case "consultation_follow_up":
       return { template: "consultation_follow_up_v3", params: [name], hindi: {} };
     case "fit_aftercare":
-      return { template: "fit_aftercare_v4", params: [name, `${message.origin}${CARE_GUIDE}`] };
+      return { template: "fit_aftercare_v4", params: [name, `${message.origin}${CARE_GUIDE}`], hindi: {} };
     case "own_patch_care":
-      return { template: "own_patch_care_v1", params: [name, `${message.origin}${CARE_GUIDE}`] };
+      return { template: "own_patch_care_v1", params: [name, `${message.origin}${CARE_GUIDE}`], hindi: {} };
     case "first_check_in":
-      return { template: "first_check_in_v1", params: [name] };
+      return { template: "first_check_in_v1", params: [name], hindi: {} };
     case "second_check_in":
-      return { template: "second_check_in_v3", params: [name] };
+      return { template: "second_check_in_v3", params: [name], hindi: {} };
   }
 }

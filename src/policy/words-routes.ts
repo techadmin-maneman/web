@@ -28,6 +28,8 @@ export const WORDS_ROUTES = {
   "POST /api/message-words/{message}/approve": need("growth", "manage"),
   "POST /api/message-words/{message}/give-up": need("growth", "manage"),
   "POST /api/message-words/{message}/go-back": need("growth", "manage"),
+  "POST /api/message-words/{message}/test": need("growth", "manage"),
+  "GET /api/step-testers": need("growth", "manage"),
   "GET /api/words": need("growth", "view"),
   "GET /api/words/history": need("growth", "view"),
   "POST /api/words": need("growth", "manage"),

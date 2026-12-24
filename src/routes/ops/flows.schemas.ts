@@ -2,6 +2,7 @@
 // live.
 
 import { z } from "@hono/zod-openapi";
+import { WORDING_STANDINGS } from "../../policy/wording-standings.ts";
 
 /** A step, path or fall-off a change or a fault is of, by its ID, for the page to name. */
 const Named = z.string();
@@ -36,6 +37,8 @@ const FaultSchema = z
     z.object({ check: z.literal("waits"), step: Named, before: Named }).strict(),
     z.object({ check: z.literal("nowhere"), of: z.enum(["step", "fall", "aside"]), id: Named }).strict(),
     z.object({ check: z.enum(["unreached", "launches", "approved"]), step: Named }).strict(),
+    z.object({ check: z.literal("new_words"), step: Named, standing: z.enum(WORDING_STANDINGS) }).strict(),
+    z.object({ check: z.literal("untrue"), step: Named, word: z.string(), wait: z.union([Named, z.null()]) }).strict(),
     z.object({ check: z.literal("words"), step: Named, problem: z.string() }).strict(),
     z.object({ check: z.literal("whole"), problem: z.string() }).strict(),
   ])

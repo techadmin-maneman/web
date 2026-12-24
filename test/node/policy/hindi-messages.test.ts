@@ -1,10 +1,13 @@
 // What a WhatsApp message's params say in Hindi (src/policy/hindi-messages.ts).
 
 import { describe, expect, it } from "vitest";
+import { hindiFullDate } from "../../../src/policy/hindi-dates.ts";
 import {
   hindiHours,
+  hindiPaidFor,
   hindiParams,
   hindiPlace,
+  hindiRefundTo,
   hindiVisitParams,
   unnamedTechnician,
 } from "../../../src/policy/hindi-messages.ts";
@@ -19,16 +22,32 @@ describe("a message's params in Hindi", () => {
   it("are a visit's name, day and hours, and its technician until they have one", () => {
     const visit = { date: "2026-09-24", hours: { start: "11:30", end: "12:00" } };
     const when = { 3: "गुरु 24 सितंबर", 4: "सुबह 11:30 से दोपहर 12" };
-    expect(hindiVisitParams({ ...visit, oneVisit: false })).toEqual({
+    expect(hindiVisitParams({ ...visit, type: "consultation", oneVisit: false })).toEqual({
       2: "डेमो",
       ...when,
       5: "आपके टेक्नीशियन",
     });
-    expect(hindiVisitParams({ ...visit, oneVisit: true })).toEqual({
+    expect(hindiVisitParams({ ...visit, type: "first_fit", oneVisit: true })).toEqual({
       2: "डेमो और फ़िट",
       ...when,
       5: "आपके टेक्नीशियन",
     });
+  });
+
+  it("say where a refund goes back to, and nothing where a message has none", () => {
+    expect(hindiRefundTo(8, "card")).toEqual({ 8: "कार्ड" });
+    expect(hindiRefundTo(8, "payment method")).toEqual({ 8: "पेमेंट के तरीके" });
+    expect(hindiRefundTo(8, "UPI")).toEqual({});
+    expect(hindiRefundTo(8, "")).toEqual({});
+  });
+
+  it("say what was paid for, a hair patch by its own name", () => {
+    expect(hindiPaidFor("Mane Man Essential hair patch")).toBe("Mane Man Essential हेयर पैच");
+    expect(hindiPaidFor("service visit")).toBe("सर्विस अपॉइंटमेंट");
+  });
+
+  it("say a day with its year", () => {
+    expect(hindiFullDate("2026-12-31")).toBe("31 दिसंबर 2026");
   });
 
   it("say your technician at the param a message has them", () => {

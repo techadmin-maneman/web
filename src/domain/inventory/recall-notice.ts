@@ -18,5 +18,5 @@ export async function composeRecallNotice(db: D1Database, recallId: string, pers
     .bind(recallId, personId)
     .first<{ name: string }>();
   if (row === null) return { skip: "the recall is closed, or its replacement is booked" };
-  return { template: "recall_notice_v2", params: [firstNameOf(row.name)] };
+  return { template: "recall_notice_v2", params: [firstNameOf(row.name)], hindi: {} };
 }

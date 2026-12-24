@@ -1,13 +1,16 @@
 // What a draft is held to before it is published (docs/decisions/0436-flows-as-data.md), each fault naming its step for
 // the page to say in words: the waits in order, every way leading somewhere, launch messages only to those who said yes,
-// and every message approved.
+// every message approved, none with new words WhatsApp has yet to pass, and none at a time its words deny.
 
 import { CALL_TIMES } from "./calls.ts";
 import { swappedWaits, type SettingLink } from "./flow-lengths.ts";
 import { neverRungIn } from "./flow-place-by.ts";
+import { untrueIn, type Untrue } from "./flow-timing.ts";
 import type { WordProblem } from "./flow-words.ts";
 import { fallsOf, followsOf, nowhereIn, publishProblems, unreachedIn } from "./flows.ts";
 import type { FlowDefinition, FlowStep, Nowhere, StepLocks } from "./flows.ts";
+import type { TimeSaid } from "./time-words.ts";
+import type { WordingStanding } from "./wording-standings.ts";
 
 export type PublishFault =
   | { readonly check: "waits"; readonly step: string; readonly before: string }
@@ -15,6 +18,9 @@ export type PublishFault =
   | { readonly check: "unreached"; readonly step: string }
   | { readonly check: "launches"; readonly step: string }
   | { readonly check: "approved"; readonly step: string }
+  /** It has new words: the ones going out go on until WhatsApp passes these, or they are given up. */
+  | { readonly check: "new_words"; readonly step: string; readonly standing: WordingStanding }
+  | ({ readonly check: "untrue" } & Untrue)
   /** The words ops wrote for a step may not go out as they stand (./flow-words.ts). */
   | ({ readonly check: "words" } & WordProblem)
   /** Anything else that stops it being walked, for whoever mends it. */
@@ -26,6 +32,12 @@ interface CheckedAgainst {
   /** The messages WhatsApp has approved, and those that go only with a yes to launches, by template. */
   readonly approved: ReadonlySet<string>;
   readonly launches: ReadonlySet<string>;
+  /** Where the new words WhatsApp has not passed stand, by template. */
+  readonly standings: ReadonlyMap<string, WordingStanding>;
+  /** The times the words going out name, in either language, by template. */
+  readonly times: ReadonlyMap<string, readonly TimeSaid[]>;
+  /** The version in force; null where there is none, or it cannot be read. */
+  readonly was: FlowDefinition | null;
 }
 
 type Branch = Extract<FlowStep, { kind: "branch" }>;
@@ -75,10 +87,10 @@ function reachedUnasked(flow: FlowDefinition): ReadonlySet<string> {
   return unasked;
 }
 
-/** Why a draft may not be published; empty where it may. A message switched off is asked neither for consent nor approval. */
+/** Why a draft may not be published; empty where it may. A message switched off is asked for no consent, approval or new words. */
 export function publishFaults(flow: FlowDefinition, against: CheckedAgainst): PublishFault[] {
-  const { locks, valueOf, approved, launches } = against;
-  const times = {
+  const { locks, valueOf, approved, launches, standings, times, was } = against;
+  const callHours = {
     opens: valueOf({ setting: "call_hours", key: "opens" }) ?? CALL_TIMES.opens,
     closes: valueOf({ setting: "call_hours", key: "closes" }) ?? CALL_TIMES.closes,
   };
@@ -99,8 +111,13 @@ export function publishFaults(flow: FlowDefinition, against: CheckedAgainst): Pu
       step,
     })),
     ...told((template) => !approved.has(template)).map((step) => ({ check: "approved" as const, step })),
+    ...sent.flatMap((step) => {
+      const standing = step.kind === "message" ? standings.get(step.template) : undefined;
+      return standing === undefined ? [] : [{ check: "new_words" as const, step: step.id, standing }];
+    }),
+    ...(was === null ? [] : untrueIn(was, flow, times)).map((untrue) => ({ check: "untrue" as const, ...untrue })),
     ...whole.map((problem) => ({ check: "whole" as const, problem })),
-    ...neverRungIn(flow, times, valueOf).map((id) => ({
+    ...neverRungIn(flow, callHours, valueOf).map((id) => ({
       check: "whole" as const,
       problem: `${id} is never within the call hours`,
     })),

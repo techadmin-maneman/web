@@ -22,9 +22,12 @@ import { BACK, fallAdded, OWN, waitAdded } from "../../../../apps/ops/src/flows/
 import { treeOf } from "../../../../apps/ops/src/flows/flow-tree.ts";
 import { openingAt } from "../../../../apps/ops/src/flows/flow-ways.ts";
 import type { FlowRead } from "../../../../apps/ops/src/flows/step-words.ts";
+import { TEMPLATES } from "../../../../src/config/message-templates.ts";
 import { settle } from "../../../../src/policy/flow-place.ts";
+import { untrueIn } from "../../../../src/policy/flow-timing.ts";
 import type { FlowFact, RunNow } from "../../../../src/policy/flow-walk.ts";
 import type { StepLocks } from "../../../../src/policy/flows.ts";
+import { timesNamed } from "../../../../src/policy/time-words.ts";
 import { FLOW_READS, flowRead } from "./flow-reads.ts";
 
 function addTo(flow: FlowRead, step_locks: StepLocks = {}): AddTo {
@@ -63,12 +66,19 @@ describe("what may be added at a place", () => {
     expect(adds.get("start") ?? []).not.toContain("branch");
   });
 
-  it("is no wait that a message whose words name its time would be moved by, at any length", () => {
+  it("is a wait before a message whose words name its time too, held from going live once it moves it", () => {
     const day = addTo(flowRead("day"));
-    expect(addsAt(day, "evening_before")).not.toContain("wait");
-    // After the evening's reminder, before the visit, and never from the reminder itself.
-    expect(countsAt(day.flow, "reminder")).toHaveLength(2);
-    expect(countsOpen(day, "reminder")).toEqual(countsAt(day.flow, "reminder").filter(({ side }) => side === "before"));
+    expect(addsAt(day, "evening_before")).toContain("wait");
+    const times = new Map([["visit_reminder_v1", timesNamed(TEMPLATES.visit_reminder_v1)]]);
+    const counts = countsOpen(day, "evening_before");
+    expect(counts).not.toEqual([]);
+    for (const counted of counts) {
+      const added = { id: "added", counted, past: "on", unit: "days", many: 3 } as const;
+      const now = waitAdded(day.flow, "evening_before", added);
+      expect(now && untrueIn(day.flow.definition, now, times)).toEqual([
+        { step: "reminder", word: "tomorrow", wait: "added" },
+      ]);
+    }
   });
 
   it("starts on a phone after the last message that takes it, whatever paths aside the flow has", () => {

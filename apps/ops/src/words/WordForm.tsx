@@ -22,9 +22,6 @@ const { form: formWords } = copy;
 /** What the page or the sender fills: "{city}", "{{2}}". */
 const holesOf = (text: string): string[] => [...new Set(text.match(/\{\{\d+\}\}|\{[a-zA-Z]+\}/g) ?? [])];
 
-/** Whether messages send in new words at once, as the bridge does, or once WhatsApp approves them, as MSG91 does. */
-export type Messages = "at_once" | "after_approval";
-
 /** What the code's names say, as people read it (docs/glossary.md). */
 const OUR_WORDS: readonly (readonly [RegExp, string])[] = [
   [/\bconsultation\b/, "demo"],
@@ -34,8 +31,8 @@ const OUR_WORDS: readonly (readonly [RegExp, string])[] = [
 ];
 
 /**
- * A part of a line's place in words: "howItWorks" is "How it works", "visit_reminder_v1" is "Visit reminder". A part
- * named in the content keeps its own capitals: "WhatsApp button".
+ * A part of a line's place in words: "howItWorks" is "How it works", "care_after_hours_v1" is "Care after hours".
+ * A part named in the content keeps its own capitals: "WhatsApp button".
  */
 function partOf(name: string): string {
   const named = copy.places[name];
@@ -108,11 +105,7 @@ export function placeOf(word: Word): string {
   return parts.map((part, at) => (at === 0 ? part : lowered(part))).join(", ");
 }
 
-export function WordRecord(props: {
-  readonly word: Word;
-  readonly messages: Messages;
-  readonly onSaved: (word: Word) => void;
-}) {
+export function WordRecord(props: { readonly word: Word; readonly onSaved: (word: Word) => void }) {
   const { word } = props;
   const mayChange = useAccess().mayCall("POST /api/words");
   /** An earlier wording chosen from the history, which the box opens with, and how many times one has been. */
@@ -166,9 +159,7 @@ export function WordRecord(props: {
         {holes.length > 0 && `${formWords.keep(holes.join(", "))} `}
         {formWords.longest(word.longest)}
       </p>
-      {word.surface === "message" && (
-        <p className={styles.hint}>{props.messages === "at_once" ? formWords.atOnce : formWords.afterApproval}</p>
-      )}
+      {word.surface === "message" && <p className={styles.hint}>{formWords.atOnce}</p>}
       <WordHistory
         word={word}
         mayChange={mayChange}

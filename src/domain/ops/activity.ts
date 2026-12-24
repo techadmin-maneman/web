@@ -316,15 +316,15 @@ function jobSheetList(id: string): string | null {
 const settingTitle = (name: unknown): string | null =>
   OPS_SETTINGS.find((setting) => setting.name === name)?.title ?? null;
 
-/** Where a line the Words page changes is read: "Home, the first screen". */
+/** A message ops gave new words, by the version of it that goes: "Messages, visit_reminder_v1". */
+const messagePlace = (message: string): string | null =>
+  isKnownTemplate(message) ? `Messages, ${inForce(message)}` : null;
+
+/** Where a line the Words page changes, or a message it once did, is read: "Home, the first screen". */
 function wordsPlace(key: string): string | null {
   const line = wordLine(key);
-  return line === undefined ? null : `${line.group}, ${line.where}`;
+  return line === undefined ? messagePlace(key.replace(/^message:/, "")) : `${line.group}, ${line.where}`;
 }
-
-/** A message ops gave new words, by the name the Words page has for it or for its version in force. */
-const messagePlace = (message: string): string | null =>
-  wordsPlace(`message:${message}`) ?? (isKnownTemplate(message) ? wordsPlace(`message:${inForce(message)}`) : null);
 
 /** A price by its service, else the late fee it is. */
 const priceLabel = (item: string, read: string | null): string | null => read ?? LATE_FEES[item] ?? null;

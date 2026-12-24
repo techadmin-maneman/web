@@ -1,5 +1,4 @@
-// What each message says in Hindi, to someone up to their consultation (src/config/hindi-templates.ts), and which have
-// no Hindi. NOW is Monday 21 September 2026, 12 noon in India. Every name and number here is made up.
+// What each message says in Hindi (src/config/hindi-templates.ts), before the demo and after it. NOW is Monday 21 September 2026, 12 noon in India. Every name and number here is made up.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -11,7 +10,7 @@ import { composeTechnicianUpdate } from "../../../src/domain/messages/technician
 import { composeVisitMessage, paidInApp, type Composed } from "../../../src/domain/messages/visit-message-text.ts";
 import { composeBookingRefunded } from "../../../src/domain/money/auto-refunds.ts";
 import { hindiParams } from "../../../src/policy/hindi-messages.ts";
-import { aConsent, aHold, anAddress, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { aConsent, aHold, anAddress, aPayment, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { PERSON, THURSDAY_NOON, VISIT } from "./visit-messages-fixtures.ts";
 
@@ -27,7 +26,7 @@ beforeEach(async () => {
 function hindi(composed: Composed): string | null {
   if ("skip" in composed) throw new Error(composed.skip);
   const text = HINDI_TEXTS[composed.template];
-  if (text === undefined || composed.hindi === undefined) return null;
+  if (text === undefined) return null;
   const params = hindiParams(composed);
   return text.replace(/\{\{(\d+)\}\}/g, (_match, position: string) => params[Number(position) - 1] ?? "?");
 }
@@ -121,9 +120,32 @@ describe("a consultation's messages, in Hindi", () => {
     );
   });
 
-  it("are in English for a fit or a service visit", async () => {
-    await visit({ type: "service" });
-    expect(await visitMessage("visit_reminder")).toBeNull();
+  it.each([
+    ["first_fit", "फ़िट"],
+    ["service", "सर्विस अपॉइंटमेंट"],
+    ["replacement", "रिप्लेसमेंट"],
+  ] as const)("name what follows the demo too (%s)", async (type, named) => {
+    await visit({ type });
+    expect(await visitMessage("visit_reminder")).toContain(
+      `गुरु 24 सितंबर को दोपहर 12 से 12:30 बजे के बीच आपके टेक्नीशियन के साथ आपका ${named} है।`,
+    );
+  });
+
+  it("say where a refund goes back to", async () => {
+    await visit({ type: "service", status: "cancelled" });
+    await aPayment({ id: "pay1", person_id: PERSON, appointment_id: VISIT, method: "netbanking" });
+    await env.DB.prepare(
+      `INSERT INTO visit_changes (id, appointment_id, person_id, kind, notice, was_start, refund_amount, payment_id,
+         created_at)
+       VALUES ('c1', ?1, ?2, 'cancelled', 'free', ?3, 200000, 'pay1', ?4)`,
+    )
+      .bind(VISIT, PERSON, THURSDAY_NOON, NOW.toISOString())
+      .run();
+    const composed = await composeVisitMessage(env.DB, "cancel_confirmation", VISIT, PERSON);
+    expect(composed).toMatchObject({
+      template: "visit_cancelled_refund_v1",
+      hindi: { 2: "सर्विस अपॉइंटमेंट", 8: "बैंक अकाउंट" },
+    });
   });
 });
 
@@ -146,9 +168,9 @@ describe("a move ops ask for, in Hindi", () => {
     );
   });
 
-  it("is in English for a service visit", async () => {
+  it("names a service visit", async () => {
     await visit({ type: "service" });
-    expect(await proposed()).toBeNull();
+    expect(await proposed()).toContain("गुरु 24 सितंबर का आपका सर्विस अपॉइंटमेंट: क्या शुक्र 25 सितंबर");
   });
 });
 
@@ -168,8 +190,8 @@ describe("a booking that did not go through, in Hindi", () => {
     expect(await givenBack({ type: "first_fit", one_visit: 1 })).toContain("आपका डेमो और फ़िट बुक नहीं हुआ है");
   });
 
-  it("is in English for a service visit", async () => {
-    expect(await givenBack({ type: "service" })).toBeNull();
+  it("names a service visit", async () => {
+    expect(await givenBack({ type: "service" })).toContain("गुरु 24 सितंबर का आपका सर्विस अपॉइंटमेंट बुक नहीं हुआ है");
   });
 });
 

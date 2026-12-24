@@ -64,8 +64,13 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "flows/FlowCanvas.tsx": 2,
   "flows/BranchRows.tsx": 1,
   "flows/FlowActions.tsx": 1,
-  "flows/PublishDrawer.tsx": 1,
+  "flows/PublishDrawer.tsx": 2,
   "flows/WayRows.tsx": 2,
+  // A step's words approved, a missing name put back in them, and a test of them sent, as approved.
+  "flows/Approval.tsx": 1,
+  "flows/MessageDrawer.tsx": 1,
+  "flows/SaidTop.tsx": 1,
+  "flows/SendTest.tsx": 1,
 };
 
 function filesUnder(directory: string): string[] {

@@ -10,10 +10,14 @@ import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Notice } from "@maneman/ui/Notice";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import form from "@maneman/ui/forms.module.css";
+import { useRef, useState } from "react";
 import { drawers, editing } from "../content/flow-drawers.ts";
+import { said } from "../content/said.ts";
+import { useAccess } from "../lib/access.ts";
 import { staffName, whoWords } from "../lib/who.ts";
+import { ApproveAll } from "./ApproveAll.tsx";
 import type { Flow, FlowView } from "./flow-view.ts";
-import { changesSaid, checksOf } from "./publish-words.ts";
+import { changesSaid, checksOf, stepsToApprove } from "./publish-words.ts";
 import styles from "./publish-drawer.module.css";
 
 const { publish: copy } = editing;
@@ -26,35 +30,70 @@ interface Props {
   readonly isMoved: boolean;
   readonly busy: boolean;
   readonly refusal: string | null;
+  readonly reread: () => Promise<void>;
   readonly onPublish: () => void;
   readonly onClose: () => void;
 }
 
 /** Who changed the flow first and when, where the activity log tells. */
-const movedWords = ({ edited_by: who, edited_at: at }: Props["state"]): string =>
-  who === null || at === null ? copy.moved : copy.movedBy(staffName(whoWords(who)), at);
+function Moved({ state: { edited_by: who, edited_at: at } }: Pick<Props, "state">) {
+  return (
+    <Notice tone="warning">
+      <span role="alert">{who === null || at === null ? copy.moved : copy.movedBy(staffName(whoWords(who)), at)}</span>
+    </Notice>
+  );
+}
 
-export function PublishDrawer({ state, live, draft, isMoved, busy, refusal, onPublish, onClose }: Props) {
+export function PublishDrawer(props: Props) {
+  const { state, live, draft, isMoved, busy, refusal, reread, onPublish, onClose } = props;
+  const mayApprove = useAccess().mayCall("POST /api/message-words/{message}/approve");
+  const [isApproving, setApproving] = useState(false);
+  const approver = useRef<HTMLButtonElement>(null);
+  const toApprove = mayApprove ? stepsToApprove(draft, state.faults) : [];
+  if (isApproving) {
+    return (
+      <ApproveAll
+        flow={draft}
+        steps={toApprove}
+        reread={reread}
+        onClose={() => {
+          setApproving(false);
+          requestAnimationFrame(() => approver.current?.focus({ preventScroll: true }));
+        }}
+      />
+    );
+  }
   const checks = checksOf(draft, state.faults);
   const isReady = checks.every(({ isMet }) => isMet);
   const inIt = draft.in_it ?? 0;
   const changes = changesSaid(live, draft, state.changes);
   const foot = (
     <>
-      <Button variant="primary" size="small" busy={busy} disabled={!isReady} onClick={onPublish}>
-        {copy.yes}
-      </Button>
+      {toApprove.length > 0 && (
+        <Button
+          ref={approver}
+          variant="primary"
+          size="small"
+          disabled={busy}
+          onClick={() => {
+            setApproving(true);
+          }}
+        >
+          {said.approve.title}
+        </Button>
+      )}
+      {isReady && (
+        <Button variant="primary" size="small" busy={busy} onClick={onPublish}>
+          {copy.yes}
+        </Button>
+      )}
       <CancelButton disabled={busy} onClick={onClose} />
       {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
     </>
   );
   return (
     <FormDrawer title={copy.button} sub={draft.name} busy={busy} foot={foot} onClose={onClose}>
-      {isMoved && (
-        <Notice tone="warning">
-          <span role="alert">{movedWords(state)}</span>
-        </Notice>
-      )}
+      {isMoved && <Moved state={state} />}
       <section className={form.group}>
         <h3 className={form.ruleTitle}>{copy.changes}</h3>
         <ul className={styles.changes}>

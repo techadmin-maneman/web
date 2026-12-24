@@ -377,7 +377,7 @@ docs/tracking.md).
 
 - **Database work** (`src/domain/words/`): `catalogue`, `words`, `publish`, `message-wording`
 - **Rules** (`src/policy/`): `word-checks`
-- **Data** (`src/config/`): `words.json`, which npm run words writes from the site's copy and the message texts
+- **Data** (`src/config/`): `words.json`, which npm run words writes from the site's copy and the after-hours reply
 - **Routes** (`src/routes/`): `ops/words`, `public/site-words`
 - **Build:** `scripts/lib/site-words.ts` reads the published words for a site build; `site/src/lib/published-words.ts`
   lays them over the copy; `.github/workflows/site-words.yml` rebuilds staging's site after a publish
@@ -385,16 +385,16 @@ docs/tracking.md).
 
 ### New words for the flows' messages
 
-- **Database work** (`src/domain/messages/`): `flow-messages` (which messages may have new words), `own-messages` (the messages ops write themselves), `own-words` (what the words of one begin from), `wordings` (each version and where it stands), `wording-edits` (given, changed and approved), `wordings-at-whatsapp` (sent to WhatsApp, and its answers read), `wordings-let-go` (given up, or left for the ones before), `wording-in-force` (the words a send uses), `wording-gone` (ended where WhatsApp has them no more), `wording-reasons` (a refusal in words), `template-form` (a text's columns, checked)
+- **Database work** (`src/domain/messages/`): `flow-messages` (which messages may have new words), `words-in-time` (whether words are true of when the flows in force send them), `own-messages` (the messages ops write themselves), `own-words` (what the words of one begin from), `wordings` (each version and where it stands), `wording-edits` (given, changed and approved), `wordings-at-whatsapp` (sent to WhatsApp, and its answers read), `wordings-let-go` (given up, or left for the ones before), `wording-in-force` (the words a send uses), `wording-gone` (ended where WhatsApp has them no more), `wording-reasons` (a refusal in words), `template-form` (a text's columns, checked)
 - **Rules** (`src/policy/`): `word-checks`
 - **Provider** (`src/providers/messaging/`): `msg91-templates`, `template-payload`
-- **Routes** (`src/routes/`): `ops/message-words`
+- **Routes** (`src/routes/`): `ops/message-words`, `ops/step-tests`
 - **Jobs** (`src/scheduled/`): `flow-jobs`
 - **Tests:** `test/worker/messages/wordings.test.ts`, `test/worker/messages/wordings-at-whatsapp.test.ts`, `test/worker/messages/wordings-sent.test.ts`, `test/worker/messages/wordings-gone.test.ts`, `test/worker/messages/message-words-routes.test.ts`
 
 ### The flows of messages
 
-- **Database work** (`src/domain/flows/`): `flows` (each flow with its versions, checked as it is read), `publish-words` (what publishing asks of the words ops wrote), `call-wordings` (a call step's words, their versions and approval), `own-sends` (a queued message ops wrote, looked at again as it goes), `still-goes` (whether its step would still go then), `step-messages` (what each message of a flow says, for the console), `timed` (a job's pass over the timed flows), `pass` (one pass of a flow: who enters, who is walked, what goes), `open-runs` (the runs a pass walks), `runs` (the writes, each once), `run-places` (the version a run is on, and where it stands), `placing` (people from before a flow began, put in it by hand), `coming` (who has started a flow and has no run yet, counted for the console), `moving` (clients moved as things change), `once-an-evening` (one reminder of a visit a day, whichever flow sends it), `promotions` (which messages are promotional, and one a day), `following-visits` (a call whose visit is moved), `sources` (every timed flow's reads in one list),
+- **Database work** (`src/domain/flows/`): `flows` (each flow with its versions, checked as it is read), `publish-words` (what publishing asks of the words ops wrote), `call-wordings` (a call step's words, their versions and approval), `held-message` (a message whose words the console reads and changes, with the flows that send it), `own-sends` (a queued message ops wrote, looked at again as it goes), `still-goes` (whether its step would still go then), `step-messages` (what each message of a flow says, for the console), `timed` (a job's pass over the timed flows), `pass` (one pass of a flow: who enters, who is walked, what goes), `open-runs` (the runs a pass walks), `runs` (the writes, each once), `run-places` (the version a run is on, and where it stands), `placing` (people from before a flow began, put in it by hand), `coming` (who has started a flow and has no run yet, counted for the console), `moving` (clients moved as things change), `once-an-evening` (one reminder of a visit a day, whichever flow sends it), `promotions` (which messages are promotional, and one a day), `following-visits` (a call whose visit is moved), `sources` (every timed flow's reads in one list),
   `drafts` (a flow's draft kept, discarded and published), `draft-state` (what a draft changes, and what stops it), `switching` (a flow switched off and on), `switched-off` (whether a message that goes at once is off), `served` (the waits each job serves), `first-wait` (when someone starts a flow that begins ahead of its moment), `wait-ends` (when a wait for an event is over),
   `step-kinds` (what a step can do, and whether it may), and what each timed flow is entered from and reads: `visit-day`, `after-visit`, `own-patch`, `next-service`, `credits-ending`;
   for a flow ops made: `made-flows` (as it runs, each minute), `event-starts` (who starts it), `event-records` (the record each start is read from), `made-facts` (what it may ask of them), `publishing` (put in force, or deleted), `sharing` (the flows that start from the same thing)
@@ -415,7 +415,7 @@ A flow's step that calls someone, whoever places it (docs/decisions/0441-calls-i
 ### Ops' own work
 
 - **Database work** (`src/domain/ops/`): `needs-a-hand`, `alert-names`, `tasks`, `task-queues` (the board's queues), `custom-order-tasks` (a paid custom order's order to send and piece to fit), `patch-tasks` (a patch we did not supply, near its end), `fit-details-tasks` (a fit booked with their size, colour or density blank), `task-facts` (what each task turns on),
-  `task-reach` (whose cities each is in), `task-closures`, `task-owners`, `task-snoozes`, `staff-tasks` (tasks written by hand), `grievances`, `activity`, `activity-areas` (each entry's area, and what it did), `staff`,
+  `task-reach` (whose cities each is in), `task-closures`, `task-owners`, `task-snoozes`, `staff-tasks` (tasks written by hand), `grievances`, `activity`, `activity-areas` (each entry's area, and what it did), `staff`, `staff-mobiles` (whom a test may go to), `test-send` (a message tried on one of the team),
   `task-spans` (when each task opened and closed), `task-exits` (how and by whom each left the board), `task-clearing` (what an action cleared of one client's tasks), `tasks-done` (the tasks that left the board, for Done on Tasks), `targets` (each month's plan, city by city), `roles` (the business's
   own roles and who holds which, at a place), `last-admin` (the last national Admin, kept in the write itself)
 - **Rules** (`src/policy/`): `tasks`, `alerts`, `client-errors`, `grievances`, `ops-settings`, `console-routes`, `route-need`, `access`,

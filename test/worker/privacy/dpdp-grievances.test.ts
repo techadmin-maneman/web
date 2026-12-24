@@ -102,6 +102,7 @@ describe("grievances", () => {
     expect(await composeConcernReceived(env.DB, id, PERSON)).toEqual({
       template: "concern_received_v1",
       params: ["Rohit"],
+      hindi: {},
     });
   });
 

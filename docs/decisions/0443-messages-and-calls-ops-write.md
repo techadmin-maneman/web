@@ -58,7 +58,8 @@ button to stop it, or say a detail there is nothing for. WhatsApp may file as pr
    say "{{1}}" aloud. It passes over that version, as ADR 0441 has it.
 10. **Words WhatsApp ends while a flow is on are told to ops,** by the alert a flow that is not all going has already
     (`flow_stopped`), for the version in force and any before it that someone is still in. It closes once the words pass.
-11. **Nothing goes to WhatsApp yet.** Submitting stays off until the console has the screens (ADR 0442, point 9).
+11. **Its words go to WhatsApp once approved in the console,** in the drawer the code's messages have, where the
+    environment submits them (ADR 0442, points 2 and 9).
 
 ## Consequences
 
@@ -73,11 +74,11 @@ button to stop it, or say a detail there is nothing for. WhatsApp may file as pr
   longer in the version its run is on: it is the code's message by its kind, and nothing says it was ever a copy.
 - The calling provider is given the first name where a script says it, with the number ([erasure.md](../runbook/erasure.md)).
 - Consent is read just before a send is claimed, as for every message: a STOP in the moment between the two is not seen.
-- The bridge sends none of them, as it sends no words but the code's and the Words page's.
+- The bridge sends none of them, as it sends no words but the code's.
 - Whatever publishes a flow must ask `publishWordProblems` beside `publishProblems`, as `faultsNow` does for the one route
   that does ([0444](0444-ops-change-the-flows.md)).
-- The API is `/api/flow-messages`, `/api/message-words` and `/api/flows/{flow}/calls/{step}/words`. The console has no
-  screen for it yet.
+- The API is `/api/flow-messages`, `/api/message-words` and `/api/flows/{flow}/calls/{step}/words`. The console
+  changes the words of a message already in a flow; it has no screen yet to write or copy one, nor for a call's.
 - One more read for every message a flow sends, and none for any other.
 - Tests: `test/node/policy/own-messages.test.ts`, `test/node/policy/call-words.test.ts`,
   `test/worker/messages/own-messages.test.ts`, `test/worker/messages/own-messages-at-whatsapp.test.ts`,

@@ -1,15 +1,18 @@
-// A member of staff's record: their sign-in email and whether they are let in, then their roles (./StaffRoles.tsx), and
+// A member of staff's record: their sign-in email, the mobile their tests go to and whether they are let in, then their roles (./StaffRoles.tsx), and
 // the person taken off the list at the foot.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Field, Select } from "@maneman/ui/Field";
+import { mobileDigits } from "@maneman/web-kit/mobile";
 import { errorText } from "@maneman/web-kit/refusal";
 import type { ReactNode } from "react";
 import type { StaffList, StaffPerson } from "../api.ts";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
-import { ChoiceRow, ReadRow } from "@maneman/ui/RecordRows";
+import { NoValue } from "@maneman/ui/NoValue";
+import { ChoiceRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
 import form from "@maneman/ui/forms.module.css";
 import { settings } from "../content/settings.ts";
+import { phoneWords } from "../lib/phone.ts";
 import { whereValue } from "../lib/staff-places.ts";
 import { staffApi } from "./staff-api.ts";
 
@@ -79,10 +82,27 @@ export function StaffRecord(props: {
     if (answer.ok) onSaved(answer.body);
     return answer.ok ? null : errorText(copy.errors, answer);
   };
+  const keepMobile = async (typed: string) => {
+    const mobile = typed.trim() === "" ? null : mobileDigits(typed);
+    if (mobile === null && typed.trim() !== "") return copy.errors.unreadable_mobile;
+    const answer = await staffApi.saveMobile(person.email, mobile);
+    if (answer.ok) onSaved(answer.body);
+    return answer.ok ? null : errorText(copy.errors, answer);
+  };
+  const mobile = person.mobile === null ? null : phoneWords(person.mobile);
   return (
     <>
       <div className={form.record}>
         <ReadRow label={copy.form.email} value={person.email} />
+        <TextRow
+          label={copy.form.mobile}
+          type="tel"
+          value={mobile ?? ""}
+          shown={mobile ?? <NoValue />}
+          maxLength={20}
+          mayChange={mayChange}
+          save={keepMobile}
+        />
         <ChoiceRow
           label={copy.columns.state}
           value={person.active ? "active" : "off"}

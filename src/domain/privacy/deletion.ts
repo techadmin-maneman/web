@@ -238,7 +238,8 @@ export async function composeDeletionRejected(db: D1Database, requestId: string,
     .first<{ name: string; reason: string | null }>();
   if (row === null) return { skip: "the request was not rejected" };
   if (row.reason === null) return { skip: "no reason was recorded" };
-  return { template: "deletion_rejected_v1", params: [firstNameOf(row.name), asSentence(row.reason)] };
+  // The reason is as ops wrote it, in either language.
+  return { template: "deletion_rejected_v1", params: [firstNameOf(row.name), asSentence(row.reason)], hindi: {} };
 }
 
 /** The last message to an erased client, sent to the number read before the erasure blanked it. */

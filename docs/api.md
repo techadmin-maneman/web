@@ -6073,6 +6073,7 @@ The calling provider's webhook: there is news of a call
             "look_limit_reached",
             "claim_required",
             "whatsapp_unavailable",
+            "unconfirmed",
             "window_closed",
             "number_not_proved",
             "unauthorized",

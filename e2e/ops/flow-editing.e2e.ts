@@ -14,7 +14,7 @@ import {
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
-import { drafted, OPEN } from "./fixtures/flows.ts";
+import { drafted, OPEN, wordsAsked } from "./fixtures/flows.ts";
 import { holding } from "./fixtures/whoami.ts";
 import { expectSending, heldBack } from "./form-drawer.ts";
 import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
@@ -41,7 +41,11 @@ interface Server {
 
 async function open(page: Page, flow: Flow, extra: (server: Server) => Answers = () => ({})): Promise<Server> {
   const server: Server = { flow, sent: [] };
-  await answer(page, { "GET /api/flows/{id}": (route) => json({ flow: server.flow })(route), ...extra(server) });
+  await answer(page, {
+    "GET /api/flows/{id}": (route) => json({ flow: server.flow })(route),
+    "GET /api/message-words/{message}": (route) => json(wordsAsked(route.request().url()))(route),
+    ...extra(server),
+  });
   await page.goto("/settings/flows/after");
   await expect(at(page, "follow_up")).toBeVisible();
   return server;
@@ -128,7 +132,7 @@ test("publishes nothing while a check is not met, and says which", async ({ page
   const drawer = drawerOf(page, words.publish.button);
   await expect(drawer).toContainText(words.faults.approved(OPEN.name));
   await expect(drawer).not.toContainText(words.checks.approved);
-  await expect(button(drawer, words.publish.yes)).toBeDisabled();
+  await expect(button(drawer, words.publish.yes)).toHaveCount(0);
 });
 
 test("shows the changes and checks as they are now where someone changed the flow first", async ({ page }) => {
@@ -141,7 +145,7 @@ test("shows the changes and checks as they are now where someone changed the flo
     words.publish.movedBy("Neha", theirs.draft_state?.edited_at ?? ""),
   );
   await expect(drawer).toContainText(words.faults.approved(OPEN.name));
-  await expect(button(drawer, words.publish.yes)).toBeDisabled();
+  await expect(button(drawer, words.publish.yes)).toHaveCount(0);
 });
 
 test("says on the page that someone else published the draft, with no drawer left", async ({ page }) => {

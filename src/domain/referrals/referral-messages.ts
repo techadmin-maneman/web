@@ -8,6 +8,8 @@ import { indiaDate } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import { consentGiven } from "../privacy/consents.ts";
 import { NO_VISITS_CONSENT, type Composed } from "../messages/visit-message-text.ts";
+import { hindiFullDate } from "../../policy/hindi-dates.ts";
+import { hindiServiceVisits } from "../../policy/hindi-messages.ts";
 
 /** The referrer's text, by what each side was given: the same, different, nothing to the friend. */
 function friendFittedTemplate(referrerVisits: number, friendVisits: number): TemplateName {
@@ -49,17 +51,14 @@ export async function composeFriendFitted(
   if (row === null) return { skip: "no grant for the referrer" };
   const names = [firstNameOf(row.referrer), firstNameOf(row.friend)];
   if (row.referrer_visits === null || row.expires_at === null) {
-    return { template: "friend_fitted_thanks_v1", params: names };
+    return { template: "friend_fitted_thanks_v1", params: names, hindi: {} };
   }
   const friendVisits = row.friend_visits ?? 0;
+  const useBy = indiaDate(new Date(row.expires_at));
   return {
     template: friendFittedTemplate(row.referrer_visits, friendVisits),
-    params: [
-      ...names,
-      serviceVisits(row.referrer_visits),
-      fullDate(indiaDate(new Date(row.expires_at))),
-      serviceVisits(friendVisits),
-    ],
+    params: [...names, serviceVisits(row.referrer_visits), fullDate(useBy), serviceVisits(friendVisits)],
+    hindi: { 3: hindiServiceVisits(row.referrer_visits), 4: hindiFullDate(useBy), 5: hindiServiceVisits(friendVisits) },
   };
 }
 
@@ -89,9 +88,11 @@ export async function composeFriendCredited(
     .bind(attributionId, friendId)
     .first<{ name: string; visits: number; expires_at: string }>();
   if (row === null) return { skip: "no grant for the friend" };
+  const useBy = indiaDate(new Date(row.expires_at));
   return {
     template: "friend_credited_v2",
-    params: [firstNameOf(row.name), serviceVisits(row.visits), fullDate(indiaDate(new Date(row.expires_at)))],
+    params: [firstNameOf(row.name), serviceVisits(row.visits), fullDate(useBy)],
+    hindi: { 2: hindiServiceVisits(row.visits), 3: hindiFullDate(useBy) },
   };
 }
 
@@ -116,9 +117,10 @@ export async function composeReferralRejected(
     .first<{ friend_id: string; friend: string; referrer_id: string; referrer: string }>();
   if (row === null) return { skip: "the grant was not rejected" };
   if (personId === row.referrer_id) {
-    return { template: "referral_rejected_referrer_v1", params: [firstNameOf(row.referrer), firstNameOf(row.friend)] };
+    const params = [firstNameOf(row.referrer), firstNameOf(row.friend)];
+    return { template: "referral_rejected_referrer_v1", params, hindi: {} };
   }
   if (personId !== row.friend_id) return { skip: "not a party to the referral" };
   if (!(await consentGiven(db, personId, "whatsapp_visits"))) return { skip: NO_VISITS_CONSENT };
-  return { template: "referral_rejected_friend_v1", params: [firstNameOf(row.friend)] };
+  return { template: "referral_rejected_friend_v1", params: [firstNameOf(row.friend)], hindi: {} };
 }

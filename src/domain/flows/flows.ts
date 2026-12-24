@@ -13,6 +13,8 @@ import { comingInto, type Coming, type ComingReads } from "./coming.ts";
 import { draftState, faultsNow, markOf, type DraftState } from "./draft-state.ts";
 import { stepOf, versionOf as runVersionOf } from "./runs.ts";
 import { TIMED_SOURCES } from "./sources.ts";
+import type { WordingStanding } from "../../policy/wording-standings.ts";
+import { wordingStandings } from "../messages/wordings.ts";
 import { stepMessages, type StepMessage } from "./step-messages.ts";
 
 interface FlowVersion {
@@ -199,7 +201,7 @@ export interface FlowInFull extends Flow {
   /** How many clients are still on a version before the one in force, which they finish on. */
   readonly on_older: number;
   /** What the messages of the version in force and of the draft say now. */
-  readonly messages: StepMessage[];
+  readonly messages: (StepMessage & { readonly new_words: WordingStanding | null })[];
   /** What an edit made now is made from: the draft, or the version in force without one; null with neither. */
   readonly mark: string | null;
   /** Null without a draft. */
@@ -241,10 +243,8 @@ export async function flowInFull(db: D1Database, id: string, now: Date, log: Log
   const { here = [], older = [] } = Object.groupBy(standing, ({ version }) =>
     version === flow.in_force?.version ? "here" : "older",
   );
-  const messages = await stepMessages(
-    db,
-    [flow.in_force, flow.draft].flatMap((version) => version?.definition ?? []),
-  );
+  const versions = [flow.in_force, flow.draft].flatMap((version) => version?.definition ?? []);
+  const [said, standings] = await Promise.all([stepMessages(db, versions), wordingStandings(db)]);
   const [was, draft] = [flow.in_force?.definition ?? null, flow.draft?.definition ?? null];
   const edited = results.find((row) => row.version === (flow.draft ?? flow.in_force)?.version)?.definition ?? null;
   const byStep = Map.groupBy([...here, ...coming], ({ step }) => step);
@@ -254,12 +254,15 @@ export async function flowInFull(db: D1Database, id: string, now: Date, log: Log
     on_older: clientsIn(first, older) ?? 0,
     links: linksNow(flow.versions, valueOf),
     reminder_hour: valueOf({ setting: "reminder_hour" }),
-    messages,
+    messages: said.messages.map((each) => ({ ...each, new_words: standings.get(each.template) ?? null })),
     mark: edited === null ? null : await markOf(edited),
     draft_state: await draftState(db, id, {
       was,
       now: draft,
-      faults: draft === null ? [] : await faultsNow(db, id, draft, { locks: flow.step_locks, valueOf, messages }),
+      faults:
+        draft === null
+          ? []
+          : await faultsNow(db, id, draft, { locks: flow.step_locks, valueOf, was, said: { ...said, standings } }),
     }),
     waiting: Object.fromEntries(
       [...byStep].flatMap(([step, at]) => (step === null ? [] : [[step, clientsIn(first, at) ?? 0] as const])),

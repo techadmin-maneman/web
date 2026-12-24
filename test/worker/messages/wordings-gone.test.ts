@@ -23,6 +23,7 @@ import {
   request,
 } from "../helpers.ts";
 import { aChat, aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { attribution, ATTRIBUTION, CODE, FRIEND } from "../referrals/referral-grants-fixtures.ts";
 import { config, log, PERSON, THURSDAY_NOON, VISIT } from "./visit-messages-fixtures.ts";
 import { words } from "./wording-fixtures.ts";
 
@@ -191,6 +192,28 @@ describe("words WhatsApp says it no longer has as a message is sent", () => {
     expect((await standsAt(name))[0]).toEqual(["refused", "DELETED"]);
   });
 
+  it("are not followed by the old ones, to whoever invited a friend erased between the two", async () => {
+    await aPerson({ id: FRIEND, mobile_e164: "+919810000002", name: "Karan Bose" });
+    await env.DB.prepare("INSERT INTO referral_codes (code, person_id, created_at, updated_at) VALUES (?1, ?2, ?3, ?3)")
+      .bind(CODE, PERSON, NOW.toISOString())
+      .run();
+    await attribution(ATTRIBUTION, FRIEND);
+    await env.DB.prepare("UPDATE referral_attributions SET grant_state = 'rejected'").run();
+    await env.DB.prepare(
+      `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
+       VALUES ('told', ?1, ?2, 'referral_rejected', 'referral', ?3, 'queued', ?1)`,
+    )
+      .bind(NOW.toISOString(), PERSON, ATTRIBUTION)
+      .run();
+    const name = await words({ message: "referral_rejected_referrer_v1" });
+    const erasedMeanwhile: Answer = async () => {
+      await env.DB.prepare("UPDATE people SET erased_at = ?1 WHERE id = ?2").bind(NOW.toISOString(), FRIEND).run();
+      return GONE();
+    };
+    expect(await send(erasedMeanwhile)).toEqual([[name, "en"]]);
+    expect(await kept()).toMatchObject({ state: "failed", text: null });
+  });
+
   it("fail the message as any refusal where they are the ones the app came with", async () => {
     expect(await confirm(GONE)).toEqual([[OLD, "en"]]);
     expect(await kept()).toMatchObject({ state: "failed" });
@@ -253,6 +276,16 @@ describe("words WhatsApp reports gone once MSG91 took the message", () => {
     ]);
     expect(await send()).toEqual([[OLD, "en"]]);
     expect(await kept()).toMatchObject({ state: "sent", version: OLD, error: null });
+  });
+
+  it("are not followed by the old ones to someone erased between the send and the report", async () => {
+    const name = await words();
+    await confirm();
+    await env.DB.prepare("UPDATE people SET erased_at = ?1 WHERE id = ?2").bind(NOW.toISOString(), PERSON).run();
+    await report("failed", PAUSED);
+    expect(await send()).toEqual([]);
+    expect(await kept()).not.toMatchObject({ state: "sent" });
+    expect((await standsAt(name))[0]).toEqual(["refused", "PAUSED"]);
   });
 
   it("leave one delivered as it is", async () => {

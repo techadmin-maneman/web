@@ -1050,6 +1050,7 @@ export const settings = {
       group: "Add them to the ops@maneman.in Google group too, or they can’t sign in.",
       addTitle: "Add a person",
       email: "Sign-in email",
+      mobile: "Mobile",
       /** The role they are added with; more are given from their record. */
       role: "Role",
       place: "Where",
@@ -1067,6 +1068,8 @@ export const settings = {
     },
     errors: {
       email: "Enter their sign-in email.",
+      unreadable_mobile: "Enter a 10-digit Indian mobile.",
+      number_in_use: "That’s a client’s mobile. Use another.",
       already_listed: "Already listed. Use Change.",
       place: "Choose where.",
       not_permitted: "You can change staff only where you manage the team.",

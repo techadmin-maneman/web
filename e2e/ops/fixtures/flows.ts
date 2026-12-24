@@ -129,6 +129,7 @@ export const AFTER_THE_DEMO: Flow = {
       en: { body: "Hi Rohit, your demo is done.\nAny question, reply here.", buttons: ["Open the app"], stop: null },
       hi: { body: "नमस्ते Rohit, आपका डेमो हो गया।", buttons: ["ऐप खोलें"], stop: null },
       hi_approved: false,
+      new_words: null,
     },
     {
       template: "fit_last_nudge_v1",
@@ -138,10 +139,45 @@ export const AFTER_THE_DEMO: Flow = {
       en: { body: "Hi Rohit, still thinking it over?", buttons: ["Book"], stop: "Stop these messages" },
       hi: null,
       hi_approved: false,
+      new_words: null,
     },
   ],
   waiting: { few_hours: 1, ring: 2, week_none: 3 },
 };
+
+type Words = OpsReply<"/api/message-words/{message}">["message"];
+type Going = NonNullable<Words["going"]["en"]>;
+
+/** A message's words as its drawer reads them, by the address asked: those going out in the flow above, and no new ones. */
+export function wordsAsked(address: string): { message: Words } {
+  const message = decodeURIComponent(new URL(address).pathname.split("/").at(-1) ?? "");
+  const said = AFTER_THE_DEMO.messages.find(({ template }) => template === message);
+  const inLanguage = (words: Flow["messages"][number]["en"] | undefined): Going | null =>
+    words
+      ? {
+          text: words.body.replace("Rohit", "{{1}}"),
+          buttons: [
+            ...words.buttons.map((label) => ({ kind: "app" as const, label, locked: false })),
+            ...(words.stop === null ? [] : [{ kind: "stop" as const, label: words.stop, locked: true }]),
+          ],
+        }
+      : null;
+  return {
+    message: {
+      message,
+      locked: false,
+      standing: null,
+      going: { en: inLanguage(said?.en), hi: inLanguage(said?.hi), approved: null, revision: null },
+      new: null,
+      history: [],
+      hindi_buttons: null,
+      details: [{ number: 1, name: "first name", en: "Rohit", hi: "Rohit" }],
+      revision: null,
+      longest: { text: 550, label: 25 },
+      submits: true,
+    },
+  };
+}
 
 /** The same flow with its version in force changed. */
 export const withVersion = (changed: Partial<Flow["versions"][number]>): Flow => ({
@@ -222,6 +258,7 @@ const AFTER_LISTED: Listed = {
   messages: ["consultation_follow_up_v3", "fit_last_nudge_v1"],
   calls: 1,
   awaiting: 0,
+  new_words: null,
   version: 1,
   published_at: "2027-08-30T06:00:00.000Z",
   published_by: null,

@@ -22028,7 +22028,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.hair_system, text.price, text.visits, text.placeholder, text.length, text.first_line, text.starts_on_detail, text.visit_day (in a message a flow about no visit has), text.link_space (words against the booking link), text.ends_on_detail, text.link (a web or an email address, a UPI ID or a phone number typed in), text.language (Hindi in the English, or English in the Hindi), labels.locked, labels.stop (the stop button's on another), labels.length, labels.holes, labels.hair_system, labels.price, labels.visits, labels.placeholder, labels.link or labels.language
+**400**: invalid_request: fields names text.empty, text.holes (a detail taken out or added), text.hair_system, text.price, text.visits, text.placeholder, text.length, text.first_line, text.starts_on_detail, text.visit_day (in a message a flow about no visit has), text.link_space (words against the booking link), text.ends_on_detail, text.link (a web or an email address, a UPI ID or a phone number typed in), text.language (Hindi in the English, or English in the Hindi), labels.locked, labels.stop (the stop button's on another), labels.empty, labels.length, labels.holes, labels.hair_system, labels.price, labels.visits, labels.placeholder, labels.link or labels.language
 
 ```json
 {
@@ -22196,7 +22196,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names hi where no Hindi is written, buttons where the two languages have not as many, or text.visit_day where they say a visit's day and a flow that has the message is about none
+**400**: invalid_request: fields names hi where no Hindi is written, buttons where the two languages have not as many, text.visit_day where they say a visit's day and a flow that has the message is about none, or text.untrue where they name a time, as tomorrow, that a flow in force does not send it at
 
 ```json
 {
@@ -22528,7 +22528,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names text.visit_day where the ones before say a visit's day and a flow that has the message is about none
+**400**: invalid_request: fields names text.visit_day where the ones before say a visit's day and a flow that has the message is about none, or text.untrue where they name a time, as tomorrow, that a flow in force does not send it at
 
 ```json
 {
@@ -22637,7 +22637,7 @@ Request body:
 }
 ```
 
-**409**: superseded: others go out since they were read; not_changeable: the message is locked, or ops wrote it and it had none before
+**409**: superseded: others go out, or a flow that sends it was published, since they were read; not_changeable: the message is locked, or ops wrote it and it had none before
 
 ```json
 {
@@ -22656,6 +22656,290 @@ Request body:
               "enum": [
                 "not_changeable",
                 "superseded"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/step-testers
+
+Who on the team a message or a call may be tried on: those let in with a mobile on their staff record
+
+**200**: Their Access e-mails
+
+```json
+{
+  "$ref": "#/components/schemas/StepTesters"
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/message-words/{message}/test
+
+Send the words going out to one of the team, with made-up details. No client's chat or count has it
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/MessageWordsTest"
+}
+```
+
+**204**: On its way
+
+**400**: invalid_request: fields names to where they have no mobile, or language where none is written
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no flow sends it, and ops did not write it
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: others go out since they were read; number_in_use: the mobile is a client's by now; template_awaiting: WhatsApp has not passed the words; not_ready: staging does not message the mobile; not_changeable: the message is locked
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "number_in_use",
+                "not_ready",
+                "not_changeable",
+                "superseded",
+                "template_awaiting"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**503**: whatsapp_unavailable: messages are off, or WhatsApp did not take it
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "whatsapp_unavailable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**504**: unconfirmed: WhatsApp did not answer in time, so it may have gone
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "unconfirmed"
               ]
             }
           },
@@ -23603,7 +23887,7 @@ Request body:
 
 ### GET /api/words
 
-Every line of the site and every WhatsApp message to a client, with the wording in force
+Every line of the site and the after-hours reply, with the wording in force
 
 **200**: The lines, and when the site's words were last published
 
@@ -50962,6 +51246,171 @@ Request body:
 }
 ```
 
+### POST /api/staff/mobile
+
+Keep the mobile a member of staff's tests go to, or take it off
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/StaffMobile"
+}
+```
+
+**200**: The Staff page as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/StaffBook"
+}
+```
+
+**400**: invalid_request: not an Indian mobile
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required, or not_permitted: their roles reach beyond the caller's Settings · Team MANAGE, or a service token asks
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: nobody on the list has that e-mail
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: number_in_use: it is a client's
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "number_in_use"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/staff/enforcement
 
 Enforce the Staff list, or stop
@@ -52296,6 +52745,7 @@ Request body:
             "look_limit_reached",
             "claim_required",
             "whatsapp_unavailable",
+            "unconfirmed",
             "window_closed",
             "number_not_proved",
             "unauthorized",
@@ -61956,6 +62406,7 @@ Request body:
             "look_limit_reached",
             "claim_required",
             "whatsapp_unavailable",
+            "unconfirmed",
             "window_closed",
             "number_not_proved",
             "unauthorized",
@@ -76710,6 +77161,25 @@ Request body:
     "hi_approved": {
       "type": "boolean",
       "description": "Whether WhatsApp has approved the Hindi; until it has, everyone gets the English."
+    },
+    "new_words": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "draft",
+            "approved",
+            "with_whatsapp",
+            "not_received",
+            "refused",
+            "unreadable"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Where its new words stand; null where it has none."
     }
   },
   "required": [
@@ -76719,7 +77189,8 @@ Request body:
     "consent",
     "en",
     "hi",
-    "hi_approved"
+    "hi_approved",
+    "new_words"
   ],
   "additionalProperties": false
 }
@@ -77115,6 +77586,71 @@ Request body:
       "required": [
         "check",
         "step"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "check": {
+          "type": "string",
+          "enum": [
+            "new_words"
+          ]
+        },
+        "step": {
+          "type": "string"
+        },
+        "standing": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "approved",
+            "with_whatsapp",
+            "not_received",
+            "refused",
+            "unreadable"
+          ]
+        }
+      },
+      "required": [
+        "check",
+        "step",
+        "standing"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "check": {
+          "type": "string",
+          "enum": [
+            "untrue"
+          ]
+        },
+        "step": {
+          "type": "string"
+        },
+        "word": {
+          "type": "string"
+        },
+        "wait": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "check",
+        "step",
+        "word",
+        "wait"
       ],
       "additionalProperties": false
     },
@@ -80303,6 +80839,25 @@ Request body:
       "type": "integer",
       "description": "How many of its messages WhatsApp has not approved."
     },
+    "new_words": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "draft",
+            "approved",
+            "with_whatsapp",
+            "not_received",
+            "refused",
+            "unreadable"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Where its messages' new words stand, the most pressing of them; null where none has any."
+    },
     "version": {
       "anyOf": [
         {
@@ -80372,6 +80927,7 @@ Request body:
     "messages",
     "calls",
     "awaiting",
+    "new_words",
     "version",
     "published_at",
     "published_by",
@@ -80568,7 +81124,7 @@ Request body:
               "type": "null"
             }
           ],
-          "description": "What going back from them names; null where they are the ones the app came with, with none before."
+          "description": "What a change and going back from them name; null where they are the ones the app came with, or there are none yet."
         }
       },
       "required": [
@@ -80578,7 +81134,7 @@ Request body:
         "revision"
       ],
       "additionalProperties": false,
-      "description": "The words in force, in both languages until WhatsApp passes the new ones in both. The Hindi goes to clients only for the messages up to the demo; a later one goes in English."
+      "description": "The words in force, in both languages until WhatsApp passes the new ones in both. The Hindi goes to whoever chose it."
     },
     "new": {
       "anyOf": [
@@ -80656,6 +81212,66 @@ Request body:
         }
       ],
       "description": "The new words; a language that is null has none written, and they cannot be approved until it has. Null where there are none, or where `standing` is unreadable."
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageWordsGoing"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hi": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageWordsGoing"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "approved": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "by": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "by",
+                  "at"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who approved them, and when; null for the ones the app came with."
+          }
+        },
+        "required": [
+          "en",
+          "hi",
+          "approved"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The words in force, then each that went out before them, down to the ones the app came with, which a message ops wrote has none of. Going back brings the second."
     },
     "hindi_buttons": {
       "anyOf": [
@@ -80767,6 +81383,7 @@ Request body:
     "standing",
     "going",
     "new",
+    "history",
     "hindi_buttons",
     "details",
     "revision",
@@ -80885,7 +81502,7 @@ Request body:
         "not_received",
         "promotional"
       ],
-      "description": "approved: by us, and not sent to WhatsApp yet. not_received: it never reached WhatsApp, and saved and approved again it is sent anew. promotional: WhatsApp files it as that, so it is not sent."
+      "description": "approved: by us, and not sent to WhatsApp yet, nor ever once the other language was refused. not_received: it never reached WhatsApp, and saved and approved again it is sent anew. promotional: WhatsApp files it as that, so it is not sent."
     },
     "reason": {
       "anyOf": [
@@ -80973,13 +81590,26 @@ Request body:
         }
       ],
       "description": "The `revision` they were written over."
+    },
+    "going_revision": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The `going.revision` read with it, as someone may go back from those words meanwhile."
     }
   },
   "required": [
     "language",
     "text",
     "labels",
-    "revision"
+    "revision",
+    "going_revision"
   ],
   "additionalProperties": false
 }
@@ -81036,6 +81666,67 @@ Request body:
   },
   "required": [
     "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+### StepTesters
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "people": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "people"
+  ],
+  "additionalProperties": false
+}
+```
+
+### MessageWordsTest
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "to": {
+      "type": "string",
+      "maxLength": 254,
+      "format": "email",
+      "description": "The member of staff's Access e-mail."
+    },
+    "language": {
+      "type": "string",
+      "enum": [
+        "en",
+        "hi"
+      ]
+    },
+    "going_revision": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The `revision` of the words going out, as they were read."
+    }
+  },
+  "required": [
+    "to",
+    "language",
+    "going_revision"
   ],
   "additionalProperties": false
 }
@@ -81764,20 +82455,11 @@ Request body:
           "type": "null"
         }
       ]
-    },
-    "messages": {
-      "type": "string",
-      "enum": [
-        "at_once",
-        "after_approval"
-      ],
-      "description": "Whether messages send in new words at once, as the bridge's plain text does, or only once WhatsApp approves them, as MSG91's templates do (docs/decisions/0128-messages-with-the-words-set.md)."
     }
   },
   "required": [
     "words",
-    "published",
-    "messages"
+    "published"
   ],
   "additionalProperties": false
 }
@@ -82120,6 +82802,7 @@ Request body:
         "message_words.approve",
         "message_words.give_up",
         "message_words.go_back",
+        "message_words.test",
         "chat.reply",
         "chat.note",
         "chat.close",
@@ -82360,6 +83043,7 @@ Request body:
         "discount_code.apply",
         "discount_code.remove",
         "staff.set",
+        "staff.mobile",
         "staff.enforce",
         "staff.token_add",
         "staff.token_remove",
@@ -100506,6 +101190,17 @@ Request body:
           "email": {
             "type": "string"
           },
+          "mobile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What a test of a message or a call goes to, in E.164; null where none is kept."
+          },
           "active": {
             "type": "boolean"
           },
@@ -100540,6 +101235,7 @@ Request body:
         },
         "required": [
           "email",
+          "mobile",
           "active",
           "added_by",
           "added_at",
@@ -100634,6 +101330,38 @@ Request body:
   },
   "required": [
     "email"
+  ],
+  "additionalProperties": false
+}
+```
+
+### StaffMobile
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "email": {
+      "type": "string",
+      "maxLength": 254,
+      "format": "email",
+      "description": "Their Cloudflare Access e-mail."
+    },
+    "mobile": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(?:(?:\\+|00?)?91|0)?[\\s-]*[6-9](?:[\\s-]*\\d){9}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "email",
+    "mobile"
   ],
   "additionalProperties": false
 }
