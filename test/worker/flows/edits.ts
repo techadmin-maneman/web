@@ -24,5 +24,5 @@ export async function opsPublish(
   const definition = change(FlowDefinition.parse(JSON.parse(text)));
   expect(await saveDraft(env.DB, { ...edit, based_on: await markOf(text), definition })).toEqual({ kind: "done" });
   const draft = { ...edit, based_on: await markOf(await newest(flow)) };
-  expect(await publishDraft(env.DB, { ...draft, others: {} }, createLogger())).toEqual({ kind: "done" });
+  expect(await publishDraft(env.DB, { ...draft, others: {}, callsOn: true }, createLogger())).toEqual({ kind: "done" });
 }

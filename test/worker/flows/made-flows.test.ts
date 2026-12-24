@@ -598,7 +598,7 @@ describe("a flow ops made, on its page", () => {
     await aFlow();
     const page = async () => {
       const [flow, listed] = await Promise.all([
-        flowInFull(env.DB, "new-lead", NOW, createLogger()),
+        flowInFull(env.DB, "new-lead", { now: NOW, log: createLogger() }),
         listFlows(env.DB, NOW, createLogger()),
       ]);
       expect(listed.find(({ id }) => id === "new-lead")?.in_it).toBe(flow?.in_it);

@@ -293,6 +293,8 @@ function faultWords(flow: FlowRead, fault: PublishFault, all: readonly PublishFa
       return wrong.whole;
     case "empty":
       return wrong.empty;
+    case "calls_off":
+      return wrong.callsOff;
     case "day":
     case "unreached":
     case "approved":
@@ -332,6 +334,7 @@ const CHECK_OF = {
   approved: "approved",
   words: "approved",
   new_words: "approved",
+  calls_off: null,
   untrue: null,
 } as const satisfies Record<PublishFault["check"], keyof typeof right | null>;
 

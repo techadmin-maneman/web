@@ -22,6 +22,8 @@ interface Given {
   readonly valueOf: (link: SettingLink) => number | null;
   /** The version in force; null where it cannot be read. */
   readonly was: FlowDefinition | null;
+  /** Whether calls are placed at all. */
+  readonly callsOn: boolean;
   /** What its messages are and say, and where their new words stand; read where not given. */
   readonly said?: Said;
 }

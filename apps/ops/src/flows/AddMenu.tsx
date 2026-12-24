@@ -54,7 +54,7 @@ export function AddHere({ page, place }: { page: FlowPage; place: string }) {
   );
 }
 
-const KINDS = ["wait", "branch", "fall", "end"] as const satisfies readonly AddKind[];
+const KINDS = ["message", "call", "wait", "branch", "fall", "end"] as const satisfies readonly AddKind[];
 
 /** On a phone: each at one place that takes it, for its drawer to change. */
 export function AddStep({ page }: { page: FlowPage }) {

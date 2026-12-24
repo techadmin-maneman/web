@@ -19,6 +19,7 @@ const read = (definition: FlowDefinition) => ({
   definition,
   links: [],
   reminder_hour: 18,
+  call_hours: { opens: 540, closes: 1260 },
 });
 const version = (definition: FlowDefinition | null, more: object) => ({
   version: 1,
@@ -50,13 +51,13 @@ describe("a flow ops made", () => {
     expect(editingOf({ ...standing, versions: [version(null, published)] }, DEMO, send)).toBeNull();
   });
 
-  it("takes a wait, a branch and a fall-off where it is still empty", () => {
+  it("takes a message, a call, a wait, a branch and a fall-off where it is still empty", () => {
     const page = read(DEMO);
     const editing = editingOf({ ...flow, versions: [version(DEMO, {})] }, DEMO, send);
     if (editing === null) throw new Error("nobody may change it");
     const adds = addsIn({ flow: page, tree: treeOf(page), editing });
-    expect(adds.get("start")).toEqual(expect.arrayContaining(["wait", "branch"]));
-    expect(asksOf(page)).toContainEqual({ fact: "fit_booked" });
+    expect(adds.get("start")).toEqual(expect.arrayContaining(["message", "call", "wait", "branch"]));
+    expect(asksOf(page, "start")).toContainEqual({ fact: "fit_booked" });
     expect(changesAt(page, "flow").length).toBeGreaterThan(0);
   });
 

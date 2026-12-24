@@ -11,6 +11,7 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { unansweredInMade } from "../../policy/flow-answers.ts";
 import { LONGEST_NAME, madeEditProblems } from "../../policy/flow-edits.ts";
 import { FlowDefinition } from "../../policy/flows.ts";
+import { LONGEST_MESSAGE_NAME } from "../../policy/own-messages.ts";
 import { nameUpTo } from "../schemas/names.ts";
 import { answered, flowBody, FlowSchema, params, REFUSALS } from "./flows.ts";
 
@@ -55,7 +56,7 @@ const copyRoute = opsRoute({
         z
           .object({
             name: Name,
-            names: z.record(z.string(), nameUpTo(100)).openapi({
+            names: z.record(z.string(), nameUpTo(LONGEST_MESSAGE_NAME)).openapi({
               description: "What to call the copy of each message of the app's own, by the step that sends it.",
             }),
           })

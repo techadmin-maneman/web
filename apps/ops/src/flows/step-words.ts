@@ -1,6 +1,7 @@
 // What each step of a flow says on the page, put together from its row and the page's words (../content/flows.ts): how
 // long a wait is, what a path is for, when a message goes and how late it still may.
 
+import { rungBetween, type CallTimes } from "@rules/policy/calls.ts";
 import { textOf } from "@rules/policy/flow-edits.ts";
 import type { FlowDefinition, FlowStep, Length } from "@rules/policy/flows.ts";
 import { dayClock } from "@maneman/web-kit/dates";
@@ -25,8 +26,8 @@ import {
   steps as copy,
 } from "../content/flows.ts";
 import { editing } from "../content/flow-drawers.ts";
+import { askedName, readsOf, type Reads } from "./branch-reads.ts";
 import type { Counted } from "./flow-edit.ts";
-import type { TreeNode } from "./flow-tree.ts";
 
 type Of<Kind extends FlowStep["kind"]> = Extract<FlowStep, { kind: Kind }>;
 type Condition = Of<"branch">["paths"][number]["when"][number];
@@ -39,6 +40,8 @@ export interface FlowRead {
   readonly definition: FlowDefinition;
   readonly links: readonly { readonly setting: string; readonly key?: string; readonly value: number | null }[];
   readonly reminder_hour: number | null;
+  /** The times in Settings, which every call's own hours are cut to. */
+  readonly call_hours: CallTimes;
   /** As a release last brought it, which the page's own names for its branches were written for. */
   readonly brought?: FlowDefinition | undefined;
   /** Whether ops made it, rather than a release: it may ask and count from more. */
@@ -80,7 +83,10 @@ const visitOf = (flow: FlowRead, step: string): string =>
   COUNTED_VISIT[`${flow.id}.${step}`] ?? COUNTED_VISIT[flow.id] ?? copy.visit;
 
 function momentWords(flow: FlowRead, step: string, moment: Moment): string {
-  if (typeof moment === "object") return COUNTED_MESSAGE[`${flow.id}.${moment.step}`] ?? copy.message;
+  if (typeof moment === "object") {
+    const isCall = flow.definition.steps.some(({ id, kind }) => id === moment.step && kind === "call");
+    return COUNTED_MESSAGE[`${flow.id}.${moment.step}`] ?? (isCall ? copy.call : copy.message);
+  }
   if (moment === "visit") return visitOf(flow, step);
   return { credits_end: copy.runOut, service_due: copy.due, trigger: copy.begins }[moment];
 }
@@ -89,7 +95,22 @@ function momentWords(flow: FlowRead, step: string, moment: Moment): string {
 export const countedWords = (flow: FlowRead, step: string, { side, moment }: Counted): string =>
   editing[side](momentWords(flow, step, moment));
 
-export function waitWords(flow: FlowRead, { id, until }: Of<"wait">): string {
+/** The time of day a wait in days ends, "10 am"; null for one with none. */
+export const endsAt = ({ until }: Of<"wait">): string | null =>
+  "events" in until || until.at === undefined ? null : dayClock(until.at);
+
+/** How long a wait is, and the time of day it ends: "The next day, from 10 am". */
+export function waitWords(flow: FlowRead, step: Of<"wait">): string {
+  const at = endsAt(step);
+  const length = waitLength(flow, step);
+  if (at === null || "events" in step.until) return length;
+  const { until } = step;
+  const isNextDay = "after" in until && until.after !== "visit" && amountOf(flow, until.by).many === 1;
+  return copy.fromTime(isNextDay ? copy.nextDay : length, at);
+}
+
+/** How long a wait is, without the time of day it ends. */
+export function waitLength(flow: FlowRead, { id, until }: Of<"wait">): string {
   if ("events" in until) {
     const [event] = until.events;
     if (event === undefined) return copy.someTime;
@@ -122,12 +143,16 @@ function conditionWords(flow: FlowRead, asked: Condition): string {
     if (asked.result === "not_sent" && message !== undefined) return copy.didntGo(upper(message));
     return RESULTS[asked.result] ?? asked.result;
   }
-  const call = flow.definition.steps.find((step) => step.id === asked.step);
-  const name = (call?.kind === "call" ? call.asks.find(({ key }) => key === asked.answer)?.name : undefined) ?? "";
-  if ("known" in asked) return copy.answered(name, copy.known);
-  if (typeof asked.is === "string") return copy.answered(name, asked.is);
-  return copy.answered(name, asked.is ? copy.yes : copy.no);
+  const name = askedName(flow.definition, asked) ?? "";
+  // What was asked says a yes by itself: "Ready to book".
+  return "is" in asked && asked.is === true ? name : copy.answered(name, answerWords(asked));
 }
+
+const answerWords = (asked: Extract<Condition, { answer: unknown }>): string => {
+  if ("known" in asked) return copy.known;
+  if (typeof asked.is === "string") return asked.is;
+  return asked.is ? copy.yes : copy.no;
+};
 
 /** Several things as one line: "A fit is booked, they’re lost or a patch is on order". */
 export function eitherWords(all: readonly string[], joined: "or" | "and" = "or"): string {
@@ -138,7 +163,7 @@ export function eitherWords(all: readonly string[], joined: "or" | "and" = "or")
 
 /** A path's conditions as one line. */
 export const whenWords = (flow: FlowRead, when: readonly Condition[]): string =>
-  eitherWords(when.map((asked) => conditionWords(flow, asked)));
+  eitherWords([...new Set(when.map((asked) => conditionWords(flow, asked)))]);
 
 /** Whether a branch parts the flow by what started it: its first step, asking of nothing else. */
 export const isByStart = ({ definition }: FlowRead, step: FlowStep): boolean =>
@@ -160,11 +185,26 @@ export function asksAsBrought({ brought }: FlowRead, step: Of<"branch">): boolea
   return was?.kind === "branch" && was.paths.every(({ when }) => asked.has(textOf(when)));
 }
 
+/** What a branch reads of the steps before it, where that names it: the page's own name for one stands first. */
+export function namedReads(flow: FlowRead, step: Of<"branch">): Reads | null {
+  const key = `${flow.id}.${step.id}`;
+  const isNamed = asksAsBrought(flow, step) && (ASKS[key] ?? ASKS_WITHIN[key]) !== undefined;
+  return isNamed ? null : readsOf(flow.definition, step);
+}
+
+/** A path's conditions under its branch: of one that asks a single answer, the answer alone. */
+export const pathWords = (flow: FlowRead, step: Of<"branch">, when: readonly Condition[]): string =>
+  namedReads(flow, step)?.kind === "answer"
+    ? eitherWords([...new Set(when.flatMap((asked) => ("answer" in asked ? [answerWords(asked)] : [])))])
+    : whenWords(flow, when);
+
 /** What a branch asks. */
 export function askWords(flow: FlowRead, id: string): string {
   const step = flow.definition.steps.find((each) => each.id === id);
   if (step !== undefined && isByStart(flow, step)) return copy.whatStarted;
   const first = step?.kind === "branch" ? step.paths[0]?.when.slice(0, 1) : undefined;
+  const reads = step?.kind === "branch" ? namedReads(flow, step) : null;
+  if (reads !== null) return reads.kind === "answer" ? copy.asked(reads.name) : copy.reads[reads.kind];
   if (step?.kind === "branch" && first !== undefined && !asksAsBrought(flow, step))
     return copy.asked(whenWords(flow, first));
   const within = step?.kind === "branch" ? withinOf(step) : undefined;
@@ -248,11 +288,11 @@ export const reachWords = (steps: readonly { readonly kind: string }[]): string 
 export const flowReaches = (steps: readonly { readonly kind: string }[]): string =>
   steps.some(({ kind }) => kind === "message" || kind === "call") ? reachWords(steps) : flows.firstPublish.empty;
 
-/** What ops call a message they wrote; undefined for a call, and for one of the code's. */
+/** What ops call a message or a call they wrote; undefined for one of the code's. */
 const ownNameOf = ({ messages }: FlowRead, step: Of<"message"> | Of<"call">): string | undefined =>
   step.kind === "message"
     ? (messages?.find(({ template }) => template === step.template)?.name ?? undefined)
-    : undefined;
+    : step.name;
 
 /** A message's or a call's name; a step added since has none in the page's words, so its kind stands for it. */
 export const nameWords = (flow: FlowRead, step: Of<"message"> | Of<"call">): string =>
@@ -320,16 +360,18 @@ export function timeWords(flow: FlowRead, step: Of<"message">): string | null {
   return `${goesWords(flow, step)}, ${late}`;
 }
 
-/** An hour of the day as it is said: 9 am, and midnight where the day ends. */
-export const hourWords = (hour: number): string => dayClock(`${String(hour % 24).padStart(2, "0")}:00`);
+/** A minute of the day as it is said: 9 am, 9:30 am. */
+const minuteWords = (minute: number): string =>
+  dayClock([Math.floor(minute / 60), minute % 60].map((each) => String(each).padStart(2, "0")).join(":"));
+
+/** When a call can really go: "10 am to 7 pm". */
+export function callHoursWords({ call_hours }: FlowRead, { hours }: Of<"call">): string {
+  const between = rungBetween(hours, call_hours);
+  return between === null
+    ? flowPage.outsideHours
+    : flowPage.fromTo(minuteWords(between.opens), minuteWords(between.closes));
+}
 
 /** The first of what a message says, past its greeting, on one line. */
 export const lineWords = (body: string): string =>
   upper(body.replace(/^Hi [^,\n]{1,40}, */, "").replace(/\s*\n\s*/g, " "));
-
-/** Two steps that reach them with no wait between: said on the line that joins them. */
-export function betweenWords(was: TreeNode | undefined, now: TreeNode): string | null {
-  const isCallAfterMessage =
-    was?.kind === "step" && was.step.kind === "message" && now.kind === "step" && now.step.kind === "call";
-  return isCallAfterMessage ? flowPage.rightAfter : null;
-}

@@ -20,9 +20,10 @@ import {
   STEP_ICONS,
   StepBadge,
 } from "./FlowParts.tsx";
+import { betweenWords } from "./drawer-words.ts";
 import { otherWay, type Drop, type Path, type TreeNode, type WorkStep } from "./flow-tree.ts";
 import { isChosen, isSwapped, type FlowPage } from "./flow-view.ts";
-import { askWords, betweenWords, nameWords, placeWords, startWords, waitWords } from "./step-words.ts";
+import { askWords, nameWords, placeWords, startWords, waitWords } from "./step-words.ts";
 import styles from "./flow-rows.module.css";
 
 function StepWords({ page, step, hasPaths }: { page: FlowPage; step: WorkStep; hasPaths: boolean }) {
@@ -139,7 +140,7 @@ function Rows({ page, nodes }: { page: FlowPage; nodes: readonly TreeNode[] }) {
   return (
     <ol className={styles.rows}>
       {nodes.map((node, at) => {
-        const between = betweenWords(nodes[at - 1], node);
+        const between = betweenWords(page.tree, nodes[at - 1], node);
         return (
           <li key={`${node.kind} ${node.id}`}>
             {between !== null && <p className={styles.says}>{between}</p>}

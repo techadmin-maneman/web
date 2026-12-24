@@ -29,7 +29,7 @@ import { ON, pathAdded, pathAsks, pathMoved, pathRemoved } from "./flow-edit.ts"
 import { pathsOfStep } from "./flow-tree.ts";
 import type { FlowPage } from "./flow-view.ts";
 import { KeySelect } from "./KeySelect.tsx";
-import { isByStart, upper, whenWords, type FlowRead } from "./step-words.ts";
+import { isByStart, pathWords, upper, type FlowRead } from "./step-words.ts";
 import { useAddedBox } from "./useAddedBox.ts";
 import styles from "./step-drawer.module.css";
 
@@ -112,7 +112,7 @@ function ConditionRow({ page: { flow, tree, editing }, step, at }: RowProps) {
       mayChange={!byStart && editing !== null && others.some((each) => editing.allows(asked(each)))}
       value={
         <>
-          {whenWords(flow, when)}
+          {pathWords(flow, step, when)}
           {path !== undefined && <span className={styles.sub}>{pathLine(flow, path)}</span>}
         </>
       }
@@ -253,7 +253,7 @@ function Conditions({ page, step }: Omit<RowProps, "at">) {
           return (
             <li key={when.map(keyOf).join(" ")} className={moves ? list.item : undefined}>
               <ConditionRow page={page} step={step} at={at} />
-              {moves && <Moves words={words.moves(whenWords(flow, when))} busy={busy} {...does} />}
+              {moves && <Moves words={words.moves(pathWords(flow, step, when))} busy={busy} {...does} />}
             </li>
           );
         })}

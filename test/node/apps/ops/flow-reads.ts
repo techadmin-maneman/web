@@ -1,6 +1,7 @@
 // The flows the migrations bring, in force, as the Flows page reads them.
 
 import type { FlowRead } from "../../../../apps/ops/src/flows/step-words.ts";
+import { CALL_TIMES } from "../../../../src/policy/calls.ts";
 import { linksOf } from "../../../../src/policy/flow-lengths.ts";
 import { FlowDefinition } from "../../../../src/policy/flows.ts";
 import { databaseThrough } from "../../database/migrations.ts";
@@ -12,7 +13,14 @@ export const FLOW_READS: readonly FlowRead[] = databaseThrough()
   .map((row) => {
     const definition = FlowDefinition.parse(JSON.parse(String(row.definition)));
     const links = linksOf(definition).map((link) => ({ ...link, value: 3 }));
-    return { id: String(row.flow_id), definition, brought: definition, links, reminder_hour: 18 };
+    return {
+      id: String(row.flow_id),
+      definition,
+      brought: definition,
+      links,
+      reminder_hour: 18,
+      call_hours: CALL_TIMES,
+    };
   });
 
 /** A flow with a wait that sends whoever it is past for to a step, as a version may hold though the page offers no such. */

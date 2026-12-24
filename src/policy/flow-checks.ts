@@ -2,10 +2,9 @@
 // the page to say in words: the waits in order, every way leading somewhere, launch messages only to those who said yes,
 // every message approved, none with new words WhatsApp has yet to pass, and none at a time its words deny.
 
-import { CALL_TIMES } from "./calls.ts";
 import { swappedWaits, type SettingLink } from "./flow-lengths.ts";
 import { daylessIn } from "./flow-moments.ts";
-import { neverRungIn } from "./flow-place-by.ts";
+import { callTimesNow, neverRungIn } from "./flow-place-by.ts";
 import { untrueIn, type Untrue } from "./flow-timing.ts";
 import type { WordProblem } from "./flow-words.ts";
 import { fallsOf, followsOf, nowhereIn, publishProblems, unreachedIn } from "./flows.ts";
@@ -25,6 +24,8 @@ export type PublishFault =
   | { readonly check: "empty" }
   /** It has new words: the ones going out go on until WhatsApp passes these, or they are given up. */
   | { readonly check: "new_words"; readonly step: string; readonly standing: WordingStanding }
+  /** It has a call, and none is placed here yet: whoever came to it would wait for nothing. */
+  | { readonly check: "calls_off" }
   | ({ readonly check: "untrue" } & Untrue)
   /** The words ops wrote for a step may not go out as they stand (./flow-words.ts). */
   | ({ readonly check: "words" } & WordProblem)
@@ -43,6 +44,8 @@ interface CheckedAgainst {
   readonly standings: ReadonlyMap<string, WordingStanding>;
   /** The calls whose new words no one has approved, by step. */
   readonly callsToApprove: ReadonlySet<string>;
+  /** Whether calls are placed at all. */
+  readonly callsOn: boolean;
   /** The times the words going out name, in either language, by template. */
   readonly times: ReadonlyMap<string, readonly TimeSaid[]>;
   /** The version in force; null where there is none, or it cannot be read. */
@@ -101,15 +104,12 @@ const isEmpty = ({ steps }: FlowDefinition): boolean =>
 
 /** Why a draft may not be published; empty where it may. A message switched off is asked for no consent, approval or new words. */
 export function publishFaults(flow: FlowDefinition, against: CheckedAgainst): PublishFault[] {
-  const { locks, made, valueOf, approved, launches, standings, callsToApprove, times, was } = against;
-  const callHours = {
-    opens: valueOf({ setting: "call_hours", key: "opens" }) ?? CALL_TIMES.opens,
-    closes: valueOf({ setting: "call_hours", key: "closes" }) ?? CALL_TIMES.closes,
-  };
+  const { locks, made, valueOf, approved, launches, standings, callsToApprove, callsOn, times, was } = against;
   const unasked = reachedUnasked(flow);
   const sent = flow.steps.filter((step) => step.kind === "message" && step.off !== true);
   const told = (has: (template: string, id: string) => boolean): string[] =>
     sent.flatMap((step) => (step.kind === "message" && has(step.template, step.id) ? [step.id] : []));
+  const calls = flow.steps.filter((step) => step.kind === "call" && step.off !== true);
   const nowhere = nowhereIn(flow);
   const unreached = unreachedIn(flow);
   // What a step out of reach reads is not before it: that is told of once every step is reached.
@@ -129,12 +129,13 @@ export function publishFaults(flow: FlowDefinition, against: CheckedAgainst): Pu
       const standing = step.kind === "message" ? standings.get(step.template) : undefined;
       return standing === undefined ? [] : [{ check: "new_words" as const, step: step.id, standing }];
     }),
-    ...flow.steps
-      .filter((step) => step.kind === "call" && step.off !== true && callsToApprove.has(step.id))
+    ...calls
+      .filter(({ id }) => callsToApprove.has(id))
       .map(({ id }) => ({ check: "new_words" as const, step: id, standing: "draft" as const })),
+    ...(calls.length > 0 && !callsOn ? [{ check: "calls_off" as const }] : []),
     ...untrueIn(was, flow, times).map((untrue) => ({ check: "untrue" as const, ...untrue })),
     ...whole.map((problem) => ({ check: "whole" as const, problem })),
-    ...neverRungIn(flow, callHours, valueOf).map((id) => ({
+    ...neverRungIn(flow, callTimesNow(valueOf), valueOf).map((id) => ({
       check: "whole" as const,
       problem: `${id} is never within the call hours`,
     })),

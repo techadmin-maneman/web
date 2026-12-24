@@ -207,11 +207,12 @@ export async function discardDraft(db: D1Database, edit: Edit): Promise<{ readon
 
 /**
  * Puts the draft in force, held once more to the locks and to every check, as they stand now. A client part-way goes on
- * by the version they started on, one whose first wait is still to come among them.
+ * by the version they started on, one whose first wait is still to come among them. `callsOn` is whether calls are placed
+ * at all: a flow that has one is not published where nobody says they are.
  */
 export async function publishDraft(
   db: D1Database,
-  edit: Edit & { readonly others: Others },
+  edit: Edit & { readonly others: Others; readonly callsOn?: boolean },
   log: Logger,
 ): Promise<
   { readonly kind: "done" } | Refused | Unchosen | { readonly kind: "faults"; readonly faults: PublishFault[] }
@@ -224,7 +225,10 @@ export async function publishDraft(
   if (definition === null) return { kind: "faults", faults: [{ check: "whole", problem: "it cannot be read" }] };
   const valueOf = await settingValues(db);
   const faults: PublishFault[] = [
-    ...(await faultsNow(db, edit.id, definition, { locks, made, valueOf, was: live?.definition ?? null })),
+    ...(await faultsNow(db, edit.id, definition, {
+      ...{ locks, made, valueOf, was: live?.definition ?? null },
+      callsOn: edit.callsOn ?? false,
+    })),
     ...refusedBy(edit.id, standing, definition, await approvedCallWords(db, edit.id)).map((problem) => ({
       check: "whole" as const,
       problem,

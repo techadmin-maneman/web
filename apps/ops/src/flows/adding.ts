@@ -9,22 +9,27 @@ import type { Editing } from "./editing.ts";
 import {
   BACK,
   branchAdded,
+  callAdded,
   countedAt,
   endedAt,
   fallAdded,
   freshId,
+  latesOf,
+  messageAdded,
   ON,
   OWN,
   pastTo,
+  stepsBefore,
   waitAdded,
   type Counted,
   type IfPast,
+  type NewMessage,
 } from "./flow-edit.ts";
 import { pathsAround, type FlowTree } from "./flow-tree.ts";
 import { comesByFall, openingAt, watchable } from "./flow-ways.ts";
 import type { FlowRead } from "./step-words.ts";
 
-export type AddKind = "wait" | "branch" | "fall" | "end";
+export type AddKind = "message" | "call" | "wait" | "branch" | "fall" | "end";
 export interface Adding {
   readonly kind: AddKind;
   readonly place: string;
@@ -39,11 +44,11 @@ export interface AddTo {
   readonly editing: Editing;
 }
 
+/** The step a place comes after: of a path, its branch. */
+const stepAt = (place: string): string => /^path:([^:]+):/.exec(place)?.[1] ?? place;
+
 /** What a new wait at a place may count from; of a path, by the messages on the way to its branch. */
-export function countsAt(flow: FlowRead, place: string): Counted[] {
-  const [, step = place] = /^path:([^:]+):/.exec(place) ?? [];
-  return countedAt(flow, place, step);
-}
+export const countsAt = (flow: FlowRead, place: string): Counted[] => countedAt(flow, place, stepAt(place));
 
 /** Where someone may go whose time had come already: on, and elsewhere only where that is not what comes next anyway. */
 export function pastsAt(flow: FlowRead, place: string): IfPast[] {
@@ -56,9 +61,12 @@ export function pastsAt(flow: FlowRead, place: string): IfPast[] {
   return ["on", ...elsewhere];
 }
 
-/** Every condition a new branch may ask. */
-export const asksOf = (flow: FlowRead): Condition[] =>
-  asksFor(flow, { id: "", kind: "branch", paths: [], otherwise: "" }, -1);
+/** Every condition a new branch at a place may ask. */
+export function asksOf(flow: FlowRead, place: string): Condition[] {
+  const at = stepAt(place);
+  const steps = flow.definition.steps.filter(({ id }) => id === at);
+  return asksFor(flow, { id: "", paths: [] }, -1, [...stepsBefore(flow.definition, at), ...steps]);
+}
 
 /** The steps a new branch's path may lead to, past the one it would go on to. */
 export function leadsAt(flow: FlowRead, place: string): (readonly [step: string, words: string])[] {
@@ -111,8 +119,34 @@ export function countsOpen({ flow, editing }: Omit<AddTo, "tree">, place: string
   );
 }
 
+/** A message ops are yet to write, as it would stand at a place. */
+function blankMessage({ flow, editing }: Omit<AddTo, "tree">, place: string, goes: NewMessage["goes"]) {
+  const id = freshId("message", editing.versions);
+  const now = messageAdded(flow, place, { id, template: `own_${"0".repeat(24)}`, goes, late: "any" });
+  return editing.allows(now) ? { id, now: editing.kept(now) } : null;
+}
+
+/** When a new message at a place may go: at once only where that is not midnight, as a wait in days ends. */
+export const goesOpen = (to: Omit<AddTo, "tree">, place: string): NewMessage["goes"][] =>
+  (["any_time", "from_reminder_hour"] as const).filter((goes) => {
+    const blank = blankMessage(to, place, goes);
+    return blank?.now.steps.some((step) => step.id === blank.id && step.kind === "message" && step.goes === goes);
+  });
+
+/** How late a new message at a place may still go. */
+export function latesOpen(to: Omit<AddTo, "tree">, place: string): ReturnType<typeof latesOf> {
+  const blank = blankMessage(to, place, "from_reminder_hour");
+  return blank === null ? [] : latesOf(blank.now, blank.id);
+}
+
+/** Whether a new call may stand at a place, whatever it is to say. */
+function takesCall({ flow, editing }: Omit<AddTo, "tree">, place: string): boolean {
+  const blank = { id: "added_call", name: "-", tries: 1, hours_apart: 1, longest: { hours: 24 } } as const;
+  return editing.allows(callAdded(flow, place, blank));
+}
+
 function withBranch({ flow, editing }: Omit<AddTo, "tree">, place: string): FlowDefinition | null {
-  const [first] = asksOf(flow);
+  const [first] = asksOf(flow, place);
   const id = freshId("branch", editing.versions);
   return first === undefined
     ? null
@@ -140,6 +174,8 @@ export function addsAt(to: AddTo, place: string, parts?: readonly string[]): Add
   const { flow, editing } = to;
   if (answersOf(flow.id, flow.made).length === 0 || openingAt(flow, place) === null) return [];
   return [
+    ...(goesOpen(to, place).length > 0 ? (["message"] as const) : []),
+    ...(takesCall(to, place) ? (["call"] as const) : []),
     ...(countsOpen(to, place).length > 0 ? (["wait"] as const) : []),
     ...(editing.allows(withBranch(to, place)) ? (["branch"] as const) : []),
     ...((parts ?? partsOpen(to)).includes(watchedAt(to, place)) ? (["fall"] as const) : []),

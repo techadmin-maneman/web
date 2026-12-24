@@ -22,10 +22,16 @@ import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { MESSAGE_PURPOSES } from "../../policy/consents.ts";
 import { isAboutVisit } from "../../policy/flow-words.ts";
-import { consentOfOwn, isOwnMessage, OWN_MESSAGE_KINDS, type OwnMessageId } from "../../policy/own-messages.ts";
+import {
+  consentOfOwn,
+  isOwnMessage,
+  LONGEST_MESSAGE_NAME,
+  OWN_MESSAGE_KINDS,
+  type OwnMessageId,
+} from "../../policy/own-messages.ts";
 import { nameUpTo } from "../schemas/names.ts";
 
-const Name = nameUpTo(100);
+const Name = nameUpTo(LONGEST_MESSAGE_NAME);
 const Kind = z
   .enum(OWN_MESSAGE_KINDS)
   .openapi({ description: "visit: about their visit. promotional: anything else." });

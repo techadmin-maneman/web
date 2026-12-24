@@ -1,6 +1,7 @@
 // What an edit of a flow may not do (docs/decisions/0437-locked-flows.md): what starts it and whom it is for stay as they
-// are, a message is neither added nor given another text, a call says only words approved for it, none is left to go in
-// the night, and a locked step keeps what its lock names. A time its words deny is told before it is published (./flow-timing.ts).
+// are, a message added is one ops wrote and none is given another text, a call says only words approved for it, none is
+// left to go in the night, and a locked step keeps what its lock names. A time its words deny is told before it is
+// published (./flow-timing.ts).
 
 import { beyondCode, codeWaitsLost } from "./flow-after-messages.ts";
 import { isLinkedSetting, linkedIn, minutesAfter } from "./flow-lengths.ts";
@@ -8,6 +9,7 @@ import { momentless } from "./flow-moments.ts";
 import { countsFromStep, isTimed, waitsBefore } from "./flow-place.ts";
 import type { Wait } from "./flow-walk.ts";
 import { fallsOf, reachedFrom, type FlowDefinition, type FlowStep, type StepLocks } from "./flows.ts";
+import { isOwnMessage } from "./own-messages.ts";
 
 /** What a "place" lock leaves open: whether the step is on, and what follows it. */
 const OPEN_IN_PLACE: ReadonlySet<string> = new Set(["off", "next"]);
@@ -60,10 +62,19 @@ function saysOf(step: FlowStep): string | null {
 export type CallsMaySay = ReadonlyMap<string, readonly Pick<Extract<FlowStep, { kind: "call" }>, "script" | "asks">[]>;
 const NONE_NEW: CallsMaySay = new Map();
 
+/**
+ * Whether a step new to a flow may stand in its draft while its words wait: a message ops wrote, or a call that says
+ * nothing yet. Neither is published before its words are approved (./flow-words.ts).
+ */
+const mayWait = (step: FlowStep): boolean =>
+  step.kind === "message"
+    ? isOwnMessage(step.template)
+    : step.kind === "call" && step.script.en === "" && step.script.hi === "" && step.asks.length === 0;
+
 /** Whether a step says what the flow did not, and what no one has approved for it. */
 function isUnheard(step: FlowStep, was: string | null | undefined, calls: CallsMaySay): boolean {
   const says = saysOf(step);
-  if (says === null || says === was) return false;
+  if (says === null || says === was || (was === undefined && mayWait(step))) return false;
   const approved = step.kind === "call" ? (calls.get(step.id) ?? []) : [];
   return !approved.some(({ script, asks }) => textOf([script, asks]) === says);
 }

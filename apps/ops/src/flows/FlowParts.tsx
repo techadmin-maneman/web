@@ -8,11 +8,10 @@ import { Icon } from "@maneman/ui/Icon";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Pressable } from "@maneman/ui/Pressable";
 import type { Fall, FlowStep } from "@rules/policy/flows.ts";
-import { drawers } from "../content/flow-drawers.ts";
 import { CHANGES, flowPage as copy, flows } from "../content/flows.ts";
 import { isLost, placeOf, splits, stepsIn, type Drop, type Path } from "./flow-tree.ts";
 import { hoursOf, isChosen, lockOf, messageOf, wordsOf, type FlowPage } from "./flow-view.ts";
-import { hourWords, lineWords, lower, placeWords, reachWords, timeWords } from "./step-words.ts";
+import { callHoursWords, lineWords, lower, placeWords, reachWords, timeWords } from "./step-words.ts";
 import styles from "./flow-parts.module.css";
 
 type Reach = Extract<FlowStep, { kind: "message" | "call" }>;
@@ -91,9 +90,7 @@ export function lineOf(page: FlowPage, step: Reach): string {
 export function Held({ page, step, className }: { page: FlowPage; step: Reach; className: string | undefined }) {
   const here = page.flow.waiting[step.id] ?? 0;
   const time =
-    step.kind === "message"
-      ? timeWords(page.flow, step)
-      : copy.tries(step.tries, hourWords(step.hours.from), hourWords(step.hours.to));
+    step.kind === "message" ? timeWords(page.flow, step) : copy.tries(step.tries, callHoursWords(page.flow, step));
   const hours = step.kind === "message" ? hoursOf(page.flow, step) : null;
   const until = hours?.until ?? null;
   const waiting = until === null ? flows.waiting(here) : flows.waitingFor(here, until);
@@ -101,7 +98,7 @@ export function Held({ page, step, className }: { page: FlowPage; step: Reach; c
   return (
     <span className={className}>
       {time !== null && <span>{time}</span>}
-      {hours !== null && <span>{drawers.fromTo(hours.from, hours.to)}</span>}
+      {hours !== null && <span>{copy.fromTo(hours.from, hours.to)}</span>}
       {here > 0 && <span>{step.kind === "call" ? copy.beingCalled(here) : waiting}</span>}
     </span>
   );

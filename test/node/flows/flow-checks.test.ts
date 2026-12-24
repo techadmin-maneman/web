@@ -46,9 +46,9 @@ const flow = (steps: FlowStep[], more: Partial<FlowDefinition> = {}): FlowDefini
   ...more,
 });
 const BOOKED: FlowDefinition["starts"] = [{ event: "visit_booked", often: "every_time" }];
-/** A release's flow, with no new words, and none that name a time. */
+/** A release's flow, with no new words, none that name a time, and calls placed. */
 const UNHELD = {
-  ...{ made: false, was: null, standings: new Map<string, never>() },
+  ...{ made: false, was: null, callsOn: true, standings: new Map<string, never>() },
   ...{ callsToApprove: new Set<string>(), times: new Map<string, readonly TimeSaid[]>() },
 } as const;
 const faults = (
@@ -230,6 +230,17 @@ describe("a draft", () => {
       never.map((id) => ({ check: "whole", problem: `${id} is never within the call hours` })),
     );
     expect(publishFaults(flow([{ ...ring, off: true }, end]), against)).toEqual([]);
+  });
+
+  it("a call where none is placed yet, but for one switched off", () => {
+    const ring = (id: string, next: string): Extract<FlowStep, { kind: "call" }> => ({
+      ...{ id, kind: "call", script: { en: "Hello", hi: "" }, asks: [], tries: 1, hours_apart: 1 },
+      ...{ hours: { from: 9, to: 21 }, longest: { days: 1 }, if_none: next, next },
+    });
+    const against = { locks: {}, valueOf: () => null, approved: new Set<string>(), launches: new Set<string>() };
+    const faults = (steps: FlowStep[]) => publishFaults(flow(steps), { ...against, ...UNHELD, callsOn: false });
+    expect(faults([ring("one", "two"), ring("two", "end"), end])).toEqual([{ check: "calls_off" }]);
+    expect(faults([{ ...ring("one", "end"), off: true }, end])).toEqual([]);
   });
 
   // Never on the visit's own day, so the day before is the last it may go.

@@ -43,11 +43,14 @@ function nextOf(
   return areWithWhatsApp(definition, faults, standings) ? "whatsapp" : "words";
 }
 
-/** What each flow never published waits for, by its ID; one whose draft cannot be read is left out, as its row says so. */
+/**
+ * What each flow never published waits for, by its ID; one whose draft cannot be read is left out, as its row says so.
+ * `callsOn` is whether calls are placed at all.
+ */
 export async function firstPublishes(
   db: D1Database,
   flows: readonly Flow[],
-  valueOf: () => Promise<(link: SettingLink) => number | null>,
+  { valueOf, callsOn }: { valueOf: () => Promise<(link: SettingLink) => number | null>; callsOn: boolean },
 ): Promise<ReadonlyMap<string, FirstPublish>> {
   const waiting = flows.flatMap(({ in_force, draft, ...flow }) =>
     in_force === null && draft?.definition ? [{ ...flow, definition: draft.definition }] : [],
@@ -55,7 +58,7 @@ export async function firstPublishes(
   if (waiting.length === 0) return new Map();
   const [standings, values] = await Promise.all([wordingStandings(db), valueOf()]);
   const next = waiting.map(async ({ id, definition, step_locks: locks, made }) => {
-    const faults = await faultsNow(db, id, definition, { locks, made, valueOf: values, was: null });
+    const faults = await faultsNow(db, id, definition, { locks, made, valueOf: values, was: null, callsOn });
     return [id, nextOf(definition, faults, standings)] as const;
   });
   return new Map(await Promise.all(next));

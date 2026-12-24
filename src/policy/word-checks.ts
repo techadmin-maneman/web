@@ -16,6 +16,11 @@ export type WordRefusal =
   | "starts_on_detail"
   | "ends_on_detail";
 
+/** Marks nobody sees that turn the text after them round, so a name would read as another. */
+const TURNS_TEXT = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/;
+/** Whether a name ops give a message or a call has a letter or a figure, and reads as it is written. */
+export const isReadable = (name: string): boolean => /[\p{L}\p{N}]/u.test(name) && !TURNS_TEXT.test(name);
+
 /** "{city}" on the site, "{{2}}" in a message: what the page or the sender fills. */
 const HOLE = /\{\{\d+\}\}|\{[a-zA-Z]+\}/g;
 

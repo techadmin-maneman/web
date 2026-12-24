@@ -7,6 +7,7 @@ import form from "@maneman/ui/forms.module.css";
 import type { FlowStep } from "@rules/policy/flows.ts";
 import type { ReactNode } from "react";
 import { drawers as copy, editing as words } from "../content/flow-drawers.ts";
+import { flowPage } from "../content/flows.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
 import { rulePath } from "../route.ts";
@@ -14,7 +15,7 @@ import { howLate } from "./drawer-words.ts";
 import { AfterRow, PickRow, StatusRow, type Pick } from "./EditRows.tsx";
 import { latesOf, messageGoes, messageLate } from "./flow-edit.ts";
 import { hoursOf, messageOf, wordsOf, type FlowPage } from "./flow-view.ts";
-import { goesWords, hourWords } from "./step-words.ts";
+import { callHoursWords, goesWords, upper } from "./step-words.ts";
 import styles from "./step-drawer.module.css";
 
 type Message = Extract<FlowStep, { kind: "message" }>;
@@ -66,7 +67,7 @@ function HoursRow({ from, to }: { readonly from: string; readonly to: string }) 
       label={copy.hours}
       value={
         <>
-          <span className={styles.line}>{copy.fromTo(from, to)}</span>
+          <span className={styles.line}>{flowPage.fromTo(from, to)}</span>
           {mayOpen && link}
         </>
       }
@@ -75,7 +76,8 @@ function HoursRow({ from, to }: { readonly from: string; readonly to: string }) 
 }
 
 /** A message's rows but its words, around where those stand with WhatsApp (./MessageDrawer.tsx). */
-export function MessageRows({ page, step, stands }: { page: FlowPage; step: Message; stands: ReactNode }) {
+export function MessageRows(props: { page: FlowPage; step: Message; stands: ReactNode; kind?: ReactNode }) {
+  const { page, step, stands, kind } = props;
   const said = messageOf(page.flow, step);
   const hours = hoursOf(page.flow, step);
   const waiting = page.flow.waiting[step.id] ?? 0;
@@ -87,6 +89,7 @@ export function MessageRows({ page, step, stands }: { page: FlowPage; step: Mess
       {typeof hours?.until === "string" && (
         <ReadRow label={copy.waitingNow} value={copy.waitingUntil(waiting, hours.until)} />
       )}
+      {kind}
       {said !== undefined && (
         <ReadRow label={copy.consent} value={said.consent === null ? copy.noConsent : copy.consents[said.consent]} />
       )}
@@ -124,7 +127,7 @@ export function CallRows(props: { page: FlowPage; step: Call; late: ReactNode; t
     <div className={form.record}>
       {late}
       {tries}
-      <ReadRow label={copy.hours} value={copy.fromTo(hourWords(step.hours.from), hourWords(step.hours.to))} />
+      <ReadRow label={copy.hours} value={upper(callHoursWords(page.flow, step))} />
       <AfterRow page={page} id={step.id} />
       <ReadRow label={copy.consent} value={copy.consents.contact} />
       {stands}

@@ -186,7 +186,7 @@ describe("who changed a draft", () => {
       await saveDraft(env.DB, { ...by(name, hours), based_on: flow.mark, definition });
     }
     await switchFlow(env.DB, { ...by("ravi", 3), on: false, stop_them: false, others: {} }, createLogger());
-    const flow = await flowInFull(env.DB, "after", NOW, createLogger());
+    const flow = await flowInFull(env.DB, "after", { now: NOW, log: createLogger() });
     expect(flow?.draft_state).toMatchObject({
       edited_by: "neha@example.com",
       edited_at: by("neha", 2).now.toISOString(),

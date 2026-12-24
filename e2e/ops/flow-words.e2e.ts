@@ -194,13 +194,13 @@ test("says the hours a promotional message goes in, and who waits for them, and 
   await button(page, flowPage.openAll).click();
   await at(page, "last_nudge").click();
   const drawer = page.getByRole("dialog");
-  await expect(drawer).toContainText(drawers.fromTo("10 am", "8 pm"));
+  await expect(drawer).toContainText(flowPage.fromTo("10 am", "8 pm"));
   await expect(drawer.getByRole("link", { name: drawers.changeHours })).toHaveAttribute("href", /promotion_hours/);
   await expect(drawer).toContainText(drawers.waitingUntil(3, "10 am"));
   await page.keyboard.press("Escape");
   await at(page, "follow_up").click();
   await expect(drawer).toContainText(drawers.consent);
-  await expect(drawer).not.toContainText(drawers.fromTo("10 am", "8 pm"));
+  await expect(drawer).not.toContainText(flowPage.fromTo("10 am", "8 pm"));
   await expect(drawer).not.toContainText(drawers.waitingNow);
 });
 

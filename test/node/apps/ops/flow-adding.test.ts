@@ -10,6 +10,8 @@ import {
   endingAt,
   firstPlaceFor,
   goesAt,
+  goesOpen,
+  latesOpen,
   leadsAt,
   partsOpen,
   pastsAt,
@@ -18,10 +20,18 @@ import {
   type AddTo,
 } from "../../../../apps/ops/src/flows/adding.ts";
 import { editingOf } from "../../../../apps/ops/src/flows/editing.ts";
-import { BACK, fallAdded, OWN, waitAdded } from "../../../../apps/ops/src/flows/flow-edit.ts";
+import {
+  BACK,
+  callAdded,
+  callId,
+  fallAdded,
+  messageAdded,
+  OWN,
+  waitAdded,
+} from "../../../../apps/ops/src/flows/flow-edit.ts";
 import { treeOf } from "../../../../apps/ops/src/flows/flow-tree.ts";
 import { openingAt } from "../../../../apps/ops/src/flows/flow-ways.ts";
-import type { FlowRead } from "../../../../apps/ops/src/flows/step-words.ts";
+import { nameWords, type FlowRead } from "../../../../apps/ops/src/flows/step-words.ts";
 import { TEMPLATES } from "../../../../src/config/message-templates.ts";
 import { settle } from "../../../../src/policy/flow-place.ts";
 import { untrueIn } from "../../../../src/policy/flow-timing.ts";
@@ -48,7 +58,7 @@ const AFTER = addTo(flowRead("after"));
 
 describe("what may be added at a place", () => {
   it("is each kind on a path with steps, and no end where the flow ends there already", () => {
-    expect(addsAt(AFTER, "path:going_ahead:else")).toEqual(["wait", "branch", "fall", "end"]);
+    expect(addsAt(AFTER, "path:going_ahead:else")).toEqual(["message", "call", "wait", "branch", "fall", "end"]);
     const last = AFTER.flow.definition.steps.findLast((step) => step.kind !== "end" && step.kind !== "branch");
     if (last === undefined || !("next" in last)) throw new Error("no last step");
     expect(addsAt(AFTER, last.id)).not.toContain("end");
@@ -69,8 +79,12 @@ describe("what may be added at a place", () => {
       const messages = flow.definition.steps.flatMap(({ id: step, kind }) =>
         kind === "message" && locks[step] !== "all" ? [step] : [],
       );
-      expect([...places.keys()].toSorted(), id).toEqual(messages.toSorted());
-      for (const [place, kinds] of places) expect(kinds.slice(0, 2), place).toEqual(["wait", "branch"]);
+      const steps = [...places].flatMap(([place, kinds]) => (kinds.some((kind) => kind !== "fall") ? [place] : []));
+      expect(steps.toSorted(), id).toEqual(messages.toSorted());
+      for (const place of steps)
+        expect(places.get(place)?.slice(0, 4), place).toEqual(["message", "call", "wait", "branch"]);
+      // A fall-off of the whole flow may stand at its start.
+      expect(places.get("start"), id).toEqual(["fall"]);
     }
   });
 
@@ -129,11 +143,48 @@ describe("what may be added at a place", () => {
       const to = addTo(flow);
       for (const [place, kinds] of addsIn(to)) {
         if (kinds.includes("wait")) expect(countsAt(flow, place), `${flow.id} ${place}`).not.toEqual([]);
+        if (kinds.includes("message")) expect(latesOpen(to, place), `${flow.id} ${place}`).toContain("any");
         if (kinds.includes("end")) expect(endingAt(to, place), `${flow.id} ${place}`).not.toBeNull();
         if (kinds.includes("fall")) expect(partsOpen(to), `${flow.id} ${place}`).toContain(watchedAt(to, place));
       }
       for (const [place] of placesFor(to, "wait")) expect(addsAt(to, place)).toContain("wait");
     }
+  });
+});
+
+describe("a new message or call", () => {
+  const OWN_MESSAGE = `own_${"a1".repeat(12)}`;
+
+  it("goes at once, but never at midnight, as a wait in days ends", () => {
+    const days = waitAdded(AFTER.flow, "start", {
+      ...{ id: "added_wait_1", counted: { side: "after", moment: "visit" }, past: "on", unit: "days", many: 2 },
+    });
+    if (days === null) throw new Error("no such edit");
+    const later = addTo({ ...AFTER.flow, definition: days });
+    expect(goesOpen(later, "added_wait_1")).toEqual(["from_reminder_hour"]);
+    expect(goesOpen(AFTER, "start")).toEqual(["any_time", "from_reminder_hour"]);
+  });
+
+  it("stands where it was put, what came next after it", () => {
+    const next = openingAt(AFTER.flow, "start")?.now;
+    const message = { id: "added_message_1", template: OWN_MESSAGE, goes: "any_time", late: "any" } as const;
+    const call = { id: callId(), name: "First call", tries: 3, hours_apart: 2, longest: { hours: 24 } };
+    const now = messageAdded(AFTER.flow, "start", message);
+    const rung = callAdded(AFTER.flow, "start", call);
+    expect(now?.steps.find(({ id }) => id === message.id)).toEqual({ ...message, kind: "message", next });
+    const step = rung?.steps.find(({ id }) => id === call.id);
+    expect(step).toEqual({
+      ...{ ...call, kind: "call", script: { en: "", hi: "" }, asks: [] },
+      ...{ hours: { from: 9, to: 21 }, next, if_none: next },
+    });
+    for (const each of [now, rung]) expect(AFTER.editing.allows(each)).toBe(true);
+    if (step?.kind !== "call") throw new Error("no call");
+    expect(nameWords(AFTER.flow, step)).toBe("First call");
+  });
+
+  it("is a call of its own for each of two people adding at once", () => {
+    expect(callId()).not.toBe(callId());
+    expect(callId()).toMatch(/^[a-z0-9][a-z0-9_-]{0,63}$/);
   });
 });
 

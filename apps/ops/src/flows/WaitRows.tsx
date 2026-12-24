@@ -4,7 +4,9 @@
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { NumberInput, Select, type FieldControl } from "@maneman/ui/Field";
 import { ReadRow } from "@maneman/ui/RecordRows";
+import { TimePicker } from "@maneman/ui/TimePicker";
 import form from "@maneman/ui/forms.module.css";
+import { inDaytime } from "@rules/policy/flow-daytime.ts";
 import type { FlowStep } from "@rules/policy/flows.ts";
 import { EDITING } from "../content/common.ts";
 import { drawers as copy, editing as words } from "../content/flow-drawers.ts";
@@ -12,10 +14,10 @@ import { steps } from "../content/flows.ts";
 import { ifPast, skipsToNext } from "./drawer-words.ts";
 import type { Editing } from "./editing.ts";
 import { AfterRow, PickRow, type Pick } from "./EditRows.tsx";
-import { pastPick, typedOf, waitOf, type IfPast, type Unit } from "./flow-edit.ts";
+import { pastPick, typedOf, waitEndsAt, waitOf, type IfPast, type Unit } from "./flow-edit.ts";
 import { otherWay } from "./flow-tree.ts";
 import type { FlowPage, FlowView } from "./flow-view.ts";
-import { countedWords, waitWords } from "./step-words.ts";
+import { countedWords, endsAt, waitLength } from "./step-words.ts";
 import { countsFrom, lengthSet, MOST, unitsWith, type LengthDraft } from "./wait-length.ts";
 import styles from "./step-drawer.module.css";
 
@@ -79,7 +81,7 @@ export function LengthBoxes(props: {
 
 function LengthRow({ flow, step, editing }: { flow: FlowView; step: Wait; editing: Editing | null }) {
   const typed = typedOf(flow, step);
-  const shown = waitWords(flow, step);
+  const shown = waitLength(flow, step);
   if (editing === null || typed === null) return <ReadRow label={copy.waitsFor} value={shown} />;
   // Whether it may be changed at all is asked of a change that could not be the one it has.
   const other = waitOf(flow, editing.release, step.id, { ...typed, many: typed.many === MOST ? 1 : typed.many + 1 });
@@ -109,6 +111,33 @@ function LengthRow({ flow, step, editing }: { flow: FlowView; step: Wait; editin
     </EditableRow>
   );
 }
+
+/** The time of day a wait in days ends, which is as its day begins while it has none. */
+function TimeRow({ flow, step, editing }: { flow: FlowView; step: Wait; editing: Editing | null }) {
+  if ("events" in step.until || !("days" in step.until.by)) return null;
+  const { at } = step.until;
+  const shown = at === undefined ? null : steps.fromHour(endsAt(step) ?? "");
+  const set = (time: string | null) => waitEndsAt(flow.definition, step.id, time);
+  const mayChange = editing?.allows(set(at === FIRST ? null : FIRST)) === true;
+  if (!mayChange) return shown === null ? null : <ReadRow label={copy.time} value={shown} />;
+  return (
+    <EditableRow<string>
+      label={copy.time}
+      words={EDITING}
+      value={shown ?? copy.noTime}
+      start={() => at ?? ""}
+      save={async (typed) => {
+        if (typed !== "" && inDaytime(typed) !== typed) return words.daytime;
+        const now = set(typed === "" ? null : typed);
+        return editing.allows(now) ? editing.keep(now) : null;
+      }}
+    >
+      {(control, typed, type) => <TimePicker {...control} label={copy.time} value={typed} onTime={type} />}
+    </EditableRow>
+  );
+}
+/** The first hour a wait may end at. */
+const FIRST = inDaytime("00:00");
 
 const PASTS = [
   ["on", copy.goesStraightOn],
@@ -141,6 +170,7 @@ export function WaitRows({ page, step }: { page: FlowPage; step: Wait }) {
   return (
     <div className={form.record}>
       <LengthRow flow={flow} step={step} editing={editing} />
+      <TimeRow flow={flow} step={step} editing={editing} />
       <PastRow page={page} step={step} />
       <AfterRow page={page} id={step.id} />
       {flow.in_it !== null && <ReadRow label={copy.waitingNow} value={copy.clients(flow.waiting[step.id] ?? 0)} />}

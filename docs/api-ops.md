@@ -75318,6 +75318,23 @@ Request body:
       "additionalProperties": false,
       "description": "The times its promotional messages go between, in minutes past midnight in India, and whether they may go now."
     },
+    "call_hours": {
+      "type": "object",
+      "properties": {
+        "opens": {
+          "type": "integer"
+        },
+        "closes": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "opens",
+        "closes"
+      ],
+      "additionalProperties": false,
+      "description": "The times set for every call, in minutes past midnight in India; a step's own hours are cut to them."
+    },
     "messages": {
       "type": "array",
       "items": {
@@ -75400,6 +75417,7 @@ Request body:
     "links",
     "reminder_hour",
     "promotion_hours",
+    "call_hours",
     "messages",
     "calls_to_approve",
     "campaign_links",
@@ -76464,6 +76482,11 @@ Request body:
                 "enum": [
                   "call"
                 ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
               },
               "script": {
                 "type": "object",
@@ -78838,7 +78861,8 @@ Request body:
         "check": {
           "type": "string",
           "enum": [
-            "empty"
+            "empty",
+            "calls_off"
           ]
         }
       },
@@ -79934,6 +79958,11 @@ Request body:
                     "enum": [
                       "call"
                     ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
                   },
                   "script": {
                     "type": "object",

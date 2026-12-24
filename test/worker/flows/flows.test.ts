@@ -44,6 +44,7 @@ interface Flow extends Omit<
   links: { setting: string; key?: string; value: number | null }[];
   reminder_hour: number | null;
   promotion_hours: { opens: number; closes: number; now: boolean };
+  call_hours: { opens: number; closes: number };
   waiting: Record<string, number>;
   messages: {
     template: string;
@@ -111,9 +112,12 @@ describe("the flows", () => {
     ]);
     await set("credit_reminder_days", { first: 41, last: 11 });
     await set("reminder_hour", 19);
+    expect(before.call_hours).toEqual({ opens: 540, closes: 1260 });
+    await set("call_hours", { opens: 660, closes: 1080 });
     const after = await flow("credits");
     expect(after.links.map(({ value }) => value)).toEqual([41, 11]);
     expect(after.reminder_hour).toBe(19);
+    expect(after.call_hours).toEqual({ opens: 660, closes: 1080 });
   });
 
   it("gives the hours of its promotional messages, whether they are on now, and which messages keep them", async () => {

@@ -8,6 +8,7 @@ import { CALL_HOURS, CALL_RESULTS } from "./calls.ts";
 import { Ask } from "./flow-asks.ts";
 import { nightProblems } from "./flow-daytime.ts";
 import { FLOW_CHANGES } from "./flow-changes.ts";
+import { isReadable } from "./word-checks.ts";
 
 const Id = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/);
 /** A fall-off's own: its branch's ID, a dot and a name; or a name alone, for one of the whole flow or of a path aside. */
@@ -189,9 +190,10 @@ const STEP_RESULTS = {
 
 /**
  * What this release can run, and what any release still in use can: 1 is messages, waits, checks and fall-offs, 2 calls
- * too, 3 the messages ops write themselves, 4 what ops publish, with waits of their own, 5 a reply and a time of day too.
+ * too, 3 the messages ops write themselves, 4 what ops publish, with waits of their own, 5 a reply and a time of day too,
+ * 6 a call's own name.
  */
-export const ENGINE = 5;
+export const ENGINE = 6;
 export const ENGINE_BEFORE = 1;
 /** The first that has calls. */
 export const ENGINE_OF_CALLS = 2;
@@ -230,9 +232,13 @@ const Message = z.strictObject({
 });
 /** The most times one call is tried. */
 export const MOST_TRIES = 10;
+/** The longest name of a call, as its box on the page holds it to too. */
+export const LONGEST_CALL_NAME = 60;
 const Call = z.strictObject({
   id: Id,
   kind: z.literal("call"),
+  /** What ops call it on the page; none for one a release brought. Nobody rung hears it. */
+  name: z.string().trim().min(1).max(LONGEST_CALL_NAME).refine(isReadable, "not a name that can be read").optional(),
   /** What it says; empty in a language not written yet. */
   script: z.strictObject({ en: z.string(), hi: z.string() }),
   asks: z.array(Ask),
