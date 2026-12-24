@@ -67,6 +67,19 @@
     color: var(--ui-text-muted);
   }
 
+  /* Under a finger it answers across a finger's reach, though it is drawn smaller. */
+  @media (pointer: coarse) {
+    .clear {
+      position: relative;
+    }
+
+    .clear::after {
+      content: "";
+      position: absolute;
+      inset: min(0%, calc((100% - var(--touch)) / 2));
+    }
+  }
+
   .on {
     border-color: var(--ui-strong);
   }

@@ -271,7 +271,7 @@
 
   .back::after {
     position: absolute;
-    inset: 0 calc((var(--sp-24) - var(--tap)) / 2);
+    inset: min(0%, calc((100% - var(--touch)) / 2));
     content: "";
   }
 

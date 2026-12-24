@@ -60,6 +60,20 @@
     }
   }
 
+  /* Under a finger, words alone answer across a finger's reach, however short. Not in a sentence, nor in a table, whose
+     rows stand closer than that. */
+  @media (pointer: coarse) {
+    :where(.words:not(.inline, table *)) {
+      position: relative;
+    }
+
+    .words:not(.inline, table *)::after {
+      content: "";
+      position: absolute;
+      inset: min(0%, calc((100% - var(--touch)) / 2));
+    }
+  }
+
   /* Lit as an icon button is (./button.module.css), on white and on the canvas alike: under a pointer that rests, so a
      tap leaves no mark behind; while pressed, and for the keyboard, everywhere. */
   @media (hover: hover) {

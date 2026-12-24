@@ -38,7 +38,7 @@
   .segment::after {
     content: "";
     position: absolute;
-    inset: calc(-1 * (var(--sp-2) + var(--hairline))) 0;
+    inset: calc(-1 * (var(--sp-2) + var(--hairline))) min(0%, calc((100% - var(--touch)) / 2));
   }
 
   .segment:is([aria-checked="true"], [aria-pressed="true"]) {

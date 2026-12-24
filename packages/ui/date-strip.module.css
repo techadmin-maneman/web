@@ -34,14 +34,25 @@
     cursor: pointer;
   }
 
+  /* Over the day's reach, which answers only past its edges. */
   .radio {
     position: absolute;
+    z-index: var(--z-raised);
     inset: 0;
     width: 100%;
     height: 100%;
     margin: 0;
     opacity: 0;
     cursor: inherit;
+  }
+
+  /* Under a finger it answers across a finger's reach, though it is drawn smaller. */
+  @media (pointer: coarse) {
+    .day::after {
+      content: "";
+      position: absolute;
+      inset: min(0%, calc((100% - var(--touch)) / 2));
+    }
   }
 
   .day:has(.radio:focus-visible) {

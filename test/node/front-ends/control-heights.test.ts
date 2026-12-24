@@ -47,9 +47,31 @@ describe("how tall a control stands", () => {
 
   it("answers a finger across 48 px, however low it is drawn", () => {
     expect(px(new Map(), "--touch")).toBe(48);
-    for (const part of ["button", "disclosure", "icon-button", "sheet", "star-rating", "stepper", "text-link"]) {
+    for (const part of [
+      "button",
+      "date-range",
+      "date-strip",
+      "disclosure",
+      "icon-button",
+      "popover",
+      "sheet",
+      "star-rating",
+      "stepper",
+      "tabs",
+      "text-link",
+      "time-choice",
+      "toggle-button",
+    ]) {
       expect(readFileSync(`packages/ui/${part}.module.css`, "utf8"), part).toMatch(
         /::after \{[^}]*inset: min\(0%, calc\(\(100% - var\(--touch\)\) \/ 2\)\)/,
+      );
+    }
+  });
+
+  it("keeps a day's and a time's own box over that reach, so the box is what is pressed", () => {
+    for (const part of ["date-strip", "time-choice"]) {
+      expect(readFileSync(`packages/ui/${part}.module.css`, "utf8"), part).toMatch(
+        /\.radio \{[^}]*z-index: var\(--z-raised\)/,
       );
     }
   });

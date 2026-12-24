@@ -35,6 +35,19 @@
     cursor: pointer;
   }
 
+  /* Under a finger it answers across a finger's reach, though it is drawn smaller. */
+  @media (pointer: coarse) {
+    .tab {
+      position: relative;
+    }
+
+    .tab::after {
+      content: "";
+      position: absolute;
+      inset: min(0%, calc((100% - var(--touch)) / 2));
+    }
+  }
+
   .tabCount {
     margin-left: var(--sp-4);
     font-size: var(--fs-13);

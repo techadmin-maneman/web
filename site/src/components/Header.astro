@@ -217,12 +217,6 @@ const current = (href: string) => {
     font-weight: var(--weight-semibold);
     white-space: nowrap;
   }
-  /* Drawn 40 px tall, as the board draws it, but a finger's 44 px to press. */
-  .book::after {
-    content: "";
-    position: absolute;
-    inset: calc((var(--site-header-button) - var(--tap)) / 2) 0;
-  }
   .back {
     display: none;
   }
@@ -369,9 +363,6 @@ const current = (href: string) => {
       margin-left: 0;
       padding: 0 var(--sp-16);
       font-size: var(--fs-16);
-    }
-    .book::after {
-      content: none;
     }
 
     /* The flow's bar: the lockup, the free consultation on /try, and the way back to the site. */

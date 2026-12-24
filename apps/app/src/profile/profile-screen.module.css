@@ -63,15 +63,3 @@
   color: var(--ui-text-muted);
   font-size: var(--fs-13);
 }
-
-/* Each pressed anywhere in a finger's width about its words ("Terms" alone is narrower than a tap), the words where
-   they stand, "Terms" at the column's edge. */
-.legal a {
-  position: relative;
-}
-
-.legal a::after {
-  content: "";
-  position: absolute;
-  inset: 0 min(0%, calc((100% - var(--tap)) / 2));
-}

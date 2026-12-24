@@ -14,6 +14,19 @@
     cursor: pointer;
   }
 
+  /* Under a finger it answers across a finger's reach, though it is drawn smaller. */
+  @media (pointer: coarse) {
+    :where(.toggle) {
+      position: relative;
+    }
+
+    .toggle::after {
+      content: "";
+      position: absolute;
+      inset: min(0%, calc((100% - var(--touch)) / 2));
+    }
+  }
+
   /* A choice's words with a quieter line beneath, held off the edges as one line is by the control's height. */
   .lines {
     display: flex;

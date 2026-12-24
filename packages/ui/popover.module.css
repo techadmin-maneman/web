@@ -25,6 +25,19 @@
     cursor: pointer;
   }
 
+  /* Under a finger it answers across a finger's reach, though it is drawn smaller. */
+  @media (pointer: coarse) {
+    :where(.trigger) {
+      position: relative;
+    }
+
+    .trigger::after {
+      content: "";
+      position: absolute;
+      inset: min(0%, calc((100% - var(--touch)) / 2));
+    }
+  }
+
   .root > [aria-busy="true"] {
     cursor: progress;
     opacity: var(--busy-opacity);
