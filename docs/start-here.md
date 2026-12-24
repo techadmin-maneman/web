@@ -416,7 +416,7 @@ A flow's step that calls someone, whoever places it (docs/decisions/0441-calls-i
 
 What the AI calls answer from: our own item, and the files ops add (docs/decisions/0454-the-call-library.md).
 
-- **Database work** (`src/domain/calls/`): `library` (what it holds), `library-changes` (added, replaced, retired), `library-files` (the originals), `library-own` (our own item, made again), `library-site` (what that item says)
+- **Database work** (`src/domain/calls/`): `library` (what it holds), `library-changes` (added, replaced, retired), `library-files` (the originals), `library-own` (our own item, made again), `library-site` (what that item says), `kind-library` (the files a kind of call uses)
 - **Rules** (`src/policy/`): `library`, `library-rules` (Settings, in words), `price-figures`
 - **Data** (`src/config/`): `library.json`, which npm run words writes from the site's copy
 - **Routes** (`src/routes/`): `ops/library`

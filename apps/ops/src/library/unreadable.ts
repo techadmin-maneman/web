@@ -3,7 +3,7 @@ export class Unreadable extends Error {
   readonly why: "locked" | "damaged" | "other";
 
   constructor(why: Unreadable["why"]) {
-    super(`the file can't be read: ${why}`);
+    super(`the file cannot be read: ${why}`);
     this.why = why;
   }
 }

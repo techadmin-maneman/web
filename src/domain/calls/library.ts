@@ -3,7 +3,7 @@
 
 import type { FileKind, LibraryRole } from "../../policy/library.ts";
 
-export interface Did {
+interface Did {
   readonly by: string;
   readonly at: string;
 }
@@ -21,7 +21,7 @@ export interface LibraryItem {
   readonly retired: Did | null;
 }
 
-export interface LibraryFile {
+interface LibraryFile {
   readonly id: string;
   readonly name: string;
   readonly kind: FileKind;

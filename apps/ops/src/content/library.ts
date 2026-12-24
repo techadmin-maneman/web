@@ -71,7 +71,7 @@ export const library = {
     offline: OFFLINE,
     unconfirmed: UNCONFIRMED,
     unknown: FAILED,
-  } as Readonly<Record<string, string>>,
+  },
 
   /** Under an item's name: when it was last checked, made or retired. */
   checked: (at: string, today: string, who: string) => `Checked ${dayWithin(at, today)} by ${who}`,

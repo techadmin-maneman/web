@@ -10,7 +10,7 @@ import type { AlertOnce, ResolveAlert } from "../platform/alerts.ts";
 import type { OpsInputs } from "../platform/ops-settings.ts";
 import { siteNow, siteText } from "./library-site.ts";
 
-export const OWN_ITEM_ALERT = "library_not_made";
+const OWN_ITEM_ALERT = "library_not_made";
 
 interface Making {
   readonly inputs: OpsInputs;

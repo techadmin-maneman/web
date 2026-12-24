@@ -37,7 +37,7 @@ interface Change {
 const inUse = (item: Item) => item.versions.find((version) => version.in_use);
 
 /** What somebody did to the item between its being read and now; null for nothing the change was made over. */
-export function cameFirst(read: Item, now: Item, sets?: "name" | "role"): CameFirst | null {
+function cameFirst(read: Item, now: Item, sets?: "name" | "role"): CameFirst | null {
   if (now.retired !== null && read.retired === null) return { what: "retired", by: now.retired.by };
   if (now.hidden) return { what: "prices" };
   const current = inUse(now);

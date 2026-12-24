@@ -17,7 +17,7 @@ GlobalWorkerOptions.workerSrc = worker;
 type Pdf = Awaited<ReturnType<typeof getDocument>["promise"]>;
 
 /** What a file that did not open is refused as; anything else, such as a reader that did not load, is not the file's. */
-function refusalOf(error: unknown): unknown {
+function whyNotOpened(error: unknown): unknown {
   if (error instanceof PasswordException) return new Unreadable("locked");
   const damaged =
     error instanceof InvalidPDFException || (error instanceof Error && error.name === "UnknownErrorException");
@@ -35,7 +35,7 @@ export async function readPdf(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   const opening = getDocument({ data: bytes.slice(), verbosity: VerbosityLevel.ERRORS });
   try {
     const pdf = await opening.promise.catch((error: unknown) => {
-      throw refusalOf(error);
+      throw whyNotOpened(error);
     });
     const pages: string[] = [];
     try {

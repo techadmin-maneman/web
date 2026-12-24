@@ -73,6 +73,13 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "call-kinds/EditKind.tsx": 1,
   "call-kinds/KindActions.tsx": 2,
   "call-kinds/KindRows.tsx": 1,
+  // A library file's name, which opens it, the rest of its text, and it said to be right, replaced, retired and
+  // brought back in words, as approved.
+  "library/FileField.tsx": 1,
+  "library/FileText.tsx": 1,
+  "library/ItemDrawer.tsx": 4,
+  "library/LibraryScreen.tsx": 1,
+  "library/ReplaceFile.tsx": 1,
   // A step's words approved, a missing name put back in them, and a test of them sent, as approved.
   "flows/Approval.tsx": 1,
   "flows/SaidFoot.tsx": 1,

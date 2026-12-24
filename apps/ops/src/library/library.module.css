@@ -95,7 +95,7 @@
 }
 
 .items thead .tick {
-  max-width: 7rem;
+  max-width: calc(var(--ops-column) + var(--sp-16));
   white-space: normal;
 }
 

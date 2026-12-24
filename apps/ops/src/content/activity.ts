@@ -475,6 +475,7 @@ export const activity = {
     piece_return: "Returned hair patch",
     pincode: "Pincode",
     flow: "Flow",
+    library_item: "Library file",
     plan_line: "Supply plan line",
     po_letterhead: "Purchase order letterhead",
     price: "Price",
