@@ -213,7 +213,7 @@ export const giveResults = (db: D1Database, of: "all" | "asked") =>
             c.ended_at FROM calls c WHERE c.id = flow_steps_done.made_id)
        WHERE state = 'waiting' AND (run_id, step) IN (SELECT w.run_id, w.step FROM flow_steps_done w
          CROSS JOIN calls c ON c.id = w.made_id WHERE w.state = 'waiting' AND c.state IN ('ended', 'dropped')
-           ${of === "asked" ? `AND ${isAskedSql("c")}` : ""})`,
+           AND ${of === "asked" ? isAskedSql("c") : "1"})`,
     )
     .run();
 
