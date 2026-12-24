@@ -187,3 +187,8 @@ describe("the dark theme", () => {
     expect(paperLooks.filter((name) => !dark.has(name))).toEqual([]);
   });
 });
+
+it("draws a box's example words in the hint's colour, not the browser's own grey", () => {
+  const field = readFileSync("packages/ui/field.module.css", "utf8");
+  expect(field).toMatch(/\.box::placeholder \{\s*color: var\(--ui-hint\);\s*opacity: 1;/);
+});

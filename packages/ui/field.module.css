@@ -38,6 +38,11 @@
     transition: border-color var(--duration-quick) var(--ease-house);
   }
 
+  .box::placeholder {
+    color: var(--ui-hint);
+    opacity: 1;
+  }
+
   /* A search box's clear mark, which Chrome and Safari draw in their own look, is not the design's. */
   .box::-webkit-search-cancel-button {
     display: none;
