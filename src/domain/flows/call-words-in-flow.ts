@@ -7,22 +7,15 @@ import { callWordsOf, sameCallWords } from "../../policy/flow-words.ts";
 import { misreadIn, type CallWords, type FlowDefinition } from "../../policy/flows.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
 import { callHeard, callIn, inFlow, pastFrom, type InFlow } from "./call-standing.ts";
-import {
-  allCallWordings,
-  callWordings,
-  setCallWords,
-  type CallAt,
-  type CallWording,
-  type CallWordsGiven,
-} from "./call-wordings.ts";
+import { allCallWordings, callWordings, setCallWords, type CallAt, type CallWordsGiven } from "./call-wordings.ts";
 import { markOf } from "./draft-state.ts";
-import { draftWrites, type Only } from "./drafts.ts";
+import { draftWrites, ITS_OWN, type Only } from "./drafts.ts";
 
 export type CallWordsMoved =
   /** `nothing` where there is none to approve, let go or go back to; `locked` where no one may change the flow. */
   | { readonly outcome: "done" | "conflict" | "nothing" | "language_missing" | "locked" }
-  /** The flow could not hold them, as one that asks after an answer they no longer find out. */
-  | { readonly outcome: "refused"; readonly problems: readonly string[] };
+  /** The flow cannot hold them: it `asks` after an answer they no longer find out, or is `held` as it is by a lock. */
+  | { readonly outcome: "refused"; readonly why: "asks" | "held"; readonly problems: readonly string[] };
 
 /** A change of a call's words, by the revision of the newest ones it was read at. */
 type Move = CallAt & { readonly revision: string };
@@ -43,15 +36,22 @@ const both =
     return { sql: `${first.sql} AND ${second.sql}`, binds: [...first.binds, ...second.binds] };
   };
 
-/** That the flow stands as it was read: a publish since leaves the newest version's text, and gives it a time. */
+/**
+ * That the flow stands as it was read: the same version in force, and the same draft or still none. A publish leaves a
+ * draft's text, and gives it a time.
+ */
 const stillStands =
-  ({ flow }: CallAt, { text, liveAt }: InFlow): Only =>
-  (from) => ({
-    sql: `EXISTS (SELECT 1 FROM flow_versions v WHERE v.flow_id = ?${String(from)}
-            AND v.version = (SELECT MAX(n.version) FROM flow_versions n WHERE n.flow_id = ?${String(from)})
-            AND v.definition = ?${String(from + 1)} AND COALESCE(v.live_at, '') = ?${String(from + 2)})`,
-    binds: [flow, text, liveAt ?? ""],
-  });
+  ({ flow }: CallAt, { text, version, liveAt, liveVersion }: InFlow): Only =>
+  (from) => {
+    const [id, its, says, at, live] = [0, 1, 2, 3, 4].map((nth) => `?${String(from + nth)}`);
+    return {
+      sql: `EXISTS (SELECT 1 FROM flow_versions v
+              WHERE v.flow_id = ${id} AND v.version = ${its} AND v.definition = ${says} AND COALESCE(v.live_at, '') = ${at})
+            AND NOT EXISTS (SELECT 1 FROM flow_versions o WHERE o.flow_id = ${id} AND o.version <> ${its}
+              AND (o.live_at IS NULL OR o.version > ${live}))`,
+      binds: [flow, version, text, liveAt ?? "", liveVersion],
+    };
+  };
 
 /** That the call's newest words are the ones of that revision, not written over since. */
 const newestAre =
@@ -70,7 +70,7 @@ interface Put {
   readonly isApproval: boolean;
   /** The words' own writes, each landing only while the flow stands as it was read. The first tells whether they did. */
   readonly first: readonly D1PreparedStatement[];
-  /** What is true once those landed, which the draft's write waits on. */
+  /** What is true once those landed, and only then: the draft's write, right after them, waits on it. */
   readonly then: Only;
 }
 
@@ -83,7 +83,7 @@ async function put(db: D1Database, at: CallAt, given: Put, written: Written): Pr
     // A branch these would break is told of here: publishing would refuse the whole flow, naming nothing.
     const before = new Set(misreadIn(flow.newest));
     const broken = misreadIn(definition).filter((problem) => !before.has(problem));
-    if (broken.length > 0) return { outcome: "refused", problems: broken };
+    if (broken.length > 0) return { outcome: "refused", why: "asks", problems: broken };
     const edit = {
       ...written,
       id: at.flow,
@@ -92,7 +92,7 @@ async function put(db: D1Database, at: CallAt, given: Put, written: Written): Pr
       ...(isApproval ? { approves: { step: at.step, words } } : {}),
     };
     const made = await draftWrites(db, edit, then);
-    if (made.kind === "refused") return { outcome: "refused", problems: made.problems };
+    if (made.kind === "refused") return { outcome: "refused", why: "held", problems: made.problems };
     if (made.kind !== "writes") return { outcome: made.kind === "moved" ? "conflict" : "locked" };
     writes = made.writes;
   }
@@ -129,24 +129,19 @@ export async function approveCallWords(db: D1Database, move: Move, written: Writ
 }
 
 interface Back extends Pick<Put, "flow" | "words"> {
-  /** The words last approved, which are the newest once those not approved yet are gone. */
-  readonly approved: CallWording;
+  /** Whether the newest words are not approved yet, and so go. */
+  readonly hasNew: boolean;
   readonly action: "call_words.set" | "call_words.discard" | "call_words.back";
 }
 
 /** Has the flow's draft say `words`, those not approved yet let go: the entry is the first write, and tells of it. */
 function putBack(db: D1Database, move: Move, given: Back, written: Written): Promise<CallWordsMoved> {
   const entry = opsEntry(written, given.action, subjectOf(move), { step: move.step });
-  const still = stillStands(move, given.flow);
-  const { sql, binds } = still(2);
-  const first = [
-    auditStatementWhen(db, entry, written.now, both(newestAre(move, move.revision), still)(10)),
-    db
-      .prepare(`DELETE FROM call_wordings WHERE revision = ?1 AND approved_at IS NULL AND ${sql}`)
-      .bind(move.revision, ...binds),
-  ];
-  const then = both(newestAre(move, given.approved.revision), still);
-  return put(db, move, { ...given, isApproval: false, first, then }, written);
+  const asRead = both(newestAre(move, move.revision), stillStands(move, given.flow));
+  // Each lands only right after the one before it did, so where the entry does not, nothing of the move does.
+  const gone = db.prepare(`DELETE FROM call_wordings WHERE revision = ?1 AND ${ITS_OWN.sql}`).bind(move.revision);
+  const first = [auditStatementWhen(db, entry, written.now, asRead(10)), ...(given.hasNew ? [gone] : [])];
+  return put(db, move, { ...given, isApproval: false, first, then: () => ITS_OWN }, written);
 }
 
 /** Lets go of a call's new words, and has the flow's draft say those in force again. */
@@ -159,7 +154,8 @@ export async function discardCallWords(db: D1Database, move: Move, written: Writ
   const drafted = callIn(flow.newest, move.step);
   const isDrafted = live !== undefined && drafted !== undefined && !sameCallWords(live, drafted);
   if (draft === null && !isDrafted) return { outcome: "nothing" };
-  return putBack(db, move, { flow, approved, words: live ?? null, action: "call_words.discard" }, written);
+  const given = { flow, hasNew: draft !== null, words: live ?? null, action: "call_words.discard" } as const;
+  return putBack(db, move, given, written);
 }
 
 /**
@@ -176,15 +172,16 @@ export async function goBackCallWords(
     inFlow(db, move.flow),
     callHeard(db, move),
   ]);
-  if (wordings.at(-1)?.revision !== move.revision) return { outcome: "conflict" };
+  const newest = wordings.at(-1);
+  if (newest?.revision !== move.revision) return { outcome: "conflict" };
   if (flow === null) return { outcome: "locked" };
   const live = callIn(flow.live, move.step);
   const approved = wordings.filter((each) => each.approved !== null);
   const [inForce, before] = live === undefined ? [] : pastFrom(approved, live, heard);
   if (inForce !== undefined && inForce.revision !== move.going) return { outcome: "conflict" };
-  const last = approved.at(-1);
-  if (before === undefined || last === undefined) return { outcome: "nothing" };
-  return putBack(db, move, { flow, approved: last, words: before.words, action: "call_words.back" }, written);
+  if (before === undefined) return { outcome: "nothing" };
+  const hasNew = newest.approved === null;
+  return putBack(db, move, { flow, hasNew, words: before.words, action: "call_words.back" }, written);
 }
 
 /**
@@ -200,13 +197,12 @@ export async function changeCallWords(
   const [wordings, flow] = await Promise.all([allCallWordings(db, given), inFlow(db, given.flow)]);
   const newest = wordings.at(-1);
   const inDraft = flow === null ? undefined : callIn(flow.newest, given.step);
-  const allApproved = wordings.filter((each) => each.approved !== null);
-  const approved = allApproved.at(-1);
-  const wasApproved = allApproved.some((each) => sameCallWords(each.words, words));
-  if (flow !== null && inDraft !== undefined && wasApproved && approved !== undefined && revision !== null) {
+  const wasApproved = wordings.some((each) => each.approved !== null && sameCallWords(each.words, words));
+  if (flow !== null && inDraft !== undefined && wasApproved && revision !== null) {
     if (newest?.revision !== revision) return { outcome: "conflict" };
-    if (newest.approved !== null && sameCallWords(inDraft, words)) return { outcome: "done" };
-    return putBack(db, { ...given, revision }, { flow, approved, words, action: "call_words.set" }, written);
+    const hasNew = newest.approved === null;
+    if (!hasNew && sameCallWords(inDraft, words)) return { outcome: "done" };
+    return putBack(db, { ...given, revision }, { flow, hasNew, words, action: "call_words.set" }, written);
   }
   const set = await setCallWords(db, given, written);
   if (set.outcome === "refused") return { outcome: "wrong", why: set.why };

@@ -120,14 +120,16 @@ const setRoute = opsRoute({
       "invalid_request: fields names what is wrong, and where. en or hi, with empty, holes (a detail that is not the " +
         "first name), hair_system, price, visits, placeholder, length, link or language, as en.price. The place of the " +
         "thing to find out, from 0, with one of those, line_break, asked_twice or too_many (of its answers), as " +
-        "asks.1.asked_twice. Or asks.too_many, or flow: it asks after an answer they no longer find out",
+        "asks.1.asked_twice. Or asks.too_many; or flow, which asks after an answer they no longer find out; or held: a " +
+        "lock or a limit of the flow keeps them out",
     ),
     404: NO_FLOW,
     409: errorResponse("superseded: someone changed the words first; not_changeable: the flow or the step is locked"),
   },
 });
 
-const FLOW_ASKS = "flow where it asks after an answer they do not find out";
+const FLOW_ASKS =
+  "flow where it asks after an answer they do not find out, held where a lock or a limit of the flow keeps them out";
 const LATE =
   "superseded: the words, or what clients hear, changed since they were read; not_changeable: they are locked";
 
@@ -233,10 +235,11 @@ interface Refused {
   readonly fields?: string[];
 }
 /** Why a move of the words was not made; null once it was. */
-function refusalOf({ outcome }: CallWordsMoved): Refused | null {
+function refusalOf(moved: CallWordsMoved): Refused | null {
+  const { outcome } = moved;
   if (outcome === "done") return null;
   if (outcome === "language_missing") return { code: "invalid_request", fields: ["hi"] };
-  if (outcome === "refused") return { code: "invalid_request", fields: ["flow"] };
+  if (outcome === "refused") return { code: "invalid_request", fields: [moved.why === "asks" ? "flow" : "held"] };
   return { code: outcome === "locked" ? "not_changeable" : "superseded" };
 }
 

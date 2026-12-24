@@ -17464,7 +17464,7 @@ export interface paths {
                         "application/json": components["schemas"]["CallWordsAnswer"];
                     };
                 };
-                /** @description invalid_request: fields names what is wrong, and where. en or hi, with empty, holes (a detail that is not the first name), hair_system, price, visits, placeholder, length, link or language, as en.price. The place of the thing to find out, from 0, with one of those, line_break, asked_twice or too_many (of its answers), as asks.1.asked_twice. Or asks.too_many, or flow: it asks after an answer they no longer find out */
+                /** @description invalid_request: fields names what is wrong, and where. en or hi, with empty, holes (a detail that is not the first name), hair_system, price, visits, placeholder, length, link or language, as en.price. The place of the thing to find out, from 0, with one of those, line_break, asked_twice or too_many (of its answers), as asks.1.asked_twice. Or asks.too_many; or flow, which asks after an answer they no longer find out; or held: a lock or a limit of the flow keeps them out */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -17575,7 +17575,7 @@ export interface paths {
                         "application/json": components["schemas"]["CallWordsAnswer"];
                     };
                 };
-                /** @description invalid_request: fields names hi where no Hindi is written, or flow where it asks after an answer they do not find out */
+                /** @description invalid_request: fields names hi where no Hindi is written, or flow where it asks after an answer they do not find out, held where a lock or a limit of the flow keeps them out */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -17690,7 +17690,7 @@ export interface paths {
                         "application/json": components["schemas"]["CallWordsAnswer"];
                     };
                 };
-                /** @description invalid_request: fields names flow where it asks after an answer they do not find out */
+                /** @description invalid_request: fields names flow where it asks after an answer they do not find out, held where a lock or a limit of the flow keeps them out */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -17805,7 +17805,7 @@ export interface paths {
                         "application/json": components["schemas"]["CallWordsAnswer"];
                     };
                 };
-                /** @description invalid_request: fields names flow where it asks after an answer they do not find out */
+                /** @description invalid_request: fields names flow where it asks after an answer they do not find out, held where a lock or a limit of the flow keeps them out */
                 400: {
                     headers: {
                         [name: string]: unknown;

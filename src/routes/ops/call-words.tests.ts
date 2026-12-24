@@ -128,12 +128,11 @@ export function registerOpsCallTests(app: App): void {
   });
 
   app.openapi(readRoute, async (c) => {
-    const held = await heldCall(c, c.req.valid("param"));
-    if (held === null) return refuse(c, "not_found");
     const provider = c.var.deps.calling;
     if (provider === null) return refuse(c, "unavailable");
-    const { flow, step } = held;
-    const now = await readTestCall({ db: c.env.DB, provider }, { flow, step, call: c.req.valid("param").call });
+    // Asked every few seconds while its drawer is open, so the flows are not read: a test names its own flow and step.
+    const { id: flow, step, call } = c.req.valid("param");
+    const now = await readTestCall({ db: c.env.DB, provider }, { flow, step, call });
     if (now === null) return refuse(c, "not_found");
     if (now.state === "calling") return c.json({ state: now.state }, 200);
     const found = now.found.map((each) => ({ ...each }));

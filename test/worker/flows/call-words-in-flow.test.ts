@@ -271,6 +271,96 @@ describe("a call's words in its flow", () => {
     expect(await logged()).toEqual(["call_words.set", "call_words.set"]);
   });
 
+  it("are not gone back from where someone discards the new ones at the same moment", async () => {
+    await write(TWO);
+    await approve();
+    await publish();
+    await write(THREE);
+    const given = { ...(await move()), going: (await callStanding(env.DB, AT)).going?.revision ?? "" };
+    expect(await goBackCallWords(changedDuring(discard), given, ASHA)).toEqual({ outcome: "conflict" });
+    expect([await pending(), await said()]).toEqual([null, [EN.two, null]]);
+    expect(await logged()).not.toContain("call_words.back");
+  });
+
+  it("put back to the approved ones at the same moment stay in the draft, and are not discarded", async () => {
+    await write(TWO);
+    await approve();
+    await write(THREE);
+    const given = await move();
+    const putBack = changedDuring(() => change(TWO));
+    expect(await discardCallWords(putBack, given, ASHA)).toEqual({ outcome: "conflict" });
+    expect([await pending(), await said()]).toEqual([null, [EN.one, EN.two]]);
+    expect(await logged()).not.toContain("call_words.discard");
+  });
+
+  describe("with a version a release brought over the flow's draft", () => {
+    const release = () =>
+      env.DB.prepare(
+        `INSERT INTO flow_versions (flow_id, version, live_at, engine, definition)
+         SELECT flow_id, 99, ?1, engine, definition FROM flow_versions
+         WHERE flow_id = 'after' AND live_at IS NOT NULL ORDER BY version DESC LIMIT 1`,
+      )
+        .bind(NOW.toISOString())
+        .run();
+    const waiting = async () => (await callStanding(env.DB, AT)).next?.words.script.en ?? null;
+
+    it("are told as waiting in the draft, and discarded from it", async () => {
+      await write(TWO);
+      await approve();
+      await release();
+      expect(await waiting()).toBe(EN.two);
+      await write(THREE);
+      expect(await discard()).toEqual(DONE);
+      expect([await waiting(), await said()]).toEqual([null, [EN.one, null]]);
+    });
+
+    it("are approved into the draft, and gone back from", async () => {
+      await write(TWO);
+      await approve();
+      await publish();
+      await write(THREE);
+      await approve();
+      await release();
+      expect(await goBack()).toEqual(DONE);
+      expect(await said()).toEqual([EN.two, EN.one]);
+      const four = saying("Hello {{1}}, three words?");
+      await write(four);
+      expect(await approve()).toEqual(DONE);
+      expect(await said()).toEqual([EN.two, four.script.en]);
+    });
+
+    it("are not approved where it comes at the same moment", async () => {
+      await write(TWO);
+      await approve();
+      await write(THREE);
+      expect(await approveCallWords(changedDuring(release), await move(), ASHA)).toEqual({ outcome: "conflict" });
+      expect([await pending(), await said()]).toEqual([THREE.script.en, [EN.one, EN.two]]);
+    });
+  });
+
+  describe("with a step locked by its place", () => {
+    const lock = (id: string) =>
+      env.DB.prepare("UPDATE flows SET step_locks = ?1 WHERE id = 'after'")
+        .bind(JSON.stringify({ [id]: "place" }))
+        .run();
+    const after = async () => (await inFlow(env.DB, "after"))?.live.steps[1]?.id ?? "";
+
+    it("are approved where the call is the one locked, their tries among them", async () => {
+      await lock("ring");
+      await write({ ...TWO, tries: 2 });
+      expect(await approve()).toEqual(DONE);
+      expect(await said()).toEqual([EN.one, EN.two]);
+    });
+
+    it("are approved where a later one is, unless they would change when it is come to", async () => {
+      await lock(await after());
+      await write({ ...TWO, tries: 2 });
+      expect(await approve()).toMatchObject({ outcome: "refused", why: "held" });
+      await write(TWO);
+      expect(await approve()).toEqual(DONE);
+    });
+  });
+
   it("are not approved where a branch reads an answer they no longer find out, or find out as another kind", async () => {
     const row = await inFlow(env.DB, "after");
     if (row === null) throw new Error("no flow");
@@ -289,7 +379,11 @@ describe("a call's words in its flow", () => {
       .run();
     for (const asks of [[], [{ key: "wants", name: "Wants a demo", type: "day" as const }]]) {
       await write(saying(TWO.script.en, { asks }));
-      expect(await approve()).toMatchObject({ outcome: "refused", problems: [expect.stringContaining("wants")] });
+      expect(await approve()).toMatchObject({
+        outcome: "refused",
+        why: "asks",
+        problems: [expect.stringContaining("wants")],
+      });
       expect(await said()).toEqual([EN.one, null]);
     }
     await write(saying(TWO.script.en, { asks: [{ key: "wants", name: "Wants to come", type: "yes_no" }] }));

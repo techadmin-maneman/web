@@ -76,7 +76,7 @@ async function standingOf(db: D1Database, { id, based_on }: Edit): Promise<Stand
 const STILL_LIVE = `(SELECT MAX(l.version) FROM flow_versions l WHERE l.flow_id = ?1 AND l.live_at IS NOT NULL)`;
 
 /** True right after a change that landed: another's, which left the rows as this one would have, writes no entry here. */
-const ITS_OWN = { sql: "changes() = 1", binds: [] };
+export const ITS_OWN = { sql: "changes() = 1", binds: [] };
 
 interface Change {
   readonly change: D1PreparedStatement;
@@ -96,7 +96,7 @@ const wrote = async (db: D1Database, statements: D1PreparedStatement[]): Promise
 const landedOr = (landed: boolean): { readonly kind: "done" } | Refused => ({ kind: landed ? "done" : "moved" });
 
 /** What else a write waits on, its places numbered from the one given. */
-export type Only = (from: number) => { readonly sql: string; readonly binds: readonly string[] };
+export type Only = (from: number) => { readonly sql: string; readonly binds: readonly (string | number)[] };
 const ALWAYS: Only = () => ({ sql: "1", binds: [] });
 
 function discard(db: D1Database, edit: Edit, draft: NonNullable<Standing["draft"]>, only = ALWAYS) {

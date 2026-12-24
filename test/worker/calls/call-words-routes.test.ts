@@ -9,6 +9,7 @@ import type { CallingProvider, CallNow } from "../../../src/providers/calling/in
 import { NOW } from "../basics.ts";
 import { opsPublish } from "../flows/edits.ts";
 import { appFor, fakeDependencies, markDatabase, request } from "../helpers.ts";
+import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 
 const PATH = "/api/flows/after/calls/ring";
 const NEHA = "neha.kapoor@maneman.test";
@@ -23,13 +24,14 @@ const saying = (en: string, hi = HI) => ({
 const ONE = saying("Hello {{1}}, is now a good time?");
 const TWO = saying("Hello {{1}}, a word?");
 
+let placedAs: string;
 let reference: string | null;
 let now: CallNow | null;
 const provider: CallingProvider = {
   name: "bolna",
   place: (call) => {
     reference = call.reference;
-    return Promise.resolve({ state: "placed", id: "call-1" });
+    return Promise.resolve({ state: "placed", id: placedAs });
   },
   stop: () => Promise.resolve(false),
   read: () =>
@@ -98,6 +100,7 @@ const test = async (changes: object = {}) => {
 beforeEach(async () => {
   await markDatabase();
   now = null;
+  placedAs = "call-1";
   reference = null;
   ops = opsWith(provider);
   await env.DB.prepare(
@@ -144,6 +147,38 @@ describe("a call's words over the routes", () => {
     await callOf(await write(TWO));
     expect(await errorOf(await send("POST", "/words/approve", { revision }))).toEqual([409, "superseded"]);
   });
+
+  it("are refused as held, and not as asked after, where a locked step after the call would move", async () => {
+    const row = await env.DB.prepare(
+      "SELECT definition ->> '$.steps[1].id' AS id FROM flow_versions WHERE flow_id = 'after' ORDER BY version DESC LIMIT 1",
+    ).first<{ id: string }>();
+    await env.DB.prepare("UPDATE flows SET step_locks = ?1 WHERE id = 'after'")
+      .bind(JSON.stringify({ [row?.id ?? ""]: "place" }))
+      .run();
+    await callOf(await write({ ...TWO, tries: 2 }));
+    expect(await errorOf(await move("approve"))).toEqual([400, "invalid_request", "held"]);
+  });
+
+  it("are read by whoever may see Growth or runs Care, and changed or rung by neither", async () => {
+    await listStaff("growth.view@maneman.test", ["growth:view:national"]);
+    await listStaff("care.lead@maneman.test", ["clients_care:manage:national"]);
+    await enforce();
+    const { revision } = await read().catch(() => ({ revision: crypto.randomUUID() }));
+    for (const email of ["growth.view@maneman.test", "care.lead@maneman.test"]) {
+      ops = opsAs(person(email));
+      expect((await request(ops, `${PATH}/words`)).status).toBe(200);
+      const refused = [
+        await send("PATCH", "/words", { words: TWO, revision }),
+        await send("POST", "/words/approve", { revision }),
+        await send("POST", "/words/give-up", { revision }),
+        await send("POST", "/words/go-back", { revision, going_revision: revision }),
+        await send("POST", "/test", { to: NEHA, language: "en", revision }),
+        await request(ops, `${PATH}/test/call-1`),
+      ];
+      expect(refused.map(({ status }) => status)).toEqual(refused.map(() => 403));
+    }
+    expect(reference).toBeNull();
+  });
 });
 
 describe("a test of a call over the routes", () => {
@@ -164,6 +199,15 @@ describe("a test of a call over the routes", () => {
     expect(JSON.stringify(row)).toContain(NEHA);
     expect(JSON.stringify(row)).not.toContain("9810004417");
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM calls").first("n")).toBe(0);
+  });
+
+  it("leaves the provider's name for it nowhere in the log, by which it could be read again", async () => {
+    placedAs = crypto.randomUUID();
+    await test();
+    expect((await readTest(placedAs)).status).toBe(200);
+    const { results } = await env.DB.prepare("SELECT * FROM audit_log").all();
+    expect(JSON.stringify(results)).toContain("/test/:call");
+    expect(JSON.stringify(results)).not.toContain(placedAs);
   });
 
   it("tells nothing of a call that is no test of this step's", async () => {

@@ -97,6 +97,7 @@ export const callSaid = {
     too_many: "That’s more than one call can find out.",
     hi: "Write the Hindi before these can be approved.",
     flow: "The flow asks after an answer these don’t find out. Change the flow first.",
+    held: "The flow can’t take these: part of it is locked, or it’s too long.",
     superseded: said.errors.superseded,
     not_changeable: "These words can’t be changed.",
     not_permitted: NOT_PERMITTED,

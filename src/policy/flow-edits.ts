@@ -20,8 +20,17 @@ export function textOf(value: unknown): string {
   );
 }
 
-const inPlace = (step: FlowStep): object =>
-  Object.fromEntries(Object.entries(step).filter(([key]) => !OPEN_IN_PLACE.has(key)));
+/** What a call says and finds out, which only approved words change (`isUnheard`), and how it is tried, approved with them. */
+const SAID_BY_CALL: ReadonlySet<string> = new Set(["script", "asks"]);
+const WORDS_OF_CALL: ReadonlySet<string> = new Set([...SAID_BY_CALL, "tries", "hours_apart", "longest"]);
+
+const without = (step: FlowStep, open: ReadonlySet<string>, ofCall: ReadonlySet<string>): object =>
+  Object.fromEntries(
+    Object.entries(step).filter(([key]) => !open.has(key) && !(step.kind === "call" && ofCall.has(key))),
+  );
+const inPlace = (step: FlowStep): object => without(step, OPEN_IN_PLACE, WORDS_OF_CALL);
+/** What decides when the step after it is come to: a call's tries do, and its script does not. */
+const onTheWay = (step: FlowStep): object => without(step, OPEN_IN_PLACE, SAID_BY_CALL);
 
 /**
  * All that decides whether and when a step is come to: each step before it, a branch by what it asks and which way leads
@@ -33,7 +42,7 @@ function wayTo(flow: FlowDefinition, id: string): string {
   const leads = (from: string): boolean => from === id || reachedFrom(byId, from).has(id);
   const way = steps.flatMap((step): [string, unknown][] => {
     if (step.id === id || !leads(step.id)) return [];
-    if (step.kind !== "branch") return [[step.id, inPlace(step)]];
+    if (step.kind !== "branch") return [[step.id, onTheWay(step)]];
     return [[step.id, [step.paths.map(({ when, next }) => [when, leads(next)]), leads(step.otherwise)]]];
   });
   const falls = fallsOf(flow).filter((fall) => "next" in fall && leads(fall.next));

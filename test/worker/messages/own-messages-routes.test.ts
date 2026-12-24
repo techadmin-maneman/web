@@ -262,11 +262,11 @@ describe("a call's words", () => {
   const callOf = async (response: Response) => (await response.json<{ call: Call }>()).call;
 
   it("are given, approved once for both languages, and are then the flow's", async () => {
-    expect(await callOf(await ask("GET", PATH))).toMatchObject({ approved: null, draft: null, revision: null });
+    expect(await callOf(await ask("GET", PATH))).toMatchObject({ going: null, new: null, revision: null });
     const draft = await callOf(await ask("PATCH", PATH, { words, revision: null }));
-    expect(draft).toMatchObject({ approved: null, draft: { words } });
+    expect(draft).toMatchObject({ going: null, new: { words }, standing: "draft" });
     const approved = await callOf(await ask("POST", `${PATH}/approve`, { revision: draft.revision }));
-    expect(approved).toMatchObject({ approved: { words }, draft: null });
+    expect(approved).toMatchObject({ going: null, new: { words }, standing: "approved" });
     const again = await ask("POST", `${PATH}/approve`, { revision: draft.revision });
     expect(await errorOf(again)).toEqual([409, "superseded", undefined]);
   });

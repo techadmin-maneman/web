@@ -10,30 +10,37 @@ import type { Did } from "../messages/wordings.ts";
 import { allCallWordings, type CallAt, type CallWording } from "./call-wordings.ts";
 
 export interface InFlow {
-  /** The newest version as it is stored, the draft where there is one. */
+  /** The draft as it is stored, or the version in force where there is none. */
   readonly text: string;
-  /** When that one was published; null for a draft. Publishing changes this alone. */
+  readonly version: number;
+  /** When that one was published; null for a draft. */
   readonly liveAt: string | null;
   readonly newest: FlowDefinition;
+  readonly liveVersion: number;
   readonly live: FlowDefinition;
 }
 
 /** The flow as its next version begins; null where there is none in force, or one cannot be read. */
 export async function inFlow(db: D1Database, flow: string): Promise<InFlow | null> {
-  // Only the newest version may be a draft, so the two newest hold both.
+  // By what each is and not by its number: a release may bring a version over a draft.
   const { results } = await db
-    .prepare("SELECT definition, live_at FROM flow_versions WHERE flow_id = ?1 ORDER BY version DESC LIMIT 2")
+    .prepare(
+      `SELECT version, definition, live_at FROM flow_versions v WHERE v.flow_id = ?1 AND (v.live_at IS NULL OR
+         v.version = (SELECT MAX(l.version) FROM flow_versions l WHERE l.flow_id = ?1 AND l.live_at IS NOT NULL))`,
+    )
     .bind(flow)
-    .all<Pick<Rows["flow_versions"], "definition" | "live_at">>();
-  const [newest] = results;
+    .all<Pick<Rows["flow_versions"], "version" | "definition" | "live_at">>();
   const live = results.find((row) => row.live_at !== null);
-  if (newest === undefined || live === undefined) return null;
+  if (live === undefined) return null;
+  const newest = results.find((row) => row.live_at === null) ?? live;
   const read = (text: string) => storedJson(FlowDefinition, text, "flow_versions.definition");
   try {
     return {
       text: newest.definition,
+      version: newest.version,
       liveAt: newest.live_at,
       newest: read(newest.definition),
+      liveVersion: live.version,
       live: read(live.definition),
     };
   } catch {
