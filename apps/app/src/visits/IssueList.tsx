@@ -34,7 +34,7 @@ export function IssueList() {
     failed: <PageFailed onRetry={retry} />,
     loaded: ({ issues: log }) =>
       log.length === 0 ? (
-        <EmptyState look="page" lines={[issues.none.title, issues.none.line]} icon={CLIENT_ICONS.flag} />
+        <EmptyState look="page" lines={[issues.none]} icon={CLIENT_ICONS.flag} />
       ) : (
         <div className={styles.list}>
           <ListRows>
@@ -49,7 +49,6 @@ export function IssueList() {
               />
             ))}
           </ListRows>
-          <p className={styles.kept}>{issues.kept}</p>
         </div>
       ),
   });

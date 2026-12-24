@@ -146,12 +146,12 @@ test("the tabs reach Visits, the empty Photos and Rewards, and Payments sits und
   );
   await tabs.getByRole("link", { name: appCopy.titles.rewards }).click();
   // Rewards is the invite itself; who has been fitted is a page of its own.
-  await expect(page.getByText("When a friend you refer is fitted, you both get 3 free service visits.")).toBeVisible();
+  await expect(page.getByText("When a friend is fitted, you both get 3 free service visits.")).toBeVisible();
   // A lead's profile lists no payments yet; the page is there all the same.
   await page.goto("/profile/payments");
   await expect(page.getByText("Nothing to pay yet.")).toBeVisible();
   await page.goBack();
-  await expect(page.getByText("When a friend you refer is fitted, you both get 3 free service visits.")).toBeVisible();
+  await expect(page.getByText("When a friend is fitted, you both get 3 free service visits.")).toBeVisible();
 });
 
 test("a wrong code says so, in the design’s words, and the fifth voids it", async ({ page }) => {
@@ -236,7 +236,7 @@ test("a number out of codes for the day is told so, with WhatsApp under the line
 
 test("a number with no booking sees the same screen, and no code opens it", async ({ page }) => {
   await sendCode(page, randomMobile());
-  await expect(page.getByText("has a visit booked with us, a code is on its way on WhatsApp.")).toBeVisible();
+  await expect(page.getByText(appCopy.login.code.sentWhatsapp("|").split("|")[1] ?? "")).toBeVisible();
   await enter(page, CODE);
   await expect(page.getByRole("alert")).toHaveText("That code didn’t match. 4 tries left.");
 });
@@ -317,10 +317,9 @@ test("the resend’s count runs from when the code was sent, across the help scr
   await expect(page.getByText(/^Resend on WhatsApp in 27s$/)).toBeVisible();
 });
 
-test("says the code is read automatically only when it comes by SMS, the one a phone can read", async ({ page }) => {
+test("says the code comes by SMS once the client asks for it there", async ({ page }) => {
   await page.clock.install();
   await sendCode(page, bookedNumber());
-  await expect(page.getByText(appCopy.login.code.automatic)).toHaveCount(0);
   await page.clock.runFor(31_000);
   // The API counts its 30 seconds on its own clock, which the page's has run ahead of, so it answers here.
   await page.route("**/api/auth/otp/sms", (route) =>
@@ -336,8 +335,7 @@ test("says the code is read automatically only when it comes by SMS, the one a p
     }),
   );
   await page.getByRole("button", { name: appCopy.login.code.sms }).click();
-  await expect(page.getByText("a code is on its way by SMS.")).toBeVisible();
-  await expect(page.getByText(appCopy.login.code.automatic)).toBeVisible();
+  await expect(page.getByText(appCopy.login.code.sentSms("|").split("|")[1] ?? "")).toBeVisible();
 });
 
 test("names each login screen in the browser’s title, and puts focus where the client carries on", async ({ page }) => {

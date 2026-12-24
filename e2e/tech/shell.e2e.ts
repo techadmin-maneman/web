@@ -54,27 +54,6 @@ test("the sign-in meets WCAG 2.2 AA", async ({ page }) => {
   expect(await axeViolations(page)).toEqual([]);
 });
 
-test("says why an app opened from the home screen is signed out, and nothing of the kind in a tab", async ({
-  page,
-}) => {
-  // An installed iOS web app has its own cookie jar, so the API sees no session
-  // on a phone the technician signed in on an hour ago (ADR 0053).
-  await page.route("**/api/tech/me", (route) =>
-    route.fulfill({ status: 401, json: { error: { code: "session_required", request_id: "test" } } }),
-  );
-  await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: techCopy.signIn.title })).toBeVisible();
-  await expect(page.getByText(/Sign in here once, then use the home-screen app/)).toHaveCount(0);
-
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "standalone", { value: true, configurable: true });
-  });
-  await page.reload();
-  await expect(page.getByText(/Sign in here once, then use the home-screen app/)).toBeVisible();
-
-  expect(await axeViolations(page)).toEqual([]);
-});
-
 test("signs the phone out and forgets everything it held", async ({ page }) => {
   await fakeTech(page);
   await page.goto("/");
@@ -85,7 +64,7 @@ test("signs the phone out and forgets everything it held", async ({ page }) => {
 
   // Signing out takes the jobs off the phone, so it asks first, from Me, even with nothing waiting to be sent.
   await askToSignOut(page);
-  await expect(page.getByRole("dialog")).toContainText(techCopy.me.sheet.uploaded);
+  await expect(page.getByRole("dialog", { name: techCopy.me.sheet.title })).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: techCopy.me.sheet.cancel }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: techCopy.me.title })).toBeVisible();

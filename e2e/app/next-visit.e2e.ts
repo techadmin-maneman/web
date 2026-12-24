@@ -189,7 +189,7 @@ test("Home offers the replacement where the piece falls due first, and a page sa
   // Your hair system, where what a replacement involves is said beneath the one worn.
   await expect(page.getByRole("heading", { level: 1, name: appCopy.titles.hairSystem })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: appCopy.replacement.title })).toBeVisible();
-  await expect(page.getByText("Your current hair patch comes off")).toBeVisible();
+  await expect(page.getByText(appCopy.replacement.lines[0])).toBeVisible();
   await expect(page).toHaveTitle(/^Your hair patch · Mane Man$/);
   await accessible(page);
 

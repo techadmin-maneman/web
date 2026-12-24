@@ -22,17 +22,16 @@ import { useEffect, useRef, useState, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { api, type Challenge } from "../api.ts";
 import { session, signIn as copy } from "../content.ts";
-import { installed } from "../lib/installed.ts";
 import type { Out } from "../session.ts";
 import { deviceId, enrolled } from "../store/device.ts";
 import styles from "./login.module.css";
 
-/** What the sign-in says before the code is asked for: what ops did, or why an installed app is out. */
+/** What the sign-in says before the code is asked for: what ops did, or that work is kept. */
 function noteFor(why: Out): string | null {
   if (why === "revoked") return session.revoked;
   if (why === "switched-off") return session.switchedOff;
   if (why === "work-kept") return session.workKept;
-  return why === "fresh" && installed() ? copy.installed : null;
+  return null;
 }
 
 /**

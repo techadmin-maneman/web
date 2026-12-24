@@ -35,11 +35,14 @@ export function AlertList({ lines }: { readonly lines: readonly AlertLine[] }) {
   );
 }
 
-/** A kind's line beneath its name: the minutes and the hour ops set, where it takes them. */
-function subOf(kind: AlertKind, notice: { readonly leaveMinutes: number; readonly dayAheadHour: number }): string {
+/** A kind's line beneath its name: the minutes or the hour ops set, where it takes one. */
+function subOf(
+  kind: AlertKind,
+  notice: { readonly leaveMinutes: number; readonly dayAheadHour: number },
+): string | undefined {
   if (kind === "time_to_leave") return copy.leaveSub(notice.leaveMinutes);
   if (kind === "day_ahead") return copy.dayAheadSub(notice.dayAheadHour);
-  return copy.kinds[kind].sub;
+  return undefined;
 }
 
 export function SendMe(props: {
@@ -56,7 +59,7 @@ export function SendMe(props: {
         {ALERT_KINDS.map((kind) => (
           <ListRow
             key={kind}
-            title={<span id={`alert-kind-${kind}`}>{copy.kinds[kind].label}</span>}
+            title={<span id={`alert-kind-${kind}`}>{copy.kinds[kind]}</span>}
             meta={subOf(kind, props.notice)}
             end={
               <Switch

@@ -110,13 +110,6 @@
   text-align: right;
 }
 
-.confirmedBody .told {
-  margin: var(--sp-16) 0 0;
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
-  color: var(--grid-100);
-}
-
 .calendar {
   margin-top: var(--sp-24);
 }

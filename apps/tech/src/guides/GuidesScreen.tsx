@@ -17,9 +17,14 @@ import { Chevron } from "../frame/Chevron.tsx";
 export const screensFor = (type: VisitType): Screen[] =>
   screensOf({ type, one_visit: false, steps: cardStepsFor(type) });
 
-/** What a step is, in a line: "Same 5 shots"; a consultation's outcome, whether the client goes ahead. */
-export const stepLine = (id: Screen["id"], consultation: boolean): string =>
-  consultation && id === "outcome" ? copy.consultationOutcome : copy.what[id];
+/**
+ * What a step is, in a line: "Same 5 shots"; a consultation's outcome, whether the client goes ahead. None where the
+ * step's name says it.
+ */
+export const stepLine = (id: Screen["id"], consultation: boolean): string | undefined =>
+  consultation && id === "outcome"
+    ? copy.consultationOutcome
+    : (copy.what as Partial<Record<Screen["id"], string>>)[id];
 
 export function GuidesScreen() {
   return (
@@ -39,6 +44,10 @@ export function GuidesScreen() {
   );
 }
 
+function StepWhat({ line }: { readonly line: string | undefined }) {
+  return line === undefined ? null : <p className={styles.stepWhat}>{line}</p>;
+}
+
 /** One kind of visit's guide: each step numbered, with what it is, and the tasks a step of tasks guides. */
 export function GuideScreen({ type, back }: { readonly type: VisitType; readonly back: string }) {
   const screens = screensFor(type);
@@ -49,7 +58,7 @@ export function GuideScreen({ type, back }: { readonly type: VisitType; readonly
         {screens.map((screen) => (
           <li key={screen.id} className={styles.step}>
             <p className={styles.stepName}>{screen.title}</p>
-            {screen.id === "tasks" ? (
+            {screen.id === "tasks" && (
               <ListRows className={styles.tasks} label={screen.title}>
                 {tasks.map((item) => (
                   <ListRow
@@ -60,9 +69,8 @@ export function GuideScreen({ type, back }: { readonly type: VisitType; readonly
                   />
                 ))}
               </ListRows>
-            ) : (
-              <p className={styles.stepWhat}>{stepLine(screen.id, type === "consultation")}</p>
             )}
+            <StepWhat line={stepLine(screen.id, type === "consultation")} />
           </li>
         ))}
       </ol>

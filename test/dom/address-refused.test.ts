@@ -95,9 +95,7 @@ describe("an address the API will not save", () => {
     refuseWith(409, "visit_booked");
     await save();
 
-    expect(page.querySelector('[role="alert"]')?.textContent).toBe(
-      "You have a visit booked in this city. To move to another, message us first.",
-    );
+    expect(page.querySelector('[role="alert"]')?.textContent).toBe("You have a visit booked here. Message us to move.");
     expect(link("Message us")?.getAttribute("href")).toContain("wa.me");
     expect(saved).toBe(0);
   });

@@ -60,7 +60,6 @@ test.describe("the hair system step", () => {
     const words = techCopy.steps.piece.cannotFit;
     await page.getByRole("button", { name: words.action }).click();
     const asked = page.getByRole("dialog", { name: words.title });
-    await expect(asked).toContainText(words.body);
     const close = asked.getByRole("button", { name: words.close });
     // Off until a reason is picked, saying so.
     await expect(close).toBeDisabled();
@@ -631,7 +630,6 @@ test.describe("the piece of a consultation and fit in one visit", () => {
   test("records that the client decided against it, and asks for no label", async ({ page }) => {
     const fake = await onTheChoice(page);
     await page.getByRole("radio", { name: techCopy.oneVisit.declined, exact: true }).click();
-    await expect(page.getByText(techCopy.oneVisit.declinedNote)).toBeVisible();
     await expect(page.getByText(techCopy.steps.piece.pointAt)).toHaveCount(0);
     await expect(stepAction(page)).toHaveText(techCopy.visit.next(techCopy.steps.checklistTitles.consultation));
     await expect(page.getByRole("button", { name: techCopy.steps.piece.cannotFit.action })).toHaveCount(0);

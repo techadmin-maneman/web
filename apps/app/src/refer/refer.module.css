@@ -112,13 +112,6 @@
   font-size: var(--fs-15);
 }
 
-.tracker .only {
-  margin-top: var(--sp-24);
-  font-size: var(--fs-15);
-  line-height: var(--lh-160);
-  color: var(--ink-500);
-}
-
 /* Nobody fitted yet, and the invite. */
 .nobody {
   display: flex;
@@ -157,8 +150,7 @@
   margin-top: var(--sp-24);
 }
 
-.panelLabel,
-.failedLabel {
+.panelLabel {
   margin-bottom: var(--sp-16);
   font-size: var(--fs-14);
   color: var(--ink-500);
@@ -225,7 +217,7 @@
   flex-shrink: 0;
   align-items: center;
   gap: var(--sp-16);
-  height: var(--btn-lg);
+  min-height: var(--btn-lg);
   padding: 0 var(--sp-20);
   border-bottom: var(--hairline) solid var(--line-200);
 }
@@ -235,10 +227,14 @@
   color: var(--ink-900);
 }
 
+/* A title of two lines makes the bar taller, never out of it. */
 .screenTitle {
   margin: 0;
+  padding: var(--sp-8) 0;
   font-size: var(--fs-22);
+  line-height: var(--lh-130);
   font-weight: var(--weight-semibold);
+  text-wrap: balance;
 }
 
 .screenBody {
@@ -248,12 +244,6 @@
   gap: var(--sp-16);
   padding: var(--sp-24) var(--sp-20);
   overflow-y: auto;
-}
-
-.lead {
-  font-size: var(--fs-16);
-  line-height: var(--lh-160);
-  color: var(--ink-900);
 }
 
 .choices {
@@ -277,19 +267,9 @@
   padding: var(--sp-16);
 }
 
-.choiceName,
-.choiceNote {
-  display: block;
-}
-
 .choiceName {
+  display: block;
   font-size: var(--fs-16);
-}
-
-.choiceNote {
-  margin-top: var(--sp-4);
-  font-size: var(--fs-14);
-  color: var(--ink-500);
 }
 
 .screenBody > .primary {

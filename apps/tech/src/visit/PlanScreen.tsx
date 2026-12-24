@@ -50,8 +50,8 @@ function TimeGone({ job, started }: { job: Job; started: number | null }) {
   );
 }
 
-/** A step's line: done, needing a fix, or what it is; a step of tasks counts them. */
-function lineOf(job: Job, screen: Screen, state: State): string {
+/** A step's line: done, needing a fix, or what it is where its name does not say; a step of tasks counts them. */
+function lineOf(job: Job, screen: Screen, state: State): string | undefined {
   if (state === "done") return copy.plan.stepDone;
   if (state === "fix") return copy.plan.needsFix;
   if (screen.id === "tasks" && job.checklist.length > 0) return copy.plan.tasks(job.checklist.length);
@@ -134,12 +134,13 @@ function Plan({ job, queued, readAgain }: { job: Job; queued: readonly Queued[];
         {screens.map((screen, index) => {
           const state = stateOf(screen.event);
           const opens = state !== "todo";
+          const line = lineOf(job, screen, state);
           return (
             <ListRow
               key={screen.id}
               mark={<StepMark state={state} n={index + 1} />}
               title={screen.title}
-              meta={<span className={state === "fix" ? styles.fix : undefined}>{lineOf(job, screen, state)}</span>}
+              meta={line && <span className={state === "fix" ? styles.fix : undefined}>{line}</span>}
               end={opens ? <Chevron /> : undefined}
               to={opens ? stepPath(job.id, screen.event) : undefined}
             />

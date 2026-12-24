@@ -29,7 +29,7 @@ test.beforeEach(async ({ page }) => {
 /** A free_until already past: the window starts inside the notice the visit is sold under. */
 const PASSED = () => new Date(Date.now() - 60 * 60 * 1000).toISOString();
 
-// A visit sold inside its notice said "Free to move until" a time already gone.
+// A visit sold inside its notice said it was free until a time already gone.
 test("says a visit sold inside its notice is charged to change from now, never free until a time gone", async ({
   page,
 }) => {
@@ -37,7 +37,7 @@ test("says a visit sold inside its notice is charged to change from now, never f
   await toPayment(page);
   const pay = page.getByRole("dialog", { name: appCopy.booking.pay.title });
   await expect(pay.getByText(appCopy.booking.pay.insideNotice.payment(24, PRICE.service))).toBeVisible();
-  await expect(pay.getByText(/Free to move/)).toHaveCount(0);
+  await expect(pay.getByText(/Free until/)).toHaveCount(0);
 });
 
 test("says a first fit sold inside its notice costs its late fee to change from now", async ({ page }) => {
@@ -51,7 +51,7 @@ test("says a first fit sold inside its notice costs its late fee to change from 
   await toPayment(page);
   const pay = page.getByRole("dialog", { name: appCopy.booking.pay.title });
   await expect(pay.getByText(INSIDE_NOTICE_LATE_FEE)).toBeVisible();
-  await expect(pay.getByText(/Free to move/)).toHaveCount(0);
+  await expect(pay.getByText(/Free until/)).toHaveCount(0);
 });
 
 test("says a free service visit is not returned for a visit it covers that is sold inside its notice", async ({
@@ -60,10 +60,8 @@ test("says a free service visit is not returned for a visit it covers that is so
   await holdAs(page, { credit: { remaining: 2 }, free_until: PASSED() });
   await toPayment(page);
   const confirm = page.getByRole("dialog", { name: appCopy.booking.pay.title });
-  await expect(
-    confirm.getByText("Less than 24 hours away: move or cancel, and the free service visit isn’t returned."),
-  ).toBeVisible();
-  await expect(confirm.getByText(/the free service visit is gone/)).toHaveCount(0);
+  await expect(confirm.getByText(appCopy.booking.pay.insideNotice.credit(24))).toBeVisible();
+  await expect(confirm.getByText(/Free service visit lost/)).toHaveCount(0);
 });
 
 // The times inside the notice are still sold, and marked once one is chosen.
@@ -99,7 +97,6 @@ test("takes a visit that costs nothing to Confirm, never to a payment", async ({
   await expect(confirm.getByText(appCopy.booking.pay.free, { exact: true })).toBeVisible();
   await expect(confirm.getByRole("button", { name: appCopy.booking.pay.confirm })).toBeVisible();
   await expect(confirm.getByRole("button", { name: new RegExp(`^${appCopy.booking.pay.pay("")}`) })).toHaveCount(0);
-  await expect(confirm.getByText(appCopy.booking.pay.razorpay)).toHaveCount(0);
 });
 
 test("says a visit moves or cancels free at any time where the booking is sold so", async ({ page }) => {
@@ -107,7 +104,7 @@ test("says a visit moves or cancels free at any time where the booking is sold s
   await toPayment(page);
   const pay = page.getByRole("dialog", { name: appCopy.booking.pay.title });
   await expect(pay.getByText(appCopy.booking.pay.freeAnyTime)).toBeVisible();
-  await expect(pay.getByText(/After that, changes are charged/)).toHaveCount(0);
+  await expect(pay.getByText(/Charged after that/)).toHaveCount(0);
 });
 
 test("says a credit is gone after a late cancel only where the booking is sold so", async ({ page }) => {
@@ -115,7 +112,7 @@ test("says a credit is gone after a late cancel only where the booking is sold s
   await toPayment(page);
   const pay = page.getByRole("dialog", { name: appCopy.booking.pay.title });
   await expect(pay.getByText(appCopy.booking.pay.credit.used)).toBeVisible();
-  await expect(pay.getByText(/the free service visit is gone/)).toHaveCount(0);
+  await expect(pay.getByText(/Free service visit lost/)).toHaveCount(0);
   await expect(pay.getByText(appCopy.booking.pay.freeAnyTime)).toBeVisible();
 });
 
@@ -123,9 +120,7 @@ test("says a credit is gone after a cancel inside the notice the booking is sold
   await holdAs(page, { credit: { remaining: 2 }, change_notice_hours: 48 });
   await toPayment(page);
   await expect(
-    page
-      .getByRole("dialog", { name: appCopy.booking.pay.title })
-      .getByText("Cancel inside 48 hours and the free service visit is gone."),
+    page.getByRole("dialog", { name: appCopy.booking.pay.title }).getByText(appCopy.booking.pay.credit.note(48)),
   ).toBeVisible();
 });
 

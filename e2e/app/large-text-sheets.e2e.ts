@@ -44,7 +44,7 @@ function stagesOfTheDay(
   const today = indiaDate(at);
   const shown = (words: string) => page.getByText(words, { exact: true }).first();
   return [
-    { name: "today", visit: (each) => each, says: shown(live.setsOff(TECHNICIAN)) },
+    { name: "today", visit: (each) => each, says: shown(live.today) },
     {
       name: "a move proposed",
       visit: (each) => ({
@@ -170,7 +170,7 @@ for (const size of SIZES) {
     const card = page.getByRole("dialog", { name: refer.card.title });
     await expect(card).toBeVisible();
     await holds(page, size, "invite's card");
-    await card.getByRole("radio", { name: refer.card.house.name }).click();
+    await card.getByRole("radio", { name: refer.card.house }).click();
     await card.getByRole("button", { name: refer.card.next }).click();
     const preview = page.getByRole("dialog", { name: refer.preview.title });
     await expect(preview.getByRole("link", { name: refer.preview.whatsapp })).toBeVisible();

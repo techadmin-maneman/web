@@ -20,7 +20,7 @@ export const WHEN_STEP = new RegExp(`^(${booking.when.title}|${booking.when.titl
 /** The day and time step's open times, apart from its days, which are radios too. */
 export const OPEN_TIMES = 'input[name="booking-time"]:enabled';
 
-/** The review's count: "We’re holding this time for you for 9:42". */
+/** The review's count: "Time held for 9:42". */
 export const HELD_FOR = new RegExp(`^${booking.pay.holding}\\d+:\\d\\d$`);
 
 /** The day chosen, and the time chosen on it. */

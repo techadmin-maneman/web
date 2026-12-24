@@ -64,6 +64,11 @@
     color: var(--ui-text-soft);
   }
 
+  /* A question with no line under it: the answers as far below the title as they stand below a line. */
+  .title + .answers {
+    margin-top: var(--sp-16);
+  }
+
   .answers {
     display: flex;
     flex-direction: column;

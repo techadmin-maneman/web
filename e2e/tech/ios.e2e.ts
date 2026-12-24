@@ -30,13 +30,6 @@ import { signOut } from "./tabs.ts";
 /** A 401 with no session: what an installed iOS app's own cookie jar produces on its first call. */
 const noSession = { status: 401, json: { error: { code: "session_required", request_id: "test" } } };
 
-/** Apple's own flag for a web app opened from the home screen, which older iPhones have and nothing else does. */
-async function fromTheHomeScreen(page: Parameters<typeof fakeTech>[0]): Promise<void> {
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "standalone", { value: true, configurable: true });
-  });
-}
-
 test("serves the manifest that makes a home-screen copy a standalone app", async ({ page }) => {
   await page.goto("/");
 
@@ -92,15 +85,6 @@ test("opens the route from Navigate, which the geo: link it replaced never did",
 
   // And the app is still there behind it, which is what the technician comes back to.
   await expect(page.getByRole("link", { name: techCopy.job.navigate })).toBeVisible();
-});
-
-test("tells a technician why the app on their home screen is signed out", async ({ page }) => {
-  await fromTheHomeScreen(page);
-  await page.route("**/api/tech/me", (route) => route.fulfill(noSession));
-  await page.goto("/");
-
-  await expect(page.getByRole("heading", { level: 1, name: techCopy.signIn.title })).toBeVisible();
-  await expect(page.getByText(/Sign in here once, then use the home-screen app/)).toBeVisible();
 });
 
 test("draws its screens without one refusal from its own security policy", async ({ page }) => {

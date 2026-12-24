@@ -68,8 +68,8 @@ describe("PATCH /api/consents/:purpose", () => {
     // Each switch is its own row, with the notice version the client saw.
     const rows = await env.DB.prepare("SELECT granted, notice_version FROM consents ORDER BY created_at, rowid").all();
     expect(rows.results).toEqual([
-      { granted: 1, notice_version: "photos-referral-cards-v3" },
-      { granted: 0, notice_version: "photos-referral-cards-v3" },
+      { granted: 1, notice_version: "photos-referral-cards-v4" },
+      { granted: 0, notice_version: "photos-referral-cards-v4" },
     ]);
     expect(await auditActions()).toEqual(["consent.switch", "consent.switch"]);
   });
@@ -110,8 +110,17 @@ describe("PATCH /api/consents/:purpose", () => {
     const rows = await env.DB.prepare("SELECT notice_version FROM consents ORDER BY created_at, rowid").all();
     expect(rows.results).toEqual([
       { notice_version: "photos-referral-cards-v1" },
-      { notice_version: "photos-referral-cards-v3" },
+      { notice_version: "photos-referral-cards-v4" },
     ]);
+  });
+
+  // docs/decisions/0455-the-photo-notice-says-what-they-are-for.md
+  it("leaves cards on for a client who agreed under the notice before, and asks nothing of them", async () => {
+    await aConsent("p1", { purpose: "photos_referral_cards", notice_version: "photos-referral-cards-v3" });
+    const { consents } = (await profile()) as { consents: { purpose: string; granted: boolean }[] };
+    expect(consents.find(({ purpose }) => purpose === "photos_referral_cards")?.granted).toBe(true);
+    const rows = await env.DB.prepare("SELECT granted, notice_version FROM consents").all();
+    expect(rows.results).toEqual([{ granted: 1, notice_version: "photos-referral-cards-v3" }]);
   });
 
   // docs/decisions/0094-where-a-consent-was-given.md
