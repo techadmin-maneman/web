@@ -143,9 +143,15 @@ test("keeps the sign-in and a page without tabs in the phone's column on a lapto
   await home(page);
   await page.getByRole("link", { name: appCopy.titles.profile }).click();
   await page.getByRole("link", { name: appCopy.profileMenu.privacy }).click();
-  const main = await page.getByRole("main").boundingBox();
-  expect(main?.width ?? 0).toBeLessThanOrEqual(480);
-  expect(Math.round((main?.x ?? 0) * 2 + (main?.width ?? 0))).toBe(1440);
+  // Measured until it stands there, as the page before it is taken away first.
+  const main = page.getByRole("main");
+  await expect
+    .poll(async () => {
+      const box = await main.boundingBox();
+      return box === null ? null : Math.round(box.x * 2 + box.width);
+    })
+    .toBe(1440);
+  expect((await main.boundingBox())?.width).toBeLessThanOrEqual(480);
 });
 
 test("puts the tabs in a rail down the left on a laptop, each named beside its icon", async ({ page }) => {
@@ -324,5 +330,8 @@ test("moves nothing under reduced motion, the share sheet included", async ({ pa
   await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
   const sheet = page.getByRole("dialog");
   await expect(sheet).toBeVisible();
-  expect(await style(sheet, "animation-name")).toBe("none");
+  // It fades where it stands: the fade changes its opacity alone (packages/ui/base.css).
+  expect(await style(sheet, "animation-name")).toBe("mm-fade");
+  expect(await style(sheet, "transition-property")).toBe("none");
+  expect(await style(sheet, "transform")).toBe("none");
 });

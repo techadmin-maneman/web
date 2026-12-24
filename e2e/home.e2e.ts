@@ -1,6 +1,6 @@
 // The home page and the chrome every page shares (docs/archive/feature-inventory.md, items 1–21).
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, openFooterGroups, test, visit } from "./support.ts";
 import { hairSystems } from "../site/src/content/hair-systems.ts";
 import * as siteCopy from "../site/src/content/site.ts";
@@ -15,6 +15,14 @@ function filmsFetched(page: Page): string[] {
   });
   return films;
 }
+
+/** A button's fill and edge. An outline is filled in the header's own white, its edge the navy. */
+const outlineOf = (button: Locator) =>
+  button.evaluate((link) => {
+    const { backgroundColor, borderTopColor } = getComputedStyle(link);
+    return [backgroundColor, borderTopColor];
+  });
+const OUTLINE = ["rgb(255, 255, 255)", "rgb(22, 35, 58)"];
 
 test.describe("header", () => {
   // On a phone the button's full words ran into the wordmark.
@@ -47,7 +55,7 @@ test.describe("header", () => {
     await page.goto("/");
     const book = narrow(page.viewportSize()?.width) ? siteCopy.header.bookShort : siteCopy.header.book;
     const button = page.locator("header").getByRole("link", { name: book, exact: true });
-    expect(await button.evaluate((link) => getComputedStyle(link).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+    await expect.poll(() => outlineOf(button)).toEqual(OUTLINE);
   });
 
   // The client app answers locally, so its sign-in is offered (site/src/lib/app-link.ts).
@@ -106,7 +114,7 @@ test.describe("the flow's bar", () => {
     await visit(page, "/try?state=looks");
     const book = page.locator("header").getByRole("link", { name: siteCopy.header.bookShort });
     await expect(book).toHaveAttribute("href", "/book");
-    expect(await book.evaluate((link) => getComputedStyle(link).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+    await expect.poll(() => outlineOf(book)).toEqual(OUTLINE);
   });
 });
 
