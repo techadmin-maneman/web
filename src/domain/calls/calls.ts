@@ -196,9 +196,12 @@ export function dropCalls({ db, now }: Pass) {
 export const askedInVainSql = (c: string): string =>
   `(${c}.tries = 0 AND EXISTS (SELECT 1 FROM call_asks a WHERE a.call_id = ${c}.id))`;
 
+/** What a call Growth were asked about came to, by the step's `made_id`: what its last try did, or not called where it had none. */
+export const RUNG_OR_NOT = "COALESCE((SELECT c.result FROM calls c WHERE c.id = made_id), 'not_called')";
+
 /**
  * Gives each step that waits what its call came to. One never placed has failed, or was not called where Growth were
- * asked about it, as they may have asked us to stop since.
+ * asked about it, whatever ended it: a stop, or a fall-off that took them off the step.
  */
 export const giveResults = (db: D1Database) =>
   db

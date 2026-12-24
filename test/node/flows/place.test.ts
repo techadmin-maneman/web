@@ -380,6 +380,50 @@ describe("a call at a place", () => {
       expect(stands(at("day"), place)).toEqual({ step: null, open: null, ended: "left" });
     });
 
+    describe("as a fall-off took them off the call before anybody rang", () => {
+      const replied = (next: string) => [{ id: "reply", happens: "replied" as const, next }];
+      const pause = { id: "pause", kind: "wait", until: { after: "trigger", by: { days: 2 } }, next: "tried" };
+      const aside = stepsOf({ ...day, next: "tried" }, pause, says("tried", "end"));
+      const now = later(3000);
+
+      it("sends what both ways come to, and keeps them there until its hour", () => {
+        const left = stands(at("first"), { steps: aside, falls: replied("pause"), wroteAt: later(1), now: later(2) });
+        expect(left).toMatchObject({ step: "pause", ended: null });
+        for (const place of ["pause", "tried"])
+          expect(stands(at(place), { steps: aside, now, done: not("first") })).toMatchObject({
+            open: ["tried", "pause"],
+            ended: null,
+          });
+        const straight = { steps: aside, falls: replied("tried"), wroteAt: later(90), now: later(100) };
+        expect(stands(at("day"), { ...straight, done: not("first") })).toMatchObject({ step: "tried", ended: null });
+      });
+
+      it("asks nothing again of the call they did not come by", () => {
+        const heard = {
+          id: "heard",
+          kind: "branch",
+          paths: [{ when: [{ step: "first", answer: "city", known: true }], next: "end" }],
+          otherwise: "tried",
+        };
+        const steps = stepsOf({ ...day, next: "heard" }, heard, pause, says("tried", "end")).map((step) =>
+          step.id === "first" ? { ...step, next: "heard" } : step,
+        );
+        const place = { steps, now, done: not("first") };
+        expect(stands(at("tried"), place)).toMatchObject({ open: ["tried", "tried"], ended: null });
+        const joined = steps.map((step) => (step.id === "pause" ? { ...step, next: "heard" } : step));
+        expect(stands(at("pause"), { ...place, steps: joined })).toEqual({ step: null, open: null, ended: "left" });
+      });
+
+      it("says nothing of the call once they are back at it", () => {
+        const steps = stepsOf({ ...day, next: "tried" }, { ...pause, next: "first" }, says("tried", "end"));
+        expect(stands(at("pause"), { steps, now, done: not("first") })).toEqual({
+          step: null,
+          open: null,
+          ended: "left",
+        });
+      });
+    });
+
     it("changes nothing for one who was rung", () => {
       const rung = { steps: CHECKED, now: later(1600), done: { first: ["no_answer", later(60)] } } as const;
       expect(stands(at("day"), rung)).toMatchObject({ open: ["tried", "day"] });

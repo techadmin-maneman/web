@@ -155,6 +155,8 @@ export async function serveCalls(
     await passAsks(pass);
     await endUnanswered(served);
   }
+  // What a call came to in the minute before stands, though its step's time is over by now.
+  await giveResults(db);
   await letGo(pass);
   if (provider !== null)
     await each(pass, await callsToRead(served, provider.name), (call) =>

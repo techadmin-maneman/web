@@ -5,7 +5,7 @@ import { UUID } from "../attribution/conversion-upkeep.ts";
 import { stepOf } from "../flows/runs.ts";
 import type { Pass } from "../flows/pass.ts";
 import { CALL_TIMES, type CallTimes } from "../../policy/calls.ts";
-import { askedInVainSql, stepSql, visitStandsSql } from "./calls.ts";
+import { askedInVainSql, RUNG_OR_NOT, stepSql, visitStandsSql } from "./calls.ts";
 import { mayCallThemSql, mayRingSql } from "./who-may-be-called.ts";
 
 /** When the time for the call of the step `d` is over. */
@@ -49,8 +49,8 @@ const passedSql = (ends: string): string =>
 
 /**
  * Ends each ask nobody answered while its call could be placed, and gives "not called" to each step whose time passed on a
- * number nobody may ring, asked about or not, or on one asked about that was never rung. Before anything else a minute
- * does with a step past its time, as each other end of one says that we rang.
+ * number nobody may ring, asked about or not, or on one asked about that was never rung; one rung before keeps what that
+ * came to. Before anything else a minute does with a step past its time, as each other end of one says that we rang.
  */
 export async function passAsks({ db, now }: Pass): Promise<void> {
   await db.batch([
@@ -63,7 +63,7 @@ export async function passAsks({ db, now }: Pass): Promise<void> {
       .bind(now.toISOString()),
     db
       .prepare(
-        `UPDATE flow_steps_done SET state = 'done', result = 'not_called', at = MIN(due_at, COALESCE(place_by, due_at))
+        `UPDATE flow_steps_done SET state = 'done', result = ${RUNG_OR_NOT}, at = MIN(due_at, COALESCE(place_by, due_at))
          WHERE state = 'waiting' AND (run_id, step) IN (SELECT o.flow_run_id, o.flow_step FROM calls o WHERE o.id IN (${passedSql(OVER)}))`,
       )
       .bind(now.toISOString()),

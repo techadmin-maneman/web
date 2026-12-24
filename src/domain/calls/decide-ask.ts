@@ -3,6 +3,7 @@
 
 import { auditStatementWhen, type AuditActor } from "../platform/audit.ts";
 import { closesSql, isComingSql, waitsForYesSql } from "./call-asks.ts";
+import { RUNG_OR_NOT } from "./calls.ts";
 import { mayCallThemSql, mayRingSql } from "./who-may-be-called.ts";
 
 export type AskAnswer = "call" | "dont_call";
@@ -45,7 +46,7 @@ export async function decideAsk(
              AND person_id = (SELECT a.person_id FROM call_asks a WHERE ${stoodSql(answer)})`,
         )
       : db.prepare(
-          `UPDATE flow_steps_done SET state = 'done', result = 'not_called', at = ?3
+          `UPDATE flow_steps_done SET state = 'done', result = ${RUNG_OR_NOT}, at = ?3
            WHERE state = 'waiting' AND (run_id, step) = (SELECT c.flow_run_id, c.flow_step FROM call_asks a
              JOIN calls c ON c.id = a.call_id WHERE ${stoodSql(answer)})`,
         );
