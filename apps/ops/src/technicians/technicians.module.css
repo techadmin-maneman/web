@@ -263,6 +263,7 @@ td:has(.base) {
   min-height: var(--local-day);
   padding: var(--sp-12);
   border: var(--hairline) solid var(--ui-line);
+  border-radius: var(--radius-card);
   background: var(--ui-raised);
 }
 
@@ -279,6 +280,7 @@ td:has(.base) {
 .weekVisit {
   display: block;
   padding: var(--sp-8);
+  border-radius: var(--radius-inner);
   background: var(--ui-tint);
   font-size: var(--fs-13);
   color: var(--ui-text);

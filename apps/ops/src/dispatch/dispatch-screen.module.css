@@ -40,6 +40,7 @@
   margin: 0 var(--sp-32) var(--sp-24);
   overflow: auto;
   border: var(--hairline) solid var(--ui-line);
+  border-radius: var(--radius-card);
   background: var(--ui-raised);
   /* What it shows of the board's width, which the key beneath the week keeps to (./grid.module.css .legend). */
   container-type: inline-size;

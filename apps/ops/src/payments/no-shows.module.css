@@ -264,6 +264,7 @@
   max-width: 100%;
   max-height: calc(var(--sp-64) * 5);
   border: var(--hairline) solid var(--ui-line);
+  border-radius: var(--radius-card);
 }
 
 .doorFailed {

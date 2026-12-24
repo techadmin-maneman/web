@@ -34,6 +34,7 @@
   margin-top: var(--sp-16);
   padding: var(--sp-16) var(--sp-16);
   border: var(--hairline) solid var(--status-warning);
+  border-radius: var(--radius-card);
 }
 
 /* The panel takes focus as it opens, so the outline has to be its own. */

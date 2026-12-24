@@ -461,6 +461,7 @@
 /* The tab's width and ground, as every other tab's panel. */
 .photos {
   border: var(--hairline) solid var(--ui-line);
+  border-radius: var(--radius-card);
   padding: var(--sp-24);
   background: var(--ui-raised);
 }
@@ -507,6 +508,7 @@
   display: block;
   width: 100%;
   aspect-ratio: 3 / 4;
+  border-radius: var(--radius-card);
   background: var(--ui-shade);
   object-fit: cover;
 }
