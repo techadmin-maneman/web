@@ -184,6 +184,35 @@ describe("a visit under way", () => {
     expect(before).toEqual([{ kind: "order", from: null, to: "central" }]);
     await begin("now");
     expect(await asks()).toEqual(before);
+
+    // Its patch is recorded a step before its consumables, which stay its technician's until theirs is.
+    await job.opsPost("/api/service-usage", {
+      visit_type: "first_fit",
+      tier: "essential",
+      items: [{ code: "solvent", quantity: 10 }],
+    });
+    await job.opsPost("/api/stock/deliveries", { consumable_code: "solvent", quantity: 10 });
+    await job.opsPost("/api/stock/transfers", { consumable_code: "solvent", quantity: 10, from: "central", to: IMRAN });
+    const solvent = async () =>
+      (await list()).moves.filter((move) => move.code === "solvent").map(({ kind, from }) => ({ kind, from }));
+    const use = async (kind: "piece" | "consumables", used: string, quantity: number) =>
+      env.DB.batch([
+        env.DB.prepare(
+          `INSERT INTO job_events (id, appointment_id, event_id, technician_id, kind, body, occurred_at, received_at,
+             updated_at)
+           VALUES (?1, 'now', ?1, ?2, ?1, '{}', ?3, ?3, ?3)`,
+        ).bind(kind, IMRAN, NOW.toISOString()),
+        env.DB.prepare(
+          `INSERT INTO stock_movements (id, consumable_code, location, technician_id, quantity, reason, appointment_id,
+             job_event_id, actor_kind, actor, created_at)
+           VALUES (?1, ?4, 'kit', ?2, ?5, 'used', 'now', ?1, 'technician', ?2, ?3)`,
+        ).bind(kind, IMRAN, NOW.toISOString(), used, -quantity),
+      ]);
+    await use("piece", code, 1);
+    expect(await solvent()).toEqual([{ kind: "order", from: null }]);
+    // Four used of the ten expected: the six left are free to send, the other four to order.
+    await use("consumables", "solvent", 4);
+    expect(await solvent()).toContainEqual({ kind: "transfer", from: IMRAN });
   });
 });
 
@@ -512,6 +541,16 @@ describe("a city's own staff", () => {
         { from, amount: 10, there: null, need },
         { id: "theirs", from, amount: 1, sent: { transfer_id: "theirs", by: "test" } },
       ]);
+    });
+
+    it("of what is to be sent between two places that are not theirs", async () => {
+      await job.opsPost("/api/stock/places", { kind: "hub", name: "North hub", parent_id: "central", zone: "NCR" });
+      await job.opsPost("/api/stock/deliveries", { consumable_code: "solvent", quantity: 100 });
+      await env.DB.prepare("UPDATE appointments SET technician_id = NULL").run();
+      const { all, own } = await lists();
+      const hub = { from: { id: "central" }, to: { name: "North hub" } };
+      expect(all.moves).toMatchObject([{ ...hub, amount: 10, there: 100 }]);
+      expect(own.moves).toMatchObject([{ ...hub, amount: null, there: null, need: { of: "city", has: 0, uses: 10 } }]);
     });
 
     it("of what is on its way between two places that are not theirs", async () => {

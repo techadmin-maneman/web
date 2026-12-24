@@ -83,6 +83,7 @@ from where, to whom, how much and by when, and what to order.
     good on the day of. `src/policy/stock-expiry.ts` matches what expires inside the weeks ahead first, the soonest to
     expire before the rest, and points 2 to 9 are worked out on what lasts. A transfer carries the last day it is for.
 17. What a visit under way uses, its hair patch and its consumables, stays its technician's until its use is recorded.
+    Each until its own is: a fit records its patch a step before its consumables.
 
 ## Consequences
 

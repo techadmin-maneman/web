@@ -218,7 +218,8 @@ function servedFrom(
       from: named(move.from, placeNames),
       supplier: isKeptBack ? null : named(move.supplierId, list.suppliers),
       to: named(move.to, placeNames),
-      amount: isKeptBack || (sent !== undefined && !reached) ? null : move.amount,
+      // With nowhere set to go it is still for the need told, so its amount is.
+      amount: isKeptBack || (move.to !== null && !reached) ? null : move.amount,
       there: isReached(move.from) ? move.there : null,
       needed_on: need?.day ?? null,
       need: need === undefined ? null : { of: need.of, city: need.city, has: need.has, uses: need.uses },

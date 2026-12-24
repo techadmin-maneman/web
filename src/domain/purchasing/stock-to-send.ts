@@ -122,10 +122,16 @@ function withoutOwnPieces(fits: readonly Fit[]): Fit[] {
 
 const ALLOTTED = "(a.technician_id IS NOT NULL AND a.technician_draft = 0) AS allotted";
 
-/** A visit `a` begun, starting before `?1`, whose use is not recorded yet. */
-const UNDER_WAY = `a.window_start < ?1 AND ${statusIn("a.status", VISIT_LIVE)} AND ${statusIn("a.status", VISIT_UNDER_WAY)}
+/**
+ * A visit `a` begun, starting before `?1`, whose use is not recorded yet: of its hair patch, or of its consumables, as
+ * a fit records the one a step before the other.
+ */
+const underWayFor = (
+  use: "patch" | "consumables",
+): string => `a.window_start < ?1 AND ${statusIn("a.status", VISIT_LIVE)} AND ${statusIn("a.status", VISIT_UNDER_WAY)}
     AND a.deleted_at IS NULL AND a.technician_id IS NOT NULL
-    AND NOT EXISTS (SELECT 1 FROM stock_movements used WHERE used.appointment_id = a.id AND used.reason = 'used')`;
+    AND NOT EXISTS (SELECT 1 FROM stock_movements used WHERE used.appointment_id = a.id AND used.reason = 'used'
+      AND used.consumable_code ${use === "patch" ? "IN" : "NOT IN"} (SELECT code FROM hair_systems))`;
 
 /** What the visits under way use of the consumables, and the fits among them. */
 const underWay = (db: D1Database, today: string, to: string) => ({
@@ -134,7 +140,7 @@ const underWay = (db: D1Database, today: string, to: string) => ({
       .prepare(
         `SELECT u.consumable_code AS code, a.technician_id AS place, SUM(u.quantity) AS quantity FROM appointments a
          JOIN consumable_usage u ON u.visit_type = a.type AND u.tier = ${tierOf("a.tier")}
-         WHERE ${UNDER_WAY} AND u.quantity > 0 GROUP BY 1, 2`,
+         WHERE ${underWayFor("consumables")} AND u.quantity > 0 GROUP BY 1, 2`,
       )
       .bind(to),
   ),
@@ -142,7 +148,7 @@ const underWay = (db: D1Database, today: string, to: string) => ({
     db
       .prepare(
         `SELECT ${FIT_COLUMNS}, a.technician_id, ${ALLOTTED}, ${OWN_PIECES} AS own_pieces FROM appointments a
-         WHERE ${UNDER_WAY} AND a.type IN ('first_fit', 'replacement') ORDER BY a.window_start`,
+         WHERE ${underWayFor("patch")} AND a.type IN ('first_fit', 'replacement') ORDER BY a.window_start`,
       )
       .bind(to, null, today),
   ),
