@@ -22,6 +22,7 @@ import {
   RESULTS,
   STARTS_SHORT,
   flowPage,
+  flows,
   steps as copy,
 } from "../content/flows.ts";
 import { editing } from "../content/flow-drawers.ts";
@@ -43,6 +44,8 @@ export interface FlowRead {
   readonly call_hours: CallTimes;
   /** As a release last brought it, which the page's own names for its branches were written for. */
   readonly brought?: FlowDefinition | undefined;
+  /** Whether ops made it, rather than a release: it may ask and count from more. */
+  readonly made?: boolean;
   /** What its messages are called where ops wrote them. */
   readonly messages?: readonly { readonly template: string; readonly name: string | null }[];
 }
@@ -280,6 +283,10 @@ export const reachWords = (steps: readonly { readonly kind: string }[]): string 
     steps.filter(({ kind }) => kind === "message").length,
     steps.filter(({ kind }) => kind === "call").length,
   );
+
+/** The same of a whole flow, which one just added does not yet do. */
+export const flowReaches = (steps: readonly { readonly kind: string }[]): string =>
+  steps.some(({ kind }) => kind === "message" || kind === "call") ? reachWords(steps) : flows.firstPublish.empty;
 
 /** What ops call a message or a call they wrote; undefined for one of the code's. */
 const ownNameOf = ({ messages }: FlowRead, step: Of<"message"> | Of<"call">): string | undefined =>

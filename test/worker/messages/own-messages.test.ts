@@ -14,6 +14,7 @@ import {
 import { approveWording, setWording } from "../../../src/domain/messages/wording-edits.ts";
 import { goBack } from "../../../src/domain/messages/wordings-let-go.ts";
 import { messageWords } from "../../../src/domain/messages/wordings.ts";
+import { ENGINE } from "../../../src/policy/flows.ts";
 import type { OwnMessageId } from "../../../src/policy/own-messages.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { aPerson } from "../fixtures/index.ts";
@@ -139,6 +140,14 @@ describe("a message given another kind", () => {
     expect(await toVisit(id)).toBe("in_use");
     await run("UPDATE flow_runs SET ended_at = ?1, outcome = 'done'", NOW.toISOString());
     expect(await toVisit(id)).toBe("changed");
+  });
+
+  it("keeps its kind while the version this release runs sends it, under one of a later release", async () => {
+    const id = await added();
+    await sentBy(id, 90);
+    await sentBy("review_request_v1", 91);
+    await run("UPDATE flow_versions SET engine = ?1 WHERE flow_id = 'after' AND version = 91", ENGINE + 1);
+    expect(await toVisit(id)).toBe("in_use");
   });
 
   it("may change where the step that sends it is switched off", async () => {

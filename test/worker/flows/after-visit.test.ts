@@ -62,11 +62,12 @@ describe("a pass that comes late", () => {
     expect(await kinds()).toEqual(["consultation_follow_up"]);
   });
 
-  it("sends a day's message to the end of that day alone", async () => {
+  it("sends a day's promotional message until 9 pm of that day alone", async () => {
     await done("consultation", "2026-09-19T04:30:00.000Z");
     await done("first_fit", "2026-09-14T04:30:00.000Z", await another());
     expect(await nudge(evening(1), 18, HELD)).toEqual([]);
-    expect(await nudge(evening(0, 5), 18, HELD)).toHaveLength(2); // 11 pm
+    expect(await nudge(evening(0, 3), 18, HELD)).toEqual([]);
+    expect(await nudge(evening(0, 2.9), 18, HELD)).toHaveLength(2);
     expect(await kinds()).toEqual(["fit_nudge", "review_request"]);
   });
 });
@@ -252,7 +253,7 @@ describe("a visit changed after its run began", () => {
     await run("UPDATE appointments SET type = 'first_fit' WHERE id = ?1", id);
     expect(await nudge(evening(0, 2), PUNE_AT_8, HELD)).toEqual([]);
     await run("UPDATE appointments SET type = 'consultation' WHERE id = ?1", id);
-    expect(await nudge(evening(0, 3), PUNE_AT_8, HELD)).toHaveLength(1);
+    expect(await nudge(evening(0, 2.5), PUNE_AT_8, HELD)).toHaveLength(1);
   });
 
   it("has nothing sent once its client is erased", async () => {

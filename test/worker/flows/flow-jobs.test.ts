@@ -41,7 +41,7 @@ it("sends nothing of a flow that cannot be walked, tells ops, and closes the ale
   expect(await serve()).toBe(0);
   expect(alertOnce).toHaveBeenCalledExactlyOnceWith({
     key: "flow_stopped:fit",
-    message: expect.stringContaining('the "After a fit" WhatsApp flow') as string,
+    message: expect.stringContaining('the "fit" WhatsApp flow') as string,
   });
   expect(resolveAlert.mock.calls).toEqual([["flow_stopped:after"]]);
 
@@ -49,7 +49,7 @@ it("sends nothing of a flow that cannot be walked, tells ops, and closes the ale
   await serve();
   expect(alertOnce).toHaveBeenLastCalledWith({
     key: "flow_stopped:fit",
-    message: expect.stringMatching(/the "After a fit" WhatsApp flow.*it has no published version/) as string,
+    message: expect.stringMatching(/the "fit" WhatsApp flow.*it has no published version/) as string,
   });
 
   await env.DB.prepare("UPDATE flow_versions SET live_at = ?1 WHERE flow_id = 'fit'").bind(NOW.toISOString()).run();
@@ -125,7 +125,7 @@ it("tells ops of a flow whose call the calling hours leave no time for, until th
   await minuteWith(1140);
   expect(alertOnce).toHaveBeenCalledExactlyOnceWith({
     key: KEY,
-    message: expect.stringContaining('"Ring new leads"') as string,
+    message: expect.stringContaining('"ring"') as string,
   });
   const closed = () => resolveAlert.mock.calls.flat();
   expect(closed()).not.toContain(KEY);
@@ -151,7 +151,7 @@ it("tells ops of a flow whose call the calling hours leave no time for, until th
   await minuteWith(1140);
   expect(alertOnce).not.toHaveBeenCalled();
   await within("first");
-  const told = { key: KEY, message: expect.stringMatching(/"Ring new leads".*1 in it/) as string };
+  const told = { key: KEY, message: expect.stringMatching(/"ring".*1 in it/) as string };
   await minuteWith(1140);
   expect(alertOnce).toHaveBeenLastCalledWith(told);
   await env.DB.prepare(

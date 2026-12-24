@@ -29,9 +29,9 @@ import {
   OWN_MESSAGE_KINDS,
   type OwnMessageId,
 } from "../../policy/own-messages.ts";
-import { isReadable } from "../../policy/word-checks.ts";
+import { nameUpTo } from "../schemas/names.ts";
 
-const Name = z.string().trim().min(1).max(LONGEST_MESSAGE_NAME).refine(isReadable, "not a name that can be read");
+const Name = nameUpTo(LONGEST_MESSAGE_NAME);
 const Kind = z
   .enum(OWN_MESSAGE_KINDS)
   .openapi({ description: "visit: about their visit. promotional: anything else." });

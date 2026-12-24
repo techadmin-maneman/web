@@ -7,16 +7,18 @@ import { shortDate } from "@maneman/web-kit/dates";
 import type { MessageKind } from "../../config/message-kinds.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import { askedNotSql } from "../../lib/asked-not.ts";
-import { indiaDate } from "../../lib/india-time.ts";
+import { statusNotIn, VISIT_CALLED_OFF } from "../../config/statuses.ts";
+import { addDays, indiaDate } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import { type FlowEvent, startsAboutVisit } from "../../policy/flow-words.ts";
-import { fallsOf, reachedFrom, type FlowDefinition, type FlowStep } from "../../policy/flows.ts";
+import { fallsOf, followsOf, type FlowDefinition, type FlowStep } from "../../policy/flows.ts";
 import { hindiDate } from "../../policy/hindi-dates.ts";
 import type { HindiParams } from "../../policy/hindi-messages.ts";
 import { consentOfOwn, isOwnMessage, type OwnMessageId, type OwnMessageKind } from "../../policy/own-messages.ts";
+import type { UntrueNow } from "../../policy/time-words.ts";
 import { isTimed } from "../../policy/timed-messages.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
-import { isOfReplacedSql } from "./made-facts.ts";
+import { isOfReplacedSql, isOfStandingSql } from "./made-facts.ts";
 import { versionOf } from "./runs.ts";
 import { definitionOf } from "./sharing.ts";
 import { messageKindOf } from "./step-kinds.ts";
@@ -66,20 +68,42 @@ interface StepRow {
 /** Whether a step is one a version comes to as a visit is called off: by a fall-off, or after a check of it. */
 function isForCalledOff(flow: FlowDefinition, step: string): boolean {
   const steps = new Map(flow.steps.map((each) => [each.id, each]));
-  const leadsTo = (id: string) => id === step || reachedFrom(steps, id).has(step);
-  return (
-    fallsOf(flow).some((fall) => fall.happens === "visit_called_off" && "next" in fall && leadsTo(fall.next)) ||
-    flow.steps.some((each) => each.kind === "branch" && waysWhenCalledOff(each).some((next) => leadsTo(next)))
-  );
+  const reached = new Set<string>();
+  const left = [
+    ...fallsOf(flow).flatMap((fall) => (fall.happens === "visit_called_off" && "next" in fall ? [fall.next] : [])),
+    ...flow.steps.flatMap((each) =>
+      each.kind === "branch" ? waysWhenCalledOff(each).flatMap(({ next, isForIt }) => (isForIt ? [next] : [])) : [],
+    ),
+  ];
+  for (let id = left.pop(); id !== undefined; id = left.pop()) {
+    const at = steps.get(id);
+    if (at === undefined || reached.has(id)) continue;
+    reached.add(id);
+    left.push(...(at.kind === "branch" ? waysWhenCalledOff(at).map(({ next }) => next) : followsOf(at)));
+  }
+  return reached.has(step);
 }
 
-/** The ways out of a check that asks whether the visit was called off, taken where it was; none for any other check. */
-function waysWhenCalledOff({ paths, otherwise }: Extract<FlowStep, { kind: "branch" }>): string[] {
-  const isOf = (part: "fact" | "not") => (path: (typeof paths)[number]) =>
-    path.when.some((when) => part in when && (when as Readonly<Record<string, unknown>>)[part] === "visit_cancelled");
-  const ways = paths.filter(isOf("fact")).map(({ next }) => next);
-  if (!paths.some(isOf("not"))) return ways;
-  return [...paths.filter((path) => !isOf("not")(path)).map(({ next }) => next), otherwise];
+/**
+ * The ways out of a check that may be taken where the visit was called off: none that asks that it stands, nor any after
+ * one that asks this alone. `isForIt` where it is taken because of that: it asks this, or comes after one that asks the
+ * other.
+ */
+function waysWhenCalledOff({ paths, otherwise }: Extract<FlowStep, { kind: "branch" }>) {
+  const asks = (when: (typeof paths)[number]["when"], part: "fact" | "not") =>
+    when.some((each) => part in each && (each as Readonly<Record<string, unknown>>)[part] === "visit_cancelled");
+  const ways: { readonly next: string; readonly isForIt: boolean }[] = [];
+  let isPastStanding = false;
+  for (const { when, next } of [...paths, { when: [], next: otherwise }]) {
+    if (asks(when, "not")) {
+      isPastStanding = true;
+      continue;
+    }
+    const isAsked = asks(when, "fact");
+    ways.push({ next, isForIt: isAsked || isPastStanding });
+    if (isAsked && when.length === 1) break;
+  }
+  return ways;
 }
 
 const CALLED_OFF = "its visit was called off";
@@ -99,7 +123,7 @@ const stepOfRun = (db: D1Database, runId: string, { flow_step, created_at }: Que
          s.value ->> '$.off' AS off, m.kind, m.copied_from,
          (SELECT f.made_at IS NOT NULL FROM flows f WHERE f.id = r.flow_id) AS is_made,
          ${isOfReplacedSql("r")} AS replaced,
-         CASE WHEN r.event IN ('visit_booked', 'visit_moved') AND r.subject_kind = 'appointment' AND EXISTS (
+         CASE WHEN ${isOfStandingSql("r")} AND r.subject_kind = 'appointment' AND EXISTS (
            SELECT 1 FROM appointments a WHERE a.id = r.subject_id AND a.status = 'cancelled') THEN v.definition END AS called_off
        FROM flow_runs r JOIN flow_versions v ON v.flow_id = r.flow_id AND v.version = ${versionOf("r")}
          LEFT JOIN json_each(v.definition, '$.steps') s ON s.value ->> '$.id' = ?2
@@ -147,6 +171,20 @@ interface Composed {
   readonly template: OwnMessageId;
   readonly params: string[];
   readonly hindi: HindiParams;
+  readonly untrue: UntrueNow;
+}
+
+/**
+ * Why its words would be untrue now, by the day of a visit that stands: those of a message before one name its day, and
+ * after it "today" is the visit's own. "Soon" and a count of hours are nobody's day, and may be of something else.
+ */
+function untrueOfVisit(start: Date, now: Date): UntrueNow {
+  const [day, today] = [indiaDate(start), indiaDate(now)];
+  if (start <= now) return day === today ? {} : { today: "the visit was on an earlier day" };
+  return {
+    ...(day === today ? {} : { today: "the visit is not today" }),
+    ...(day === addDays(today, 1) ? {} : { tomorrow: "the visit is not tomorrow" }),
+  };
 }
 
 /**
@@ -157,22 +195,24 @@ interface Composed {
 export async function composeOwnMessage(
   db: D1Database,
   { id, kind, visitId }: Pick<OwnSend, "id" | "kind" | "visitId">,
-  { personId, origin }: { readonly personId: string; readonly origin: string },
+  { personId, origin, now }: { readonly personId: string; readonly origin: string; readonly now: Date },
 ): Promise<Composed | Skip> {
   const person = await db
     .prepare(
       `SELECT p.name, COALESCE(${latestConsentSql("p.id", consentOfOwn(kind))}, 0) AS agreed, ${askedNotSql("p.id")} AS asked_not,
-         (SELECT a.window_start FROM appointments a WHERE a.id = ?2 AND a.person_id = p.id AND a.deleted_at IS NULL)
-           AS visit_at
-       FROM people p WHERE p.id = ?1 AND p.erased_at IS NULL`,
+         a.window_start AS visit_at, COALESCE(${statusNotIn("a.status", VISIT_CALLED_OFF)}, 0) AS stands
+       FROM people p LEFT JOIN appointments a ON a.id = ?2 AND a.person_id = p.id AND a.deleted_at IS NULL
+       WHERE p.id = ?1 AND p.erased_at IS NULL`,
     )
     .bind(personId, visitId)
-    .first<{ name: string; agreed: number; asked_not: number; visit_at: string | null }>();
+    .first<{ name: string; agreed: number; asked_not: number; visit_at: string | null; stands: number }>();
   if (person === null) return { skip: "the client is erased" };
   if (person.agreed !== 1) return { skip: "no consent to its kind of message" };
   if (kind === "promotional" && person.asked_not === 1) return { skip: "they asked not to be contacted" };
-  const day = person.visit_at === null ? null : indiaDate(new Date(person.visit_at));
+  const start = person.visit_at === null ? null : new Date(person.visit_at);
+  const day = start === null ? null : indiaDate(start);
   return {
+    untrue: start === null || person.stands === 0 ? {} : untrueOfVisit(start, now),
     template: id,
     params: [firstNameOf(person.name), day === null ? "" : shortDate(day), `${origin}/book`],
     hindi: day === null ? {} : { 2: hindiDate(day) },

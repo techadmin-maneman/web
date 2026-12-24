@@ -105,6 +105,7 @@ describe("the production gate on the apps' copy", () => {
         "apps/ops/src/content/erasure.ts",
         "apps/ops/src/content/flow-add.ts",
         "apps/ops/src/content/flow-drawers.ts",
+        "apps/ops/src/content/flow-making.ts",
         "apps/ops/src/content/flows.ts",
         "apps/ops/src/content/found-us.ts",
         "apps/ops/src/content/funnel.ts",

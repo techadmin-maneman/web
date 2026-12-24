@@ -17,6 +17,8 @@ export const markOf = (definition: string): Promise<string> => sha256Hex(definit
 
 interface Given {
   readonly locks: StepLocks | null;
+  /** Whether ops made it, rather than a release. */
+  readonly made: boolean;
   readonly valueOf: (link: SettingLink) => number | null;
   /** The version in force; null where it cannot be read. */
   readonly was: FlowDefinition | null;
@@ -81,12 +83,15 @@ export interface DraftState {
   readonly edited_at: string | null;
 }
 
+interface Stands {
+  /** Undefined for a flow never published, of which nothing is changed. */
+  readonly was: FlowDefinition | null | undefined;
+  readonly now: FlowDefinition | null;
+  readonly faults: PublishFault[];
+}
+
 /** Where a draft stands against the version in force; null where either cannot be read. */
-export async function draftState(
-  db: D1Database,
-  id: string,
-  { was, now, faults }: { was: FlowDefinition | null; now: FlowDefinition | null; faults: PublishFault[] },
-): Promise<DraftState | null> {
+export async function draftState(db: D1Database, id: string, { was, now, faults }: Stands): Promise<DraftState | null> {
   if (was === null || now === null) return null;
   const edited = await db
     .prepare(
@@ -96,7 +101,7 @@ export async function draftState(
     .bind(id)
     .first<{ edited_by: string; edited_at: string }>();
   return {
-    changes: flowChanges(was, now),
+    changes: was === undefined ? [] : flowChanges(was, now),
     faults,
     edited_by: edited?.edited_by ?? null,
     edited_at: edited?.edited_at ?? null,

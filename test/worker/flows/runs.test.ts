@@ -11,6 +11,7 @@ import {
   type PassWrites,
   type Starts,
 } from "../../../src/domain/flows/runs.ts";
+import { ENGINE } from "../../../src/policy/flows.ts";
 import { aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { markDatabase, NOW } from "../basics.ts";
 
@@ -97,6 +98,34 @@ describe("entering runs", () => {
       { counted_from: SECOND, outcome: "superseded" },
     ]);
     expect((await writePass(env.DB, reminder(first, "m2"), NOW)).messages).toEqual([]);
+  });
+
+  it("leaves a move to ops' flow that is on by the version this release can run, under one of a later release", async () => {
+    await enter();
+    await move(SECOND);
+    const run = (sql: string, ...values: unknown[]) =>
+      env.DB.prepare(sql)
+        .bind(...values)
+        .run();
+    const at = "2026-09-01T06:00:00.000Z";
+    await run("UPDATE flows SET is_on = 0 WHERE id = 'day'");
+    await run(
+      `INSERT INTO flows (id, name, position, is_on, locked, step_locks, begins_at, made_at)
+       VALUES ('ours', 'Ours', 90, 1, 0, '{}', ?1, ?1)`,
+      at,
+    );
+    for (const [version, engine, event] of [
+      [1, ENGINE, "visit_booked"],
+      [2, ENGINE + 1, "number_left"],
+    ] as const) {
+      await run(
+        "INSERT INTO flow_versions (flow_id, version, live_at, engine, definition) VALUES ('ours', ?1, ?2, ?3, ?4)",
+        ...[version, at, engine],
+        JSON.stringify({ starts: [{ event, often: "every_time" }] }),
+      );
+    }
+    const justNow = { ...STARTS, sql: STARTS.sql.replace("a.synced_at", `'${NOW.toISOString()}'`) };
+    expect(await enterRuns(env.DB, DAY, justNow, NOW)).toBe(0);
   });
 
   it("enters what one pass had no room for at the next", async () => {

@@ -196,7 +196,7 @@ describe("the time of day a wait in days ends", () => {
   it("counts a new wait from the nearest step before it, wherever the flow's list has it", () => {
     const { steps } = flow.definition;
     const moved = { ...flow.definition, steps: [...steps.filter(({ id }) => id !== "hello"), ...steps.slice(0, 1)] };
-    const [last] = countedAt(moved, "ended");
+    const [last] = countedAt({ definition: moved, made: false }, "ended");
     if (last === undefined) throw new Error("nothing to count from");
     expect(countedWords(flow, "", last)).toMatch(/after the call/i);
   });
@@ -208,7 +208,7 @@ describe("a step a branch reads", () => {
     const { definition } = flow;
     const version = { version: 1, definition, published_at: "2026-12-01T00:00:00Z", published_by: null };
     const versions = [{ ...version, problems: [], swapped: [] }];
-    const standing = { mark: "m", locked: false, step_locks: {}, version: 1, versions };
+    const standing = { made: false, mark: "m", locked: false, step_locks: {}, version: 1, versions };
     return editingOf(standing, definition, () => Promise.resolve({ ok: true, body: null }))?.allows(now);
   };
 

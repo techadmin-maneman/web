@@ -8,7 +8,7 @@ import { aheadOf } from "../../policy/flow-place-by.ts";
 import { holdsPlace } from "../../policy/flow-place.ts";
 import type { OpenRun } from "./open-runs.ts";
 import type { FlowToRun, Pass } from "./pass.ts";
-import { isOfReplacedSql } from "./made-facts.ts";
+import { isOfStandingSql } from "./made-facts.ts";
 import { NO_PLACE, placeSet, stepOf, versionOf } from "./runs.ts";
 import { loadFlows } from "./timed.ts";
 
@@ -64,18 +64,49 @@ export async function followVisits(
 }
 
 /**
- * Ends the runs of flows ops made about a visit another took the place of: that starts a run of its own, as a visit moved.
- * `people` are those something was told of; null for everyone.
+ * The open runs `r` of flows ops made about a visit that another, in the hold `h`, took the place of from ?1 to ?2, found by
+ * when that was.
  */
-export const endReplaced = (db: D1Database, people: readonly string[] | null, now: Date): Promise<unknown> =>
-  db
-    .prepare(
-      `UPDATE flow_runs SET ended_at = ?2, outcome = 'left', ${NO_PLACE}
-       WHERE ended_at IS NULL AND ${people === null ? "?1 IS NULL" : "person_id IN (SELECT value FROM json_each(?1))"}
-         AND flow_id IN (SELECT f.id FROM flows f WHERE f.made_at IS NOT NULL) AND ${isOfReplacedSql("flow_runs")}`,
-    )
-    .bind(people === null ? null : JSON.stringify(people), now.toISOString())
-    .run();
+const OF_REPLACED = `visit_changes c JOIN slot_holds h ON h.id = c.hold_id AND h.appointment_id IS NOT NULL
+    CROSS JOIN flow_runs r ON r.person_id = c.person_id AND r.subject_id = c.appointment_id AND r.ended_at IS NULL
+    JOIN flows f ON f.id = r.flow_id AND f.made_at IS NOT NULL
+  WHERE c.kind = 'replaced' AND c.created_at >= ?1 AND c.created_at <= ?2 AND r.subject_kind = 'appointment' AND ${isOfStandingSql("r")}`;
+/** Whether such a run goes on about the new visit, as one does whose visit is moved: it has no run of its own by then. */
+const GOES_ON = `(r.event IN ('visit_booked', 'visit_moved') AND NOT EXISTS (
+    SELECT 1 FROM flow_runs its WHERE its.flow_id = r.flow_id AND its.subject_id = h.appointment_id))`;
+
+/**
+ * Settles those runs once whoever starts a flow anew by the move is in it (./made-flows.ts): one whose flow has a run of
+ * the new visit ends, and any other goes on about that visit, whose new time its person's flows are told of.
+ */
+export const settleReplaced = (
+  db: D1Database,
+  { from, until }: { readonly from: Date; readonly until: Date },
+  now: Date,
+): Promise<unknown> => {
+  const when = [from.toISOString(), until.toISOString(), now.toISOString()];
+  return db.batch([
+    db
+      .prepare(
+        `INSERT INTO flow_events (id, person_id, event, at)
+         SELECT lower(hex(randomblob(16))), r.person_id, 'visit', ?3 FROM ${OF_REPLACED} AND ${GOES_ON}`,
+      )
+      .bind(...when),
+    db
+      .prepare(
+        `UPDATE flow_runs SET ended_at = ?3, outcome = 'left', ${NO_PLACE}
+         WHERE id IN (SELECT r.id FROM ${OF_REPLACED} AND NOT ${GOES_ON})`,
+      )
+      .bind(...when),
+    db
+      .prepare(
+        `UPDATE flow_runs SET subject_id = (SELECT its.appointment_id FROM visit_changes was JOIN slot_holds its ON its.id = was.hold_id
+           WHERE was.appointment_id = flow_runs.subject_id AND was.kind = 'replaced')
+         WHERE id IN (SELECT r.id FROM ${OF_REPLACED} AND ${GOES_ON})`,
+      )
+      .bind(...when.slice(0, 2)),
+  ]);
+};
 
 interface Uncalled {
   readonly run: string;

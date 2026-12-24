@@ -21842,6 +21842,144 @@ Every flow of messages to clients, with what starts it and its version in force
 }
 ```
 
+### POST /api/flows
+
+Add a flow, empty but for what starts it and whom it is for; nothing is sent from it until it is published
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/NewFlow"
+}
+```
+
+**201**: The flow
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "flow": {
+      "$ref": "#/components/schemas/Flow"
+    }
+  },
+  "required": [
+    "flow"
+  ],
+  "additionalProperties": false
+}
+```
+
+**400**: invalid_request: something no flow may start from or be only for; fields says what
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: name_taken: another flow has that name
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "name_taken"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/flows/{id}
 
 One flow, with the steps of every version it has had
@@ -22096,6 +22234,357 @@ Delete a flow never published, which nobody was ever in
               "type": "string",
               "enum": [
                 "not_changeable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/flows/{id}/copy
+
+Copy a flow under a name of its own, never published, with messages of its own from the start
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/FlowCopy"
+}
+```
+
+**201**: The copy
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "flow": {
+      "$ref": "#/components/schemas/Flow"
+    }
+  },
+  "required": [
+    "flow"
+  ],
+  "additionalProperties": false
+}
+```
+
+**400**: invalid_request: fields names the steps whose message has no name
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: name_taken: another flow has that name; not_changeable: some of it is locked, so it is not copied
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "name_taken",
+                "not_changeable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/flows/{id}/rename
+
+Give a flow another name
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/FlowRename"
+}
+```
+
+**200**: The flow as it is now
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "flow": {
+      "$ref": "#/components/schemas/Flow"
+    }
+  },
+  "required": [
+    "flow"
+  ],
+  "additionalProperties": false
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: name_taken: another flow has that name; superseded: someone renamed it since; read the flow again; not_changeable: no one may change it
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "name_taken",
+                "not_changeable",
+                "superseded"
               ]
             }
           },
@@ -75226,7 +75715,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "How many clients are in it now, from what starts it on; null for a flow that holds nobody, whose messages go at once."
+      "description": "How many clients are in it now, from what starts it on; null for a flow that holds nobody: one never published, or one whose messages go at once."
     },
     "step_locks": {
       "anyOf": [
@@ -75245,6 +75734,9 @@ Request body:
         }
       ],
       "description": "The steps no edit may change: all of one, or its place alone. Null where they cannot be read, so none may be."
+    },
+    "made": {
+      "type": "boolean"
     },
     "version": {
       "anyOf": [
@@ -75306,6 +75798,27 @@ Request body:
       ],
       "description": "The hour in India `from_reminder_hour` stands for now, but in a city with an hour of its own."
     },
+    "promotion_hours": {
+      "type": "object",
+      "properties": {
+        "opens": {
+          "type": "integer"
+        },
+        "closes": {
+          "type": "integer"
+        },
+        "now": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "opens",
+        "closes",
+        "now"
+      ],
+      "additionalProperties": false,
+      "description": "The times its promotional messages go between, in minutes past midnight in India, and whether they may go now."
+    },
     "call_hours": {
       "type": "object",
       "properties": {
@@ -75337,6 +75850,26 @@ Request body:
       },
       "description": "The calls whose new words no one has approved, by their step's ID."
     },
+    "campaign_links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The campaign links any of its versions is only for, but one deleted since."
+    },
     "waiting": {
       "type": "object",
       "additionalProperties": {
@@ -75350,6 +75883,10 @@ Request body:
         "type": "integer"
       },
       "description": "Of those, how many stand at a call that waits for Growth to say whether their number may be rung."
+    },
+    "nobody_yet": {
+      "type": "boolean",
+      "description": "Whether ops made it, it is published, and nobody has come to it since."
     },
     "on_older": {
       "type": "integer",
@@ -75386,15 +75923,19 @@ Request body:
     "problems",
     "in_it",
     "step_locks",
+    "made",
     "version",
     "versions",
     "links",
     "reminder_hour",
+    "promotion_hours",
     "call_hours",
     "messages",
     "calls_to_approve",
+    "campaign_links",
     "waiting",
     "awaiting_yes",
+    "nobody_yet",
     "on_older",
     "mark",
     "draft_state"
@@ -78369,6 +78910,10 @@ Request body:
       ],
       "description": "What the client must have said yes to for it to go; null where nothing is needed."
     },
+    "promotional": {
+      "type": "boolean",
+      "description": "Whether it goes only in the hours of promotional messages."
+    },
     "en": {
       "anyOf": [
         {
@@ -78420,6 +78965,7 @@ Request body:
     "name",
     "approved",
     "consent",
+    "promotional",
     "en",
     "hi",
     "hi_approved",
@@ -78809,7 +79355,8 @@ Request body:
           "enum": [
             "unreached",
             "launches",
-            "approved"
+            "approved",
+            "day"
           ]
         },
         "step": {
@@ -78828,6 +79375,7 @@ Request body:
         "check": {
           "type": "string",
           "enum": [
+            "empty",
             "calls_off"
           ]
         }
@@ -81936,7 +82484,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "How many clients are in it now, from what starts it on; null for a flow that holds nobody, whose messages go at once."
+      "description": "How many clients are in it now, from what starts it on; null for a flow that holds nobody: one never published, or one whose messages go at once."
     },
     "starts": {
       "type": "array",
@@ -82145,6 +82693,32 @@ Request body:
       ],
       "description": "Null for the draft, and for a version a release brought."
     },
+    "made": {
+      "type": "boolean",
+      "description": "Whether ops made it, rather than a release."
+    },
+    "copyable": {
+      "type": "boolean",
+      "description": "Whether it may be copied: nothing of it is locked."
+    },
+    "first_publish": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "empty",
+            "steps",
+            "words",
+            "whatsapp",
+            "ready"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What one never published waits for before it can be; null for one that was, or cannot be read."
+    },
     "draft": {
       "anyOf": [
         {
@@ -82184,6 +82758,9 @@ Request body:
     "version",
     "published_at",
     "published_by",
+    "made",
+    "copyable",
+    "first_publish",
     "draft",
     "draft_changes"
   ],
@@ -82203,6 +82780,238 @@ Request body:
   },
   "required": [
     "flow"
+  ],
+  "additionalProperties": false
+}
+```
+
+### NewFlow
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "starts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "enum": [
+              "number_left",
+              "messaged_us",
+              "tryon_done",
+              "area_not_served",
+              "area_opened",
+              "site_booking_answered",
+              "visit_booked",
+              "visit_moved",
+              "move_proposed",
+              "visit_cancelled",
+              "booking_given_back",
+              "technician_on_the_way",
+              "technician_at_gate",
+              "technician_running_late",
+              "technician_arrived",
+              "client_not_home",
+              "no_show_ruled",
+              "dispute_ruled",
+              "demo_done",
+              "fit_done",
+              "service_done",
+              "own_patch_service_done",
+              "service_due",
+              "payment_asked",
+              "payment_made",
+              "nothing_to_pay",
+              "refund_made",
+              "credits_ending",
+              "friend_fitted",
+              "referral_ruled",
+              "own_patch_marked",
+              "batch_recalled",
+              "code_asked",
+              "concern_raised",
+              "concern_answered",
+              "deletion_asked",
+              "deletion_ruled"
+            ]
+          },
+          "often": {
+            "type": "string",
+            "enum": [
+              "every_time",
+              "anew",
+              "once_a_subject",
+              "once_a_person"
+            ]
+          }
+        },
+        "required": [
+          "event",
+          "often"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "only_for": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "agreed_to_launches",
+              "lets_us_tell_of_launches",
+              "agreed_to_visits",
+              "person_lost",
+              "on_order",
+              "own_patch",
+              "own_patch_welcomed",
+              "questions_left",
+              "review_asked",
+              "fit_booked",
+              "fit_was_booked",
+              "own_service_booked_or_done",
+              "visit_booked_or_own_service_done",
+              "asked_to_be_told",
+              "city_alone",
+              "told_of_opening",
+              "already_booked",
+              "books_in_app",
+              "address_not_served",
+              "address_on_account",
+              "demo",
+              "one_visit",
+              "demo_lost",
+              "pays_in_app",
+              "replacement",
+              "own_patch_service",
+              "second_service",
+              "visit_cancelled",
+              "missed_by_us",
+              "booked_since",
+              "service_overdue",
+              "paid",
+              "paid_by_credit",
+              "covered_by_code",
+              "pays_at_visit",
+              "charged",
+              "refunded",
+              "part_refunded",
+              "credit_back",
+              "credit_kept",
+              "credit_gone",
+              "was_a_move",
+              "advance",
+              "order_payment_recorded",
+              "upi_payment_recorded",
+              "visit_price_paid",
+              "order_refunded",
+              "visit_given_back",
+              "credits_used",
+              "referrer",
+              "referral_held",
+              "referral_refused",
+              "given_nothing",
+              "friend_given_nothing",
+              "both_given_the_same",
+              "deletion_refused"
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "lead",
+              "consulted",
+              "fitted",
+              "active",
+              "a_fit",
+              "a_service"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "came_by": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "required": [
+              "came_by"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "name",
+    "starts",
+    "only_for"
+  ],
+  "additionalProperties": false
+}
+```
+
+### FlowCopy
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "names": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "description": "What to call the copy of each message of the app's own, by the step that sends it."
+    }
+  },
+  "required": [
+    "name",
+    "names"
+  ],
+  "additionalProperties": false
+}
+```
+
+### FlowRename
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "was": {
+      "type": "string",
+      "description": "The name it was read with."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    }
+  },
+  "required": [
+    "was",
+    "name"
   ],
   "additionalProperties": false
 }
@@ -84765,6 +85574,9 @@ Request body:
         "staff.role_take",
         "access.roles_use",
         "access.roles_back",
+        "flow.add",
+        "flow.copy",
+        "flow.rename",
         "flow.delete",
         "flow.draft",
         "flow.discard",
@@ -92511,6 +93323,7 @@ Request body:
         "guarantee_days",
         "ratings",
         "call_hours",
+        "promotion_hours",
         "person_limits",
         "patch_wear",
         "referral_monthly_cap",
@@ -92723,6 +93536,7 @@ Request body:
         "guarantee_days",
         "ratings",
         "call_hours",
+        "promotion_hours",
         "person_limits",
         "patch_wear",
         "referral_monthly_cap",

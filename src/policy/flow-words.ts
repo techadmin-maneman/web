@@ -46,6 +46,17 @@ const ABOUT_A_VISIT: ReadonlySet<FlowEvent> = new Set<FlowEvent>([
   "own_patch_service_done",
 ]);
 export const startsAboutVisit = (event: FlowEvent): boolean => ABOUT_A_VISIT.has(event);
+/** Those that come of a visit that did not happen, or is told of as one: its being called off stops nothing they say. */
+const OF_NO_VISIT_AHEAD: ReadonlySet<FlowEvent> = new Set<FlowEvent>([
+  "visit_cancelled",
+  "client_not_home",
+  "no_show_ruled",
+  "dispute_ruled",
+]);
+/** The starts about a visit that stands: once it is called off, or another takes its place, they have no more to say of it. */
+export const STARTS_OF_STANDING: readonly FlowEvent[] = [...ABOUT_A_VISIT].filter(
+  (event) => !OF_NO_VISIT_AHEAD.has(event),
+);
 /** Whether a flow is about a visit however it starts. */
 export const isAboutVisit = ({ starts }: Pick<FlowDefinition, "starts">): boolean =>
   starts.every(({ event }) => startsAboutVisit(event));

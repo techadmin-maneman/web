@@ -5,6 +5,7 @@ import { statusIn, statusNotIn, VISIT_CALLED_OFF, VISIT_LIVE } from "../../confi
 import { indiaDate } from "../../lib/india-time.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import type { MadeFact } from "../../policy/flow-starts.ts";
+import { STARTS_OF_STANDING } from "../../policy/flow-words.ts";
 import type { FLOW_AUDIENCE, OnlyFor } from "../../policy/flows.ts";
 import { peopleOnLinkSql } from "../attribution/person-link.ts";
 import { paidNotBooked } from "../booking/hold-stages.ts";
@@ -14,6 +15,9 @@ import { wearsTheirOwnSql } from "../clients/own-patch-list.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import { onOrderSql } from "../visits/nudges.ts";
 import { firstOwnPatchSql, ownPatchWelcomedSql, visitBookedOrServicedSql } from "../visits/own-patch-messages.ts";
+import { IS_SECOND_SERVICE } from "./after-visit.ts";
+import { CREDITS_USED } from "./credits-ending.ts";
+import { overdueSql } from "./next-service.ts";
 import type { Bind } from "./open-runs.ts";
 import type { Pass } from "./pass.ts";
 import { A_DEMO } from "./visit-day.ts";
@@ -29,9 +33,12 @@ export const VISIT_JOIN = `LEFT JOIN appointments a ON a.deleted_at IS NULL AND 
 const isReplacedSql = (a: string): string =>
   `EXISTS (SELECT 1 FROM visit_changes c WHERE c.appointment_id = ${a}.id AND c.kind = 'replaced')`;
 
-/** Whether the run `r` is about a visit ahead that another took the place of: it has nothing more to say or ask. */
+/** Whether what started the run `r` is about a visit that stood then. */
+export const isOfStandingSql = (r: string): string => `${r}.event IN ('${STARTS_OF_STANDING.join("', '")}')`;
+
+/** Whether the run `r` is about a visit that another took the place of: it has nothing more to say or ask. */
 export const isOfReplacedSql = (r: string): string =>
-  `(${r}.event IN ('visit_booked', 'visit_moved', 'move_proposed') AND ${r}.subject_kind = 'appointment'
+  `(${isOfStandingSql(r)} AND ${r}.subject_kind = 'appointment'
     AND EXISTS (SELECT 1 FROM visit_changes c WHERE c.appointment_id = ${r}.subject_id AND c.kind = 'replaced'))`;
 
 /** Another visit of theirs, `o`: still to happen, after the one the run is about, or booked since the run started. */
@@ -40,7 +47,7 @@ const anotherVisit = (which: string): string =>
      AND ${which} AND (${statusIn("o.status", VISIT_LIVE)} OR o.window_start > a.window_start OR o.first_seen_at > r.moment_at))`;
 const STANDS = statusNotIn("o.status", VISIT_CALLED_OFF);
 
-export const MADE_FACTS: Readonly<Record<MadeFact, string>> = {
+export const madeFacts = ({ now }: Pick<Pass, "now">): Readonly<Record<MadeFact, string>> => ({
   agreed_to_launches: `COALESCE(${latestConsentSql("p.id", "whatsapp_launches")}, 0) = 1`,
   agreed_to_visits: `COALESCE(${latestConsentSql("p.id", "whatsapp_visits")}, 0) = 1`,
   booked_since: `(${anotherVisit(STANDS)}
@@ -60,7 +67,10 @@ export const MADE_FACTS: Readonly<Record<MadeFact, string>> = {
   replacement: "a.type IS 'replacement'",
   own_patch_service: `COALESCE(${firstOwnPatchSql("a")}, 0)`,
   visit_cancelled: `(a.status IS 'cancelled' AND NOT ${isReplacedSql("a")})`,
-};
+  second_service: `COALESCE(${IS_SECOND_SERVICE}, 0)`,
+  service_overdue: `COALESCE(${overdueSql(`'${indiaDate(now)}'`)}, 0)`,
+  credits_used: CREDITS_USED,
+});
 
 const VISIT_FOR: Readonly<Partial<Record<(typeof FLOW_AUDIENCE)[number], string>>> = {
   a_fit: "a.type IN ('first_fit', 'replacement') AND a.one_visit IS NOT 'booked'",
@@ -72,6 +82,7 @@ const VISIT_FOR: Readonly<Partial<Record<(typeof FLOW_AUDIENCE)[number], string>
  * made is so of nobody.
  */
 export function onlyForSql(onlyFor: readonly OnlyFor[], { now, valueOf }: Pass, bind: Bind): string {
+  const facts: Readonly<Partial<Record<string, string>>> = madeFacts({ now });
   const grace: SqlValue = valueOf({ setting: "booking_days", key: "at_risk_after_due" }) ?? 0;
   const asked = onlyFor.map((only) => {
     if (typeof only !== "string") {
@@ -81,7 +92,7 @@ export function onlyForSql(onlyFor: readonly OnlyFor[], { now, valueOf }: Pass, 
       return `${stageSql("p", bind(grace), bind(indiaDate(now)))} = '${only}'`;
     }
     if (only === "a_fit" || only === "a_service") return VISIT_FOR[only];
-    return (MADE_FACTS as Readonly<Partial<Record<string, string>>>)[only];
+    return facts[only];
   });
   return asked.map((each) => `(${each ?? "0"})`).join(" AND ") || "1 = 1";
 }

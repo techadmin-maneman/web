@@ -14,16 +14,17 @@ import type { FlowToRun, Pass, Source } from "./pass.ts";
 /** The day the service after visit `a` of client `p` falls due, by their cadence as it stands. */
 const DUE_DAY = `date(a.window_start, '+330 minutes', '+' || ${everyDaysSql("p.package", "p.service_every_days")} || ' days')`;
 /** The start of that day in India, as the instants kept are written. */
-const DUE_AT = `strftime('%Y-%m-%dT%H:%M:%fZ', ${DUE_DAY}, '-330 minutes')`;
+export const DUE_AT = `strftime('%Y-%m-%dT%H:%M:%fZ', ${DUE_DAY}, '-330 minutes')`;
+
+/** Whether the service after visit `a` is past due, by India's day `today`; never so of a visit no service follows. */
+export const overdueSql = (today: string): string => `(${SERVICE_FOLLOWS} AND ${DUE_DAY} < ${today})`;
 
 /** When a client came to be due: the first day the reminder may go, or the close of the visit where that came after it. */
 const cameDueAt = (flow: FlowToRun, pass: Pass): string => `MAX(${firstWaitSql(DUE_AT, flow, pass)}, a.synced_at)`;
 
-/** The same for a flow ops made, which names no day of its own: the days ahead ops set, from `hour`. */
-export const cameDueFrom = ({ valueOf }: Pass, hour: number): string => {
-  const days = valueOf({ setting: "booking_days", key: "reminder_before_due" }) ?? 0;
-  return `MAX(strftime('%Y-%m-%dT%H:%M:%fZ', ${DUE_DAY}, '-${String(days)} days', '${String(hour * 60 - 330)} minutes'), a.synced_at)`;
-};
+/** The same for a flow ops made, which names no day of its own: `days` ahead, from `hour`. */
+export const cameDueFrom = (days: number, hour: number): string =>
+  `MAX(strftime('%Y-%m-%dT%H:%M:%fZ', ${DUE_DAY}, '-${String(days)} days', '${String(hour * 60 - 330)} minutes'), a.synced_at)`;
 
 const startOf = (day: string): string => indiaInstant(day, "00:00").toISOString();
 
@@ -51,7 +52,7 @@ export const NEXT_SERVICE: Source = {
     moment: { name: "service_due", sql: DUE_AT },
     facts: {
       booked_since: bookedSinceSql(bind(now.toISOString())),
-      service_overdue: `${DUE_DAY} < ${bind(indiaDate(now))}`,
+      service_overdue: overdueSql(bind(indiaDate(now))),
     },
   }),
   // The cadence may change while a run is open, and the day the service falls due with it.

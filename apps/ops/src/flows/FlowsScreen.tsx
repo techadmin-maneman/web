@@ -1,7 +1,9 @@
 // Settings · Care · Flows: every flow of messages and calls to clients, with what starts it and who is in it now
 // (docs/decisions/0436-flows-as-data.md).
 
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
+import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Notice } from "@maneman/ui/Notice";
@@ -13,21 +15,36 @@ import { textLinkLook } from "@maneman/ui/TextLink";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { dotted } from "@maneman/web-kit/kept-whole";
+import { making } from "../content/flow-making.ts";
 import { flows as copy, steps } from "../content/flows.ts";
+import { PageActions } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
+import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
-import { flowPath } from "../route.ts";
+import { flowPath, settingsPath } from "../route.ts";
+import { AddFlow } from "./AddFlow.tsx";
 import { flowsApi, type FlowSummary } from "./flows-api.ts";
+import { JustMade } from "./JustMade.tsx";
 import styles from "./flows-screen.module.css";
 import { startsWords } from "./step-words.ts";
 
-function statusOf({ locked, on }: FlowSummary): string {
+function statusOf({ locked, on, version }: FlowSummary): string {
   if (locked) return copy.status.locked;
+  if (version === null) return copy.status.unpublished;
   return on ? copy.status.on : copy.status.off;
 }
-const reachesOf = ({ messages, calls }: FlowSummary): string => steps.reaches(messages.length, calls);
+const reachesOf = ({ messages, calls, first_publish: first }: FlowSummary): string =>
+  first === "empty" ? "" : steps.reaches(messages.length, calls);
+/** What one never published waits for; words WhatsApp refused, or that can't be read, are said as such. */
+function firstToDo(first: NonNullable<FlowSummary["first_publish"]>, { awaiting, new_words: words }: FlowSummary) {
+  if (first === "words" && (words === "refused" || words === "unreadable")) return copy.newWords[words];
+  if (first !== "whatsapp") return copy.firstPublish[first];
+  return awaiting > 0 ? copy.withWhatsApp(awaiting) : copy.newWords.with_whatsapp;
+}
 /** The one thing to see to in a flow, the most pressing first; nothing where there is none. */
-function toDoOf({ problems, awaiting, draft_changes: changes, new_words: words }: FlowSummary): string {
+function toDoOf(flow: FlowSummary): string {
+  const { problems, awaiting, draft_changes: changes, new_words: words, first_publish: first } = flow;
+  if (first !== null) return firstToDo(first, flow);
   if (problems.length > 0) return copy.outOfOrder;
   if (changes !== null && changes > 0) return copy.notPublished(changes);
   if (words !== null) return copy.newWords[words];
@@ -35,7 +52,10 @@ function toDoOf({ problems, awaiting, draft_changes: changes, new_words: words }
 }
 
 function Status({ flow }: { flow: FlowSummary }) {
-  return <Badge tone={flow.on && !flow.locked ? "done" : "neutral"}>{statusOf(flow)}</Badge>;
+  const { locked, version, on } = flow;
+  const published = on ? "done" : "neutral";
+  const tone = version === null ? "attention" : published;
+  return <Badge tone={locked ? "neutral" : tone}>{statusOf(flow)}</Badge>;
 }
 
 const COLUMNS: readonly Column<FlowSummary>[] = [
@@ -79,7 +99,7 @@ function FlowTable({ view }: { view: TableView<FlowSummary> }) {
         </thead>
         <tbody>
           {view.shown.map((flow) => (
-            <tr key={flow.id} className={flow.on ? undefined : MUTED_ROW}>
+            <tr key={flow.id} className={flow.on || flow.version === null ? undefined : MUTED_ROW}>
               <th scope="row">
                 <OpsLink className={textLinkLook({ compact: true })} to={flowPath(flow.id)}>
                   {flow.name}
@@ -105,10 +125,12 @@ export function FlowsScreen() {
   const flows = valueOfLoad(loaded)?.flows ?? [];
   const view = useTableView(flows, COLUMNS, { search: (flow) => `${flow.name} ${startsWords(flow)}` });
   const phone = useIsPhone();
+  const mayAdd = useAccess().mayCall("POST /api/flows");
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   return (
     <>
+      <JustMade path={settingsPath("flows")} />
       {flows
         .filter(({ problems }) => problems.length > 0)
         .map(({ id, name }) => (
@@ -122,6 +144,13 @@ export function FlowsScreen() {
         {view.shown.length > 0 && (phone ? <FlowRows view={view} /> : <FlowTable view={view} />)}
         <TableEnd view={view} />
       </Panel>
+      {mayAdd && (
+        <PageActions>
+          <DrawerButton icon={ACTION_ICONS.plus} primary label={making.add}>
+            {(close) => <AddFlow flows={flows} onCancel={close} />}
+          </DrawerButton>
+        </PageActions>
+      )}
     </>
   );
 }

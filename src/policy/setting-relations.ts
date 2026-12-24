@@ -4,6 +4,7 @@
 // - the check-in radius, the nation's or a city's, no wider than the radius at a rough pin;
 // - the address unlocking no earlier than reminders go, the nation's or a city's, when allotment fixes tomorrow's
 //   visits, so no technician sees the address of a visit that may then go to another;
+// - promotional messages going on past that same hour, the nation's or a city's, as those sent at it would never go;
 // - the booking break within the working day;
 // - a task lapsing no sooner than its longest deadline, so none leaves the board before it was ever overdue.
 //
@@ -18,6 +19,7 @@ export const HELD_TOGETHER: ReadonlySet<string> = new Set([
   "checkin_radius_approximate_m",
   "address_unlock_hour",
   "reminder_hour",
+  "promotion_hours",
   "booking_rules",
   "working_hours",
   "task_lapse_days",
@@ -30,6 +32,8 @@ export interface Standing {
   readonly roughRadius: number;
   readonly unlockHour: number;
   readonly reminderHour: number;
+  /** The minute of the day promotional messages stop at. */
+  readonly promotionsClose: number;
   readonly workingHours: { readonly opens: number; readonly closes: number };
   readonly breakHours: { readonly from: number; readonly to: number };
   readonly taskDeadlines: Figures;
@@ -78,7 +82,13 @@ export function nationalConflict(name: string, value: unknown, standing: Standin
         ? ["address_unlock_hour", "reminder_hour"]
         : null;
     case "reminder_hour":
-      return typeof value === "number" && value > standing.unlockHour ? ["reminder_hour", "address_unlock_hour"] : null;
+      return reminderConflict(value, standing);
+    case "promotion_hours": {
+      const closes = figureOf(value, "closes");
+      return closes !== null && closes <= 60 * most([standing.reminderHour, ...standing.cityReminderHours])
+        ? ["promotion_hours.closes", "reminder_hour"]
+        : null;
+    }
     case "booking_rules":
       return breakConflict(value, standing);
     case "working_hours":
@@ -98,6 +108,13 @@ export function nationalConflict(name: string, value: unknown, standing: Standin
     default:
       return null;
   }
+}
+
+/** A new reminder hour, the nation's or a city's, against the address unlocking and the end of the promotional hours. */
+function reminderConflict(value: unknown, standing: Standing): Conflict | null {
+  if (typeof value !== "number") return null;
+  if (value > standing.unlockHour) return ["reminder_hour", "address_unlock_hour"];
+  return value * 60 >= standing.promotionsClose ? ["reminder_hour", "promotion_hours.closes"] : null;
 }
 
 /** The break in a new booking rule against the working day. */
@@ -124,6 +141,5 @@ export function cityConflict(name: string, value: unknown, standing: Standing): 
   if (name === "checkin_radius_m" && value > standing.roughRadius) {
     return ["checkin_radius_m", "checkin_radius_approximate_m"];
   }
-  if (name === "reminder_hour" && value > standing.unlockHour) return ["reminder_hour", "address_unlock_hour"];
-  return null;
+  return name === "reminder_hour" ? reminderConflict(value, standing) : null;
 }

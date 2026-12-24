@@ -16,9 +16,8 @@ const daysInForce = ({ valueOf }: Pass): string =>
 const cameToEndAt = (flow: FlowToRun, pass: Pass): string =>
   `MAX(${firstWaitSql("g.expires_at", flow, pass)}, MIN(g.created_at))`;
 
-/** The same for a flow ops made, which names no day of its own: the days ahead ops set, from `hour`. */
-export const cameToEndFrom = ({ valueOf }: Pass, hour: number): string => {
-  const days = valueOf({ setting: "credit_reminder_days", key: "first" }) ?? 0;
+/** The same for a flow ops made, which names no day of its own: `days` ahead, from `hour`. */
+export const cameToEndFrom = (days: number, hour: number): string => {
   const first = `strftime('%Y-%m-%dT%H:%M:%fZ', date(g.expires_at, '+330 minutes', '-${String(days)} days'), '${String(hour * 60 - 330)} minutes')`;
   return `MAX(${first}, MIN(g.created_at))`;
 };
@@ -29,6 +28,10 @@ const endingWith = (grant: string): string =>
 /** Something of those with some left. */
 const ofThoseLeft = (what: string): string =>
   `(SELECT ${what} FROM credit_ledger g WHERE ${endingWith("g")} AND ${GRANT_REMAINING} > 0)`;
+
+/** Whether nothing is left of the free visits the run `r` is about; never so of a run about none. */
+export const CREDITS_USED = `(r.subject_kind = 'credit_ledger' AND NOT EXISTS (SELECT 1 FROM credit_ledger n
+  JOIN credit_ledger g ON ${endingWith("g")} WHERE n.id = r.subject_id AND n.person_id = r.person_id AND ${GRANT_REMAINING} > 0))`;
 
 export const CREDITS_ENDING: Source = {
   flow: "credits",
