@@ -5,7 +5,17 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
-import { AFTER_THE_DEMO, ENDS, FLOWS, SWAPPED, WITH_WHATSAPP, withVersion, wordsAsked } from "./fixtures/flows.ts";
+import {
+  AFTER_THE_DEMO,
+  callAsked,
+  ENDS,
+  FLOWS,
+  SWAPPED,
+  WITH_WHATSAPP,
+  withVersion,
+  wordsAsked,
+} from "./fixtures/flows.ts";
+import { callSaid } from "../../apps/ops/src/content/call-said.ts";
 import { drawers } from "../../apps/ops/src/content/flow-drawers.ts";
 import { CHANGES, flowPage as copy, flows, OFTEN, PLACES, steps, tree } from "../../apps/ops/src/content/flows.ts";
 import { shell } from "../../apps/ops/src/content.ts";
@@ -29,6 +39,7 @@ async function open(page: Page, extra: Answers = {}): Promise<void> {
   await answer(page, {
     "GET /api/flows/{id}": json({ flow: AFTER_THE_DEMO }),
     "GET /api/message-words/{message}": (route) => json(wordsAsked(route.request().url()))(route),
+    "GET /api/flows/{id}/calls/{step}/words": json(callAsked()),
     ...extra,
   });
   await page.goto("/settings/flows/after");
@@ -262,7 +273,7 @@ test("opens a call: what it says, what it finds out, its tries and its hours", a
   await expect(finds).toHaveCSS("border-top-width", "1px");
   await expect(finds).toContainText("Wants a fit");
   await expect(drawer).toContainText("Morning, Evening");
-  await expect(inDrawer(drawer, drawers.atMost(3))).toBeVisible();
+  await expect(inDrawer(drawer, callSaid.tries.value(3, 2))).toBeVisible();
   await expect(inDrawer(drawer, drawers.fromTo("10 am", "7 pm"))).toBeVisible();
   await expect(inDrawer(drawer, DEMO).last()).toBeVisible();
   await drawer.getByText(drawers.languages.hi, { exact: true }).click();
