@@ -5714,6 +5714,20 @@
    "added": "2026-12-24",
    "ref": "test/worker/flows/held-visit-moved.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M519",
+   "class": "messaging",
+   "triggers": [
+    "messaging",
+    "data"
+   ],
+   "check": "automated",
+   "text": "A visit's row that says cancelled may be one a late, charged move replaced: whatever tells a client, or asks whether a visit was called off, leaves out one with a visit_changes row of kind 'replaced', and a hold on a cancelled visit's messages follows only the ways a cancelled visit takes out of a check.",
+   "source": "Logic FAIL on a941a0de9",
+   "added": "2026-12-24",
+   "ref": "test/worker/flows/made-sends.test.ts",
+   "automate": "test"
   }
  ]
 }
