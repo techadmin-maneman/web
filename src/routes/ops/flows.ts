@@ -15,10 +15,9 @@ import { changesIn, flowInFull, listFlows, type Flow } from "../../domain/flows/
 import { stepMessages } from "../../domain/flows/step-messages.ts";
 import { callsToApprove } from "../../domain/flows/call-wordings.ts";
 import { wordingStandings } from "../../domain/messages/wordings.ts";
-import { MESSAGE_CONSENTS } from "../../policy/consents.ts";
 import { FLOW_EVENTS, FlowDefinition, StepLocks } from "../../policy/flows.ts";
 import { mostPressing, WORDING_STANDINGS, type WordingStanding } from "../../policy/wording-standings.ts";
-import { DraftStateSchema } from "./flows.schemas.ts";
+import { DraftStateSchema, StepMessageSchema } from "./flows.schemas.ts";
 
 const ProblemsSchema = z.array(z.string()).openapi({
   description:
@@ -81,43 +80,6 @@ const FlowVersionSchema = z
   })
   .strict()
   .openapi("FlowVersion");
-
-const StepWordsSchema = z
-  .object({
-    body: z.string(),
-    buttons: z.array(z.string()).openapi({
-      description: "What each of its buttons says, in order, but the one that stops messages.",
-    }),
-    stop: z.union([z.string(), z.null()]).openapi({
-      description: "What its button that stops messages says; null for one without it.",
-    }),
-  })
-  .strict()
-  .openapi("FlowMessageWords");
-
-const StepMessageSchema = z
-  .object({
-    template: z.string().openapi({ description: "The message, as a step's `template` names it." }),
-    name: z.union([z.string(), z.null()]).openapi({
-      description: "What ops call one they wrote; null for one of the code's.",
-    }),
-    approved: z.boolean().openapi({ description: "Whether WhatsApp has approved it; one it has not is not sent." }),
-    consent: z.union([z.enum(MESSAGE_CONSENTS), z.null()]).openapi({
-      description: "What the client must have said yes to for it to go; null where nothing is needed.",
-    }),
-    en: z.union([StepWordsSchema, z.null()]).openapi({
-      description: "Null for a sign-in code, whose words are WhatsApp's own.",
-    }),
-    hi: z.union([StepWordsSchema, z.null()]).openapi({ description: "Null where no Hindi is written." }),
-    hi_approved: z.boolean().openapi({
-      description: "Whether WhatsApp has approved the Hindi; until it has, everyone gets the English.",
-    }),
-    new_words: z.union([z.enum(WORDING_STANDINGS), z.null()]).openapi({
-      description: "Where its new words stand; null where it has none.",
-    }),
-  })
-  .strict()
-  .openapi("FlowMessage");
 
 const FlowSchema = z
   .object({
