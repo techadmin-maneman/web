@@ -37,8 +37,10 @@ function toDoOf({ problems, awaiting, draft_changes: changes, first_publish: fir
 }
 
 function Status({ flow }: { flow: FlowSummary }) {
-  const tone = flow.version === null ? "attention" : flow.on ? "done" : "neutral";
-  return <Badge tone={flow.locked ? "neutral" : tone}>{statusOf(flow)}</Badge>;
+  const { locked, version, on } = flow;
+  const published = on ? "done" : "neutral";
+  const tone = version === null ? "attention" : published;
+  return <Badge tone={locked ? "neutral" : tone}>{statusOf(flow)}</Badge>;
 }
 
 const COLUMNS: readonly Column<FlowSummary>[] = [
