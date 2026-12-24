@@ -13,26 +13,22 @@ import { NoValue } from "@maneman/ui/NoValue";
 import { TextButton, textLinkLook } from "@maneman/ui/TextLink";
 import { Notice } from "@maneman/ui/Notice";
 import { Panel } from "@maneman/ui/Panel";
-import { Note } from "@maneman/ui/Note";
 import { Toast } from "@maneman/ui/Toast";
 import { RowHead } from "@maneman/ui/RowHead";
 import { classes } from "@maneman/ui/classes";
 import { CellDetail, columnWidth, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
 import { SortHeads, TableTotal } from "@maneman/ui/TableTools";
-import { type Loaded, useLoad } from "@maneman/ui/useLoad";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { useLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { quantity, sumOf } from "@maneman/web-kit/figures";
 import { rupees, rupeesTyped } from "@maneman/web-kit/money";
-import { errorText } from "@maneman/web-kit/refusal";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import type { components } from "../api-schema.ts";
 import { type TechnicianPay as Pay } from "../api.ts";
 import { technicianPay } from "../content/technician-pay.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
-import { AskFirst } from "../lib/AskFirst.tsx";
 import { csvText } from "../lib/csv.ts";
 import { saveFile } from "../lib/save-file.ts";
 import { useSaid } from "../lib/said.ts";
@@ -40,12 +36,14 @@ import { whoWords } from "../lib/who.ts";
 import { settingsPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import styles from "./pay-statement.module.css";
+import { SendToPayroll } from "./SendToPayroll.tsx";
 import { technicianPayApi } from "./technician-pay-api.ts";
 
 const copy = technicianPay.statement;
 
-type Line = components["schemas"]["PayStatement"]["lines"][number];
-type Payroll = NonNullable<components["schemas"]["PayStatement"]["payroll"]>;
+type Line = Statement["lines"][number];
+type Statement = components["schemas"]["PayStatement"];
+type Payroll = NonNullable<Statement["payroll"]>;
 type Kind = Line["kind"];
 
 /** Every kind of visit pay names. */
@@ -311,76 +309,6 @@ function MonthPick(props: { months: readonly string[]; month: string; onMonth: (
   );
 }
 
-/**
- * Send to payroll for the month, asked first with who it pays and how much; it cannot be sent until those are in. A
- * refusal is said in the question, which stays open: so are the people payroll refused, who are sent again from it.
- */
-function SendToPayroll(props: {
-  readonly month: string;
-  readonly statement: Loaded<components["schemas"]["PayStatement"]>;
-  readonly onRetry: () => void;
-  /** The API has taken the send, `whole` where payroll refused nobody. */
-  readonly onSent: (whole: boolean) => void;
-}) {
-  const { month, statement } = props;
-  const [open, setOpen] = useState(false);
-  const [refusal, setRefusal] = useState<string | null>(null);
-  const [sending, once] = useOneAtATime();
-  const button = useRef<HTMLButtonElement>(null);
-  const close = () => {
-    setOpen(false);
-    requestAnimationFrame(() => button.current?.focus());
-  };
-  const send = () =>
-    once(async () => {
-      setRefusal(null);
-      const answer = await technicianPayApi.sendToPayroll(month);
-      if (!answer.ok) {
-        setRefusal(answer.status === 503 ? copy.payroll.off : errorText(technicianPay.errors, answer));
-        return;
-      }
-      const { refused } = answer.body;
-      if (refused > 0) setRefusal(copy.payroll.refused(refused));
-      else close();
-      props.onSent(refused === 0);
-    });
-  return (
-    <>
-      <Button
-        icon={ACTION_ICONS.send}
-        variant="primary"
-        size="control"
-        ref={button}
-        onClick={() => {
-          setRefusal(null);
-          setOpen(true);
-        }}
-      >
-        {copy.payroll.send}
-      </Button>
-      {open && (
-        <AskFirst
-          title={copy.payroll.ask(copy.monthName(month))}
-          act={copy.payroll.sendMonth(copy.monthName(month))}
-          busy={sending}
-          waits={statement.state !== "loaded"}
-          refusal={refusal}
-          onAct={() => void send()}
-          onClose={close}
-        >
-          {statement.state === "loading" && <PanelLoading />}
-          {statement.state === "failed" && <PanelFailed onRetry={props.onRetry} requestId={statement.requestId} />}
-          {statement.state === "loaded" && <Note>{coveredBy(statement.value.lines)}</Note>}
-        </AskFirst>
-      )}
-    </>
-  );
-}
-
-/** Whom a month's lines pay and how much: "3 technicians · Rs. 1,24,800". */
-const coveredBy = (lines: readonly Line[]): string =>
-  copy.payroll.covers(copy.totalOf(byTechnician(lines).length), rupees(sumOf(lines, (line) => line.amount ?? 0)));
-
 const LOADING = { state: "loading" } as const;
 
 export function PayStatement({ pay }: { pay: Pay }) {
@@ -388,15 +316,13 @@ export function PayStatement({ pay }: { pay: Pay }) {
   // A month's pay is drawn up once it has ended, so the last one is shown first.
   const [month, setMonth] = useState(months[1] ?? pay.today.slice(0, 7));
   const load = useCallback(() => technicianPayApi.payStatement(month), [month]);
-  const [loaded, retry] = useLoad(load);
-  // The month shown before stays while the next is read: a month is never sent or saved on another's
-  // figures.
-  const ofMonth = loaded.state === "loaded" && loaded.value.month !== month ? LOADING : loaded;
+  const [read, retry, answered, reread] = useLoad(load);
+  // The month before is still the one read while the next is out: it is never shown, saved or sent as this one.
+  const loaded = read.state === "loaded" && read.value.month !== month ? LOADING : read;
   useHeaderSub(copy.monthHead(month, month === months[0]));
   const lines = loaded.state === "loaded" ? loaded.value.lines : [];
-  const ownLines = ofMonth.state === "loaded" ? ofMonth.value.lines : [];
   // Kept in its place while a month loads, so the page's head does not move beneath a finger.
-  const downloads = ofMonth.state === "loading" || ownLines.length > 0;
+  const downloads = loaded.state === "loading" || lines.length > 0;
   // A month goes to payroll once it has ended, by Finance who may send everyone's.
   const maySend = useAccess().mayCall("POST /api/technician-pay/send-to-payroll") && month !== months[0];
   const [said, say] = useSaid();
@@ -411,11 +337,10 @@ export function PayStatement({ pay }: { pay: Pay }) {
           {maySend && (
             <SendToPayroll
               month={month}
-              statement={ofMonth}
-              onRetry={retry}
+              onRead={answered}
               onSent={(whole) => {
                 say(whole ? copy.payroll.sentNow : null);
-                retry();
+                if (whole) void reread();
               }}
             />
           )}
@@ -424,9 +349,9 @@ export function PayStatement({ pay }: { pay: Pay }) {
               icon={ACTION_ICONS.download}
               variant="outline"
               size="control"
-              disabled={ownLines.length === 0}
+              disabled={lines.length === 0}
               onClick={() => {
-                saveFile(copy.fileName(month), statementCsv(ownLines), "text/csv");
+                saveFile(copy.fileName(month), statementCsv(lines), "text/csv");
               }}
             >
               {copy.download}
