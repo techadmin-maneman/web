@@ -19,6 +19,12 @@ const DUE_AT = `strftime('%Y-%m-%dT%H:%M:%fZ', ${DUE_DAY}, '-330 minutes')`;
 /** When a client came to be due: the first day the reminder may go, or the close of the visit where that came after it. */
 const cameDueAt = (flow: FlowToRun, pass: Pass): string => `MAX(${firstWaitSql(DUE_AT, flow, pass)}, a.synced_at)`;
 
+/** The same for a flow ops made, which names no day of its own: the days ahead ops set, from `hour`. */
+export const cameDueFrom = ({ valueOf }: Pass, hour: number): string => {
+  const days = valueOf({ setting: "booking_days", key: "reminder_before_due" }) ?? 0;
+  return `MAX(strftime('%Y-%m-%dT%H:%M:%fZ', ${DUE_DAY}, '-${String(days)} days', '${String(hour * 60 - 330)} minutes'), a.synced_at)`;
+};
+
 const startOf = (day: string): string => indiaInstant(day, "00:00").toISOString();
 
 export const NEXT_SERVICE: Source = {

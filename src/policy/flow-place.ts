@@ -81,11 +81,11 @@ function readPaths({ steps, asides = [] }: Placed): Path[] {
 }
 
 /** The first fall-off of where they stand that has come about and was not used in this look. */
-function fallAt(flow: Placed, step: string, facts: RunNow["facts"], used: ReadonlySet<string>) {
+function fallAt(flow: Placed, step: string, run: RunNow, used: ReadonlySet<string>) {
   const on = pathsOf(flow).filter(({ own }) => own.has(step));
   const ofFlow = flow.falls.filter((fall) => !("next" in fall && on.some(({ own }) => own.has(fall.next))));
   return [...on.flatMap(({ falls }) => falls), ...ofFlow].find(
-    (fall) => !used.has(fall.id) && hasCome(fall.happens, facts),
+    (fall) => !used.has(fall.id) && hasCome(fall.happens, run),
   );
 }
 
@@ -99,8 +99,8 @@ function backTo(paths: readonly Path[], left: string | null, step: string): stri
  * Whether something has come that takes someone at this step off a path aside, back to the step a fall-off took them from,
  * which only their place says. A path under a check needs none, as it asks that check again.
  */
-export function isTakenBack(flow: Placed, step: string, facts: RunNow["facts"]): boolean {
-  const fall = fallAt(flow, step, facts, new Set());
+export function isTakenBack(flow: Placed, step: string, run: RunNow): boolean {
+  const fall = fallAt(flow, step, run, new Set());
   if (fall === undefined || !("back" in fall)) return false;
   return pathsOf(flow).some(({ falls, check }) => check === null && falls.includes(fall));
 }
@@ -243,8 +243,29 @@ function judge(flow: Placed, step: Action, run: RunNow, at: Clock): { readonly i
   return { is: instant < span.to && !isTooNew ? "open" : "stands", after: wait.id };
 }
 
-/** Where the checks since the wait begin; the step itself where its waits lead to different ones, as it is not known which. */
+/** The step after the last done of those that led at once to this one, with nothing waited for since; undefined for none. */
+function sinceLastDone(flow: Placed, step: Action, run: RunNow): string | undefined {
+  const done = flow.steps.flatMap((each) => {
+    const settled = run.done.get(each.id);
+    if (settled === undefined || isBranch(each) || isWait(each) || isEnd(each)) return [];
+    const next = pastDone(each, run);
+    if (next === undefined || !leadsAtOnce(flow, next, step.id)) return [];
+    return [{ id: each.id, next, at: settled.at.getTime() }];
+  });
+  const [last] = done
+    .filter(({ next }) => !done.some((other) => leadsAtOnce(flow, next, other.id)))
+    .toSorted((a, b) => b.at - a.at);
+  return last?.next;
+}
+
+/**
+ * Where the checks before a step it has stood at are asked again from: after the last step done since, as a check above a
+ * message that went would find that message, or else since the wait; the step itself where its waits lead to different
+ * ones, as it is not known which.
+ */
 function askedFrom(flow: Placed, step: Action, run: RunNow, at: Clock): string {
+  const since = sinceLastDone(flow, step, run);
+  if (since !== undefined) return since;
   const nexts = new Set(waitsBefore(flow, step.id).map(({ next }) => next));
   const wait = judgedBy(flow, step, run, at);
   return wait === undefined || (nexts.size > 1 && nexts.has(wait.next)) ? step.id : wait.next;
@@ -267,7 +288,8 @@ function isCountedFrom(flow: Placed, step: Action, run: RunNow, at: Clock): bool
 
 /**
  * Takes a run on from where it stands, one not looked at yet from the flow's first step. One that stood at a message has
- * the checks since the wait before it asked again: what they found may have changed while it waited for its hour.
+ * the checks since the step or the wait before it asked again: what they found may have changed while it waited for its
+ * hour.
  */
 export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reached {
   const paths = pathsOf(flow);
@@ -292,7 +314,7 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reac
     const step = flow.steps.find((each) => each.id === id);
     if (step === undefined) return stop();
     if (isEnd(step)) return stop({ step: null, left: null, ended: fell ? "left" : step.outcome });
-    const fall = fallAt(flow, id, run.facts, used);
+    const fall = fallAt(flow, id, run, used);
     if (fall !== undefined) {
       used.add(fall.id);
       fell = true;

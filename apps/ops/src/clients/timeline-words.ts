@@ -15,6 +15,7 @@ import { customOrders } from "../content/custom-orders.ts";
 import { leads } from "../content/leads.ts";
 import { timeline as copy } from "../content/timeline.ts";
 import { tryOnChosen } from "../content/try-ons.ts";
+import { messageKindName } from "../lib/message-kind.ts";
 import { taskTabOf } from "../lib/task-links.ts";
 import { staffName } from "../lib/who.ts";
 import { clientPath, type ClientTab } from "../route.ts";
@@ -175,6 +176,14 @@ function saidOf(line: Line, about: About): Said {
     case "call": {
       const said = { what: copy.call.what(line.result, line.seconds), text: noteOf(line), beside: line.flow };
       return { icon: ACTION_ICONS.phoneOutgoing, ...said, opens: null };
+    }
+    case "message": {
+      const said = {
+        what: copy.message(line.called ?? messageKindName(line.message)),
+        text: line.text,
+        beside: line.flow,
+      };
+      return { icon: ACTION_ICONS.send, ...said, opens: "messages" };
     }
     case "follow_up": {
       const due = line.due === null ? null : nearOf(line.due, about.today);

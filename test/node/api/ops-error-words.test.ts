@@ -11,6 +11,7 @@ import { ANY_ROUTE } from "../../any-route.ts";
 /** Codes a console route answers that the console has no words of its own for, and why none are needed. */
 const UNSAID: Readonly<Record<string, string>> = {
   rate_limited: "POST /api/client-errors only: a page's own report of an error, which nobody sees answered",
+  shares_start: "asked of a flow ops made alone, and no screen makes one yet",
 };
 
 interface Response {

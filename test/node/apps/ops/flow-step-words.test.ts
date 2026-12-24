@@ -148,4 +148,12 @@ describe("the Flows page's words for a step", () => {
       byVisit.filter((event) => !/visit|technician|service|fit|demo|client_not_home|nothing_to_pay/.test(event)),
     ).toEqual([]);
   });
+
+  it("says all a flow is for, as all of it must be true of someone", () => {
+    const flow = flowRead("after");
+    const only_for = ["lead" as const, "own_patch" as const, { came_by: "link-one" }];
+    expect(whoWords({ ...flow, definition: { ...flow.definition, only_for } })).toBe(
+      "Leads, they wear their own hair patch and came by a campaign link",
+    );
+  });
 });

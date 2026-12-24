@@ -1,8 +1,8 @@
 // What reached a merged record after its merge (docs/decisions/0397-merging-two-clients.md): a booking, a message or a
 // touch whose request had read whose it was a moment before. The hourly pass moves it to the kept client, as the merge
 // did with the rest, the invite they came by and their word on being measured too, and works out their visits and how
-// they found us again; it ends a session begun meanwhile, and deletes the files the merge could not. Run twice, it
-// changes nothing more.
+// they found us again, and it ends a session begun meanwhile. Another deletes the files the merge could not. Run twice,
+// neither changes anything more.
 
 import { failureReason, type Logger } from "../../log.ts";
 import { refreshAttribution } from "../attribution/attribution.ts";
@@ -21,35 +21,40 @@ import { letMergedFilesGo, type FilesEnv } from "./merged-files.ts";
 /** A request lives minutes; a day also covers a message the queue goes on trying. */
 const LATE_MS = 24 * 60 * 60_000;
 /**
- * The merges one run deletes files for, and moves rows for, which is a batch of a hundred statements
+ * The merges one run deletes files for. Rows are moved for one, which is a batch of a hundred statements
  * (CRON_STATEMENTS_PER_RUN, scripts/lib/usage-budget.ts). More than a run takes are taken in no order, so one that fails,
  * or holds a thing of its own for good, keeps no other waiting.
  */
 const FILES_PER_RUN = 7;
-const MOVES_PER_RUN = 1;
 
 const FROM_MERGES_SINCE = `FROM people m JOIN people k ON k.id = m.merged_into
   WHERE m.erased_at >= ?1 AND k.erased_at IS NULL`;
 const since = (now: Date): string => new Date(now.getTime() - LATE_MS).toISOString();
 
 /** Moves what came late to a record merged in the last day; the number of rows moved. */
-export async function moveLateRows(env: FilesEnv, now: Date, log: Logger): Promise<number> {
+export async function moveLateRows(db: D1Database, now: Date, log: Logger): Promise<number> {
+  const pair = await db
+    .prepare(
+      `SELECT m.id AS merged, k.id AS kept ${FROM_MERGES_SINCE} AND ${reachedSinceSql("m.id")} ORDER BY random() LIMIT 1`,
+    )
+    .bind(since(now))
+    .first<Pair>();
+  return pair === null ? 0 : unlessItFails(pair, log, () => moveLateRowsOf(db, pair, now));
+}
+
+/** Deletes the files left of the records merged in the last day. */
+export async function letLateFilesGo(env: FilesEnv, now: Date, log: Logger): Promise<void> {
   const { results: pairs } = await env.DB.prepare(
-    `SELECT m.id AS merged, k.id AS kept, ${reachedSinceSql("m.id")} AS late ${FROM_MERGES_SINCE}
-      ORDER BY late DESC, random() LIMIT ?2`,
+    `SELECT m.id AS merged, k.id AS kept ${FROM_MERGES_SINCE} ORDER BY random() LIMIT ?2`,
   )
     .bind(since(now), FILES_PER_RUN)
-    .all<Pair & { readonly late: number }>();
-  let moved = 0;
-  for (const pair of pairs.filter(({ late }) => late === 1).slice(0, MOVES_PER_RUN))
-    moved += await unlessItFails(pair, log, () => moveLateRowsOf(env.DB, pair, now));
+    .all<Pair>();
   for (const pair of pairs) {
     await unlessItFails(pair, log, async () => {
       await letMergedFilesGo(env, pair, now);
       return 0;
     });
   }
-  return moved;
 }
 
 /**

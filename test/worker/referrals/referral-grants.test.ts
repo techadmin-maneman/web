@@ -83,6 +83,8 @@ describe("the grant", () => {
     expect(settled).toMatchObject({ granted: 1, held: 0, expired: 0 });
     expect(settled.messageIds).toHaveLength(2);
     expect(await state()).toEqual({ grant_state: "granted", fraud_signals: null });
+    const given = await env.DB.prepare("SELECT granted_at FROM referral_attributions").first();
+    expect(given).toEqual({ granted_at: NOW.toISOString() });
     // 365 days on, to the end of that day in India: the date the referrer is told.
     const expiry = "2027-09-21T18:29:59.999Z";
     expect(await creditBalance(env.DB, FRIEND, NOW)).toEqual({ visits: 3, earliestExpiry: expiry, expiringFirst: 3 });

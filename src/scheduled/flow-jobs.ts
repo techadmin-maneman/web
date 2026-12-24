@@ -8,6 +8,7 @@ import { ALERT_WORDS } from "../config/alert-words.ts";
 import type { MessagingMessage } from "../config/pipeline.ts";
 import type { ReminderHours } from "../domain/cities/city-rules.ts";
 import { serveCalls } from "../domain/calls/placing-calls.ts";
+import { madeSources, serveMadeFlows } from "../domain/flows/made-flows.ts";
 import { moveAll, moveTold } from "../domain/flows/moving.ts";
 import type { Pass, Source } from "../domain/flows/pass.ts";
 import { TIMED_SOURCES } from "../domain/flows/sources.ts";
@@ -28,23 +29,29 @@ export async function sendDue(
   return finish({ env, deps, log }, await serveTimed(given, sources), requestId);
 }
 
-/** Queues what a pass wrote, and tells ops once of each flow that cannot be walked. How many messages it wrote. */
+/**
+ * Queues what a pass wrote, and tells ops once of each flow that cannot be walked. The alerts of those that are well are
+ * closed in one write with `closes`, however many flows there are. How many messages it wrote.
+ */
 async function finish(
   { env, deps, log }: Pick<CronContext, "env" | "deps" | "log">,
   { messages, flows }: TimedDone,
   requestId: string,
+  closes: readonly string[] = [],
 ): Promise<number> {
   const requests = messages.map((id) => ({
     body: { message_id: id, request_id: requestId } satisfies MessagingMessage,
   }));
   await enqueueBatch(env.MESSAGE_QUEUE, requests, { log, ifLost: "sweeper" });
+  const well = [
+    ...closes,
+    ...flows.flatMap(({ id, problems }) => (problems.length === 0 ? [`flow_stopped:${id}`] : [])),
+  ];
+  if (well.length > 0) await deps.resolveAlert(...well);
   for (const { id, name, problems } of flows) {
     const key = `flow_stopped:${id}`;
     const [problem] = problems;
-    if (problem === undefined) {
-      await deps.resolveAlert(key);
-      continue;
-    }
+    if (problem === undefined) continue;
     log.error("flow_stopped", { flow: id, problems });
     await deps.alertOnce({ key, message: ALERT_WORDS.flow_stopped({ flow: name, problem }) });
   }
@@ -68,18 +75,51 @@ async function messageWordsJob({ env, deps, config, log, budget }: CronContext):
   if ((await readAnswers(context)) !== null) await submitApproved(context);
 }
 
-/** The flows' calls. While messages are off, one that would follow a call waits, as every message of a flow does. */
-async function flowCallsJob({ env, deps, config, log, inputs, budget }: CronContext): Promise<void> {
-  const makePass = async (): Promise<Pass> => {
+/** What a minute's pass is made with. While messages are off, one that is due waits, as every message of a flow does. */
+const passOfMinute =
+  ({ env, deps, config, log, inputs }: CronContext) =>
+  async (): Promise<Pass> => {
     const figures = await inputs();
     const hours = await hoursOf(env.DB, figures.reminderHour);
     const pass = passOf({ db: env.DB, now: deps.now(), log, hours, figures });
     return config.settings.messaging.enabled ? pass : { ...pass, kinds: { call: callStep } };
   };
-  const calling = { provider: deps.calling, settings: config.settings.calling, requestId: "flow-calls", budget };
-  const done = await serveCalls(env.DB, makePass, TIMED_SOURCES, calling);
-  const count = await finish({ env, deps, log }, done, calling.requestId);
+
+async function takeMadeOn(context: CronContext, made: readonly Source[]): Promise<void> {
+  const requestId = "made-flows";
+  const count = await finish(context, await serveMadeFlows(context.env.DB, passOfMinute(context), made), requestId);
+  if (count > 0) context.log.info("messages_of_made_flows_queued", { count });
+}
+
+async function placeCalls(context: CronContext, made: readonly Source[]): Promise<void> {
+  const { env, deps, config, log, budget, inputs } = context;
+  const { calling: settings } = config.settings;
+  const limits = async () => {
+    const { callTimes, personLimits } = await inputs();
+    return { ...callTimes, talks: personLimits.talks, unanswered: personLimits.unanswered };
+  };
+  const calling = { provider: deps.calling, settings, budget, requestId: "flow-calls", limits };
+  const done = await serveCalls(env.DB, passOfMinute(context), [...TIMED_SOURCES, ...made], calling);
+  const keyOf = (id: string) => `flow_hours:${id}`;
+  for (const { id, name, never, waiting } of done.hours) {
+    if (never) await deps.alertOnce({ key: keyOf(id), message: ALERT_WORDS.flow_hours({ flow: name, waiting }) });
+  }
+  const met = done.hours.flatMap(({ id, never }) => (never ? [] : [keyOf(id)]));
+  const count = await finish({ env, deps, log }, done, calling.requestId, met);
   if (count > 0) log.info("messages_after_calls_queued", { count });
+}
+
+/**
+ * The flows ops made, then every flow's calls, which go on where the first fails. One job, as the record each job keeps
+ * is two of the statements a minute may send (scripts/lib/usage-budget.ts).
+ */
+async function flowCallsJob(context: CronContext): Promise<void> {
+  const made = await madeSources(context.env.DB);
+  try {
+    await takeMadeOn(context, made);
+  } finally {
+    await placeCalls(context, made);
+  }
 }
 
 export const FLOW_JOBS: readonly CronJob[] = [

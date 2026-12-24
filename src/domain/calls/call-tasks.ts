@@ -1,14 +1,19 @@
 // What the assistant's calls leave Care to do (docs/decisions/0441-calls-in-the-flows.md): someone who asked for a
 // person, and a call nobody can say was made, or what was said on it. Each goes once a call to them is logged that
-// reached them.
+// reached them, or they ask us not to call.
 
+import { askedNotSql } from "../../lib/asked-not.ts";
+import { SAID_RESULTS } from "../../policy/calls.ts";
 import { REACHED_THEM } from "../../policy/leads.ts";
+import { mayBeCalledSql } from "../messages/call-stops.ts";
 
 /** How long a call may be placed with no word of it, and be under way with no result, before Care are asked to call. */
 const NO_WORD = "-30 minutes";
 const NO_RESULT = "-1 day";
 
 const reachedThem = REACHED_THEM.map((outcome) => `'${outcome}'`).join(", ");
+
+const talkedOf = SAID_RESULTS.flatMap((result) => (result === "wrong_number" ? [] : `'${result}'`)).join(", ");
 
 type CallGroup = "asked_for_person" | "call_not_known";
 
@@ -28,7 +33,8 @@ const callTask = (
   `SELECT '${group}' AS "group", c.id AS id, c.person_id AS person_id, pe.name AS person_name, NULL AS detail,
          ${facts} AS facts, ${since} AS since, NULL AS due_by, '' AS episode
     FROM calls c JOIN people pe ON pe.id = c.person_id
-   WHERE (${rule}) AND pe.erased_at IS NULL AND ${isOpenSql(group, "c", from)}`;
+   WHERE (${rule}) AND pe.erased_at IS NULL AND NOT ${askedNotSql("c.person_id")} AND ${mayBeCalledSql("c.person_id")}
+     AND ${isOpenSql(group, "c", from)}`;
 
 export const ASKED_FOR_PERSON = callTask(
   "asked_for_person",
@@ -50,6 +56,10 @@ const answeredNotKnown = (c: string): string => `${c}.state = 'ended' AND ${c}.r
 /** The same, with nobody having reached them since: no other call of theirs goes until somebody has. */
 export const holdsNextSql = (c: string): string =>
   `${answeredNotKnown(c)} AND ${isOpenSql("call_not_known", c, `${c}.placed_at`)}`;
+
+/** Whether they were talked to on the call `c`, as far as anyone can tell. A wrong number is somebody else's. */
+export const talkedSql = (c: string): string =>
+  `(${answeredNotKnown(c)} OR ${c}.state = 'ended' AND ${c}.result IN (${talkedOf}))`;
 
 export const CALLS_NOT_KNOWN = callTask(
   "call_not_known",

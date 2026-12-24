@@ -6,14 +6,18 @@ import type { Rows } from "../../lib/rows.ts";
 import { storedJson } from "../../lib/stored-json.ts";
 import type { Logger } from "../../log.ts";
 import type { PublishFault } from "../../policy/flow-checks.ts";
-import { unansweredIn } from "../../policy/flow-answers.ts";
+import { unansweredIn, unansweredInMade } from "../../policy/flow-answers.ts";
+import { nightProblems } from "../../policy/flow-daytime.ts";
 import { flowChanges } from "../../policy/flow-diff.ts";
-import { editProblems } from "../../policy/flow-edits.ts";
-import { ENGINE, FlowDefinition, StepLocks } from "../../policy/flows.ts";
+import { editProblems, madeEditProblems, textOf } from "../../policy/flow-edits.ts";
+import { FlowDefinition, StepLocks } from "../../policy/flows.ts";
 import { auditStatementWhen, opsEntry, type AuditAction, type Written } from "../platform/audit.ts";
 import { enterStarted, newlyStarted } from "./coming.ts";
 import { faultsNow, markOf } from "./draft-state.ts";
 import { settingValues } from "./flows.ts";
+import { publishedAs, putInForce } from "./publishing.ts";
+import { goingOff, type Others, type Unchosen } from "./sharing.ts";
+import { enterIfAble } from "./switching.ts";
 
 /** An edit of a flow, by the mark of the text it was made from. */
 interface Edit extends Written {
@@ -31,12 +35,15 @@ type Refused =
 
 interface Standing {
   readonly locks: StepLocks | null;
-  readonly live: { readonly version: number; readonly definition: FlowDefinition };
+  /** Whether ops made it, rather than a release. */
+  readonly made: boolean;
+  /** Null before the first publish of one ops made. */
+  readonly live: { readonly version: number; readonly definition: FlowDefinition } | null;
   /** Null without one; its text as it is stored. */
   readonly draft: { readonly version: number; readonly text: string } | null;
 }
 
-type Row = Pick<Rows["flows"], "locked" | "step_locks"> &
+type Row = Pick<Rows["flows"], "locked" | "step_locks" | "made_at" | "begins_at"> &
   Pick<Rows["flow_versions"], "version" | "definition" | "live_at">;
 
 function read<T>(parse: () => T): T | null {
@@ -51,28 +58,28 @@ function read<T>(parse: () => T): T | null {
 async function standingOf(db: D1Database, { id, based_on }: Edit): Promise<Standing | Refused> {
   const { results } = await db
     .prepare(
-      `SELECT f.locked, f.step_locks, v.version, v.definition, v.live_at FROM flows f
+      `SELECT f.locked, f.step_locks, f.made_at, f.begins_at, v.version, v.definition, v.live_at FROM flows f
        JOIN flow_versions v ON v.flow_id = f.id WHERE f.id = ?1 ORDER BY v.version DESC`,
     )
     .bind(id)
     .all<Row>();
   const [first] = results;
   if (first === undefined) return { kind: "gone" };
-  const live = results.find((row) => row.live_at !== null);
+  const made = first.made_at !== null;
+  const live = results.find((row) => row.live_at !== null) ?? null;
   const definition =
-    live === undefined ? null : read(() => storedJson(FlowDefinition, live.definition, "flow_versions.definition"));
-  if (first.locked === 1 || live === undefined || definition === null) return { kind: "locked" };
+    live === null ? null : read(() => storedJson(FlowDefinition, live.definition, "flow_versions.definition"));
+  const neverPublished = made && first.begins_at === null;
+  if (first.locked === 1 || (definition === null && !neverPublished)) return { kind: "locked" };
   const draft = results.find((row) => row.live_at === null) ?? null;
-  if ((await markOf((draft ?? live).definition)) !== based_on) return { kind: "moved" };
+  if ((await markOf((draft ?? live ?? first).definition)) !== based_on) return { kind: "moved" };
   return {
     locks: read(() => storedJson(StepLocks, first.step_locks, "flows.step_locks")),
-    live: { version: live.version, definition },
+    made,
+    live: live === null || definition === null ? null : { version: live.version, definition },
     draft: draft === null ? null : { version: draft.version, text: draft.definition },
   };
 }
-
-/** Whether the version in force is still the one the edit was held against, for a write's WHERE. */
-const STILL_LIVE = `(SELECT MAX(l.version) FROM flow_versions l WHERE l.flow_id = ?1 AND l.live_at IS NOT NULL)`;
 
 /** True right after a change that landed: another's, which left the rows as this one would have, writes no entry here. */
 const ITS_OWN = { sql: "changes() = 1", binds: [] };
@@ -110,10 +117,18 @@ function discard(db: D1Database, edit: Edit, draft: NonNullable<Standing["draft"
 }
 
 /** Why an edit of a flow may not stand beside the version in force; empty where it may. */
-const refusedBy = (id: string, { live, locks }: Standing, now: FlowDefinition): string[] => [
-  ...editProblems(live.definition, now, locks),
-  ...unansweredIn(id, live.definition, now),
-];
+function refusedBy(id: string, { live, locks, made }: Standing, now: FlowDefinition): string[] {
+  if (made || live === null) return [...madeEditProblems(now), ...unansweredInMade(now)];
+  return [...editProblems(live.definition, now, locks), ...unansweredIn(id, live.definition, now)];
+}
+
+/** How many changes a version holds; null with none in force to hold it against. */
+const changesOf = ({ live }: Standing, now: FlowDefinition): number | null =>
+  live === null ? null : flowChanges(live.definition, now).length;
+
+/** Whether an edit says what the version in force does. What starts one ops made is no change the page counts. */
+const saysTheSame = ({ live, made }: Standing, now: FlowDefinition): boolean =>
+  live !== null && flowChanges(live.definition, now).length === 0 && (!made || textOf(live.definition) === textOf(now));
 
 /** Keeps an edit as the flow's draft. One that says what the version in force says leaves no draft. */
 export async function saveDraft(
@@ -123,12 +138,15 @@ export async function saveDraft(
   const standing = await standingOf(db, edit);
   if ("kind" in standing) return standing;
   const { live, draft } = standing;
-  const problems = refusedBy(edit.id, standing, edit.definition);
+  const problems = [...refusedBy(edit.id, standing, edit.definition), ...nightProblems(edit.definition)];
   if (problems.length > 0) return { kind: "refused", problems };
-  const changes = flowChanges(live.definition, edit.definition).length;
-  if (changes === 0) return draft === null ? { kind: "done" } : landedOr(await discard(db, edit, draft));
+  if (saysTheSame(standing, edit.definition)) {
+    return draft === null ? { kind: "done" } : landedOr(await discard(db, edit, draft));
+  }
   const text = JSON.stringify(edit.definition);
   if (text === draft?.text) return { kind: "done" };
+  const last = live?.version ?? 0;
+  const changes = changesOf(standing, edit.definition);
   const change =
     draft === null
       ? db
@@ -136,7 +154,7 @@ export async function saveDraft(
             `INSERT INTO flow_versions (flow_id, version, definition)
              SELECT ?1, ?2 + 1, ?3 WHERE ?2 = (SELECT MAX(version) FROM flow_versions WHERE flow_id = ?1)`,
           )
-          .bind(edit.id, live.version, text)
+          .bind(edit.id, last, text)
       : db
           .prepare(
             `UPDATE flow_versions SET definition = ?3
@@ -147,7 +165,7 @@ export async function saveDraft(
     await wrote(db, edit, {
       change,
       action: "flow.draft",
-      detail: { version: draft?.version ?? live.version + 1, changes },
+      detail: { version: draft?.version ?? last + 1, ...(changes === null ? {} : { changes }) },
     }),
   );
 }
@@ -155,19 +173,22 @@ export async function saveDraft(
 export async function discardDraft(db: D1Database, edit: Edit): Promise<{ readonly kind: "done" } | Refused> {
   const standing = await standingOf(db, edit);
   if ("kind" in standing) return standing;
+  // The draft is all there is of a flow never published: it is deleted instead (./publishing.ts).
+  if (standing.live === null) return { kind: "locked" };
   return standing.draft === null ? { kind: "moved" } : landedOr(await discard(db, edit, standing.draft));
 }
 
 /**
  * Puts the draft in force, held once more to the locks and to every check, as they stand now. A client part-way goes on
- * by the version they started on, one whose first wait is still to come among them. Its engine is this release's, whatever it holds: the one before serves only its
- * own versions' waits, so it passes over this one (docs/decisions/0441-calls-in-the-flows.md).
+ * by the version they started on, one whose first wait is still to come among them.
  */
 export async function publishDraft(
   db: D1Database,
-  edit: Edit,
+  edit: Edit & { readonly others: Others },
   log: Logger,
-): Promise<{ readonly kind: "done" } | Refused | { readonly kind: "faults"; readonly faults: PublishFault[] }> {
+): Promise<
+  { readonly kind: "done" } | Refused | Unchosen | { readonly kind: "faults"; readonly faults: PublishFault[] }
+> {
   const standing = await standingOf(db, edit);
   if ("kind" in standing) return standing;
   const { locks, live, draft } = standing;
@@ -176,26 +197,19 @@ export async function publishDraft(
   if (definition === null) return { kind: "faults", faults: [{ check: "whole", problem: "it cannot be read" }] };
   const valueOf = await settingValues(db);
   const faults: PublishFault[] = [
-    ...(await faultsNow(db, edit.id, definition, { locks, valueOf, was: live.definition })),
+    ...(await faultsNow(db, edit.id, definition, { locks, valueOf, was: live?.definition ?? null })),
     ...refusedBy(edit.id, standing, definition).map((problem) => ({ check: "whole" as const, problem })),
   ];
   if (faults.length > 0) return { kind: "faults", faults };
-  const reads = { db, now: edit.now, log, valueOf };
-  await enterStarted(reads, { id: edit.id, ...live });
-  const at = edit.now.toISOString();
-  // A release may have brought a version since the draft was begun: the highest is the one in force.
-  const version = Math.max(draft.version, live.version + 1);
-  const entered = await newlyStarted(reads, { id: edit.id, ...live }, { id: edit.id, version, definition });
-  const publish = {
-    change: db
-      .prepare(
-        `UPDATE flow_versions SET version = ?7, live_at = ?4, published_at = ?4, published_by = ?5,
-             engine = ${String(ENGINE)}
-           WHERE flow_id = ?1 AND version = ?2 AND live_at IS NULL AND definition = ?3 AND ?6 = ${STILL_LIVE}`,
-      )
-      .bind(edit.id, draft.version, draft.text, at, edit.actor.id, live.version, version),
-    action: "flow.publish",
-    detail: { version, changes: flowChanges(live.definition, definition).length },
-  } as const;
-  return landedOr(await wrote(db, edit, publish, entered));
+  const [reads, was] = [{ db, now: edit.now, log, valueOf }, live === null ? null : { id: edit.id, ...live }];
+  return putInForce(db, {
+    ...{ id: edit.id, actor: edit.actor, requestId: edit.requestId, now: edit.now, others: edit.others },
+    ...{ draft: { ...draft, definition }, live, changes: changesOf(standing, definition) },
+    before: async () => {
+      for (const other of goingOff(edit.others)) await enterIfAble(reads, other);
+      if (was === null) return [];
+      await enterStarted(reads, was);
+      return newlyStarted(reads, was, { id: edit.id, version: publishedAs(draft, live), definition });
+    },
+  });
 }

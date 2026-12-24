@@ -118,4 +118,18 @@ describe("our own provider", () => {
     expect(await readAs(said)).toMatchObject({ result: "failed", seconds: 1 });
     expect(await readAs({ ...said, conversation_duration: 12 })).toMatchObject({ result: "failed", seconds: 12 });
   });
+
+  // Care call them: rung again, whatever they asked would be lost.
+  it.each([
+    ["no-answer", "no_answer", {}],
+    ["busy", "busy", {}],
+    ["completed", "voicemail", { termination_reason: "voicemail_detected" }],
+  ])("takes a call %s where they spoke and the result is none of ours as answered", async (status, plain, how) => {
+    const spoke = { status, ...how, transcript: "assistant: Hello\nuser: Not now" };
+    const unknown = { extracted_data: { result: "rang_off" } };
+    expect(await readAs({ ...spoke, ...unknown })).toMatchObject({ result: "failed", seconds: 1 });
+    // A greeting may read as their words, and a word of the agent's as a talk: neither alone is one.
+    expect(await readAs(spoke)).toMatchObject({ result: plain });
+    expect(await readAs({ ...spoke, ...unknown, transcript: "assistant: Hello" })).toMatchObject({ result: plain });
+  });
 });

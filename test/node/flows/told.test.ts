@@ -4,6 +4,7 @@
 import { globSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { wroteAtSql } from "../../../src/domain/flows/open-runs.ts";
 import type { Pass } from "../../../src/domain/flows/pass.ts";
 import { databaseThrough } from "../database/migrations.ts";
 import { SOURCES } from "./sources.ts";
@@ -37,7 +38,10 @@ const SET_ONCE = new Set([
   "granted",
 ]);
 
-const facts = SOURCES.flatMap(([source]) => Object.values(source.reads(pass, () => "?1").facts)).join("\n");
+const facts = [
+  ...SOURCES.flatMap(([source]) => Object.values(source.reads(pass, () => "?1").facts)),
+  wroteAtSql("r"),
+].join("\n");
 const consents = "FROM consents c WHERE c.person_id";
 const tables = [
   ...new Set([...`${facts}\n${consents}`.matchAll(/(?:FROM|JOIN) ([a-z_]+)/g)].map(([, name]) => name ?? "")),
@@ -61,8 +65,14 @@ function besideTold(counted: RegExp): string[] {
   const beside = globSync("src/**/*.ts").flatMap((file) => {
     const text = readFileSync(file, "utf8");
     if (!counted.test(text)) return [];
-    const written = [...text.matchAll(/(INSERT|UPDATE)(?: OR [A-Z]+)?( INTO)? ([a-z_]+)/g)];
+    const written = [...text.matchAll(/(INSERT|UPDATE)(?: OR [A-Z]+)?( INTO)? ([a-z_]+)([^`"]*)/g)];
     return written
+      .filter(([, verb, , table = "", rest = ""]) => {
+        // An update is told of by the columns it sets; one whose columns are put in as it runs may set any.
+        const sets = rest.split("WHERE")[0] ?? "";
+        const isTold = changedOf(table).some((column) => new RegExp(`\\b${column} = `).test(sets));
+        return verb === "INSERT" || isTold || /SET\s+(?:\$\{|\()/.test(sets);
+      })
       .map(([, verb, into = "", table]) => `${verb}${into} ${table}`)
       .filter((write) => told.has(write))
       .map((write) => `${file.replaceAll("\\", "/")}: ${write}`);
@@ -118,7 +128,9 @@ describe("what tells the flows of a change", () => {
 
   it("writes no row beside a statement whose changed rows are counted as exactly one", () => {
     expect(besideTold(/changes(?: \?\? 0\))? [!=]== 1/)).toEqual([
-      // Neither is the one counted: an order made, and a visit cancelled once the change is claimed.
+      // None is the one counted: a chat a message is filed in, an order made, and a visit cancelled once the change is
+      // claimed.
+      "src/domain/care/file-inbound.ts: UPDATE conversations",
       "src/domain/purchasing/custom-orders.ts: INSERT INTO custom_orders",
       "src/domain/visits/visit-cancel.ts: UPDATE appointments",
     ]);

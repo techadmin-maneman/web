@@ -6,6 +6,7 @@
 import { indiaDate } from "../lib/india-time.ts";
 import { cameAt, cameIfBefore, hadCome, openSpan, type Late, type Length, type ValueOf } from "./flow-times.ts";
 import type { Answers } from "./calls.ts";
+import { hasReplied } from "./flow-changes.ts";
 import type { FLOW_EVENTS, FLOW_FACTS, FlowStep } from "./flows.ts";
 import type { OwnMessageKind } from "./own-messages.ts";
 import type { TimedTemplate } from "./timed-messages.ts";
@@ -38,6 +39,8 @@ export interface Action {
   readonly late?: Late | undefined;
   readonly unless?: readonly Condition[] | undefined;
   readonly off?: true | undefined;
+  /** A call's: the hours of the day it may be placed between. */
+  readonly hours?: { readonly from: number; readonly to: number } | undefined;
   readonly longest?: Length | undefined;
   readonly if_none?: string | undefined;
   readonly next: string;
@@ -72,6 +75,10 @@ export interface RunNow {
   readonly sentAt: (step: string) => Date | null;
   /** Whether what a step sends went outside this run, for a step whose time came at `came`. */
   readonly gone: (step: string, came: Date) => boolean;
+  /** When they last wrote to us, whichever number they had; none for never. */
+  readonly wroteAt?: Date | null;
+  /** When they were entered in the flow. */
+  readonly enteredAt?: Date | null;
 }
 
 /** The time, and the settings as they stand. */
@@ -111,6 +118,8 @@ export function isMet(
       return at !== null && isWithin(condition.within, at, now);
     });
   }
+  // Kept as sent, since one replied to went too.
+  if ("result" in condition && condition.result === "replied") return hasReplied(run, condition.step);
   if ("result" in condition) return run.done.get(condition.step)?.result === condition.result;
   if ("answer" in condition) {
     const answer = run.answers.get(condition.step)?.[condition.answer];
