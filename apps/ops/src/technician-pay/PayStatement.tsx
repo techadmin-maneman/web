@@ -276,7 +276,7 @@ function PayrollState({ payroll, said }: { payroll: Payroll | null; said: boolea
   const by = payroll.sent_by === "cron" ? null : whoWords(payroll.sent_by);
   const refused = !said && payroll.refused > 0;
   return (
-    <Notice tone={refused ? "warning" : "info"}>
+    <Notice tone={refused ? "bad" : "info"}>
       {words.sent(payroll.sent_at, by)}
       {refused && <> {words.refused(payroll.refused)}</>}
       {payroll.without_rate.length > 0 && <> {words.withoutRate(payroll.without_rate)}</>}

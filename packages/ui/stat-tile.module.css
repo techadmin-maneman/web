@@ -132,7 +132,11 @@
   }
 
   .warning {
-    color: var(--ui-error);
+    color: var(--status-warning);
+  }
+
+  .error {
+    color: var(--status-error);
   }
 
   .link:focus-visible {

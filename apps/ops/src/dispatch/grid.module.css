@@ -109,7 +109,7 @@
 
 /*
  * A day off with jobs still booked on it: the same label, in the
- * oxblood the board gives what needs doing. Two classes, so it outranks the
+ * amber the board gives what needs doing. Two classes, so it outranks the
  * shared label's muted ink whichever stylesheet loads last.
  */
 .awayMark.stranded {

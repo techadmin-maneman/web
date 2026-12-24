@@ -150,11 +150,11 @@ const columnsOf = ({ scores, open }: Reads, narrows: boolean): readonly Column<S
 ];
 
 /** A figure, or a gap for none, after its badge where some of what it counts needs something. */
-function Counted({ count, badge }: { count: number; badge: string | null }) {
+function Counted({ count, badge, tone }: { count: number; badge: string | null; tone: "warning" | "error" }) {
   return (
     <td className={FIGURE}>
       <span className={styles.withBadge}>
-        {badge !== null && <Badge tone="warning">{badge}</Badge>}
+        {badge !== null && <Badge tone={tone}>{badge}</Badge>}
         {count === 0 ? <NoValue /> : count}
       </span>
     </td>
@@ -208,8 +208,8 @@ function SupplierRow({ row, reads }: { row: Supplier; reads: Reads }) {
           </CellDetail>
         )}
       </RowHead>
-      <Counted count={row.items.length} badge={unpriced === 0 ? null : copy.noPrice(unpriced)} />
-      {reads.open !== null && <Counted count={open} badge={late === 0 ? null : copy.late(late)} />}
+      <Counted count={row.items.length} badge={unpriced === 0 ? null : copy.noPrice(unpriced)} tone="warning" />
+      {reads.open !== null && <Counted count={open} badge={late === 0 ? null : copy.late(late)} tone="error" />}
       {reads.scores !== null && <ScoreCells its={reads.scores.get(row.id)} />}
       <td className={classes(FIGURE, givesWay(TERMS))}>{copy.terms(row.payment_terms_days)}</td>
     </tr>
@@ -251,7 +251,12 @@ function SupplierTable(props: { id: string; rows: readonly Supplier[]; reads: Re
             meta: metaOf(supplier, reads),
             end: copy.terms(supplier.payment_terms_days),
             to: supplierPath(supplier.id),
-            rule: (reads.open?.get(supplier.id)?.late ?? 0) + unpricedIn(supplier) > 0 ? "warning" : undefined,
+            rule:
+              (reads.open?.get(supplier.id)?.late ?? 0) > 0
+                ? "error"
+                : unpricedIn(supplier) > 0
+                  ? "warning"
+                  : undefined,
           })}
         />
         <TableEnd view={view} />

@@ -1,6 +1,6 @@
 /*
  * A deletion request, opened in its drawer (./DeletionsScreen.tsx). The erasure's confirmation is the Technicians
- * page's revoke carried further: the warning in oxblood, then what is destroyed and what is kept, then a check that the
+ * page's revoke carried further: the warning in amber, then what is destroyed and what is kept, then a check that the
  * request came from the client, before the button is usable at all.
  */
 

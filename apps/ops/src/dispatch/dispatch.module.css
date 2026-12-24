@@ -5,7 +5,7 @@
   flex-shrink: 0;
 }
 
-/* A move the client has not heard of, behind the oxblood rule the no-show queue gives what needs doing. */
+/* A move the client has not heard of, behind the amber rule the no-show queue gives what needs doing. */
 .untold {
   display: flex;
   flex-direction: column;

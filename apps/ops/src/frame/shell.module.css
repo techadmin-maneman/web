@@ -92,14 +92,14 @@
   gap: var(--sp-16);
   padding: var(--sp-8) var(--sp-32) var(--sp-8) calc(var(--sp-32) - var(--rule-strong));
   border-bottom: var(--hairline) solid var(--ui-line);
-  border-left: var(--rule-strong) solid var(--status-warning);
+  border-left: var(--rule-strong) solid var(--status-error);
   background: var(--ui-raised);
 }
 
 .lapsedLine {
   margin: 0;
   font-size: var(--fs-14);
-  color: var(--status-warning);
+  color: var(--status-error);
 }
 
 /*

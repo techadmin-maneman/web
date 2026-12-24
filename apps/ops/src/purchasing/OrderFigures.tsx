@@ -16,7 +16,7 @@ function Figure({ show, count, note = "" }: { readonly show: Show; readonly coun
     <StatTile
       label={copy.figures[show]}
       value={count}
-      tone={count > 0 ? "warning" : "plain"}
+      tone={count === 0 ? "plain" : show === "late" ? "error" : "warning"}
       note={note}
       to={showPath(show)}
     />

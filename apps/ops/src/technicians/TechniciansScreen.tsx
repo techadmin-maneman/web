@@ -54,7 +54,7 @@ const DAY_MS = 86_400_000;
  * timed none of reads as a gap, never as a nought: the jobs were done and
  * nothing timed them. One who runs over the length their visits were planned
  * for, by as much as ops set (docs/decisions/0088-every-policy-in-the-console.md),
- * reads in oxblood, as the board letters its own long average.
+ * reads in amber, as the board letters its own long average.
  */
 function Service({ figures }: { figures: TechnicianWork | undefined }) {
   const copy = technicians.work;

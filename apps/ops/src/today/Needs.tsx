@@ -34,7 +34,7 @@ function dueOf(first: string, now: Date): Due {
 }
 
 const TONES: Readonly<Record<Due, BadgeTone>> = {
-  overdue: "warning",
+  overdue: "error",
   today: "attention",
   week: "neutral",
   later: "neutral",

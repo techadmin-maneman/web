@@ -110,7 +110,7 @@ test("says what the average is of when the phone timed fewer jobs than were fini
 // which run over, by the minutes ops set (technician_work.over_by).
 test("letters an average that runs over in the warning red, and leaves one a minute over quiet", async ({ page }) => {
   await open(page);
-  const warning = "rgb(163, 54, 31)"; // --status-warning: the brand's red, --red-700
+  const warning = "rgb(122, 91, 36)"; // --status-warning: the amber, --amber-700
   const over = page.getByRole("row").filter({ hasText: "Faizan Ali" }).getByText("1 h 48 min");
   const near = page.getByRole("row").filter({ hasText: "Sandeep Yadav" }).getByText("1 h 31 min");
   await expect(over).toHaveCSS("color", warning);

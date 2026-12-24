@@ -39,7 +39,7 @@ function sourceOf(consent: Consent): ReactNode {
   return copy.sources[consent.source];
 }
 
-/** The board marks a withdrawn consent in oxblood and one never given in the quiet ink. */
+/** The board marks a withdrawn consent in amber and one never given in the quiet ink. */
 const TONE: Readonly<Record<Consent["state"], string>> = {
   given: "",
   withdrawn: styles.withdrawn ?? "",

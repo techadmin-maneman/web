@@ -4,7 +4,7 @@
   color: var(--ui-text-muted);
 }
 
-/* A consent the client has taken back, in oxblood, as the board marks it. */
+/* A consent the client has taken back, in amber, as the board marks it. */
 .withdrawn {
   color: var(--status-warning);
 }
