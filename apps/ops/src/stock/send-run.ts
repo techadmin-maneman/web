@@ -1,16 +1,19 @@
 // Sending what the drawer of "To send" holds (./SendDrawer.tsx): each transfer a call of its own, and each supplier's
 // order to a place one. One refused holds back no other; out of reach, the rest wait.
 
+import type { Answered } from "@maneman/ui/useLoad";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { api, type Stock, type StockToSend } from "../api.ts";
 import { purchasingApi } from "../purchasing/index.ts";
-import { labelsBy, parcelsOf, refusedLine, unitsOf, type Line, type Pieces } from "./send-lines.ts";
+import { asksSame, labelsBy, parcelsOf, refusedLine, unitsOf, type Line, type Pieces } from "./send-lines.ts";
 import { stockApi } from "./stock-api.ts";
 
 const OUT_OF_REACH: ReadonlySet<string> = new Set(["offline", "unconfirmed"]);
 
 interface Call {
   readonly lines: readonly Line[];
+  /** The item each line of an order is for: one two cities are short of is one line of it. */
+  readonly items: readonly string[];
   readonly send: () => Promise<{ readonly ok: true } | ({ readonly ok: false } & Failure)>;
 }
 
@@ -19,6 +22,7 @@ function transferOf(stock: Stock, line: Line, units: readonly string[]): Call {
   const toKit = [...stock.places, ...stock.other_places].some((place) => place.id === to?.id && place.kind === "kit");
   return {
     lines: [line],
+    items: [code],
     send: () =>
       stockApi.recordTransfer({
         consumable_code: code,
@@ -34,12 +38,17 @@ function transferOf(stock: Stock, line: Line, units: readonly string[]): Call {
 
 function orderOf(lines: readonly Line[]): Call {
   const [first] = lines;
+  const items = Map.groupBy(lines, ({ move }) => move.consumable_code);
   return {
     lines,
+    items: [...items.keys()],
     send: () =>
       purchasingApi.draftOrder({
         supplier_id: first?.move.supplier?.id ?? "",
-        lines: lines.map(({ move, skus }) => ({ consumable_code: move.consumable_code, quantity: Number(skus) })),
+        lines: [...items].map(([consumable_code, own]) => ({
+          consumable_code,
+          quantity: own.reduce((sum, { skus }) => sum + Number(skus), 0),
+        })),
         expected_on: null,
         note: null,
         delivery_place_id: first?.move.to?.id ?? "",
@@ -48,8 +57,11 @@ function orderOf(lines: readonly Line[]): Call {
   };
 }
 
-function callsOf(stock: Stock, lines: readonly Line[], pieces: Pieces): readonly Call[] {
-  const labels = labelsBy(stock, lines, pieces);
+function callsOf(
+  stock: Stock,
+  lines: readonly Line[],
+  labels: ReadonlyMap<string, readonly string[]>,
+): readonly Call[] {
   return parcelsOf(lines).flatMap((parcel) =>
     parcel[0]?.move.kind === "order"
       ? [orderOf(parcel)]
@@ -57,13 +69,14 @@ function callsOf(stock: Stock, lines: readonly Line[], pieces: Pieces): readonly
   );
 }
 
-/** Why each line of a refused call was: an order's refusal may name one of its lines alone. */
+/** Why each line of a refused call was: an order's refusal may name one of its items alone. */
 function refusalsOf(call: Call, failure: Failure): (readonly [Line, Failure | null])[] {
   const nth = /^lines\.(\d+)/.exec(failure.fields?.[0] ?? "")?.[1];
-  return call.lines.map((line, index) => [line, nth === undefined || Number(nth) === index ? failure : null]);
+  const named = nth === undefined ? null : call.items[Number(nth)];
+  return call.lines.map((line) => [line, named === null || named === line.move.consumable_code ? failure : null]);
 }
 
-/** What a press came to: how many went, the lines left with why, and the stock and list as they now stand. */
+/** What a press came to: how many went, the lines left with why, and the stock, list and pieces as they now stand. */
 export interface Ran {
   readonly gone: readonly Line[];
   readonly drafted: number;
@@ -72,12 +85,20 @@ export interface Ran {
   readonly stopped: Failure | null;
   readonly list: StockToSend | null;
   readonly stock: Stock | null;
+  readonly pieces: Pieces | null;
 }
 
-export async function sendLines(stock: Stock, lines: readonly Line[], pieces: Pieces): Promise<Ran> {
+/** `readPieces`: those of the places the lines leave, read again after it, so none that has gone is offered twice. */
+export async function sendLines(
+  stock: Stock,
+  lines: readonly Line[],
+  pieces: Pieces,
+  readPieces: () => Promise<Answered<Pieces>>,
+): Promise<Ran> {
   const gone: Line[] = [];
   const refused: (readonly [Line, Failure | null])[] = [];
-  const calls = callsOf(stock, lines, pieces);
+  const labels = labelsBy(stock, lines, pieces);
+  const calls = callsOf(stock, lines, labels);
   let drafted = 0;
   let stopped: Failure | null = null;
   for (const [index, call] of calls.entries()) {
@@ -93,12 +114,16 @@ export async function sendLines(stock: Stock, lines: readonly Line[], pieces: Pi
       refused.push(...refusalsOf(call, { code: answer.code, fields: answer.fields }));
     }
   }
-  const [listed, held] = await Promise.all([stockApi.toSend(), api.stock()]);
+  const [listed, held, units] = await Promise.all([stockApi.toSend(), api.stock(), readPieces()]);
   const [list, now] = [listed.ok ? listed.body : null, held.ok ? held.body : null];
-  const waiting = refused.map(([line]) => line);
-  const left = refused.map(([line, failure]) => {
-    if (failure === null) return { ...line, refused: null };
-    return refusedLine(now ?? stock, line, failure, { list, others: waiting.filter((other) => other !== line) });
-  });
-  return { gone, drafted, left, stopped, list, stock: now };
+  const here = units.ok ? units.body : null;
+  const left: Line[] = [];
+  for (const [index, [line, failure]] of refused.entries()) {
+    // Of two that ask the same, what the list still asks is the first's.
+    const after = refused.slice(index + 1).flatMap(([other]) => (asksSame(other.move, line.move) ? [] : other));
+    const others = [...left.filter(({ over }) => !over), ...after];
+    const judged = { list, pieces: here, labels: labels.get(line.key) ?? [], others };
+    left.push(failure === null ? { ...line, refused: null } : refusedLine(now ?? stock, line, failure, judged));
+  }
+  return { gone, drafted, left, stopped, list, stock: now, pieces: here };
 }

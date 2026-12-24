@@ -1,13 +1,13 @@
 // Sending and ordering from Stock's "To send" (docs/decisions/0451-what-to-send-or-order.md): the drawer filled in, one
 // at a time or several together; and one refused, as somebody else sent it or its place ran out meanwhile.
 
-import type { Page, Request } from "@playwright/test";
+import type { Page, Request, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fails, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { BOOK } from "./purchasing-fixtures.ts";
 import { expectSending, heldBack } from "./form-drawer.ts";
-import { openToSend, SHORT_STOCK, TO_SEND } from "./stock-to-send-fixtures.ts";
+import { move as aMove, openToSend, orderFrom, SALON, short, SHORT_STOCK, TO_SEND } from "./stock-to-send-fixtures.ts";
 import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
 import { stockToSend as copy } from "../../apps/ops/src/content/stock-to-send.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
@@ -28,7 +28,7 @@ const press = (page: Page, words: string) => drawer(page).getByRole("button", { 
 const act = (page: Page, label: string) => panel(page).getByRole("button", { name: label }).click();
 const tick = (page: Page, name: string) =>
   panel(page)
-    .getByRole("checkbox", { name: tables.choose(name) })
+    .getByRole("checkbox", { name: tables.choose(name), exact: true })
     .click();
 
 /** The bodies sent to a path, in order. */
@@ -127,7 +127,7 @@ const patchUnit = (code: string, expires_on: string, kept = false) => ({
   labelled_at: "2027-09-01T06:00:00.000Z",
   kept,
 });
-const PATCH_UNITS = json({
+const PIECES: OpsReply<"/api/stock/units"> = {
   place_id: "central",
   items: [
     {
@@ -142,7 +142,8 @@ const PATCH_UNITS = json({
     },
   ],
   max_labelled: 500,
-});
+};
+const PATCH_UNITS = json(PIECES);
 const openPatch = async (page: Page, replies = {}) => {
   await openThen(page, (moves) => moves, { "GET /api/stock/units": PATCH_UNITS, ...replies });
   await panel(page)
@@ -195,6 +196,66 @@ test("keeps the pieces chosen, with why, where one is not there", async ({ page 
   await expect(drawer(page)).toContainText(stock.errors.units);
   await expect(chosen(page)).toHaveCount(3);
   await expect(howMany(page)).toHaveValue("3");
+});
+
+/** The warehouse's pieces, those `gone` left out once anything was sent, or tried. */
+function piecesThen(gone: () => readonly string[]): OpsReply<"/api/stock/units"> {
+  const [active] = PIECES.items;
+  const units = active?.units.filter(({ code }) => !gone().includes(code)) ?? [];
+  return { ...PIECES, items: [{ consumable_code: "active", units, unlabelled: 0 }] };
+}
+
+test("says a piece picked has gone meanwhile, and sends the next in its place", async ({ page }) => {
+  const sent = bodies(page, "/api/stock/transfers");
+  const taken = ["MM-ACT-0000002-B"];
+  const has = () => (sent.length > 0 ? taken : []);
+  await openPatch(page, {
+    "GET /api/stock/units": (route: Route) => json(piecesThen(has))(route),
+    [TRANSFER]: (route: Route) =>
+      (sent.length === 1 ? fails(400, "invalid_request", ["units"]) : json(SHORT_STOCK))(route),
+  });
+  await press(page, copy.drawer.send.transfer);
+  await expect(drawer(page).getByRole("alert")).toHaveText(copy.pieceGone(taken, ["MM-ACT-0000004-D"]));
+  await expect(chosen(page)).toHaveText([/^MM-ACT-0000003-C/, /^MM-ACT-0000004-D/]);
+  await expect(howMany(page)).toHaveValue("2");
+  await press(page, copy.drawer.send.transfer);
+  await expect(drawer(page)).toHaveCount(0);
+  expect(sent[1]).toMatchObject({ quantity: 2, units: ["MM-ACT-0000003-C", "MM-ACT-0000004-D"] });
+});
+
+test("never offers the second of two lines the piece the first has sent", async ({ page }) => {
+  const sent = bodies(page, "/api/stock/transfers");
+  const gone = () => (sent.length > 0 ? ["MM-ACT-0000002-B"] : []);
+  const [patch] = TO_SEND.moves.filter((move) => move.consumable_code === "active");
+  if (patch === undefined) throw new Error("the fake has no hair patch to send");
+  const one = { ...patch, id: "one", amount: 1 };
+  const two = { ...patch, id: "two", amount: 1, to: { id: "gurgaon", name: "Gurgaon stockroom" } };
+  let first = true;
+  await openToSend(page, {
+    "GET /api/stock/units": (route: Route) => json(piecesThen(gone))(route),
+    "GET /api/stock/to-send": (route) => {
+      const again = sent.length > 0;
+      const reply = { ...TO_SEND, read_at: again ? READ_AGAIN : TO_SEND.read_at, moves: again ? [two] : [one, two] };
+      return json(reply)(route);
+    },
+    [TRANSFER]: (route) => {
+      const refuses = first && (route.request().postDataJSON() as { to: string }).to === "gurgaon";
+      if (refuses) first = false;
+      return (refuses ? fails(409, "already_sent") : json(SHORT_STOCK))(route);
+    },
+  });
+  await tick(page, "Mane Man Active · 7 × 5 in · #1B · 0% grey · 120% density");
+  await act(page, copy.chosen({ transfer: 2, order: 0 }));
+  await press(page, copy.drawer.send.transfer);
+  await expect(drawer(page).getByRole("alert")).toHaveText(copy.already_sent);
+  await expect(chosen(page)).toHaveText([/^MM-ACT-0000003-C/]);
+  await press(page, copy.drawer.send.transfer);
+  await expect(drawer(page)).toHaveCount(0);
+  expect(sent).toMatchObject([
+    { to: "delhi", units: ["MM-ACT-0000002-B"] },
+    { to: "gurgaon", units: ["MM-ACT-0000003-C"] },
+    { to: "gurgaon", units: ["MM-ACT-0000003-C"] },
+  ]);
 });
 
 test("orders what no place has, saying when the supplier takes too long", async ({ page }) => {
@@ -264,6 +325,83 @@ test("sends several at once by parcel: one whose place ran out stays, now from t
   expect(transfers[2]).toMatchObject({ consumable_code: "glue", from: "central", listed_at: READ_AGAIN });
   expect(orders).toHaveLength(1);
 });
+
+/** One item two cities are short of, and another, all from one supplier to the warehouse. */
+const FOR_TWO_CITIES = ["Gurgaon", "Delhi"]
+  .map((city) => orderOf("conditioner", city, 100, short(4, 24, city)))
+  .concat(orderOf("shampoo", "Delhi", 50, short(2, 14, "Delhi")));
+
+function orderOf(code: string, id: string, amount: number, need: Move["need"]): Move {
+  return { ...aMove(code, "central", amount, "2027-09-22", orderFrom(SALON, 7, need)), id: `${code}/${id}` };
+}
+
+test("orders an item two cities are short of as one line, and without a line taken off", async ({ page }) => {
+  const orders = bodies(page, "/api/purchase-orders");
+  const moves = FOR_TWO_CITIES;
+  const line = (consumable_code: string, quantity: number) => ({ consumable_code, quantity });
+  await openToSend(page, {
+    "GET /api/stock/to-send": json({ ...TO_SEND, moves }),
+    [ORDER]: (route) =>
+      (orders.length === 1 ? fails(400, "invalid_request", ["lines.1.unit_price"]) : json(BOOK))(route),
+  });
+  await panel(page).getByRole("checkbox", { name: tables.chooseAll }).click();
+  await act(page, copy.chosen({ transfer: 0, order: 3 }));
+  await expect(drawer(page).getByRole("heading", { level: 3 })).toHaveCount(1);
+  await press(page, copy.drawer.send.order);
+  // Only the item refused says why, though it is the third line of the drawer.
+  await expect(drawer(page).getByRole("alert")).toHaveText(copy.unpriced);
+  expect(orders).toMatchObject([{ lines: [line("conditioner", 200), line("shampoo", 50)] }]);
+  await press(page, stockLabels.removeLabel("Shampoo sachet"));
+  await expect(drawer(page).getByRole("alert")).toHaveCount(0);
+  await expect(drawer(page).getByRole("textbox")).toHaveCount(2);
+  await press(page, copy.drawer.send.order);
+  await expect(drawer(page)).toHaveCount(0);
+  expect(orders[1]).toMatchObject({ lines: [line("conditioner", 200)] });
+});
+
+test("takes a line off by its bin while there are two or more, the last of an order taking the order", async ({
+  page,
+}) => {
+  await openThen(page, (moves) => moves);
+  await tick(page, copy.drawer.ends("Solvent", "Rohit Sinha"));
+  await tick(page, copy.drawer.ends("Conditioner sachet", "Gurgaon stockroom"));
+  await act(page, copy.chosen({ transfer: 1, order: 1 }));
+  await expect(drawer(page)).toContainText(copy.drawer.titles.both);
+  await press(page, stockLabels.removeLabel("Conditioner sachet"));
+  await expect(drawer(page).getByRole("heading", { level: 3 })).toHaveCount(1);
+  await expect(drawer(page).getByRole("button", { name: copy.drawer.send.transfer, exact: true })).toBeEnabled();
+  await expect(drawer(page).getByRole("button", { name: /^Remove/ })).toHaveCount(0);
+  // The keyboard stays in the drawer.
+  await expect.poll(() => drawer(page).evaluate((open) => open.contains(document.activeElement))).toBe(true);
+});
+
+for (const width of [390, 1440]) {
+  test(`brings a refusal into view, wherever it is said, at ${String(width)} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 500 });
+    let reached = true;
+    const many = TO_SEND.moves.filter(
+      ({ consumable_code, there }) => there !== null && !["active", "signature"].includes(consumable_code),
+    );
+    await openToSend(page, {
+      "GET /api/stock/to-send": json({ ...TO_SEND, moves: many }),
+      [TRANSFER]: (route) => (reached ? fails(400, "invalid_request", ["consumable_code"])(route) : route.abort()),
+    });
+    if (width === 390) {
+      // On a phone one is sent at a time.
+      await act(page, TO_KARAN);
+    } else {
+      await panel(page).getByRole("checkbox", { name: tables.chooseAll }).click();
+      await act(page, copy.chosen({ transfer: many.length, order: 0 }));
+    }
+    const refusals = drawer(page).getByRole("alert");
+    await press(page, copy.drawer.send.transfer);
+    await expect(refusals.first()).toBeInViewport({ ratio: 1 });
+    reached = false;
+    await press(page, copy.drawer.send.transfer);
+    await expect(refusals).toHaveText(stock.errors.unconfirmed);
+    await expect(refusals).toBeInViewport({ ratio: 1 });
+  });
+}
 
 test("says who sent it first and when, and has nothing left to send", async ({ page }) => {
   await openThen(

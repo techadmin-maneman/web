@@ -3,6 +3,7 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
+import { classes } from "@maneman/ui/classes";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Fieldset, NumberInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -15,11 +16,13 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { pluralOf, skusOf } from "@maneman/web-kit/figures";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
-import { useCallback, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
 import type { Stock } from "../api.ts";
 import { stock as stockWords } from "../content/stock.ts";
+import { stockLabels } from "../content/stock-labels.ts";
 import { stockToSend } from "../content/stock-to-send.ts";
 import { useAccess } from "../lib/access.ts";
+import { goOnFrom } from "../lib/go-on-from.ts";
 import { notWhole } from "../lib/whole.ts";
 import { skuOf } from "./holdings.ts";
 import {
@@ -30,6 +33,7 @@ import {
   labelsBy,
   lineOf,
   parcelsOf,
+  PICKED,
   sourcesOf,
   unitsOf,
   withUnits,
@@ -52,6 +56,8 @@ interface Drawn {
   /** The labels each line sends, by its key. */
   readonly labels: ReadonlyMap<string, readonly string[]>;
   readonly onLine: (line: Line) => void;
+  /** Takes a line off; none where it is the only one. */
+  readonly onRemove: ((line: Line) => void) | null;
 }
 
 function kindOf(lines: readonly Line[]): "transfer" | "order" | "both" {
@@ -89,7 +95,7 @@ function LinePieces({ line, labels, onLine }: Drawn & { readonly line: Line }) {
   const drawn = {
     units,
     onUnits: (next: readonly string[]) => {
-      onLine(withUnits(line, next));
+      onLine(withUnits(line, next, units));
     },
   };
   return (
@@ -103,12 +109,12 @@ function LinePieces({ line, labels, onLine }: Drawn & { readonly line: Line }) {
 }
 
 function LineBox({ line, ...drawn }: Drawn & { readonly line: Line }) {
-  const { stock, pieces, onLine } = drawn;
+  const { stock, pieces, onLine, onRemove } = drawn;
   const item = skuOf(stock, line.move.consumable_code);
   const name = itemName(stock, line.move.consumable_code);
   const many = unitsOf(stock, line) / item.sku_size;
   return (
-    <div className={styles.line}>
+    <div className={classes(styles.line, onRemove !== null && styles.removable)}>
       <div>
         {name}
         {!line.over && !hasLabels(line, pieces) && <LineDetail stock={stock} line={line} />}
@@ -125,13 +131,27 @@ function LineBox({ line, ...drawn }: Drawn & { readonly line: Line }) {
                 maxLength={6}
                 value={line.skus}
                 onChange={(event) => {
-                  onLine({ ...line, skus: event.target.value, units: null });
+                  onLine({ ...line, ...PICKED, skus: event.target.value });
                 }}
               />
             )}
           </Field>
           <span className={styles.sku}>{skusOf(many, item).replace(/^[\d,]+\s*/, "")}</span>
         </div>
+      )}
+      {onRemove !== null && (
+        <Button
+          icon={ACTION_ICONS.trash}
+          variant="outline"
+          size="small"
+          className={styles.remove}
+          aria-label={stockLabels.removeLabel(name)}
+          onClick={() => {
+            onRemove(line);
+          }}
+        >
+          {stockLabels.remove}
+        </Button>
       )}
     </div>
   );
@@ -150,7 +170,7 @@ function FromChoice({ stock, line, onLine }: Pick<Drawn, "stock" | "onLine"> & {
       options={places.map(({ id, name }) => [id, copy.source(name, held(id))])}
       onChange={(id) => {
         const from = places.find((place) => place.id === id);
-        if (from !== undefined) onLine({ ...line, units: null, move: { ...move, from: { id, name: from.name } } });
+        if (from !== undefined) onLine({ ...line, ...PICKED, move: { ...move, from: { id, name: from.name } } });
       }}
       error={null}
     />
@@ -198,10 +218,14 @@ function Parcel({ lines, alone, ...drawn }: Drawn & { readonly lines: readonly L
               {line.refused}
             </InlineMessage>
           )}
-          {alone && !line.over && move.kind === "transfer" && (
-            <FromChoice stock={drawn.stock} onLine={drawn.onLine} line={line} />
+          {!line.over && (
+            <div className={styles.choices}>
+              {alone && move.kind === "transfer" && (
+                <FromChoice stock={drawn.stock} onLine={drawn.onLine} line={line} />
+              )}
+              {line.choosesTo && <ToChoice stock={drawn.stock} onLine={drawn.onLine} line={line} />}
+            </div>
           )}
-          {line.choosesTo && !line.over && <ToChoice stock={drawn.stock} onLine={drawn.onLine} line={line} />}
           <LineBox {...drawn} line={line} />
           {!line.over && hasLabels(line, drawn.pieces) && <LinePieces {...drawn} line={line} />}
         </div>
@@ -224,12 +248,24 @@ async function piecesAt(places: string) {
   return { ok: true as const, body: pieces };
 }
 
-/** The pieces the lines' hair patches are chosen from; by number, unlabelled, for one who may not read them. */
+/**
+ * The pieces the lines' hair patches are chosen from, and how to read them again; by number, unlabelled, for one who may
+ * not read them.
+ */
 function usePieces(stock: Stock, lines: readonly Line[]) {
   const reads = useAccess().mayCall("GET /api/stock/units");
   const patches = lines.filter(({ move, over }) => reads && !over && isPatch(stock, move.consumable_code));
   const places = [...new Set(patches.flatMap(({ move }) => move.from?.id ?? []))].sort().join(" ");
-  return useLoad(useCallback(() => piecesAt(places), [places]));
+  const readPieces = useCallback(() => piecesAt(places), [places]);
+  const [read, retry, setPieces] = useLoad<Pieces>(readPieces);
+  return { read, retry, setPieces, readPieces };
+}
+
+/** Brings the first refusal in the form into view after each press: the button may be far from it. */
+function useFirstRefusal(form: RefObject<HTMLElement | null>, presses: number) {
+  useEffect(() => {
+    if (presses > 0) form.current?.querySelector('[role="alert"]')?.scrollIntoView({ block: "center" });
+  }, [form, presses]);
 }
 
 const ICONS = {
@@ -248,22 +284,33 @@ function SendForm(props: {
   const { stock, lines, onLines, onRan, onClose } = props;
   const [busy, once] = useOneAtATime();
   const [stopped, setStopped] = useState<Failure | null>(null);
-  const [read, retry] = usePieces(stock, lines);
+  const { read, retry, setPieces, readPieces } = usePieces(stock, lines);
+  const [presses, setPresses] = useState(0);
+  const whole = useRef<HTMLDivElement>(null);
+  const parcels = useRef<HTMLDivElement>(null);
+  useFirstRefusal(whole, presses);
   const pieces = read.state === "loaded" ? read.value : NO_PIECES;
   const asks = lines.filter((line) => !line.over);
   const labels = labelsBy(stock, asks, pieces);
   const ready = read.state === "loaded" && asks.every((line) => isReady(stock, line));
   const send = async () => {
     setStopped(null);
-    const ran = await sendLines(stock, asks, pieces);
+    const ran = await sendLines(stock, asks, pieces, readPieces);
+    if (ran.pieces !== null) setPieces(ran.pieces);
     setStopped(ran.stopped);
     onRan(ran);
+    setPresses((before) => before + 1);
+  };
+  const remove = ({ key }: Line) => {
+    onLines(lines.filter((line) => line.key !== key));
+    // The button goes with its line: the keyboard goes on to those left.
+    goOnFrom(() => parcels.current);
   };
   const kind = kindOf(asks.length === 0 ? lines : asks);
   return (
-    <div>
+    <div ref={whole}>
       <Fieldset className={form.inDrawer} legend={copy.titles[kind]} legendLook="hidden" disabled={busy}>
-        <div>
+        <div ref={parcels} tabIndex={-1}>
           {parcelsOf(lines).map((parcel) => (
             <Parcel
               key={parcel[0]?.key}
@@ -272,6 +319,7 @@ function SendForm(props: {
               labels={labels}
               lines={parcel}
               alone={lines.length === 1}
+              onRemove={lines.length === 1 ? null : remove}
               onLine={(next) => {
                 onLines(lines.map((line) => (line.key === next.key ? next : line)));
               }}

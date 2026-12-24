@@ -54,13 +54,14 @@ const move = (change: Partial<Move> = {}): Move => ({
   lead_days: null,
   sent: null,
   order: null,
+  kept_back: null,
   ...change,
 });
 const line = (change: Partial<Move> = {}) => lineOf(STOCK, move(change), LISTED);
 const listing = (...moves: Move[]) => ({ read_at: AGAIN, moves, refills: [] }) as unknown as StockToSend;
 const plain = (words: string | null) => words?.replaceAll("\u00a0", " ");
 const refuse = (failure: { code: string; fields?: string[] }, list: StockToSend | null, of = line()) =>
-  refusedLine(STOCK, of, failure, { list, others: [] });
+  refusedLine(STOCK, of, failure, { list, others: [], pieces: null, labels: [] });
 
 describe("a line", () => {
   it("asks whole SKUs, at least one, and is ready once it has a number and a place", () => {
@@ -129,10 +130,38 @@ describe("a hair patch's pieces", () => {
     expect(isReady(STOCK, withUnits(patch("1"), []))).toBe(false);
   });
 
-  it("chosen by hand stay, with why, where one is not there", () => {
+  const NOT_HERE = { code: "invalid_request", fields: ["units"] };
+  /** `of` refused, sent with `sent`, where only `left` are still there. */
+  const refusedNow = (of: Line, sent: string[], left: string[], ...others: Line[]) => {
+    const here = units.filter(({ code }) => left.includes(code));
+    const read: Pieces = new Map([["agra", [{ consumable_code: "patch", units: here, unlabelled: 0 }]]]);
+    const again = move({ id: "9", consumable_code: "patch" });
+    return refusedLine(STOCK, of, NOT_HERE, { list: listing(again), pieces: read, labels: sent, others });
+  };
+
+  it("scanned stay, with why, where one is not there", () => {
     const chosen = withUnits(patch("1"), ["D"]);
-    const refused = refuse({ code: "invalid_request", fields: ["units"] }, listing(), chosen);
-    expect(refused).toEqual({ ...chosen, refused: stockWords.errors.units });
+    expect(refusedNow(chosen, ["D"], ["B", "C"])).toEqual({ ...chosen, refused: stockWords.errors.units });
+    expect(refuse(NOT_HERE, listing(), chosen).refused).toBe(stockWords.errors.units);
+  });
+
+  it("picked for the person and gone meanwhile are followed by the next, never one of another line's", () => {
+    const next = refusedNow(patch("2"), ["B", "C"], ["C", "D"]);
+    expect(next).toMatchObject({ units: ["C", "D"], skus: "2", scanned: [], refused: copy.pieceGone(["B"], ["D"]) });
+    expect(plain(next.refused)).toBe("B has gone. Now D.");
+    // Taking one off by its bin leaves the rest as picked, not scanned.
+    const left = withUnits(patch("2"), ["B"], ["B", "C"]);
+    expect(refusedNow(left, ["B"], ["C", "D"])).toMatchObject({ units: ["C"], refused: copy.pieceGone(["B"], ["C"]) });
+    const other = withUnits({ ...patch("1"), key: "two" }, ["C"]);
+    expect(refusedNow(patch("1"), ["B"], ["C", "D"], other).units).toEqual(["D"]);
+  });
+
+  it("with none to follow them are said to have gone, and what is left goes by number", () => {
+    expect(refusedNow(patch("1"), ["B"], [])).toMatchObject({
+      units: null,
+      skus: "1",
+      refused: copy.pieceGone(["B"], []),
+    });
   });
 });
 
@@ -167,8 +196,17 @@ describe("a line refused", () => {
     const same = refuse(SHORT, listing(move({ id: "9" })), many);
     expect(same).toMatchObject({ skus: "9", refused: stockWords.errors.held, over: false });
     const others = [lineOf(STOCK, move({ id: "2", from: DEPOT }), LISTED)];
-    const taken = refusedLine(STOCK, line(), SHORT, { list: listing(move({ id: "9", from: DEPOT })), others });
+    const now = (...moves: Move[]) => ({ list: listing(...moves), others, pieces: null, labels: [] });
+    const taken = refusedLine(STOCK, line(), SHORT, now(move({ id: "9", from: DEPOT })));
     expect(taken.over).toBe(true);
+    // Two are asked of the same place: one is the other line's, and one is left.
+    const second = refusedLine(
+      STOCK,
+      line(),
+      SHORT,
+      now(move({ id: "9", from: DEPOT }), move({ id: "9/1", from: DEPOT })),
+    );
+    expect(second).toMatchObject({ over: false, move: { id: "9/1" } });
   });
 
   it("stays as it was with why alone, for any other refusal or where the list did not come", () => {

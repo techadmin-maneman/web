@@ -17,8 +17,10 @@ export interface Line {
   readonly move: Move;
   /** How many SKUs, as typed. */
   readonly skus: string;
-  /** The pieces of a hair patch chosen by their labels, as many as `skus`; null for the soonest to expire. */
+  /** The pieces of a hair patch it sends by their labels, as many as `skus`; null for the soonest to expire. */
   readonly units: readonly string[] | null;
+  /** Those of them scanned or typed; the rest were picked for the person. */
+  readonly scanned: readonly string[];
   /** When the list it is from was read. */
   readonly listedAt: string;
   /** Where it goes was left for the drawer to choose. */
@@ -30,13 +32,16 @@ export interface Line {
 }
 
 const skusOf = (stock: Stock, move: Move): string =>
-  String(Math.max(1, Math.ceil(move.amount / skuOf(stock, move.consumable_code).sku_size)));
+  String(Math.max(1, Math.ceil((move.amount ?? 0) / skuOf(stock, move.consumable_code).sku_size)));
+
+/** Its pieces are left to be picked: the soonest to expire. */
+export const PICKED = { units: null, scanned: [] } as const;
 
 export const lineOf = (stock: Stock, move: Move, listedAt: string): Line => ({
   key: move.id,
   move,
   skus: skusOf(stock, move),
-  units: null,
+  ...PICKED,
   listedAt,
   choosesTo: move.to === null,
   refused: null,
@@ -66,14 +71,16 @@ export const isPatch = (stock: Stock, code: string): boolean =>
 const LAST = "9";
 const labelledAt = ({ move }: Line, pieces: Pieces) =>
   pieces.get(move.from?.id ?? "")?.find((each) => each.consumable_code === move.consumable_code)?.units ?? [];
+const freeOf = (line: Line, pieces: Pieces) => labelledAt(line, pieces).filter((unit) => !unit.kept);
 
 /** Whether the place a line leaves holds any piece of its item with a label, so its pieces can be chosen. */
 export const hasLabels = (line: Line, pieces: Pieces): boolean => labelledAt(line, pieces).length > 0;
 
-/** A line's pieces chosen by their labels: their number is the line's, none leaving it without one. */
-export const withUnits = (line: Line, units: readonly string[]): Line => ({
+/** A line's pieces changed from those `shown`: their number is the line's, none leaving it without one. */
+export const withUnits = (line: Line, units: readonly string[], shown: readonly string[] = []): Line => ({
   ...line,
   units,
+  scanned: units.filter((label) => line.scanned.includes(label) || !shown.includes(label)),
   skus: units.length === 0 ? "" : String(units.length),
 });
 
@@ -85,20 +92,16 @@ export function labelsBy(stock: Stock, lines: readonly Line[], pieces: Pieces): 
   const taken = new Set(lines.flatMap((line) => line.units ?? []));
   return new Map(
     lines.map((line) => {
-      const labels = line.units ?? soonest(line, unitsOf(stock, line), { pieces, taken });
+      const labels = line.units ?? soonest(line, unitsOf(stock, line), pieces, taken);
       for (const label of labels) taken.add(label);
       return [line.key, labels];
     }),
   );
 }
 
-function soonest(
-  line: Line,
-  wanted: number,
-  { pieces, taken }: { readonly pieces: Pieces; readonly taken: ReadonlySet<string> },
-): readonly string[] {
-  const free = labelledAt(line, pieces)
-    .filter((unit) => !unit.kept && !taken.has(unit.code))
+function soonest(line: Line, wanted: number, pieces: Pieces, taken: ReadonlySet<string>): readonly string[] {
+  const free = freeOf(line, pieces)
+    .filter((unit) => !taken.has(unit.code))
     .sort(
       (a, b) =>
         (a.expires_on ?? LAST).localeCompare(b.expires_on ?? LAST) ||
@@ -120,23 +123,24 @@ export function sourcesOf(stock: Stock, line: Line, records: (place: string) => 
   );
 }
 
+/** Whether two ask the same item from the same place, or supplier, for the same place. */
+export const asksSame = (a: Move, b: Move): boolean =>
+  a.consumable_code === b.consumable_code && a.to?.id === b.to?.id && a.kind === b.kind && sourceOf(a) === sourceOf(b);
+
 /**
- * What the list, read again, still asks for the same item at the same place, but for what another line holds: for the
- * visits booked, else to lift a place that is low.
+ * What the list, read again, still asks for the same item at the same place, but for one for each other line that asks
+ * the same: for the visits booked, else to lift a place that is low.
  */
 function askedNow(line: Line, list: StockToSend, others: readonly Line[]): Move | undefined {
-  const same = (a: Move, b: Move) =>
-    a.consumable_code === b.consumable_code &&
-    a.to?.id === b.to?.id &&
-    a.kind === b.kind &&
-    sourceOf(a) === sourceOf(b);
-  const asked = [...list.moves, ...list.refills.flatMap(({ moves }) => moves)].filter(
-    (move) =>
-      canDo(move) &&
-      move.consumable_code === line.move.consumable_code &&
-      move.to?.id === line.move.to?.id &&
-      !others.some((other) => same(other.move, move)),
+  // A place's refill may be the very one the visits ask for.
+  const listed = new Map([...list.moves, ...list.refills.flatMap(({ moves }) => moves)].map((move) => [move.id, move]));
+  const asked = [...listed.values()].filter(
+    (move) => canDo(move) && move.consumable_code === line.move.consumable_code && move.to?.id === line.move.to?.id,
   );
+  for (const other of others) {
+    const nth = asked.findIndex((move) => asksSame(other.move, move));
+    if (nth !== -1) asked.splice(nth, 1);
+  }
   return asked.find((move) => move.kind === line.move.kind) ?? asked[0];
 }
 
@@ -151,7 +155,7 @@ function sentSince({ move, listedAt }: Line, list: StockToSend): string | null {
   const [last] = list.moves
     .filter((each) => each.consumable_code === move.consumable_code && each.to?.id === move.to?.id)
     .flatMap(({ sent, order }): Sent[] => {
-      if (sent !== null) return [{ kind: "transfer", at: sent.at, by: sent.by }];
+      if (sent !== null) return sent.by === null ? [] : [{ kind: "transfer", at: sent.at, by: sent.by }];
       return order === null ? [] : [{ kind: "order", at: order.drafted_at, by: order.drafted_by }];
     })
     .filter(({ at }) => at >= listedAt)
@@ -175,18 +179,43 @@ function wordsFor({ move }: Line, failure: Failure): string {
   );
 }
 
+/** What a refused line is judged by: the list, and the pieces, read again, null where they did not come. */
+export interface Now {
+  readonly list: StockToSend | null;
+  readonly pieces: Pieces | null;
+  /** The labels the line was sent with. */
+  readonly labels: readonly string[];
+  /** The other lines left, those before it as they now stand. */
+  readonly others: readonly Line[];
+}
+
+/** The pieces picked for the person that have gone meanwhile; none where one they scanned has. */
+function goneFrom(line: Line, { pieces, labels }: Now): readonly string[] {
+  if (pieces === null) return [];
+  const here = new Set(freeOf(line, pieces).map(({ code }) => code));
+  const gone = labels.filter((label) => !here.has(label));
+  return gone.some((label) => line.scanned.includes(label)) ? [] : gone;
+}
+
+/** The line with the next soonest to expire in place of pieces that have gone; null where too few are left. */
+function repicked(line: Line, gone: readonly string[], { pieces, labels, others }: Now): Line | null {
+  if (pieces === null || gone.length === 0) return null;
+  const kept = labels.filter((label) => !gone.includes(label));
+  const next = soonest(line, gone.length, pieces, new Set([...kept, ...others.flatMap(({ units }) => units ?? [])]));
+  return next.length === 0 ? null : { ...line, units: [...kept, ...next], refused: copy.pieceGone(gone, next) };
+}
+
 /**
- * A line refused, with why, and what it asks now: what is left of the need somebody else has met, or the next place that
- * has it where its own has run out. As it was, with why alone, for any other refusal or where the list did not come.
+ * A line refused, with why, and what it asks now: the next pieces for those that have gone, what is left of the need
+ * somebody else has met, or the next place that has it where its own has run out. As it was, with why alone, for any
+ * other refusal or where the list did not come.
  */
-export function refusedLine(
-  stock: Stock,
-  line: Line,
-  failure: Failure,
-  now: { readonly list: StockToSend | null; readonly others: readonly Line[] },
-): Line {
-  // A piece chosen by hand is not there: what was chosen stays, to be put right.
-  if (line.units !== null && (failure.fields ?? []).includes("units")) {
+export function refusedLine(stock: Stock, line: Line, failure: Failure, now: Now): Line {
+  const gone = (failure.fields ?? []).includes("units") ? goneFrom(line, now) : [];
+  const again = repicked(line, gone, now);
+  if (again !== null) return again;
+  // A piece they scanned is not there: what was chosen stays, to be put right.
+  if (line.scanned.length > 0 && gone.length === 0 && (failure.fields ?? []).includes("units")) {
     return { ...line, refused: wordsFor(line, failure) };
   }
   const taken = failure.code === "already_sent";
@@ -197,12 +226,12 @@ export function refusedLine(
   const asks =
     next === undefined
       ? { ...line, over: true }
-      : { ...line, move: next, skus: skusOf(stock, next), units: null, listedAt: list.read_at };
+      : { ...line, ...PICKED, move: next, skus: skusOf(stock, next), listedAt: list.read_at };
   if (taken) return { ...asks, refused: sentSince(line, list) ?? copy.already_sent };
   const from = line.move.from?.name ?? copy.nobody;
   if (next === undefined) return { ...asks, refused: copy.ranOut(from, null) };
   // Its own place still has some: more was typed than it holds.
   if (next.kind === line.move.kind && sourceOf(next) === sourceOf(line.move))
-    return { ...asks, skus: line.skus, refused: wordsFor(line, failure) };
+    return { ...asks, skus: line.skus, refused: gone.length > 0 ? copy.pieceGone(gone, []) : wordsFor(line, failure) };
   return { ...asks, refused: copy.ranOut(from, (next.kind === "order" ? next.supplier : next.from)?.name ?? null) };
 }

@@ -216,11 +216,41 @@ li.beneath {
   padding-block: var(--sp-8);
 }
 
+.choices {
+  display: grid;
+  gap: var(--sp-16);
+}
+
 .skus {
   display: flex;
   align-items: baseline;
   gap: var(--sp-8);
   font-size: var(--fs-14);
+}
+
+/* Each of several has the bin a hair patch's label has, at the end; on a phone its amount and bin stand beneath. */
+.remove {
+  justify-self: end;
+}
+
+@media (max-width: 600px) {
+  .removable > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .removable > .remove {
+    grid-column: 2;
+  }
+}
+
+@media (min-width: 601px) {
+  .removable {
+    grid-template-columns: 1fr auto auto;
+  }
+
+  .removable > .remove {
+    grid-column: 3;
+  }
 }
 
 /* As wide as its box, so words about a wrong figure run on beneath the SKU rather than push it along. */
