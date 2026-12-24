@@ -508,5 +508,34 @@ for (const { width, hasTouch } of [
           });
         });
       expect(over).toEqual([]);
+
+      /** The words of these that run on to a second line partway through. */
+      const broken = async (of: string) => {
+        const found = await list(page)
+          .locator(`tbody ${of}`)
+          .evaluateAll((parts) =>
+            parts.flatMap((part) => {
+              const words: string[] = [];
+              const texts = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
+              for (let text = texts.nextNode(); text !== null; text = texts.nextNode())
+                for (const { 0: word, index } of (text.textContent ?? "").matchAll(/[^ -]+/g)) {
+                  const range = document.createRange();
+                  range.setStart(text, index);
+                  range.setEnd(text, index + word.length);
+                  if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1) words.push(word);
+                }
+              return words;
+            }),
+          );
+        return [...new Set(found)];
+      };
+      const [what, who, whose] = ["th button > span:first-child", "td:nth-child(3)", "td:nth-child(5)"];
+      const longNames = LONGEST.split(" ");
+      // The narrowest table with two buttons a finger's size has no room for every name of a task.
+      if (width > 601 || !hasTouch) {
+        expect(await broken(what)).toEqual([]);
+        expect((await broken(who)).filter((word) => width >= 700 || !longNames.includes(word))).toEqual([]);
+      }
+      if (width > 760 && width < 1280) expect(await broken(whose)).toEqual([]);
     });
   });

@@ -55,7 +55,7 @@
   .table {
     --who: 20%;
     --due: 18%;
-    --owner: 13%;
+    --owner: calc(var(--sp-72) + var(--sp-36));
   }
 
   .table th:nth-child(1) {
@@ -101,7 +101,7 @@
 
 @media (max-width: 760px) {
   .table {
-    --who: 15%;
+    --who: 18%;
     --due: calc(var(--sp-40) * 3);
     --owner: var(--sp-72);
   }
@@ -110,6 +110,13 @@
 @media (pointer: coarse) {
   .table {
     --button: var(--tap);
+  }
+}
+
+/* Two buttons a finger's size leave less for what it is, so whom gives some back. */
+@media (max-width: 760px) and (pointer: coarse) {
+  .table {
+    --who: 15%;
   }
 }
 
