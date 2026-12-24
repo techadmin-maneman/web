@@ -46,6 +46,9 @@ from where, to whom, how much and by when, and what to order.
    - The city can use what a kit is brought only over what the kit's own visits need; the parcel then names the city too.
 9. What an order still to be placed leaves over is not waited for by a kit while another in its city has some to send.
 
+10. A transfer sent from the list carries when the list was read. It is refused where somebody else has sent the same
+    item to the same place since, so one need is not met twice; one person may send a place an item from two others.
+
 ## Consequences
 
 - `test/node/policy/stock-to-send-simulation.test.ts` holds it to random stock, visits, transfers and orders from fixed

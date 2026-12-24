@@ -11,6 +11,8 @@ export const NO_DEMAND = { days: 28, demand: [], at_risk: [], kits_short: [] };
 
 /** Nothing short for the visits booked, and nothing on its way. */
 export const NOTHING_TO_SEND = {
+  read_at: "2027-09-21T06:30:00.000Z",
+
   days: 28,
   moves: [],
   unmatched: [],

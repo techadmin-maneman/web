@@ -43744,6 +43744,42 @@ Request body:
 }
 ```
 
+**409**: already_sent: somebody else has sent the place the item since listed_at
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "already_sent"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/stock/counts
 
 What ops counted at a place. The ledger takes the difference from what it held
@@ -53866,6 +53902,7 @@ Request body:
             "supplier_lists",
             "figures_conflict",
             "transfer_settled",
+            "already_sent",
             "order_state",
             "same_approver",
             "custom_order",
@@ -63605,6 +63642,7 @@ Request body:
             "supplier_lists",
             "figures_conflict",
             "transfer_settled",
+            "already_sent",
             "order_state",
             "same_approver",
             "custom_order",
@@ -97512,6 +97550,11 @@ Request body:
       "maxItems": 500,
       "description": "A hair system's pieces by their labels, as scanned; as many as the quantity."
     },
+    "listed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the list of what to send was read (its read_at): refused where somebody else has sent the place the item since."
+    },
     "wait_for_scan": {
       "type": "boolean",
       "description": "To a kit: it arrives only once the technician scans it in; by default it arrives at once."
@@ -98854,6 +98897,11 @@ Request body:
 {
   "type": "object",
   "properties": {
+    "read_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When it was read, for a transfer sent from it (listed_at)."
+    },
     "days": {
       "type": "integer",
       "description": "How far ahead the visits booked are read."
@@ -99185,6 +99233,7 @@ Request body:
     }
   },
   "required": [
+    "read_at",
     "days",
     "moves",
     "unmatched",

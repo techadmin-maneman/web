@@ -123,6 +123,7 @@ const sentShampoo = move("shampoo", "delhi", 50, null, {
 });
 
 export const TO_SEND = {
+  read_at: `${TODAY}T06:30:00.000Z`,
   days: 28,
   moves: [
     move("glue", "karan", 100, "2027-09-21", from("gurgaon", 200, short(10, 90))),

@@ -121,6 +121,7 @@ const PlaceNamed = z.union([z.object({ id: z.string(), name: z.string() }).stric
 
 const ToSendSchema = z
   .object({
+    read_at: z.iso.datetime().openapi({ description: "When it was read, for a transfer sent from it (listed_at)." }),
     days: z.number().int().openapi({ description: "How far ahead the visits booked are read." }),
     moves: z
       .array(
@@ -207,7 +208,9 @@ export function registerOpsStockToSend(app: App): void {
     const within = (city: string | null) =>
       reached.kind === "everywhere" || (city !== null && reached.cities.has(city));
     const days = (await opsInputs(c)).stockWatch.demand_days;
-    const list = await toSendAndOrder(c.env.DB, indiaDate(c.var.deps.now()), days);
+    // Taken before the read, so nothing sent during it is missed.
+    const readAt = c.var.deps.now();
+    const list = await toSendAndOrder(c.env.DB, indiaDate(readAt), days);
     const places = await placesWithin(c.env.DB, reached);
     const placeNames = new Map(list.places.map((place) => [place.id, place.name]));
     const named = (id: string | null, names: ReadonlyMap<string, string>) =>
@@ -225,6 +228,7 @@ export function registerOpsStockToSend(app: App): void {
     const used = new Set(list.used.filter((use) => within(use.city)).map((use) => use.code));
     return c.json(
       {
+        read_at: readAt.toISOString(),
         days,
         moves: moves.map((move) => {
           const sent = move.comingId === null ? undefined : list.sent.get(move.comingId);

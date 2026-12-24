@@ -84,14 +84,26 @@ function entry(
   };
 }
 
+/** Whether somebody else has sent the item to the place since a time: the three placeholders hold place, time and who. */
+const sentSince = (code: string, place: string, since: string, by: string) =>
+  `EXISTS (SELECT 1 FROM stock_transfers WHERE consumable_code = ${code} AND to_place = ${place}
+     AND sent_at >= ${since} AND sent_by <> ${by} AND state <> 'cancelled')`;
+
 /** Where a unit a transfer carries is until it arrives. */
 const IN_TRANSIT = ["in_transit"] as const;
 
 /**
  * Stock moved from one place to another: handed over at once to a kit, or sent to any other place, or to a kit that
- * waits for its technician's scan, leaving its own now and arriving when received.
+ * waits for its technician's scan, leaving its own now and arriving when received. Sent from a list read at `listedAt`,
+ * it is refused where somebody else has met the same need since, both pressing at once included.
  */
-export async function sendStock(db: D1Database, input: Moving, written: Written): Promise<Moved> {
+export function sendStock(db: D1Database, input: Moving & { listedAt?: never }, written: Written): Promise<Moved>;
+export function sendStock(db: D1Database, input: Moving, written: Written): Promise<Moved | Refusal<"already_sent">>;
+export async function sendStock(
+  db: D1Database,
+  input: Moving,
+  written: Written,
+): Promise<Moved | Refusal<"already_sent">> {
   const to = await placeById(db, input.to);
   const atOnce = to?.kind === "kit" && input.waitForScan !== true;
   if (to === null || atOnce || input.from === input.to) return transferStock(db, input, written);
@@ -102,12 +114,19 @@ export async function sendStock(db: D1Database, input: Moving, written: Written)
   const out = crypto.randomUUID();
   const detail = { quantity: input.quantity, from: input.from, to: input.to, transfer: transferId };
   const movement = { code: input.code, reason: "transferred", transferId, note: null } as const;
+  const since =
+    input.listedAt === undefined || input.listedAt === null ? null : [input.to, input.listedAt, written.actor.id];
   const left = await takeOut(db, { ...input, place: input.from }, ({ units, takes }, leaving) => [
     movementStatementWhen(
       db,
       { movement: { ...movement, place: input.from, kind: fromKind, quantity: -input.quantity }, id: out },
       written,
-      leaving,
+      since === null
+        ? leaving
+        : {
+            sql: `${leaving.sql} AND NOT ${sentSince("?13", "?19", "?20", "?21")}`,
+            binds: [...leaving.binds, ...since],
+          },
     ),
     db
       .prepare(
@@ -139,7 +158,13 @@ export async function sendStock(db: D1Database, input: Moving, written: Written)
       ...unitWritten(written),
     }),
   ]);
-  return left.ok ? { ok: true, lowered: [input.from] } : left;
+  if (left.ok) return { ok: true, lowered: [input.from] };
+  if (since === null) return left;
+  const sent = await db
+    .prepare(`SELECT ${sentSince("?1", "?2", "?3", "?4")} AS already`)
+    .bind(input.code, ...since)
+    .first<{ already: number }>();
+  return sent?.already === 1 ? refusal("already_sent") : left;
 }
 
 /**

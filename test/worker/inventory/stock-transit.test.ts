@@ -10,7 +10,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { markDatabase, request } from "../helpers.ts";
 import { IMRAN, working, type Working } from "../job-fixtures.ts";
-import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
+import { enforce, listStaff, opsAs, person, post } from "../ops/staff-fixtures.ts";
 
 let job: Working;
 let room: string;
@@ -125,5 +125,37 @@ describe("a transfer to a stockroom", () => {
     await send(50, "central", IMRAN);
     expect(await heldAt(IMRAN)).toMatchObject({ quantity: 50 });
     expect((await book()).in_transit).toEqual([]);
+  });
+});
+
+describe("sent from the list of what to send", () => {
+  const LISTED = "2026-09-21T06:00:00.000Z";
+  const sendAs = (app: Working["ops"], change: object = {}) =>
+    post(app, "/api/stock/transfers", {
+      consumable_code: "solvent",
+      quantity: 50,
+      from: "central",
+      to: room,
+      ...change,
+    });
+
+  it("is refused once somebody else has sent the place the item since, whoever presses first", async () => {
+    await listStaff("asha@maneman.in", ["supply_chain:act:national"]);
+    await listStaff("neha@maneman.in", ["supply_chain:act:national"]);
+    await enforce();
+    const [asha, neha] = [opsAs(person("asha@maneman.in")), opsAs(person("neha@maneman.in"))];
+    const both = await Promise.all([asha, neha].map((app) => sendAs(app, { listed_at: LISTED })));
+    expect(both.map(({ status }) => status).sort()).toEqual([200, 409]);
+    const lost = both.find(({ status }) => status === 409);
+    expect(lost === undefined ? null : (await errorOf(lost)).code).toBe("already_sent");
+    const first = both[0]?.status === 200 ? asha : neha;
+    // The one who sent it may send the rest; one who lists nothing, or read the list since, is not held back.
+    expect((await sendAs(first, { listed_at: LISTED })).status).toBe(200);
+    const second = first === asha ? neha : asha;
+    expect((await sendAs(second)).status).toBe(200);
+    expect((await sendAs(second, { listed_at: "2026-09-21T06:30:00.001Z" })).status).toBe(200);
+    // A place that has run out says so, not that somebody sent it.
+    const short = await sendAs(second, { listed_at: "2026-09-21T06:30:00.001Z", quantity: 5000 });
+    expect(await errorOf(short)).toMatchObject({ code: "invalid_request", fields: ["quantity.held"] });
   });
 });

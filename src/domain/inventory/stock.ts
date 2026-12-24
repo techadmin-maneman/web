@@ -231,6 +231,8 @@ export interface Moving {
   readonly units?: readonly string[] | null;
   /** To a kit: it arrives only once the technician scans it in, as any other place receives a transfer. */
   readonly waitForScan?: boolean;
+  /** When the list it was sent from was read: refused where somebody else has sent the place the item since. */
+  readonly listedAt?: string | null;
 }
 
 /** Stock moved from one place to another: two rows, out of the one and into the other. */
