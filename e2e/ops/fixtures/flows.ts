@@ -194,6 +194,7 @@ export function callAsked(): CallWords {
       going: { words: { script, asks, tries, hours_apart, longest }, approved: null, revision: null },
       new: null,
       standing: null,
+      leaves: null,
       history: [],
       used_asks: asks,
       revision: null,

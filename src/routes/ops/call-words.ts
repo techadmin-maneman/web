@@ -53,6 +53,11 @@ const CallStandingSchema = z
     standing: z.union([z.enum(["draft", "approved"]), z.null()]).openapi({
       description: "Where the new words stand. draft: ours to approve. approved: heard once the flow is published.",
     }),
+    leaves: z.union([z.enum(["waiting", "heard"]), z.null()]).openapi({
+      description:
+        "What giving up the new words leaves. waiting: approved ones, still to be published. heard: those clients hear " +
+        "now. Null where they cannot be given up.",
+    }),
     history: z.array(z.object({ words: WordsSchema, approved: ApprovedSchema }).strict()).openapi({
       description:
         "The words in force, then those approved before them, then any heard since. Going back brings the second.",
@@ -212,7 +217,7 @@ const fieldOf = (refused: CallWordRefusal): string =>
     : `${refused.at}.${refused.why}`;
 
 async function asItStands(c: Ops, { locked, ...at }: Held) {
-  const { going, next, past, usedAsks, revision } = await callStanding(c.env.DB, at);
+  const { going, next, leaves, past, usedAsks, revision } = await callStanding(c.env.DB, at);
   const standing: "draft" | "approved" = next?.isDraft === true ? "draft" : "approved";
   return {
     call: {
@@ -221,6 +226,7 @@ async function asItStands(c: Ops, { locked, ...at }: Held) {
       new:
         next === null ? null : { words: next.words, set: next.set, approved: next.approved, revision: next.revision },
       standing: next === null ? null : standing,
+      leaves,
       history: past.map(({ words, approved }) => ({ words, approved })),
       used_asks: [...usedAsks],
       revision,

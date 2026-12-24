@@ -39,6 +39,7 @@ const live: CallStanding = {
     going: { ...HEARD, revision: GOING ?? "" },
     new: null,
     standing: null,
+    leaves: null,
     history: [HEARD],
     revision: GOING ?? "",
   },
@@ -50,7 +51,7 @@ const live: CallStanding = {
 };
 const draftOf = (words: CallWords, set = NEHA, revision = DRAFT ?? ""): CallStanding => ({
   ...live,
-  ...{ new: { words, set, approved: null, revision }, standing: "draft", revision },
+  ...{ new: { words, set, approved: null, revision }, standing: "draft", leaves: "heard", revision },
 });
 const draft = draftOf(NEXT);
 const approved: CallStanding = {
@@ -198,16 +199,11 @@ describe("a call's words changed in its drawer", () => {
     expect(sent).toMatchObject([{ call: "PATCH /words", body: { words: { asks } } }]);
   });
 
-  it("are not offered to be discarded for words nobody approved, which cannot be gone back to", async () => {
+  it("are not offered to be discarded where that leaves nothing", async () => {
     const came = { words: HEARD.words, approved: null, revision: null };
-    await open({ ...draft, going: came, history: [] });
+    await open({ ...draft, going: came, history: [], leaves: null });
     expect(buttonsOf(copy.discard.button)).toEqual([]);
     expect(buttonsOf(copy.approve.title)).toHaveLength(1);
-    act(() => {
-      root.render(null);
-    });
-    await open({ ...approved, going: came, history: [] });
-    expect(buttonsOf(copy.discard.button)).toHaveLength(1);
   });
 
   it("offer nothing where the flow is locked", async () => {
@@ -396,6 +392,15 @@ describe("a call's words let go", () => {
     expect(buttonsOf(copy.discard.button)).toEqual([]);
   });
 
+  it("discard the new ones over approved ones, which stay, though nobody approved those heard now", async () => {
+    await open({ ...draft, going: { words: HEARD.words, approved: null, revision: null }, leaves: "waiting" });
+    write = takes(approved);
+    await press(copy.discard.button);
+    expect(text()).toContain(callSaid.discard.bodyWaiting);
+    await press(copy.discard.button);
+    expect(sent).toEqual([{ call: "POST /words/give-up", body: { revision: DRAFT } }]);
+  });
+
   it("say so where the new ones were published first", async () => {
     await open(approved);
     kept = { ...live, going: { ...HEARD, words: NEXT, revision: DRAFT ?? "" }, revision: DRAFT ?? "" };
@@ -406,7 +411,7 @@ describe("a call's words let go", () => {
   });
 
   it("have none to discard to where nobody has heard any", async () => {
-    await open({ ...draft, going: null, history: [] });
+    await open({ ...draft, going: null, history: [], leaves: null });
     expect(buttonsOf(copy.discard.button)).toEqual([]);
     expect(buttonsOf(copy.approve.title)).toHaveLength(1);
   });

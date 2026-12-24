@@ -83385,6 +83385,21 @@ Request body:
       ],
       "description": "Where the new words stand. draft: ours to approve. approved: heard once the flow is published."
     },
+    "leaves": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "waiting",
+            "heard"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What giving up the new words leaves. waiting: approved ones, still to be published. heard: those clients hear now. Null where they cannot be given up."
+    },
     "history": {
       "type": "array",
       "items": {
@@ -83535,6 +83550,7 @@ Request body:
     "going",
     "new",
     "standing",
+    "leaves",
     "history",
     "used_asks",
     "revision",

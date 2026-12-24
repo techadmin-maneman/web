@@ -45339,6 +45339,8 @@ export interface components {
             } | null;
             /** @description Where the new words stand. draft: ours to approve. approved: heard once the flow is published. */
             standing: ("draft" | "approved") | null;
+            /** @description What giving up the new words leaves. waiting: approved ones, still to be published. heard: those clients hear now. Null where they cannot be given up. */
+            leaves: ("waiting" | "heard") | null;
             /** @description The words in force, then those approved before them, then any heard since. Going back brings the second. */
             history: {
                 words: components["schemas"]["CallWords"];

@@ -170,6 +170,13 @@ function ApproveOne(props: {
   );
 }
 
+/** What the foot asks before the new words go; null where there are none to let go. */
+function discardOf({ discard }: Words, call: CallStanding | null) {
+  if (call === null || discard === null) return null;
+  const body = call.leaves === "waiting" ? callSaid.discard.bodyWaiting : callSaid.discard.body;
+  return { body, onYes: () => void discard(call) };
+}
+
 interface Props {
   readonly page: FlowPage;
   readonly step: Call;
@@ -211,10 +218,7 @@ export function CallDrawer({ page, step, title, above, remove }: Props) {
       />
     );
   }
-  const discard =
-    call === null || words.discard === null
-      ? null
-      : { body: callSaid.discard.body, onYes: () => void words.discard?.(call) };
+  const discard = discardOf(words, call);
   const hasFoot =
     words.mayTest || approve !== null || discard !== null || remove !== undefined || words.refusal !== null;
   const foot = (

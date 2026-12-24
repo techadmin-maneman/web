@@ -80,6 +80,11 @@ export interface CallStanding {
    * nothing waits.
    */
   readonly next: (Held & { readonly set: Did | null; readonly isDraft: boolean }) | null;
+  /**
+   * What discarding `next` leaves (`discardCallWords`, ./call-words-in-flow.ts): approved words that wait to be
+   * published, or those heard now. Null where there is nothing to discard, or no approved words to leave.
+   */
+  readonly leaves: "waiting" | "heard" | null;
   /** The words in force, then the others clients heard or that were approved before them; none before the call is. */
   readonly past: readonly CallWording[];
   /** Every answer the call has had, by its key, as it last was: a branch may read one, so no other answer takes it. */
@@ -145,9 +150,17 @@ export async function callStanding(db: D1Database, at: CallAt): Promise<CallStan
     // Written before the flow has the step, which takes them as it comes.
     return live === undefined && newest !== null ? { ...newest, isDraft: false } : null;
   };
+  const next = nextOf();
+  const leavesOf = (): CallStanding["leaves"] => {
+    if (next === null || approved.length === 0) return null;
+    const isHeard = live !== undefined && (drafted === undefined || sameCallWords(live, drafted));
+    if (next.isDraft) return isHeard ? "heard" : "waiting";
+    return live === undefined ? null : "heard";
+  };
   return {
     going: live === undefined ? null : heldAs(live),
-    next: nextOf(),
+    next,
+    leaves: leavesOf(),
     past: live === undefined ? [] : pastFrom(approved, live, heard),
     usedAsks: [...new Map(said.flatMap(({ asks }) => asks.map((ask) => [ask.key, ask]))).values()],
     revision: newest?.revision ?? null,

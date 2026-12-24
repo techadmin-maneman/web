@@ -16,6 +16,8 @@ export const callSaid = {
   },
   discard: {
     body: "In English and Hindi. Clients go on hearing the old ones.",
+    /** Where approved ones wait to be published under them. */
+    bodyWaiting: "In English and Hindi. The ones approved before them stay.",
     late: "These words were published first, so clients hear them now. The words before are in History.",
   },
   back: (hasNewer: boolean) =>
