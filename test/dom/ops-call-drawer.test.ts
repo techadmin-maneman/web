@@ -421,7 +421,8 @@ describe("the words a call has had", () => {
       "नमस्ते {first name}, बात करें?",
       "नमस्ते {first name}।",
     ]);
-    expect(versions[0]?.textContent).toContain("Tries: 3 at most, 2 hours apart");
+    // A line clear of the script, or it reads as said to the client.
+    expect(versions[0]?.textContent).toContain("\n\nTries: 3 at most, 2 hours apart");
     expect(versions[1]?.textContent).toContain("Tries: 2 at most, 2 hours apart");
   });
 

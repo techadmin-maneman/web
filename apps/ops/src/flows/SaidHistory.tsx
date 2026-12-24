@@ -47,7 +47,7 @@ export function SaidHistory({ past, language, asks, busy, onBack }: Props) {
                 ) : (
                   <span lang={language}>{text}</span>
                 )}
-                {shared.map((line) => `\n${line}`)}
+                {shared.length > 0 && `\n\n${shared.join("\n")}`}
               </span>
               {at === 1 && onBack !== null && (
                 <RowButton
