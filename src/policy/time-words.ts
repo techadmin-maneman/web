@@ -31,10 +31,17 @@ const DONE_BY_US =
   "styled|trimmed|washed";
 const BY_US = "(?<=(?<!\\p{L})we(?: have|['’]ve)? )";
 
+/** Something asked of the reader, which is true on whichever day it is read: "Call us today.", "Book your visit today." */
+const ASKED =
+  "(?:^|[.!?,;:।—–\\n]\\s*|\\bplease )(?:(?:call|message|text|write to) us|reply|" +
+  "book(?: (?:a|your)(?: free| next)? (?:consultation|demo|fit|fitting|visit))?) ";
+const ASKED_WHOLE = "\\s*(?:$|[.!?;।\\n])";
+const ASKED_IN_HINDI = " ही (?:(?:हमें )?(?:कॉल|मैसेज) करें|बुक करें|जवाब दें)";
+
 const PATTERNS: Readonly<Record<TimeNamed, RegExp>> = {
   tomorrow: whole("tomorrow|कल"),
   today: whole(
-    `today|tonight|this (?:morning|afternoon|evening)|just (?:${DONE})|${BY_US}just (?:${DONE_BY_US})(?! our )|आज`,
+    `(?<!${ASKED})today|today(?!${ASKED_WHOLE})|tonight|this (?:morning|afternoon|evening)|just (?:${DONE})|${BY_US}just (?:${DONE_BY_US})(?! our )|आज(?!${ASKED_IN_HINDI})`,
   ),
   // "As soon as" and "जल्द से जल्द" promise no time.
   soon: whole("(?<!\\bas )soon|shortly|(?:थोड़ी|कुछ)(?: ही)? देर|जल्दी?(?! से)(?<!से जल्दी?)"),
