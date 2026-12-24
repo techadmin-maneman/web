@@ -187,6 +187,45 @@ describe("a message's words changed in its drawer", () => {
     expect(document.querySelector("textarea")?.value).toContain("Rs. 500");
   });
 
+  it("stay in their box as the other language and the old words are read", async () => {
+    await open(draft);
+    await change(0);
+    type("Hi {first name}, half a sentence");
+    await press("Hindi");
+    expect(document.querySelector("textarea")?.closest("[hidden]")).not.toBeNull();
+    await press(copy.versions.now);
+    await press(copy.versions.new);
+    await press("English");
+    expect(document.querySelector("textarea")?.value).toBe("Hi {first name}, half a sentence");
+    expect(document.querySelector("textarea")?.closest("[hidden]")).toBeNull();
+  });
+
+  it("are asked about once before the drawer is left for the approval", async () => {
+    await open(draft);
+    await change(0);
+    type("Hi {first name}, half a sentence");
+    await press(copy.approve.title);
+    expect(text()).toContain("The English you typed isn’t saved.");
+    await press(copy.unsaved.no);
+    expect(document.querySelector("textarea")?.value).toContain("half a sentence");
+    await press(copy.approve.title);
+    await press(copy.unsaved.yes);
+    expect(buttonsOf(copy.approve.both)).toHaveLength(1);
+  });
+
+  it("are sent over the words as they now stand, once refused as somebody changed them first", async () => {
+    await open(draft);
+    await change(0);
+    type("Hi {first name}, thank you all.");
+    kept = { ...draft, revision: LATER };
+    write = () => refused("superseded", 409);
+    await press(EDITING.save);
+    expect(text()).toContain(copy.errors.superseded);
+    write = takes(draft);
+    await press(EDITING.save);
+    expect(sent.map(({ body }) => body)).toMatchObject([{ revision: DRAFT }, { revision: LATER }]);
+  });
+
   it("cannot be changed while WhatsApp has them, or by nobody at all where the flow is locked", async () => {
     await open({ ...draft, standing: "with_whatsapp" });
     expect(buttonsOf(copy.approve.title)).toHaveLength(0);

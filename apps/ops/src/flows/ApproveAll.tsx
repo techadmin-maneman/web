@@ -54,7 +54,7 @@ export function ApproveAll({ name, steps: asked, reread, onClose }: Props) {
   const readAgain = async (seen: MessageWords) => {
     const answer = await read();
     if (!answer.ok) {
-      setRefusal(copy.errors.superseded);
+      setRefusal(copy.approve.moved);
       return;
     }
     answered(answer.body);

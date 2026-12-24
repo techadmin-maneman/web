@@ -16,6 +16,7 @@ export function Segmented<T extends string>({
   onChange,
   names,
   pressed = false,
+  disabled = false,
   className,
 }: {
   /** What the choice is, read out. */
@@ -28,6 +29,8 @@ export function Segmented<T extends string>({
   readonly names?: Readonly<Partial<Record<T, string>>>;
   /** Each option a toggle button, pressed while it is shown, rather than a radio. */
   readonly pressed?: boolean;
+  /** While a save made in what it shows is on its way, whose answer is told there. It looks as it did. */
+  readonly disabled?: boolean;
   readonly className?: string | undefined;
 }) {
   return (
@@ -36,6 +39,7 @@ export function Segmented<T extends string>({
         <button
           key={each}
           type="button"
+          disabled={disabled}
           aria-label={names?.[each]}
           {...(pressed ? { "aria-pressed": each === value } : { role: "radio", "aria-checked": each === value })}
           className={styles.segment}

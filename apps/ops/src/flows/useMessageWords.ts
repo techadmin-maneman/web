@@ -64,6 +64,8 @@ export function useMessageWords(message: string, reread: () => Promise<void>) {
     const { revision, going } = words;
     const given = { language, text, labels: [...labels], revision, going_revision: going.revision };
     const answer = await api.keep(message, given);
+    // Read again, so the next press names the words as they stand; what was typed stays in its box.
+    if (!answer.ok && answer.code === "superseded") await take(await read());
     if (!answer.ok) return errorText(copy.errors, answer);
     setLate(null);
     await take(answer);

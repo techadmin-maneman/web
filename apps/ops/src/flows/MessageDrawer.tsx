@@ -6,14 +6,14 @@ import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { EditableRow } from "@maneman/ui/EditableRow";
-import { TextInput } from "@maneman/ui/Field";
+import { TextInput, type FieldControl } from "@maneman/ui/Field";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Icon } from "@maneman/ui/Icon";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { Notice } from "@maneman/ui/Notice";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { Held } from "@maneman/ui/hold-open";
+import { useContext, useRef, useState, type ReactNode, type RefObject } from "react";
 import { EDITING } from "../content/common.ts";
 import { drawers } from "../content/flow-drawers.ts";
 import { said as copy } from "../content/said.ts";
@@ -24,6 +24,8 @@ import { SaidHistory } from "./SaidHistory.tsx";
 import { ApprovedRow, SaidTop } from "./SaidTop.tsx";
 import { LANGUAGES, type Language, type StepSaid } from "./said.ts";
 import { TestMessage } from "./TestMessage.tsx";
+import { Told } from "./Told.tsx";
+import { useTyped, useUnsaved } from "./Unsaved.tsx";
 import { useMessageWords } from "./useMessageWords.ts";
 import styles from "./said.module.css";
 
@@ -47,6 +49,28 @@ function KeptButton({ button, language, mayChange }: { button: ButtonWords; lang
           )}
         </span>
       }
+    />
+  );
+}
+
+function LabelBox(props: {
+  readonly control: FieldControl;
+  readonly language: Language;
+  readonly longest: number;
+  readonly typed: string;
+  readonly type: (typed: string) => void;
+}) {
+  const { control, language, longest, typed, type } = props;
+  useTyped(language, typed);
+  return (
+    <TextInput
+      {...control}
+      lang={language}
+      maxLength={longest}
+      value={typed}
+      onChange={(event) => {
+        type(event.target.value);
+      }}
     />
   );
 }
@@ -75,15 +99,7 @@ function ButtonRows(props: {
         save={(typed) => keep(labels.with(at, typed.trim()))}
       >
         {(control, typed, type) => (
-          <TextInput
-            {...control}
-            lang={language}
-            maxLength={longest}
-            value={typed}
-            onChange={(event) => {
-              type(event.target.value);
-            }}
-          />
+          <LabelBox control={control} language={language} longest={longest} typed={typed} type={type} />
         )}
       </EditableRow>
     );
@@ -181,20 +197,31 @@ function History(props: { words: Words; message: MessageWords; chosen: Language 
   );
 }
 
-/** What came of a discard or a going back that was too late. */
-function Late({ words }: { words: string }) {
-  return (
-    <div className={styles.note}>
-      <Notice tone="warning">
-        <span role="alert">{words}</span>
-      </Notice>
-    </div>
-  );
-}
-
 /** The keyboard back on what opened a drawer in this one's place, once this one is drawn again, at its top. */
 function giveBack(opener: RefObject<HTMLButtonElement | null>): void {
   requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }));
+}
+
+/** The approval of this message's new words, in its drawer's place. */
+function ApproveOne(props: {
+  readonly name: string;
+  readonly message: MessageWords;
+  readonly words: Words;
+  readonly approve: NonNullable<Words["approve"]>;
+  readonly onClose: () => void;
+}) {
+  const { name, message, words, approve, onClose } = props;
+  return (
+    <Approval
+      name={name}
+      steps={[{ id: message.message, name, said: saidOf(message, null) }]}
+      moved={words.moved}
+      busy={words.busy}
+      refusal={words.refusal}
+      onApprove={() => void approve(message)}
+      onClose={onClose}
+    />
+  );
 }
 
 /** What may be done with the words, and what came of the last of it. */
@@ -203,38 +230,24 @@ function Foot(props: {
   /** Who the last test went to; null where none has. */
   readonly sentTo: string | null;
   readonly remove: ReactNode;
+  readonly onApprove: () => void;
   readonly onTest: () => void;
   readonly approver: RefObject<HTMLButtonElement | null>;
   readonly tester: RefObject<HTMLButtonElement | null>;
 }) {
-  const { words, sentTo, remove, onTest, approver, tester } = props;
+  const { words, sentTo, remove, onApprove, onTest, approver, tester } = props;
   const { words: message, approve, refusal } = words;
+  // A save on its way is answered in its row, which either of these takes the place of.
+  const isHeld = useContext(Held) || words.busy;
   return (
     <>
       {approve !== null && (
-        <Button
-          ref={approver}
-          variant="primary"
-          size="small"
-          disabled={words.busy}
-          onClick={() => {
-            words.openApproval(true);
-          }}
-        >
+        <Button ref={approver} variant="primary" size="small" disabled={isHeld} onClick={onApprove}>
           {copy.approve.title}
         </Button>
       )}
       {words.mayTest && (
-        <Button
-          ref={tester}
-          variant="outline"
-          size="small"
-          icon={ACTION_ICONS.send}
-          disabled={words.busy}
-          onClick={() => {
-            onTest();
-          }}
-        >
+        <Button ref={tester} variant="outline" size="small" icon={ACTION_ICONS.send} disabled={isHeld} onClick={onTest}>
           {copy.test.title}
         </Button>
       )}
@@ -270,35 +283,27 @@ export function MessageDrawer({ page, said, title, above, rows, remove }: Props)
   const [sentTo, setSentTo] = useState<string | null>(null);
   const approver = useRef<HTMLButtonElement>(null);
   const tester = useRef<HTMLButtonElement>(null);
+  const { leave, within } = useUnsaved();
+  const endTest = (who: string | null) => {
+    setSentTo(who);
+    setTesting(false);
+    giveBack(tester);
+  };
   if (message !== null && approve !== null && words.isApproving) {
-    return (
-      <Approval
-        name={title}
-        steps={[{ id: said.template, name: title, said: saidOf(message, null) }]}
-        moved={words.moved}
-        busy={words.busy}
-        refusal={refusal}
-        onApprove={() => void approve(message)}
-        onClose={() => {
-          words.openApproval(false);
-          giveBack(approver);
-        }}
-      />
-    );
+    const close = () => {
+      words.openApproval(false);
+      giveBack(approver);
+    };
+    return <ApproveOne name={title} message={message} words={words} approve={approve} onClose={close} />;
   }
   if (message !== null && words.mayTest && isTesting) {
     return (
       <TestMessage
         name={title}
         message={message}
-        onSent={(who) => {
-          setSentTo(who);
-          setTesting(false);
-          giveBack(tester);
-        }}
+        onSent={endTest}
         onClose={() => {
-          setTesting(false);
-          giveBack(tester);
+          endTest(null);
         }}
       />
     );
@@ -310,9 +315,16 @@ export function MessageDrawer({ page, said, title, above, rows, remove }: Props)
       remove={remove}
       approver={approver}
       tester={tester}
+      onApprove={() => {
+        leave(() => {
+          words.openApproval(true);
+        });
+      }}
       onTest={() => {
-        setSentTo(null);
-        setTesting(true);
+        leave(() => {
+          setSentTo(null);
+          setTesting(true);
+        });
       }}
     />
   );
@@ -324,14 +336,16 @@ export function MessageDrawer({ page, said, title, above, rows, remove }: Props)
       sub={page.flow.name}
       foot={loaded.state === "loading" || !hasFoot ? undefined : foot}
       onClose={() => {
-        page.choose(null);
+        leave(() => {
+          page.choose(null);
+        });
       }}
     >
       {above}
-      {late !== null && <Late words={late} />}
+      {late !== null && <Told tone="warning" words={late} />}
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={words.retry} requestId={loaded.requestId} />}
-      {message !== null && <SaidTop said={saidOf(message, words.keep)} onLanguage={setChosen} />}
+      {within(message !== null && <SaidTop said={saidOf(message, words.keep)} onLanguage={setChosen} />)}
       {loaded.state !== "loading" && rows(message && <StandingRows message={message} passed={said} />)}
       {message !== null && <History words={words} message={message} chosen={chosen} />}
     </FormDrawer>
