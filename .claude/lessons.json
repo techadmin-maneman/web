@@ -5835,6 +5835,20 @@
    "added": "2026-12-24",
    "ref": "test/worker/flows/made-sends.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M528",
+   "class": "messaging",
+   "triggers": [
+    "messaging",
+    "data"
+   ],
+   "check": "automated",
+   "text": "What a flow's run counts from is the visit's time in the app's own flows alone: in one ops made it is when its start was recorded. What needs the visit's day as a message was written reads when the visit stood at then, and is tested through the send from a flow ops made, for a visit booked days before.",
+   "source": "Logic FAIL on 4aac7ca73",
+   "added": "2026-12-24",
+   "ref": "test/worker/flows/made-sends.test.ts",
+   "automate": "test"
   }
  ]
 }
