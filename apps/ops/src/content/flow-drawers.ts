@@ -162,6 +162,8 @@ export const editing = {
     path: "Path",
     asideLeads: (path: string, to: string) => `Path “${path}”: now begins with “${to}”`,
     past: (wait: string) => `“${wait}”, if it’s already past`,
+    /** Where the steps it passes over are others now. */
+    stillSkips: (wait: string, to: string) => `“${wait}”, if it’s already past: still skips to “${to}”`,
     /** The same of a wait for something, or of a call, by the name of that path. */
     unanswered: (wait: string, path: string) => `“${wait}”, ${path}`,
     changed: (what: string) => `${what}: changed`,
