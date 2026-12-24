@@ -120,6 +120,8 @@
 }
 
 .trayJob:focus-visible {
+  --focus-ring: var(--no-ring);
+
   outline: var(--focus-width) solid var(--focus-colour);
   outline-offset: var(--focus-inset);
 }

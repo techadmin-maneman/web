@@ -179,6 +179,8 @@
   }
 
   .label:focus-visible {
+    --focus-ring: var(--no-ring);
+
     outline: var(--focus-width) solid var(--focus-colour);
     outline-offset: calc(var(--focus-offset) * -1);
   }
@@ -199,6 +201,9 @@
 
   /* A drive's link is cut to the title's width, so its ring is drawn inside it, where the cut cannot reach. */
   .drive .title :focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline-color: var(--focus-colour);
     outline-offset: var(--focus-inset);
   }
 

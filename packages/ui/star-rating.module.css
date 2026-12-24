@@ -56,9 +56,4 @@
   .choose:disabled {
     cursor: default;
   }
-
-  .choose:focus-visible {
-    outline: var(--focus-width) solid var(--focus-colour);
-    outline-offset: var(--focus-offset);
-  }
 }

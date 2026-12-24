@@ -145,6 +145,8 @@
   }
 
   .item:focus-visible {
+    --focus-ring: var(--no-ring);
+
     outline: var(--focus-width) solid var(--nav-text-current);
     outline-offset: var(--focus-inset);
   }
@@ -218,6 +220,8 @@
   }
 
   .subItem:focus-visible {
+    --focus-ring: var(--no-ring);
+
     outline: var(--focus-width) solid var(--nav-text-current);
     outline-offset: var(--focus-inset);
   }

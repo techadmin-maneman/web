@@ -177,6 +177,9 @@
   }
 
   .box:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline-color: var(--focus-colour);
     outline-offset: var(--focus-inset);
   }
 
@@ -318,8 +321,11 @@
   }
 
   .tick:has(.tickInput:focus-visible) {
-    outline: var(--focus-width) solid var(--focus-colour);
+    --focus-ring: 0 0 0 var(--focus-offset) var(--ui-raised), 0 0 0 var(--focus-reach) var(--focus-colour);
+
+    outline: var(--focus-width) solid transparent;
     outline-offset: var(--focus-offset);
+    box-shadow: var(--focus-ring);
   }
 
   .tick:has(.tickInput:disabled) {
@@ -581,6 +587,8 @@
   }
 
   .rangeOver:focus-visible {
+    --focus-ring: var(--no-ring);
+
     outline: none;
   }
 }

@@ -564,12 +564,18 @@
 
 /* Its ring is drawn inside: the region runs to the edges of what holds it, where a ring outside would be cut. */
 .scroll:focus-visible {
+  --focus-ring: var(--no-ring);
+
+  outline-color: var(--focus-colour);
   outline-offset: var(--focus-inset);
 }
 
 /* So is every control's in it: a head's sort at its top edge, or a row's last button at its side, would lose a ring
    drawn outside. */
 .scroll :is(button, a):focus-visible {
+  --focus-ring: var(--no-ring);
+
+  outline-color: var(--focus-colour);
   outline-offset: var(--focus-inset);
 }
 

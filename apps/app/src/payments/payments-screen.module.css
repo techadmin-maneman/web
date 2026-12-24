@@ -110,5 +110,8 @@
 
 /* The first entry sits against the top of the page, where a ring drawn outside it would be cut. */
 .entry:focus-visible {
+  --focus-ring: var(--no-ring);
+
+  outline-color: var(--focus-colour);
   outline-offset: var(--focus-inset);
 }

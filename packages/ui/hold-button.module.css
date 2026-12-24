@@ -23,11 +23,6 @@
     -webkit-touch-callout: none;
   }
 
-  .hold:focus-visible {
-    outline: var(--focus-width) solid var(--focus-colour);
-    outline-offset: var(--focus-offset);
-  }
-
   /* Empty until held; it crosses in the hold's own time, and goes at once when let go. */
   .fill {
     position: absolute;

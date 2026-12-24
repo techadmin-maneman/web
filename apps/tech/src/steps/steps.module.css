@@ -20,6 +20,8 @@
 
 .title:focus,
 .closeWho:focus {
+  --focus-ring: var(--no-ring);
+
   outline: none;
 }
 

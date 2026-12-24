@@ -69,6 +69,8 @@
 
   /* Keyboard focus: a brass ring on every ground (ADR 0266). */
   :focus-visible {
+    --focus-ring: var(--no-ring);
+
     outline: var(--focus-width) solid var(--focus-colour, var(--site-focus));
     outline-offset: var(--focus-offset);
   }

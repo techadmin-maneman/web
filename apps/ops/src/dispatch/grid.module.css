@@ -235,6 +235,8 @@
 }
 
 .block:focus-visible {
+  --focus-ring: var(--no-ring);
+
   outline: var(--focus-width) solid var(--focus-colour);
   outline-offset: var(--focus-inset);
 }
@@ -250,6 +252,9 @@
 
 /* At the scrolling board's top edge short of a desk, so its ring is drawn inside it. */
 .dayMap:focus-visible {
+  --focus-ring: var(--no-ring);
+
+  outline-color: var(--focus-colour);
   outline-offset: var(--focus-inset);
 }
 

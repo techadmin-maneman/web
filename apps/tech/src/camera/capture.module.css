@@ -48,6 +48,8 @@
 }
 
 .title:focus {
+  --focus-ring: var(--no-ring);
+
   outline: none;
 }
 
@@ -271,6 +273,9 @@
 
 /* The whole tile is the button, and the tile clips to its rounded edge, so the ring is drawn inside it. */
 .tileRetake:focus-visible {
+  --focus-ring: var(--no-ring);
+
+  outline-color: var(--focus-colour);
   outline-offset: var(--focus-inset);
 }
 

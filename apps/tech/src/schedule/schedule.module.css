@@ -133,6 +133,8 @@
 /* Its ring marks the block a press opens, drawn inside it: the words are cut to the block's width, so a ring round
    them would be cut too. */
 .drive[href]:focus-visible {
+  --focus-ring: var(--no-ring);
+
   outline: none;
 }
 

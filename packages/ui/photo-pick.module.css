@@ -50,7 +50,10 @@
   .tile:has(.file:focus-visible),
   .words:has(.file:focus-visible),
   .button:has(.file:focus-visible) {
-    outline: var(--focus-width) solid var(--focus-colour);
+    --focus-ring: 0 0 0 var(--focus-offset) var(--ui-raised), 0 0 0 var(--focus-reach) var(--focus-colour);
+
+    outline: var(--focus-width) solid transparent;
     outline-offset: var(--focus-offset);
+    box-shadow: var(--focus-ring);
   }
 }

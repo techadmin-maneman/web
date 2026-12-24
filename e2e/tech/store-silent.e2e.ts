@@ -457,8 +457,8 @@ async function lookOf(page: Page, button: Locator) {
   await page.keyboard.press("Tab");
   await button.focus();
   return button.evaluate((element) => {
-    const { height, borderRadius, fontSize, fontWeight, outlineColor, outlineStyle } = getComputedStyle(element);
-    return { height, borderRadius, fontSize, fontWeight, outlineColor, outlineStyle };
+    const { height, borderRadius, fontSize, fontWeight, boxShadow } = getComputedStyle(element);
+    return { height, borderRadius, fontSize, fontWeight, boxShadow };
   });
 }
 

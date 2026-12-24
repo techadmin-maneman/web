@@ -76,6 +76,8 @@
   }
 
   .opener:focus-visible {
+    --focus-ring: var(--no-ring);
+
     outline: 0;
   }
 
@@ -85,6 +87,9 @@
   }
 
   .clear:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline-color: var(--focus-colour);
     outline-offset: var(--focus-inset);
   }
 
@@ -166,6 +171,9 @@
   }
 
   .line:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline-color: var(--focus-colour);
     outline-offset: var(--focus-inset);
   }
 

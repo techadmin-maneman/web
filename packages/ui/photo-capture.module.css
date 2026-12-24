@@ -9,6 +9,7 @@
 @layer ui {
   .frame {
     --focus-colour: var(--focus-over-photo);
+    --focus-gap: var(--ink-night);
 
     width: 100%;
     max-width: 100%;
@@ -181,7 +182,9 @@
     border: var(--sp-4) solid var(--on-ink);
     border-radius: 50%;
     background: var(--on-ink);
-    box-shadow: inset 0 0 0 var(--sp-4) var(--ink-night);
+    box-shadow:
+      var(--focus-ring, var(--no-ring)),
+      inset 0 0 0 var(--sp-4) var(--ink-night);
     cursor: pointer;
     transition: transform var(--duration-quick) var(--ease-house);
   }

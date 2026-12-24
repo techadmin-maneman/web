@@ -154,6 +154,8 @@
   }
 
   .link:focus-visible {
+    --focus-ring: var(--no-ring);
+
     outline: none;
   }
 

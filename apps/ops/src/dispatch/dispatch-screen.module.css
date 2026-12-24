@@ -18,6 +18,8 @@
   min-width: 0;
 }
 .area:focus {
+  --focus-ring: var(--no-ring);
+
   outline: none;
 }
 .main {

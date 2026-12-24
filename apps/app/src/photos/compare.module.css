@@ -72,12 +72,18 @@
 }
 
 .angle:focus-visible {
+  --focus-ring: var(--no-ring);
+
+  outline-color: var(--focus-colour);
   outline-offset: var(--focus-inset);
 }
 
 /* On the chosen angle's fill, the ring is in the fill's words, the fill showing round it. */
 .angle[aria-pressed="true"]:focus-visible {
+  --focus-ring: var(--no-ring);
+
   --focus-colour: var(--ui-on-strong);
+  outline-color: var(--focus-colour);
   outline-offset: calc(2 * var(--focus-inset));
 }
 

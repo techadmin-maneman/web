@@ -120,6 +120,8 @@
 /* The skip link's target: a region, not a control, so it has no ring. */
 .page:focus,
 .flushPage:focus {
+  --focus-ring: var(--no-ring);
+
   outline: none;
 }
 

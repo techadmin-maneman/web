@@ -65,6 +65,9 @@
   /* Its ring inside its box: on a sheet as tall as the screen it stands at the dialog's top edge, which would cut a
      ring drawn outside. */
   .close:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline-color: var(--focus-colour);
     outline-offset: var(--focus-inset);
   }
 

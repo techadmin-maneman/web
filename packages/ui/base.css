@@ -18,6 +18,11 @@
     inherits: false;
   }
 
+  @property --focus-ring {
+    syntax: "*";
+    inherits: false;
+  }
+
   *,
   *::before,
   *::after {
@@ -421,11 +426,21 @@
    */
   :root {
     --focus-colour: var(--ink);
+    --focus-gap: initial; /* the line within the ring: the card's white, but over a photograph */
   }
 
+  /*
+   * A line of the card's white, then the ring. The outline is unseen until a browser forces its own colours, which
+   * drops every shadow. A part with a shadow of its own writes the ring before it, and one that would cut a ring
+   * outside it takes --no-ring and draws its outline inside.
+   */
   :focus-visible {
-    outline: var(--focus-width) solid var(--focus-colour);
+    --focus-ring:
+      0 0 0 var(--focus-offset) var(--focus-gap, var(--ui-raised)), 0 0 0 var(--focus-reach) var(--focus-colour);
+
+    outline: var(--focus-width) solid transparent;
     outline-offset: var(--focus-offset);
+    box-shadow: var(--focus-ring);
   }
 
   /*
@@ -433,6 +448,8 @@
    * it is not a control, and has no ring. A panel that takes focus keeps its ring.
    */
   :is(h1, h2, h3, h4, h5, h6)[tabindex="-1"]:focus-visible {
+    --focus-ring: var(--no-ring);
+
     outline: none;
   }
 

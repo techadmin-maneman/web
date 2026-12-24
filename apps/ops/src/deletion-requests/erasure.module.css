@@ -38,6 +38,8 @@
 
 /* The panel takes focus as it opens, so the outline has to be its own. */
 .confirm:focus-visible {
+  --focus-ring: var(--no-ring);
+
   outline: var(--focus-width) solid var(--status-warning);
   outline-offset: var(--focus-offset);
 }

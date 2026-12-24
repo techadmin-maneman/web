@@ -137,6 +137,9 @@
 /* Drawn inside, since each sits against the frame's edge, where a ring outside would be cut. */
 .initials:focus-visible,
 .back:focus-visible {
+  --focus-ring: var(--no-ring);
+
+  outline-color: var(--focus-colour);
   outline-offset: var(--focus-inset);
 }
 
