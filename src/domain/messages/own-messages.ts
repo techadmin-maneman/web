@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { ApprovedButton, TemplateForm } from "../../config/approved-templates.ts";
 import { isKnownTemplate, type TemplateName } from "../../config/message-templates.ts";
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
+import { ENGINE } from "../../policy/flows.ts";
 import {
   categoryOfOwn,
   isOwnMessage,
@@ -170,13 +171,14 @@ export type MessageChanged = { readonly outcome: "changed" | "conflict" | "kind_
 
 /**
  * In SQL, whether a flow sends the message ?6: one that is on, in the version in force, or any, in one that someone is
- * still in, as they finish it though it is off (a run's version is `versionOf`'s, src/domain/flows/runs.ts).
+ * still in, as they finish it though it is off (a run's version is `versionOf`'s, src/domain/flows/runs.ts). A version
+ * of a later release counts beside the one this release runs in its place.
  */
 const IS_SENT_NOW = `EXISTS (SELECT 1 FROM flows f JOIN flow_versions v ON v.flow_id = f.id
     JOIN json_each(v.definition, '$.steps') s
   WHERE s.value ->> '$.template' = ?6 AND s.value ->> '$.off' IS NOT 1
-    AND ((f.is_on = 1 AND v.version = (SELECT MAX(n.version) FROM flow_versions n
-        WHERE n.flow_id = f.id AND n.live_at IS NOT NULL))
+    AND ((f.is_on = 1 AND v.live_at IS NOT NULL AND v.version >= (SELECT MAX(n.version) FROM flow_versions n
+        WHERE n.flow_id = f.id AND n.live_at IS NOT NULL AND n.engine <= ${String(ENGINE)}))
       OR EXISTS (SELECT 1 FROM flow_runs r WHERE r.flow_id = f.id AND r.ended_at IS NULL
         AND COALESCE(r.on_version, r.walked_version, r.version) = v.version)))`;
 

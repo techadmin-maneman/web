@@ -139,6 +139,19 @@ describe("a flow ops made", () => {
     expect(await runs()).toEqual([{ who: ONE, event: "messaged_us", step: "day" }]);
   });
 
+  it("goes on taking people by the version this release can run, under one of a later release", async () => {
+    await aFlow();
+    await run(
+      `INSERT INTO flow_versions (flow_id, version, live_at, published_at, engine, definition)
+       SELECT flow_id, 2, ?1, ?1, ?2, definition FROM flow_versions WHERE flow_id = 'new-lead'`,
+      later(-5).toISOString(),
+      ENGINE + 1,
+    );
+    await leadAt(ONE, later(-2));
+    await looks();
+    expect(await runs()).toEqual([{ who: ONE, event: "number_left", step: "day" }]);
+  });
+
   it("takes a person once, by whichever of its starts and however many at once", async () => {
     await aFlow();
     await leadAt(ONE, later(-3), "whatsapp");

@@ -1,7 +1,7 @@
 // Who starts a flow ops made, from the records of what starts it (./event-records.ts,
 // docs/decisions/0436-flows-as-data.md).
 
-import type { FlowDefinition } from "../../policy/flows.ts";
+import { ENGINE, type FlowDefinition } from "../../policy/flows.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import { isHeldSql } from "../clients/not-a-client.ts";
 import { DAY_EVENTS, DAY_RECORDS, RECORDS } from "./event-records.ts";
@@ -27,10 +27,14 @@ async function recordsOf(event: string, pass: Pass, hourly: boolean): Promise<re
   return (RECORDS as Readonly<Partial<Record<string, readonly string[]>>>)[event] ?? [];
 }
 
-/** While version ?2 of flow ?1 was in force, and in no flow that took them in its place: whoever comes under another is that one's. */
+/**
+ * While version ?2 of flow ?1 was in force, and in no flow that took them in its place: whoever comes under another is that
+ * one's. One of a later release, which this one passes over, takes nobody from it.
+ */
 const IN_ITS_TIME = `NOT ${tookBesideSql("r")}
   AND r.came_at >= (SELECT v.live_at FROM flow_versions v WHERE v.flow_id = ?1 AND v.version = ?2)
-  AND r.came_at < COALESCE((SELECT MIN(v.live_at) FROM flow_versions v WHERE v.flow_id = ?1 AND v.version > ?2 AND v.live_at IS NOT NULL), '9')`;
+  AND r.came_at < COALESCE((SELECT MIN(v.live_at) FROM flow_versions v
+    WHERE v.flow_id = ?1 AND v.version > ?2 AND v.live_at IS NOT NULL AND v.engine <= ${String(ENGINE)}), '9')`;
 
 /**
  * Who starts flow ?1 by what was recorded from `from` on, while version ?2 was in force. Once a person, or once a

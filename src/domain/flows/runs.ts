@@ -5,7 +5,7 @@
 import type { MessageKind } from "../../config/message-kinds.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import { NOTHING_CAME } from "../../policy/flow-walk.ts";
-import { ENGINE_BEFORE, type FlowDefinition, type FlowStep } from "../../policy/flows.ts";
+import { ENGINE, ENGINE_BEFORE, type FlowDefinition, type FlowStep } from "../../policy/flows.ts";
 import { PERSON_LIMITS } from "../../policy/person-limits.ts";
 import { queueFlowMessages } from "../messages/queued-messages.ts";
 import { promotionsSince, promotionsSql } from "./promotions.ts";
@@ -129,7 +129,7 @@ const TAKEN_BY_MADE = `(EXISTS (SELECT 1 FROM flow_runs o JOIN flows f ON f.id =
       JOIN flow_versions v ON v.flow_id = f.id AND v.live_at IS NOT NULL
       JOIN json_each(v.definition, '$.starts') ON json_each.value ->> '$.event' = s.event
       WHERE f.made_at IS NOT NULL AND f.is_on = 1 AND v.version = (SELECT MAX(l.version) FROM flow_versions l
-        WHERE l.flow_id = f.id AND l.live_at IS NOT NULL))))`;
+        WHERE l.flow_id = f.id AND l.live_at IS NOT NULL AND l.engine <= ${String(ENGINE)}))))`;
 
 /** Whether the start `s` may be entered into flow ?1 now (`enterRuns`); ?3 is now. */
 export const MAY_ENTER = `NOT EXISTS (SELECT 1 FROM flow_runs r WHERE r.flow_id = ?1 AND r.subject_id = s.subject_id
