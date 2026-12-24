@@ -5877,6 +5877,117 @@
    "added": "2026-12-24",
    "ref": "test/worker/flows/call-words-in-flow.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M531",
+   "class": "api",
+   "triggers": [
+    "data",
+    "api"
+   ],
+   "check": "automated",
+   "text": "an id the Worker's own SQL makes for a row the console opens is a real UUID, as a route's z.uuid() refuses any other: the test lets the job make the row, then reads, assigns and snoozes it over the routes and finds its id in the audit log, never one it inserted itself",
+   "source": "Security FAIL on fd2db6016",
+   "added": "2026-12-24",
+   "ref": "test/worker/calls/asks-over-the-routes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M532",
+   "class": "person",
+   "triggers": [
+    "person",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a proof belongs to the number it was given for: rows a merge moves to a record that keeps another number prove nothing about that number; tested merged both ways, with a stranger's number on the record kept",
+   "source": "Logic and security FAIL on fd2db6016",
+   "added": "2026-12-24",
+   "ref": "test/worker/calls/asks-with-their-person.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M533",
+   "class": "timing",
+   "triggers": [
+    "jobs",
+    "data"
+   ],
+   "check": "automated",
+   "text": "an answer that comes after the last minute it could be acted on: the wait ends as never tried, not as tried and failed, whose path tells the person we rang; tested with a yes and a proof given after the hours close",
+   "source": "Logic FAIL on fd2db6016",
+   "added": "2026-12-24",
+   "ref": "test/worker/calls/call-asks.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M534",
+   "class": "the keyboard after a row goes",
+   "triggers": [
+    "ui",
+    "focus"
+   ],
+   "check": "automated",
+   "text": "buttons taken away by an answer, one's own or somebody else's that came first, hand the keyboard on (goOnFrom) on every screen that shows the row, a client's own page included; the test reads what has the focus after each",
+   "source": "UI FAIL on fd2db6016",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/tasks-call-asks.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M535",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a short state of two or three words, or a count and its noun, stays on one line at 390 wherever it is shown (a no-break space in the content module); the test measures its lines",
+   "source": "UI FAIL on fd2db6016",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/client-timeline.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M536",
+   "class": "messaging",
+   "triggers": [
+    "messaging",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a pattern that lets words through ends where the word or sentence ends, in Hindi too: a verb's stem also opens its future (करें, करेंगे), so an ask passes and a promise is held; tested with the longer forms and as a question",
+   "source": "Audit of fd2db6016",
+   "added": "2026-12-24",
+   "ref": "test/node/flows/flow-timing.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M537",
+   "class": "logic",
+   "triggers": [
+    "code"
+   ],
+   "check": "automated",
+   "text": "whether a flow handles an outcome is read along the way the person really takes, not from any check found anywhere that leads to the same step: tested with two checks that meet at one message",
+   "source": "Audit of fd2db6016",
+   "added": "2026-12-24",
+   "ref": "test/node/flows/place.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M538",
+   "class": "access",
+   "triggers": [
+    "data",
+    "api"
+   ],
+   "check": "automated",
+   "text": "whoever a board shows a task to can open and act on it: its detail and action routes take the same city rule as the list; tested as staff of one city",
+   "source": "Logic, fix round on fd2db6016",
+   "added": "2026-12-24",
+   "ref": "test/worker/calls/asks-over-the-routes.test.ts",
+   "automate": "test"
   }
  ]
 }
