@@ -261,7 +261,21 @@ describe("the drawers of a flow", () => {
     const pasts = FLOW_READS.flatMap((flow) =>
       flow.definition.steps.flatMap((step) => (step.kind === "wait" ? (ifPast(flow, step) ?? []) : [])),
     );
-    expect(new Set(pasts)).toEqual(new Set(["Goes straight on", "Leaves the flow", "Skips to the next wait"]));
+    // The first reminder of the free visits skips past the waits on the ways between.
+    const named = "Skips to “3 days before they run out, after 3 days before they run out”";
+    expect(new Set(pasts)).toEqual(new Set(["Goes straight on", "Leaves the flow", named]));
+  });
+
+  it("say that a wait skips to the next one only where that is where it goes", () => {
+    const pastOf = (flow: FlowRead, wait: string) => ifPast(flow, stepOf(flow, wait, "wait"));
+    const skips = pastSent(after, "few_hours", "two_days");
+    expect(pastOf(skips, "few_hours")).toBe("Skips to the next wait");
+    const counted = { side: "after", moment: "visit" } as const;
+    const nearer = waitAdded(skips, "few_hours", { id: "nearer", counted, past: "on", unit: "days", many: 1 });
+    if (nearer === null) throw new Error("no such edit");
+    expect(pastOf({ ...after, definition: nearer }, "few_hours")).toBe("Skips to “2 days after the demo”");
+    // Nor where the ways on part before it.
+    expect(pastOf(pastSent(after, "two_days", "week_own"), "two_days")).toMatch(/^Skips to “7 days after the demo, /);
   });
 
   it("say why a step is locked", () => {

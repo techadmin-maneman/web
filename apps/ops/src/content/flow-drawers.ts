@@ -65,6 +65,8 @@ export const drawers = {
   goesStraightOn: "Goes straight on",
   leaves: "Leaves the flow",
   skips: "Skips to the next wait",
+  /** Past the next one, or where not all come to one next. */
+  skipsTo: (wait: string) => `Skips to “${wait}”`,
   waitingNow: "Waiting now",
 
   if: "If",

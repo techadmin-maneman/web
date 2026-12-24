@@ -7,7 +7,7 @@ import { fallsOf, reachedFrom, type Fall, type FlowDefinition, type FlowStep } f
 import { CHANGES } from "../content/flows.ts";
 import { drawers as copy, editing } from "../content/flow-drawers.ts";
 import { allPaths, otherWay, stepsIn, stopsHere, treeOf, type Drop, type FlowTree, type Path } from "./flow-tree.ts";
-import { standsAt } from "./flow-ways.ts";
+import { standsAt, waitAhead } from "./flow-ways.ts";
 import { lockOf, type FlowView } from "./flow-view.ts";
 import { askWords, lateWords, lower, nameWords, placeWords, upper, waitWords, type FlowRead } from "./step-words.ts";
 
@@ -235,6 +235,20 @@ export function howLate(flow: FlowRead, step: Of<"message">): string {
   return late === null ? copy.whenever : upper(late.replace(/^or /, ""));
 }
 
+/** The wait a skip leads to, by its time, and by what it follows where another comes then: "Already past" is the skip itself. */
+export function skipWords(flow: FlowRead, id: string): string {
+  const { steps } = flow.definition;
+  const timeOf = (step: FlowStep | undefined) => (step?.kind === "wait" ? waitWords(flow, step) : null);
+  const time = timeOf(steps.find((step) => step.id === id));
+  if (time === null) return goalWords(flow, id);
+  const isAlone = !steps.some((step) => step.id !== id && timeOf(step) === time);
+  return isAlone ? time : copy.told(time, afterWhat(flow, id));
+}
+
+/** Whether a wait skips to the one that everyone who goes on from it comes to next. */
+export const skipsToNext = ({ definition }: FlowRead, step: Of<"wait">): boolean =>
+  otherWay(step) === waitAhead(definition, step.next);
+
 /** Where someone goes whose time had come already; null for a wait of no time. */
 export function ifPast(flow: FlowRead, step: Of<"wait">): string | null {
   if ("events" in step.until) return null;
@@ -242,7 +256,8 @@ export function ifPast(flow: FlowRead, step: Of<"wait">): string | null {
   if (other === null) return copy.goesStraightOn;
   const to = flow.definition.steps.find(({ id }) => id === other);
   if (to?.kind === "end") return copy.leaves;
-  return to?.kind === "wait" ? copy.skips : copy.goTo(placeWords(flow, other));
+  if (to?.kind !== "wait") return copy.goTo(placeWords(flow, other));
+  return skipsToNext(flow, step) ? copy.skips : copy.skipsTo(skipWords(flow, other));
 }
 
 /** Where a path leads once its steps are done, for the middle of a line. */

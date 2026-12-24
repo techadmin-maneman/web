@@ -132,8 +132,27 @@ describe("a draft's changes beside each other", () => {
     const was = readAs(AFTER, skips("two_days"));
     const now = skips("week");
     expect(changesSaid(was, readAs(AFTER, now), flowChanges(was.definition, now))).toEqual([
-      expect.stringMatching(/, if it’s already past: goes to 2 days after the demo, now goes to 7 days after/),
+      expect.stringMatching(/, if it’s already past: skips to the next wait, now skips to “7 days after the demo, /),
     ]);
+  });
+
+  it("name the wait a skip leads to where another was put before it in the same draft", () => {
+    const wait = { counted: { side: "after", moment: "visit" }, past: "on", unit: "days", many: 1 } as const;
+    const put = (flow: typeof AFTER, after: string) => {
+      const now = waitAdded(flow, after, { id: "nearer", ...wait });
+      if (now === null) throw new Error("no such edit");
+      return changesSaid(AFTER, readAs(AFTER, now), flowChanges(AFTER.definition, now));
+    };
+    expect(put(pastSent(AFTER, "few_hours", "two_days"), "few_hours")).toContain(
+      "“3 hours after the demo”, if it’s already past: goes straight on, now skips to “2 days after the demo”",
+    );
+    // The same of a wait added with its skip.
+    const added = waitAdded(AFTER, "start", { id: "first", ...wait, past: "skip" });
+    if (added === null) throw new Error("no such edit");
+    const both = pastSent(readAs(AFTER, added), "first", "two_days");
+    expect(put(both, "first")).toContainEqual(
+      expect.stringMatching(/if it’s already past, skips to “2 days after the demo”$/),
+    );
   });
 
   it("name the path a step is moved to, each its own", () => {
