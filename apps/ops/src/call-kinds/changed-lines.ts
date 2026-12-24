@@ -3,7 +3,8 @@
 
 import type { KindChange } from "@rules/policy/call-kinds.ts";
 import { callKinds as copy } from "../content/call-kinds.ts";
-import type { Shape } from "./kinds-api.ts";
+import { filesOf } from "./kind-files.ts";
+import type { KindFile, Shape } from "./kinds-api.ts";
 import { marksOf, type Mark } from "./marks.ts";
 
 export type Part = KindChange["part"];
@@ -33,7 +34,7 @@ function changedParagraphs(before: string, now: string): Mark[][] {
 
 type Listed = readonly (readonly [key: string, words: string])[];
 /** What a part but a text holds, each line under what it is known by from one version to the next. */
-function linesOf(part: Exclude<Part, TextPart>, shape: Shape): Listed {
+function linesOf(part: Exclude<Part, TextPart>, shape: Shape, files: readonly KindFile[]): Listed {
   switch (part) {
     case "finds":
       return shape.finds.map((find) => [find.key, `${find.name}: ${saysType(find)}`]);
@@ -43,6 +44,8 @@ function linesOf(part: Exclude<Part, TextPart>, shape: Shape): Listed {
       return shape.never.map((rule) => [rule, rule]);
     case "told":
       return shape.told.map((detail) => [detail, copy.details[detail]]);
+    case "library":
+      return filesOf(shape, files).map(({ id, name }) => [id, name]);
     case "low_below":
       return [[part, copy.lowBelow(shape.low_below)]];
     case "books":
@@ -56,11 +59,18 @@ function linesOf(part: Exclude<Part, TextPart>, shape: Shape): Listed {
   }
 }
 
+/** Two versions held side by side, with the library's items to name what each uses; `before` null for no other. */
+export interface Compared {
+  readonly before: Shape | null;
+  readonly now: Shape;
+  readonly files: readonly KindFile[];
+}
+
 /** Each line of a part that went, changed or is new; every line as it stands where there is none `before`. */
-function changedLines(part: Exclude<Part, TextPart>, before: Shape | null, now: Shape): Mark[][] {
-  const lines = linesOf(part, now);
+function changedLines(part: Exclude<Part, TextPart>, { before, now, files }: Compared): Mark[][] {
+  const lines = linesOf(part, now, files);
   if (before === null) return lines.map(([, words]) => [{ how: "same", words }]);
-  const was = new Map(linesOf(part, before));
+  const was = new Map(linesOf(part, before, files));
   const kept = new Set(lines.map(([key]) => key));
   return [
     ...lines.flatMap(([key, words]): Mark[][] => {
@@ -77,8 +87,9 @@ function changedLines(part: Exclude<Part, TextPart>, before: Shape | null, now: 
  * A part's lines as its approval has them, each a run of marks: what differs from `before`, or the whole of it where
  * nothing was approved yet. None for a text not written.
  */
-export function linesToRead(part: Part, before: Shape | null, now: Shape): Mark[][] {
-  if (!isText(part)) return changedLines(part, before, now);
+export function linesToRead(part: Part, compared: Compared): Mark[][] {
+  if (!isText(part)) return changedLines(part, compared);
+  const { before, now } = compared;
   const text = readable(now[part]);
   if (before !== null) return changedParagraphs(readable(before[part]), text);
   return text === "" ? [] : text.split(/\n{2,}/).map((words) => [{ how: "same", words }]);

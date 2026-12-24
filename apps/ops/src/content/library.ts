@@ -1,8 +1,9 @@
 // The words of Settings · Calls · Library: the list, adding and replacing a file, and an item's drawer.
 
-import { indiaClock, indiaDate, listDate, shortDate } from "@maneman/web-kit/dates";
+import { indiaClock, indiaDate, listDate } from "@maneman/web-kit/dates";
 import type { components } from "../api-schema.ts";
 import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { atTime } from "./when.ts";
 
 type Role = components["schemas"]["LibraryItem"]["role"];
 
@@ -12,9 +13,6 @@ const day = (at: string, today: string): string => {
   return date === today ? "Today" : listDate(date, Number(today.slice(0, 4)));
 };
 const dayWithin = (at: string, today: string): string => day(at, today).replace("Today", "today");
-/** "at 4:32 pm", or "on Fri 18 Dec, 4:32 pm" for another day. */
-const atTime = (at: string, today: string): string =>
-  indiaDate(at) === today ? `at ${indiaClock(at)}` : `on ${shortDate(indiaDate(at))}, ${indiaClock(at)}`;
 
 export const library = {
   title: "Library",
@@ -28,6 +26,14 @@ export const library = {
   none: "None yet.",
   retiredTitle: "Retired",
   open: (name: string) => `Open ${name}`,
+  /** The kinds of call that use an item: a tick under each in the table, and in a phone's line how many. */
+  uses: {
+    used: "Used",
+    not: "Not used",
+    none: "Not used by any kind",
+    every: "Every kind",
+    kinds: (many: number) => `${String(many)} kinds`,
+  },
   due: "Check due",
   /** Who last checked an item, or retired one: "19 Dec, Neha Kapoor". */
   dayBy: (at: string, today: string, who: string) => `${day(at, today)}, ${who}`,
@@ -74,6 +80,7 @@ export const library = {
   hidden: "Shown to those who may see Prices.",
   notMade: "Not made yet.",
   showAll: (pages: number) => (pages > 1 ? `Show all, ${String(pages)} pages` : "Show all"),
+  usedBy: { title: "Used by", none: "No kind yet" },
   changedOn: "Changed on",
   download: "Download",
   downloadLabel: (name: string) => `Download ${name}`,
@@ -109,6 +116,9 @@ export const library = {
     body: "It leaves the list. Its versions stay, and it can be brought back.",
     no: "Keep it",
     done: "Retired.",
+    /** After the names of the kinds of call that use it. */
+    used: (many: number) =>
+      many === 1 ? " uses this file. Take it out of it first." : " use this file. Take it out of them first.",
   },
   restore: { button: "Bring back", done: "Brought back." },
   /** What somebody did first. */

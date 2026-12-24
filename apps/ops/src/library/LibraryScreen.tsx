@@ -7,12 +7,15 @@ import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Icon } from "@maneman/ui/Icon";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Table, TableScroll } from "@maneman/ui/Table";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
+import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
+import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -53,10 +56,20 @@ interface RowsProps {
   readonly label: string;
   /** What the last column says: when each was last checked, or retired. */
   readonly last: string;
+  /** The kinds of call, each a column of ticks; null for what is retired, which none uses. */
+  readonly kinds: LibraryList["kinds"] | null;
   readonly onOpen: (id: string) => void;
 }
 
-function PhoneRows({ items, label, onOpen }: RowsProps) {
+/** Who uses an item, in a phone's line: "Every kind", "Demo booking", "3 kinds". */
+function usersOf({ own, used_by: users }: Listed, kinds: LibraryList["kinds"]): string {
+  if (own) return copy.uses.every;
+  if (users.length === 0) return copy.uses.not;
+  const [only] = kinds.filter(({ id }) => users.includes(id));
+  return users.length === 1 && only !== undefined ? only.name : copy.uses.kinds(users.length);
+}
+
+function PhoneRows({ items, label, kinds, onOpen }: RowsProps) {
   const today = todayInIndia(apiNow());
   return (
     <ViewRows
@@ -68,6 +81,7 @@ function PhoneRows({ items, label, onOpen }: RowsProps) {
         wrap: true,
         meta: dotted(
           copy.roles[item.role],
+          kinds === null ? null : usersOf(item, kinds),
           item.own || item.retired !== null ? null : copy.checkedOn(item.checked.at, today),
         ),
         end: item.due ? <Due /> : undefined,
@@ -80,21 +94,53 @@ function PhoneRows({ items, label, onOpen }: RowsProps) {
   );
 }
 
-function ItemTable({ items, labelledBy, last, onOpen }: RowsProps) {
+/** A tick under each kind that uses the item; one line across them where none does. */
+function Ticks({ item, kinds }: { item: Listed; kinds: LibraryList["kinds"] }) {
+  if (kinds.length === 0) return null;
+  if (item.used_by.length === 0) {
+    return (
+      <td colSpan={kinds.length} className={styles.none}>
+        {copy.uses.none}
+      </td>
+    );
+  }
+  return kinds.map(({ id }) => {
+    const isUsed = item.used_by.includes(id);
+    return (
+      <td key={id} className={styles.tick}>
+        {isUsed && <Icon d={ACTION_ICONS.check} size="sm" />}
+        <VisuallyHidden>{isUsed ? copy.uses.used : copy.uses.not}</VisuallyHidden>
+      </td>
+    );
+  });
+}
+
+function ItemTable({ items, labelledBy, last, kinds, onOpen }: RowsProps) {
   return (
     <TableScroll labelledBy={labelledBy}>
-      <Table fixed>
+      <Table className={styles.items}>
         <thead>
           <tr>
-            <th scope="col">{copy.columns.name}</th>
-            <th scope="col">{copy.columns.role}</th>
-            <th scope="col">{last}</th>
+            <th scope="col" className={styles.name}>
+              {copy.columns.name}
+            </th>
+            <th scope="col" className={styles.role}>
+              {copy.columns.role}
+            </th>
+            {kinds?.map(({ id, name }) => (
+              <th key={id} scope="col" className={styles.tick}>
+                {name}
+              </th>
+            ))}
+            <th scope="col" className={classes(kinds !== null && styles.last)}>
+              {last}
+            </th>
           </tr>
         </thead>
         <tbody>
           {items.map((item) => (
             <tr key={item.id}>
-              <th scope="row">
+              <th scope="row" className={styles.name}>
                 <TextButton
                   compact
                   aria-label={copy.open(item.name)}
@@ -106,6 +152,7 @@ function ItemTable({ items, labelledBy, last, onOpen }: RowsProps) {
                 </TextButton>
               </th>
               <td>{copy.roles[item.role]}</td>
+              {kinds !== null && <Ticks item={item} kinds={kinds} />}
               <td>
                 <span className={styles.checked}>
                   {lastOf(item)}
@@ -161,7 +208,14 @@ function Library({ list }: { list: LibraryList }) {
         {listed.length === 0 ? (
           <EmptyState look="panel" line={copy.none} />
         ) : (
-          <Items items={listed} labelledBy="library" label={copy.title} last={copy.columns.checked} onOpen={setOpen} />
+          <Items
+            items={listed}
+            labelledBy="library"
+            label={copy.title}
+            last={copy.columns.checked}
+            kinds={list.kinds}
+            onOpen={setOpen}
+          />
         )}
       </Panel>
       {retired.length > 0 && (
@@ -171,6 +225,7 @@ function Library({ list }: { list: LibraryList }) {
             labelledBy="library-retired"
             label={copy.retiredTitle}
             last={copy.columns.retired}
+            kinds={null}
             onOpen={setOpen}
           />
         </Apart>

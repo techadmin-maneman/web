@@ -9,7 +9,7 @@ import { fails } from "./answer.ts";
 import { keptLibrary, LIBRARY, openLibrary } from "./fixtures/library.ts";
 import { library as copy } from "../../apps/ops/src/content/library.ts";
 
-const { TONE, PRICES, OWN, QUESTIONS, OLD_OFFER } = LIBRARY;
+const { TONE, PRICES, OWN, QUESTIONS, CARE, OLD_OFFER } = LIBRARY;
 const button = (within: Page | Locator, name: string) => within.getByRole("button", { name, exact: true });
 
 async function openItem(page: Page, name: string): Promise<Locator> {
@@ -38,11 +38,12 @@ test("lists what is due a check first, then our own, the last checked next, and 
   await openLibrary(page);
   const list = page.getByRole("region", { name: copy.title, exact: true });
   await expect(list.getByRole("row")).toHaveText([
-    [copy.columns.name, copy.columns.role, copy.columns.checked].join(""),
-    `Patch pricesPrices14 Sep, Arjun Rao${copy.due}`,
-    "Mane ManKnowledgeToday, by itself",
-    "Voice and toneBrand tone19 Dec, Neha Kapoor",
-    "Demo questionsScript suggestions17 Dec, Neha Kapoor",
+    [copy.columns.name, copy.columns.role, ...OWN.used_by.map(({ name }) => name), copy.columns.checked].join(""),
+    `Patch pricesPrices${copy.uses.used}${copy.uses.not}${copy.uses.not}${copy.uses.not}${copy.uses.not}14 Sep, Arjun Rao${copy.due}`,
+    `Mane ManKnowledge${copy.uses.used}${copy.uses.used}${copy.uses.used}${copy.uses.used}${copy.uses.used}Today, by itself`,
+    `Voice and toneBrand tone${copy.uses.used}${copy.uses.used}${copy.uses.used}${copy.uses.not}${copy.uses.not}19 Dec, Neha Kapoor`,
+    `Demo questionsScript suggestions${copy.uses.used}${copy.uses.not}${copy.uses.not}${copy.uses.not}${copy.uses.not}17 Dec, Neha Kapoor`,
+    `Care at homeKnowledge${copy.uses.none}12 Dec, Arjun Rao`,
   ]);
   await expect(button(page, copy.open(OLD_OFFER.name))).toBeHidden();
   await page.getByRole("heading", { name: copy.retiredTitle, exact: true }).click();
@@ -184,26 +185,46 @@ test("renames an item where its name reads, gives it a role, and goes back to th
 
 test("retires an item once asked, and brings it back from those retired", async ({ page }) => {
   await openLibrary(page);
-  await button(await openItem(page, TONE.name), copy.retire.button).click();
-  await expect(page.getByText(copy.retire.asks(TONE.name))).toBeVisible();
-  const asked = page.getByRole("dialog", { name: copy.retire.asks(TONE.name) });
+  await button(await openItem(page, CARE.name), copy.retire.button).click();
+  await expect(page.getByText(copy.retire.asks(CARE.name))).toBeVisible();
+  const asked = page.getByRole("dialog", { name: copy.retire.asks(CARE.name) });
   await button(asked, copy.retire.button).click();
   await expect(page.getByText(copy.retire.done)).toBeVisible();
-  await expect(button(page, copy.open(TONE.name))).toBeHidden();
+  await expect(button(page, copy.open(CARE.name))).toBeHidden();
   await page.getByRole("heading", { name: copy.retiredTitle, exact: true }).click();
-  const drawer = await openItem(page, TONE.name);
+  const drawer = await openItem(page, CARE.name);
   await expect(drawer.getByText(copy.retiredOn("2027-12-24T06:30:00.000Z", "2027-12-24", "Neha Kapoor"))).toBeVisible();
   await expect(drawer.getByRole("button", { name: `Change ${copy.name}` })).toHaveCount(0);
   await button(drawer, copy.restore.button).click();
   await expect(page.getByText(copy.restore.done)).toBeVisible();
-  await expect(button(page, copy.open(TONE.name))).toBeVisible();
+  await expect(button(page, copy.open(CARE.name))).toBeVisible();
+});
+
+test("names the kinds of call that use an item, each a link, and retires it from under none", async ({ page }) => {
+  const library = await openLibrary(page);
+  const drawer = await openItem(page, TONE.name);
+  await button(drawer, copy.retire.button).click();
+  await expect(
+    drawer.getByText(`Demo booking, Visit reminder and Check after a fit${copy.retire.used(3)}`),
+  ).toBeVisible();
+  await expect(drawer.getByRole("link").first()).toHaveAttribute("href", "/settings/kinds-of-call/demo_booking");
+  expect(await axeViolations(page)).toEqual([]);
+  await page.keyboard.press("Escape");
+
+  // Picked by a kind once it was open here: the API refuses it, and the kind is named all the same.
+  const care = await openItem(page, CARE.name);
+  await expect(care.getByText(copy.usedBy.none)).toBeVisible();
+  library.pickedByAKind(CARE.id);
+  await button(care, copy.retire.button).click();
+  await button(page.getByRole("dialog", { name: copy.retire.asks(CARE.name) }), copy.retire.button).click();
+  await expect(care.getByText(`Demo booking${copy.retire.used(1)}`)).toBeVisible();
 });
 
 test("tells whoever retires an item that somebody did first, as done", async ({ page }) => {
   const library = await openLibrary(page);
-  await button(await openItem(page, TONE.name), copy.retire.button).click();
-  library.retiredByArjun(TONE.id);
-  await button(page.getByRole("dialog", { name: copy.retire.asks(TONE.name) }), copy.retire.button).click();
+  await button(await openItem(page, CARE.name), copy.retire.button).click();
+  library.retiredByArjun(CARE.id);
+  await button(page.getByRole("dialog", { name: copy.retire.asks(CARE.name) }), copy.retire.button).click();
   await expect(page.getByText(copy.retire.done)).toBeVisible();
 });
 
@@ -269,7 +290,14 @@ test("downloads a file as it was uploaded, and says where it is missing", async 
 test("is rows on a phone, each opening its item", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openLibrary(page);
-  await expect(page.getByText("Prices · checked 14 Sep")).toBeVisible();
+  for (const line of [
+    "Prices · Demo booking · checked 14 Sep",
+    "Knowledge · Every kind",
+    "Brand tone · 3 kinds · checked 19 Dec",
+    "Knowledge · Not used · checked 12 Dec",
+  ]) {
+    await expect(page.getByText(line, { exact: true })).toBeVisible();
+  }
   await expect((await openItem(page, PRICES.name)).getByText("Checked 14 Sep by Arjun Rao")).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 });

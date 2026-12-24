@@ -48,7 +48,7 @@ export function cameFirst(read: Item, now: Item, sets?: "name" | "role"): CameFi
 }
 
 /** The refusals that say the item may not be as it was read. */
-const READ_AGAIN: ReadonlySet<string> = new Set(["superseded", "not_changeable", "not_permitted"]);
+const READ_AGAIN: ReadonlySet<string> = new Set(["superseded", "not_changeable", "not_permitted", "in_use"]);
 
 export async function sendOver(read: Item, { write, isIn, sets }: Change): Promise<Sent> {
   const answer = await write(read.revision);

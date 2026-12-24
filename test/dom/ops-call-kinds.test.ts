@@ -113,7 +113,14 @@ describe("the kinds of call", () => {
     });
     const kind: Kind = {
       ...{ id: "demo_booking", name: "Demo booking", team: "growth", mine: true, retired: null, keeps: false },
-      ...{ used_by: [], held_by: [], history: HISTORY, revision: "11111111-1111-4111-8111-111111111111" },
+      ...{
+        used_by: [],
+        held_by: [],
+        files: [],
+        too_long: null,
+        history: HISTORY,
+        revision: "11111111-1111-4111-8111-111111111111",
+      },
       live: held(1, "Ask one thing.", true),
       draft: held(2, "Ask one thing. Then stop.", false),
     };

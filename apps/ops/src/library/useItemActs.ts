@@ -15,7 +15,10 @@ type Change = Parameters<typeof sendOver>[1];
 export interface Came {
   readonly tone: "bad" | "warning";
   readonly words: string;
+  /** "used" where kinds of call use it, so it is not retired: said at the foot, with the kinds. */
+  readonly why?: "used";
 }
+const USED: Came = { tone: "bad", words: "", why: "used" };
 
 export function useItemActs(props: {
   readonly item: Item;
@@ -35,7 +38,8 @@ export function useItemActs(props: {
     const now = sent.ok ? sent.item : sent.now;
     if (now !== null) onItem(now);
     if (sent.ok) return sent.item;
-    if (sent.first === null) say({ tone: "bad", words: errorText(copy.errors, sent.failure) });
+    if (sent.failure.code === "in_use" && now !== null && now.used_by.length > 0) say(USED);
+    else if (sent.first === null) say({ tone: "bad", words: errorText(copy.errors, sent.failure) });
     else say({ tone: "warning", words: saysFirst(sent.first, today()) });
     return null;
   };
@@ -71,6 +75,10 @@ export function useItemActs(props: {
         copy.stillRight.done(made.due_at, today()),
       ),
     goBack: (version: number) => press({ write: (revision) => libraryApi.goBack(id, revision, version) }, null),
+    /** Says which kinds use it, as they are known to. */
+    sayUsed: () => {
+      setCame(USED);
+    },
     retire: () =>
       press(
         { write: (revision) => libraryApi.retire(id, revision), isIn: (now) => now.retired !== null },

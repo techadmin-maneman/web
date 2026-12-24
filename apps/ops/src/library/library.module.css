@@ -34,6 +34,11 @@
   margin-top: var(--sp-20);
 }
 
+/* The kinds of call that use an item, in its drawer. */
+.usedBy {
+  margin: var(--sp-12) 0 0;
+}
+
 /* Who put each file there, and when: one width, so the files' names start on one line. */
 .by {
   flex: 0 0 calc(var(--ops-column) + var(--sp-32));
@@ -57,4 +62,43 @@
 /* The text in use, beside the one to take its place. */
 .old .words {
   color: var(--ui-text-muted);
+}
+
+/* The list and what is retired beneath it, their names and roles in the same columns. */
+.name {
+  width: 17%;
+}
+
+.items .name {
+  white-space: normal;
+}
+
+.role {
+  width: 14%;
+}
+
+.last {
+  width: 20%;
+}
+
+/* Under each kind of call, a tick where it uses the item. */
+.items .tick {
+  text-align: center;
+}
+
+.items thead .tick {
+  max-width: 7rem;
+  white-space: normal;
+}
+
+.items .none {
+  color: var(--ui-text-muted);
+  font-size: var(--fs-13);
+  text-align: center;
+}
+
+@media (max-width: 1279px) {
+  .name {
+    width: 21%;
+  }
 }

@@ -13,6 +13,14 @@ const ARJUN = "arjun.rao@maneman.test";
 export const READ_ON = "2027-12-24T06:30:00.000Z";
 const DUE_AT = "2028-03-23T06:30:00.000Z";
 
+const KINDS = [
+  { id: "demo_booking", name: "Demo booking" },
+  { id: "visit_reminder", name: "Visit reminder" },
+  { id: "check_after_fit", name: "Check after a fit" },
+  { id: "service_due", name: "Service due" },
+  { id: "calls_to_us", name: "Calls to us" },
+];
+
 const TONE: Item = {
   id: "library_tone",
   name: "Voice and tone",
@@ -23,6 +31,7 @@ const TONE: Item = {
   due_at: "2028-03-18T06:00:00.000Z",
   retired: null,
   revision: "11111111-1111-4111-8111-000000000002",
+  used_by: KINDS.slice(0, 3),
   mine: true,
   hidden: false,
   text:
@@ -54,6 +63,7 @@ const PRICES: Item = {
   id: "library_prices",
   name: "Patch prices",
   role: "prices",
+  used_by: KINDS.slice(0, 1),
   checked: { by: ARJUN, at: "2027-09-14T06:00:00.000Z" },
   due: true,
   due_at: "2027-12-13T06:00:00.000Z",
@@ -66,6 +76,7 @@ const OWN: Item = {
   id: "mane_man",
   name: "Mane Man",
   role: "knowledge",
+  used_by: KINDS,
   own: true,
   mine: false,
   checked: { by: null, at: "2027-12-24T00:40:00.000Z" },
@@ -81,6 +92,7 @@ const QUESTIONS: Item = {
   id: "library_questions",
   name: "Demo questions",
   role: "script",
+  used_by: KINDS.slice(0, 1),
   checked: { by: NEHA, at: "2027-12-17T06:00:00.000Z" },
   text: Array.from(
     { length: 40 },
@@ -89,21 +101,33 @@ const QUESTIONS: Item = {
   versions: only("2027-12-17T06:00:00.000Z", NEHA, "demo-questions.txt"),
 };
 
+const CARE: Item = {
+  ...TONE,
+  id: "library_care",
+  name: "Care at home",
+  role: "knowledge",
+  used_by: [],
+  checked: { by: ARJUN, at: "2027-12-12T06:00:00.000Z" },
+  text: "Comb the hair before a wash, and again once it is dry.",
+  versions: only("2027-12-12T06:00:00.000Z", ARJUN, "care-at-home.pdf"),
+};
+
 const OLD_OFFER: Item = {
   ...TONE,
   id: "library_offer",
   name: "Winter offer",
   role: "knowledge",
+  used_by: [],
   due_at: null,
   retired: { by: ARJUN, at: "2027-12-02T06:00:00.000Z" },
   versions: only("2027-11-20T06:00:00.000Z", ARJUN, "winter-offer.txt"),
 };
 
-export const LIBRARY = { TONE, PRICES, OWN, QUESTIONS, OLD_OFFER } as const;
-const ALL: readonly Item[] = [QUESTIONS, OWN, PRICES, TONE, OLD_OFFER];
+export const LIBRARY = { TONE, PRICES, OWN, QUESTIONS, CARE, OLD_OFFER } as const;
+const ALL: readonly Item[] = [CARE, QUESTIONS, OWN, PRICES, TONE, OLD_OFFER];
 
-const listedOf = ({ id, name, role, own, checked, due, retired }: Item) => ({
-  ...{ id, name, role, own, checked, due, retired },
+const listedOf = ({ id, name, role, own, checked, due, retired, used_by: users }: Item) => ({
+  ...{ id, name, role, own, checked, due, retired, used_by: users.map((kind) => kind.id) },
 });
 
 /** The library as the API keeps it: each write is read again after it. Whoever writes is Neha. */
@@ -149,7 +173,8 @@ export function keptLibrary({ items = ALL, mayAdd = true, seesPrices = true } = 
     };
   const textOf = (given: Record<string, unknown>) => String(given.text);
   const answers: Answers = {
-    "GET /api/library": (route) => json({ items: now.map(listedOf), may_add: mayAdd, sees_prices: seesPrices })(route),
+    "GET /api/library": (route) =>
+      json({ items: now.map(listedOf), kinds: KINDS, may_add: mayAdd, sees_prices: seesPrices })(route),
     "GET /api/library/{item}": read,
     "POST /api/library-files": (route) => {
       uploads.push(new URL(route.request().url()).searchParams.get("name") ?? "");
@@ -160,7 +185,7 @@ export function keptLibrary({ items = ALL, mayAdd = true, seesPrices = true } = 
       const same = now.find(({ text }) => text === given.text);
       if (same !== undefined) return fails(400, "invalid_request", ["text.twice", `item.${same.id}`])(route);
       if (now.some(({ name }) => name === given.name)) return fails(400, "invalid_request", ["name.taken"])(route);
-      const blank = { ...TONE, id: `library_new_${String(changes)}`, name: given.name, role: given.role, versions: [] };
+      const blank = { ...CARE, id: `library_new_${String(changes)}`, name: given.name, role: given.role, versions: [] };
       return json({ item: put(withFile(blank, NEHA, uploads.at(-1) ?? "", given.text ?? "")) }, 201)(route);
     },
     "PATCH /api/library/{item}": change((item, given) => ({ ...item, ...given })),
@@ -175,10 +200,11 @@ export function keptLibrary({ items = ALL, mayAdd = true, seesPrices = true } = 
       ...item,
       ...{ checked: { by: NEHA, at }, due: false, due_at: DUE_AT },
     })),
-    "POST /api/library/{item}/retire": change((item) => ({
-      ...item,
-      ...{ retired: { by: NEHA, at }, due: false, due_at: null },
-    })),
+    "POST /api/library/{item}/retire": (route) => {
+      const item = now.find(({ id }) => id === idIn(route.request().url()));
+      if (item !== undefined && item.used_by.length > 0) return fails(409, "in_use")(route);
+      return change((kept) => ({ ...kept, ...{ retired: { by: NEHA, at }, due: false, due_at: null } }))(route);
+    },
     "POST /api/library/{item}/restore": change((item) => ({ ...item, retired: null, due_at: DUE_AT })),
   };
   return {
@@ -188,6 +214,11 @@ export function keptLibrary({ items = ALL, mayAdd = true, seesPrices = true } = 
     replacedByArjun: (id: string, text: string) => {
       const item = now.find((each) => each.id === id);
       if (item !== undefined) put(withFile(item, ARJUN, "arjuns-words.txt", text));
+    },
+    /** A kind of call takes an item up, while somebody has it open. */
+    pickedByAKind: (id: string) => {
+      const item = now.find((each) => each.id === id);
+      if (item !== undefined) put({ ...item, used_by: KINDS.slice(0, 1) });
     },
     retiredByArjun: (id: string) => {
       const item = now.find((each) => each.id === id);

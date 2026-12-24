@@ -8,6 +8,8 @@ export type KindList = Schemas["CallKindList"];
 export type Kind = Schemas["CallKindAnswer"]["kind"];
 export type KindListed = KindList["kinds"][number];
 export type Shape = Schemas["CallKindShape"];
+/** An item of the library, as a kind names what it uses. */
+export type KindFile = Kind["files"][number];
 /** The parts of a kind a change gives, each whole. */
 export type KindGiven = Omit<Schemas["CallKindSet"], "revision">;
 

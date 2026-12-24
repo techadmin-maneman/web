@@ -190,7 +190,7 @@ export function EditDrawer(
           {within(children)}
         </RefusedBoxes.Provider>
       </form>
-      {late !== null && <Theirs {...late} now={newestShape(read)} />}
+      {late !== null && <Theirs {...late} now={read} />}
       {question}
     </FormDrawer>
   );
@@ -223,7 +223,7 @@ export function AddDrawer(
       >
         {within(children)}
       </AddForm>
-      {late !== null && <Theirs {...late} now={newestShape(read)} />}
+      {late !== null && <Theirs {...late} now={read} />}
       {question}
     </FormDrawer>
   );

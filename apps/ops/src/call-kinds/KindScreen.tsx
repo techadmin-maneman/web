@@ -128,7 +128,7 @@ export function KindPage({ kind, onKind }: { kind: Kind; onKind: (kind: Kind) =>
     finds: shape !== undefined && <KindFinds shape={shape} added={isNew ? addedIn(kind) : NONE} onEdit={onEdit} />,
     knows: (
       <>
-        {shape !== undefined && <KindKnows shape={shape} onEdit={onEdit} />}
+        {shape !== undefined && <KindKnows shape={shape} files={kind.files} onEdit={onEdit} />}
         <KindHistory history={kind.history} onBack={onEdit === null ? null : back} />
       </>
     ),

@@ -4,9 +4,9 @@
 import form from "@maneman/ui/forms.module.css";
 import { Fragment } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
-import type { CameFirst } from "./came-first.ts";
-import { isText, linesToRead, type Part } from "./changed-lines.ts";
-import type { Shape } from "./kinds-api.ts";
+import { newestShape, type CameFirst } from "./came-first.ts";
+import { isText, linesToRead, type Compared, type Part } from "./changed-lines.ts";
+import type { Kind, Shape } from "./kinds-api.ts";
 import type { Mark } from "./marks.ts";
 import { whoDid } from "./sending.ts";
 import styles from "./kind-changes.module.css";
@@ -18,16 +18,14 @@ function Marks({ marks }: { marks: readonly Mark[] }) {
   });
 }
 
-interface PartProps {
+/** A part held beside what it was; the whole of it where there is no version `before`. */
+interface PartProps extends Compared {
   readonly title: string;
   readonly part: Part;
-  /** What it is held beside; null to show the whole of it. */
-  readonly before: Shape | null;
-  readonly now: Shape;
 }
 
-export function PartRead({ title, part, before, now }: PartProps) {
-  const lines = linesToRead(part, before, now);
+export function PartRead({ title, part, ...compared }: PartProps) {
+  const lines = linesToRead(part, compared);
   return (
     <section className={form.group}>
       <h3 className={form.ruleTitle}>{title}</h3>
@@ -45,7 +43,7 @@ export function PartRead({ title, part, before, now }: PartProps) {
 }
 
 /** What somebody else changed since the kind was read: a text whole, to be put with one's own, and of a list its lines. */
-export function Theirs({ first, since, now }: { first: CameFirst | null; since: Shape; now: Shape }) {
+export function Theirs({ first, since, now }: { first: CameFirst | null; since: Shape; now: Kind }) {
   if (first?.what !== "changed") return null;
   const parts = [...new Set(first.changes.map(({ part }) => part))];
   return parts.map((part) => (
@@ -54,7 +52,8 @@ export function Theirs({ first, since, now }: { first: CameFirst | null; since: 
       title={copy.first.theirs(whoDid(first.by), part)}
       part={part}
       before={isText(part) ? null : since}
-      now={now}
+      now={newestShape(now)}
+      files={now.files}
     />
   ));
 }

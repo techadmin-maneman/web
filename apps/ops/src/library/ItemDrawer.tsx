@@ -7,21 +7,21 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { ChoiceRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
 import { PanelFailed, PanelLoading, PanelMissing } from "@maneman/ui/States";
-import { textLinkLook } from "@maneman/ui/TextLink";
 import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { NAME_AT_MOST } from "@rules/policy/library.ts";
-import { Fragment, useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 import { library as copy } from "../content/library.ts";
 import { Told } from "../flows/Told.tsx";
-import { OpsLink } from "../frame/Shell.tsx";
+import { LinkedNames } from "../lib/LinkedNames.tsx";
 import history from "../lib/word-history.module.css";
-import { SETTINGS_PAGE_NAMES, settingsPath, type SettingsTab } from "../route.ts";
+import { kindPath, SETTINGS_PAGE_NAMES, settingsPath, type SettingsTab } from "../route.ts";
 import { rolesFor } from "./AddFile.tsx";
 import { whoDid } from "./changing.ts";
 import type { Others } from "./FileField.tsx";
@@ -54,15 +54,23 @@ function Standing({ item: { own, checked, retired, due, versions } }: { item: It
   );
 }
 
-function ChangedOn() {
-  return CHANGED_ON.map((tab, at) => (
-    <Fragment key={tab}>
-      {at > 0 && ", "}
-      <OpsLink className={textLinkLook({ compact: true })} to={settingsPath(tab)}>
-        {SETTINGS_PAGE_NAMES[tab]}
-      </OpsLink>
-    </Fragment>
-  ));
+const ChangedOn = () => (
+  <LinkedNames items={CHANGED_ON.map((tab) => ({ id: tab, name: SETTINGS_PAGE_NAMES[tab] }))} to={settingsPath} />
+);
+
+/** The kinds of call that use it, each a link to its page; nothing of one retired, which none uses. */
+function UsedBy({ item: { own, used_by: kinds, retired } }: { item: Item }) {
+  if (retired !== null && kinds.length === 0) return null;
+  const said = () => {
+    if (own) return copy.uses.every;
+    return kinds.length === 0 ? copy.usedBy.none : <LinkedNames items={kinds} to={kindPath} />;
+  };
+  return (
+    <section className={form.group}>
+      <h3 className={form.ruleTitle}>{copy.usedBy.title}</h3>
+      <p className={styles.usedBy}>{said()}</p>
+    </section>
+  );
 }
 
 function Rows({ item, acts, seesPrices }: { item: Item; acts: ItemActs; seesPrices: boolean }) {
@@ -197,6 +205,12 @@ function Foot({ item, acts, onReplace, onRetire }: Record<"onReplace" | "onRetir
       <Button variant="outline" size="small" disabled={acts.busy} onClick={onRetire}>
         {copy.retire.button}
       </Button>
+      {acts.came?.why === "used" && (
+        <InlineMessage tone="error">
+          <LinkedNames items={item.used_by} to={kindPath} />
+          {copy.retire.used(item.used_by.length)}
+        </InlineMessage>
+      )}
     </>
   );
 }
@@ -250,19 +264,21 @@ function OpenedItem(props: Opened & { readonly item: Item; readonly onItem: (ite
                 setReplacing(true);
               }}
               onRetire={() => {
-                setAsked({ what: "retire" });
+                if (item.used_by.length > 0) acts.sayUsed();
+                else setAsked({ what: "retire" });
               }}
             />
           ) : undefined
         }
       >
-        {acts.came !== null && <Told {...acts.came} />}
+        {acts.came !== null && acts.came.why === undefined && <Told {...acts.came} />}
         <Standing item={item} />
         {item.text === null ? (
           <EmptyState look="line" line={none} />
         ) : (
           <FileText key={item.versions[0]?.version} text={item.text} look="boxed" />
         )}
+        <UsedBy item={item} />
         <div className={classes(form.group, form.record, styles.rows)}>
           <Rows item={item} acts={acts} seesPrices={props.seesPrices} />
         </div>

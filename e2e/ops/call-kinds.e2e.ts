@@ -7,7 +7,7 @@ import { holds, named } from "../holds.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, json } from "./fixtures.ts";
-import { DEMO_BOOKING, LONG_KIND, NOT_WRITTEN, type Kind } from "./fixtures/call-kinds.ts";
+import { DEMO_BOOKING, FILES, LONG_KIND, NOT_WRITTEN, type Kind } from "./fixtures/call-kinds.ts";
 import { callKinds as copy } from "../../apps/ops/src/content/call-kinds.ts";
 import { DISMISS } from "../../packages/ui/words.ts";
 
@@ -160,6 +160,51 @@ test("marks what somebody changed as it was read, and approves it once pressed a
   await button(drawer, copy.approve.anyway).click();
   await expect(page.getByText(copy.approve.done, { exact: true })).toBeVisible();
   expect(sent).toEqual([{ revision: DEMO_BOOKING.revision }, { revision: theirs.revision }]);
+});
+
+test("picks the library files a kind uses, our own item fixed among them", async ({ page }) => {
+  const { draft } = DEMO_BOOKING;
+  if (draft === null) throw new Error("the kind has no draft");
+  const sent: unknown[] = [];
+  await answer(page, {
+    [KIND]: json({ kind: DEMO_BOOKING }),
+    "PATCH /api/call-kinds/{kind}": (route) => {
+      const { library } = route.request().postDataJSON() as { library: string[] };
+      sent.push(library);
+      return json({ kind: { ...DEMO_BOOKING, draft: { ...draft, shape: { ...draft.shape, library } } } })(route);
+    },
+  });
+  await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
+  await button(page, copy.library.title).click();
+  const drawer = drawerOf(page, copy.library.title);
+  await expect(drawer.getByLabel("Mane Man")).toBeChecked();
+  await expect(drawer.getByLabel("Mane Man")).toBeDisabled();
+  expect(await axeViolations(page)).toEqual([]);
+  await drawer.getByLabel("Patch prices").check();
+  await drawer.getByLabel("Demo questions").uncheck();
+  await button(drawer, copy.save).click();
+  await expect(page.getByRole("cell", { name: "Mane Man, Patch prices, Voice and tone", exact: true })).toBeVisible();
+  expect(sent).toEqual([["library_prices", "library_tone"]]);
+});
+
+test("names the library files that keep a kind from its approval", async ({ page }) => {
+  const server = {
+    kind: { ...DEMO_BOOKING, too_long: { pages: 3, longest: { id: "library_questions", name: "Demo questions" } } },
+  };
+  await answer(page, { [KIND]: (route) => json(server)(route) });
+  await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
+  await button(page, copy.approve.button).click();
+  const drawer = drawerOf(page, copy.approve.title);
+  await expect(drawer.getByText(copy.approve.tooLong(3))).toBeVisible();
+  await expect(drawer.getByRole("link", { name: "Demo questions" })).toHaveAttribute("href", "/settings/library");
+  await expect(button(drawer, copy.approve.anyway)).toHaveCount(0);
+  expect(await axeViolations(page)).toEqual([]);
+
+  server.kind = { ...server.kind, files: FILES.map((file) => ({ ...file, retired: file.id === "library_tone" })) };
+  await page.reload();
+  await button(page, copy.approve.button).click();
+  await expect(drawer.getByText(copy.approve.files(1))).toBeVisible();
+  await expect(drawer.getByRole("link")).toHaveText(["Voice and tone"]);
 });
 
 for (const kind of [DEMO_BOOKING, NOT_WRITTEN]) {

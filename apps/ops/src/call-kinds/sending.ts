@@ -24,6 +24,9 @@ export type Sent =
 /** The refusals that say the kind may not be as it was read; `unconfirmed` may have gone through. */
 const READ_AGAIN = new Set(["superseded", "not_changeable", "not_permitted", "in_use", "unconfirmed"]);
 
+/** Whether what the library has now may be why: a file the kind uses was retired, or is longer than it was. */
+const isOfFiles = ({ code, fields }: Failure): boolean => code === "invalid_request" && fields?.[0] === "library";
+
 /**
  * Sends a change made over `read`. `isIn` tells whether the kind read again holds it already, as where the answer to it
  * was lost: it is done then, not refused.
@@ -45,7 +48,7 @@ export async function sendOver(
     onKind(answer.body.kind);
     return { ok: true };
   }
-  if (!READ_AGAIN.has(answer.code)) return { ok: false, failure: answer, now: null, first: null };
+  if (!READ_AGAIN.has(answer.code) && !isOfFiles(answer)) return { ok: false, failure: answer, now: null, first: null };
   const again = await kindsApi.kind(read.id);
   if (!again.ok) return { ok: false, failure: answer, now: null, first: null };
   const { kind: now } = again.body;

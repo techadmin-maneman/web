@@ -18,6 +18,8 @@ import { PageActions } from "../frame/PageHead.tsx";
 import { ApproveKind } from "./ApproveKind.tsx";
 import { newestShape } from "./came-first.ts";
 import { FlowLinks } from "./FlowLinks.tsx";
+import { retiredOf } from "./kind-files.ts";
+import { FileLinks } from "./KindFiles.tsx";
 import { kindsApi, type Kind } from "./kinds-api.ts";
 import { saysFirst, sendOver, wasMine } from "./sending.ts";
 import styles from "./kind-screen.module.css";
@@ -62,6 +64,17 @@ export function useKindActs(kind: Kind, onKind: (kind: Kind) => void) {
           <>
             <FlowLinks flows={now.used_by} />
             {copy.retire.used(now.used_by.length)}
+          </>
+        );
+        setCame({ tone: "bad", words });
+        return;
+      }
+      const retired = failure.fields?.[0] === "library" && now !== null ? retiredOf(now.live?.shape, now.files) : [];
+      if (retired.length > 0) {
+        const words = (
+          <>
+            <FileLinks files={retired} />
+            {copy.restore.files(retired.length)}
           </>
         );
         setCame({ tone: "bad", words });
