@@ -107,11 +107,12 @@ test("says of a flow never published that it isn't, what its first publish waits
 }) => {
   const [after] = FLOWS.flows;
   if (after === undefined) throw new Error("no flow to list");
-  const unpublished = { ...after, on: false, in_it: 0, version: null, published_at: null, made: true };
+  const unpublished = { ...after, on: false, in_it: null, version: null, published_at: null, made: true };
   const empty = { ...unpublished, id: "m1", name: "Second look", messages: [], calls: 0 };
   await answer(page, {
     "GET /api/flows": json({
       flows: [
+        after,
         { ...empty, first_publish: "empty" },
         { ...unpublished, id: "m2", name: "Win-back", first_publish: "ready" },
         { ...unpublished, id: "m3", name: "Rebook", first_publish: "words", new_words: "refused" },
@@ -125,7 +126,13 @@ test("says of a flow never published that it isn't, what its first publish waits
       .filter({ has: page.getByRole("rowheader", { name, exact: true }) })
       .getByRole("cell");
   const { unpublished: status } = flows.status;
-  await expect(cells("Second look")).toHaveText(["A demo is done", "", "0", status, flows.firstPublish.empty]);
+  await expect(cells("Second look")).toHaveText(["A demo is done", "", "", status, flows.firstPublish.empty]);
+  // Greyed as one that is off is, it would read as done with.
+  const colourOf = (name: string) =>
+    cells(name)
+      .first()
+      .evaluate((cell) => getComputedStyle(cell).color);
+  expect(await colourOf("Win-back")).toBe(await colourOf(DEMO));
   await expect(cells("Win-back").nth(1)).toHaveText("2 messages, 1 call");
   await expect(cells("Win-back").last()).toHaveText(flows.firstPublish.ready);
   await expect(cells("Rebook").last()).toHaveText(flows.newWords.refused);

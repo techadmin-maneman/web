@@ -21,7 +21,7 @@ const NEW: Flow = {
   name: "Second look",
   on: false,
   made: true,
-  in_it: 0,
+  in_it: null,
   version: null,
   mark: "mark-1",
   versions: [{ ...version, published_at: null }],

@@ -99,7 +99,7 @@ function FlowTable({ view }: { view: TableView<FlowSummary> }) {
         </thead>
         <tbody>
           {view.shown.map((flow) => (
-            <tr key={flow.id} className={flow.on ? undefined : MUTED_ROW}>
+            <tr key={flow.id} className={flow.on || flow.version === null ? undefined : MUTED_ROW}>
               <th scope="row">
                 <OpsLink className={textLinkLook({ compact: true })} to={flowPath(flow.id)}>
                   {flow.name}

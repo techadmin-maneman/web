@@ -417,9 +417,7 @@ export function StartRows({ page }: { page: FlowPage }) {
             }
           />
         ))}
-        {flow.in_it !== null && flow.version !== null && (
-          <ReadRow label={drawers.inItNow} value={drawers.clients(flow.in_it)} />
-        )}
+        {flow.in_it !== null && <ReadRow label={drawers.inItNow} value={drawers.clients(flow.in_it)} />}
       </div>
     </>
   );

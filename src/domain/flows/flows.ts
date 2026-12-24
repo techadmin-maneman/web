@@ -51,8 +51,8 @@ export interface Flow {
   /** What is wrong with the flow as it stands, its draft aside. */
   readonly problems: string[];
   /**
-   * How many clients are in it now, from what starts it on; null for a flow a release brought that holds nobody
-   * (`TIMED_SOURCES`), whose messages go at once.
+   * How many clients are in it now, from what starts it on; null for a flow that holds nobody: one a release brought
+   * whose messages go at once (`TIMED_SOURCES`), or one never published.
    */
   readonly in_it: number | null;
 }
@@ -143,8 +143,13 @@ interface InIt {
   readonly person_id: string;
 }
 
-/** How many clients those are, each once; null where the flow holds nobody. */
-function clientsIn({ id, made_at }: Pick<FlowRow, "id" | "made_at">, all: readonly InIt[]): number | null {
+/** How many clients those are, each once; null where the flow holds nobody, as one never published does. */
+function clientsIn(
+  { id, made_at }: Pick<FlowRow, "id" | "made_at">,
+  { in_force }: Pick<Flow, "in_force">,
+  all: readonly InIt[],
+): number | null {
+  if (in_force === null) return null;
   const clients = new Set(all.map(({ person_id }) => person_id)).size;
   return clients > 0 || made_at !== null || TIMED_SOURCES.some(({ flow }) => flow === id) ? clients : null;
 }
@@ -175,7 +180,7 @@ export async function listFlows(db: D1Database, now: Date, log: Logger): Promise
     rows.slice(0, 1).map(async (first) => {
       const { versions: _, ...flow } = flowOf(first, rows, reads);
       const all = [...(inThem.get(first.id) ?? []), ...(await comingOf(reads, flow))];
-      return { ...flow, in_it: clientsIn(first, all) };
+      return { ...flow, in_it: clientsIn(first, flow, all) };
     }),
   );
   return Promise.all(listed);
@@ -294,8 +299,8 @@ export async function flowInFull(
   };
   return {
     ...flow,
-    in_it: clientsIn(first, [...runs.results, ...coming]),
-    on_older: clientsIn(first, older) ?? 0,
+    in_it: clientsIn(first, flow, [...runs.results, ...coming]),
+    on_older: clientsIn(first, flow, older) ?? 0,
     links: linksNow(flow.versions, valueOf),
     reminder_hour: valueOf({ setting: "reminder_hour" }),
     promotion_hours: { ...promotionTimes, now: isPromotionTime(promotionTimes, now) },
@@ -316,7 +321,7 @@ export async function flowInFull(
             }),
     }),
     waiting: Object.fromEntries(
-      [...byStep].flatMap(([step, at]) => (step === null ? [] : [[step, clientsIn(first, at) ?? 0] as const])),
+      [...byStep].flatMap(([step, at]) => (step === null ? [] : [[step, clientsIn(first, flow, at) ?? 0] as const])),
     ),
   };
 }

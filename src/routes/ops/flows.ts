@@ -33,7 +33,7 @@ const flowFields = {
   problems: ProblemsSchema,
   in_it: z.union([z.number().int(), z.null()]).openapi({
     description:
-      "How many clients are in it now, from what starts it on; null for a flow that holds nobody, whose messages go at once.",
+      "How many clients are in it now, from what starts it on; null for a flow that holds nobody: one never published, or one whose messages go at once.",
   }),
 };
 

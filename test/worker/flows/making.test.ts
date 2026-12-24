@@ -54,7 +54,7 @@ describe("a flow added", () => {
   it("is a draft with its end alone, last in the list, on for nobody", async () => {
     const { status, flow } = await sent("/api/flows", { name: "Rebook after a cancel", ...CANCELLED });
     expect(status).toBe(201);
-    expect(flow).toMatchObject({ name: "Rebook after a cancel", on: false, version: null, in_it: 0 });
+    expect(flow).toMatchObject({ name: "Rebook after a cancel", on: false, version: null, in_it: null });
     expect(flow?.versions).toEqual([
       expect.objectContaining({
         published_at: null,

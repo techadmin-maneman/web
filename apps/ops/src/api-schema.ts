@@ -44192,7 +44192,7 @@ export interface components {
             locked: boolean;
             /** @description What is wrong with it, for whoever mends it; empty for one that can be walked from its start to an end. */
             problems: string[];
-            /** @description How many clients are in it now, from what starts it on; null for a flow that holds nobody, whose messages go at once. */
+            /** @description How many clients are in it now, from what starts it on; null for a flow that holds nobody: one never published, or one whose messages go at once. */
             in_it: number | null;
             /** @description The steps no edit may change: all of one, or its place alone. Null where they cannot be read, so none may be. */
             step_locks: {
@@ -45127,7 +45127,7 @@ export interface components {
             locked: boolean;
             /** @description What is wrong with it, for whoever mends it; empty for one that can be walked from its start to an end. */
             problems: string[];
-            /** @description How many clients are in it now, from what starts it on; null for a flow that holds nobody, whose messages go at once. */
+            /** @description How many clients are in it now, from what starts it on; null for a flow that holds nobody: one never published, or one whose messages go at once. */
             in_it: number | null;
             /** @description What starts the version in force, or the draft where none is published; so with the next two. */
             starts: ("number_left" | "messaged_us" | "tryon_done" | "area_not_served" | "area_opened" | "site_booking_answered" | "visit_booked" | "visit_moved" | "move_proposed" | "visit_cancelled" | "booking_given_back" | "technician_on_the_way" | "technician_at_gate" | "technician_running_late" | "technician_arrived" | "client_not_home" | "no_show_ruled" | "dispute_ruled" | "demo_done" | "fit_done" | "service_done" | "own_patch_service_done" | "service_due" | "payment_asked" | "payment_made" | "nothing_to_pay" | "refund_made" | "credits_ending" | "friend_fitted" | "referral_ruled" | "own_patch_marked" | "batch_recalled" | "code_asked" | "concern_raised" | "concern_answered" | "deletion_asked" | "deletion_ruled")[];

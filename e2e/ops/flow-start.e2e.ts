@@ -31,7 +31,7 @@ const made = (changed: Partial<Kept["definition"]> = {}): Flow => ({
   name: "Second look",
   on: false,
   made: true,
-  in_it: 0,
+  in_it: null,
   version: null,
   mark: "mark-1",
   campaign_links: [LINK],
