@@ -48861,7 +48861,8 @@ export interface components {
             unmatched: {
                 appointment_id: string;
                 person_id: string;
-                type: string;
+                /** @enum {string} */
+                type: "consultation" | "first_fit" | "service" | "replacement";
                 /** Format: date-time */
                 window_start: string;
                 city: string | null;

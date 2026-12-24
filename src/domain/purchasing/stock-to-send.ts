@@ -4,7 +4,7 @@
 // its way, and that client's next fit asks for no other.
 
 import { bookedAhead } from "../../config/statuses.ts";
-import { tierOf } from "../../config/visit-types.ts";
+import { tierOf, type VisitType } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { read, readAll } from "../../lib/read-all.ts";
 import type { Rows } from "../../lib/rows.ts";
@@ -19,7 +19,7 @@ import { codedFits, FIT_COLUMNS, weeksAhead, type FitRow } from "./stock-demand.
 export interface Unmatched {
   readonly appointmentId: string;
   readonly personId: string;
-  readonly type: string;
+  readonly type: VisitType;
   readonly startsAt: string;
   readonly city: string | null;
   readonly why: "no_profile" | "no_code";

@@ -6,7 +6,7 @@
 import { addDays, indiaInstant } from "../../lib/india-time.ts";
 import { latestFits, type FitToMatch } from "../clients/hair-profiles.ts";
 import { bookedProduct, hairSystemSpecs, matchingCode, type HairSystemSpec } from "../inventory/hair-systems.ts";
-import { tierOf } from "../../config/visit-types.ts";
+import { tierOf, type VisitType } from "../../config/visit-types.ts";
 import { bookedAhead } from "../../config/statuses.ts";
 import { visitCity } from "../clients/places.ts";
 import { read, readAll } from "../../lib/read-all.ts";
@@ -37,7 +37,7 @@ export const FIT_COLUMNS = `a.id, a.person_id, a.type, a.tier, a.window_start, $
 export interface FitRow {
   readonly id: string;
   readonly person_id: string;
-  readonly type: string;
+  readonly type: VisitType;
   readonly tier: string | null;
   readonly window_start: string;
   readonly city: string | null;

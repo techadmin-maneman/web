@@ -4,6 +4,7 @@
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
+import { VISIT_TYPES } from "../../config/visit-types.ts";
 import { kitShortfalls } from "../../domain/purchasing/kit-shortfalls.ts";
 import { stockDemand } from "../../domain/purchasing/stock-demand.ts";
 import { toSendAndOrder } from "../../domain/purchasing/stock-to-send.ts";
@@ -176,7 +177,7 @@ const ToSendSchema = z
           .object({
             appointment_id: z.string(),
             person_id: z.string(),
-            type: z.string(),
+            type: z.enum(VISIT_TYPES),
             window_start: z.iso.datetime(),
             city: z.union([z.string(), z.null()]),
             why: z.enum(["no_profile", "no_code"]).openapi({

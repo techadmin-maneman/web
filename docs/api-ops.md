@@ -99136,7 +99136,13 @@ Request body:
             "type": "string"
           },
           "type": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "consultation",
+              "first_fit",
+              "service",
+              "replacement"
+            ]
           },
           "window_start": {
             "type": "string",
