@@ -6,7 +6,7 @@ import { viewOf, type FlowView } from "./flow-view.ts";
 import { nameWords } from "./step-words.ts";
 
 /** What the page calls each message of a flow, by its step. */
-export const messageNames = (flow: FlowView): Record<string, string> =>
+const messageNames = (flow: FlowView): Record<string, string> =>
   Object.fromEntries(
     flow.definition.steps.flatMap((step) => (step.kind === "message" ? [[step.id, nameWords(flow, step)]] : [])),
   );
