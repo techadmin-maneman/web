@@ -4,7 +4,6 @@
 
 import { z } from "@hono/zod-openapi";
 import { placeTestCall, readTestCall, type TestCall } from "../../domain/calls/test-calls.ts";
-import { opsEntry, recordAudit } from "../../domain/platform/audit.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse, type ErrorCode } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
@@ -120,18 +119,11 @@ export function registerOpsCallTests(app: App): void {
     const { config, deps, log } = c.var;
     const context = { db: c.env.DB, provider: deps.calling, settings: config.settings.calling, log };
     const { flow, step } = held;
-    const placed = await placeTestCall(context, { flow, step, to, language, revision });
+    const placed = await placeTestCall(context, { flow, step, to, language, revision }, writtenBy(c));
     if (placed.state === "refused") {
       const refused = REFUSED[placed.why];
       return refuse(c, refused.code, "fields" in refused ? refused.fields : undefined);
     }
-    const written = writtenBy(c);
-    const detail = { step, to, language, state: placed.state };
-    await recordAudit(
-      c.env.DB,
-      opsEntry(written, "call_words.test", { kind: "call_words", id: flow }, detail),
-      written.now,
-    );
     return c.json({ state: placed.state, call: placed.state === "calling" ? placed.id : null }, 200);
   });
 

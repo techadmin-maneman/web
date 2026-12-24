@@ -1,5 +1,5 @@
 // What a call is to find out, as a branch's conditions are listed (./BranchRows.tsx): each answer changed where it
-// reads or taken out, another added beneath; and how often the call is tried.
+// reads or taken out, another added beneath; how often the call is tried, and how late it may go.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ICONS } from "@maneman/brand/icons";
@@ -9,16 +9,17 @@ import { classes } from "@maneman/ui/classes";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { Field, NumberInput, Select, TextInput, type FieldControl } from "@maneman/ui/Field";
 import { IconButton } from "@maneman/ui/IconButton";
+import { ChoiceRow } from "@maneman/ui/RecordRows";
 import { Refusal } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import form from "@maneman/ui/forms.module.css";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
-import { MOST_TRIES, type Ask, type FlowStep } from "@rules/policy/flows.ts";
+import { MOST_TRIES, type Ask, type FlowStep, type Length } from "@rules/policy/flows.ts";
 import { useEffect, useRef, useState } from "react";
 import { callSaid as copy } from "../content/call-said.ts";
 import { EDITING } from "../content/common.ts";
 import list from "../lib/moves.module.css";
-import { askOf, keyFor, missingIn, NEW_ASK, saysType, typedOf, type AskTyped } from "./finds.ts";
+import { askOf, keyFor, missingIn, NEW_ASK, saysLate, saysType, typedOf, type AskTyped } from "./finds.ts";
 import { KeySelect } from "./KeySelect.tsx";
 import styles from "./step-drawer.module.css";
 
@@ -66,7 +67,14 @@ function AskBoxes(props: { control: FieldControl; typed: AskTyped; type: (next: 
   );
 }
 
-function AddAsk({ asks, keep, onDone }: { asks: readonly Ask[]; keep: Keep<Ask[]>; onDone: () => void }) {
+interface Adding {
+  readonly asks: readonly Ask[];
+  /** The keys no new answer may take. */
+  readonly used: readonly string[];
+  readonly keep: Keep<Ask[]>;
+}
+
+function AddAsk({ asks, used, keep, onDone }: Adding & { readonly onDone: () => void }) {
   const [typed, type] = useState<AskTyped>(NEW_ASK);
   return (
     <AddForm
@@ -76,7 +84,7 @@ function AddAsk({ asks, keep, onDone }: { asks: readonly Ask[]; keep: Keep<Ask[]
       boxes={["name", "choices"]}
       missing={missingIn(typed)}
       send={async () => {
-        const answer = await keep([...asks, askOf(typed, keyFor(typed.name, asks))]);
+        const answer = await keep([...asks, askOf(typed, keyFor(typed.name, asks, used))]);
         return answer.ok ? { ok: true, body: null } : answer;
       }}
       onAdded={onDone}
@@ -124,7 +132,7 @@ function AddAsk({ asks, keep, onDone }: { asks: readonly Ask[]; keep: Keep<Ask[]
   );
 }
 
-function AddRow({ asks, keep }: { asks: readonly Ask[]; keep: Keep<Ask[]> }) {
+function AddRow(props: Adding) {
   const [adding, setAdding] = useState(false);
   const holder = useRef<HTMLDivElement>(null);
   const wasAdding = useRef(false);
@@ -137,8 +145,7 @@ function AddRow({ asks, keep }: { asks: readonly Ask[]; keep: Keep<Ask[]> }) {
     <div className={styles.addCondition} ref={holder}>
       {adding ? (
         <AddAsk
-          asks={asks}
-          keep={keep}
+          {...props}
           onDone={() => {
             setAdding(false);
           }}
@@ -160,7 +167,7 @@ function AddRow({ asks, keep }: { asks: readonly Ask[]; keep: Keep<Ask[]> }) {
 }
 
 /** What the call finds out; `keep` is null where that only reads. */
-export function CallFinds({ asks, keep }: { asks: readonly Ask[]; keep: Keep<Ask[]> | null }) {
+export function CallFinds({ asks, used, keep }: Omit<Adding, "keep"> & { readonly keep: Keep<Ask[]> | null }) {
   const [refused, setRefused] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
   if (asks.length === 0 && keep === null) return null;
@@ -216,7 +223,7 @@ export function CallFinds({ asks, keep }: { asks: readonly Ask[]; keep: Keep<Ask
         ))}
       </ol>
       {refused !== null && <Refusal className={form.error} said={refused} />}
-      {keep !== null && <AddRow asks={asks} keep={keep} />}
+      {keep !== null && <AddRow asks={asks} used={used} keep={keep} />}
     </section>
   );
 }
@@ -275,5 +282,28 @@ export function TriesRow({ step, keep }: { step: Tries; keep: Keep<Tries> | null
         </span>
       )}
     </EditableRow>
+  );
+}
+
+/** The lengths offered for how late a call may go, by how each reads. */
+const LATES = new Map<string, Length>(
+  ([{ hours: 4 }, { days: 1 }, { days: 2 }] satisfies Length[]).map((each) => [saysLate(each), each]),
+);
+
+/** How long after it is due the call may still go; the flow goes on without it then. */
+export function LateRow({ longest, keep }: { longest: Length; keep: Keep<Pick<Call, "longest">> | null }) {
+  const now = saysLate(longest);
+  const offered = LATES.has(now) ? [...LATES.keys()] : [now, ...LATES.keys()];
+  return (
+    <ChoiceRow
+      label={copy.late.label}
+      mayChange={keep !== null}
+      value={now}
+      choices={offered.map((each) => [each, each])}
+      save={async (chosen) => {
+        const answer = await keep?.({ longest: LATES.get(chosen) ?? longest });
+        return answer?.ok === false ? errorText(copy.errors, answer) : null;
+      }}
+    />
   );
 }

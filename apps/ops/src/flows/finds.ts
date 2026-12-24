@@ -1,8 +1,9 @@
 // What a call finds out, as its boxes hold each answer (./CallFinds.tsx): a name, a type and, for one of a list, its
-// choices with commas between.
+// choices with commas between; and how late the call may go, in words.
 
-import type { Ask } from "@rules/policy/flows.ts";
+import type { Ask, Length } from "@rules/policy/flows.ts";
 import { callSaid as copy } from "../content/call-said.ts";
+import { steps } from "../content/flows.ts";
 
 export interface AskTyped {
   readonly name: string;
@@ -41,16 +42,28 @@ export function askOf({ name, type, choices }: AskTyped, key: string): Ask {
   return type === "one_of" ? { ...said, type, options: choicesOf(choices) } : { ...said, type };
 }
 
-/** A key of its own for a new answer, from its name: "Day that suits" is "day_that_suits". */
-export function keyFor(name: string, asks: readonly Ask[]): string {
+/**
+ * A key of its own for a new answer, from its name: "Day that suits" is "day_that_suits". `used` has those of answers
+ * taken out since, which a branch may still read.
+ */
+export function keyFor(name: string, asks: readonly Ask[], used: readonly string[]): string {
   const words = name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "")
     .slice(0, 50);
   const own = words === "" ? "answer" : words;
-  const taken = new Set(asks.map(({ key }) => key));
+  const taken = new Set([...used, ...asks.map(({ key }) => key)]);
   let key = own;
   for (let nth = 2; taken.has(key); nth += 1) key = `${own}_${String(nth)}`;
   return key;
+}
+
+/** "Up to 4 hours later". */
+export function saysLate(longest: Length): string {
+  const [unit, many] = Object.entries(longest)[0] as [keyof typeof steps.units, Length[keyof Length]];
+  if (typeof many !== "number") return copy.late.set;
+  if (unit === "days" && many === 1) return copy.late.day;
+  const [one, several] = steps.units[unit];
+  return copy.late.value(`${String(many)} ${many === 1 ? one : several}`);
 }

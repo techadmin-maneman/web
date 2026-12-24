@@ -12,6 +12,8 @@ import { allCallWordings, type CallAt, type CallWording } from "./call-wordings.
 export interface InFlow {
   /** The newest version as it is stored, the draft where there is one. */
   readonly text: string;
+  /** When that one was published; null for a draft. Publishing changes this alone. */
+  readonly liveAt: string | null;
   readonly newest: FlowDefinition;
   readonly live: FlowDefinition;
 }
@@ -28,7 +30,12 @@ export async function inFlow(db: D1Database, flow: string): Promise<InFlow | nul
   if (newest === undefined || live === undefined) return null;
   const read = (text: string) => storedJson(FlowDefinition, text, "flow_versions.definition");
   try {
-    return { text: newest.definition, newest: read(newest.definition), live: read(live.definition) };
+    return {
+      text: newest.definition,
+      liveAt: newest.live_at,
+      newest: read(newest.definition),
+      live: read(live.definition),
+    };
   } catch {
     return null;
   }
@@ -36,6 +43,19 @@ export async function inFlow(db: D1Database, flow: string): Promise<InFlow | nul
 
 export const callIn = ({ steps }: FlowDefinition, id: string): CallStep | undefined =>
   steps.find((step): step is CallStep => step.kind === "call" && step.id === id);
+
+/** What a call said in each version of its flow that went live, the newest first. */
+export async function callHeard(db: D1Database, { flow, step }: CallAt): Promise<readonly CallStep[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT s.value AS step FROM flow_versions v, json_each(v.definition, '$.steps') s
+       WHERE v.flow_id = ?1 AND v.live_at IS NOT NULL AND s.value ->> '$.id' = ?2 AND s.value ->> '$.kind' = 'call'
+       ORDER BY v.version DESC`,
+    )
+    .bind(flow, step)
+    .all<{ step: string }>();
+  return results.map((row) => JSON.parse(row.step) as CallStep);
+}
 
 /** Words a flow holds, with who approved them; nobody and no revision for ones that came with the flow. */
 interface Held {
@@ -52,8 +72,10 @@ export interface CallStanding {
    * nothing waits.
    */
   readonly next: (Held & { readonly set: Did | null; readonly isDraft: boolean }) | null;
-  /** The words approved, from those clients hear now back; none before the call is in force. */
+  /** The words in force, then the others clients heard or that were approved before them; none before the call is. */
   readonly past: readonly CallWording[];
+  /** The key of every answer the call has had: a branch may read one, so none is given to another answer. */
+  readonly usedKeys: readonly string[];
   /** The newest words as they stand, which a change names; null where there are none. */
   readonly revision: string | null;
 }
@@ -62,18 +84,31 @@ export interface CallStanding {
 const wordingOf = (approved: readonly CallWording[], words: CallWords): CallWording | undefined =>
   approved.findLast((each) => sameCallWords(each.words, words));
 
-/** Those in force, then each approved before them, newest first; none where nobody approved the ones in force. */
-export function pastFrom(approved: readonly CallWording[], live: CallWords): readonly CallWording[] {
+/**
+ * Those in force, then each approved before them, and each after that clients heard, as where the flow went back from
+ * them; newest first. None where nobody approved the ones in force.
+ */
+export function pastFrom(
+  approved: readonly CallWording[],
+  live: CallWords,
+  heard: readonly CallWords[],
+): readonly CallWording[] {
   const inForce = wordingOf(approved, live);
-  return inForce === undefined ? [] : approved.slice(0, approved.indexOf(inForce) + 1).toReversed();
+  if (inForce === undefined) return [];
+  const others = approved.filter(
+    (each) =>
+      each.version < inForce.version || (each !== inForce && heard.some((words) => sameCallWords(words, each.words))),
+  );
+  return [inForce, ...others.toReversed()];
 }
 
 export async function callStanding(db: D1Database, at: CallAt): Promise<CallStanding> {
-  const [wordings, flow] = await Promise.all([allCallWordings(db, at), inFlow(db, at.flow)]);
+  const [wordings, flow, heard] = await Promise.all([allCallWordings(db, at), inFlow(db, at.flow), callHeard(db, at)]);
   const approved = wordings.filter((each) => each.approved !== null);
   const newest = wordings.at(-1) ?? null;
   const live = flow === null ? undefined : callIn(flow.live, at.step);
   const drafted = flow === null ? undefined : callIn(flow.newest, at.step);
+  const said = [...wordings.map(({ words }) => words), ...heard, ...(drafted === undefined ? [] : [drafted])];
   const heldAs = (step: CallStep) => {
     const {
       words,
@@ -99,7 +134,8 @@ export async function callStanding(db: D1Database, at: CallAt): Promise<CallStan
   return {
     going: live === undefined ? null : heldAs(live),
     next: nextOf(),
-    past: live === undefined ? [] : pastFrom(approved, live),
+    past: live === undefined ? [] : pastFrom(approved, live, heard),
+    usedKeys: [...new Set(said.flatMap(({ asks }) => asks.map(({ key }) => key)))],
     revision: newest?.revision ?? null,
   };
 }

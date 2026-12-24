@@ -4,11 +4,11 @@
 import { act, createElement, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Ask } from "@rules/policy/flows.ts";
+import type { Ask, Length } from "@rules/policy/flows.ts";
 import { callSaid as copy } from "../../apps/ops/src/content/call-said.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
-import { CallFinds, TriesRow, type Keep } from "../../apps/ops/src/flows/CallFinds.tsx";
-import { askOf, keyFor, missingIn } from "../../apps/ops/src/flows/finds.ts";
+import { CallFinds, LateRow, TriesRow, type Keep } from "../../apps/ops/src/flows/CallFinds.tsx";
+import { askOf, keyFor, missingIn, saysLate } from "../../apps/ops/src/flows/finds.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 const DEMO: Ask = { key: "wants_demo", name: "Wants a demo", type: "yes_no" };
@@ -61,9 +61,10 @@ afterEach(async () => {
 
 describe("an answer a call finds out", () => {
   it("gets a key of its own from its name, and keeps the one it has as its name changes", () => {
-    expect(keyFor("Day that suits?", [])).toBe("day_that_suits");
-    expect(keyFor("Wants a demo!", [{ ...DEMO, key: "wants_a_demo" }])).toBe("wants_a_demo_2");
-    expect(keyFor("कौन सा दिन", [])).toBe("answer");
+    expect(keyFor("Day that suits?", [], [])).toBe("day_that_suits");
+    expect(keyFor("Wants a demo!", [{ ...DEMO, key: "wants_a_demo" }], [])).toBe("wants_a_demo_2");
+    expect(keyFor("कौन सा दिन", [], [])).toBe("answer");
+    expect(keyFor("कौन सा दिन", [], ["answer"])).toBe("answer_2");
     expect(askOf({ name: " Which ", type: "one_of", choices: "Looks, , Sport " }, "asked_about")).toEqual({
       ...ABOUT,
       name: "Which",
@@ -78,7 +79,7 @@ describe("an answer a call finds out", () => {
 
   it("is taken out, and one more is added after the others", async () => {
     const keep = vi.fn<Keep<Ask[]>>(() => Promise.resolve({ ok: true }));
-    await show(createElement(CallFinds, { asks: [DEMO, ABOUT], keep }));
+    await show(createElement(CallFinds, { asks: [DEMO, ABOUT], used: [], keep }));
     await press(copy.finds.remove(DEMO.name));
     expect(keep).toHaveBeenLastCalledWith([ABOUT]);
     await press(copy.finds.add);
@@ -99,16 +100,43 @@ describe("an answer a call finds out", () => {
     const keep = vi.fn<Keep<Ask[]>>(() =>
       Promise.resolve({ ok: false, code: "invalid_request", fields: ["asks.1.asked_twice"] }),
     );
-    await show(createElement(CallFinds, { asks: [DEMO, ABOUT], keep }));
+    await show(createElement(CallFinds, { asks: [DEMO, ABOUT], used: [], keep }));
     await press(copy.finds.remove(ABOUT.name));
     expect(page.textContent).toContain(copy.errors.asked_twice);
     expect(page.textContent).toContain(ABOUT.name);
   });
 
   it("only reads for those who may not change it", async () => {
-    await show(createElement(CallFinds, { asks: [DEMO, ABOUT], keep: null }));
+    await show(createElement(CallFinds, { asks: [DEMO, ABOUT], used: [], keep: null }));
     expect(page.querySelectorAll("button")).toHaveLength(0);
     expect(page.textContent).toContain("Looks, Sport");
+  });
+});
+
+describe("how late a call may go", () => {
+  it("is one of a few lengths, with the one it has among them", async () => {
+    const keep = vi.fn<Keep<{ longest: Length }>>(() => Promise.resolve({ ok: true }));
+    await show(createElement(LateRow, { longest: { days: 1 }, keep }));
+    expect(page.textContent).toContain(copy.late.label);
+    expect(page.textContent).toContain("Up to a day later");
+    await act(async () => {
+      page.querySelector("button")?.click();
+      await Promise.resolve();
+    });
+    expect([...page.querySelectorAll("option")].map(({ textContent }) => textContent)).toEqual([
+      "Up to 4 hours later",
+      "Up to a day later",
+      "Up to 2 days later",
+    ]);
+    await type(0, "Up to 4 hours later");
+    await press(EDITING.save);
+    expect(keep).toHaveBeenLastCalledWith({ longest: { hours: 4 } });
+  });
+
+  it("reads as it is where it is no choice of these, or a setting's", () => {
+    expect(saysLate({ minutes: 90 })).toBe("Up to 90 minutes later");
+    expect(saysLate({ hours: 1 })).toBe("Up to 1 hour later");
+    expect(saysLate({ days: { setting: "check_in_days" } })).toBe(copy.late.set);
   });
 });
 

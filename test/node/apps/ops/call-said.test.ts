@@ -24,6 +24,7 @@ const standing = (more: Partial<CallStanding> = {}): CallStanding => ({
   history: [ONE],
   revision: "one",
   longest: { script: 2000, name: 80 },
+  used_keys: [],
   calls_on: true,
   ...more,
 });

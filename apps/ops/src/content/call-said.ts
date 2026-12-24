@@ -48,6 +48,14 @@ export const callSaid = {
     value: (tries: number, apart: number) =>
       tries === 1 ? "1 at most" : `${String(tries)} at most, ${String(apart)} ${apart === 1 ? "hour" : "hours"} apart`,
   },
+  /** How long after it is due the call may still go. */
+  late: {
+    label: "How late",
+    day: "Up to a day later",
+    value: (amount: string) => `Up to ${amount} later`,
+    /** For a length that is a setting's. */
+    set: "As set in Settings",
+  },
   /** A test of the words on one of the team, by their first name. */
   test: {
     calling: (who: string) => `Calling ${who}. Pick up to hear it.`,

@@ -41,7 +41,7 @@ const live: CallStanding = {
     history: [HEARD],
     revision: GOING ?? "",
   },
-  ...{ longest: { script: 2000, name: 80 }, calls_on: true },
+  ...{ longest: { script: 2000, name: 80 }, used_keys: ["wants_demo", "answer"], calls_on: true },
 };
 const draftOf = (words: CallWords, set = NEHA, revision = DRAFT ?? ""): CallStanding => ({
   ...live,
@@ -167,8 +167,35 @@ describe("a call's words changed in its drawer", () => {
     await press(copy.versions.now);
     expect(text()).toContain("Hello Rohit, a word?");
     expect(pencils()).toHaveLength(0);
+    expect(text().split(callSaid.late.label)).toHaveLength(2);
     await press(copy.versions.new);
     expect(pencils()).toHaveLength(offered);
+  });
+
+  it("give a new answer no key that one taken out had", async () => {
+    await open(live);
+    write = takes(draft);
+    await press(callSaid.finds.add);
+    const box = document.querySelector<HTMLInputElement>("input");
+    act(() => {
+      if (box !== null) Reflect.set(HTMLInputElement.prototype, "value", "कौन सा दिन", box);
+      box?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await press(callSaid.finds.add);
+    const asks = [...HEARD.words.asks, { key: "answer_2", name: "कौन सा दिन", type: "yes_no" }];
+    expect(sent).toMatchObject([{ call: "PATCH /words", body: { words: { asks } } }]);
+  });
+
+  it("are not offered to be discarded for words nobody approved, which cannot be gone back to", async () => {
+    const came = { words: HEARD.words, approved: null, revision: null };
+    await open({ ...draft, going: came, history: [] });
+    expect(buttonsOf(copy.discard.button)).toEqual([]);
+    expect(buttonsOf(copy.approve.title)).toHaveLength(1);
+    act(() => {
+      root.render(null);
+    });
+    await open({ ...approved, going: came, history: [] });
+    expect(buttonsOf(copy.discard.button)).toHaveLength(1);
   });
 
   it("offer nothing where the flow is locked", async () => {
@@ -196,6 +223,13 @@ describe("a call's new words approved", () => {
     expect(sent).toEqual([{ call: "POST /words/approve", body: { revision: DRAFT } }]);
     expect(text()).toContain(callSaid.notes.approved);
     expect(buttonsOf(copy.approve.title)).toEqual([]);
+  });
+
+  it("show how late the call may go now, over how late it might, where that changes", async () => {
+    await open(draftOf({ ...NEXT, longest: { hours: 4 } }));
+    await press(copy.approve.title);
+    expect(text()).toContain("Up to 4 hours later");
+    expect(text()).toContain("Up to a day later");
   });
 
   it("show what they find out and the tries once, only where those change", async () => {

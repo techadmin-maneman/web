@@ -41,7 +41,7 @@ const saying = (en: string) => ({
   ...{ script: { en, hi: "नमस्ते {{1}}।" }, asks: [], tries: 3, hours_apart: 2, longest: { days: 1 } },
 });
 const callOf = (en: string, revision: string | undefined): CallStanding => ({
-  ...{ locked: false, going: null, history: [], longest: { script: 2000, name: 80 }, calls_on: true },
+  ...{ locked: false, going: null, history: [], longest: { script: 2000, name: 80 }, used_keys: [], calls_on: true },
   ...{ standing: "draft", revision: revision ?? null },
   new: { words: saying(en), set: null, approved: null, revision: revision ?? null },
 });

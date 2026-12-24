@@ -44940,7 +44940,7 @@ export interface components {
             } | null;
             /** @description Where the new words stand. draft: ours to approve. approved: heard once the flow is published. */
             standing: ("draft" | "approved") | null;
-            /** @description The words in force, then each approved before them. Going back brings the second. */
+            /** @description The words in force, then the others approved before them or heard since. Going back brings the second. */
             history: {
                 words: components["schemas"]["CallWords"];
                 approved: {
@@ -44949,6 +44949,8 @@ export interface components {
                     at: string;
                 } | null;
             }[];
+            /** @description The key of every answer the call has had. A branch may read one, so a new answer takes none of them. */
+            used_keys: string[];
             /** @description The newest words as they stand, which a change names; null where there are none. */
             revision: string | null;
             /** @description The longest a script, and the name of something to find out, may be, in characters. */

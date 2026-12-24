@@ -88,10 +88,11 @@ export function CodeRows({ page, step }: { page: FlowPage; step: Message }) {
 }
 
 /** A call's rows but its words and what it finds out, around who approved those (./CallDrawer.tsx). */
-export function CallRows(props: { page: FlowPage; step: Call; tries: ReactNode; stands: ReactNode }) {
-  const { page, step, tries, stands } = props;
+export function CallRows(props: { page: FlowPage; step: Call; late: ReactNode; tries: ReactNode; stands: ReactNode }) {
+  const { page, step, late, tries, stands } = props;
   return (
     <div className={form.record}>
+      {late}
       {tries}
       <ReadRow label={copy.hours} value={copy.fromTo(hourWords(step.hours.from), hourWords(step.hours.to))} />
       <AfterRow page={page} id={step.id} />

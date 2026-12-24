@@ -12,7 +12,7 @@ import {
 } from "../../../src/domain/flows/call-words-in-flow.ts";
 import { callsToApprove, callWordings, setCallWords } from "../../../src/domain/flows/call-wordings.ts";
 import { markOf } from "../../../src/domain/flows/draft-state.ts";
-import { publishDraft } from "../../../src/domain/flows/drafts.ts";
+import { publishDraft, saveDraft } from "../../../src/domain/flows/drafts.ts";
 import { flowInFull } from "../../../src/domain/flows/flows.ts";
 import { createLogger } from "../../../src/log.ts";
 import { FlowDefinition, type CallWords, type FlowStep } from "../../../src/policy/flows.ts";
@@ -208,6 +208,100 @@ describe("a call's words in its flow", () => {
     expect(await told()).toEqual([EN.two, null, [EN.two, EN.one]]);
     await goBack();
     expect(await told()).toEqual([EN.two, [EN.one, false], [EN.two, EN.one]]);
+  });
+
+  it("keep those just left in History once the flow has gone back from them, and none that were never heard", async () => {
+    const past = async () => (await callStanding(env.DB, AT)).past.map(({ words }) => words.script.en);
+    await write(TWO);
+    await approve();
+    await publish();
+    await goBack();
+    await publish();
+    expect(await past()).toEqual([EN.one, EN.two]);
+    await write(THREE);
+    await approve();
+    expect(await discard()).toEqual(DONE);
+    expect(await past()).toEqual([EN.one, EN.two]);
+    expect(await goBack()).toEqual(DONE);
+    expect(await said()).toEqual([EN.one, EN.two]);
+  });
+
+  /** The flow published by someone else, its draft as it stands. */
+  const published = async () => {
+    const based_on = await markOf((await inFlow(env.DB, "after"))?.text ?? "");
+    expect(await publishDraft(env.DB, { ...ASHA, id: "after", based_on }, createLogger())).toEqual({ kind: "done" });
+  };
+
+  it("published at the same moment are not told as let go, and no draft is begun", async () => {
+    await write(TWO);
+    await approve();
+    const given = await move();
+    const before = await logged();
+    expect(await discardCallWords(changedDuring(published), given, ASHA)).toEqual({ outcome: "conflict" });
+    expect([await said(), await logged()]).toEqual([[EN.two, null], before]);
+  });
+
+  it("are not gone back from where the flow's draft is published at the same moment", async () => {
+    await write(TWO);
+    await approve();
+    await publish();
+    const flow = await inFlow(env.DB, "after");
+    if (flow === null) throw new Error("no flow");
+    const steps = flow.newest.steps.map((step) =>
+      step.kind === "call" ? { ...step, hours: { from: 11, to: 19 } } : step,
+    );
+    const edit = { ...ASHA, id: "after", based_on: await markOf(flow.text), definition: { ...flow.newest, steps } };
+    expect(await saveDraft(env.DB, edit)).toEqual({ kind: "done" });
+    const given = { ...(await move()), going: (await callStanding(env.DB, AT)).going?.revision ?? "" };
+    expect(await goBackCallWords(changedDuring(published), given, ASHA)).toEqual({ outcome: "conflict" });
+    expect(await said()).toEqual([EN.two, null]);
+    expect(await logged()).not.toContain("call_words.back");
+  });
+
+  it("written over at the same moment stay, and no discard is entered", async () => {
+    await write(TWO);
+    const given = await move();
+    const outcome = await discardCallWords(
+      changedDuring(() => write(THREE)),
+      given,
+      ASHA,
+    );
+    expect(outcome).toEqual({ outcome: "conflict" });
+    expect([await pending(), await said()]).toEqual([THREE.script.en, [EN.one, null]]);
+    expect(await logged()).toEqual(["call_words.set", "call_words.set"]);
+  });
+
+  it("are not approved where a branch reads an answer they no longer find out, or find out as another kind", async () => {
+    const row = await inFlow(env.DB, "after");
+    if (row === null) throw new Error("no flow");
+    const [ring, ...rest] = row.newest.steps;
+    const [next] = rest;
+    if (ring?.kind !== "call" || next === undefined) throw new Error("no call");
+    const asked: FlowStep = {
+      id: "asked",
+      kind: "branch",
+      paths: [{ when: [{ step: "ring", answer: "wants", is: true }], next: next.id }],
+      otherwise: next.id,
+    };
+    const flow = { ...row.newest, steps: [{ ...ring, next: "asked" }, asked, ...rest] };
+    await env.DB.prepare("UPDATE flow_versions SET definition = ?1 WHERE flow_id = 'after' AND definition = ?2")
+      .bind(JSON.stringify(flow), row.text)
+      .run();
+    for (const asks of [[], [{ key: "wants", name: "Wants a demo", type: "day" as const }]]) {
+      await write(saying(TWO.script.en, { asks }));
+      expect(await approve()).toMatchObject({ outcome: "refused", problems: [expect.stringContaining("wants")] });
+      expect(await said()).toEqual([EN.one, null]);
+    }
+    await write(saying(TWO.script.en, { asks: [{ key: "wants", name: "Wants to come", type: "yes_no" }] }));
+    expect(await approve()).toEqual(DONE);
+  });
+
+  it("tell every key an answer of the call has had", async () => {
+    const day: CallWords["asks"] = [{ key: "day", name: "Day that suits", type: "day" }];
+    await write(saying(TWO.script.en, { asks: day }));
+    await approve();
+    await publish();
+    expect((await callStanding(env.DB, AT)).usedKeys).toEqual(["wants", "day"]);
   });
 
   it("are neither approved nor drafted where the flow is changed at the same moment", async () => {

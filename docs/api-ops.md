@@ -82473,7 +82473,14 @@ Request body:
         ],
         "additionalProperties": false
       },
-      "description": "The words in force, then each approved before them. Going back brings the second."
+      "description": "The words in force, then the others approved before them or heard since. Going back brings the second."
+    },
+    "used_keys": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The key of every answer the call has had. A branch may read one, so a new answer takes none of them."
     },
     "revision": {
       "anyOf": [
@@ -82515,6 +82522,7 @@ Request body:
     "new",
     "standing",
     "history",
+    "used_keys",
     "revision",
     "longest",
     "calls_on"

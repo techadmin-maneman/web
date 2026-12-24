@@ -66,6 +66,7 @@ const ring = async (changes: object = {}, given: object = {}) =>
   placeTestCall(
     { ...context, ...given },
     { ...AT, to: NEHA, language: "en", revision: (await newest()) ?? crypto.randomUUID(), ...changes },
+    ASHA,
   );
 const ended = (reference: string | null, rest: object = {}): CallNow => ({
   state: "ended",
@@ -112,6 +113,20 @@ describe("a test of a call", () => {
     expect(await countOf("calls")).toBe(0);
     const reference = rung[0]?.reference ?? "";
     expect(await newsOfCall(env.DB, "bolna", { id: "call-1", reference }, NOW)).toBe(false);
+  });
+
+  it("is entered before it rings, so one whose entry fails is never placed", async () => {
+    await env.DB.prepare(
+      `CREATE TRIGGER no_entry BEFORE INSERT ON audit_log WHEN NEW.action = 'call_words.test'
+       BEGIN SELECT RAISE(ABORT, 'made up'); END`,
+    ).run();
+    await expect(ring()).rejects.toThrow("made up");
+    expect(rung).toEqual([]);
+    await env.DB.prepare("DROP TRIGGER no_entry").run();
+    await ring();
+    const row = await env.DB.prepare("SELECT detail FROM audit_log WHERE action = 'call_words.test'").first("detail");
+    expect(row).toBe(JSON.stringify({ step: AT.step, to: NEHA, language: "en" }));
+    expect(rung).toHaveLength(1);
   });
 
   it("places nothing while calls are off", async () => {

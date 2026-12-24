@@ -13,6 +13,7 @@ import type { CallingProvider, Turn } from "../../providers/calling/index.ts";
 import { callStanding } from "../flows/call-standing.ts";
 import type { CallAt } from "../flows/call-wordings.ts";
 import { testMobileOf } from "../ops/staff-mobiles.ts";
+import { opsEntry, recordAudit, type Written } from "../platform/audit.ts";
 
 interface Context {
   readonly db: D1Database;
@@ -45,6 +46,7 @@ const refused = (why: NotRung): TestCall => ({ state: "refused", why });
 export async function placeTestCall(
   { db, provider, settings, log }: Context,
   test: CallAt & { readonly to: string; readonly language: "en" | "hi"; readonly revision: string },
+  written: Written,
 ): Promise<TestCall> {
   if (provider === null) return refused("calls_off");
   const found = await testMobileOf(db, test.to);
@@ -58,10 +60,14 @@ export async function placeTestCall(
   const said = scriptFor(script[test.language], staffFirstName(test.to));
   // Words are approved in both languages at once, so one with none was never approved.
   if (said === null || said.trim() === "") return refused("conflict");
+  // Entered before it rings: a call placed whose entry then failed would be answered as one that never was.
+  const { flow, step, to, language } = test;
+  const entry = opsEntry(written, "call_words.test", { kind: "call_words", id: flow }, { step, to, language });
+  await recordAudit(db, entry, written.now);
   const placed = await provider.place({
     reference: referenceFor(test.revision),
     mobileE164: found.mobileE164,
-    language: test.language,
+    language,
     script: said,
     asks,
   });

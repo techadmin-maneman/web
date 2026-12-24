@@ -12,9 +12,9 @@ import { callSaid } from "../content/call-said.ts";
 import { drawers } from "../content/flow-drawers.ts";
 import { said as copy } from "../content/said.ts";
 import { Approval } from "./Approval.tsx";
-import { CallFinds, TriesRow } from "./CallFinds.tsx";
+import { CallFinds, LateRow, TriesRow } from "./CallFinds.tsx";
 import { pastOf, shownOf, wordsFrom, type CallStanding, type CallWords } from "./call-said.ts";
-import { saysType } from "./finds.ts";
+import { saysLate, saysType } from "./finds.ts";
 import type { FlowPage } from "./flow-view.ts";
 import { giveBack, Late, SaidFoot } from "./SaidFoot.tsx";
 import { SaidHistory } from "./SaidHistory.tsx";
@@ -33,11 +33,12 @@ const findsLines = ({ asks }: CallWords): string =>
   asks.length === 0 ? callSaid.finds.nothing : asks.map((ask) => `${ask.name}: ${saysType(ask)}`).join("\n");
 const triesLine = ({ tries, hours_apart: apart }: CallWords): string => callSaid.tries.value(tries, apart);
 
-/** What it finds out and how often it is tried, each over what stands now, where the new words change it. */
+/** What it finds out, how late it may go and how often it is tried, each over what stands now, where the new words change it. */
 function SharedChanges({ going, new: next }: CallStanding) {
   if (next === null) return null;
   const parts = [
     { title: callSaid.finds.title, lines: findsLines },
+    { title: callSaid.late.label, lines: ({ longest }: CallWords) => saysLate(longest) },
     { title: callSaid.tries.label, lines: triesLine },
   ];
   return parts.map(({ title, lines }) => {
@@ -107,13 +108,19 @@ function CallBody({ page, step, call, words }: BodyProps) {
       {call !== null && (
         <>
           <SaidTop said={saidOf(call, words.keep)} onLanguage={setLanguage} onVersion={setVersion} />
-          <CallFinds key={String(isOld)} asks={shown.asks} keep={keep === null ? null : (asks) => keep({ asks })} />
+          <CallFinds
+            key={String(isOld)}
+            asks={shown.asks}
+            used={call.used_keys}
+            keep={keep === null ? null : (asks) => keep({ asks })}
+          />
         </>
       )}
       <CallRows
         page={page}
         step={step}
-        tries={<TriesRow key={String(isOld)} step={shown} keep={keep} />}
+        late={<LateRow key={`late ${String(isOld)}`} longest={shown.longest} keep={keep} />}
+        tries={<TriesRow key={`tries ${String(isOld)}`} step={shown} keep={keep} />}
         stands={call !== null && <Approved call={call} />}
       />
       {call !== null && (

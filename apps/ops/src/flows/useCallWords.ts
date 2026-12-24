@@ -25,11 +25,12 @@ function mayDo(call: CallStanding | null, mayCall: ReturnType<typeof useAccess>[
       call.standing === "draft" &&
       hasBoth(call) &&
       mayCall("POST /api/flows/{id}/calls/{step}/words/approve"),
-    // Words nobody has heard yet have none in force to leave them for.
+    // Words are left for approved ones alone: for none where nobody has heard any yet, or nobody approved those heard.
     discard:
       isOpen &&
       call.standing !== null &&
       call.going !== null &&
+      (call.standing === "approved" || call.going.approved !== null) &&
       mayCall("POST /api/flows/{id}/calls/{step}/words/give-up"),
     goBack: isOpen && call.history.length > 1 && mayCall("POST /api/flows/{id}/calls/{step}/words/go-back"),
     // While new words wait for a yes, a test would go in the old ones.

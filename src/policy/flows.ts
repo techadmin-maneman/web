@@ -400,12 +400,12 @@ const isAfterSent = (steps: Steps, message: string, id: string): boolean =>
       ),
   );
 
+const misreads = (steps: Steps, step: FlowStep): string[] =>
+  conditionsOf(step).flatMap((each) => conditionProblem(steps, step.id, each) ?? []);
+
 function stepProblems(steps: Steps, step: FlowStep): string[] {
   const loops = reachedFrom(steps, step.id).has(step.id) ? [`${step.id} leads back to itself`] : [];
-  if (step.kind !== "wait") {
-    const reads = conditionsOf(step).map((each) => conditionProblem(steps, step.id, each));
-    return [...loops, ...reads.filter((problem) => problem !== null)];
-  }
+  if (step.kind !== "wait") return [...loops, ...misreads(steps, step)];
   if ("events" in step.until) {
     const halfSet = (step.until.longest === null) !== (step.until.if_none === null);
     return [...loops, ...(halfSet ? [`${step.id} says only one of how long and what then`] : [])];
@@ -471,6 +471,12 @@ function fallProblems(flow: FlowDefinition): string[] {
 }
 
 const byId = (steps: readonly FlowStep[]): Steps => new Map(steps.map((step) => [step.id, step]));
+
+/** What the conditions of a version read that is not there to read, as an answer its call no longer finds out. */
+export const misreadIn = ({ steps }: FlowDefinition): string[] => {
+  const all = byId(steps);
+  return steps.flatMap((step) => misreads(all, step));
+};
 
 /** A way that leads to no step of the version: the step, fall-off or path aside it is of. */
 export interface Nowhere {
