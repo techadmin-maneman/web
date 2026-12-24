@@ -48435,6 +48435,42 @@ Request body:
 }
 ```
 
+**409**: already_sent: somebody else has ordered the place one of the items since listed_at
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "already_sent"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/purchase-orders/letterhead
 
 What a printed order says of us: the legal name, the registered office and CIN, the GSTIN and where the supplier delivers
@@ -101763,6 +101799,11 @@ Request body:
       "maxLength": 64,
       "default": "central",
       "description": "The warehouse, or an open hub or stockroom with a delivery address; the warehouse when left out."
+    },
+    "listed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the list of what to order was read (its read_at): refused where somebody else has ordered the place one of the items since."
     }
   },
   "required": [

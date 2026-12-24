@@ -11,7 +11,6 @@ import { MAX_NOTE } from "../../config/consumables.ts";
 import {
   approveOrder,
   cancelOrder,
-  draftOrder,
   markSent,
   moveDelivery,
   purchaseOrder,
@@ -20,6 +19,7 @@ import {
   type Only,
   type PurchaseOrder,
 } from "../../domain/purchasing/purchase-orders.ts";
+import { draftOrder } from "../../domain/purchasing/order-drafts.ts";
 import {
   allPlaces,
   isPlaceWithin,
@@ -144,6 +144,10 @@ const draftRoute = opsRoute({
               description:
                 "The warehouse, or an open hub or stockroom with a delivery address; the warehouse when left out.",
             }),
+            listed_at: z.iso.datetime().optional().openapi({
+              description:
+                "When the list of what to order was read (its read_at): refused where somebody else has ordered the place one of the items since.",
+            }),
           })
           .strict()
           .openapi("PurchaseOrderDraft"),
@@ -156,6 +160,7 @@ const draftRoute = opsRoute({
       "invalid_request: fields names supplier_id for no active supplier, lines.N for a stock code it does not list or fewer than its minimum, lines.N.unit_price for one with no price yet, lines for one named twice, or delivery_place_id for a place an order may not be delivered to",
     ),
     403: ACCESS,
+    409: errorResponse("already_sent: somebody else has ordered the place one of the items since listed_at"),
   },
 });
 
@@ -381,9 +386,12 @@ export function registerOpsPurchasing(app: App): void {
       expectedOn: body.expected_on,
       note: body.note,
       deliveryPlaceId: body.delivery_place_id,
+      listedAt: body.listed_at ?? null,
     };
     const drafted = await draftOrder(c.env.DB, draft, written(c));
-    if (!drafted.ok) return refuse(c, "invalid_request", drafted.fields);
+    if (!drafted.ok) {
+      return drafted.code === "already_sent" ? refuse(c, drafted.code) : refuse(c, "invalid_request", drafted.fields);
+    }
     return c.json(await ordersAnswer(c), 200);
   });
 

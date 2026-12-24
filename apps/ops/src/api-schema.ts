@@ -35497,6 +35497,24 @@ export interface paths {
                         });
                     };
                 };
+                /** @description already_sent: somebody else has ordered the place one of the items since listed_at */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "already_sent";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
             };
         };
         delete?: never;
@@ -49432,6 +49450,11 @@ export interface components {
              * @default central
              */
             delivery_place_id: string;
+            /**
+             * Format: date-time
+             * @description When the list of what to order was read (its read_at): refused where somebody else has ordered the place one of the items since.
+             */
+            listed_at?: string;
         };
         PurchaseOrderPlace: {
             /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */

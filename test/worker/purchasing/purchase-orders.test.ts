@@ -11,7 +11,8 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { needsSecondApproval } from "../../../src/policy/purchasing.ts";
-import { draftOrder, moveDelivery, ORDERS_SHOWN } from "../../../src/domain/purchasing/purchase-orders.ts";
+import { draftOrder } from "../../../src/domain/purchasing/order-drafts.ts";
+import { moveDelivery, ORDERS_SHOWN } from "../../../src/domain/purchasing/purchase-orders.ts";
 import { changePlace } from "../../../src/domain/inventory/stock-places.ts";
 import { A_NUMBER, markDatabase, request } from "../helpers.ts";
 import { working, type Working } from "../job-fixtures.ts";
@@ -103,6 +104,47 @@ describe("drafting an order", () => {
     expect((await fieldsOf(await draft([{ consumable_code: "solvent", quantity: 24 }]))).fields).toEqual([
       "supplier_id",
     ]);
+  });
+});
+
+describe("ordered from the list of what to order", () => {
+  const LISTED = "2026-09-21T06:00:00.000Z";
+  const orderAs = (app: Working["ops"], change: object = {}) =>
+    post(app, "/api/purchase-orders", {
+      supplier_id: supplier,
+      lines: [{ consumable_code: "solvent", quantity: 24 }],
+      expected_on: null,
+      note: null,
+      ...change,
+    });
+
+  it("is refused once somebody else has ordered the place the item since, whoever presses first", async () => {
+    await job.opsPost(`/api/suppliers/${supplier}/items`, {
+      consumable_code: "tape_strips",
+      their_code: null,
+      unit_price: 1200,
+      pack_size: 1,
+      minimum_order: 1,
+      lead_time_days: 7,
+    });
+    await listStaff("asha@maneman.in", ["supply_chain:act:national"]);
+    await listStaff("neha@maneman.in", ["supply_chain:act:national"]);
+    await enforce();
+    const [asha, neha] = [opsAs(person("asha@maneman.in")), opsAs(person("neha@maneman.in"))];
+    const both = await Promise.all([asha, neha].map((app) => orderAs(app, { listed_at: LISTED })));
+    expect(both.map(({ status }) => status).sort()).toEqual([200, 409]);
+    const lost = both.find(({ status }) => status === 409);
+    expect(lost === undefined ? null : (await fieldsOf(lost)).code).toBe("already_sent");
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM purchase_orders").first("n")).toBe(1);
+
+    const [first, second] = both[0]?.status === 200 ? [asha, neha] : [neha, asha];
+    const tape = { listed_at: LISTED, lines: [{ consumable_code: "tape_strips", quantity: 1 }] };
+    expect((await orderAs(second, tape)).status).toBe(200);
+    // The one who ordered it may order more; one who lists nothing is not held back, nor is one after a cancelling.
+    expect((await orderAs(first, { listed_at: "2026-09-21T06:30:00.001Z" })).status).toBe(200);
+    expect((await orderAs(second)).status).toBe(200);
+    await env.DB.prepare("UPDATE purchase_orders SET state = 'cancelled'").run();
+    expect((await orderAs(second, { listed_at: LISTED })).status).toBe(200);
   });
 });
 

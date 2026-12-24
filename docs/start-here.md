@@ -122,7 +122,7 @@ this map, or when the map names something that no longer exists.
 
 ### Purchasing: suppliers, orders and the supply plan
 
-- **Database work** (`src/domain/purchasing/`): `suppliers`, `purchase-orders`, `letterhead`, `receipts`, `qc-points` (the checks on a hair system that arrives), `supplier-claims`,
+- **Database work** (`src/domain/purchasing/`): `suppliers`, `purchase-orders`, `order-drafts`, `letterhead`, `receipts`, `qc-points` (the checks on a hair system that arrives), `supplier-claims`,
   `supplier-scorecard`, `custom-orders`, `custom-order-po`, `order-told` (the flows told of an order called off), `forecast`, `forecast-layers`, `forecast-accuracy`,
   `supply-plan`, `supply-plan-lines`, `lead-horizon` (lead times past the forecast), `demand-events`, `stock-demand`, `kit-shortfalls` (each kit short for its technician's allotted visits),
   `stock-to-send` (what to send or order for the visits booked)

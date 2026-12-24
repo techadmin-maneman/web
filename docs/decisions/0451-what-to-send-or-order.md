@@ -48,6 +48,7 @@ from where, to whom, how much and by when, and what to order.
 
 10. A transfer sent from the list carries when the list was read. It is refused where somebody else has sent the same
     item to the same place since, so one need is not met twice; one person may send a place an item from two others.
+    An order drafted from it is held the same way, over every item on it.
 
 ## Consequences
 
