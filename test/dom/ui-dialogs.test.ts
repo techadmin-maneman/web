@@ -10,7 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Dialog } from "../../packages/ui/Dialog.tsx";
 import { Panel } from "../../packages/ui/Panel.tsx";
-import { Sheet } from "../../packages/ui/Sheet.tsx";
+import { Sheet, SheetPanel } from "../../packages/ui/Sheet.tsx";
 
 const css = (name: string) => readFileSync(`packages/ui/${name}`, "utf8");
 
@@ -55,6 +55,15 @@ describe("a dialog", () => {
     expect(markup).toMatch(/^<dialog[^>]* aria-labelledby="drawer"/);
     expect(markup).toContain('tabindex="-1"');
     expect(markup).toContain('class="panel"');
+  });
+
+  it("is a card, as a sheet's panel and a panel on the page are, so a quiet button in it is the darker grey", () => {
+    const shownBy = [
+      markup,
+      renderToStaticMarkup(createElement(SheetPanel, { children: "x" })),
+      renderToStaticMarkup(createElement(Panel, { titleId: "title", title: "Title", children: "x" })),
+    ];
+    for (const shown of shownBy) expect(shown).toContain('data-ground="card"');
   });
 });
 

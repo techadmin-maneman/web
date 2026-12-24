@@ -91,7 +91,6 @@ export function Drawer(props: {
   return (
     <Dialog
       className={classes(styles.drawer, props.wide === true && styles.wide)}
-      data-ground="card"
       labelledBy={props.titleId}
       canClose={close !== null}
       onDismiss={props.onDismiss}

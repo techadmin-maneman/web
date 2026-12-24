@@ -24,6 +24,7 @@
     color: var(--on-ink);
     border-radius: var(--radius-card);
     background: var(--ink);
+    box-shadow: var(--shadow-float);
     pointer-events: auto;
     animation: var(--fade);
 
@@ -57,6 +58,7 @@
     color: var(--on-ink);
     border-radius: var(--radius-card);
     background: var(--ink-900);
+    box-shadow: var(--shadow-float);
     pointer-events: auto;
     animation: var(--fade);
 

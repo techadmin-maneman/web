@@ -147,6 +147,8 @@
 
   @media (hover: hover) {
     .table tbody tr:hover > * {
+      --ui-quiet: var(--ui-raised);
+
       background: var(--ui-ground);
     }
   }
@@ -679,6 +681,8 @@
   /* A card pointed at is lit whole, its own room included. */
   @media (hover: hover) {
     .table[data-cards] tbody tr:hover {
+      --ui-quiet: var(--ui-raised);
+
       background: var(--ui-ground);
     }
   }

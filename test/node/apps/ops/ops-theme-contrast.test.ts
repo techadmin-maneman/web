@@ -67,6 +67,10 @@ const PAIRS = [
   ...["--on-surface-muted", "--status-done", "--status-attention", "--status-warning", "--status-error"].map(
     (words) => [words, "--ui-ground"] as const,
   ),
+  // A state's words on its own wash.
+  ...["--status-error", "--status-warning", "--status-done", "--status-note"].map(
+    (words) => [words, `${words}-wash`] as const,
+  ),
   ["--ui-on-strong", "--ui-strong"] as const,
   // A first fit's time on the dispatch day, and a late one's (packages/ui/day-timeline.module.css).
   ["--ui-on-strong-soft", "--ui-strong"] as const,

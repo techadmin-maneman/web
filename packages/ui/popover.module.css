@@ -45,7 +45,7 @@
     height: var(--field-height);
     padding: 0 var(--sp-12);
     border: var(--hairline) solid var(--ui-line-control);
-    border-radius: var(--radius-card);
+    border-radius: var(--radius-control);
     background: var(--ui-box);
     color: var(--ui-text);
     font: inherit;

@@ -37,9 +37,9 @@
     max-height: calc(100dvh - var(--header-h) - var(--sp-32));
     overflow-y: auto;
     padding: var(--sp-4) 0;
-    border: var(--hairline) solid var(--ui-line-control);
     border-radius: var(--radius-card);
     background: var(--ui-raised);
+    box-shadow: var(--shadow-float);
     color: var(--ui-text);
     container: search-panel / inline-size;
   }
