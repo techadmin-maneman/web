@@ -16,6 +16,7 @@ import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { NAME_AT_MOST } from "@rules/policy/library.ts";
 import { useCallback, useState } from "react";
 import { library as copy } from "../content/library.ts";
@@ -49,7 +50,7 @@ function Standing({ item: { own, checked, retired, due, versions } }: { item: It
   };
   return (
     <p className={classes(styles.checked, styles.line)}>
-      {said()}
+      {keptWhole(said())}
       {due && <Badge tone="attention">{copy.due}</Badge>}
     </p>
   );
@@ -143,7 +144,7 @@ function History({ item, onAsk }: { item: Item; onAsk: ((asked: Asked) => void) 
           const by = copy.history.by(byWhom(set.by), set.at, today());
           return (
             <li key={version} className={history.version}>
-              <span className={classes(history.when, styles.by)}>{by}</span>
+              <span className={classes(history.when, styles.by)}>{keptWhole(by)}</span>
               <span className={history.said}>{file?.name ?? copy.hidden}</span>
               {at === 1 && file !== null && onAsk !== null && (
                 <RowButton

@@ -436,6 +436,8 @@ test("is rows on a phone, each opening its item", async ({ page }) => {
   ]) {
     await expect(page.getByText(line, { exact: true })).toBeVisible();
   }
+  // A row as narrow as this one breaks between words, never inside a date.
+  expect(await page.getByText("Prices · Demo booking · checked 14 Sep").textContent()).toContain("14\u00a0Sep");
   await page.getByRole("heading", { name: copy.retiredTitle, exact: true }).click();
   await expect(page.getByText("Knowledge · 2 Dec, Arjun Rao", { exact: true })).toBeVisible();
   await expect((await openItem(page, PRICES.name)).getByText("Checked 14 Sep by Arjun Rao")).toBeVisible();
