@@ -102,6 +102,35 @@ test("lists each flow with what starts it, who is in it and what there is to do,
   await expect(page.getByRole("heading", { level: 1, name: DEMO })).toBeVisible();
 });
 
+test("says of a flow never published that it isn't, what its first publish waits for, and no reach while empty", async ({
+  page,
+}) => {
+  const [after] = FLOWS.flows;
+  if (after === undefined) throw new Error("no flow to list");
+  const unpublished = { ...after, on: false, in_it: 0, version: null, published_at: null, made: true };
+  const empty = { ...unpublished, id: "m1", name: "Second look", messages: [], calls: 0 };
+  await answer(page, {
+    "GET /api/flows": json({
+      flows: [
+        { ...empty, first_publish: "empty" },
+        { ...unpublished, id: "m2", name: "Win-back", first_publish: "ready" },
+        { ...unpublished, id: "m3", name: "Rebook", first_publish: "words", new_words: "refused" },
+      ],
+    }),
+  });
+  await page.goto("/settings/flows");
+  const cells = (name: string) =>
+    page
+      .getByRole("row")
+      .filter({ has: page.getByRole("rowheader", { name, exact: true }) })
+      .getByRole("cell");
+  const { unpublished: status } = flows.status;
+  await expect(cells("Second look")).toHaveText(["A demo is done", "", "0", status, flows.firstPublish.empty]);
+  await expect(cells("Win-back").nth(1)).toHaveText("2 messages, 1 call");
+  await expect(cells("Win-back").last()).toHaveText(flows.firstPublish.ready);
+  await expect(cells("Rebook").last()).toHaveText(flows.newWords.refused);
+});
+
 test("says which flow has new words to see to, on the list and on the message's card", async ({ page }) => {
   const listed = { flows: FLOWS.flows.map((flow) => (flow.id === "after" ? { ...flow, new_words: "draft" } : flow)) };
   const messages = AFTER_THE_DEMO.messages.map((said, at) => (at === 0 ? { ...said, new_words: "refused" } : said));
