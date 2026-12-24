@@ -32,6 +32,8 @@ ticket asks for less, draw the ticket's version and the better one, and say whic
 - Made from `packages/ui` and the words already in the app, with invented people and numbers only.
 - Whole screens at 390 px, and at 1440 px where there is a laptop design, in every state a person can meet: empty,
   loading, refused, sending, done. Close-ups of the control itself, empty and filled. A flow's steps in order.
+- A new or changed part in every state [the standard's bar](../../docs/design-standard.md#the-bar) names, and at 320 px
+  with long words and large text.
 - Scroll bars on, each picture its own file, and every picture looked at before it is sent.
 - A question of meaning the ticket leaves open goes with them: plain words, numbered, with a suggestion.
 

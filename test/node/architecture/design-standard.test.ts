@@ -8,10 +8,18 @@ import { describe, expect, it } from "vitest";
 
 const STANDARD = "docs/design-standard.md";
 const TEMPLATE = ".github/pull_request_template.md";
+const PAGES = [
+  "docs/patterns.md",
+  "docs/front-ends.md",
+  "docs/README.md",
+  "packages/ui/README.md",
+  ".claude/rules/designs.md",
+];
 const read = (path: string): string => readFileSync(path, "utf8");
 
-/** The numbers of the rules, in the order the page's tables give them. */
-const ruleNumbers = (page: string): number[] => [...page.matchAll(/^\| *(\d+) *\|/gm)].map((match) => Number(match[1]));
+/** The numbers of the rules that have a name and words, in the order the page's tables give them. */
+const ruleNumbers = (page: string): number[] =>
+  [...page.matchAll(/^\| *(\d+) *\| *[^|\s][^|]*\| *[^|\s][^|]*\|/gm)].map((match) => Number(match[1]));
 
 /** Whether a page links the file, from where the page stands. */
 const links = (page: string, text: string, file: string): boolean =>
@@ -30,13 +38,17 @@ describe("the design standard", () => {
     );
   });
 
-  it.each(["docs/patterns.md", "packages/ui/README.md", "docs/README.md", TEMPLATE])("is linked from %s", (page) => {
+  it.each(PAGES)("is linked from %s", (page) => {
     expect(existsSync(STANDARD)).toBe(true);
     expect(links(page, read(page), STANDARD)).toBe(true);
   });
 });
 
 describe("the pull request template", () => {
+  it("links the standard by its full address, as a description has no folder to start from", () => {
+    expect(read(TEMPLATE)).toContain(`](https://github.com/techadmin-maneman/web/blob/main/${STANDARD})`);
+  });
+
   it("asks what a person will see change", () => {
     expect(read(TEMPLATE)).toContain("## What a person will see change");
   });

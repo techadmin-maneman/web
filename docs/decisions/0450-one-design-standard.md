@@ -49,8 +49,8 @@ surfaces, so this one stands under the console, where most of the change is.
 
 ## Consequences
 
-- `docs/patterns.md`, `packages/ui/README.md`, `docs/front-ends.md`, the pull request template and the rules for
-  building and drawing a screen now say what the standard says, and link it. `test/node/architecture/design-standard.test.ts`
-  holds the links, the rules' numbers and the template's boxes.
+- `docs/patterns.md`, `packages/ui/README.md`, `docs/front-ends.md`, the pull request template and the rule for drawing
+  a screen now say what the standard says, and link it. `test/node/architecture/design-standard.test.ts`
+  holds the links, the rules and the template's boxes.
 - The briefs, the prototypes and the older records are not rewritten.
 - For a while a part may fall short of the standard. `docs/patterns.md` then names the part to use until it changes.

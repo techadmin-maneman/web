@@ -20,7 +20,7 @@
 - [ ] Layout changes only as the approved change numbers above say. Every other screen keeps its blocks, order, tabs and columns
 - [ ] Words change only as an approved list says, and each new word is on one
 - [ ] Nothing else a person would notice changed: nothing moved, added or removed, and no other price, rule or message. Anything more was asked about before it was built, and the owner's yes is quoted above, with today beside the new
-- [ ] Every part comes from `packages/ui`, and follows the [design standard](../docs/design-standard.md)
+- [ ] Every part comes from `packages/ui`, and follows the [design standard](https://github.com/techadmin-maneman/web/blob/main/docs/design-standard.md)
 - [ ] Every comment beside the code I changed is still true
 - [ ] `npm run gen` run, if a route's schema, a migration, a binding, an ADR's status, the copy or a setting changed
 - [ ] Under 800 changed lines in files people wrote, or the description says why it cannot be split
