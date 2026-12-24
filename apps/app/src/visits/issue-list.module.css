@@ -1,4 +1,4 @@
-/* Visits' Issues (./IssueList.tsx): the rows the column's width, and what the log keeps beneath them. */
+/* Visits' Issues (./IssueList.tsx): the rows the column's width. */
 
 .list {
   padding: 0 var(--screen-gutter) var(--sp-24);
