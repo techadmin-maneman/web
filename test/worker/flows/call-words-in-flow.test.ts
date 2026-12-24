@@ -389,6 +389,33 @@ describe("a call's words in its flow", () => {
     });
   });
 
+  it("are refused by a wait of the flow in force that ends at night, and by a lock of their own first", async () => {
+    const row = await inFlow(env.DB, "after");
+    if (row === null) throw new Error("no flow");
+    const steps = row.newest.steps.map((step) =>
+      step.kind === "wait" && !("events" in step.until) ? { ...step, until: { ...step.until, at: "23:30" } } : step,
+    );
+    await env.DB.prepare("UPDATE flow_versions SET definition = ?1 WHERE flow_id = 'after' AND definition = ?2")
+      .bind(JSON.stringify({ ...row.newest, steps }), row.text)
+      .run();
+    await write({ ...TWO, tries: 2 });
+    const night = expect.arrayContaining([expect.stringContaining("ends outside")]) as string[];
+    expect(await approve()).toMatchObject({
+      outcome: "refused",
+      why: "draft",
+      problems: night,
+    });
+    expect(await said()).toEqual([EN.one, null]);
+    await env.DB.prepare("UPDATE flows SET step_locks = ?1 WHERE id = 'after'")
+      .bind(JSON.stringify({ [steps[1]?.id ?? ""]: "place" }))
+      .run();
+    expect(await approve()).toMatchObject({
+      outcome: "refused",
+      why: "held",
+      problems: night,
+    });
+  });
+
   it("are not approved where a branch reads an answer they no longer find out, or find out as another kind", async () => {
     const row = await inFlow(env.DB, "after");
     if (row === null) throw new Error("no flow");

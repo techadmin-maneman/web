@@ -455,15 +455,15 @@ describe("the words a call has had", () => {
     expect(versions[1]?.textContent).toContain("Tries: 2 at most, 2 hours apart");
   });
 
-  it("say over the words why they were not gone back to, and nothing in the foot", async () => {
+  it.each(["flow", "draft"] as const)("say over the words why the %s kept them from going back", async (field) => {
     await open({ ...live, history });
-    write = () => refused("invalid_request", 400, ["flow"]);
+    write = () => refused("invalid_request", 400, [field]);
     await press(
       [...document.querySelectorAll("button")].find((each) => each.ariaLabel?.startsWith("Use"))?.ariaLabel ?? "",
     );
     await press(copy.history.yes);
     const told = [...document.querySelectorAll("[role=alert]")].filter(
-      (each) => each.textContent === callSaid.errors.flow,
+      (each) => each.textContent === callSaid.errors[field],
     );
     const words = [...document.querySelectorAll("[lang=en]")][0];
     expect(told).toHaveLength(1);

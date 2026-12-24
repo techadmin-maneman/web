@@ -17752,7 +17752,7 @@ export interface paths {
                         "application/json": components["schemas"]["CallWordsAnswer"];
                     };
                 };
-                /** @description invalid_request: fields names what is wrong, and where. en or hi, with empty, holes (a detail that is not the first name), hair_system, price, visits, placeholder, length, link or language, as en.price. The place of the thing to find out, from 0, and its name or choices, with one of those or line_break, or asked_twice for a name, choice_twice or too_many_choices for choices, as asks.1.name.asked_twice. Or asks.too_many; or flow, which asks after an answer they no longer find out; or held: a lock or a limit of the flow keeps them out */
+                /** @description invalid_request: fields names what is wrong, and where. en or hi, with empty, holes (a detail that is not the first name), hair_system, price, visits, placeholder, length, link or language, as en.price. The place of the thing to find out, from 0, and its name or choices, with one of those or line_break, or asked_twice for a name, choice_twice or too_many_choices for choices, as asks.1.name.asked_twice. Or asks.too_many; or flow, which asks after an answer they no longer find out; or held: a lock or a limit of the flow keeps them out; or draft: something else in the flow already kept any draft of it out */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -17863,7 +17863,7 @@ export interface paths {
                         "application/json": components["schemas"]["CallWordsAnswer"];
                     };
                 };
-                /** @description invalid_request: fields names hi where no Hindi is written, or flow where it asks after an answer they do not find out, held where a lock or a limit of the flow keeps them out */
+                /** @description invalid_request: fields names hi where no Hindi is written, or flow where it asks after an answer they do not find out, held where a lock or a limit of the flow keeps them out, draft where something else in the flow already kept any draft of it out */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -17978,7 +17978,7 @@ export interface paths {
                         "application/json": components["schemas"]["CallWordsAnswer"];
                     };
                 };
-                /** @description invalid_request: fields names flow where it asks after an answer they do not find out, held where a lock or a limit of the flow keeps them out */
+                /** @description invalid_request: fields names flow where it asks after an answer they do not find out, held where a lock or a limit of the flow keeps them out, draft where something else in the flow already kept any draft of it out */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -18093,7 +18093,7 @@ export interface paths {
                         "application/json": components["schemas"]["CallWordsAnswer"];
                     };
                 };
-                /** @description invalid_request: fields names flow where it asks after an answer they do not find out, held where a lock or a limit of the flow keeps them out */
+                /** @description invalid_request: fields names flow where it asks after an answer they do not find out, held where a lock or a limit of the flow keeps them out, draft where something else in the flow already kept any draft of it out */
                 400: {
                     headers: {
                         [name: string]: unknown;

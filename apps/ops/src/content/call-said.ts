@@ -100,6 +100,7 @@ export const callSaid = {
     hi: "Write the Hindi before these can be approved.",
     flow: "The flow asks after an answer these don’t find out. Change the flow first.",
     held: "The flow can’t take these: part of it is locked, or it’s too long.",
+    draft: "Something else in the flow has to be put right first.",
     superseded: said.errors.superseded,
     not_changeable: "These words can’t be changed.",
     not_permitted: NOT_PERMITTED,
