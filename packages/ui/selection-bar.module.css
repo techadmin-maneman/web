@@ -10,11 +10,15 @@
     gap: var(--sp-12);
     padding: var(--sp-12) var(--sp-16);
     border: var(--hairline) solid var(--ui-line);
-    border-radius: var(--radius-card);
     background: var(--ui-raised);
   }
 
-  /* Inside a panel, as wide as its table: the panel's own edges at the sides, its words in line with the rows'. */
+  .bar:not(.inPanel) {
+    border-radius: var(--radius-card);
+  }
+
+  /* Inside a panel, as wide as its table: the panel's own edges at the sides, its rules straight between them, its words
+     in line with the rows'. */
   .inPanel {
     padding-inline: var(--row-inset);
     border-inline: 0;

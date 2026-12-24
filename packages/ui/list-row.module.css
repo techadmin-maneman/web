@@ -76,6 +76,8 @@
   .acting > .row {
     flex: 1;
     min-width: 0;
+    border-top-left-radius: inherit;
+    border-bottom-left-radius: inherit;
   }
 
   .action {
