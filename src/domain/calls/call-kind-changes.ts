@@ -89,12 +89,11 @@ const evened = (given: KindGiven): KindGiven => ({
   })),
 });
 
-const NO_KEY = { key: "new" };
 /** The parts a change gives, as the checks read them: a key is not looked at. */
 const read = ({ finds, scorecard, ...rest }: KindGiven) => ({
   ...rest,
-  finds: finds?.map((find): Find => ({ ...find, ...NO_KEY })),
-  scorecard: scorecard?.map((line): Line => ({ ...line, ...NO_KEY })),
+  finds: finds?.map((find): Find => ({ ...find, key: find.key ?? "" })),
+  scorecard: scorecard?.map((line): Line => ({ ...line, key: line.key ?? "" })),
 });
 
 /** Changes parts of a kind, which waits as its draft. One back at the version calls go by leaves no draft. */
@@ -118,7 +117,7 @@ export async function changeCallKind(
       ? shape.scorecard
       : linesWithKeys(given.scorecard, had.flatMap((each) => each.scorecard).reverse());
   if (finds === null || scorecard === null) return { outcome: "unknown_key" };
-  const said = Object.fromEntries(Object.entries(given).filter(([, value]) => value !== undefined));
+  const said = Object.fromEntries(Object.entries<unknown>(given).filter(([, value]) => value !== undefined));
   return keep(db, { ...move, kind, shape: CallKindShape.parse({ ...shape, ...said, finds, scorecard }) }, written);
 }
 
