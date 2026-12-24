@@ -5620,6 +5620,19 @@
    "added": "2026-12-23",
    "ref": "test/node/apps/ops/flow-drawer-words.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M512",
+   "class": "logic",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "a choice named by what comes next (\"the next wait\") is offered only where every way on from there comes to the same one: the first found by walking a branch is one path's alone, and would have sent a service visit the demo's message; a step moved asks it again where it lands",
+   "source": "PR-32-round-11-audit",
+   "added": "2026-12-24",
+   "ref": "test/node/apps/ops/flow-adding.test.ts",
+   "automate": "test"
   }
  ]
 }
