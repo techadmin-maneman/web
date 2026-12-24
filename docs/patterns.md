@@ -24,12 +24,12 @@ Take every control and every recurring piece from `packages/ui`; a screen's own 
 
 ## What asks first, and what saves with Undo
 
-**Asks first.** One question, whose button repeats the act: "Refund Rs. 2,000". Cancel or No stands on the left. It asks in the right drawer on the console, and in a sheet in the apps.
+**Asks first.** One question, whose button repeats the act: "Refund Rs. 2,000". Cancel or No stands on the left. It asks in the right drawer on the console, and in a sheet in the apps. The lists here say which kinds of act, not every one.
 
-- **Money:** a refund, a payment recorded by hand, a charge or its waiver, a payment link, a month's pay, an order approved.
-- **Stock:** moved, written off, counted, handed back, lost or claimed for.
-- **A message to a person:** a cohort's, or an act that tells the client, as a visit moved or cancelled. A chat reply does not ask.
-- **Anything permanent:** deleting for good, erasing a client, publishing wording, switching a technician or a city off.
+- **Money,** such as a refund, a payment recorded by hand, a charge or its waiver, free visits, a payment link, a month's pay, or an order approved.
+- **Stock,** such as a move, a write-off, a count, a hand-back, a loss, a claim or a recall.
+- **A message to a person,** such as a cohort's, or an act that tells the client: a visit moved or cancelled, a held referral refused. A chat reply does not ask.
+- **Anything permanent,** such as deleting for good, erasing a client, approving a number change, publishing wording, revoking a phone, or switching a technician or a city off.
 
 **Saves at once, with one message at the foot and Undo.**
 
@@ -40,13 +40,13 @@ Take every control and every recurring piece from `packages/ui`; a screen's own 
 
 An item logged during a visit goes at once, and does not ask.
 
-**The parts, until the shared ones change.** `test/node/apps/ops/ops-settings-writes.test.ts` holds Settings to them.
+**The parts, until the shared ones change.** In Settings a write goes only from an `EditableRow`, an `AddForm`, a `DeleteAction`, an action on the rows chosen, or a list's own buttons (`test/node/apps/ops/ops-settings-writes.test.ts`).
 
-- **A value on its own row** is an `EditableRow`, sent by Enter or Save; **something added** is an `AddForm`, sent by its own Add; **several boxes changed together** end in a `CheckPanel`.
-- **A question** is a `ConfirmSheet`; for a removal, a `DeleteAction`, which names what goes; for a pause or a switch off, a `CheckPanel`, as `apps/ops/src/cities/SwitchOff.tsx` does.
+- **A value on its own row** is an `EditableRow`, sent by Enter or Save; **something added** is an `AddForm`, sent by its own Add; **several boxes changed together** are a form in a `FormDrawer` with its own Save, as `apps/ops/src/clients/EditClient.tsx` is.
+- **A question** is a `ConfirmSheet`, with `onPaper` and without `safeLast`, so No stands on the left. For a removal it is a `DeleteAction`, which names what goes; for a form's act on the first list, a `CheckPanel`, as `apps/ops/src/cities/SwitchOff.tsx` does, each change in it read as "Field: was → now", with no full stop. Those two still put the act before Cancel, and a `CheckPanel` says Confirm.
 - **Archive and Restore** copy `apps/ops/src/items/Retirement.tsx` (retiring asks for a day, restoring is one press) or `DeleteAction`'s archive, never `CheckPanel`.
 - **A drawer stays open** until its write is answered ([ADR 0405](decisions/0405-a-write-holds-its-drawer.md)).
-- **A refusal** shows just above the form's buttons, in the form's own words for its code, with the form still open to send again or go back. Until the shared part changes, use `FormRefusal`, which stands where the form places it.
+- **A refusal** shows just above the form's buttons, in the form's own words for its code, with the form still open to send again or go back. Until the shared part changes, use `FormRefusal` above the buttons; `AddForm` still draws its own beneath them.
 
 ## Saying what happened
 
@@ -55,7 +55,7 @@ An item logged during a visit goes at once, and does not ask.
 - **A note** is an `InlineMessage` with the `note` tone.
 - **Nothing to show** is an `EmptyState`: on a page, a line and one beneath it, in IBM Plex Sans as every line is; in a panel or table, one muted line. Say the state, never how the system works: "Nothing to count today", not "Tasks come round each morning".
 - **Loading and a failed load** are `Loading` and `Failed` (`packages/ui/States.tsx`, through each app's `states/`), with the call's reference beneath a failure.
-- **A state beside what it is about** ("Prepaid", "At visit") is a badge in the colour of its state, the same on every screen: red for wrong, green for done, amber for waiting, grey for nothing to do, never gold. Use `Badge` and its tones.
+- **A state beside what it is about** ("Prepaid", "At visit") is a badge in the colour of its state, the same on every screen: red for wrong, green for done, amber for waiting, grey for nothing to do, never gold. Until the shared tones change, use `Badge` with `attention` for waiting, which still draws brass on the console and navy in the apps, and `done`, which is not yet green in the technician app.
 
 ## Console pages
 

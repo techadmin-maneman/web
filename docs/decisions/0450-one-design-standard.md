@@ -33,8 +33,8 @@ surfaces, so this one stands under the console, where most of the change is.
    - 0212: a value changes in a step in the right drawer, or a sheet on a phone. The message at the foot says it saved.
      A removal that can be put back goes at once, with Undo; one that cannot asks first, in the drawer.
    - 0239: corners are 10, 14 and 20 px. No line stands over a button: it stays live, and a press marks what is missing.
-   - 0252: the same three corners. The message at the foot says what was saved, removed or refused, with Undo where it
-     can be put back.
+   - 0252: the same three corners. The message at the foot says what was saved or removed, with Undo where it can be put
+     back, and what was refused after a single press. A form's refusal stays in the form.
    - 0262: the same three corners on the site, which keeps its layout, its headline sizes and its words.
    - 0313: Change opens that same step, never a dialog in the centre.
    - 0314: the step is the same on a page and in a drawer, where it has Back.

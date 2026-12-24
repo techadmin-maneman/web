@@ -19,7 +19,8 @@ screen, not once for the pull request:
    acts on it and how; one nobody acts on goes. Ask too what a figure is compared with, and whether it can be acted on
    from there.
 4. What our data can support, checked in the code before it is drawn.
-5. The whole screen thought again from its job, never a control added to the one there.
+5. For a new screen, or one the owner asks to have redesigned: the whole screen thought again from its job, never a
+   control added to the one there.
 
 Put this at the top of the drawings' `index.md`, as "What world class looks like here", in ten lines at most. Where the
 ticket asks for less, draw the ticket's version and the better one, and say which you would pick.
