@@ -129,3 +129,32 @@ export async function someoneAskedAbout(): Promise<void> {
     NOW.toISOString(),
   );
 }
+
+/** Another flow's call to them, or to somebody else, asked about as `a-2` for the same day. */
+export async function anotherFlowAsks(personId = PERSON): Promise<void> {
+  const [at, until] = [NOW.toISOString(), after(24 * 60).toISOString()];
+  await run(
+    `INSERT INTO flow_runs (id, flow_id, version, on_version, person_id, subject_kind, subject_id, event, counted_from,
+       moment_at, started_at, on_step) VALUES ('run-2', 'waitlist', 1, 1, ?1, 'person', ?1, 'number_left', ?2, ?2, ?2, 'told')`,
+    personId,
+    at,
+  );
+  await run(
+    `INSERT INTO flow_steps_done (run_id, step, kind, state, made_id, at, due_at)
+     VALUES ('run-2', 'told', 'call', 'waiting', 'c-2', ?1, ?2)`,
+    at,
+    until,
+  );
+  await run(
+    `INSERT INTO calls (id, person_id, flow_run_id, flow_id, flow_step, flow_version, state, tries_most, due_at, created_at)
+     VALUES ('c-2', ?1, 'run-2', 'waitlist', 'told', 1, 'due', 2, ?2, ?2)`,
+    personId,
+    at,
+  );
+  await run(
+    `INSERT INTO call_asks (id, call_id, person_id, flow_id, flow_step, asked_at)
+     VALUES ('a-2', 'c-2', ?1, 'waitlist', 'told', ?2)`,
+    personId,
+    at,
+  );
+}

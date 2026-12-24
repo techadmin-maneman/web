@@ -11,6 +11,7 @@ import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import {
   after,
+  anotherFlowAsks,
   ended,
   limits,
   PERSON,
@@ -22,6 +23,7 @@ import {
   theStep,
 } from "./someone-to-call.ts";
 import { LINES, type Line } from "./two-providers.ts";
+import { insertPerson } from "../tryon-fixtures.ts";
 
 const [NEHA, KARAN] = ["neha@example.com", "karan@example.com"];
 
@@ -49,7 +51,8 @@ const minute = (at: number) =>
     budget: createCallBudget(40),
   });
 
-const theAsk = async () => (await env.DB.prepare("SELECT id FROM call_asks").first<string>("id")) ?? "";
+const theAsk = async () =>
+  (await env.DB.prepare("SELECT id FROM call_asks WHERE id <> 'a-2'").first<string>("id")) ?? "";
 const says = async (answer: AskAnswer, by = NEHA, at = 1) =>
   decideAsk(env.DB, {
     id: await theAsk(),
@@ -113,6 +116,73 @@ it.each([
   expect(await says("call", NEHA, at)).toEqual({ outcome, decidedBy: null });
   expect(await audited()).toEqual([]);
   expect(await env.DB.prepare("SELECT 1 FROM call_asks WHERE outcome = 'call'").first()).toBeNull();
+});
+
+const theOther = () => env.DB.prepare("SELECT outcome, decided_by FROM call_asks WHERE id = 'a-2'").first();
+const STILL_OPEN = { outcome: null, decided_by: null };
+
+it("is one yes for their number, whichever flows ask about it", async () => {
+  await anotherFlowAsks();
+  await says("call");
+  expect(await theOther()).toEqual({ outcome: "call", decided_by: NEHA });
+});
+
+it("is a no for its own call alone", async () => {
+  await anotherFlowAsks();
+  await says("dont_call");
+  expect(await theOther()).toEqual(STILL_OPEN);
+});
+
+it("is no yes for somebody else's number", async () => {
+  const other = "55555555-5555-4555-8555-5555555555c3";
+  await insertPerson(other, "+919810000064", "Dev Anand");
+  await anotherFlowAsks(other);
+  await says("call");
+  expect(await theOther()).toEqual(STILL_OPEN);
+});
+
+it.each([
+  ["about a number they left", "UPDATE call_asks SET number_left_at = '2026-10-05T06:00:30.000Z' WHERE id = 'a-2'"],
+  [
+    "whose flow ended",
+    "UPDATE flow_runs SET ended_at = '2026-10-05T06:00:30.000Z', outcome = 'left' WHERE id = 'run-2'",
+  ],
+  ["whose time passed", "UPDATE flow_steps_done SET due_at = '2026-10-05T06:00:30.000Z' WHERE run_id = 'run-2'"],
+])("leaves another flow's ask %s as it was", async (_, happens) => {
+  await anotherFlowAsks();
+  await run(happens);
+  await says("call");
+  expect(await theOther()).toEqual(STILL_OPEN);
+});
+
+/** They asked us to stop, then said we may call again: no yes from before stands. */
+const stopsThenAgrees = async () => {
+  await run(
+    "INSERT INTO call_stops (id, person_id, source, at) VALUES ('s', ?1, 'told_staff', ?2)",
+    PERSON,
+    after(2).toISOString(),
+  );
+  await run(
+    `INSERT INTO consents (id, person_id, purpose, granted, notice_version, source, created_at)
+     VALUES ('c', ?1, 'contact', 1, 'v1', 'whatsapp_booking', ?2)`,
+    PERSON,
+    after(3).toISOString(),
+  );
+};
+
+it("changes no answer already given, though the call waits for another since", async () => {
+  await says("call");
+  await stopsThenAgrees();
+  expect(await says("dont_call", KARAN, 4)).toEqual({ outcome: "call", decidedBy: NEHA });
+  expect(await theStep()).toMatchObject({ state: "waiting" });
+  expect(await audited()).toHaveLength(1);
+});
+
+it("leaves another flow's ask as it ended, whatever is said of this one", async () => {
+  await anotherFlowAsks();
+  await run("UPDATE call_asks SET outcome = 'let_go', ended_at = ?1 WHERE id = 'a-2'", after(0).toISOString());
+  await says("call");
+  expect(await theOther()).toEqual({ outcome: "let_go", decided_by: null });
 });
 
 it("answers nobody about someone erased", async () => {

@@ -46,6 +46,19 @@ it("is Growth's, due by the call's own time, with no more of them than the list 
   expect(await board(CARE)).toEqual([]);
 });
 
+it("says which of its flow's calls it is", async () => {
+  await run(
+    `UPDATE flow_versions SET definition = json_insert(definition, '$.steps[#]',
+       json_set(json_extract(definition, '$.steps[0]'), '$.id', 'again')) WHERE version = 3`,
+  );
+  await run("UPDATE flow_runs SET on_step = 'again'");
+  await run("UPDATE flow_steps_done SET step = 'again'");
+  await run("UPDATE calls SET flow_step = 'again'");
+  expect(await board()).toEqual([
+    expect.objectContaining({ facts: expect.objectContaining({ step: "again", nth: 2 }) as unknown }),
+  ]);
+});
+
 it.each([
   ["their number is proved", () => proves()],
   [
@@ -56,6 +69,12 @@ it.each([
   ["they are erased", () => run("UPDATE people SET erased_at = ?1 WHERE id = ?2", NOW.toISOString(), PERSON)],
   ["their flow ends", () => run("UPDATE flow_runs SET ended_at = ?1, outcome = 'left'", NOW.toISOString())],
   ["the call's time passes", () => run("UPDATE flow_steps_done SET due_at = '2020-01-01T00:00:00.000Z'")],
+  ["it is ended", () => run("UPDATE call_asks SET outcome = 'let_go', ended_at = ?1", NOW.toISOString())],
+  ["the call is dropped", () => run("UPDATE calls SET state = 'dropped'")],
+  ["the visit it is ahead of moves", () => run("UPDATE flow_steps_done SET ahead_of = '2026-10-06T06:00:00.000Z'")],
+  ["its step has another call", () => run("UPDATE flow_steps_done SET made_id = 'c-9'")],
+  ["its step is done", () => run("UPDATE flow_steps_done SET state = 'done', result = 'no_answer'")],
+  ["their run is at another step", () => run("UPDATE flow_runs SET on_step = 'quiet'")],
 ] as const)("goes at once when %s", async (_, happens: () => Promise<unknown>) => {
   expect(await board()).toHaveLength(1);
   await happens();
