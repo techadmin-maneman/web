@@ -34,7 +34,7 @@ const BY_US = "(?<=(?<!\\p{L})we(?: have|['’]ve)? )";
 /** Something asked of the reader, which is true on whichever day it is read: "Call us today.", "Book your visit today." */
 const ASKED =
   "(?:^|[.!?,;:।—–\\n]\\s*|\\bplease )(?:(?:call|message|text|write to) us|reply|" +
-  "book(?: (?:a|your)(?: free| next)? (?:consultation|demo|fit|fitting|visit))?) ";
+  "book(?: (?:a|your)(?: free| next)? (?:demo|fit|fitting|visit))?) ";
 const ASKED_WHOLE = "\\s*(?:$|[.!?;।\\n])";
 const ASKED_IN_HINDI = " ही (?:(?:हमें )?(?:कॉल|मैसेज) करें|बुक करें|जवाब दें)";
 

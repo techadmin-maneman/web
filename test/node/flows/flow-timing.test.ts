@@ -230,7 +230,7 @@ describe("the times a text names", () => {
   it("leave out a day something is asked of the reader on, and no other day in the same words", () => {
     const asked = [
       "Call us today.",
-      "Hi {{1}}, book your free consultation today!",
+      "Hi {{1}}, book your free demo today!",
       "Your credits are ready. Please reply today",
       "To change it, message us today.",
       "आज ही कॉल करें।",
