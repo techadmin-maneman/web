@@ -106,7 +106,7 @@ const HISTORY = [
    SELECT 'ca-' || i, 'p-' || i, 'fr-' || i, 'day', 'call', 1, 'ended', 1, 1, '${AGO}', 'done', 48, '${AGO}', '${AGO}'
    FROM n`,
   `INSERT INTO call_stops (id, person_id, source, at) SELECT 'cs-' || i, 'p-' || i, 'whatsapp_stop', '${AGO}' FROM n`,
-  // Whether to make each call, asked and answered long ago (docs/decisions/0447-who-may-be-called.md).
+  // Whether to make each call, asked and answered long ago (docs/decisions/0446-who-may-be-called.md).
   `INSERT INTO call_asks (id, call_id, person_id, flow_id, flow_step, asked_at, outcome, ended_at, decided_by)
    SELECT 'ck-' || i, 'ca-' || i, 'p-' || i, 'day', 'call', '${AGO}', 'call', '${AGO}', 'growth@example.com' FROM n`,
   // A payment link each sent on WhatsApp, long closed (docs/decisions/0300-payment-links-on-whatsapp.md).

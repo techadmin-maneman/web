@@ -23,5 +23,5 @@ export const FLOW_PURPOSES = {
   call_stops:
     "Each time someone asked us not to call them, which stands until they agree anew to be contacted, inside WhatsApp (ADR 0441).",
   call_asks:
-    "Each time a call waited for Growth to say whether a number nobody has proved may be rung, how that ended and who decided (ADR 0447).",
+    "Each time a call waited for Growth to say whether a number nobody has proved may be rung, how that ended and who decided (ADR 0446).",
 } as const;

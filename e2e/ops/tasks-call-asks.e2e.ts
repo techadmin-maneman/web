@@ -1,5 +1,5 @@
 // Whether our assistant calls a number nobody has proved, decided on Tasks: on the task's row, in its drawer, on a phone
-// and on the client's page (apps/ops/src/tasks/AskStep.tsx, docs/decisions/0447-who-may-be-called.md). Every name is
+// and on the client's page (apps/ops/src/tasks/AskStep.tsx, docs/decisions/0446-who-may-be-called.md). Every name is
 // made up.
 
 import type { Locator, Page } from "@playwright/test";

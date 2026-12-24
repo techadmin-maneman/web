@@ -1,5 +1,5 @@
 // Where a call to a number nobody has proved is told of: the person's Timeline, and the flow it waits in
-// (docs/decisions/0447-who-may-be-called.md).
+// (docs/decisions/0446-who-may-be-called.md).
 
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";

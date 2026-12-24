@@ -1,4 +1,4 @@
-// Growth's task for a call that waits for a yes (docs/decisions/0447-who-may-be-called.md): its queue, which holds one
+// Growth's task for a call that waits for a yes (docs/decisions/0446-who-may-be-called.md): its queue, which holds one
 // from when it is asked about until there is nothing left to decide, and what one decides by, read as it is opened.
 
 import { firstNameOf } from "../../lib/names.ts";

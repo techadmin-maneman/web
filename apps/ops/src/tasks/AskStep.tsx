@@ -1,5 +1,5 @@
 // Growth's answer to a call that waits for a yes, Call or Don't call, on its task's row and in its drawer
-// (docs/decisions/0447-who-may-be-called.md). The buttons (./AskDecision.tsx) load with the first such task shown, so
+// (docs/decisions/0446-who-may-be-called.md). The buttons (./AskDecision.tsx) load with the first such task shown, so
 // Today's first load leaves them out.
 
 import { lazyScreen } from "@maneman/ui/lazyScreen";

@@ -118,7 +118,7 @@ export const TASK_AREAS: Readonly<Record<TaskGroup, Area>> = {
   first_fit_to_book: "growth",
   patch_ending: "growth",
   patch_service_due: "growth",
-  // Whether a number nobody has proved is called (docs/decisions/0447-who-may-be-called.md).
+  // Whether a number nobody has proved is called (docs/decisions/0446-who-may-be-called.md).
   call_this_number: "growth",
   heard_from_missing: "clients_care",
   replacement_order: "supply_chain",

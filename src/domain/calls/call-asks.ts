@@ -1,5 +1,5 @@
 // The calls that wait for Growth to say whether a number nobody has proved may be rung
-// (docs/decisions/0447-who-may-be-called.md): asked, and ended once there is nothing left to decide.
+// (docs/decisions/0446-who-may-be-called.md): asked, and ended once there is nothing left to decide.
 
 import { stepOf } from "../flows/runs.ts";
 import type { Pass } from "../flows/pass.ts";

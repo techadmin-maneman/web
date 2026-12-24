@@ -1,4 +1,4 @@
-// Whether a number nobody has proved may be rung, decided from its task (Growth; docs/decisions/0447-who-may-be-called.md).
+// Whether a number nobody has proved may be rung, decided from its task (Growth; docs/decisions/0446-who-may-be-called.md).
 
 import { z } from "@hono/zod-openapi";
 import { askShown } from "../../domain/calls/ask-task.ts";

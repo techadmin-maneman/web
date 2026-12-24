@@ -1,4 +1,4 @@
--- Whether to call a number nobody has proved is theirs, which Growth decide (docs/decisions/0447-who-may-be-called.md).
+-- Whether to call a number nobody has proved is theirs, which Growth decide (docs/decisions/0446-who-may-be-called.md).
 
 -- One for each time a call waits for a yes: again for the same call where the number changes before it is made.
 CREATE TABLE call_asks (

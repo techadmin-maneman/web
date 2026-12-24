@@ -1,4 +1,4 @@
-// Growth's answer to whether a number nobody has proved may be rung (docs/decisions/0447-who-may-be-called.md). The first
+// Growth's answer to whether a number nobody has proved may be rung (docs/decisions/0446-who-may-be-called.md). The first
 // stands, and only while the call still waits for one.
 
 import { auditStatementWhen, type AuditActor } from "../platform/audit.ts";

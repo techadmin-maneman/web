@@ -1,5 +1,5 @@
 // What Growth read as they decide whether our assistant calls a number nobody has proved
-// (docs/decisions/0447-who-may-be-called.md): on the task's row on Tasks, and in its drawer.
+// (docs/decisions/0446-who-may-be-called.md): on the task's row on Tasks, and in its drawer.
 
 import { indiaClock } from "@maneman/web-kit/dates";
 import { FAILED, NOT_PERMITTED, OFFLINE } from "./common.ts";

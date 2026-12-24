@@ -1,4 +1,4 @@
-// Who the assistant may call (docs/decisions/0447-who-may-be-called.md): someone who has not asked us to stop, on a number
+// Who the assistant may call (docs/decisions/0446-who-may-be-called.md): someone who has not asked us to stop, on a number
 // they showed to be theirs or Growth said yes to.
 
 import { askedNotSql } from "../../lib/asked-not.ts";

@@ -1,5 +1,5 @@
 // What Growth decided about someone's number goes with them: erased, in the copy of their data, and merged
-// (docs/decisions/0447-who-may-be-called.md).
+// (docs/decisions/0446-who-may-be-called.md).
 
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";

@@ -17,7 +17,7 @@ export const CALL_RESULTS = [
 ] as const;
 export type CallResult = (typeof CALL_RESULTS)[number];
 
-/** What a step comes to whose call nobody may make (docs/decisions/0447-who-may-be-called.md). No provider's word: they were never rung. */
+/** What a step comes to whose call nobody may make (docs/decisions/0446-who-may-be-called.md). No provider's word: they were never rung. */
 export const NOT_CALLED = "not_called";
 
 /** What the Timeline says came of a call to a number nobody had proved: Growth's answer, nobody's in time, or the proof. */

@@ -1,4 +1,4 @@
-// The Timeline's lines of what came of a call to a number nobody had proved (docs/decisions/0447-who-may-be-called.md):
+// The Timeline's lines of what came of a call to a number nobody had proved (docs/decisions/0446-who-may-be-called.md):
 // Growth's answer, nobody's in time, or the proof itself. One wanted no longer has none.
 
 import type { AskOutcome } from "../../policy/calls.ts";
