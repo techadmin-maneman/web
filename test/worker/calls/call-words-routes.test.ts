@@ -9,6 +9,7 @@ import type { CallingProvider, CallNow } from "../../../src/providers/calling/in
 import { NOW } from "../basics.ts";
 import { opsPublish } from "../flows/edits.ts";
 import { appFor, fakeDependencies, markDatabase, request } from "../helpers.ts";
+import { beatenBy } from "../messages/own-message-fixtures.ts";
 import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 
 const PATH = "/api/flows/after/calls/ring";
@@ -157,6 +158,21 @@ describe("a call's words over the routes", () => {
       .run();
     await callOf(await write({ ...TWO, tries: 2 }));
     expect(await errorOf(await move("approve"))).toEqual([400, "invalid_request", "held"]);
+  });
+
+  it("are not found where their flow is deleted as they are saved", async () => {
+    const { revision } = await read();
+    const DB = beatenBy(() =>
+      env.DB.batch(
+        ["call_wordings WHERE flow_id", "flow_versions WHERE flow_id", "flows WHERE id"].map((of) =>
+          env.DB.prepare(`DELETE FROM ${of} = 'after'`),
+        ),
+      ),
+    );
+    const body = JSON.stringify({ words: TWO, revision });
+    const headers = { Origin: "https://maneman.test", "Content-Type": "application/json" };
+    const answer = await request(ops, `${PATH}/words`, { method: "PATCH", headers, body }, { DB });
+    expect(await errorOf(answer)).toEqual([404, "not_found"]);
   });
 
   it("are read by whoever may see Growth or runs Care, and changed or rung by neither", async () => {

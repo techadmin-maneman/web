@@ -116,7 +116,13 @@ describe("a flow copied", () => {
         ...source,
         steps: source.steps.map((step) => (step.kind === "message" ? { ...step, template: "" } : step)),
       });
-      expect(flow.messages.every(({ name }) => name?.startsWith("Named ") === true)).toBe(true);
+      // A message two steps send is copied once, under the first's name.
+      const first = messagesOf(source).filter(
+        ({ template }, at, all) => all.findIndex((step) => step.template === template) === at,
+      );
+      expect(flow.messages.map(({ name }) => name).toSorted()).toEqual(
+        first.map((step) => `Named ${step.id} (copy)`).toSorted(),
+      );
       expect(await inForce(id)).toEqual(source);
       // What the page saves next is not refused for what the copy came with.
       const kept = await sent(`/api/flows/${flow.id}/draft`, { based_on: flow.mark, definition });
@@ -265,6 +271,15 @@ describe("a flow renamed", () => {
     expect(await rename("after", "After the demo", "Demo to fit")).toEqual([200, "Demo to fit"]);
     expect(await rename("after", "Demo to fit", "Demo to Fit")).toEqual([200, "Demo to Fit"]);
     expect(await count("audit_log WHERE action = 'flow.rename'")).toBe(2);
+  });
+
+  it("is kept as it reads, and is another's where the two read alike", async () => {
+    expect(await rename("after", "After the demo", " Été\n in\u200B  Delhi ")).toEqual([200, "Été in Delhi"]);
+    for (const alike of ["ÉTÉ IN DELHI", "E\u0301te\u0301 in Delhi", "Été in\u200D Delhi", "Été\u00A0in Delhi"]) {
+      expect(await rename("service", "After the second service", alike), alike).toEqual([409, "name_taken"]);
+      expect((await sent("/api/flows", { name: alike, ...CANCELLED })).status, alike).toBe(409);
+    }
+    expect(await rename("service", "After the second service", "\u200B\n")).toEqual([400, "invalid_request"]);
   });
 
   it("is refused another's name, one read before someone else's, and any for a locked flow", async () => {

@@ -5,15 +5,22 @@
 import type { Rows } from "../../lib/rows.ts";
 import { callWordsOf } from "../../policy/flow-words.ts";
 import { FlowDefinition, type FlowStep, type StepLocks } from "../../policy/flows.ts";
-import { isOwnMessage } from "../../policy/own-messages.ts";
+import { isOwnMessage, LONGEST_MESSAGE_NAME } from "../../policy/own-messages.ts";
+import { nameKey } from "../../policy/word-checks.ts";
 import { copyingMessage, ownMessages } from "../messages/own-messages.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
 
-/** Whether another flow has the name ?1, however it is written; ?2 is the flow asked for, or null for a new one. */
+/**
+ * Whether another flow has the name ?1; ?2 is the flow asked for, or null for a new one. The write asks this, for two people
+ * giving one at once: the database knows no capitals but the plain letters', which `isTaken` does.
+ */
 const NAME_TAKEN = "EXISTS (SELECT 1 FROM flows o WHERE lower(o.name) = lower(?1) AND o.id IS NOT ?2)";
 
-const isTaken = async (db: D1Database, name: string, id: string | null): Promise<boolean> =>
-  (await db.prepare(`SELECT ${NAME_TAKEN} AS taken`).bind(name, id).first<number>("taken")) === 1;
+/** Whether another flow has a name that reads the same, however it is written. */
+async function isTaken(db: D1Database, name: string, id: string | null): Promise<boolean> {
+  const { results } = await db.prepare("SELECT id, name FROM flows").all<Pick<Rows["flows"], "id" | "name">>();
+  return results.some((flow) => flow.id !== id && nameKey(flow.name) === nameKey(name));
+}
 
 const JUST_WRITTEN = { sql: "changes() = 1", binds: [] };
 
@@ -111,6 +118,16 @@ type Copied =
   /** Messages of the code's, by step, that were given no name. */
   | { readonly kind: "unnamed"; readonly steps: readonly string[] };
 
+/** A copied message's name, as the console calls a copy: "Kit on its way (copy)", then "(copy 2)" where that is taken. */
+function copyNamed(name: string, taken: ReadonlySet<string>): string {
+  const own = name.replace(/ \(copy(?: \d+)?\)$/, "");
+  for (let copy = 1; ; copy += 1) {
+    const mark = copy === 1 ? " (copy)" : ` (copy ${String(copy)})`;
+    const named = `${own.slice(0, LONGEST_MESSAGE_NAME - mark.length).trimEnd()}${mark}`;
+    if (!taken.has(nameKey(named))) return named;
+  }
+}
+
 /** The messages of a copy, each step's its own, with what writes them; a message two steps send is copied once. */
 async function messagesOf(
   db: D1Database,
@@ -119,6 +136,7 @@ async function messagesOf(
   by: Written,
 ) {
   const own = new Map((await ownMessages(db)).map(({ id, name }) => [id as string, name]));
+  const taken = new Set([...own.values()].map(nameKey));
   const copies = new Map<string, string>();
   const statements: D1PreparedStatement[] = [];
   const [unnamed, uncopied]: [string[], string[]] = [[], []];
@@ -129,9 +147,11 @@ async function messagesOf(
       unnamed.push(step.id);
       continue;
     }
-    const copying = await copyingMessage(db, { from: step.template, name }, by);
+    const named = copyNamed(name, taken);
+    const copying = await copyingMessage(db, { from: step.template, name: named }, by);
     if (copying === null) uncopied.push(step.id);
     else {
+      taken.add(nameKey(named));
       copies.set(step.template, copying.id);
       statements.push(...copying.statements);
     }
@@ -188,13 +208,15 @@ export async function renameFlow(
   { id, was, name }: { readonly id: string; readonly was: string; readonly name: string },
   by: Written,
 ): Promise<"renamed" | "gone" | "locked" | "moved" | "taken"> {
-  const [done] = await db.batch([
-    db
-      .prepare(`UPDATE flows SET name = ?1 WHERE id = ?2 AND name = ?3 AND locked = 0 AND NOT ${NAME_TAKEN}`)
-      .bind(name, id, was),
-    auditStatementWhen(db, opsEntry(by, "flow.rename", { kind: "flow", id }, { name, was }), by.now, JUST_WRITTEN),
-  ]);
-  if (done?.meta.changes === 1) return "renamed";
+  if (!(await isTaken(db, name, id))) {
+    const [done] = await db.batch([
+      db
+        .prepare(`UPDATE flows SET name = ?1 WHERE id = ?2 AND name = ?3 AND locked = 0 AND NOT ${NAME_TAKEN}`)
+        .bind(name, id, was),
+      auditStatementWhen(db, opsEntry(by, "flow.rename", { kind: "flow", id }, { name, was }), by.now, JUST_WRITTEN),
+    ]);
+    if (done?.meta.changes === 1) return "renamed";
+  }
   const flow = await db
     .prepare("SELECT name, locked FROM flows WHERE id = ?1")
     .bind(id)

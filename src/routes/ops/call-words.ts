@@ -256,6 +256,9 @@ export function registerOpsCallWords(app: App): void {
     const kept = await changeCallWords(c.env.DB, { ...held, ...c.req.valid("json") }, writtenBy(c));
     if (kept.outcome === "wrong") return refuse(c, "invalid_request", [fieldOf(kept.why)]);
     const refused = refusalOf(kept);
+    // Its flow may have been deleted since it was read, and its words with it.
+    if (refused?.code === "superseded" && (await heldCall(c, c.req.valid("param"))) === null)
+      return refuse(c, "not_found");
     if (refused !== null) return refuse(c, refused.code, refused.fields);
     return c.json(await asItStands(c, held), 200);
   });
