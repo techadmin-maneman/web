@@ -467,6 +467,7 @@ export const activity = {
     referral: "Referral",
     referral_channel: "Partner",
     remedy: "Remedy",
+    call_ask: "Call to decide",
     service: "Service",
     service_token: "Service token",
     setting: "Setting",
