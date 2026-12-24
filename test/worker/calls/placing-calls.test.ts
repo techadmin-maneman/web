@@ -705,6 +705,12 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     it("goes once, to the record they were merged into", async () => {
       const kept = "55555555-5555-4555-8555-5555555555c4";
       await insertPerson(kept, "+919810000065", "Karan Bhatia");
+      // They wrote to us from the number kept: a code entered for the other one proves nothing of it.
+      await run(
+        "INSERT INTO conversations (id, mobile_e164, person_id, state, last_inbound_at, last_message_at, opened_at, created_at, updated_at) VALUES ('kept-chat', '+919810000065', ?1, 'open', ?2, ?2, ?2, ?2, ?2)",
+        kept,
+        after(-1).toISOString(),
+      );
       expect(await merge(kept, PERSON, after(-1))).toBe("merged");
       await minute(0);
       expect(line.asked).toEqual([]);
