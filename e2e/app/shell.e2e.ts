@@ -108,11 +108,11 @@ test("shows the loading shape on white while it asks whether there is a session,
   await page.goto("/");
   await expect(page.getByRole("status").filter({ hasText: appCopy.states.loading })).toBeAttached();
   const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(await ground()).toBe("rgb(253, 253, 251)");
+  expect(await ground()).toBe("rgb(255, 255, 255)");
   answer();
   await expect(page.getByRole("heading", { level: 1, name: appCopy.login.mobile.title })).toBeVisible();
   // The sign-in is on white too, as the redesign draws it.
-  expect(await ground()).toBe("rgb(253, 253, 251)");
+  expect(await ground()).toBe("rgb(255, 255, 255)");
 });
 
 // Below a laptop the column keeps a large phone's width; a laptop's frame was that strip in an empty field.
@@ -244,10 +244,10 @@ test("fills a phone wider than the design, its header and tab bar white to the e
   const ruleY = Math.floor((header?.y ?? 0) + (header?.height ?? 0) - 1);
   const tabsY = Math.floor((tabs?.y ?? 0) + (tabs?.height ?? 0) / 2);
   // Four pixels in from the screen's edge: the head's ground at its foot, which has no rule, and the tab bar's.
-  expect(at(4, ruleY)).toEqual(rgbOf("rgb(253, 253, 251)"));
-  expect(at(info.width - 4, ruleY)).toEqual(rgbOf("rgb(253, 253, 251)"));
-  expect(at(4, tabsY)).toEqual(rgbOf("rgb(253, 253, 251)"));
-  expect(at(info.width - 4, tabsY)).toEqual(rgbOf("rgb(253, 253, 251)"));
+  expect(at(4, ruleY)).toEqual(rgbOf("rgb(255, 255, 255)"));
+  expect(at(info.width - 4, ruleY)).toEqual(rgbOf("rgb(255, 255, 255)"));
+  expect(at(4, tabsY)).toEqual(rgbOf("rgb(255, 255, 255)"));
+  expect(at(info.width - 4, tabsY)).toEqual(rgbOf("rgb(255, 255, 255)"));
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(430);
 });
 
