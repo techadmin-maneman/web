@@ -150,6 +150,8 @@ test("recalls a lot with why, and shows where it is and who wears it", async ({ 
   await asking.getByRole("button", { name: copy.raiseLot("BAD-0921"), exact: true }).click();
   expect((await request).postDataJSON()).toEqual({ lot_id: "lot-1", reason: "Supplier warned of shedding" });
   const detail = page.getByRole("dialog", { name: TITLE });
+  // Said over the recall it opens, which would cover the page's own message.
+  await expect(detail.getByText(copy.raisedSaid, { exact: true })).toBeVisible();
   await expect(detail).toContainText(stockPlaces.kinds.warehouse);
   await expect(detail).toContainText("Rohit Malhotra");
   await expect(detail).toContainText(copy.reach({ amount: "2 pieces", places: 1 }, 1));

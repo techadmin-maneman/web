@@ -305,7 +305,6 @@ function QualityLoaded({ reads, onQuality }: { readonly reads: Reads; readonly o
       {view === "risk" && <ExpiryRiskPanel loaded={risk.loaded} onRetry={risk.retry} />}
       {view === "failures" && <FailuresPanel loaded={rates.loaded} onRetry={rates.retry} />}
       {view === "recalls" && <RecallsPanel recalls={recalls} opener={opener} onOpen={setOpen} />}
-      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {opened !== undefined && (
         <OpenRecall
           key={opened.id}
@@ -323,6 +322,8 @@ function QualityLoaded({ reads, onQuality }: { readonly reads: Reads; readonly o
           }}
         />
       )}
+      {/* After the drawer, so it is said over the recall just opened, never behind it. */}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
     </div>
   );
 }
