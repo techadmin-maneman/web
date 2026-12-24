@@ -9,12 +9,13 @@ import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { request } from "../helpers.ts";
 import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
-import { limits, NOW, PERSON, run, someoneNotProved, SOURCE } from "./someone-to-call.ts";
+import { limits, MOBILE, NOW, PERSON, run, someoneNotProved, SOURCE } from "./someone-to-call.ts";
 import { LINES } from "./two-providers.ts";
 
 const NEHA = "neha@maneman.test";
 const DELHI = "delhi@maneman.test";
 const GURGAON = "gurgaon@maneman.test";
+const VIEWER = "viewer@maneman.test";
 
 let id: string;
 beforeEach(async () => {
@@ -44,6 +45,7 @@ beforeEach(async () => {
   await listStaff(NEHA, ["growth:manage:national"]);
   await listStaff(DELHI, ["growth:manage:city:Delhi"]);
   await listStaff(GURGAON, ["growth:manage:city:Gurgaon"]);
+  await listStaff(VIEWER, ["growth:view:national"]);
   await enforce();
 });
 
@@ -76,4 +78,19 @@ it("is opened and decided in its person's city alone", async () => {
   expect((await as(DELHI, `/api/call-asks/${id}`)).status).toBe(200);
   const decided = await as(DELHI, `/api/call-asks/${id}/decision`, "POST", { decision: "dont_call" });
   expect(await decided.json()).toEqual({ outcome: "dont_call", decided_by: DELHI });
+});
+
+it("shows one who only sees it the number Leads shows them, and takes no answer of theirs", async () => {
+  await run(
+    `INSERT INTO leads (id, person_id, created_at, source, loss_extent, request_id) VALUES ('lead-1', ?1, ?2, 'form', 'crown', 'r')`,
+    PERSON,
+    NOW.toISOString(),
+  );
+  const { leads } = await (
+    await as(VIEWER, "/api/leads/find", "POST", {})
+  ).json<{ leads: { id: string; mobile: string }[] }>();
+  const inLeads = leads.map(({ mobile }) => mobile);
+  expect(inLeads).toEqual([MOBILE]);
+  expect(await (await as(VIEWER, `/api/call-asks/${id}`)).json()).toMatchObject({ mobile: inLeads[0] });
+  expect((await as(VIEWER, `/api/call-asks/${id}/decision`, "POST", { decision: "call" })).status).toBe(403);
 });
