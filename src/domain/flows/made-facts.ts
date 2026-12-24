@@ -14,6 +14,9 @@ import { wearsTheirOwnSql } from "../clients/own-patch-list.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import { onOrderSql } from "../visits/nudges.ts";
 import { firstOwnPatchSql, ownPatchWelcomedSql, visitBookedOrServicedSql } from "../visits/own-patch-messages.ts";
+import { IS_SECOND_SERVICE } from "./after-visit.ts";
+import { CREDITS_USED } from "./credits-ending.ts";
+import { overdueSql } from "./next-service.ts";
 import type { Bind } from "./open-runs.ts";
 import type { Pass } from "./pass.ts";
 import { A_DEMO } from "./visit-day.ts";
@@ -40,7 +43,7 @@ const anotherVisit = (which: string): string =>
      AND ${which} AND (${statusIn("o.status", VISIT_LIVE)} OR o.window_start > a.window_start OR o.first_seen_at > r.moment_at))`;
 const STANDS = statusNotIn("o.status", VISIT_CALLED_OFF);
 
-export const MADE_FACTS: Readonly<Record<MadeFact, string>> = {
+export const madeFacts = ({ now }: Pick<Pass, "now">): Readonly<Record<MadeFact, string>> => ({
   agreed_to_launches: `COALESCE(${latestConsentSql("p.id", "whatsapp_launches")}, 0) = 1`,
   agreed_to_visits: `COALESCE(${latestConsentSql("p.id", "whatsapp_visits")}, 0) = 1`,
   booked_since: `(${anotherVisit(STANDS)}
@@ -60,7 +63,10 @@ export const MADE_FACTS: Readonly<Record<MadeFact, string>> = {
   replacement: "a.type IS 'replacement'",
   own_patch_service: `COALESCE(${firstOwnPatchSql("a")}, 0)`,
   visit_cancelled: `(a.status IS 'cancelled' AND NOT ${isReplacedSql("a")})`,
-};
+  second_service: `COALESCE(${IS_SECOND_SERVICE}, 0)`,
+  service_overdue: `COALESCE(${overdueSql(`'${indiaDate(now)}'`)}, 0)`,
+  credits_used: CREDITS_USED,
+});
 
 const VISIT_FOR: Readonly<Partial<Record<(typeof FLOW_AUDIENCE)[number], string>>> = {
   a_fit: "a.type IN ('first_fit', 'replacement') AND a.one_visit IS NOT 'booked'",
@@ -72,6 +78,7 @@ const VISIT_FOR: Readonly<Partial<Record<(typeof FLOW_AUDIENCE)[number], string>
  * made is so of nobody.
  */
 export function onlyForSql(onlyFor: readonly OnlyFor[], { now, valueOf }: Pass, bind: Bind): string {
+  const facts: Readonly<Partial<Record<string, string>>> = madeFacts({ now });
   const grace: SqlValue = valueOf({ setting: "booking_days", key: "at_risk_after_due" }) ?? 0;
   const asked = onlyFor.map((only) => {
     if (typeof only !== "string") {
@@ -81,7 +88,7 @@ export function onlyForSql(onlyFor: readonly OnlyFor[], { now, valueOf }: Pass, 
       return `${stageSql("p", bind(grace), bind(indiaDate(now)))} = '${only}'`;
     }
     if (only === "a_fit" || only === "a_service") return VISIT_FOR[only];
-    return (MADE_FACTS as Readonly<Partial<Record<string, string>>>)[only];
+    return facts[only];
   });
   return asked.map((each) => `(${each ?? "0"})`).join(" AND ") || "1 = 1";
 }

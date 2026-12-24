@@ -116,6 +116,7 @@ export const AFTER_THE_DEMO: Flow = {
   mark: "mark-1",
   draft_state: null,
   step_locks: { going_ahead: "all" },
+  made: false,
   version: 1,
   versions: [VERSION],
   links: [],

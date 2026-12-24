@@ -39,8 +39,36 @@ export const MADE_FLOW_FACTS = [
   "replacement",
   "own_patch_service",
   "visit_cancelled",
+  "second_service",
+  "service_overdue",
+  "credits_used",
 ] as const satisfies readonly FlowFact[];
 export type MadeFact = (typeof MADE_FLOW_FACTS)[number];
+
+/** The starts about no visit of the person's own. */
+const NO_VISIT: ReadonlySet<string> = new Set([
+  "number_left",
+  "messaged_us",
+  "tryon_done",
+  "area_not_served",
+  "area_opened",
+  "site_booking_answered",
+  "booking_given_back",
+  "payment_asked",
+  "payment_made",
+  "refund_made",
+  "friend_fitted",
+  "referral_ruled",
+  "own_patch_marked",
+  "batch_recalled",
+] satisfies StartEvent[]);
+
+/** The day a start brings with it, besides its own time, that a wait may count from; null for one that brings none. */
+export function dayOfStart(event: string): "visit" | "service_due" | "credits_end" | null {
+  if (event === "service_due") return event;
+  if (event === "credits_ending") return "credits_end";
+  return NO_VISIT.has(event) ? null : "visit";
+}
 
 /** Of each of these, one at most is true at a time. */
 const ONE_OF: readonly (readonly OnlyFor[])[] = [

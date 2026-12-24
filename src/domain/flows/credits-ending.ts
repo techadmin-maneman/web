@@ -30,6 +30,10 @@ const endingWith = (grant: string): string =>
 const ofThoseLeft = (what: string): string =>
   `(SELECT ${what} FROM credit_ledger g WHERE ${endingWith("g")} AND ${GRANT_REMAINING} > 0)`;
 
+/** Whether nothing is left of the free visits the run `r` is about; never so of a run about none. */
+export const CREDITS_USED = `(r.subject_kind = 'credit_ledger' AND NOT EXISTS (SELECT 1 FROM credit_ledger n
+  JOIN credit_ledger g ON ${endingWith("g")} WHERE n.id = r.subject_id AND n.person_id = r.person_id AND ${GRANT_REMAINING} > 0))`;
+
 export const CREDITS_ENDING: Source = {
   flow: "credits",
   waits: ["first_days", "last_days"],

@@ -18,6 +18,8 @@ import { onceBySql, type StepKind } from "./step-kinds.ts";
 /** Binds a value, and answers its placeholder. */
 export type Bind = (value: SqlValue) => string;
 
+type MomentName = "visit" | "service_due" | "credits_end" | "trigger";
+
 /** What a flow's runs are read with, as SQL over `r`, the run, and `p`, its person. */
 export interface RunReads {
   /** Joined after them. */
@@ -29,7 +31,12 @@ export interface RunReads {
   /** What its messages are about; the run's own subject without one. */
   readonly about?: string;
   /** The moment its waits count from, by name; the run's own without `sql`. */
-  readonly moment: { readonly name: "visit" | "service_due" | "credits_end" | "trigger"; readonly sql?: string };
+  readonly moment: {
+    readonly name: MomentName;
+    readonly sql?: string;
+    /** Its name by what started the run, where that says; null for one that has none. */
+    readonly of?: (event: string) => MomentName | null;
+  };
   /** When what it is about was there. */
   readonly since?: string;
   /** Which messages `m` went about the same: those about the run's subject without one. */
@@ -85,6 +92,7 @@ function runOf(row: Row, reads: RunReads): OpenRun {
   if (known !== undefined && typeof row.known_result === "string" && knownAt !== null)
     done.set(known.step, { result: row.known_result, at: knownAt });
   const at = dateOf(row.moment);
+  const name = moment.of === undefined ? moment.name : moment.of(text(row, "event"));
   const asked = Object.keys(reads.facts) as FlowFact[];
   const consents = [
     ...(row.launches_agreed === 1 ? (["agreed_to_launches"] as const) : []),
@@ -107,7 +115,7 @@ function runOf(row: Row, reads: RunReads): OpenRun {
     from: known?.step,
     now: {
       event: text(row, "event") as RunNow["event"],
-      moments: { trigger: dateOf(row.moment_at) ?? undefined, ...(at === null ? {} : { [moment.name]: at }) },
+      moments: { trigger: dateOf(row.moment_at) ?? undefined, ...(at === null || name === null ? {} : { [name]: at }) },
       since: dateOf(row.since),
       wroteAt: dateOf(row.wrote_at),
       enteredAt: dateOf(row.started_at),
@@ -141,7 +149,7 @@ export interface Later {
 export interface NotYet {
   readonly version: number;
   readonly step: string;
-  readonly from: "trigger" | RunReads["moment"]["name"] | { readonly step: string };
+  readonly from: "trigger" | MomentName | { readonly step: string };
   readonly before: string;
 }
 

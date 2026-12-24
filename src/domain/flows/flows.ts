@@ -37,6 +37,8 @@ export interface Flow {
   readonly locked: boolean;
   /** The steps no edit may change; null where the row cannot be read, so nothing of the flow may be. */
   readonly step_locks: StepLocks | null;
+  /** Whether ops made it, rather than a release. */
+  readonly made: boolean;
   /** The newest published. */
   readonly in_force: FlowVersion | null;
   readonly draft: FlowVersion | null;
@@ -119,6 +121,7 @@ function flowOf(
     on: first.is_on === 1,
     locked: first.locked === 1,
     step_locks: locks,
+    made: first.made_at !== null,
     in_force: inForce,
     draft,
     problems: [
@@ -257,9 +260,12 @@ export async function flowInFull(db: D1Database, id: string, now: Date, log: Log
     messages,
     mark: edited === null ? null : await markOf(edited),
     draft_state: await draftState(db, id, {
-      was,
+      was: flow.in_force === null ? undefined : was,
       now: draft,
-      faults: draft === null ? [] : await faultsNow(db, id, draft, { locks: flow.step_locks, valueOf, messages }),
+      faults:
+        draft === null
+          ? []
+          : await faultsNow(db, id, draft, { locks: flow.step_locks, made: flow.made, valueOf, messages }),
     }),
     waiting: Object.fromEntries(
       [...byStep].flatMap(([step, at]) => (step === null ? [] : [[step, clientsIn(first, at) ?? 0] as const])),

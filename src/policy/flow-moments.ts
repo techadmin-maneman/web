@@ -1,6 +1,7 @@
 // Which moments someone in a flow has, by what started it for them: a client marked as wearing another brand's hair patch
 // has no visit to count from, and a wait there that counted from one would never end.
 
+import { dayOfStart } from "./flow-starts.ts";
 import { followsOf, type Fall, type FlowDefinition, type FlowStep } from "./flows.ts";
 
 type Branch = Extract<FlowStep, { kind: "branch" }>;
@@ -73,6 +74,19 @@ export function momentsAt(flow: FlowDefinition, place: string): Named[] {
     .map((places) => knownIn(flow, places));
   const [first, ...others] = known;
   return [...(first ?? [])].filter((moment) => others.every((each) => each.has(moment)));
+}
+
+/** The waits of a flow ops made that count from a day which not everyone who comes to them brought with their start. */
+export function daylessIn(flow: FlowDefinition): string[] {
+  const without = flow.starts.flatMap(({ event }) => {
+    const places = placesOf(flow, event);
+    const day = dayOfStart(event);
+    return flow.steps.filter((step) => {
+      const moment = places.has(step.id) ? momentOf(step) : null;
+      return typeof moment === "string" && moment !== "trigger" && moment !== day;
+    });
+  });
+  return [...new Set(without.map(({ id }) => id))];
 }
 
 /** The waits an edit leaves counting from a moment someone who comes to them has not. */

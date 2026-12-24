@@ -1,5 +1,4 @@
-// The WhatsApp flows, behind Access (Growth; docs/decisions/0436-flows-as-data.md): as they stand, and a draft of one kept,
-// discarded and published.
+// The WhatsApp flows, behind Access (Growth; docs/decisions/0436-flows-as-data.md), and the draft of one.
 
 import { z } from "@hono/zod-openapi";
 import { actorOf } from "../../http/audit.ts";
@@ -117,6 +116,7 @@ export const FlowSchema = z
       description:
         "The steps no edit may change: all of one, or its place alone. Null where they cannot be read, so none may be.",
     }),
+    made: z.boolean(),
     version: z.union([z.number().int(), z.null()]).openapi({ description: "The version in force, if any." }),
     versions: z.array(FlowVersionSchema).openapi({ description: "Every version, newest first; the draft among them." }),
     links: z

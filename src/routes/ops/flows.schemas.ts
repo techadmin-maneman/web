@@ -46,7 +46,8 @@ const FaultSchema = z
   .union([
     z.object({ check: z.literal("waits"), step: Named, before: Named }).strict(),
     z.object({ check: z.literal("nowhere"), of: z.enum(["step", "fall", "aside"]), id: Named }).strict(),
-    z.object({ check: z.enum(["unreached", "launches", "approved"]), step: Named }).strict(),
+    z.object({ check: z.enum(["unreached", "launches", "approved", "day"]), step: Named }).strict(),
+    z.object({ check: z.literal("empty") }).strict(),
     z.object({ check: z.literal("words"), step: Named, problem: z.string() }).strict(),
     z.object({ check: z.literal("whole"), problem: z.string() }).strict(),
   ])

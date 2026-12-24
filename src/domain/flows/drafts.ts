@@ -191,13 +191,13 @@ export async function publishDraft(
 > {
   const standing = await standingOf(db, edit);
   if ("kind" in standing) return standing;
-  const { locks, live, draft } = standing;
+  const { locks, made, live, draft } = standing;
   if (draft === null) return { kind: "moved" };
   const definition = read(() => storedJson(FlowDefinition, draft.text, "flow_versions.definition"));
   if (definition === null) return { kind: "faults", faults: [{ check: "whole", problem: "it cannot be read" }] };
   const valueOf = await settingValues(db);
   const faults: PublishFault[] = [
-    ...(await faultsNow(db, edit.id, definition, { locks, valueOf })),
+    ...(await faultsNow(db, edit.id, definition, { locks, made, valueOf })),
     ...refusedBy(edit.id, standing, definition).map((problem) => ({ check: "whole" as const, problem })),
   ];
   if (faults.length > 0) return { kind: "faults", faults };

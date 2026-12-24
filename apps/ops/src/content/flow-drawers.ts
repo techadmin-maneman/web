@@ -197,6 +197,8 @@ export const editing = {
     waits: (wait: string, before: string) => `“${before}” comes before “${wait}”. Put the waits in order.`,
     launches: (message: string) => `“${message}” is about launches. Put it on a path of those who said yes.`,
     launchesOn: (message: string, path: string) => `“${message}” is about launches. Take it off the path “${path}”.`,
+    empty: "Nothing is sent yet. Add a message or a call.",
+    day: (wait: string) => `“${wait}” counts from a day not everyone here has.`,
     nowhere: (what: string) => `“${what}” leads nowhere. Choose where they go.`,
     fall: (on: string, change: string) => `On “${on}”, the fall-off “${change}” leads nowhere. Choose where they go.`,
     unreached: (step: string) => `Nothing leads to “${step}”. Remove it.`,

@@ -20195,6 +20195,9 @@
             ],
             "description": "The steps no edit may change: all of one, or its place alone. Null where they cannot be read, so none may be."
           },
+          "made": {
+            "type": "boolean"
+          },
           "version": {
             "anyOf": [
               {
@@ -20304,6 +20307,7 @@
           "problems",
           "in_it",
           "step_locks",
+          "made",
           "version",
           "versions",
           "links",
@@ -23664,7 +23668,8 @@
                 "enum": [
                   "unreached",
                   "launches",
-                  "approved"
+                  "approved",
+                  "day"
                 ]
               },
               "step": {
@@ -23674,6 +23679,21 @@
             "required": [
               "check",
               "step"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "check": {
+                "type": "string",
+                "enum": [
+                  "empty"
+                ]
+              }
+            },
+            "required": [
+              "check"
             ],
             "additionalProperties": false
           },

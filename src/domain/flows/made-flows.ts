@@ -4,11 +4,13 @@
 
 import { cameIfBefore } from "../../policy/flow-times.ts";
 import { DAY_BEFORE_REMINDER_HOUR } from "../../policy/job-visibility.ts";
+import { dayOfStart } from "../../policy/flow-starts.ts";
 import { isWait } from "../../policy/flow-walk.ts";
 import { clientCityOf } from "../clients/places.ts";
 import { startsFrom } from "./event-starts.ts";
-import { isOfReplacedSql, MADE_FACTS, VISIT_JOIN } from "./made-facts.ts";
+import { isOfReplacedSql, madeFacts, VISIT_JOIN } from "./made-facts.ts";
 import { openRuns, type NotYet, type RunReads } from "./open-runs.ts";
+import { DUE_AT } from "./next-service.ts";
 import { doOpen, type FlowToRun, type Pass, type Source } from "./pass.ts";
 import { enterRuns } from "./runs.ts";
 import { TIMED_SOURCES } from "./sources.ts";
@@ -20,19 +22,19 @@ const LOOKS_BACK_MS = HOUR_MS;
 const LOOKS_FAR_BACK_MS = 48 * HOUR_MS;
 const FAR_BACK_AT_MINUTE = 17;
 
-/** The time of the visit a run is about, as it stands now. */
-const VISIT_AT = `(SELECT a.window_start FROM appointments a
-  WHERE r.subject_kind = 'appointment' AND a.id = r.subject_id AND a.deleted_at IS NULL)`;
+/** The day a run brings with it (`dayOfStart`), as it stands now: its visit's time, or the one that was worked out. */
+const DAY_AT = `CASE r.event WHEN 'credits_ending' THEN r.counted_from WHEN 'service_due' THEN ${DUE_AT}
+  ELSE IIF(r.subject_kind = 'appointment', a.window_start, NULL) END`;
 
-const reads = (): RunReads => ({
+const reads = (pass: Pass): RunReads => ({
   joins: VISIT_JOIN,
   stands: `p.erased_at IS NULL AND NOT ${isOfReplacedSql("r")}`,
   city: clientCityOf("p"),
-  moment: { name: "visit", sql: VISIT_AT },
+  moment: { name: "visit", sql: DAY_AT, of: dayOfStart },
   since: "r.moment_at",
   // What another flow sent them settles no step of this one: ops chose to keep both on.
   sent: "m.flow_run_id = r.id",
-  facts: MADE_FACTS,
+  facts: madeFacts(pass),
 });
 
 /** A flow ops made, as the jobs that look at every flow read it. */

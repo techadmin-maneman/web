@@ -43409,6 +43409,7 @@ export interface components {
             step_locks: {
                 [key: string]: "all" | "place";
             } | null;
+            made: boolean;
             /** @description The version in force, if any. */
             version: number | null;
             /** @description Every version, newest first; the draft among them. */
@@ -43892,8 +43893,11 @@ export interface components {
             id: string;
         } | {
             /** @enum {string} */
-            check: "unreached" | "launches" | "approved";
+            check: "unreached" | "launches" | "approved" | "day";
             step: string;
+        } | {
+            /** @enum {string} */
+            check: "empty";
         } | {
             /** @enum {string} */
             check: "words";

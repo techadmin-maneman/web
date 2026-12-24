@@ -4,6 +4,7 @@
 
 import { CALL_TIMES } from "./calls.ts";
 import { swappedWaits, type SettingLink } from "./flow-lengths.ts";
+import { daylessIn } from "./flow-moments.ts";
 import { neverRungIn } from "./flow-place-by.ts";
 import type { WordProblem } from "./flow-words.ts";
 import { fallsOf, followsOf, nowhereIn, publishProblems, unreachedIn } from "./flows.ts";
@@ -15,6 +16,10 @@ export type PublishFault =
   | { readonly check: "unreached"; readonly step: string }
   | { readonly check: "launches"; readonly step: string }
   | { readonly check: "approved"; readonly step: string }
+  /** A wait that counts from a day not everyone who comes to it has. */
+  | { readonly check: "day"; readonly step: string }
+  /** It has no message and no call. */
+  | { readonly check: "empty" }
   /** The words ops wrote for a step may not go out as they stand (./flow-words.ts). */
   | ({ readonly check: "words" } & WordProblem)
   /** Anything else that stops it being walked, for whoever mends it. */
@@ -22,6 +27,8 @@ export type PublishFault =
 
 interface CheckedAgainst {
   readonly locks: StepLocks | null;
+  /** Whether ops made it: what starts it may change, so what each start brings is asked. */
+  readonly made: boolean;
   readonly valueOf: (link: SettingLink) => number | null;
   /** The messages WhatsApp has approved, and those that go only with a yes to launches, by template. */
   readonly approved: ReadonlySet<string>;
@@ -75,9 +82,12 @@ function reachedUnasked(flow: FlowDefinition): ReadonlySet<string> {
   return unasked;
 }
 
+const isEmpty = ({ steps }: FlowDefinition): boolean =>
+  !steps.some(({ kind }) => kind === "message" || kind === "call");
+
 /** Why a draft may not be published; empty where it may. A message switched off is asked neither for consent nor approval. */
 export function publishFaults(flow: FlowDefinition, against: CheckedAgainst): PublishFault[] {
-  const { locks, valueOf, approved, launches } = against;
+  const { locks, made, valueOf, approved, launches } = against;
   const times = {
     opens: valueOf({ setting: "call_hours", key: "opens" }) ?? CALL_TIMES.opens,
     closes: valueOf({ setting: "call_hours", key: "closes" }) ?? CALL_TIMES.closes,
@@ -91,6 +101,8 @@ export function publishFaults(flow: FlowDefinition, against: CheckedAgainst): Pu
   // What a step out of reach reads is not before it: that is told of once every step is reached.
   const whole = nowhere.length + unreached.length > 0 ? [] : publishProblems(flow, locks);
   return [
+    ...(made && isEmpty(flow) ? [{ check: "empty" as const }] : []),
+    ...(made ? daylessIn(flow) : []).map((step) => ({ check: "day" as const, step })),
     ...swappedWaits(flow, valueOf).map((swapped) => ({ check: "waits" as const, ...swapped })),
     ...nowhere.map(({ of, id }) => ({ check: "nowhere" as const, of, id })),
     ...unreached.map((step) => ({ check: "unreached" as const, step })),

@@ -260,6 +260,9 @@ function faultWords(flow: FlowRead, fault: PublishFault): string {
     }
     case "whole":
       return wrong.whole;
+    case "empty":
+      return wrong.empty;
+    case "day":
     case "unreached":
     case "approved":
     case "words":
@@ -269,6 +272,8 @@ function faultWords(flow: FlowRead, fault: PublishFault): string {
 
 /** Which of the checks a fault fails. */
 const CHECK_OF = {
+  empty: "leads",
+  day: "waits",
   waits: "waits",
   launches: "launches",
   nowhere: "leads",
