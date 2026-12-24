@@ -20,13 +20,13 @@ const whole = (words: string): RegExp =>
 
 const MANY =
   "\\p{Nd}+|half an|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(?:a )?few|(?:a )?couple of";
-const MANY_IN_HINDI = "\\p{Nd}+|आधे|एक|दो|तीन|चार|पाँच|पांच|छह|सात|आठ|नौ|दस|ग्यारह|बारह|कुछ(?: ही)?";
+const UNITS = "hours?|hrs?|minutes?|mins?";
+const MANY_IN_HINDI = "\\p{Nd}+|आधे|एक|डेढ़|ढाई|दो|तीन|चार|पाँच|पांच|छह|सात|आठ|नौ|दस|ग्यारह|बारह|कुछ(?: ही)?";
 /** What follows "just" where it tells of a visit over: "just finished", never "just reply", "just need" or "just wanted". */
 const DONE =
   "now|been|came|come|completed|done|ended|finished|gone|got|had|left|made|met|seen|visited|" +
   // What is done at a visit.
-  "applied|attached|changed|cleaned|fitted|fixed|installed|reattached|refitted|removed|repaired|replaced|serviced|" +
-  "shaped|styled|trimmed|washed";
+  "attached|cleaned|fitted|installed|reattached|refitted|repaired|replaced|serviced|shaped|styled|trimmed|washed";
 
 const PATTERNS: Readonly<Record<TimeNamed, RegExp>> = {
   tomorrow: whole("tomorrow|कल"),
@@ -35,7 +35,8 @@ const PATTERNS: Readonly<Record<TimeNamed, RegExp>> = {
   soon: whole("(?<!\\bas )soon|shortly|(?:थोड़ी|कुछ)(?: ही)? देर|जल्दी?(?! से)(?<!से जल्दी?)"),
   /** Hours or minutes, counted. */
   counted: whole(
-    `(?:in|within) (?:${MANY}) (?:hours?|minutes?)|(?:${MANY_IN_HINDI}) (?:घंटे|घंटों|मिनट)(?: के अंदर| में)`,
+    `(?:in|within) (?:about |around |the next )?(?:${MANY}) (?:${UNITS})|(?:${MANY}) (?:${UNITS}) (?:to go|from now)|` +
+      `(?:${MANY_IN_HINDI}) (?:घंटे|घंटों|मिनट)(?: के अंदर| के भीतर| में)`,
   ),
   // Hindi is written with the dot under फ and without.
   since: whole(
