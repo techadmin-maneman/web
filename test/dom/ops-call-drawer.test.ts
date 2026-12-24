@@ -12,6 +12,7 @@ import { CallDrawer } from "../../apps/ops/src/flows/CallDrawer.tsx";
 import type { CallStanding, CallWords } from "../../apps/ops/src/flows/call-said.ts";
 import type { FlowPage } from "../../apps/ops/src/flows/flow-view.ts";
 import { CLOSE } from "../../packages/ui/words.ts";
+import { CALL_TIMES } from "../../src/policy/calls.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
@@ -110,7 +111,7 @@ const step = {
 } as unknown as Extract<FlowStep, { kind: "call" }>;
 const open = async (call: CallStanding | null) => {
   kept = call;
-  const flow = { id: "after_demo", name: "After the demo", definition: { steps: [step] } };
+  const flow = { id: "after_demo", name: "After the demo", definition: { steps: [step] }, call_hours: CALL_TIMES };
   const shown = { flow, editing: null, reread, choose: leave } as unknown as FlowPage;
   await act(async () => {
     root.render(createElement(CallDrawer, { page: shown, step, title: "First call", above: null, remove: undefined }));
@@ -244,6 +245,14 @@ describe("what is typed in a call's drawer and not saved", () => {
     expect(buttonsOf(copy.approve.both)).toEqual([]);
     await press(copy.unsaved.yes);
     expect(buttonsOf(copy.approve.both)).toHaveLength(1);
+  });
+
+  it("is asked about by name where there are two", async () => {
+    await open(draft);
+    await type(1, "Wants to wait");
+    await type(0, "Hi {first name}, half a sentence");
+    await press(CLOSE);
+    expect(text()).toContain("The English and answer you typed aren’t saved.");
   });
 
   it("is asked about before a test takes the drawer's place", async () => {

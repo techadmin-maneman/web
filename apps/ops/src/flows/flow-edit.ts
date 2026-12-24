@@ -1,6 +1,7 @@
 // What ops change in a flow, each edit the whole flow as it then stands (docs/decisions/0436-flows-as-data.md). The
 // server holds every one of them to the flow's locks as it is kept.
 
+import { CALL_HOURS } from "@rules/policy/calls.ts";
 import { textOf } from "@rules/policy/flow-edits.ts";
 import { amountNow } from "@rules/policy/flow-lengths.ts";
 import { momentsAt } from "@rules/policy/flow-moments.ts";
@@ -44,12 +45,18 @@ const withStep = (flow: FlowDefinition, id: string, change: (step: FlowStep) => 
 });
 
 /** An ID no version of the flow has used, so that what is counted and named by a step's ID is never another's. */
-export function freshId(kind: "wait" | "branch" | "end" | "fall", versions: readonly FlowDefinition[]): string {
+export function freshId(
+  kind: "message" | "wait" | "branch" | "end" | "fall",
+  versions: readonly FlowDefinition[],
+): string {
   const said = JSON.stringify(versions);
   let at = 1;
   while (said.includes(`added_${kind}_${String(at)}"`)) at += 1;
   return `added_${kind}_${String(at)}`;
 }
+
+/** A new call's ID. Its words are kept by it apart from the flow, so it is never one two people adding at once share. */
+export const callId = (): string => `added_call_${crypto.randomUUID().replaceAll("-", "").slice(0, 16)}`;
 
 // ————— A message —————
 
@@ -116,10 +123,12 @@ export function typedOf(flow: FlowRead, step: Wait): Typed | null {
   return many === null ? null : { unit, many };
 }
 
-const longer = (wait: Wait, length: Length): Wait =>
-  "events" in wait.until
-    ? { ...wait, until: { ...wait.until, longest: length } }
-    : { ...wait, until: { ...wait.until, by: length } };
+/** A wait as long as given; only one in days keeps the time of day it ends. */
+function longer(wait: Wait, length: Length): Wait {
+  if ("events" in wait.until) return { ...wait, until: { ...wait.until, longest: length } };
+  const { at, ...until } = wait.until;
+  return { ...wait, until: { ...until, by: length, ...(at !== undefined && "days" in length ? { at } : {}) } };
+}
 
 /** The days a wait stands past another whose setting it shared in the version a release brought; null where it shared none. */
 function apart(release: FlowDefinition, one: string, other: string): number | null {
@@ -160,12 +169,32 @@ export function waitOf(flow: FlowRead, release: FlowDefinition, id: string, type
 export function waitFrom(flow: FlowDefinition, id: string, { side, moment }: Counted): FlowDefinition {
   return withStep(flow, id, (step) => {
     if (step.kind !== "wait" || "events" in step.until) return step;
-    const { by, if_past } = step.until;
-    return { ...step, until: { ...timed({ side, moment }, by), ...(if_past === undefined ? {} : { if_past }) } };
+    const { by, at, if_past } = step.until;
+    const kept = { ...(at === undefined ? {} : { at }), ...(if_past === undefined ? {} : { if_past }) };
+    return { ...step, until: { ...timed({ side, moment }, by), ...kept } };
   });
 }
+
+/** A wait in days ended at a time of day, "10:00"; null for as its day begins. */
+export const waitEndsAt = (flow: FlowDefinition, id: string, at: string | null): FlowDefinition =>
+  withStep(flow, id, (step) => {
+    if (step.kind !== "wait" || "events" in step.until || !("days" in step.until.by)) return step;
+    const { at: _, ...until } = step.until;
+    return { ...step, until: at === null ? until : { ...until, at } };
+  });
+
 const timed = ({ side, moment }: Counted, by: Timed["by"]): Timed =>
   side === "before" ? { before: moment, by } : { after: moment, by };
+
+/** The steps on the way to one, each before those it leads to: one ops added stands last in the flow's own list. */
+export function stepsBefore({ steps }: FlowDefinition, id: string): FlowStep[] {
+  const byId = new Map(steps.map((step) => [step.id, step]));
+  return steps
+    .map((step) => ({ step, after: reachedFrom(byId, step.id) }))
+    .filter(({ after }) => after.has(id))
+    .sort((one, other) => other.after.size - one.after.size)
+    .map(({ step }) => step);
+}
 
 /**
  * What a wait at a place may count from: what the flow's other waits do, where everyone who comes there has it, and the
@@ -174,8 +203,7 @@ const timed = ({ side, moment }: Counted, by: Timed["by"]): Timed =>
 export function countedAt(flow: FlowDefinition, place: string, at = place): Counted[] {
   const { steps } = flow;
   const known = new Set(momentsAt(flow, place));
-  const byId = new Map(steps.map((step) => [step.id, step]));
-  const before = steps.filter((step) => step.id === at || reachedFrom(byId, step.id).has(at));
+  const before = [...stepsBefore(flow, at), ...steps.filter((step) => step.id === at)];
   const last = before.findLast((step) => step.kind === "message" || step.kind === "call");
   const found = new Map<string, Counted>();
   for (const step of steps) {
@@ -266,6 +294,18 @@ const added = (flow: FlowRead, place: string, step: (now: string) => FlowStep): 
   const its = step(opening.now);
   return pruned(opening.lead({ ...flow.definition, steps: [...flow.definition.steps, its] }, its.id));
 };
+
+export type NewMessage = Pick<Of<"message">, "id" | "template" | "goes" | "late">;
+export const messageAdded = (flow: FlowRead, place: string, message: NewMessage) =>
+  added(flow, place, (next) => ({ ...message, kind: "message", next }));
+
+export type NewCall = Pick<Of<"call">, "id" | "tries" | "hours_apart" | "longest"> & { readonly name: string };
+/** A call that says nothing yet: its words are put in it as they are approved. Without a result it goes on the same way. */
+export const callAdded = (flow: FlowRead, place: string, call: NewCall) =>
+  added(flow, place, (next) => ({
+    ...{ ...call, kind: "call", script: { en: "", hi: "" }, asks: [], hours: { ...CALL_HOURS } },
+    ...{ if_none: next, next },
+  }));
 
 export interface NewWait extends Typed {
   readonly id: string;

@@ -29,7 +29,7 @@ import { ON, pathAdded, pathAsks, pathMoved, pathRemoved } from "./flow-edit.ts"
 import { pathsOfStep } from "./flow-tree.ts";
 import type { FlowPage } from "./flow-view.ts";
 import { KeySelect } from "./KeySelect.tsx";
-import { isByStart, upper, whenWords, type FlowRead } from "./step-words.ts";
+import { isByStart, pathWords, upper, type FlowRead } from "./step-words.ts";
 import { useAddedBox } from "./useAddedBox.ts";
 import styles from "./step-drawer.module.css";
 
@@ -98,7 +98,7 @@ interface RowProps {
 function ConditionRow({ page: { flow, tree, editing }, step, at }: RowProps) {
   const { definition } = flow;
   const when = step.paths[at]?.when ?? [];
-  const asks = asksFor(flow.id, step, at);
+  const asks = asksFor(flow, step, at);
   const path = pathsOfStep(tree, step.id).find(({ id }) => id === `${step.id}:${String(at)}`);
   const asked = (now: readonly Condition[]): FlowDefinition => pathAsks(definition, step.id, at, [...now]);
   const byStart = isByStart(flow, step);
@@ -112,7 +112,7 @@ function ConditionRow({ page: { flow, tree, editing }, step, at }: RowProps) {
       mayChange={!byStart && editing !== null && others.some((each) => editing.allows(asked(each)))}
       value={
         <>
-          {whenWords(flow, when)}
+          {pathWords(flow, step, when)}
           {path !== undefined && <span className={styles.sub}>{pathLine(flow, path)}</span>}
         </>
       }
@@ -138,7 +138,7 @@ function AddCondition(props: {
   const { editing, step, onDone } = props;
   const { flow } = props.page;
   const [typed, type] = useState({ is: "", to: ON });
-  const asks = asksFor(flow.id, step, -1);
+  const asks = asksFor(flow, step, -1);
   const [first] = asks;
   const asked = asks.find((each) => keyOf(each) === typed.is);
   const leads = [[ON, upper(copy.goesOn)] as const, ...laterThan(flow, step.id)].filter(
@@ -196,7 +196,7 @@ function AddRow({ page, step }: Omit<RowProps, "at">) {
     if (adding !== wasAdding.current) holder.current?.querySelector<HTMLElement>("select, button")?.focus();
     wasAdding.current = adding;
   }, [adding]);
-  const [first] = asksFor(flow.id, step, -1);
+  const [first] = asksFor(flow, step, -1);
   if (editing === null || first === undefined || isByStart(flow, step)) return null;
   if (!editing.allows(pathAdded(flow, step.id, { when: [first], to: ON }))) return null;
   return (
@@ -253,7 +253,7 @@ function Conditions({ page, step }: Omit<RowProps, "at">) {
           return (
             <li key={when.map(keyOf).join(" ")} className={moves ? list.item : undefined}>
               <ConditionRow page={page} step={step} at={at} />
-              {moves && <Moves words={words.moves(whenWords(flow, when))} busy={busy} {...does} />}
+              {moves && <Moves words={words.moves(pathWords(flow, step, when))} busy={busy} {...does} />}
             </li>
           );
         })}

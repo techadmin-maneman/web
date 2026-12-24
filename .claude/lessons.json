@@ -5877,6 +5877,154 @@
    "added": "2026-12-24",
    "ref": "test/worker/flows/call-words-in-flow.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M531",
+   "class": "state",
+   "triggers": [
+    "write",
+    "form"
+   ],
+   "check": "automated",
+   "text": "A form that sends the mark it read reads again once it is refused as changed first, keeping what is typed, so the next press can go through; its fake refuses an old mark as the server does, or the test passes where nobody could.",
+   "source": "Logic FAIL, First review of 0da5297d1 (WhatsApp flows 7)",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-flow-add-drawers.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M532",
+   "class": "logic",
+   "triggers": [
+    "write",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "Taking out or moving a thing asks what else reads it: a step a branch reads is not taken out, nor put after that branch, while an edit of a flow that read amiss before is still let through.",
+   "source": "Logic FAIL, First review of 0da5297d1 (WhatsApp flows 7)",
+   "added": "2026-12-24",
+   "ref": "test/node/apps/ops/flow-results.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M533",
+   "class": "form",
+   "triggers": [
+    "form",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "Boxes that take each other's place (a language, a tab) have names of their own, so a refusal is said beside the one refused; the test looks at the other one too and finds it unmarked.",
+   "source": "UI FAIL, First review of 0da5297d1 (WhatsApp flows 7)",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/flow-new-steps.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M534",
+   "class": "form",
+   "triggers": [
+    "form"
+   ],
+   "check": "automated",
+   "text": "A new form that takes typed words asks before it is left by its cross, Escape and Cancel alike, as the drawer beside it does, and tells of boxes not drawn just then.",
+   "source": "UI FAIL, First review of 0da5297d1 (WhatsApp flows 7)",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/flow-new-steps.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M535",
+   "class": "copy",
+   "triggers": [
+    "copy"
+   ],
+   "check": "automated",
+   "text": "A sentence built round a list is read with one thing in it and with two: its verb follows the count.",
+   "source": "Pictures of the fix round after First review of 0da5297d1 (WhatsApp flows 7)",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-call-drawer.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M536",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "async"
+   ],
+   "check": "automated",
+   "text": "A refusal's words still fit once the form recovers by itself: a form that reads the latest under what was typed says to add again, never to reload, which loses it.",
+   "source": "Second review of 152da45c7 (WhatsApp flows 7)",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-flow-add-drawers.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M537",
+   "class": "async",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "A press after an answer that never came is counted as done only if nothing typed or chosen has changed since; otherwise the form says the first one is there and sends no second.",
+   "source": "Second review of 152da45c7 (WhatsApp flows 7)",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-flow-add-drawers.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M538",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "A row whose own data failed to load says so with a retry to whoever may change it; a row that only loses its pencil reads as view only.",
+   "source": "Third review of 82aa15c72 (WhatsApp flows 7)",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-message-kind.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M539",
+   "class": "form",
+   "triggers": [
+    "form"
+   ],
+   "check": "automated",
+   "text": "A choice that depends on another box is chosen again when that box changes to one that does not offer it, and is kept where it does; the form refuses it while it is empty.",
+   "source": "Third review of 82aa15c72 (WhatsApp flows 7)",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/flow-editing.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M540",
+   "class": "messaging",
+   "triggers": [
+    "messaging",
+    "india-day"
+   ],
+   "check": "automated",
+   "text": "Never hold a flow's message until morning: it holds every step behind it, and a visit's own reminder or a nudge good for that day alone is then never sent. Test a change to when a step goes in the shipped flows with a step added, not in a flow of two steps.",
+   "source": "Audits of 82aa15c72, 0e753cad7 and 6d35c5896 (WhatsApp flows 7)",
+   "added": "2026-12-24",
+   "ref": "test/worker/flows/made-at-night.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M541",
+   "class": "form",
+   "triggers": [
+    "form"
+   ],
+   "check": "automated",
+   "text": "Whether an earlier press landed is judged by what the server holds, field by field and in its place, never by which press came last. Test it with the answer and the read after it both lost, then something changed.",
+   "source": "Fifth review of 6d35c5896 (WhatsApp flows 7)",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-flow-add-drawers.test.ts",
+   "automate": "test"
   }
  ]
 }

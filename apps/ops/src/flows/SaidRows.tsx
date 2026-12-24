@@ -11,7 +11,7 @@ import { howLate } from "./drawer-words.ts";
 import { AfterRow, PickRow, StatusRow, type Pick } from "./EditRows.tsx";
 import { latesOf, messageGoes, messageLate } from "./flow-edit.ts";
 import { messageOf, wordsOf, type FlowPage } from "./flow-view.ts";
-import { goesWords, hourWords } from "./step-words.ts";
+import { callHoursWords, goesWords, upper } from "./step-words.ts";
 import styles from "./step-drawer.module.css";
 
 type Message = Extract<FlowStep, { kind: "message" }>;
@@ -51,12 +51,14 @@ function TimeRows({ page, step }: { page: FlowPage; step: Message }) {
 }
 
 /** A message's rows but its words, around where those stand with WhatsApp (./MessageDrawer.tsx). */
-export function MessageRows({ page, step, stands }: { page: FlowPage; step: Message; stands: ReactNode }) {
+export function MessageRows(props: { page: FlowPage; step: Message; stands: ReactNode; kind?: ReactNode }) {
+  const { page, step, stands, kind } = props;
   const said = messageOf(page.flow, step);
   return (
     <div className={form.record}>
       <TimeRows page={page} step={step} />
       <AfterRow page={page} id={step.id} />
+      {kind}
       {said !== undefined && (
         <ReadRow label={copy.consent} value={said.consent === null ? copy.noConsent : copy.consents[said.consent]} />
       )}
@@ -94,7 +96,7 @@ export function CallRows(props: { page: FlowPage; step: Call; late: ReactNode; t
     <div className={form.record}>
       {late}
       {tries}
-      <ReadRow label={copy.hours} value={copy.fromTo(hourWords(step.hours.from), hourWords(step.hours.to))} />
+      <ReadRow label={copy.hours} value={upper(callHoursWords(page.flow, step))} />
       <AfterRow page={page} id={step.id} />
       <ReadRow label={copy.consent} value={copy.consents.contact} />
       {stands}

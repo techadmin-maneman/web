@@ -3,9 +3,21 @@
 
 import type { PutOn } from "@rules/policy/flow-diff.ts";
 import { fallsOf, reachedFrom, type Fall, type FlowDefinition, type FlowStep } from "@rules/policy/flows.ts";
-import { CHANGES } from "../content/flows.ts";
+import { CHANGES, flowPage } from "../content/flows.ts";
 import { drawers as copy, editing } from "../content/flow-drawers.ts";
-import { allPaths, otherWay, stepsIn, stopsHere, treeOf, type Drop, type FlowTree, type Path } from "./flow-tree.ts";
+import {
+  allPaths,
+  otherWay,
+  pathOf,
+  pathsAround,
+  stepsIn,
+  stopsHere,
+  treeOf,
+  type Drop,
+  type FlowTree,
+  type Path,
+  type TreeNode,
+} from "./flow-tree.ts";
 import { standsAt, waitAhead } from "./flow-ways.ts";
 import { lockOf, type FlowView } from "./flow-view.ts";
 import { askWords, lateWords, lower, nameWords, placeWords, upper, waitWords, type FlowRead } from "./step-words.ts";
@@ -349,4 +361,13 @@ export function removingWords(was: FlowDefinition, now: FlowDefinition, id: stri
   if (led > 0) return editing.remove.led(led);
   const step = was.steps.find((each) => each.id === id);
   return step?.kind === "message" || step?.kind === "call" ? editing.remove.stillGet : editing.remove.stillThere;
+}
+
+/** What the line that joins a message to a call right after it says: whether a reply stops the call. */
+export function betweenWords(tree: FlowTree, was: TreeNode | undefined, now: TreeNode): string | null {
+  if (was?.kind !== "step" || was.step.kind !== "message" || now.kind !== "step" || now.step.kind !== "call")
+    return null;
+  const around = pathsAround(tree, now.id).flatMap((id) => pathOf(tree, id)?.falls ?? []);
+  const stops = [...tree.falls, ...around].some(({ fall }) => fall.happens === "replied");
+  return stops ? flowPage.unlessReply : flowPage.rightAfter;
 }

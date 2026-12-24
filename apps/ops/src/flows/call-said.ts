@@ -12,7 +12,8 @@ import { typedFrom, type Language, type Past, type StepSaid } from "./said.ts";
 export type CallStanding = components["schemas"]["CallStanding"];
 export type CallWords = components["schemas"]["CallWords"];
 
-const DETAILS = [
+/** What a call may fill in: the first name alone. */
+export const CALL_DETAILS = [
   { mark: "{{1}}", name: "first name", en: "Rohit", hi: "रोहित" },
 ] as const satisfies readonly StepSaid["details"][number][];
 
@@ -44,7 +45,7 @@ export function shownOf(call: CallStanding): Omit<StepSaid, "noHindi" | "keep" |
   const { going, new: next } = call;
   return {
     look: "heard",
-    details: DETAILS,
+    details: CALL_DETAILS,
     longest: call.longest.script,
     now: { en: textIn(going, "en"), hi: textIn(going, "hi") },
     next: next === null ? null : { en: textIn(next, "en"), hi: textIn(next, "hi") },
@@ -65,7 +66,7 @@ export function pastOf({ history }: CallStanding, language: Language): Past[] {
     const text = textIn(past, language);
     return {
       approved: past.approved,
-      text: text === null ? null : typedFrom(text, DETAILS),
+      text: text === null ? null : typedFrom(text, CALL_DETAILS),
       shared: shared(past),
     };
   });

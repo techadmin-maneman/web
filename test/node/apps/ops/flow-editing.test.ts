@@ -121,14 +121,14 @@ describe("what a branch may ask", () => {
   const taken = nudge.paths.flatMap(({ when }) => when.map(keyOf));
 
   it("offers a new path only what none of the others asks", () => {
-    const offered = asksFor("after", nudge, -1).map(keyOf);
+    const offered = asksFor(AFTER, nudge, -1).map(keyOf);
     expect(offered.length).toBeGreaterThan(0);
     expect(offered.filter((key) => taken.includes(key))).toEqual([]);
   });
 
   it("offers a path what it asks already, and nothing the flow cannot tell", () => {
     const [first] = nudge.paths;
-    const offered = asksFor("after", nudge, 0).map(keyOf);
+    const offered = asksFor(AFTER, nudge, 0).map(keyOf);
     expect(offered).toEqual(expect.arrayContaining(first?.when.map(keyOf) ?? []));
     expect(offered).not.toContain(keyOf({ fact: "review_asked" }));
   });

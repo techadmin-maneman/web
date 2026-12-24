@@ -7,6 +7,10 @@ import { client } from "../api.ts";
 type Given = components["schemas"]["MessageWordsSet"];
 
 export const messageWordsApi = {
+  add: (message: components["schemas"]["OwnMessageAdd"]) => client.post("/api/flow-messages", { body: message }),
+  own: () => client.get("/api/flow-messages"),
+  set: (message: string, given: components["schemas"]["OwnMessageSet"]) =>
+    client.patch("/api/flow-messages/{message}", { path: { message }, body: given }),
   words: (message: string) => client.get("/api/message-words/{message}", { path: { message } }),
   keep: (message: string, given: Given) =>
     client.patch("/api/message-words/{message}", { path: { message }, body: given }),
