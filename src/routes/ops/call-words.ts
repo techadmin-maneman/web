@@ -119,8 +119,8 @@ const setRoute = opsRoute({
     400: errorResponse(
       "invalid_request: fields names what is wrong, and where. en or hi, with empty, holes (a detail that is not the " +
         "first name), hair_system, price, visits, placeholder, length, link or language, as en.price. The place of the " +
-        "thing to find out, from 0, with one of those, line_break, asked_twice or too_many (of its answers), as " +
-        "asks.1.asked_twice. Or asks.too_many; or flow, which asks after an answer they no longer find out; or held: a " +
+        "thing to find out, from 0, and its name or choices, with one of those or line_break, or asked_twice for a name, " +
+        "choice_twice or too_many_choices for choices, as asks.1.name.asked_twice. Or asks.too_many; or flow, which asks after an answer they no longer find out; or held: a " +
         "lock or a limit of the flow keeps them out",
     ),
     404: NO_FLOW,
@@ -152,7 +152,7 @@ const approveRoute = opsRoute({
 const giveUpRoute = opsRoute({
   method: "post",
   path: `${PATH}/give-up`,
-  summary: "Give up a call's new words, approved or not: the flow says those in force again",
+  summary: "Give up a call's new words: ones not approved alone, else the approved ones the flow's draft holds",
   request: {
     params: callParams,
     body: { required: true, ...json(z.object({ revision: z.uuid() }).strict().openapi("CallWordsGiveUp")) },
@@ -205,10 +205,10 @@ export async function heldCall(c: Ops, { id, step }: z.infer<typeof callParams>)
   return flow === undefined ? null : { flow: id, step, locked: isLocked(flow, step) };
 }
 
-/** The field a refusal names: "en.price", "asks.1.asked_twice" or "asks.too_many". */
+/** The field a refusal names: "en.price", "asks.1.choices.price" or "asks.too_many". */
 const fieldOf = (refused: CallWordRefusal): string =>
   refused.at === "asks" && refused.ask !== null
-    ? `asks.${String(refused.ask)}.${refused.why}`
+    ? `asks.${String(refused.ask)}.${refused.box}.${refused.why}`
     : `${refused.at}.${refused.why}`;
 
 async function asItStands(c: Ops, { locked, ...at }: Held) {

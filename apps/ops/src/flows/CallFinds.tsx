@@ -22,7 +22,18 @@ import { callSaid as copy } from "../content/call-said.ts";
 import { EDITING } from "../content/common.ts";
 import { said } from "../content/said.ts";
 import list from "../lib/moves.module.css";
-import { askOf, keyFor, LATES, missingIn, NEW_ASK, saysLate, saysType, typedOf, type AskTyped } from "./finds.ts";
+import {
+  askOf,
+  inItsBox,
+  keyFor,
+  LATES,
+  missingIn,
+  NEW_ASK,
+  saysLate,
+  saysType,
+  typedOf,
+  type AskTyped,
+} from "./finds.ts";
 import { KeySelect } from "./KeySelect.tsx";
 import { useTyped } from "./Unsaved.tsx";
 import styles from "./step-drawer.module.css";
@@ -105,7 +116,7 @@ function AddAsk({ asks, used, keep, onDone }: Adding & { readonly onDone: () => 
       missing={missingIn(typed)}
       send={async () => {
         const answer = await keep([...asks, askOf(typed, keyFor(typed, asks, used))]);
-        return answer.ok ? { ok: true, body: null } : answer;
+        return answer.ok ? { ok: true, body: null } : inItsBox(answer);
       }}
       onAdded={onDone}
       onCancel={onDone}
@@ -202,7 +213,10 @@ function AskRow({ ask, at, keep }: OneProps) {
     setChoices(missing === "choices");
     if (missing !== null) return copy.errors[missing];
     const answer = await keep?.(askOf(typed, ask.key));
-    return answer?.ok === false ? errorText(copy.errors, answer) : null;
+    if (answer?.ok !== false) return null;
+    const refused = inItsBox(answer);
+    setChoices(refused.fields?.[0]?.startsWith("choices.") === true);
+    return errorText(copy.errors, refused);
   };
   return (
     <EditableRow<AskTyped>
@@ -240,7 +254,8 @@ function useCrosses(isHeld: boolean) {
     if (on !== null && !on.contains(section.current) && !section.current.contains(on)) return;
     const crosses = section.current.querySelectorAll<HTMLElement>("[data-cross]");
     const next = crosses[Math.min(at, crosses.length - 1)];
-    (next ?? section.current.querySelector<HTMLElement>("button"))?.focus();
+    // It stands where the last press was, and why that was refused has been brought into view.
+    (next ?? section.current.querySelector<HTMLElement>("button"))?.focus({ preventScroll: true });
   }, [isHeld]);
   return {
     section,
