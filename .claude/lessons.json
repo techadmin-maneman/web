@@ -5700,6 +5700,20 @@
    "added": "2026-12-24",
    "ref": "test/worker/flows/made-sends.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M518",
+   "class": "messaging",
+   "triggers": [
+    "messaging",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "What stands for a visit's reminder is a message that tells of the visit, never any step a wait before it leads to; and a flow switched off is tested with a visit it holds moved past the end of its first run, twice, as its new time is entered only while a run is open.",
+   "source": "The master's check of 51799d29a",
+   "added": "2026-12-24",
+   "ref": "test/worker/flows/held-visit-moved.test.ts",
+   "automate": "test"
   }
  ]
 }
