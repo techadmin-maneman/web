@@ -18,6 +18,7 @@ import {
   blockOf,
   isWay,
   openingAt,
+  standsAt,
   pruned,
   startingAt,
   withFalls,
@@ -220,11 +221,14 @@ function takenOut(flow: FlowDefinition, id: string, block: Block): FlowDefinitio
 const leadOut = (flow: FlowDefinition, exits: readonly Way[], to: string): FlowDefinition =>
   withWays(flow, (way, now) => (isWay(exits, way) ? to : now));
 
-/** A step put elsewhere, with all that stands on its paths; null where it can stand there no more than here. */
+/**
+ * A step put elsewhere, with all that stands on its paths; null where it stands there now, can stand there no more than
+ * here, or would take another step out of the flow, as one put on a path of its own would.
+ */
 export function moved(flow: FlowRead, id: string, place: string): FlowDefinition | null {
   const block = blockOf(flow, id);
   if (block === null) return null;
-  if (block.follows === null || block.ids.has(place)) return null;
+  if (block.follows === null || block.ids.has(place) || standsAt(flow, id, place)) return null;
   const out = { ...flow, definition: takenOut(flow.definition, id, block) };
   const opening = openingAt(out, place);
   if (opening === null) return null;
@@ -232,7 +236,9 @@ export function moved(flow: FlowRead, id: string, place: string): FlowDefinition
   // One that skipped ahead to a wait now behind it goes straight on instead.
   const goesBack = reachedFrom(new Map(there.steps.map((step) => [step.id, step])), id).has(id);
   const now = pruned(goesBack ? waitPast(there, id, "on") : there);
-  return textOf(now) === textOf(flow.definition) ? null : now;
+  const kept = new Set(now.steps.map((step) => step.id));
+  const losesOne = flow.definition.steps.some((step) => step.kind !== "end" && !kept.has(step.id));
+  return losesOne || textOf(now) === textOf(flow.definition) ? null : now;
 }
 
 /**

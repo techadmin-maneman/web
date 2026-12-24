@@ -261,13 +261,14 @@ const isFirstOn = (flow: FlowRead, id: string, words: string): boolean =>
 export function placeWords(flow: FlowRead, id: string): string {
   const step = flow.definition.steps.find((each) => each.id === id);
   if (step === undefined) return copy.nowhere;
+  if (step.kind === "end") return copy.ends[step.outcome];
   const aside = flow.definition.asides?.find(({ next }) => next === id);
   if (aside !== undefined) return aside.name;
   const named = PLACES[`${flow.id}.${id}`];
   if (named !== undefined && isFirstOn(flow, id, named)) return named;
   if (step.kind === "wait") return waitWords(flow, step);
   if (step.kind === "branch") return askWords(flow, id);
-  return step.kind === "end" ? copy.ends[step.outcome] : nameWords(flow, step);
+  return nameWords(flow, step);
 }
 
 /** What starts a flow, short enough for a row of the list. */

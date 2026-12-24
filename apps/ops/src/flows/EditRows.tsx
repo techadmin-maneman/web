@@ -5,7 +5,7 @@ import { ChoiceRow, ReadRow } from "@maneman/ui/RecordRows";
 import type { FlowDefinition } from "@rules/policy/flows.ts";
 import type { ReactNode } from "react";
 import { drawers as copy } from "../content/flow-drawers.ts";
-import { afterWhat, placesIn } from "./drawer-words.ts";
+import { comesAfter, placesIn } from "./drawer-words.ts";
 import { moved, switched } from "./flow-edit.ts";
 import type { FlowPage } from "./flow-view.ts";
 
@@ -22,8 +22,10 @@ export function PickRow(props: {
   /** The same as it stands on the row, where that is more than its words. */
   readonly read?: ReactNode;
   readonly picks: readonly Pick[];
+  /** Its box the row's whole line while it is changed, as its choices are as long as a sentence. */
+  readonly wholeLine?: boolean;
 }) {
-  const { label, value, shown, read = shown, picks } = props;
+  const { label, value, shown, read = shown, picks, wholeLine } = props;
   const { editing } = props.page;
   const others = editing === null ? [] : picks.filter(([key, , now]) => key !== value && editing.allows(now));
   if (editing === null || others.length === 0) return <ReadRow label={label} value={read} />;
@@ -34,6 +36,7 @@ export function PickRow(props: {
     <ChoiceRow
       label={label}
       mayChange
+      wholeLine={wholeLine}
       value={value}
       shown={read}
       choices={choices.some(([key]) => key === value) ? choices : [[value, shown], ...choices]}
@@ -55,8 +58,9 @@ export function AfterRow({ page, id }: { page: FlowPage; id: string }) {
     <PickRow
       page={page}
       label={copy.comesAfter}
+      wholeLine
       value={HERE}
-      shown={afterWhat(flow, id)}
+      shown={comesAfter(flow, id)}
       picks={picks.map(([place, words]) => [place, words, moved(flow, id, place)])}
     />
   );

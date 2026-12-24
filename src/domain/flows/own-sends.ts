@@ -42,7 +42,7 @@ interface Queued {
 }
 
 interface StepRow {
-  /** Whether ops stopped whoever was in its flow once it was written, though the flow is on again. */
+  /** Whether ops stopped whoever was in its flow once it was written, or its own run as it was, though the flow is on again. */
   readonly stopped: number;
   readonly flow_id: string;
   readonly event: FlowEvent;
@@ -59,7 +59,7 @@ const stepOfRun = (db: D1Database, runId: string, { flow_step, created_at }: Que
   db
     .prepare(
       `SELECT EXISTS (SELECT 1 FROM audit_log a WHERE a.subject_kind = 'flow' AND a.subject_id = r.flow_id
-           AND a.action = 'flow.off' AND a.detail ->> '$.stopped' = 1 AND a.at >= ?3) AS stopped,
+           AND a.action = 'flow.off' AND a.detail ->> '$.stopped' = 1 AND (a.at >= ?3 OR a.at = r.ended_at)) AS stopped,
          r.flow_id, r.event, r.subject_kind, r.subject_id, s.value ->> '$.template' AS template,
          s.value ->> '$.off' AS off, m.kind, m.copied_from
        FROM flow_runs r JOIN flow_versions v ON v.flow_id = r.flow_id AND v.version = ${versionOf("r")}

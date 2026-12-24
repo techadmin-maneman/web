@@ -14,6 +14,7 @@ import {
   removed,
   switched,
   waitAdded,
+  waitPast,
 } from "../../../../apps/ops/src/flows/flow-edit.ts";
 import { laterThan, stepsGone } from "../../../../apps/ops/src/flows/drawer-words.ts";
 import {
@@ -162,20 +163,30 @@ describe("a draft's changes beside each other", () => {
     const said = lines(placed);
     expect(said.join("\n")).not.toMatch(/ to “[^”]*WhatsApp about launches not given”/);
     expect(said).toContainEqual(expect.stringMatching(/ to “7 days after the demo/));
-    expect(laterThan(AFTER, "two_days").map(([, words]) => words)).toContainEqual(
-      expect.stringMatching(/^WhatsApp about launches not given/),
+    expect(placeWords(AFTER, "week_none")).toBe("WhatsApp about launches not given");
+  });
+
+  it("name each way a step moved was come to by, in one pair of quotes each", () => {
+    const skips = readAs(AFTER, waitPast(AFTER.definition, "two_days", "skip"));
+    const now = moved(skips, "week_own", "nudge");
+    if (now === null) throw new Error("no such edit");
+    const [line = ""] = changesSaid(skips, readAs(skips, now), flowChanges(skips.definition, now)).filter((each) =>
+      each.includes(", now after "),
     );
+    expect(line).toMatch(/: after “[^“”]+” or “[^“”]+”, now after “First fit nudge”$/);
   });
 
   it("tell two steps apart that paths of one name lead to", () => {
     const to = (step: string) => lines(pathAdded(AFTER, "may_follow", { when: [{ fact: "fit_booked" }], to: step }));
     const [week, day, booked] = [to("week_own"), to("day_own"), to("week_booked")];
     expect(week).toEqual([
-      expect.stringMatching(/ added, to “They wear their own hair patch, 7 days after the demo”$/),
+      expect.stringMatching(/ added, to “7 days after the demo, after They wear their own hair patch”$/),
     ]);
-    expect(day).toEqual([expect.stringMatching(/ added, to “They wear their own hair patch, 8 days after the demo”$/)]);
+    expect(day).toEqual([
+      expect.stringMatching(/ added, to “8 days after the demo, after They wear their own hair patch”$/),
+    ]);
     expect(booked).toEqual([
-      expect.stringMatching(/ added, to “A fit is booked or a hair patch is on order, 7 days after the demo”$/),
+      expect.stringMatching(/ added, to “7 days after the demo, after A fit is booked or a hair patch is on order”$/),
     ]);
   });
 
