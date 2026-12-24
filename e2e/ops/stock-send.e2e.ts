@@ -17,6 +17,7 @@ import { DISMISS, tables } from "../../packages/ui/words.ts";
 type Reply = OpsReply<"/api/stock/to-send">;
 type Move = Reply["moves"][number];
 
+const SACHETS = { unit: "sachet", sku: "sachet", sku_size: 1 };
 const READ_AGAIN = "2027-09-21T06:40:00.000Z";
 const WAREHOUSE = { id: "central", name: "National warehouse" };
 const TRANSFER = "POST /api/stock/transfers";
@@ -327,6 +328,29 @@ test("sends several at once by parcel: one whose place ran out stays, now from t
   expect(orders).toHaveLength(1);
 });
 
+/** How far each refusal stands from the words before it and from its own item's name beneath, in px. */
+const refusalGaps = (page: Page) =>
+  drawer(page)
+    .getByRole("alert")
+    .evaluateAll((alerts) =>
+      alerts.map((alert) => {
+        const boxOf = (node: Node) => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          return range.getBoundingClientRect();
+        };
+        const said = [...(alert.closest('[role="group"]')?.querySelectorAll("div, span, p, h3") ?? [])]
+          .flatMap((each) => [...each.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE))
+          .filter((node) => !alert.contains(node) && node.textContent?.trim() !== "")
+          .map(boxOf);
+        const { top, bottom } = boxOf(alert);
+        return {
+          above: top - Math.max(...said.filter((box) => box.bottom <= top + 1).map((box) => box.bottom)),
+          below: Math.min(...said.filter((box) => box.top >= bottom - 1).map((box) => box.top)) - bottom,
+        };
+      }),
+    );
+
 /** One item two cities are short of, and another, all from one supplier to the warehouse. */
 const FOR_TWO_CITIES = ["Gurgaon", "Delhi"]
   .map((city) => orderOf("conditioner", city, 100, short(4, 24, city)))
@@ -348,9 +372,24 @@ test("orders an item two cities are short of as one line, and without a line tak
   await panel(page).getByRole("checkbox", { name: tables.chooseAll }).click();
   await act(page, copy.chosen({ transfer: 0, order: 3 }));
   await expect(drawer(page).getByRole("heading", { level: 3 })).toHaveCount(1);
+  // The two of one item say which city each is for, in words and to a screen reader; the one alone does not.
+  for (const { need } of moves.slice(0, 2)) {
+    const city = need?.city ?? "";
+    await expect(drawer(page)).toContainText(copy.has(need ?? { has: 0, uses: 0 }, city, SACHETS));
+    await expect(
+      drawer(page).getByRole("textbox", { name: copy.drawer.howMany(`Conditioner sachet, ${city}`, "sachets") }),
+    ).toHaveCount(1);
+    await expect(
+      drawer(page).getByRole("button", { name: stockLabels.removeLabel(`Conditioner sachet, ${city}`) }),
+    ).toHaveCount(1);
+  }
+  await expect(drawer(page)).not.toContainText(copy.has({ has: 2, uses: 14 }, "Delhi", SACHETS));
   await press(page, copy.drawer.send.order);
   // Only the item refused says why, though it is the third line of the drawer.
   await expect(drawer(page).getByRole("alert")).toHaveText(copy.unpriced);
+  // It reads as its own item's, not the one before it.
+  const [gaps] = await refusalGaps(page);
+  expect(gaps?.above).toBeGreaterThanOrEqual(2 * (gaps?.below ?? Infinity));
   expect(orders).toMatchObject([{ lines: [line("conditioner", 200), line("shampoo", 50)] }]);
   await press(page, stockLabels.removeLabel("Shampoo sachet"));
   await expect(drawer(page).getByRole("alert")).toHaveCount(0);
@@ -448,7 +487,11 @@ test("asks where to send what its city has nowhere for", async ({ page }) => {
   await act(page, copy.transferLabel("Bonding glue", copy.nobody));
   const send = drawer(page).getByRole("button", { name: copy.drawer.send.transfer, exact: true });
   await expect(send).toBeDisabled();
+  // Named by where it leaves alone, until where it goes is chosen.
+  const parcel = drawer(page).getByRole("heading", { level: 3 }).locator("span").first();
+  await expect(parcel).toHaveText("Gurgaon stockroom");
   await drawer(page).getByRole("combobox", { name: copy.columns.to }).selectOption("vivek");
+  await expect(parcel).toHaveText(copy.drawer.ends("Gurgaon stockroom", "Vivek Arora"));
   await send.click();
   await expect(drawer(page)).toHaveCount(0);
   expect(sent).toMatchObject([{ to: "vivek", wait_for_scan: true }]);

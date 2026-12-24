@@ -220,6 +220,15 @@ li.beneath {
   margin: var(--sp-4) 0 var(--sp-16);
 }
 
+/* Of several, nearer its own item than the one before it. */
+.oneOf > .refused {
+  margin-block: var(--sp-4) 0;
+}
+
+.oneOf + .oneOf > .refused {
+  margin-top: var(--sp-24);
+}
+
 .line {
   display: grid;
   grid-template-columns: 1fr auto;

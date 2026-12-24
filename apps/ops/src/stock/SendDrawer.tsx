@@ -61,19 +61,32 @@ interface Drawn {
   readonly onRemove: ((line: Line) => void) | null;
 }
 
+/** The city a line is for, where its parcel asks the same item for another too; null where nothing else reads the same. */
+const cityApart = ({ move, key }: Line, parcel: readonly Line[]): string | null =>
+  parcel.some((other) => other.key !== key && other.move.consumable_code === move.consumable_code)
+    ? (move.need?.city ?? null)
+    : null;
+
 function kindOf(lines: readonly Line[]): "transfer" | "order" | "both" {
   const kinds = new Set(lines.map(({ move }) => move.kind));
   return kinds.size === 2 ? "both" : ([...kinds][0] ?? "transfer");
 }
 
 /** Beneath a line's item: whom an order is for, or what is held there, of what visits need. */
-function LineDetail({ stock, line }: Pick<Drawn, "stock"> & { readonly line: Line }) {
+function LineDetail({
+  stock,
+  line,
+  city,
+}: Pick<Drawn, "stock"> & { readonly line: Line; readonly city: string | null }) {
   const { move } = line;
   const { need, lead_days: lead, needed_on: day } = move;
   if (move.kind === "order") {
     return (
       <>
         <CellDetail>{copy.forPlace(reaches(move))}</CellDetail>
+        {city !== null && need !== null && (
+          <CellDetail>{stockToSend.has(need, city, skuOf(stock, move.consumable_code))}</CellDetail>
+        )}
         {lead !== null && day !== null && comesTooLate(move, stock.today) && (
           <CellDetail>
             <span className={styles.late}>{copy.tooLate(lead, day)}</span>
@@ -109,20 +122,21 @@ function LinePieces({ line, labels, onLine }: Drawn & { readonly line: Line }) {
   );
 }
 
-function LineBox({ line, ...drawn }: Drawn & { readonly line: Line }) {
+function LineBox({ line, city, ...drawn }: Drawn & { readonly line: Line; readonly city: string | null }) {
   const { stock, pieces, onLine, onRemove } = drawn;
   const item = skuOf(stock, line.move.consumable_code);
   const name = itemName(stock, line.move.consumable_code);
+  const named = city === null ? name : `${name}, ${city}`;
   const many = unitsOf(stock, line) / item.sku_size;
   return (
     <div className={classes(styles.line, onRemove !== null && styles.removable)}>
       <div>
         {name}
-        {!line.over && !hasLabels(line, pieces) && <LineDetail stock={stock} line={line} />}
+        {!line.over && !hasLabels(line, pieces) && <LineDetail stock={stock} line={line} city={city} />}
       </div>
       {!line.over && (
         <div className={styles.skus}>
-          <Field label={copy.howMany(name, pluralOf(item.sku))} labelHidden error={notWhole(line.skus)}>
+          <Field label={copy.howMany(named, pluralOf(item.sku))} labelHidden error={notWhole(line.skus)}>
             {(control) => (
               <NumberInput
                 {...control}
@@ -146,7 +160,7 @@ function LineBox({ line, ...drawn }: Drawn & { readonly line: Line }) {
           variant="outline"
           size="small"
           className={styles.remove}
-          aria-label={stockLabels.removeLabel(name)}
+          aria-label={stockLabels.removeLabel(named)}
           onClick={() => {
             onRemove(line);
           }}
@@ -204,7 +218,7 @@ function Parcel({ lines, alone, ...drawn }: Drawn & { readonly lines: readonly L
   return (
     <div role="group" aria-labelledby={id} className={styles.parcel}>
       <h3 id={id} className={styles.parcelHead}>
-        <span>{move.kind === "order" ? leaves(move) : copy.ends(leaves(move), reaches(move))}</span>
+        <span>{move.kind === "order" || move.to === null ? leaves(move) : copy.ends(leaves(move), reaches(move))}</span>
         {day !== null && (
           <span className={styles.parcelDay}>
             <Day day={day} today={drawn.stock.today} />
@@ -212,7 +226,7 @@ function Parcel({ lines, alone, ...drawn }: Drawn & { readonly lines: readonly L
         )}
       </h3>
       {lines.map((line) => (
-        <div key={line.key}>
+        <div key={line.key} className={lines.length > 1 ? styles.oneOf : undefined}>
           {line.refused !== null && (
             <InlineMessage tone="error" className={styles.refused}>
               {line.refused}
@@ -226,7 +240,7 @@ function Parcel({ lines, alone, ...drawn }: Drawn & { readonly lines: readonly L
               {line.choosesTo && <ToChoice stock={drawn.stock} onLine={drawn.onLine} line={line} />}
             </div>
           )}
-          <LineBox {...drawn} line={line} />
+          <LineBox {...drawn} line={line} city={cityApart(line, lines)} />
           {!line.over && hasLabels(line, drawn.pieces) && <LinePieces {...drawn} line={line} />}
         </div>
       ))}
