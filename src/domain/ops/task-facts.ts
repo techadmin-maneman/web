@@ -2,6 +2,7 @@
 // as one JSON object, and the board answers them typed, so the console reads fields rather than words by position.
 
 import type { ShortReason } from "../../policy/consumable-shortfall.ts";
+import type { ChannelCode } from "../../policy/channels.ts";
 import type { PatchKind } from "../../config/patch-kinds.ts";
 import type { FinishAsk } from "../../policy/finish-the-work.ts";
 import type { RequestReason } from "../../config/kit-requests.ts";
@@ -219,6 +220,15 @@ export type TaskFacts =
       readonly note: string | null;
     }
   | { readonly group: "call_not_known" }
+  | {
+      readonly group: "call_this_number";
+      /** The flow the call is of, and which of its calls it is, from 1. */
+      readonly flow: string;
+      readonly flow_name: string;
+      readonly step: string;
+      readonly nth: number;
+      readonly channel: ChannelCode;
+    }
   | {
       readonly group: "message_undelivered";
       /** The message's kind, as its outbox row keeps it. */

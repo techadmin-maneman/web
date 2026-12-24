@@ -107,6 +107,36 @@ test("moves an item and takes one off, each sent at once", async ({ page }) => {
   expect((await sent).postDataJSON()).toEqual({ items: [SERVICE[1], SERVICE[2]] });
 });
 
+test("keeps the keyboard in the list as an item is moved, refused and taken off", async ({ page }) => {
+  let refuses = false;
+  await open(page, {
+    "POST /api/job-sheet/checklists/{visit_type}": (route) => {
+      if (refuses) return fails(400, "invalid_request", ["items"])(route);
+      const { items } = route.request().postDataJSON() as { items: typeof SERVICE };
+      const checklists = JOB_SHEET.checklists.map((each) =>
+        each.visit_type === "service" ? { ...each, items } : each,
+      );
+      return json({ ...JOB_SHEET, checklists })(route);
+    },
+  });
+  const list = checklist(page);
+  const does = (name: string) => list.getByRole("button", { name, exact: true });
+  await does(copy.up("Piece refitted")).press("Enter");
+  await expect(does(copy.up("Piece refitted"))).toBeFocused();
+  // First now, it can go up no further.
+  await page.keyboard.press("Enter");
+  await expect(does(copy.down("Piece refitted"))).toBeFocused();
+  refuses = true;
+  await does(copy.remove("Piece removed")).press("Enter");
+  await expect(list.getByRole("alert")).toBeVisible();
+  await expect(does(copy.remove("Piece removed"))).toBeFocused();
+  refuses = false;
+  await page.keyboard.press("Enter");
+  await expect(does(copy.remove("Scalp cleaned"))).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(does(copy.remove("Piece refitted"))).toBeFocused();
+});
+
 test("adds an item, a step with no client's words being the technician's alone", async ({ page }) => {
   await open(page, { "POST /api/job-sheet/checklists/{visit_type}": json(JOB_SHEET) });
   const list = checklist(page);

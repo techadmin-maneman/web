@@ -4,7 +4,14 @@
 import { describe, expect, it } from "vitest";
 import { callSaid } from "../../../../apps/ops/src/content/call-said.ts";
 import { said } from "../../../../apps/ops/src/content/said.ts";
-import { hasBoth, pastOf, shownOf, type CallStanding } from "../../../../apps/ops/src/flows/call-said.ts";
+import {
+  hasBoth,
+  movedWords,
+  overWords,
+  pastOf,
+  shownOf,
+  type CallStanding,
+} from "../../../../apps/ops/src/flows/call-said.ts";
 
 const saying = (en: string, hi = "नमस्ते {{1}}।", tries = 3) => ({
   script: { en, hi },
@@ -21,6 +28,7 @@ const standing = (more: Partial<CallStanding> = {}): CallStanding => ({
   going: ONE,
   new: null,
   standing: null,
+  leaves: null,
   history: [ONE],
   revision: "one",
   longest: { script: 2000, name: 80 },
@@ -54,6 +62,29 @@ describe("a call's words in its drawer", () => {
     expect(shownOf({ ...approved, going: null }).note?.words).toBe(callSaid.notes.firstApproved);
   });
 
+  it("name a language alone as changed only where nothing they share changed too", () => {
+    const later = { by: "karan.sethi@maneman.test", at: "2026-12-01T06:00:00.000Z" };
+    const [asked, english] = [draft(saying("Hi {{1}}.")), saying("Hey {{1}}.")];
+    const moved = (words: typeof english) => movedWords(draft(words, { new: { ...next(words), set: later } }), asked);
+    expect(moved(english)).toContain("changed the English");
+    expect(moved({ ...english, tries: 2 })).toBe(said.approve.moved);
+    expect(moved(saying("Hi {{1}}.", undefined, 2))).toBe(said.approve.moved);
+  });
+
+  it("are told as approved or discarded by the whole of them, their tries among them", () => {
+    const [early, late] = ["2026-12-01T05:00:00.000Z", "2026-12-01T06:00:00.000Z"].map((at) => ({ by: BY.by, at }));
+    const asked = draft(saying("Hi {{1}}.", undefined, 2));
+    const waiting = (words: ReturnType<typeof saying>, approved: typeof BY | undefined) =>
+      standing({ new: { ...next(words), approved: approved ?? BY, revision: "three" }, standing: "approved" });
+    expect(overWords(waiting(saying("Hi {{1}}.", undefined, 2), late), asked)).toBe(said.approve.approved);
+    // The same script with other tries, approved before these were written: these went, and those are left.
+    expect(overWords(waiting(saying("Hi {{1}}."), early), asked)).toBe(said.approve.discarded);
+    expect(overWords(waiting(saying("Hi {{1}}."), late), asked)).toBe(said.discard.moved);
+    expect(overWords(standing(), asked)).toBe(said.approve.discarded);
+    const heard = { words: saying("Hi {{1}}.", undefined, 2), approved: late ?? BY, revision: "three" };
+    expect(overWords(standing({ going: heard }), asked)).toBe(said.approve.approved);
+  });
+
   it("have the ones before as they are typed", () => {
     expect(pastOf(standing(), "en")).toEqual([{ approved: BY, text: "Hello {first name}.", shared: [] }]);
   });
@@ -76,5 +107,15 @@ describe("a call's words in its drawer", () => {
       { shared: ["To find out:\nWants a demo: Yes or no\nDay that suits: A day"] },
       { shared: ["To find out: Nothing"] },
     ]);
+  });
+
+  it("have answers on lines of their own, one alone too, and a line clear of what follows them", () => {
+    const words = saying("Hello {{1}}.", undefined, 2);
+    const asks: CallStanding["history"][number]["words"]["asks"] = [
+      { key: "demo", name: "Wants a demo", type: "yes_no" },
+    ];
+    const [now, before] = pastOf(standing({ history: [{ ...ONE, words: { ...words, asks } }, ONE] }), "en");
+    expect(now?.shared?.join("\n")).toBe("To find out:\nWants a demo: Yes or no\n\nTries: 2 at most, 2 hours apart");
+    expect(before?.shared?.join("\n")).toBe("To find out: Nothing\nTries: 3 at most, 2 hours apart");
   });
 });

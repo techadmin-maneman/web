@@ -224,6 +224,20 @@ describe("a call's words in its flow", () => {
     expect(await told()).toEqual([EN.two, [EN.one, false], [EN.two, EN.one]]);
   });
 
+  it("tell what discarding them leaves, and none can be where it would leave nothing", async () => {
+    const leaves = async () => (await callStanding(env.DB, AT)).leaves;
+    expect(await leaves()).toBeNull();
+    await write(TWO);
+    expect(await leaves()).toBe("heard");
+    await approve();
+    expect(await leaves()).toBe("heard");
+    await write(THREE);
+    expect(await leaves()).toBe("waiting");
+    await env.DB.prepare("DELETE FROM call_wordings WHERE approved_at IS NOT NULL").run();
+    expect(await leaves()).toBeNull();
+    expect(await discard()).toEqual({ outcome: "nothing" });
+  });
+
   it("keep those just left in History once the flow has gone back from them, and none that were never heard", async () => {
     const past = async () => (await callStanding(env.DB, AT)).past.map(({ words }) => words.script.en);
     await write(TWO);
@@ -381,6 +395,33 @@ describe("a call's words in its flow", () => {
     });
   });
 
+  it("are refused by a wait of the flow in force that ends at night, and by a lock of their own first", async () => {
+    const row = await inFlow(env.DB, "after");
+    if (row === null) throw new Error("no flow");
+    const steps = row.newest.steps.map((step) =>
+      step.kind === "wait" && !("events" in step.until) ? { ...step, until: { ...step.until, at: "23:30" } } : step,
+    );
+    await env.DB.prepare("UPDATE flow_versions SET definition = ?1 WHERE flow_id = 'after' AND definition = ?2")
+      .bind(JSON.stringify({ ...row.newest, steps }), row.text)
+      .run();
+    await write({ ...TWO, tries: 2 });
+    const night = expect.arrayContaining([expect.stringContaining("ends outside")]) as string[];
+    expect(await approve()).toMatchObject({
+      outcome: "refused",
+      why: "draft",
+      problems: night,
+    });
+    expect(await said()).toEqual([EN.one, null]);
+    await env.DB.prepare("UPDATE flows SET step_locks = ?1 WHERE id = 'after'")
+      .bind(JSON.stringify({ [steps[1]?.id ?? ""]: "place" }))
+      .run();
+    expect(await approve()).toMatchObject({
+      outcome: "refused",
+      why: "held",
+      problems: night,
+    });
+  });
+
   it("are not approved where a branch reads an answer they no longer find out, or find out as another kind", async () => {
     const row = await inFlow(env.DB, "after");
     if (row === null) throw new Error("no flow");
@@ -426,8 +467,8 @@ describe("a call's words in its flow", () => {
       changeCallWords(env.DB, { ...OWN, words, revision: (await newestOf()) || null }, ASHA);
     const approves = async () => approveCallWords(env.DB, { ...OWN, revision: await newestOf() }, ASHA);
     const waiting = async () => {
-      const { going, next } = await callStanding(env.DB, OWN);
-      return [going, next?.words.script.en, next?.isDraft];
+      const { going, next, leaves } = await callStanding(env.DB, OWN);
+      return [going, next?.words.script.en, next?.isDraft, leaves];
     };
 
     beforeEach(async () => {
@@ -458,12 +499,12 @@ describe("a call's words in its flow", () => {
       await approves();
       await draft(ONE);
       await writes(TWO);
-      expect(await waiting()).toEqual([null, EN.two, true]);
+      expect(await waiting()).toEqual([null, EN.two, true, "waiting"]);
       expect(await discardCallWords(env.DB, { ...OWN, revision: await newestOf() }, ASHA)).toEqual(DONE);
-      expect(await waiting()).toEqual([null, EN.one, false]);
+      expect(await waiting()).toEqual([null, EN.one, false, null]);
       await writes(TWO);
       expect(await approves()).toEqual(DONE);
-      expect(await waiting()).toEqual([null, EN.two, false]);
+      expect(await waiting()).toEqual([null, EN.two, false, null]);
       const publishing = { ...ASHA, id: "theirs", based_on: await mark(), others: {}, callsOn: true };
       expect(await publishDraft(env.DB, publishing, createLogger())).toEqual({ kind: "done" });
       expect((await callStanding(env.DB, OWN)).going?.words.script.en).toBe(EN.two);

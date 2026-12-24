@@ -7,6 +7,7 @@
 import type { ConsentPurpose, ConsentSource } from "../../policy/consents.ts";
 import type { TaskExitHow, TaskGroup } from "../../policy/tasks.ts";
 import { lookMadeSql } from "../try-on/client-try-ons.ts";
+import { askLines } from "./ask-lines.ts";
 import { callLines } from "./call-lines.ts";
 import { flowMessageLines } from "./flow-message-lines.ts";
 import { chatLines, chatNoteLines, contactLines, stageLines } from "./lead-lines.ts";
@@ -94,6 +95,7 @@ export async function timelineOf(
     visitLines(db, personId),
     contactLines(db, personId),
     callLines(db, personId),
+    askLines(db, personId),
     flowMessageLines(db, personId),
     chatLines(db, personId),
     chatNoteLines(db, personId),

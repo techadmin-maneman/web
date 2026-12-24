@@ -49,22 +49,33 @@
   width: 10%;
 }
 
-/* On a narrower window, when it is due keeps room for "12 days overdue" and whose for a name. */
+/* On a narrower window, when it is due keeps room for "12 days overdue" and whose for a name; the step's column, for two
+   buttons, a finger's size under one, and the room about them; and what it is has the rest. */
 @media (max-width: 1279px) {
+  .table {
+    --who: 20%;
+    --due: 18%;
+    --owner: calc(var(--sp-72) + var(--sp-36));
+  }
+
   .table th:nth-child(1) {
-    width: 28%;
+    width: auto;
   }
 
   .table th:nth-child(2) {
-    width: 20%;
+    width: var(--who);
   }
 
   .table th:nth-child(3) {
-    width: 20%;
+    width: var(--due);
   }
 
   .table th:nth-child(4) {
-    width: 14%;
+    width: var(--owner);
+  }
+
+  .table th:last-child {
+    width: calc(2 * var(--button, var(--compact-height)) + 2 * var(--sp-8) + var(--sp-20));
   }
 
   .chooses th:nth-child(1) {
@@ -72,19 +83,40 @@
   }
 
   .chooses th:nth-child(2) {
-    width: 28%;
+    width: auto;
   }
 
   .chooses th:nth-child(3) {
-    width: 20%;
+    width: var(--who);
   }
 
   .chooses th:nth-child(4) {
-    width: 20%;
+    width: var(--due);
   }
 
   .chooses th:nth-child(5) {
-    width: 14%;
+    width: var(--owner);
+  }
+}
+
+@media (max-width: 760px) {
+  .table {
+    --who: 18%;
+    --due: calc(var(--sp-40) * 3);
+    --owner: var(--sp-72);
+  }
+}
+
+@media (pointer: coarse) {
+  .table {
+    --button: var(--tap);
+  }
+}
+
+/* Two buttons a finger's size leave less for what it is, so whom gives some back. */
+@media (max-width: 760px) and (pointer: coarse) {
+  .table {
+    --who: 15%;
   }
 }
 
@@ -100,6 +132,11 @@
 /* Each cell on the row's middle, as what it is runs to two lines. */
 .table :is(th, td) {
   vertical-align: middle;
+}
+
+/* A name or a word longer than its column breaks within it, never over the next. */
+.table tbody :is(th, td) {
+  overflow-wrap: anywhere;
 }
 
 /* The step that settles it, at the row's end. */

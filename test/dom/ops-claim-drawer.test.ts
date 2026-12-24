@@ -94,6 +94,7 @@ async function open(task: Task = CLAIM, subject = "Arjun Mehta") {
           mayOwn: false,
           closable: true,
           snoozable: true,
+          asked: { stands: null, onStands: () => undefined },
           owner: null,
           onOwner: () => undefined,
           onClosed: () => undefined,

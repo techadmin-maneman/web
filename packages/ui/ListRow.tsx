@@ -136,7 +136,7 @@ export function ListRow({
   );
   const row = classes(styles.row, current && styles.current, rule !== undefined && styles[rule]);
   return (
-    <li className={action === undefined ? undefined : styles.acting}>
+    <li className={action === undefined ? undefined : classes(styles.acting, rule !== undefined && styles[rule])}>
       <RowBody {...{ id, row, to, href, download, onClick, disabled, label, current, opened }}>{inside}</RowBody>
       {action !== undefined && <span className={styles.action}>{action}</span>}
     </li>

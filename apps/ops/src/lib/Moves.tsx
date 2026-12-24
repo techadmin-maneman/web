@@ -21,7 +21,7 @@ export function Moves(props: {
     [props.words.remove, ICONS.cross, props.onRemove],
   ] as const;
   return (
-    <span className={styles.moves}>
+    <span className={styles.moves} data-moves="">
       {buttons.map(([label, d, onPress]) => (
         <IconButton
           key={d}

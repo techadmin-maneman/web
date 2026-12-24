@@ -217,6 +217,7 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
       "flow_steps_done",
       "calls",
       "call_stops",
+      "call_asks",
       "pay_links",
       "cohort_sends",
       "message_template_versions",

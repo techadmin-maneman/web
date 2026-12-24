@@ -149,7 +149,7 @@ export function placesIn(flow: FlowRead, tree: FlowTree): (readonly [place: stri
 
 /**
  * Steps with their words, those that read the same each with the path it is first on, by the path's own name where it
- * is on several, or the step it follows; and those that still do with the branch that path is of.
+ * is on several, or the step it follows; and those that still do with the branch that path is of, or the path they are on.
  */
 export function tellApart<Told extends readonly [step: string | null, words: string]>(
   flow: FlowRead,
@@ -163,20 +163,31 @@ export function tellApart<Told extends readonly [step: string | null, words: str
   if (said.every(([, words]) => isTold(words))) return [...said];
   const firstOn = Map.groupBy(allPaths(treeOf(flow)), ({ to }) => to);
   const kinds = new Map(flow.definition.steps.map((step) => [step.id, step.kind]));
-  const by = (watched: (path: Path) => string) =>
+  const by = (watched: (path: Path) => string, around: (id: string) => Path | undefined = () => undefined) =>
     said.map(([id, words]) => {
       const isStep = id !== null && kinds.has(id) && kinds.get(id) !== "end";
       if (!isStep || isTold(words)) return [id, words] as const;
       const paths = firstOn.get(id) ?? [];
-      const path = paths.find(({ label }) => label === placeWords(flow, id)) ?? paths.at(-1);
+      const path =
+        paths.find(({ label }) => label === placeWords(flow, id)) ??
+        paths.findLast((each) => !each.id.endsWith(":past")) ??
+        paths.at(-1) ??
+        around(id);
       return [id, copy.told(words, path === undefined ? afterWhat(flow, id) : watched(path))] as const;
     });
   const told = by(({ label }) => label);
   const isToldNow = isAlone(told);
   if (told.every(([, words]) => isToldNow(words))) return told;
-  const whole = by((path) => watchedWords(flow, path));
+  const whole = by(
+    (path) => watchedWords(flow, path),
+    (id) => pathAround(flow, id),
+  );
   return told.map((each, at) => (isToldNow(each[1]) ? each : (whole[at] ?? each)));
 }
+
+/** The innermost path a step is on; none for one before any branch. */
+export const pathAround = (flow: FlowRead, id: string): Path | undefined =>
+  allPaths(treeOf(flow)).findLast((path) => stepsIn(path.steps).some((step) => step.id === id));
 
 const PLACES = new WeakMap<FlowRead, ReadonlyMap<string, string>>();
 
@@ -261,14 +272,20 @@ export function howLate(flow: FlowRead, step: Of<"message">): string {
   return late === null ? copy.whenever : upper(late.replace(/^or /, ""));
 }
 
-/** The wait a skip leads to, by its time, and by what it follows where another comes then: "Already past" is the skip itself. */
+/**
+ * The wait a skip leads to, by its time, and by what it follows where another comes then: "Already past" is the skip
+ * itself. Those that follow the same go by their places.
+ */
 export function skipWords(flow: FlowRead, id: string): string {
   const { steps } = flow.definition;
   const timeOf = (step: FlowStep | undefined) => (step?.kind === "wait" ? waitWords(flow, step) : null);
   const time = timeOf(steps.find((step) => step.id === id));
   if (time === null) return goalWords(flow, id);
-  const isAlone = !steps.some((step) => step.id !== id && timeOf(step) === time);
-  return isAlone ? time : copy.told(time, afterWhat(flow, id));
+  const others = steps.filter((step) => step.id !== id && timeOf(step) === time);
+  if (others.length === 0) return time;
+  const follows = afterWhat(flow, id);
+  const isAlike = others.some((step) => afterWhat(flow, step.id) === follows);
+  return (isAlike ? placeCalled(flow, id) : undefined) ?? copy.told(time, follows);
 }
 
 /** Whether a wait skips to the one that everyone who goes on from it comes to next. */

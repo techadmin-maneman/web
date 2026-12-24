@@ -5,7 +5,7 @@
 import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { Drawer } from "@maneman/ui/Drawer";
 import { NoValue } from "@maneman/ui/NoValue";
-import { Suspense, useId } from "react";
+import { Suspense, useId, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { Task, TaskGroup } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
@@ -23,7 +23,8 @@ import { CallClient } from "./CallClient.tsx";
 import { LeaveDecision } from "./LeaveDecision.tsx";
 import { RemedyDecision } from "./RemedyDecision.tsx";
 import { PaymentLinkActions } from "./PaymentLinkActions.tsx";
-import { subOf } from "./task-subs.ts";
+import { headSubOf } from "./task-subs.ts";
+import type { Asked } from "./AskStep.tsx";
 import { TaskActions } from "./TaskActions.tsx";
 import { UpiPaymentAction } from "./UpiPaymentAction.tsx";
 import { SnoozeButton } from "./Snooze.tsx";
@@ -36,6 +37,9 @@ const RequestDecision = lazyScreen(() => import("../kit-templates/index.ts").the
 
 /** A claim's photographs, loaded when a claim is first opened, so Today's first load leaves Care's section out. */
 const ReportPhotos = lazyScreen(() => import("../care/index.ts").then((module) => module.ReportPhotos));
+
+/** What Growth decide a call by, loaded when such a task is first opened. */
+const AskDetail = lazyScreen(() => import("./AskDetail.tsx").then((module) => module.AskDetail));
 
 type Group = TaskGroup["group"];
 
@@ -62,6 +66,8 @@ export interface Acting {
   readonly closable: boolean;
   /** Whether its group may be snoozed: all but the requests about a client's own data. */
   readonly snoozable: boolean;
+  /** How a call that waited for a yes stands, once pressed too late (./AskStep.tsx). */
+  readonly asked: Asked;
   readonly owner: string | null;
   readonly onOwner: (owner: string | null) => void;
   readonly onClosed: () => void;
@@ -107,7 +113,12 @@ function Facts({
   task,
   subject,
   owner,
-}: Omit<Props, "acting" | "onDismiss" | "now"> & { owner: string | null }) {
+  between = [],
+}: Omit<Props, "acting" | "onDismiss" | "now"> & {
+  owner: string | null;
+  /** The facts its own part of the drawer reads, between its client and whose it is. */
+  between?: readonly { readonly term: string; readonly details: ReactNode }[];
+}) {
   const { term, details } = aboutOf(task, subject);
   const who = task.person === null ? details : <OpsLink to={taskClientPath(group, task.person.id)}>{details}</OpsLink>;
   return (
@@ -119,9 +130,28 @@ function Facts({
         { term, details: who },
         ...(task.facts.group === "kit_request" ? [{ term: tasks.about.why, details: whyAsked(task.facts) }] : []),
         ...refundLines(task),
+        ...between,
         { term: tasks.columns.owner, details: owner === null ? <NoValue /> : ownerName(owner) },
       ]}
     />
+  );
+}
+
+/** What the task is: its facts, and for a call to a number not proved, all that one decides it by. */
+function WhatOf(props: Omit<Props, "now" | "onDismiss"> & { onDecided: () => void }) {
+  const { acting, onDecided, ...facts } = props;
+  const { task, subject } = facts;
+  if (task.facts.group !== "call_this_number") return <Facts {...facts} owner={acting.owner} />;
+  return (
+    <Suspense fallback={null}>
+      <AskDetail
+        {...{ task, subject, onDecided }}
+        facts={task.facts}
+        me={acting.me}
+        asked={acting.asked}
+        draw={(between) => <Facts {...facts} between={between} owner={acting.owner} />}
+      />
+    </Suspense>
   );
 }
 
@@ -138,38 +168,41 @@ export function TaskDrawer({ group, task, subject, now, acting, onDismiss }: Pro
     <Drawer
       titleId={titleId}
       title={subject}
-      sub={subOf(task, now)}
+      sub={headSubOf(task, now)}
       aside={<Left due={task.due} now={now} />}
       close={CLOSE}
       onDismiss={onDismiss}
       foot={
-        <div className={shared.foot}>
-          <div className={shared.footOwner}>
-            <TaskActions group={group} task={task} subject={subject} {...settling} />
+        // Pressed too late, there is nothing left to do with it.
+        acting.asked.stands !== null ? undefined : (
+          <div className={shared.foot}>
+            <div className={shared.footOwner}>
+              <TaskActions group={group} task={task} subject={subject} {...settling} />
+            </div>
+            <div className={shared.footStep}>
+              <SnoozeButton
+                group={group}
+                task={task}
+                mayAct={acting.mayOwn && acting.snoozable}
+                onSnoozed={(until) => {
+                  onDismiss();
+                  requestAnimationFrame(() => {
+                    if (acting.onSnoozed === undefined) acting.onClosed();
+                    else acting.onSnoozed(until);
+                  });
+                }}
+              />
+              {isWrittenTask(group) && acting.mayOwn && <StaffTaskDone task={task} onDone={done} primary />}
+              <DecideLink group={group} task={task} subject={subject} primary />
+              <BookFromTask task={task} subject={subject} primary onBooked={done} />
+              <CallClient task={task} subject={subject} primary />
+            </div>
           </div>
-          <div className={shared.footStep}>
-            <SnoozeButton
-              group={group}
-              task={task}
-              mayAct={acting.mayOwn && acting.snoozable}
-              onSnoozed={(until) => {
-                onDismiss();
-                requestAnimationFrame(() => {
-                  if (acting.onSnoozed === undefined) acting.onClosed();
-                  else acting.onSnoozed(until);
-                });
-              }}
-            />
-            {isWrittenTask(group) && acting.mayOwn && <StaffTaskDone task={task} onDone={done} primary />}
-            <DecideLink group={group} task={task} subject={subject} primary />
-            <BookFromTask task={task} subject={subject} primary onBooked={done} />
-            <CallClient task={task} subject={subject} primary />
-          </div>
-        </div>
+        )
       }
     >
       <div className={shared.detail}>
-        <Facts group={group} task={task} subject={subject} owner={acting.owner} />
+        <WhatOf {...{ group, task, subject, acting }} onDecided={done} />
         {(group === "upi_due" || group === "payment_owed") && (
           <div className={shared.acts}>
             {group === "payment_owed" && <PaymentLinkActions task={task} subject={subject} />}

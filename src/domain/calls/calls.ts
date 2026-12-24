@@ -2,10 +2,8 @@
 // at once, and does nothing the second time: each asks the state it changes from, and the try it is about.
 
 import { statusIn, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
-import { askedNotSql } from "../../lib/asked-not.ts";
 import { DAY_MS, MINUTE_MS } from "../../lib/durations.ts";
 import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
-import { hasNumberSql } from "../../lib/mobile.ts";
 import type { Rows } from "../../lib/rows.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import { isUnanswered, type CallTimes } from "../../policy/calls.ts";
@@ -15,8 +13,8 @@ import type { CallNews, EndedCall } from "../../providers/calling/index.ts";
 import { standsSql, wroteAtSql, type Bind } from "../flows/open-runs.ts";
 import type { Pass, Source } from "../flows/pass.ts";
 import { stepOf, versionOf } from "../flows/runs.ts";
-import { mayBeCalledSql } from "../messages/call-stops.ts";
 import { holdsNextSql, talkedSql } from "./call-tasks.ts";
+import { mayCallThemSql, mayRingSql } from "./who-may-be-called.ts";
 
 /** How many a minute asks the provider about, and how many it places. */
 const PER_MINUTE = 10;
@@ -60,9 +58,6 @@ export const stepSql = (c: string): string =>
   `(SELECT s.value FROM flow_versions v, json_each(v.definition, '$.steps') s
     WHERE v.flow_id = ${c}.flow_id AND v.version = ${c}.flow_version AND s.value ->> '$.id' = ${c}.flow_step)`;
 
-/** That the person `p` may be called at all. */
-const mayCallThemSql = `p.erased_at IS NULL AND ${hasNumberSql("p.mobile_e164")} AND NOT ${askedNotSql("p.id")} AND ${mayBeCalledSql("p.id")}`;
-
 /**
  * That call `c` is still wanted, now or later: its step waits for it, its time is not over, its person may be called, and
  * its run is there or may be opened again, as one is whose visit moved and is moved back.
@@ -73,15 +68,18 @@ const isWantedSql = (c: string, now: Date, bind: Bind): string =>
      WHERE d.run_id = ${c}.flow_run_id AND d.step = ${c}.flow_step AND d.made_id = ${c}.id AND d.state = 'waiting'
        AND (d.place_by IS NULL OR d.place_by > ${bind(now.toISOString())})
        AND (r.outcome IS 'superseded' OR (r.ended_at IS NULL AND COALESCE(${stepOf("r")}, d.step) = d.step))
-       AND ${mayCallThemSql})`;
+       AND ${mayCallThemSql("p")})`;
 
-/** That what started the run of call `c` still stands, and the visit the call is ahead of is booked for the time it was. */
-const runStandsSql = (c: string, { pass, sources }: Served, bind: Bind): string =>
-  `${standsSql(pass, sources, { id: `${c}.flow_run_id`, flow: `${c}.flow_id` }, bind)}
-   AND NOT EXISTS (SELECT 1 FROM flow_steps_done d JOIN flow_runs r ON r.id = d.run_id
+/** That the visit call `c` is ahead of, where it is of one, is booked for the time it was. */
+export const visitStandsSql = (c: string): string =>
+  `NOT EXISTS (SELECT 1 FROM flow_steps_done d JOIN flow_runs r ON r.id = d.run_id
      WHERE d.run_id = ${c}.flow_run_id AND d.step = ${c}.flow_step AND d.ahead_of IS NOT NULL AND NOT EXISTS (
        SELECT 1 FROM appointments a WHERE a.id = r.subject_id AND a.deleted_at IS NULL AND ${statusIn("a.status", VISIT_NOT_BEGUN)}
          AND strftime('%Y-%m-%dT%H:%M:%fZ', a.window_start) = d.ahead_of))`;
+
+/** That what started the run of call `c` still stands, and the visit the call is ahead of is booked for the time it was. */
+const runStandsSql = (c: string, { pass, sources }: Served, bind: Bind): string =>
+  `${standsSql(pass, sources, { id: `${c}.flow_run_id`, flow: `${c}.flow_id` }, bind)} AND ${visitStandsSql(c)}`;
 
 /**
  * That call `c`, under way, goes on: its person may be called, what started its run still stands, and nothing moved the
@@ -89,17 +87,18 @@ const runStandsSql = (c: string, { pass, sources }: Served, bind: Bind): string 
  * where ops stopped everyone in the flow since, whatever else had ended their run.
  */
 const goesOnSql = (c: string, served: Served, bind: Bind): string =>
-  `EXISTS (SELECT 1 FROM flow_runs r JOIN people p ON p.id = r.person_id WHERE r.id = ${c}.flow_run_id AND ${mayCallThemSql}
+  `EXISTS (SELECT 1 FROM flow_runs r JOIN people p ON p.id = r.person_id WHERE r.id = ${c}.flow_run_id AND ${mayCallThemSql("p")}
      AND ((r.ended_at IS NULL AND ${stepOf("r")} IS ${c}.flow_step)
        OR ${wroteAtSql("r")} >= strftime('%Y-%m-%dT%H:%M:%fZ', ${c}.placed_at, '-10 minutes'))
      AND NOT EXISTS (SELECT 1 FROM audit_log a WHERE a.subject_kind = 'flow' AND a.subject_id = r.flow_id
        AND a.action = 'flow.off' AND a.detail ->> '$.stopped' = 1 AND (a.at >= ${c}.placed_at OR a.at = r.ended_at)))
    AND ${runStandsSql(c, served, bind)}`;
 
-/** That it may be placed as things stand: what started its run still does, and the run is at its step. */
+/** That it may be placed as things stand: what started its run still does, the run is at its step, and the number may be rung. */
 const mayStillGoSql = (c: string, served: Served, bind: Bind): string =>
   `${isWantedSql(c, served.pass.now, bind)} AND ${runStandsSql(c, served, bind)}
-   AND EXISTS (SELECT 1 FROM flow_runs r WHERE r.id = ${c}.flow_run_id AND r.ended_at IS NULL AND ${stepOf("r")} IS ${c}.flow_step)`;
+   AND EXISTS (SELECT 1 FROM flow_runs r WHERE r.id = ${c}.flow_run_id AND r.ended_at IS NULL AND ${stepOf("r")} IS ${c}.flow_step)
+   AND EXISTS (SELECT 1 FROM people p WHERE p.id = ${c}.person_id AND ${mayRingSql("p")})`;
 
 /** That the person of call `c` had as many tries nobody took as a day may have, on a day of India's from `since` on. */
 const missedTheirFillSql = (c: string, since: string, { limits }: Served, bind: Bind): string =>
@@ -193,14 +192,28 @@ export function dropCalls({ db, now }: Pass) {
     .run();
 }
 
-/** Gives each step that waits what its call came to. One never placed has failed: the list has no other word. */
-export const giveResults = (db: D1Database) =>
+const isAskedSql = (c: string): string => `EXISTS (SELECT 1 FROM call_asks a WHERE a.call_id = ${c}.id)`;
+
+/** That call `c` was asked about and rang nobody, whatever the answer was: a yes or a proof may come too late to ring on. */
+export const askedInVainSql = (c: string): string => `(${c}.result IS NULL AND ${isAskedSql(c)})`;
+
+/** What a call Growth were asked about came to, by the step's `made_id`: what its last try did, or not called where it had none. */
+export const RUNG_OR_NOT = "COALESCE((SELECT c.result FROM calls c WHERE c.id = made_id), 'not_called')";
+
+/**
+ * Gives each step that waits what its call came to. One never placed has failed, or was not called where Growth were
+ * asked about it, whatever ended it: a stop, or a fall-off that took them off the step. `of` is whether to give them to
+ * every step, or to those of calls asked about alone.
+ */
+export const giveResults = (db: D1Database, of: "all" | "asked") =>
   db
     .prepare(
       `UPDATE flow_steps_done SET state = 'done', (result, at) =
-         (SELECT IIF(c.state = 'ended', c.result, 'failed'), c.ended_at FROM calls c WHERE c.id = flow_steps_done.made_id)
+         (SELECT CASE WHEN c.state = 'ended' THEN c.result WHEN ${askedInVainSql("c")} THEN 'not_called' ELSE 'failed' END,
+            c.ended_at FROM calls c WHERE c.id = flow_steps_done.made_id)
        WHERE state = 'waiting' AND (run_id, step) IN (SELECT w.run_id, w.step FROM flow_steps_done w
-         CROSS JOIN calls c ON c.id = w.made_id WHERE w.state = 'waiting' AND c.state IN ('ended', 'dropped'))`,
+         CROSS JOIN calls c ON c.id = w.made_id WHERE w.state = 'waiting' AND c.state IN ('ended', 'dropped')
+           AND ${of === "asked" ? isAskedSql("c") : "1"})`,
     )
     .run();
 
@@ -247,7 +260,8 @@ export const askAgain = (db: D1Database, call: Try & { readonly placed_at: strin
 
 /**
  * What a try came to, kept: due again in so many hours, or, with none, the end of the call. One placed that nobody took
- * counts among those of the day it was placed.
+ * counts among those of the day it was placed. One asked about that was not placed rang nobody, so it keeps what the try
+ * before came to, with what was said on that and when it ended, and is dropped at its end where there was none.
  */
 export function endTry(
   db: D1Database,
@@ -256,10 +270,15 @@ export function endTry(
   now: Date,
 ): D1PreparedStatement {
   const { result, seconds, transcript, note, answers, again } = ended;
+  const rangNobody = `(?3 = 'placing' AND ${isAskedSql("calls")})`;
   return db
     .prepare(
-      `UPDATE calls SET state = ?4, due_at = ?5, result = ?6, seconds = ?7, transcript = ?8, note = ?9, answers = ?10,
-         ended_at = ?11, ask_at = NULL,
+      `UPDATE calls SET state = IIF(?4 = 'ended' AND result IS NULL AND ${rangNobody}, 'dropped', ?4), due_at = ?5,
+         result = IIF(${rangNobody}, result, ?6), seconds = IIF(${rangNobody}, seconds, ?7),
+         transcript = IIF(${rangNobody}, transcript, ?8), note = IIF(${rangNobody}, note, ?9),
+         answers = IIF(${rangNobody}, answers, ?10),
+         placed_at = IIF(${rangNobody} AND result IS NOT NULL, ended_at, placed_at),
+         ended_at = IIF(${rangNobody} AND result IS NOT NULL AND ?4 = 'due', ended_at, ?11), ask_at = NULL,
          missed = CASE WHEN ?12 = 0 THEN missed WHEN missed_on IS ${PLACED_ON} THEN missed + 1 ELSE 1 END,
          missed_on = IIF(?12 = 0, missed_on, ${PLACED_ON}) WHERE id = ?1 AND tries = ?2 AND state = ?3`,
     )

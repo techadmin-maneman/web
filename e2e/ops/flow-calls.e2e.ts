@@ -43,6 +43,7 @@ const LIVE: Call = {
   going: { words: HEARD, approved: ARJUN, revision: GOING },
   new: null,
   standing: null,
+  leaves: null,
   history: [
     { words: HEARD, approved: ARJUN },
     { words: BEFORE, approved: NEHA },
@@ -56,6 +57,7 @@ const draftOf = (words: Words): Call => ({
   ...LIVE,
   new: { words, set: NEHA, approved: null, revision: NEWER },
   standing: "draft",
+  leaves: "heard",
   revision: NEWER,
 });
 const DRAFT = draftOf(NEW);

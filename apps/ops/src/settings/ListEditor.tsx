@@ -22,6 +22,7 @@ import { settings } from "../content/settings.ts";
 import { whoWords } from "../lib/who.ts";
 import { useSaid } from "../lib/said.ts";
 import { Moves } from "../lib/Moves.tsx";
+import { useListKeyboard } from "../lib/useListKeyboard.ts";
 import ordered from "../lib/moves.module.css";
 import styles from "./list-editor.module.css";
 
@@ -316,6 +317,7 @@ export function ListEditor(props: Props) {
   const off = list.retired;
   const [adding, setAdding] = useState(false);
   const { add, heading } = useHandBack(adding);
+  const keyboard = useListKeyboard<HTMLDivElement>(busy);
   const addButton = (
     <AddButton
       ref={add}
@@ -328,7 +330,7 @@ export function ListEditor(props: Props) {
   );
   return (
     <Panel titleId={`${props.id}-title`} title={title} actions={addButton} headingRef={heading}>
-      <div className={styles.body}>
+      <div {...keyboard} className={styles.body}>
         <p className={form.set}>{setLineOf(list)}</p>
         {withClient && <p className={form.set}>{copy.clientNote}</p>}
         <ol className={styles.items} data-roomed="">

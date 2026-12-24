@@ -13,7 +13,7 @@ import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { clientInReach } from "../../http/staff-access.ts";
 import { groupsSeenOf } from "../../http/task-board.ts";
-import { TOLD_RESULTS } from "../../policy/calls.ts";
+import { ASK_OUTCOMES, TOLD_RESULTS } from "../../policy/calls.ts";
 import { CHANNEL_CODES } from "../../policy/channels.ts";
 import { CONSENT_PURPOSES, CONSENT_SOURCES } from "../../policy/consents.ts";
 import { ASK_TYPES } from "../../policy/flow-asks.ts";
@@ -69,6 +69,17 @@ const TimelineLineSchema = z
               .strict(),
           )
           .openapi({ description: "What the call was to find out, with each answer; null for one not known." }),
+      })
+      .strict(),
+    z
+      .object({
+        ...line,
+        kind: z.literal("call_ask"),
+        flow: z.string().openapi({ description: "The name of the flow whose call it was." }),
+        nth: z.number().int().openapi({ description: "Which of the flow's calls it was, from 1." }),
+        outcome: z.enum(ASK_OUTCOMES).openapi({
+          description: "What came of a call to a number nobody had proved; passed is that nobody decided in time.",
+        }),
       })
       .strict(),
     z

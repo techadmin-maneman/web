@@ -12,7 +12,7 @@ import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import type { OpsReply } from "./answer.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
-import { callAsked, drafted, OPEN, wordsAsked } from "./fixtures/flows.ts";
+import { callAsked, drafted, FLOWS, OPEN, wordsAsked } from "./fixtures/flows.ts";
 import { heldBack } from "./form-drawer.ts";
 
 type Flow = typeof OPEN;
@@ -279,6 +279,7 @@ test("asks before typed words are left, and not where nothing was typed", async 
       () => button(drawer, CLOSE).click(),
       () => page.keyboard.press("Escape"),
       () => button(drawer, DISMISS.cancel).click(),
+      () => page.goBack(),
     ];
     for (const leave of leaves) {
       await leave();
@@ -293,6 +294,19 @@ test("asks before typed words are left, and not where nothing was typed", async 
     await expect(drawer).toHaveCount(0);
   }
 });
+
+for (const kind of ["message", "call"] as const)
+  test(`goes back a page by Back from a new ${kind}, once told to leave its words`, async ({ page }) => {
+    await open(page, { "GET /api/flows": json(FLOWS) });
+    await page.goto("/settings/flows");
+    await page.getByRole("link", { name: OPEN.name, exact: true }).click();
+    const drawer = await add(page, kind);
+    await field(drawer, copy.words).fill("Hello, is now a good time?");
+    await page.goBack();
+    await button(page.getByRole("dialog", { name: said.unsaved.asks }), said.unsaved.yes).click();
+    await expect(page).toHaveURL(/\/settings\/flows$/);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
 
 test("keeps the form open where someone makes a draft first, though what is live was being read", async ({ page }) => {
   let flow: Flow = drafted();

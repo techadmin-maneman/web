@@ -22,6 +22,7 @@ import { callSaid as copy } from "../content/call-said.ts";
 import { EDITING } from "../content/common.ts";
 import { said } from "../content/said.ts";
 import list from "../lib/moves.module.css";
+import { useListKeyboard } from "../lib/useListKeyboard.ts";
 import {
   askOf,
   inItsBox,
@@ -63,7 +64,7 @@ interface AskBoxesProps {
 /** One answer's boxes in its row: its name and its type, and beneath them the choices of a list. */
 export function AskBoxes({ control, typed, type, areChoices }: AskBoxesProps) {
   const [named, listed] = controlsOf(control, areChoices);
-  useTyped("answer", JSON.stringify(typed));
+  useTyped("answer", JSON.stringify(typed), control.id);
   return (
     <span className={styles.answer}>
       <TextInput
@@ -242,48 +243,21 @@ function AskRow({ ask, at, keep }: OneProps) {
   );
 }
 
-/**
- * The keyboard, once an answer is out: on the cross of the one now in its place, or the last, or on Add with none left;
- * on its own cross where it was refused.
- */
-function useCrosses(isHeld: boolean) {
-  const section = useRef<HTMLElement>(null);
-  const pressed = useRef<number | null>(null);
-  useEffect(() => {
-    if (isHeld || pressed.current === null || section.current === null) return;
-    const [at, on] = [pressed.current, document.activeElement];
-    pressed.current = null;
-    // Anything else pressed meanwhile keeps it.
-    if (on !== null && !on.contains(section.current) && !section.current.contains(on)) return;
-    const crosses = section.current.querySelectorAll<HTMLElement>("[data-cross]");
-    const next = crosses[Math.min(at, crosses.length - 1)];
-    // It stands where the last press was, and why that was refused has been brought into view.
-    (next ?? section.current.querySelector<HTMLElement>("button"))?.focus({ preventScroll: true });
-  }, [isHeld]);
-  return {
-    section,
-    press: (at: number) => {
-      pressed.current = at;
-    },
-  };
-}
-
 /** What the call finds out; `keep` is null where that only reads. */
 export function CallFinds({ asks, used, keep }: Omit<Adding, "keep"> & { readonly keep: Keep<Ask[]> | null }) {
   const [refused, setRefused] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
   // Whatever is on its way changes the words these would be kept with.
   const isHeld = useContext(Held) || busy;
-  const { section, press } = useCrosses(isHeld);
+  const keyboard = useListKeyboard<HTMLElement>(isHeld);
   const refusal = useRef<HTMLDivElement>(null);
   // The drawer's foot stands over the end of the list, so what is said there is brought clear of it.
   useEffect(() => {
     if (refused !== null) refusal.current?.scrollIntoView({ block: "center" });
   }, [refused]);
   if (asks.length === 0 && keep === null) return null;
-  const remove = (key: string, at: number) =>
+  const remove = (key: string) =>
     once(async () => {
-      press(at);
       setRefused(null);
       const answer = await keep?.(asks.filter((ask) => ask.key !== key));
       // The list is read again by then, so what is said is what it shows.
@@ -291,14 +265,14 @@ export function CallFinds({ asks, used, keep }: Omit<Adding, "keep"> & { readonl
       if (answer?.ok === false) setRefused(errorText(errors, answer));
     });
   return (
-    <section ref={section} className={classes(form.group, styles.finds)}>
+    <section {...keyboard} className={classes(form.group, styles.finds)}>
       <h3 className={form.ruleTitle}>{copy.finds.title}</h3>
       <ol className={styles.items}>
         {asks.map((ask, at) => (
           <li key={ask.key} className={keep === null ? undefined : list.item}>
             <AskRow ask={ask} at={at} keep={keep === null ? null : (next) => keep(asks.with(at, next))} />
             {keep !== null && (
-              <span className={list.moves}>
+              <span className={list.moves} data-moves="">
                 <IconButton
                   className={list.move}
                   d={ICONS.cross}
@@ -306,8 +280,7 @@ export function CallFinds({ asks, used, keep }: Omit<Adding, "keep"> & { readonl
                   label={copy.finds.remove(ask.name)}
                   title={copy.finds.remove(ask.name)}
                   disabled={isHeld}
-                  data-cross=""
-                  onClick={() => void remove(ask.key, at)}
+                  onClick={() => void remove(ask.key)}
                 />
               </span>
             )}
@@ -336,7 +309,7 @@ interface TriesBoxesProps {
 
 export function TriesBoxes({ control, typed, type, areHours }: TriesBoxesProps) {
   const [most, apart] = controlsOf(control, areHours);
-  useTyped("tries", JSON.stringify(typed));
+  useTyped("tries", JSON.stringify(typed), control.id);
   return (
     <span className={styles.boxes}>
       <span className={styles.pair}>

@@ -144,6 +144,27 @@ describe("an open sheet in the history", () => {
     expect(tab.paths()).toEqual(["/visits/1"]);
   });
 
+  it("takes out the entries of two that close together, the question and what it asked about", async () => {
+    const { enterSheet } = await load();
+    const [leaveAsked, leaveQuestion] = [enterSheet(() => undefined), enterSheet(() => undefined)];
+    leaveQuestion();
+    leaveAsked();
+    await settled();
+    expect(tab.paths()).toEqual(["/visits/1"]);
+  });
+
+  it("gives a person the Back it kept, once it and its question have closed", async () => {
+    const { backAfterSheets, enterSheet, go } = await load("/flows");
+    go("/flows/after");
+    const [leaveAsked, leaveQuestion] = [enterSheet(() => undefined), enterSheet(() => undefined)];
+    backAfterSheets();
+    leaveQuestion();
+    leaveAsked();
+    await vi.waitFor(() => {
+      expect(tab.paths()).toEqual(["/flows"]);
+    });
+  });
+
   it("opened while the last sheet’s entry is on its way out, waits for it to go and then has its own", async () => {
     const { enterSheet } = await load();
     const leave = enterSheet(() => undefined);

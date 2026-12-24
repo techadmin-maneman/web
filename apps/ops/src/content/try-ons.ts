@@ -32,6 +32,9 @@ const COLOURS: Readonly<Record<string, string | undefined>> = {
   white: "white",
 };
 
+/** "Crown": where they are losing hair; null for none kept. */
+export const stageNamed = (stage: string | null): string | null => STAGES[stage ?? ""] ?? null;
+
 /** "Crown, black", "Crown", or null where neither was kept. */
 export function tryOnChosen(stage: string | null, colour: string | null): string | null {
   const parts = [STAGES[stage ?? ""], COLOURS[colour ?? ""]].filter((part) => part !== undefined);

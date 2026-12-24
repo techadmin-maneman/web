@@ -22,7 +22,7 @@ import { backAsks, pastOf, shownOf, standsIn, standsOf, wordsFrom, type MessageW
 import { giveBack, SaidFoot } from "./SaidFoot.tsx";
 import { SaidHistory } from "./SaidHistory.tsx";
 import { ApprovedRow, SaidTop } from "./SaidTop.tsx";
-import { LANGUAGES, type Language, type StepSaid, type Which } from "./said.ts";
+import { LANGUAGES, type Language, type StepSaid, type Version, type Which } from "./said.ts";
 import { TestMessage } from "./TestMessage.tsx";
 import { Told } from "./Told.tsx";
 import { useTyped, useUnsaved } from "./Unsaved.tsx";
@@ -61,7 +61,7 @@ function LabelBox(props: {
   readonly type: (typed: string) => void;
 }) {
   const { control, language, longest, typed, type } = props;
-  useTyped(language, typed);
+  useTyped(language, typed, control.id);
   return (
     <TextInput
       {...control}
@@ -161,6 +161,29 @@ function StandingRows({ message, passed }: { message: MessageWords; passed: Said
   );
 }
 
+/** The words, the step's other rows and the words before, in the language and version chosen. */
+function MessageBody(
+  props: Pick<Props, "said" | "rows"> & {
+    readonly words: Words;
+    readonly message: MessageWords;
+    readonly within: (boxes: ReactNode) => ReactNode;
+    readonly kind: ReactNode;
+  },
+) {
+  const { words, message, said, rows, within, kind } = props;
+  const [chosen, setChosen] = useState<Language | null>(null);
+  const [version, setVersion] = useState<Version>("new");
+  // Beside the words going out now stands who approved those, and where they stand.
+  const read = version === "now" ? { ...message, new: null } : message;
+  return (
+    <>
+      {within(<SaidTop said={saidOf(message, words.keep)} onLanguage={setChosen} onVersion={setVersion} />)}
+      {rows(<StandingRows message={read} passed={said} />, kind)}
+      <History words={words} message={message} chosen={chosen} />
+    </>
+  );
+}
+
 /** The words it has had, in the language shown: the one chosen, or the one its drawer opened on. */
 function History(props: { words: Words; message: MessageWords; chosen: Language | null }) {
   const { words, message, chosen } = props;
@@ -242,12 +265,13 @@ interface Props {
 export function MessageDrawer({ page, said, title, above, isLocked, rows, remove }: Props) {
   const words = useMessageWords(said.template, page);
   const { loaded, words: message, approve, late } = words;
-  const [chosen, setChosen] = useState<Language | null>(null);
   const [isTesting, setTesting] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const approver = useRef<HTMLButtonElement>(null);
   const tester = useRef<HTMLButtonElement>(null);
-  const { leave, within, question } = useUnsaved();
+  const { leave, close, within, question } = useUnsaved(() => {
+    page.choose(null);
+  });
   const endTest = (who: string | null) => {
     setSentTo(who);
     setTesting(false);
@@ -300,21 +324,15 @@ export function MessageDrawer({ page, said, title, above, isLocked, rows, remove
       title={title}
       sub={page.flow.name}
       foot={loaded.state === "loading" || !(offers(words) || remove !== undefined) ? undefined : foot}
-      onClose={() => {
-        leave(() => {
-          page.choose(null);
-        });
-      }}
+      onClose={close}
     >
       {above}
       {message?.locked === true && !isLocked && <LockedElsewhere />}
       {late !== null && <Told tone="warning" words={late} />}
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={words.retry} requestId={loaded.requestId} />}
-      {within(message !== null && <SaidTop said={saidOf(message, words.keep)} onLanguage={setChosen} />)}
-      {loaded.state !== "loading" &&
-        rows(message && <StandingRows message={message} passed={said} />, kindOf(said, page, words))}
-      {message !== null && <History words={words} message={message} chosen={chosen} />}
+      {loaded.state !== "loading" && message === null && rows(null, kindOf(said, page, words))}
+      {message !== null && <MessageBody {...{ words, message, said, rows, within }} kind={kindOf(said, page, words)} />}
       {question}
     </FormDrawer>
   );

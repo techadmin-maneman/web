@@ -122,7 +122,7 @@ function CallBody({ page, step, call, words }: BodyProps) {
   return (
     <>
       {call !== null && <SaidTop said={saidOf(call, words.keep)} onLanguage={setLanguage} onVersion={setVersion} />}
-      {isOld && <Beneath key="old" {...rest} shown={going.words} keep={null} />}
+      {isOld && <Beneath key="old" {...rest} call={call && { ...call, new: null }} shown={going.words} keep={null} />}
       <TypedIn value={tell}>
         {/* With something typed in them they stay as they are, out of sight, while the old ones are read. */}
         {(!isOld || typedIn.size > 0) && (
@@ -170,6 +170,13 @@ function ApproveOne(props: {
   );
 }
 
+/** What the foot asks before the new words go; null where there are none to let go. */
+function discardOf({ discard }: Words, call: CallStanding | null) {
+  if (call === null || discard === null) return null;
+  const body = call.leaves === "waiting" ? callSaid.discard.bodyWaiting : callSaid.discard.body;
+  return { body, onYes: () => void discard(call) };
+}
+
 interface Props {
   readonly page: FlowPage;
   readonly step: Call;
@@ -187,7 +194,9 @@ export function CallDrawer({ page, step, title, above, remove }: Props) {
   const [isTesting, setTesting] = useState(false);
   const approver = useRef<HTMLButtonElement>(null);
   const tester = useRef<HTMLButtonElement>(null);
-  const { leave, within, question } = useUnsaved();
+  const { leave, close, within, question } = useUnsaved(() => {
+    page.choose(null);
+  });
   const endTest = () => {
     setTesting(false);
     giveBack(tester);
@@ -209,10 +218,7 @@ export function CallDrawer({ page, step, title, above, remove }: Props) {
       />
     );
   }
-  const discard =
-    call === null || words.discard === null
-      ? null
-      : { body: callSaid.discard.body, onYes: () => void words.discard?.(call) };
+  const discard = discardOf(words, call);
   const hasFoot =
     words.mayTest || approve !== null || discard !== null || remove !== undefined || words.refusal !== null;
   const foot = (
@@ -240,11 +246,7 @@ export function CallDrawer({ page, step, title, above, remove }: Props) {
       title={title}
       sub={page.flow.name}
       foot={loaded.state === "loading" || !hasFoot ? undefined : foot}
-      onClose={() => {
-        leave(() => {
-          page.choose(null);
-        });
-      }}
+      onClose={close}
     >
       {above}
       {call?.calls_on === false && (

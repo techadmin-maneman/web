@@ -122,8 +122,8 @@ export async function openBoard(
 export type BookBoardState = "you" | "area" | "visit" | "address" | "nots" | "listed" | "done";
 
 /**
- * Walks /book's board to a state, as a visitor would: the name and number, the pincode (Sector 65's for a visit,
- * Bandra's for the list), a start, the address, and the WhatsApp code the board takes any six digits for.
+ * Walks /book's board to a state, as a visitor would: the name and number, the WhatsApp code the board takes any six
+ * digits for, the pincode (Sector 65's for a visit, Bandra's for the list), a start and the address.
  */
 export async function bookBoardAt(page: Page, state: BookBoardState): Promise<void> {
   if (state === "you") return;
@@ -136,12 +136,14 @@ export async function bookBoardAt(page: Page, state: BookBoardState): Promise<vo
     .getByRole("checkbox", { name: /I agree to the/ })
     .locator(".bx")
     .click();
-  await board.getByRole("button", { name: /Book your free consultation/ }).click();
+  await board.getByRole("button", { name: "Continue", exact: true }).click();
+  await board.getByRole("textbox", { name: "WhatsApp code" }).fill("123456");
+  await board.getByRole("button", { name: "Confirm my number" }).click();
   if (state === "area") return;
   const listed = state === "nots" || state === "listed";
   await board.locator("#pin").fill(listed ? "400050" : "122018");
   await board.getByRole("button", { name: "Check", exact: true }).click();
-  if (state === "visit" || state === "nots") return;
+  if (state === "nots") return;
   if (state === "listed") {
     await board
       .getByRole("checkbox", { name: /You may contact me/ })
@@ -150,14 +152,14 @@ export async function bookBoardAt(page: Page, state: BookBoardState): Promise<vo
     await board.getByRole("button", { name: "Add me to the list" }).click();
     return;
   }
+  await board.getByRole("button", { name: "Book your free consultation" }).click();
+  if (state === "visit") return;
   await board.locator(".slot:not([disabled])").first().click();
   await board.getByRole("button", { name: "Continue", exact: true }).click();
   if (state === "address") return;
   await board.locator("#flat").fill("B-1204");
   await board.locator("#bld").fill("Palm Grove Society");
   await board.getByRole("button", { name: "Book the consultation" }).click();
-  await board.locator(".otp input").fill("123456");
-  await board.getByRole("button", { name: "Confirm and book" }).click();
 }
 
 /** The try-on's states as its board draws them, and the steps a visitor takes on the board to reach each. */

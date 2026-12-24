@@ -88,26 +88,30 @@ export const keptFrom = (typed: string, details: readonly Detail[]): string =>
 
 const timesIn = (text: string, mark: string): number => text.split(mark).length - 1;
 
-/** The details the words before had more often than these. */
-export const lacking = (kept: string, before: string, details: readonly Detail[]): readonly Detail[] =>
-  details.filter(({ mark }) => timesIn(kept, mark) < timesIn(before, mark));
+/** The details the words before had more often than these; of first words, which have none before, each not said. */
+export const lacking = (kept: string, before: string | null, details: readonly Detail[]): readonly Detail[] =>
+  details.filter(({ mark }) => timesIn(kept, mark) < (before === null ? 1 : timesIn(before, mark)));
 
 /** Why words may not be kept for what they fill in; null where that is what the words before filled in. */
-export function detailsRefusal(kept: string, before: string, details: readonly Detail[]): string | null {
+export function detailsRefusal(kept: string, before: string | null, details: readonly Detail[]): string | null {
   // A brace left once the details are out is a name nobody knows, a number typed by hand, or one never closed.
   const known = new Set(details.map(({ mark }) => mark));
   const rest = kept.replace(MARK, (mark) => (known.has(mark) ? "" : mark));
   const [stray] = /\{+[^{}]*\}*|\}+/.exec(rest) ?? [];
   if (stray !== undefined) return copy.unknown(stray.trim());
+  if (before === null) return null;
   const gone = lacking(kept, before, details);
   if (gone.length > 0) return copy.keep(gone.map(({ name }) => `{${name}}`));
   const extra = details.find(({ mark }) => timesIn(kept, mark) > timesIn(before, mark));
   return extra === undefined ? null : copy.once(`{${extra.name}}`);
 }
 
-/** The words a language's new ones answer to: those going out, or the English's where it has none yet. */
-export const writtenOver = ({ now, next }: StepSaid, language: Language): string =>
-  now[language] ?? now.en ?? next?.en ?? "";
+/**
+ * The words a language's new ones answer to: those going out, or the English's where it has none yet. Null for a step's
+ * first words of all, which say any of its details or none.
+ */
+export const writtenOver = ({ now, next }: StepSaid, language: Language): string | null =>
+  now[language] ?? now.en ?? (language === "en" ? null : (next?.en ?? null));
 
 /** Whether it has reached nobody yet, so nothing older goes out meanwhile. */
 export const isFirst = ({ now }: StepSaid): boolean => now.en === null && now.hi === null;

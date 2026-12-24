@@ -163,6 +163,7 @@ const RECORD_PLACES = {
   number_change: { table: "number_change_requests", city: cityOfItsClient },
   deletion_request: { table: "deletion_requests", city: cityOfItsClient },
   call: { table: "calls", city: cityOfItsClient },
+  call_ask: { table: "call_asks", city: cityOfItsClient },
   referral: { table: "referral_attributions", city: (row) => clientCity(`${row}.referred_person_id`) },
   consultation_request: { table: "consultation_requests", city: (row) => pincodeCity(`${row}.pincode`) },
   waitlist_entry: { table: "waitlist_entries", city: waitlistCitySql },

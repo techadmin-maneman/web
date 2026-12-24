@@ -20,7 +20,7 @@ const saying = (hi: string): CallWords => ({
 const past = { words: saying("नमस्ते {{1}}।"), approved: BY };
 const heard = { ...past, revision: GOING };
 const live: CallStanding = {
-  ...{ locked: false, going: heard, new: null, standing: null, history: [past], revision: GOING },
+  ...{ locked: false, going: heard, new: null, standing: null, leaves: null, history: [past], revision: GOING },
   ...{ longest: { script: 2000, name: 80 }, used_asks: [], calls_on: true },
 };
 const ENDED = {

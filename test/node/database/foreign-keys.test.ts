@@ -54,6 +54,7 @@ const HANDLED: Readonly<Record<string, string>> = {
   "call_wordings.flow_id -> flows": "deleted first, in the same batch",
   "flow_runs.flow_id -> flows": NEVER_IN_IT,
   "calls.flow_id -> flows": NEVER_IN_IT,
+  "call_asks.flow_id -> flows": NEVER_IN_IT,
   // An erasure's runs of a flow (src/domain/privacy/erasure-statements.ts).
   "flow_steps_done.run_id -> flow_runs": "deleted first, in the same batch",
   "calls.flow_run_id -> flow_runs": "blanked first, in the same batch",

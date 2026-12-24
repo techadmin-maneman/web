@@ -14,8 +14,11 @@ import { draftWrites, ITS_OWN, type Only } from "./drafts.ts";
 export type CallWordsMoved =
   /** `nothing` where there is none to approve, let go or go back to; `locked` where no one may change the flow. */
   | { readonly outcome: "done" | "conflict" | "nothing" | "language_missing" | "locked" }
-  /** The flow cannot hold them: it `asks` after an answer they no longer find out, or is `held` as it is by a lock. */
-  | { readonly outcome: "refused"; readonly why: "asks" | "held"; readonly problems: readonly string[] };
+  /**
+   * The flow cannot hold them: it `asks` after an answer they no longer find out, is `held` as it is by a lock, or its
+   * newest version could be kept as no `draft` before them either.
+   */
+  | { readonly outcome: "refused"; readonly why: "asks" | "held" | "draft"; readonly problems: readonly string[] };
 
 /** A change of a call's words, by the revision of the newest ones it was read at. */
 type Move = CallAt & { readonly revision: string };
@@ -92,7 +95,17 @@ async function put(db: D1Database, at: CallAt, given: Put, written: Written): Pr
       ...(isApproval ? { approves: { step: at.step, words } } : {}),
     };
     const made = await draftWrites(db, edit, then);
-    if (made.kind === "refused") return { outcome: "refused", why: "held", problems: made.problems };
+    if (made.kind === "refused") {
+      const asItWas = await draftWrites(db, {
+        ...written,
+        id: at.flow,
+        based_on: edit.based_on,
+        definition: flow.newest,
+      });
+      const had = new Set(asItWas.kind === "refused" ? asItWas.problems : []);
+      const why = made.problems.every((problem) => had.has(problem)) ? "draft" : "held";
+      return { outcome: "refused", why, problems: made.problems };
+    }
     if (made.kind !== "writes") return { outcome: made.kind === "moved" ? "conflict" : "locked" };
     writes = made.writes;
   }

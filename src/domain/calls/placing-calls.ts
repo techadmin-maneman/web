@@ -16,6 +16,7 @@ import { loadFlows, type TimedDone } from "../flows/timed.ts";
 import { leadStopStatements } from "../leads/stopped.ts";
 import { readsHindi } from "../messages/message-language.ts";
 import { toldToStop } from "../messages/stop-messages.ts";
+import { passAsks, settleAsks } from "./call-asks.ts";
 import {
   askAgain,
   callPlaced,
@@ -150,13 +151,18 @@ export async function serveCalls(
   const pass = await makePass();
   const { now } = pass;
   const served = { pass, sources, limits: await calling.limits() };
-  if (open) await endUnanswered(served);
+  if (open) {
+    await passAsks(pass);
+    await endUnanswered(served);
+  }
+  // What a call asked about came to in the minute before stands, though its step's time is over by now.
+  await giveResults(db, "asked");
   await letGo(pass);
   if (provider !== null)
     await each(pass, await callsToRead(served, provider.name), (call) =>
       readBack(pass, { ...calling, provider }, call),
     );
-  await giveResults(db);
+  await giveResults(db, "all");
   const messages: string[] = [];
   const flows = await loadFlows(db, ids);
   for (const { id, flow } of flows) {
@@ -165,6 +171,7 @@ export async function serveCalls(
   }
   if (provider !== null) await makeCalls(db, now);
   await dropCalls(pass);
+  await settleAsks(pass, provider !== null);
   if (provider !== null) {
     const due = await callsToPlace(served);
     await each(pass, due, (call) => place(served, { ...calling, provider }, call));

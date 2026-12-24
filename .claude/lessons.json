@@ -6025,6 +6025,225 @@
    "added": "2026-12-24",
    "ref": "test/dom/ops-flow-add-drawers.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M542",
+   "class": "api",
+   "triggers": [
+    "data",
+    "api"
+   ],
+   "check": "automated",
+   "text": "an id the Worker's own SQL makes for a row the console opens is a real UUID, as a route's z.uuid() refuses any other: the test lets the job make the row, then reads, assigns and snoozes it over the routes and finds its id in the audit log, never one it inserted itself",
+   "source": "Security FAIL on fd2db6016",
+   "added": "2026-12-24",
+   "ref": "test/worker/calls/asks-over-the-routes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M543",
+   "class": "person",
+   "triggers": [
+    "person",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a proof belongs to the number it was given for: rows a merge moves to a record that keeps another number prove nothing about that number; tested merged both ways, with a stranger's number on the record kept",
+   "source": "Logic and security FAIL on fd2db6016",
+   "added": "2026-12-24",
+   "ref": "test/worker/calls/asks-with-their-person.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M544",
+   "class": "timing",
+   "triggers": [
+    "jobs",
+    "data"
+   ],
+   "check": "automated",
+   "text": "an answer that comes after the last minute it could be acted on: the wait ends as never tried, not as tried and failed, whose path tells the person we rang; tested with a yes and a proof given after the hours close",
+   "source": "Logic FAIL on fd2db6016",
+   "added": "2026-12-24",
+   "ref": "test/worker/calls/call-asks.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M545",
+   "class": "the keyboard after a row goes",
+   "triggers": [
+    "ui",
+    "focus"
+   ],
+   "check": "automated",
+   "text": "buttons taken away by an answer, one's own or somebody else's that came first, hand the keyboard on (goOnFrom) on every screen that shows the row, a client's own page included; the test reads what has the focus after each",
+   "source": "UI FAIL on fd2db6016",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/tasks-call-asks.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M546",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a short state of two or three words, or a count and its noun, stays on one line at 390 wherever it is shown (a no-break space in the content module); the test measures its lines",
+   "source": "UI FAIL on fd2db6016",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/client-timeline.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M547",
+   "class": "messaging",
+   "triggers": [
+    "messaging",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a pattern that lets words through ends where the word or sentence ends, in Hindi too: a verb's stem also opens its future (करें, करेंगे), so an ask passes and a promise is held; tested with the longer forms and as a question",
+   "source": "Audit of fd2db6016",
+   "added": "2026-12-24",
+   "ref": "test/node/flows/flow-timing.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M549",
+   "class": "access",
+   "triggers": [
+    "data",
+    "api"
+   ],
+   "check": "automated",
+   "text": "whoever a board shows a task to can open and act on it: its detail and action routes take the same city rule as the list; tested as staff of one city",
+   "source": "Logic, fix round on fd2db6016",
+   "added": "2026-12-24",
+   "ref": "test/worker/calls/asks-over-the-routes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M550",
+   "class": "state",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "an answer told back as mine or somebody else's is right before who is signed in has been read, too: tested with a late whoami",
+   "source": "Review round 2 on b2c2fdaf7",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/tasks-call-asks.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M551",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a sentence for something gone (a 404) is true of every way it can have gone, somebody's answer an hour ago included",
+   "source": "Review round 2 on b2c2fdaf7",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/tasks-call-asks.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M552",
+   "class": "layout",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a sentence longer than a row's buttons stands on a line of its own beneath the row, as Snoozed's does, never beside them; no part of the row moves, by a mouse and by a finger (hasTouch, 44 px buttons), at 1440, 1280, 1024, 820 and 601",
+   "source": "Review round 3 on 88f766111",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/tasks-call-asks.e2e.ts",
+   "automate": "test",
+   "merged": [
+    "M539"
+   ]
+  },
+  {
+   "id": "M553",
+   "class": "layout",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a table's column of actions holds every button it can have, at a finger's size too, inside its own padding: measured at each width with a table",
+   "source": "Review round 3 on 88f766111",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/tasks-call-asks.e2e.ts",
+   "automate": "test",
+   "merged": [
+    "M540"
+   ]
+  },
+  {
+   "id": "M554",
+   "class": "logic",
+   "triggers": [
+    "code",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a result written from several places is held by one table of every way the thing ends, happened before or never, still at its step or gone from it: one that never happened says so, one that did keeps what it came to, and who was taken off the step goes on",
+   "source": "Review round 3 on 88f766111",
+   "added": "2026-12-24",
+   "ref": "test/worker/calls/how-asked-calls-end.test.ts",
+   "automate": "test",
+   "merged": [
+    "M541"
+   ]
+  },
+  {
+   "id": "M555",
+   "class": "state",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a line, box or row whose words load by themselves comes with them, never empty first: the Suspense stands around the frame, not inside it",
+   "source": "Worker's own look, 24 Dec 2026",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/tasks-call-asks.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M556",
+   "class": "logic",
+   "triggers": [
+    "code"
+   ],
+   "check": "automated",
+   "text": "who a step was not done for is asked at the check that reads the step, from what is written for it alone, never traced from the way they came: held over random valid flows beside a walk that knows only the rule",
+   "source": "Review round 4 on e6a6c5197",
+   "added": "2026-12-24",
+   "ref": "test/node/flows/not-called-flows.test.ts",
+   "automate": "test",
+   "merged": [
+    "M548"
+   ]
+  },
+  {
+   "id": "M558",
+   "class": "layout",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "every column of a table holds its longest real words, its heading and its buttons inside its own cell at every width that has the table, by mouse and touch, with a row of every kind drawn; a rule that lets words break is not enough: names and dates stay whole wherever there is room",
+   "source": "Review rounds 4 and 5 of who may be called: Due, then Who and Assigned, one column a round",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/tasks-call-asks.e2e.ts",
+   "automate": "test",
+   "merged": [
+    "M557"
+   ]
   }
  ]
 }

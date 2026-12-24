@@ -176,6 +176,10 @@
   font-size: var(--fs-13);
 }
 
+.top > svg {
+  flex: none;
+}
+
 .badges {
   display: flex;
   align-items: center;

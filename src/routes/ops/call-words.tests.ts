@@ -1,6 +1,6 @@
 // "Send a test" of a flow's call, behind Access (Growth; docs/decisions/0441-calls-in-the-flows.md): the approved words
-// rung on one of the team, and what came of it while its drawer is open. A number is never told or taken here, and the
-// call is kept nowhere (src/domain/calls/test-calls.ts).
+// rung on one of the team, and what came of it while its drawer is open. A number is never told or taken here, and what
+// came of the call is never stored (src/domain/calls/test-calls.ts).
 
 import { z } from "@hono/zod-openapi";
 import { placeTestCall, readTestCall, type TestCall } from "../../domain/calls/test-calls.ts";

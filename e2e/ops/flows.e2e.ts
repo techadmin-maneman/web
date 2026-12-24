@@ -8,16 +8,28 @@ import { answer, fails, json, type Answers } from "./fixtures.ts";
 import {
   AFTER_THE_DEMO,
   callAsked,
+  drafted,
   ENDS,
   FLOWS,
+  FOR_YES,
   SWAPPED,
   WITH_WHATSAPP,
   withVersion,
   wordsAsked,
 } from "./fixtures/flows.ts";
+import { allBut } from "./fixtures/whoami.ts";
 import { callSaid } from "../../apps/ops/src/content/call-said.ts";
 import { drawers } from "../../apps/ops/src/content/flow-drawers.ts";
-import { CHANGES, flowPage as copy, flows, OFTEN, PLACES, steps, tree } from "../../apps/ops/src/content/flows.ts";
+import {
+  CHANGES,
+  flowPage as copy,
+  flows,
+  OFTEN,
+  PLACES,
+  RESULTS,
+  steps,
+  tree,
+} from "../../apps/ops/src/content/flows.ts";
 import { shell } from "../../apps/ops/src/content.ts";
 import { states } from "../../packages/ui/words.ts";
 
@@ -112,6 +124,17 @@ test("says which flow has new words to see to, on the list and on the message's 
   await expect(at(page, "follow_up")).toContainText(copy.refused);
   await page.goto("/settings/flows");
   await expect(page.getByRole("row").filter({ hasText: DEMO })).toContainText(flows.newWords.draft);
+});
+
+test("keeps the icon whole on a message's card that is changed and has words to approve", async ({ page }) => {
+  const flow = drafted();
+  flow.draft_state?.changes.push({ change: "goes", step: "follow_up" });
+  const messages = flow.messages.map((said) => ({ ...said, new_words: "draft" }));
+  await open(page, { "GET /api/flows/{id}": json({ flow: { ...flow, messages } }) });
+  const card = at(page, "follow_up");
+  await expect(card).toContainText(copy.toApprove);
+  const icon = await boxOf(card.locator("svg").first());
+  expect(icon.width).toBe(icon.height);
 });
 
 test("says which flow has a step out of order, on the list and on its page", async ({ page }) => {
@@ -279,6 +302,48 @@ test("opens a call: what it says, what it finds out, its tries and its hours", a
   await drawer.getByText(drawers.languages.hi, { exact: true }).click();
   await expect(inDrawer(drawer, drawers.noHindiCall)).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("says on a call and in its drawer who waits for a yes, with the way to Tasks for those who may give it", async ({
+  page,
+}) => {
+  await open(page, { "GET /api/flows/{id}": json({ flow: FOR_YES }) });
+  await expect(at(page, "ring")).toContainText(copy.beingCalled(1));
+  await expect(at(page, "ring")).toContainText(copy.waitingForYes(2));
+  await at(page, "ring").click();
+  const drawer = drawerOf(page, "Call");
+  await expect(drawer.getByText(drawers.forYes(2))).toBeVisible();
+  const toTasks = drawer.getByRole("link", { name: drawers.openTasks, exact: true });
+  await expect(toTasks).toHaveAttribute("href", "/tasks");
+  await expect(toTasks).toHaveCSS("font-size", "13px");
+  expect((await boxOf(toTasks)).height).toBeGreaterThanOrEqual(44);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("says who waits for a yes with no way to Tasks for those who may not read what is asked", async ({ page }) => {
+  await open(page, {
+    "GET /api/flows/{id}": json({ flow: FOR_YES }),
+    "GET /api/whoami": allBut((call) => call === "GET /api/call-asks/{id}"),
+  });
+  await at(page, "ring").click();
+  const drawer = drawerOf(page, "Call");
+  await expect(drawer.getByText(drawers.forYes(2))).toBeVisible();
+  await expect(drawer.getByRole("link", { name: drawers.openTasks, exact: true })).toHaveCount(0);
+});
+
+test("says nothing of a yes on a call nobody waits at for one", async ({ page }) => {
+  await opened(page);
+  await expect(at(page, "ring")).not.toContainText(copy.waitingForYes(0).slice(1));
+  await at(page, "ring").click();
+  await expect(drawerOf(page, "Call")).toContainText("Hello, this is Mane Man.");
+  await expect(drawerOf(page, "Call").getByText(drawers.waitingNow, { exact: true })).toHaveCount(0);
+});
+
+test("draws the path of a call not made, and names it in the check's drawer", async ({ page }) => {
+  await open(page, { "GET /api/flows/{id}": json({ flow: FOR_YES }) });
+  await expect(at(page, "path:ended:1")).toContainText(String(RESULTS.not_called));
+  await at(page, "ended").click();
+  await expect(page.getByRole("dialog").getByRole("listitem").nth(1)).toContainText(String(RESULTS.not_called));
 });
 
 test("opens a branch, then a path, and from it the path's fall-off", async ({ page }) => {

@@ -80,6 +80,7 @@ import { registerOpsPurchasing } from "./purchasing.ts";
 import { registerOpsQuickReplies } from "./quick-replies.ts";
 import { registerOpsRecalls } from "./recalls.ts";
 import { registerOpsReferralChannels } from "./referral-channels.ts";
+import { registerOpsCallAsks } from "./call-asks.ts";
 import { registerOpsReferrals } from "./referrals.ts";
 import { registerOpsRemedies } from "./remedies.ts";
 import { registerOpsServiceArea } from "./service-area.ts";
@@ -195,6 +196,7 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   // Erasing a client from their page, the day they ask.
   registerOpsErasure,
   registerOpsProfile,
+  registerOpsCallAsks,
   registerOpsReferrals,
   // Partners who send us clients on their own code (docs/decisions/0123-partner-referral-channels.md).
   registerOpsPartnerStatements,

@@ -3,6 +3,7 @@
 // that has come, down the path a branch gives it, past a message that went or is too late. It stops at a wait to come, at
 // a message to send or whose hour has not come, or at an end.
 
+import { NOT_CALLED } from "./calls.ts";
 import { cameAt, cameIfBefore, hadCome, openSpan } from "./flow-times.ts";
 import { hasCome } from "./flow-changes.ts";
 import {
@@ -19,7 +20,15 @@ import {
   type Wait,
   type Walkable,
 } from "./flow-walk.ts";
-import { fallsOf, followsOf, reachedFrom, type Fall, type FlowDefinition, type FlowStep } from "./flows.ts";
+import {
+  conditionsOf,
+  fallsOf,
+  followsOf,
+  reachedFrom,
+  type Fall,
+  type FlowDefinition,
+  type FlowStep,
+} from "./flows.ts";
 
 /** A version that holds each run at a place. */
 type Placed = Pick<FlowDefinition, "steps" | "asides"> & { readonly falls: readonly Fall[] };
@@ -273,8 +282,9 @@ function askedFrom(flow: Placed, step: Action, run: RunNow, at: Clock): string {
 
 /** The step after one done already; undefined for one not done. */
 function pastDone(step: Action, run: RunNow): string | undefined {
-  if (step.off === true) return step.if_none ?? step.next;
   const result = run.done.get(step.id)?.result;
+  if (result === NOT_CALLED) return step.next;
+  if (step.off === true) return step.if_none ?? step.next;
   if (result === undefined) return undefined;
   return result === NOTHING_CAME ? (step.if_none ?? step.next) : step.next;
 }
@@ -284,6 +294,27 @@ function isCountedFrom(flow: Placed, step: Action, run: RunNow, at: Clock): bool
   if (run.done.has(step.id) || judgedBy(flow, step, run, at) === undefined) return false;
   const after = reachedFrom(new Map(flow.steps.map((each) => [each.id, each])), step.id);
   return flow.steps.some((each) => isWait(each) && countsFromStep(each) === step.id && after.has(each.id));
+}
+
+type Branch = Extract<FlowStep, { kind: "branch" }>;
+
+/** The calls a check asks about: what one came to, or what it found out. */
+function callsReadBy({ steps }: Placed, check: Branch): string[] {
+  const read = new Set(conditionsOf(check).flatMap((each) => ("step" in each ? each.step : [])));
+  return steps.flatMap(({ id, kind }) => (kind === "call" && read.has(id) ? id : []));
+}
+
+/**
+ * The step a check sends them to, as things stand. One that asks about a call still to be made, where a fall-off may
+ * bring them, waits for what it comes to. One that asks about a call not made, and has no path for them, ends their run:
+ * its way for the rest may say that we rang.
+ */
+function wayOf(flow: Placed, check: Branch, run: RunNow, at: Clock): { readonly next: string } | "waits" | "ends" {
+  const calls = callsReadBy(flow, check);
+  if (calls.some((id) => run.waiting.has(id))) return "waits";
+  const path = check.paths.find(({ when }) => when.some((each) => isMet(each, run, at.now)));
+  if (path !== undefined) return { next: path.next };
+  return calls.some((id) => run.done.get(id)?.result === NOT_CALLED) ? "ends" : { next: check.otherwise };
 }
 
 /**
@@ -330,7 +361,11 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reac
     }
     fell = false;
     if (isBranch(step)) {
-      id = step.paths.find(({ when }) => when.some((each) => isMet(each, run, at.now)))?.next ?? step.otherwise;
+      const way = wayOf(flow, step, run, at);
+      if (way === "waits") return stop();
+      // Come to its end, not taken out of: a visit moved since may still bring them back to the call.
+      if (way === "ends") return stop({ step: null, left: null, ended: "done" });
+      id = way.next;
       continue;
     }
     if (isWait(step)) {

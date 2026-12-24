@@ -32,6 +32,9 @@ const CLIENT_TAB: Partial<Record<Group, ClientTab>> = {
   call_not_known: "timeline",
 };
 
+/** Tasks opened on one kind, as Today's Needs you opens it. */
+export const kindPath = (kind: string): string => `/tasks?kind=${encodeURIComponent(kind)}`;
+
 /** The tab of the client's page a task of the group is about: Visits, unless the group is about something else. */
 export const taskTabOf = (group: Group): ClientTab => CLIENT_TAB[group] ?? "visits";
 

@@ -20,6 +20,7 @@ import { EDITING } from "../content/common.ts";
 import { drawers as copy, editing as words } from "../content/flow-drawers.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { Moves } from "../lib/Moves.tsx";
+import { useListKeyboard } from "../lib/useListKeyboard.ts";
 import list from "../lib/moves.module.css";
 import { askChoices, asksFor, keyOf, type Condition } from "./conditions.ts";
 import { laterThan, pathLine } from "./drawer-words.ts";
@@ -230,6 +231,7 @@ function Conditions({ page, step }: Omit<RowProps, "at">) {
   const { editing, flow } = page;
   const [refused, setRefused] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
+  const keyboard = useListKeyboard<HTMLOListElement>(busy);
   /** Keeps the flow as a press leaves it; null where it may not be pressed. */
   const press = (now: FlowDefinition) =>
     editing?.allows(now) === true
@@ -242,7 +244,7 @@ function Conditions({ page, step }: Omit<RowProps, "at">) {
   const last = step.paths.length - 1;
   return (
     <>
-      <ol className={styles.items}>
+      <ol {...keyboard} className={styles.items}>
         {step.paths.map(({ when }, at) => {
           const does = {
             onUp: at === 0 ? null : press(pathMoved(flow.definition, step.id, at, -1)),

@@ -2,7 +2,7 @@
 // before it went and what was said on a call, then what the flow's engine reads of the people in it
 // (@rules/policy/flow-answers.ts), but for what another of its paths asks already.
 
-import { CALL_RESULTS } from "@rules/policy/calls.ts";
+import { CALL_RESULTS, NOT_CALLED } from "@rules/policy/calls.ts";
 import { answersOf } from "@rules/policy/flow-answers.ts";
 import type { FlowStep } from "@rules/policy/flows.ts";
 import { readable } from "./branch-reads.ts";
@@ -12,7 +12,7 @@ import { nameWords, whenWords, type FlowRead } from "./step-words.ts";
 type Branch = Extract<FlowStep, { kind: "branch" }>;
 export type Condition = When[number];
 
-const RESULTS = { message: ["not_sent", "sent", "replied"], call: CALL_RESULTS } as const;
+const RESULTS = { message: ["not_sent", "sent", "replied"], call: [...CALL_RESULTS, NOT_CALLED] } as const;
 
 const ASKED = [
   { fact: "fit_booked" },

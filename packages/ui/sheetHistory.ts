@@ -24,25 +24,52 @@ function sheetAt(): number | null {
 /** True at an entry a sheet put in the history. */
 export const atSheetEntry = (): boolean => sheetAt() !== null;
 
-/** Steps back off a sheet's entry, remembering it is doing so until the browser says it has. */
+/** Whether the entry shown is that of a sheet no longer drawn. */
+function atLeftEntry(): boolean {
+  const number = sheetAt();
+  return number !== null && !openSheets.has(number);
+}
+
+/**
+ * Steps back off a sheet's entry, and off that of each sheet beneath it that left the page with it, remembering it is
+ * doing so until the browser says it has.
+ */
 function stepBack(): void {
   steppingBack = new Promise((resolve) => {
+    let timer = 0;
     const done = () => {
-      window.removeEventListener("popstate", done);
+      window.removeEventListener("popstate", stepped);
       window.clearTimeout(timer);
       steppingBack = null;
       resolve();
     };
-    const timer = window.setTimeout(done, WAIT_MS);
-    window.addEventListener("popstate", done);
+    const step = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(done, WAIT_MS);
+      window.history.back();
+    };
+    const stepped = () => {
+      if (atLeftEntry()) step();
+      else done();
+    };
+    window.addEventListener("popstate", stepped);
+    step();
   });
-  window.history.back();
 }
 
 /** Runs `change` once no sheet's entry is still being taken out, so that step back cannot undo the change. */
 export function afterSheets(change: () => void): void {
   if (steppingBack === null) change();
   else void steppingBack.then(change);
+}
+
+/** Goes Back for a person whose Back a sheet kept, once the sheets now closing have gone and their entries with them. */
+export function backAfterSheets(): void {
+  window.setTimeout(() => {
+    afterSheets(() => {
+      window.history.back();
+    });
+  });
 }
 
 /** Puts sheet `number`'s entry in the history: the one a sheet that has left the page put there, or a new one. */

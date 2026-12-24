@@ -32,6 +32,7 @@ export type TestOutcome =
   | "not_passed"
   | "no_language"
   | "off_allowlist"
+  | "messages_off"
   | "whatsapp_unavailable";
 
 /**
@@ -50,7 +51,7 @@ export async function sendTest(
   },
 ): Promise<TestOutcome> {
   const { message, language, to } = test;
-  if (!messaging.enabled || messaging.msg91 === null) return "whatsapp_unavailable";
+  if (!messaging.enabled || messaging.msg91 === null) return "messages_off";
   const found = await testMobileOf(db, to);
   if (typeof found === "string") return found;
   if (!onAllowlist(messaging, found.mobileE164)) return "off_allowlist";

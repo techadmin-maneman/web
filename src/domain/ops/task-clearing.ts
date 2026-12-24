@@ -84,6 +84,7 @@ export async function tasksBeforeClearing(basis: ClearingBasis, cleared: Clearin
 /** The client whose task a decision on each kind of record clears: the one the board names on that task. */
 const DECIDED_ON = {
   remedy: "SELECT person_id FROM remedies WHERE id = ?1",
+  call_ask: "SELECT person_id FROM call_asks WHERE id = ?1",
   grievance: "SELECT person_id FROM grievances WHERE id = ?1",
   number_change: "SELECT person_id FROM number_change_requests WHERE id = ?1",
   deletion_request: "SELECT person_id FROM deletion_requests WHERE id = ?1",

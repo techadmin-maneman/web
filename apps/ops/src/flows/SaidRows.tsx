@@ -7,6 +7,8 @@ import form from "@maneman/ui/forms.module.css";
 import type { FlowStep } from "@rules/policy/flows.ts";
 import type { ReactNode } from "react";
 import { drawers as copy, editing as words } from "../content/flow-drawers.ts";
+import { OpsLink } from "../frame/Shell.tsx";
+import { useAccess } from "../lib/access.ts";
 import { howLate } from "./drawer-words.ts";
 import { AfterRow, PickRow, StatusRow, type Pick } from "./EditRows.tsx";
 import { latesOf, messageGoes, messageLate } from "./flow-edit.ts";
@@ -89,6 +91,24 @@ export function CodeRows({ page, step }: { page: FlowPage; step: Message }) {
   );
 }
 
+/** Who waits at a call for a yes, and where Growth give it. */
+function ForYesRow({ page, id }: { page: FlowPage; id: string }) {
+  const { mayCall } = useAccess();
+  const people = page.flow.awaiting_yes[id] ?? 0;
+  if (people === 0) return null;
+  const value = (
+    <>
+      {copy.forYes(people)}
+      {mayCall("GET /api/call-asks/{id}") && (
+        <span className={styles.sub}>
+          <OpsLink to="/tasks">{copy.openTasks}</OpsLink>
+        </span>
+      )}
+    </>
+  );
+  return <ReadRow label={copy.waitingNow} value={value} />;
+}
+
 /** A call's rows but its words and what it finds out, around who approved those (./CallDrawer.tsx). */
 export function CallRows(props: { page: FlowPage; step: Call; late: ReactNode; tries: ReactNode; stands: ReactNode }) {
   const { page, step, late, tries, stands } = props;
@@ -98,6 +118,7 @@ export function CallRows(props: { page: FlowPage; step: Call; late: ReactNode; t
       {tries}
       <ReadRow label={copy.hours} value={upper(callHoursWords(page.flow, step))} />
       <AfterRow page={page} id={step.id} />
+      <ForYesRow page={page} id={step.id} />
       <ReadRow label={copy.consent} value={copy.consents.contact} />
       {stands}
       <StatusRow page={page} id={step.id} isOff={step.off === true} />

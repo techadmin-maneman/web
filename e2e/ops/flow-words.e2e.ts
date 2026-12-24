@@ -2,10 +2,11 @@
 // and gone back to in its drawer, and what they hold up as the flow is published. Every person and word is made up.
 
 import type { Locator, Page } from "@playwright/test";
+import { linesOfLastTwo } from "../holds.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, empty, fails, json, type Answers } from "./fixtures.ts";
-import { drafted, OPEN, wordsAsked } from "./fixtures/flows.ts";
+import { drafted, FLOWS, OPEN, wordsAsked } from "./fixtures/flows.ts";
 import { holding } from "./fixtures/whoami.ts";
 import { drawers, editing } from "../../apps/ops/src/content/flow-drawers.ts";
 import { said } from "../../apps/ops/src/content/said.ts";
@@ -151,6 +152,36 @@ test("keeps what was typed, and Cancel where it was, as Save goes once WhatsApp 
   expect((await cancel.boundingBox())?.x).toBe(place?.x);
 });
 
+test("asks before Back or Escape loses what is typed, and leaves by Back once told to", async ({ page }) => {
+  await answer(page, { "GET /api/flows": json(FLOWS) });
+  await open(page, OPEN);
+  await page.goto("/settings/flows");
+  await page.getByRole("link", { name: OPEN.name, exact: true }).click();
+  const change = page.getByRole("button", { name: `${EDITING.change} ${said.words}` });
+  const words = page.getByRole("textbox", { name: said.words });
+  const asks = page.getByRole("dialog", { name: said.unsaved.asks });
+  await at(page, "follow_up").click();
+  await change.click();
+  await words.fill("Hi {first name}, half a sentence");
+  await page.keyboard.press("Escape");
+  await button(asks, said.unsaved.no).click();
+  await expect(words).toBeFocused();
+  await page.goBack();
+  await expect(asks).toBeVisible();
+  await page.goBack();
+  await expect(asks).toHaveCount(0);
+  await expect(words).toHaveValue("Hi {first name}, half a sentence");
+  await page.keyboard.press("Escape");
+  await button(asks, said.unsaved.yes).click();
+  await expect(change).toBeFocused();
+  await change.click();
+  await words.fill("Hi {first name}, half a sentence");
+  await page.goBack();
+  await button(asks, said.unsaved.yes).click();
+  await expect(page).toHaveURL(/\/settings\/flows$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("counts what is left of the words at the box's start, where nothing is missing from it", async ({ page }) => {
   await open(page, OPEN);
   await at(page, "follow_up").click();
@@ -159,6 +190,22 @@ test("counts what is left of the words at the box's start, where nothing is miss
   const count = page.getByText(/characters left$/);
   await expect(count).toBeVisible();
   expect((await count.boundingBox())?.x).toBe((await words.boundingBox())?.x);
+});
+
+test("keeps the count on one line on a phone, beside a button for each detail not said", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const { message } = wordsAsked(FOLLOW_UP);
+  const friend = { number: 2, name: "friend’s name", en: "Kabir", hi: "कबीर" };
+  const first = {
+    ...{ ...rewritten(), details: [...message.details, friend] },
+    going: { en: null, hi: null, approved: null, revision: null },
+  };
+  await open(page, OPEN, { "GET /api/message-words/{message}": json({ message: first }) });
+  await at(page, "follow_up").click();
+  await page.getByRole("button", { name: `${EDITING.change} ${said.words}` }).click();
+  await page.getByRole("textbox", { name: said.words }).fill("Hi, thank you.");
+  await expect(button(page, said.add(friend.name))).toBeVisible();
+  expect(await linesOfLastTwo(page.getByText(/characters left$/))).toBe(1);
 });
 
 test("warns on the wait that makes a message's words untrue, and on no other step", async ({ page }) => {

@@ -3,11 +3,13 @@
 // focused either way; kept on Enter or Save and said saved beside it, put back on Escape or Cancel with nothing sent,
 // a refusal said under the box with the box still open, and words with nothing to press for a person who may only look.
 
-import { act, createElement } from "react";
+import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { EditableRow, HANDED_ON } from "../../packages/ui/EditableRow.tsx";
 import { ChangeInDialog } from "../../packages/ui/change-in-dialog.ts";
+import { Held } from "../../packages/ui/hold-open.ts";
+import { IconActions } from "../../packages/ui/icon-actions.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 const WORDS = { change: "Change", save: "Save", cancel: "Cancel", saved: "Saved", now: "Now" };
@@ -20,12 +22,16 @@ let answer: string | null | typeof HANDED_ON;
 let held: Promise<string | null | typeof HANDED_ON> | null;
 
 /** The row, in a drawer unless said to stand on a page. */
-function show({ mayChange = true, onPage = false } = {}) {
+function show({ mayChange = true, onPage = false, isConsole = false, isHeld = false } = {}) {
+  const inPlace = (row: ReactNode) =>
+    createElement(
+      IconActions.Provider,
+      { value: isConsole },
+      createElement(Held.Provider, { value: isHeld }, createElement(ChangeInDialog.Provider, { value: onPage }, row)),
+    );
   act(() => {
     root.render(
-      createElement(
-        ChangeInDialog.Provider,
-        { value: onPage },
+      inPlace(
         createElement(EditableRow<string>, {
           label: "Length",
           value: "90 min",
@@ -163,6 +169,23 @@ describe("a value and its Change", () => {
       await Promise.resolve();
     });
     expect(page.querySelector('[role="alert"]')?.textContent).toBe("Between 30 minutes and the length of a day.");
+  });
+
+  it("opens no box while its drawer sends something, and has the keyboard back while that is on its way", async () => {
+    show({ isConsole: true });
+    act(() => change()?.click());
+    type("75");
+    // Its own save holds the drawer till the row is read again.
+    show({ isConsole: true, isHeld: true });
+    await submit();
+    expect([sent, box()]).toEqual([["75"], null]);
+    expect(document.activeElement).toBe(change());
+    act(() => change()?.click());
+    expect([change()?.getAttribute("aria-disabled"), box()]).toEqual(["true", null]);
+    show({ isConsole: true });
+    expect(document.activeElement).toBe(change());
+    act(() => change()?.click());
+    expect(box()?.value).toBe("90");
   });
 
   it("says no refusal while what put it right is being saved", async () => {

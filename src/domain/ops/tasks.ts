@@ -39,7 +39,7 @@ import { LOST_AFTER_DAYS, lostIfDoneBy } from "../../policy/client-standing.ts";
 import { PATCH_RULE } from "../../policy/current-patch.ts";
 import { factsOf, type TaskFacts } from "./task-facts.ts";
 import { taskWithinReach } from "./task-reach.ts";
-import { isWrittenTask, keepsItsClient } from "../../policy/tasks.ts";
+import { keepsItsClient, saysWhenDue } from "../../policy/tasks.ts";
 import { QUEUES as KEPT_QUEUES, type Queue, type ReadAt } from "./task-queues.ts";
 import { STAFF_TASK_QUEUES } from "./staff-tasks.ts";
 import { snoozedNow, snoozeKey, type Asleep } from "./task-snoozes.ts";
@@ -388,10 +388,10 @@ export async function outstandingTasks(
 
 /**
  * The group's allowance from when it started waiting, or the visit it is about, whichever comes first; a task written
- * by hand, when its writer said.
+ * by hand when its writer said, and a call to decide on by the call's own time.
  */
 function dueOf(row: Row, since: string, sla: Slas): Date {
-  if (isWrittenTask(row.group) && row.due_by !== null) return new Date(row.due_by);
+  if (saysWhenDue(row.group) && row.due_by !== null) return new Date(row.due_by);
   const allowed = dueAt(new Date(since), row.group, sla);
   if (row.due_by === null) return allowed;
   const visit = new Date(row.due_by);

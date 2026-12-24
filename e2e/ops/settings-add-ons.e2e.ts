@@ -307,6 +307,15 @@ test.describe("add-ons in Settings", () => {
       add_ons: [{ ...DYE, visits: [...(before.add_ons[0]?.visits ?? []), own("replacement", "standard")] }],
     };
     const adding = changedBy(before, after);
+    // A frame that comes at once, as one may between the page being read again and being drawn again.
+    await page.addInitScript(() => {
+      window.requestAnimationFrame = (run) => {
+        queueMicrotask(() => {
+          run(performance.now());
+        });
+        return 0;
+      };
+    });
     await open(page, "/settings/services", {
       "GET /api/services": adding.read,
       "POST /api/add-ons/dye/services/replacement/standard/minutes": adding.write,

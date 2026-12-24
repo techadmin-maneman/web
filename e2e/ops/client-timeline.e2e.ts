@@ -5,10 +5,12 @@ import type { Page } from "@playwright/test";
 import { clients, states } from "../../apps/ops/src/content.ts";
 import { timeline as copy } from "../../apps/ops/src/content/timeline.ts";
 import { axeViolations } from "../a11y.ts";
+import { linesOfLastTwo } from "../holds.ts";
 import { expect, test } from "../support.ts";
 import { openClient, READ_RECORD, READ_TIMELINE, READ_TRANSCRIPT } from "./clients-fixtures.ts";
 import { CLIENT, fails, json, NEW_RECORD, type Answers } from "./fixtures.ts";
 import {
+  CALL_ASKS_STORY,
   CALL_TASKS_STORY,
   CALLS_STORY,
   LEAD_STORY,
@@ -176,6 +178,30 @@ test("tells what each of our assistant’s calls came to, under the contacts", a
   ]);
   await expect(filter(page, copy.kinds.contact)).toHaveText(/6$/);
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("tells what came of each call to a number nobody had proved, under the contacts, none opening", async ({
+  page,
+}) => {
+  await openStory(page, { [READ_TIMELINE]: json(CALL_ASKS_STORY) });
+  await expect(lines(page)).toHaveCount(CALL_ASKS_STORY.lines.length);
+  expect(await told(page)).toEqual([
+    ["Call turned down, number not proved · NehaNew lead, Second call10:22 am", null],
+    ["Not called, nobody decided in timeNew lead, First call3 pm", null],
+    ["Number proved, so the call went · RohitNew lead, First call10:22 am", null],
+    ["Call agreed, number not proved · NehaNew lead, First call10:22 am", null],
+  ]);
+  await expect(lines(page).getByRole("button")).toHaveCount(0);
+  await expect(filter(page, copy.kinds.contact)).toHaveText(/4$/);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("keeps a number not proved on one line on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openStory(page, { [READ_TIMELINE]: json(CALL_ASKS_STORY) });
+  const told = lines(page).getByText(/number not.proved/);
+  await expect(told).toHaveCount(2);
+  for (const each of await told.all()) expect(await linesOfLastTwo(each)).toBe(1);
 });
 
 test("tells the messages our flows sent beside their calls, under the contacts, each opening the chat", async ({

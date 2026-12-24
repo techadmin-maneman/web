@@ -2,7 +2,7 @@
 // a hand. Each is the console's client's (../api.ts), one function a route, so a call is found, and changed, in one
 // place.
 
-import type { Sent } from "@maneman/web-kit/api";
+import type { Sent, Success } from "@maneman/web-kit/api";
 import { client, type TaskGroup, type ClosableGroup } from "../api.ts";
 import type { paths } from "../api-schema.ts";
 import type { Department } from "@rules/policy/access.ts";
@@ -13,6 +13,9 @@ export type DoneAsked = NonNullable<paths["/api/tasks/done"]["get"]["parameters"
 
 /** Why a task is closed, and what its group asks besides. */
 type TaskClosing = Sent<paths["/api/tasks/{group}/{id}/close"]["post"]>;
+
+/** What Growth decide by, of a call to a number nobody has proved. */
+export type CallAsk = Success<paths["/api/call-asks/{id}"]["get"]>;
 
 export const tasksApi = {
   /** A task made a member of staff's, by their Access e-mail, or nobody's with null (ADR 0092). */
@@ -55,6 +58,10 @@ export const tasksApi = {
       path: { id },
       body: decision === "approved" ? { decision, leave_type: leaveType } : { decision },
     }),
+  callAsk: (id: string) => client.get("/api/call-asks/{id}", { path: { id } }),
+  /** Whether our assistant calls the number: the first answer stands, and how it stands is what comes back. */
+  decideAsk: (id: string, decision: "call" | "dont_call") =>
+    client.post("/api/call-asks/{id}/decision", { path: { id }, body: { decision } }),
   /** The open alerts ops have been told of, of the caller's own departments. */
   alerts: () => client.get("/api/alerts"),
   /** An alert marked done, under the caller's name. */
