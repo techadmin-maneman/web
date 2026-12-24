@@ -169,7 +169,7 @@ export const gstSplit = (exGst: string, gst: string) => keptWhole(`${exGst} + ${
  * (docs/prompts/phase2-backend.md, "Booking").
  */
 export const messages = {
-  // Beneath "Change", which moves or cancels: the message fits either.
+  // Beneath "Change visit", which moves or cancels: the message fits either.
   reschedule: (what: string, date: string) => `I’d like to change or cancel my ${what.toLowerCase()} on ${date}.`,
   note: (what: string, date: string) => `A note about my ${what.toLowerCase()} on ${date}: `,
   // A booking's opening words, which the day, the window, the client and the hair system follow (booking.asking).
@@ -195,21 +195,21 @@ export const empty = {
   },
   payments: {
     title: "Payments",
-    lines: ["Nothing to pay yet.", "Your demo is free."],
+    lines: ["Nothing to pay yet."],
   },
   // A consultation and fit in one visit, booked with nothing paid.
   paymentsOneVisit: {
     title: "Payments",
-    lines: ["Nothing to pay yet.", "Paid once you’re fitted."],
+    lines: ["Nothing to pay yet.", "You pay once you’re fitted."],
   },
   // The same, where the client approves and pays for the fit in the app before it starts (ADR 0358).
   paymentsOneVisitInApp: {
     title: "Payments",
-    lines: ["Nothing to pay yet.", "Paid in the app before your fit."],
+    lines: ["Nothing to pay yet.", "You pay in the app before your fit."],
   },
   paymentsFitted: {
     title: "Payments",
-    lines: ["No payments yet.", "Payments and invoices will appear here."],
+    lines: ["No payments yet."],
   },
   refer: {
     title: "Refer",
@@ -232,7 +232,7 @@ export const states = {
   offline: "No connection. Showing your last update.",
   // On a page the phone does not keep.
   offlineOnly: "No connection.",
-  waiting: "This page loads when you’re back online.",
+  waiting: "Loads when you’re back online.",
   error: {
     title: "We couldn’t load your account.",
     /** Said only when the phone has kept a Home with a visit on it. */
@@ -244,28 +244,28 @@ export const states = {
 
 /** What a disabled action waits for, one line beneath it (docs/prompts/client-redesign.md, "Copy"). */
 export const missing = {
-  pickDate: "Pick a date first.",
-  pickVisit: "Choose a visit first.",
-  pickHairSystem: "Choose your hair patch first.",
-  pickTime: "Pick a start time first.",
-  agreeTerms: "Tick the box to agree to the terms first.",
-  disputeWhy: "Say why the charge is wrong first.",
-  noteWords: "Write your note first.",
-  concernWords: "Say what your concern is first.",
-  discountCode: "Type a code first.",
-  codeDigits: "Enter all 6 digits.",
+  pickDate: "Pick a date",
+  pickVisit: "Choose a visit",
+  pickHairSystem: "Choose a hair patch",
+  pickTime: "Pick a time",
+  agreeTerms: "Agree to the terms",
+  disputeWhy: "Write a reason",
+  noteWords: "Write a note",
+  concernWords: "Write your concern",
+  discountCode: "Enter a code",
+  codeDigits: "Enter 6 digits",
   signOffChecks: "Tick all three to sign off.",
-  notRightWords: "Say what isn’t right first.",
+  notRightWords: "Say what’s wrong",
   raise: (about: boolean, words: boolean) => {
     if (!about && !words) return "Choose what it’s about, and say what’s happening.";
-    return about ? "Say what’s happening first." : "Choose what it’s about first.";
+    return about ? "Say what’s happening" : "Choose one";
   },
   questions: (stage: boolean, remedies: boolean) => {
     if (stage && remedies) return "Choose your stage, and what you’ve tried.";
-    return stage ? "Choose your stage first." : "Choose any remedies, or None.";
+    return stage ? "Choose your stage" : "Choose any, or None";
   },
-  updateWords: "Write your update first.",
-  reopenWords: "Say what’s happening now first.",
+  updateWords: "Write an update",
+  reopenWords: "Say what’s happening",
 } as const;
 
 export const errors = {
