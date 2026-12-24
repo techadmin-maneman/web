@@ -43,7 +43,7 @@ async function edit(message: TemplateName, language: ChatLanguage, changes: Part
 
 async function approve(message: TemplateName, who = ASHA) {
   const { next } = await messageWords(env.DB, message);
-  return approveWording(env.DB, { message, revision: next?.revision ?? "none", sentBy: AT }, who);
+  return approveWording(env.DB, { message, revision: next?.revision ?? "none", sentBy: AT, flows: [] }, who);
 }
 
 /** A language put back to the words clients get. */
@@ -367,10 +367,17 @@ describe("the approval", () => {
   it("by two people at once is one approval", async () => {
     await edit(DEMO, "en");
     const { next } = await messageWords(env.DB, DEMO);
-    const given = { message: DEMO, revision: next?.revision ?? "", sentBy: AT };
+    const given = { message: DEMO, revision: next?.revision ?? "", sentBy: AT, flows: [] };
     const both = await Promise.all([ASHA, VIKRAM].map((who) => approveWording(env.DB, given, who)));
     expect(both.map(({ outcome }) => outcome).sort()).toEqual(["approved", "conflict"]);
     expect(await audits()).toEqual(["message_words.set", "message_words.approve"]);
+    // And again, once those never reached WhatsApp.
+    await env.DB.prepare("UPDATE message_wording_texts SET status = 'refused', reason = 'NOT_RECEIVED'").run();
+    const lost = { ...given, revision: (await messageWords(env.DB, DEMO)).next?.revision ?? "" };
+    const again = await Promise.all([ASHA, VIKRAM].map((who) => approveWording(env.DB, lost, who)));
+    expect(again.map(({ outcome }) => outcome).sort()).toEqual(["approved", "conflict"]);
+    expect(await audits()).toEqual(["message_words.set", "message_words.approve", "message_words.approve"]);
+    expect(await wordingsOf(env.DB, DEMO)).toHaveLength(2);
   });
 
   it("is refused of words since changed, of none, and of a message with no Hindi", async () => {
@@ -378,7 +385,7 @@ describe("the approval", () => {
     await edit(DEMO, "en");
     const { next } = await messageWords(env.DB, DEMO);
     await edit(DEMO, "hi", {}, VIKRAM);
-    const stale = { message: DEMO, revision: next?.revision ?? "", sentBy: AT };
+    const stale = { message: DEMO, revision: next?.revision ?? "", sentBy: AT, flows: [] };
     expect(await approveWording(env.DB, stale, ASHA)).toEqual({ outcome: "conflict" });
     await env.DB.prepare("DELETE FROM message_wording_texts WHERE language = 'hi'").run();
     expect(await approve(DEMO)).toEqual({ outcome: "language_missing" });

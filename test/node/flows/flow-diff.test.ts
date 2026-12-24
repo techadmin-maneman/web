@@ -95,6 +95,53 @@ describe("what a draft changes", () => {
     expect(flowChanges(past(), past("ask"))).toEqual([]);
   });
 
+  it("is a skip that passes over other steps than it did, though it leads where it led", () => {
+    const skips = { ...days, until: { after: "visit", by: { days: 2 }, if_past: "week" } } as FlowStep;
+    const read = (...steps: FlowStep[]) => flow(hello, ...steps, end);
+    const held = read(skips, ask, nudge, week, last);
+    const told = { change: "past", step: "days" };
+    const asks: FlowStep = {
+      id: "asks",
+      kind: "branch",
+      paths: [{ when: [{ fact: "replacement" }], next: "end" }],
+      otherwise: "ask",
+    };
+    const between = [
+      read({ ...skips, next: "asks" } as FlowStep, asks, ask, nudge, week, last),
+      read(skips, ask, { ...nudge, next: "pause" }, wait("pause", 3, "week"), week, last),
+      read(skips, ask, { ...nudge, next: "end" }, week, last),
+      read(skips, { ...ask, paths: [] }, nudge, week, last),
+      read(skips, { ...ask, paths: [{ ...nudged, when: [{ fact: "replacement" }] }] }, nudge, week, last),
+      read(skips, { ...ask, otherwise: "week" }, week, last),
+    ];
+    for (const now of between) {
+      expect(flowChanges(held, now)).toContainEqual(told);
+      expect(flowChanges(now, held)).toContainEqual(told);
+    }
+    // Where nothing between is another step, and where all go on to the wait it skips to.
+    const same = [
+      read(skips, ask, { ...nudge, off: true }, week, last),
+      read(
+        { ...skips, until: { after: "visit", by: { days: 3 }, if_past: "week" } } as FlowStep,
+        ask,
+        nudge,
+        week,
+        last,
+      ),
+      read(skips, ask, nudge, { ...week, next: "pause" } as FlowStep, wait("pause", 8, "last"), last),
+      flow(message("first", "hello"), hello, skips, ask, nudge, week, last, end),
+      read({ ...skips, next: "week" } as FlowStep, week, last),
+    ];
+    for (const now of same) expect(flowChanges(held, now)).not.toContainEqual(told);
+    // One that leaves the flow misses all there is, as it did.
+    const leaves = { ...days, until: { after: "visit", by: { days: 2 }, if_past: "end" } } as FlowStep;
+    const left = [
+      read(leaves, ask, nudge, week, last),
+      read(leaves, { ...ask, paths: [] }, nudge, week, last),
+    ] as const;
+    expect(flowChanges(...left)).not.toContainEqual(told);
+  });
+
   it("is a path aside given another name, and what holds a message back", () => {
     const aside = (name: string) => ({ ...was, asides: [{ id: "lost", name, next: "last", falls: [] }] });
     expect(flowChanges(aside("Lost"), aside("Gone quiet"))).toEqual([{ change: "aside_named", aside: "lost" }]);

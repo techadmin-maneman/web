@@ -33,6 +33,16 @@ describe("where a message's new words stand", () => {
   };
   const refused = { ...hi, status: "refused" as const, reason: "it was deleted there" };
 
+  it("tells of the language WhatsApp refused before the one it never got", () => {
+    const lost = { ...en, status: "not_received" as const };
+    expect(says("refused", { en: lost, hi: refused })).toEqual([
+      "warning",
+      copy.notes.refused("Hindi", refused.reason),
+      "hi",
+    ]);
+    expect(says("not_received", { en: lost })).toEqual(["warning", copy.notes.lost("English"), "en"]);
+  });
+
   it("is said as they are written and wait", () => {
     expect(standsOf(message(null))).toEqual({ note: null });
     expect(says("draft", {})).toEqual(["info", copy.notes.draft, undefined]);

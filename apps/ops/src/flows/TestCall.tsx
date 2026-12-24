@@ -52,10 +52,12 @@ interface Props {
   readonly at: CallAt;
   readonly name: string;
   readonly call: CallStanding;
+  /** The words are others by now: read again over which the refusal is said, and the test closed. */
+  readonly onMoved: () => Promise<void>;
   readonly onClose: () => void;
 }
 
-export function TestCall({ at, name, call, onClose }: Props) {
+export function TestCall({ at, name, call, onMoved, onClose }: Props) {
   const [ended, setEnded] = useState<Ended | null>(null);
   const isOpen = useRef(true);
   useEffect(() => {
@@ -89,6 +91,10 @@ export function TestCall({ at, name, call, onClose }: Props) {
   const ring = async (to: string, who: string, language: Language): Promise<string | null> => {
     const from = new Date(apiNow()).toISOString();
     const placed = await api.test(at, { to, language, revision: words?.revision ?? "" });
+    if (!placed.ok && placed.code === "superseded") {
+      await onMoved();
+      return copy.test.moved;
+    }
     if (!placed.ok) return errorText(callSaid.test.errors(who), placed);
     const { state, call: id } = placed.body;
     const notCalling = state === "not_placed" ? NOT_PLACED : NOT_HEARD;

@@ -1,8 +1,9 @@
-// The messages of a draft that would go at a time their words deny (docs/decisions/0436-flows-as-data.md): ops change the
-// words or the wait before it is published. The words are read as they go out now (./time-words.ts).
+// The messages that would go at a time their words deny (docs/decisions/0436-flows-as-data.md): ops change the words or
+// the wait before a draft is published, and words are not approved that the waits in force deny. ./time-words.ts reads
+// them.
 
 import { textOf } from "./flow-edits.ts";
-import { waitsBefore } from "./flow-place.ts";
+import { countsFromStep, waitsBefore } from "./flow-place.ts";
 import type { Wait } from "./flow-walk.ts";
 import { reachedFrom, type FlowDefinition, type FlowStep } from "./flows.ts";
 import type { TimeNamed, TimeSaid } from "./time-words.ts";
@@ -20,7 +21,7 @@ export interface Untrue {
 
 /**
  * The waits that say when a message goes: those it is judged by, and any other on the way that counts from something
- * else, as nothing says which of those ends last.
+ * else, as nothing says which of those ends last. One counted from the message itself is for the next time it goes.
  */
 function heldBy(flow: FlowDefinition, message: Message): Wait[] {
   const byId = new Map(flow.steps.map((step) => [step.id, step]));
@@ -32,7 +33,10 @@ function heldBy(flow: FlowDefinition, message: Message): Wait[] {
   const from = new Set(before.map(countsOf));
   const others = flow.steps.filter(
     (step): step is Wait =>
-      step.kind === "wait" && reachedFrom(byId, step.id).has(message.id) && !from.has(countsOf(step)),
+      step.kind === "wait" &&
+      countsFromStep(step) !== message.id &&
+      reachedFrom(byId, step.id).has(message.id) &&
+      !from.has(countsOf(step)),
   );
   return [...before, ...others];
 }
@@ -43,14 +47,68 @@ const lengthOf = ({ until }: Wait): string => textOf("events" in until ? until :
 const goesBy = (message: Message, waits: readonly Wait[]): string =>
   textOf([message.goes, message.late, [...new Set(waits.map(lengthOf))].toSorted()]);
 
-/** How many days before the visit words that name a day are true. */
+/**
+ * How many hours before a visit, or after its start, are taken as its own day: no day of visits starts before 6 am
+ * (./slot-times.ts), and one late in the day has its message held to it as it is sent (../queues/messaging.ts).
+ */
+const SAME_DAY_HOURS = 6;
+/** How long before a visit "soon" is true, which is when a demo's reminder goes. */
+export const SOON_MINUTES = 120;
+
+type Timed = Exclude<Wait["until"], { events: unknown }>;
+type Far = { readonly minutes: number } | { readonly days: number };
+
+/** How far a wait is from its moment; null where a setting says. */
+function farOf({ by }: Timed): Far | null {
+  if ("days" in by) return typeof by.days === "number" ? { days: by.days } : null;
+  const [length, minutes] = "hours" in by ? [by.hours, 60] : [by.minutes, 1];
+  return typeof length === "number" ? { minutes: length * minutes } : null;
+}
+
+const DAY_HOURS = 24;
+
+/** Whether a wait after a visit ends on its day; null where that turns on the visit's own hour. */
+function isOnVisitDay(far: Far): boolean | null {
+  if ("days" in far) return far.days === 0;
+  if (far.minutes <= SAME_DAY_HOURS * 60) return true;
+  return far.minutes >= (DAY_HOURS - SAME_DAY_HOURS) * 60 ? false : null;
+}
+
+/** How many days before a visit, or the end of a client's credits, words that name a day are true. */
 const DAYS_BEFORE: Partial<Record<TimeNamed, number>> = { tomorrow: 1, today: 0 };
 
-/** Whether words that name a day are surely true, whatever the version in force had: it goes on that day before the visit, or not at all. */
-function isTrue({ time }: TimeSaid, message: Message, waits: readonly Wait[]): boolean {
-  const days = DAYS_BEFORE[time];
-  if (days === undefined || waits.length === 0 || message.late !== "same_day") return false;
-  return waits.every(({ until }) => "before" in until && "days" in until.by && until.by.days === days);
+function isTrueBefore(time: TimeNamed, late: Message["late"], isVisit: boolean, far: Far): boolean | null {
+  const day = DAYS_BEFORE[time];
+  if ("days" in far) {
+    // Sent late, on another day, the sender holds it back for its words.
+    if (day === far.days) return late === "same_day" || null;
+    return isVisit && (day !== undefined || time === "counted") ? false : null;
+  }
+  if (!isVisit || time === "since" || time === "either") return null;
+  // Nothing reads how many hours are counted: this near the visit they may be right.
+  if (time === "counted") return far.minutes > SOON_MINUTES ? false : null;
+  const isNear = far.minutes <= SAME_DAY_HOURS * 60;
+  // Further off, the day turns on the visit's own hour, until it can be no other.
+  if (!isNear && day !== undefined && far.minutes < (day + 1) * DAY_HOURS * 60) return null;
+  const holds = time === "today" ? isNear : time === "soon" && far.minutes <= SOON_MINUTES;
+  return holds && (late === "same_day" || late === "until_moment" || null);
+}
+
+function isTrueAfterVisit(time: TimeNamed, far: Far): boolean | null {
+  if (time === "today") return isOnVisitDay(far);
+  return time === "since" && "minutes" in far ? false : null;
+}
+
+/**
+ * Whether words that name a time are true of a message that goes after a wait, or not at all; null where nothing here
+ * says, as "a few weeks on" from a wait of days, or "answer soon" the day before.
+ */
+function isTrue(time: TimeNamed, { late }: Message, { until }: Wait): boolean | null {
+  if ("events" in until) return null;
+  const far = farOf(until);
+  if (far === null) return null;
+  if ("before" in until) return isTrueBefore(time, late, until.before === "visit", far);
+  return until.after === "visit" ? isTrueAfterVisit(time, far) : null;
 }
 
 /** Each message a draft would send at another time than the version in force, while its words name one; one switched off too, as it would go so once on again. */
@@ -65,9 +123,26 @@ export function untrueIn(
     if (step.kind !== "message" || before === undefined) return [];
     const [waits, had] = [heldBy(now, step), heldBy(was, before)];
     if (goesBy(step, waits) === goesBy(before, had)) return [];
-    const said = times.get(step.template)?.find((each) => !isTrue(each, step, waits));
+    const isSure = ({ time }: TimeSaid) => waits.length > 0 && waits.every((wait) => isTrue(time, step, wait) === true);
+    const said = times.get(step.template)?.find((each) => !isSure(each));
     if (said === undefined) return [];
     const known = new Set(had.map(lengthOf));
     return [{ step: step.id, word: said.word, wait: waits.find((wait) => !known.has(lengthOf(wait)))?.id ?? null }];
   });
+}
+
+/**
+ * The first time a message's words would deny in a flow as it stands, for words about to be approved or gone back to: so
+ * no message is held back as it is sent, unsaid, for words that never fitted. Null where none is surely untrue.
+ */
+export function deniedIn(flow: FlowDefinition, template: string, said: readonly TimeSaid[]): Untrue | null {
+  const found = flow.steps.flatMap((step): Untrue[] => {
+    if (step.kind !== "message" || step.template !== template) return [];
+    const waits = waitsBefore(flow, step.id);
+    return said.flatMap(({ time, word }) => {
+      const wait = waits.find((each) => isTrue(time, step, each) === false);
+      return wait === undefined ? [] : [{ step: step.id, word, wait: wait.id }];
+    });
+  });
+  return found[0] ?? null;
 }

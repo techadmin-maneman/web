@@ -2,19 +2,26 @@
 // switched off and on, and what is added to it. Every flow, person and count is made up.
 
 import type { Locator, Page, Route } from "@playwright/test";
-import { fallAdded, fallChanged, fallRemoved, OWN, removed, waitAdded } from "../../apps/ops/src/flows/flow-edit.ts";
+import {
+  fallAdded,
+  fallChanged,
+  fallRemoved,
+  OWN,
+  removed,
+  waitAdded,
+  waitPast,
+} from "../../apps/ops/src/flows/flow-edit.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, empty, fails, json, type Answers } from "./fixtures.ts";
+import { answer, fails, json, type Answers } from "./fixtures.ts";
 import { drafted, OPEN, wordsAsked } from "./fixtures/flows.ts";
 import { holding } from "./fixtures/whoami.ts";
 import { expectSending, heldBack } from "./form-drawer.ts";
+import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
 import { drawers, editing as words, supersededBy } from "../../apps/ops/src/content/flow-drawers.ts";
 import { flowChanges } from "../../src/policy/flow-diff.ts";
 import { FlowDefinition } from "../../src/policy/flows.ts";
 import { CHANGES, flowPage, flows, steps } from "../../apps/ops/src/content/flows.ts";
-import { said } from "../../apps/ops/src/content/said.ts";
-import { DISMISS, EDITING } from "../../packages/ui/words.ts";
 
 type Flow = typeof OPEN;
 
@@ -44,14 +51,6 @@ async function open(page: Page, flow: Flow, extra: (server: Server) => Answers =
   return server;
 }
 
-const FOLLOW_UP = "https://ops.maneman.test/api/message-words/consultation_follow_up_v3";
-/** The follow-up with new words in both languages, nobody having approved them. */
-function rewritten(): ReturnType<typeof wordsAsked>["message"] {
-  const { message } = wordsAsked(FOLLOW_UP);
-  const fresh = { text: "Hi {{1}}, thank you.", buttons: [], status: "draft" as const, reason: null, set: null };
-  return { ...message, standing: "draft", new: { en: fresh, hi: fresh, approved: null, went_out: null } };
-}
-
 /** Takes a write: keeps what it sent, leaves the flow as given, and answers with it, or refuses it by a code. */
 const takes =
   (server: Server, now: Flow, refused?: string) =>
@@ -60,6 +59,35 @@ const takes =
     server.flow = now;
     return (refused === undefined ? json({ flow: now }) : fails(409, refused))(route);
   };
+
+/** Whether a closed box cuts the words of what is chosen in it. */
+const isCut = (box: Locator): Promise<boolean> =>
+  box.evaluate((drawn: HTMLSelectElement) => {
+    const probe = document.createElement("span");
+    probe.style.cssText = `position:absolute;white-space:nowrap;font:${getComputedStyle(drawn).font}`;
+    probe.textContent = drawn.selectedOptions[0]?.text ?? "";
+    drawn.after(probe);
+    const { width } = probe.getBoundingClientRect();
+    probe.remove();
+    return width > drawn.clientWidth - 40;
+  });
+
+/** What a closed box shows of each of its choices, in whole words: no two may read the same, though a long one is cut. */
+async function tellsApart(select: Locator): Promise<void> {
+  const shown = await select.evaluate((drawn: HTMLSelectElement) => {
+    const pen = document.createElement("canvas").getContext("2d");
+    if (pen === null) throw new Error("nothing to measure with");
+    pen.font = getComputedStyle(drawn).font;
+    const fits = (words: string) => pen.measureText(words).width <= drawn.clientWidth - 40;
+    return [...drawn.options].map(({ text }) => {
+      const words = text.split(" ");
+      while (words.length > 1 && !fits(words.join(" "))) words.pop();
+      return words.join(" ");
+    });
+  });
+  expect(shown.length).toBeGreaterThan(1);
+  expect(shown.filter((words, at) => shown.indexOf(words) !== at)).toEqual([]);
+}
 
 async function add(page: Page, kind: keyof typeof words.add.kinds): Promise<void> {
   const opener = page.getByRole("button", { name: new RegExp(`^(${words.add.here}: .+|${words.add.step})$`) }).first();
@@ -105,80 +133,6 @@ test("publishes nothing while a check is not met, and says which", async ({ page
   await expect(drawer).toContainText(words.faults.approved(OPEN.name));
   await expect(drawer).not.toContainText(words.checks.approved);
   await expect(button(drawer, words.publish.yes)).toHaveCount(0);
-});
-
-test("opens the words to approve from where the flow is published, and comes back to it", async ({ page }) => {
-  await open(page, drafted([{ check: "new_words", step: "follow_up", standing: "draft" }]), () => ({
-    "GET /api/message-words/{message}": json({ message: rewritten() }),
-  }));
-  await button(page, words.publish.button).click();
-  const drawer = drawerOf(page, words.publish.button);
-  await expect(button(drawer, words.publish.yes)).toHaveCount(0);
-  await button(drawer, said.approve.title).click();
-  const approval = drawerOf(page, said.approve.title);
-  await expect(button(approval, said.approve.both)).toBeVisible();
-  await button(approval, DISMISS.cancel).click();
-  await expect(button(drawer, said.approve.title)).toBeFocused();
-});
-
-test("gives the keyboard back to what opened the approval, and the test", async ({ page }) => {
-  const server = { message: rewritten() };
-  await open(page, OPEN, () => ({
-    "GET /api/message-words/{message}": (route) => json(server)(route),
-    "GET /api/step-testers": json({ people: ["neha.kapoor@maneman.test"] }),
-  }));
-  await at(page, "follow_up").click();
-  await button(page, said.approve.title).click();
-  await button(drawerOf(page, said.approve.title), DISMISS.cancel).click();
-  await expect(button(page, said.approve.title)).toBeFocused();
-  server.message = wordsAsked(FOLLOW_UP).message;
-  await page.reload();
-  await at(page, "follow_up").click();
-  await button(page, said.test.title).click();
-  await expect(box(drawerOf(page, said.test.title), said.test.to)).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(button(page, said.test.title)).toBeFocused();
-});
-
-test("says who a test went to in the foot, which stays as tall as it was", async ({ page }) => {
-  await open(page, OPEN, () => ({
-    "GET /api/step-testers": json({ people: ["neha.kapoor@maneman.test"] }),
-    "POST /api/message-words/{message}/test": empty(),
-  }));
-  await at(page, "follow_up").click();
-  const opener = button(page, said.test.title);
-  const foot = opener.locator("..");
-  await expect(opener).toBeVisible();
-  const { height = 0 } = (await foot.boundingBox()) ?? {};
-  await opener.click();
-  const drawer = drawerOf(page, said.test.title);
-  await box(drawer, said.test.to).selectOption("neha.kapoor@maneman.test");
-  await button(drawer, said.test.send).click();
-  await expect(foot.getByText(said.test.sent("Neha Kapoor"))).toBeVisible();
-  expect((await foot.boundingBox())?.height).toBe(height);
-});
-
-test("counts what is left of the words at the box's start, where nothing is missing from it", async ({ page }) => {
-  await open(page, OPEN);
-  await at(page, "follow_up").click();
-  await page.getByRole("button", { name: `${EDITING.change} ${said.words}` }).click();
-  const words = page.getByRole("textbox", { name: said.words });
-  const count = page.getByText(/characters left$/);
-  await expect(count).toBeVisible();
-  expect((await count.boundingBox())?.x).toBe((await words.boundingBox())?.x);
-});
-
-test("warns on the wait that makes a message's words untrue, and on no other step", async ({ page }) => {
-  await open(page, drafted([{ check: "untrue", step: "follow_up", word: "tomorrow", wait: "two_days" }]));
-  const warning = page.getByText(drawers.untrue.change(1));
-  await at(page, "two_days").click();
-  await expect(drawerOf(page, drawers.titles.wait)).toContainText("says “tomorrow”.");
-  await expect(warning).toBeVisible();
-  expect(await axeViolations(page)).toEqual([]);
-  await page.keyboard.press("Escape");
-  await at(page, "few_hours").click();
-  await expect(drawerOf(page, drawers.titles.wait)).toContainText("3 hours after the demo");
-  await expect(warning).toHaveCount(0);
 });
 
 test("shows the changes and checks as they are now where someone changed the flow first", async ({ page }) => {
@@ -427,16 +381,7 @@ for (const size of [LAPTOP, PHONE]) {
     expect(await middle(cross)).toBe(await middle(asks));
     expect(await middle(leads)).toBeGreaterThan(await middle(asks));
     await second.selectOption({ label: "WhatsApp about launches not given" });
-    const cut = await asks.evaluate((drawn: HTMLSelectElement) => {
-      const probe = document.createElement("span");
-      probe.style.cssText = `position:absolute;white-space:nowrap;font:${getComputedStyle(drawn).font}`;
-      probe.textContent = drawn.selectedOptions[0]?.text ?? "";
-      drawn.after(probe);
-      const { width } = probe.getBoundingClientRect();
-      probe.remove();
-      return width > drawn.clientWidth - 40;
-    });
-    expect(cut).toBe(false);
+    expect(await isCut(asks)).toBe(false);
     expect(await axeViolations(page)).toEqual([]);
     await cross.click();
     await expect(second).toHaveCount(0);
@@ -541,6 +486,21 @@ test("says who changed the flow first where a row or an added step is refused, a
   await expect(added).toContainText(supersededBy("Neha"));
 });
 
+test("says an edit whose answer never came may have saved, and keeps what was typed", async ({ page }) => {
+  await open(page, OPEN, () => ({ "POST /api/flows/{id}/draft": (route) => route.abort("connectionreset") }));
+  await at(page, "few_hours").click();
+  const row = drawerOf(page, drawers.titles.wait);
+  await row
+    .getByRole("button", { name: /^(Edit|Change)/ })
+    .first()
+    .click();
+  const many = row.getByRole("textbox").or(row.getByRole("spinbutton"));
+  await many.fill("5");
+  await button(row, "Save").click();
+  await expect(row).toContainText(UNCONFIRMED);
+  await expect(many).toHaveValue("5");
+});
+
 test("only reads for a Care manager", async ({ page }) => {
   await open(page, drafted(), () => ({ "GET /api/whoami": holding("care_manager") }));
   for (const name of [words.publish.button, words.discard.button, words.turn.off, words.add.at(drawers.theStart)])
@@ -549,26 +509,6 @@ test("only reads for a Care manager", async ({ page }) => {
   const drawer = drawerOf(page, drawers.titles.wait);
   await expect(drawer).toContainText("3 hours after the demo");
   // Its Close alone: no row to change, nothing to remove.
-  await expect(drawer.getByRole("button")).toHaveCount(1);
-});
-
-test("only reads a message's words, new and past, for a Care manager", async ({ page }) => {
-  const past = (text: string) => ({ en: { text, buttons: [] }, hi: null, approved: null });
-  const history = [past("Hi {{1}}, your demo is done."), past("Hi {{1}}, how was the demo?")];
-  const server = { message: { ...rewritten(), history } };
-  await open(page, OPEN, () => ({
-    "GET /api/whoami": holding("care_manager"),
-    "GET /api/message-words/{message}": (route) => json(server)(route),
-  }));
-  await at(page, "follow_up").click();
-  const drawer = page.getByRole("dialog");
-  await expect(drawer).toContainText("thank you.");
-  await expect(drawer).toContainText("how was the demo?");
-  await expect(drawer.getByRole("button")).toHaveCount(1);
-  server.message = { ...wordsAsked(FOLLOW_UP).message, history };
-  await page.reload();
-  await at(page, "follow_up").click();
-  await expect(drawer).toContainText("how was the demo?");
   await expect(drawer.getByRole("button")).toHaveCount(1);
 });
 
@@ -587,4 +527,116 @@ test("offers no two places that read alike to a fall-off, new or there already",
   const drawer = drawerOf(page, drawers.titles.fall);
   await button(drawer, `Change ${drawers.theyGoTo}`).click();
   expect(await readAlike(drawer)).toEqual([]);
+  await tellsApart(box(drawer, drawers.theyGoTo));
+});
+
+test("offers a fall-off with steps of its own the flow's one end, once", async ({ page }) => {
+  const read = FlowDefinition.parse(OPEN.versions[0]?.definition);
+  const own = { at: "going_ahead:0", happens: "own_patch_unmarked", to: OWN } as const;
+  const definition = fallChanged(read, "going_ahead.unmarked", own, "added_end_1");
+  await open(page, { ...OPEN, versions: OPEN.versions.map((each) => ({ ...each, definition })) });
+  await at(page, "path:going_ahead:0").getByRole("button").first().click();
+  await drawerOf(page, drawers.titles.path).getByRole("button", { name: CHANGES.own_patch_unmarked }).click();
+  const drawer = drawerOf(page, drawers.titles.fall);
+  await button(drawer, `Change ${drawers.theyGoTo}`).click();
+  const ends = box(drawer, drawers.theyGoTo).locator("option", { hasText: new RegExp(`^${steps.ends.done}$`) });
+  await expect(ends).toHaveCount(1);
+  await expect(ends).toHaveAttribute("value", "end");
+});
+
+test("offers the next wait only where everyone comes to the same one", async ({ page }) => {
+  await open(page, OPEN);
+  const drawer = drawerOf(page, drawers.titles.wait);
+  for (const [wait, skips] of [
+    ["few_hours", [drawers.skips]],
+    // A branch follows it, with a wait on each path.
+    ["two_days", []],
+  ] as const) {
+    await at(page, wait).click();
+    await button(drawer, `Change ${drawers.ifPast}`).click();
+    const offered = box(drawer, drawers.ifPast).locator("option");
+    await expect(offered).toHaveText([drawers.goesStraightOn, ...skips, drawers.leaves]);
+    await page.reload();
+  }
+});
+
+test("names the wait a skip leads to past the next one, and offers the next one", async ({ page }) => {
+  const live = FlowDefinition.parse(OPEN.versions[0]?.definition);
+  const read = { id: OPEN.id, links: [], reminder_hour: 18 };
+  const skips = waitPast(live, "few_hours", "skip");
+  const wait = {
+    id: "nearer",
+    counted: { side: "after", moment: "visit" },
+    past: "on",
+    unit: "days",
+    many: 1,
+  } as const;
+  const definition = waitAdded({ ...read, definition: skips }, "few_hours", wait);
+  if (definition === null) throw new Error("no such edit");
+  await page.setViewportSize(LAPTOP);
+  const flow = { ...OPEN, versions: OPEN.versions.map((each) => ({ ...each, definition })) };
+  const server = await open(page, flow, (on) => ({ "POST /api/flows/{id}/draft": takes(on, drafted()) }));
+  await at(page, "few_hours").click();
+  const drawer = drawerOf(page, drawers.titles.wait);
+  await expect(drawer).toContainText(drawers.skipsTo("2 days after the demo"));
+  await button(drawer, `Change ${drawers.ifPast}`).click();
+  const past = box(drawer, drawers.ifPast);
+  await expect(past.locator("option:checked")).toHaveText(drawers.skipsTo("2 days after the demo"));
+  // Its box under its name, the whole line wide.
+  const [name, held] = [
+    await drawer.getByText(drawers.ifPast, { exact: true }).boundingBox(),
+    await past.boundingBox(),
+  ];
+  expect(held?.x).toBe(name?.x);
+  await past.selectOption({ label: drawers.skips });
+  await button(drawer, "Save").click();
+  await expect.poll(() => server.sent.length).toBe(1);
+  const [kept] = server.sent as { definition: { steps: { id: string; until?: { if_past?: string } }[] } }[];
+  expect(kept?.definition.steps.find(({ id }) => id === "few_hours")?.until?.if_past).toBe("nearer");
+});
+
+test("gives a row's long choices its whole line while it is changed, and leaves short ones beside the name", async ({
+  page,
+}) => {
+  await page.setViewportSize(LAPTOP);
+  await open(page, OPEN);
+  const changing = async (drawer: Locator, label: string) => {
+    await button(drawer, `Change ${label}`).click();
+    const select = box(drawer, label);
+    // The name's words, without the room its own padding gives beneath them.
+    const words = drawer.getByText(label, { exact: true });
+    const under = await words.evaluate((each) => parseFloat(getComputedStyle(each).paddingBottom));
+    const [name, held] = [await words.boundingBox(), await select.boundingBox()];
+    if (name === null || held === null) throw new Error(`no box for ${label}`);
+    return { select, below: Math.round(held.y - (name.y + name.height - under)), beside: Math.round(held.x - name.x) };
+  };
+  await at(page, "follow_up").click();
+  const message = drawerOf(page, "After the demo");
+  for (const label of [drawers.goes, drawers.howLate]) {
+    expect((await changing(message, label)).beside, label).toBeGreaterThan(100);
+    await page.keyboard.press("Escape");
+  }
+  const after = await changing(message, drawers.comesAfter);
+  // As far beneath its name as any field's box.
+  expect([after.beside, after.below]).toEqual([0, 8]);
+  await tellsApart(after.select);
+  await page.reload();
+  await at(page, "few_hours").click();
+  expect((await changing(drawerOf(page, drawers.titles.wait), drawers.ifPast)).beside).toBeGreaterThan(100);
+  await page.reload();
+  await button(page, flowPage.openAll).click();
+  await at(page, "path:may_follow:0").getByRole("button").first().click();
+  const path = drawerOf(page, drawers.titles.path);
+  const then = await changing(path, drawers.then);
+  expect(then.beside).toBe(0);
+  await tellsApart(then.select);
+  await page.reload();
+  await at(page, "path:going_ahead:0").getByRole("button").first().click();
+  await path.getByRole("button", { name: CHANGES.own_patch_unmarked }).click();
+  for (const label of [drawers.whileOn, drawers.if, drawers.theyGoTo]) {
+    const { select, beside } = await changing(drawerOf(page, drawers.titles.fall), label);
+    expect(beside, label).toBe(0);
+    await tellsApart(select);
+    await page.keyboard.press("Escape");
+  }
 });

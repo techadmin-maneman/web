@@ -8,6 +8,7 @@ import { callSaid } from "../../apps/ops/src/content/call-said.ts";
 import { said as copy } from "../../apps/ops/src/content/said.ts";
 import { ApproveAll } from "../../apps/ops/src/flows/ApproveAll.tsx";
 import type { CallStanding } from "../../apps/ops/src/flows/call-said.ts";
+import type { FlowView } from "../../apps/ops/src/flows/flow-view.ts";
 import type { MessageWords } from "../../apps/ops/src/flows/message-said.ts";
 import type { ToApprove } from "../../apps/ops/src/flows/said.ts";
 import { contractChecked } from "./contract-fetch.ts";
@@ -97,7 +98,8 @@ beforeEach(async () => {
 });
 const open = (steps: readonly ToApprove[] = STEPS) =>
   act(async () => {
-    root.render(createElement(ApproveAll, { name: "After the demo", steps, reread, onClose }));
+    const flow = { name: "After the demo", version: 1, versions: [] } as unknown as FlowView;
+    root.render(createElement(ApproveAll, { flow, steps, reread, onClose }));
     await answered();
   });
 afterEach(() => {
@@ -136,9 +138,20 @@ describe("a flow's new words approved together", () => {
     expect(text()).toContain(copy.approve.moved);
     expect(text()).toContain("Any questions?");
     expect(text()).not.toContain("Thank you.");
+    // The one left is named, though no heading of its own stands over it.
+    expect(text()).toContain("First nudge");
+    expect(text()).not.toContain("After the demo");
     await press(copy.approve.both);
     expect(approved.at(-1)).toEqual(["first_nudge_v1", LATER]);
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("say which one somebody else approved first, those left as they were", async () => {
+    kept = kept.map((each) => (each.revision === FIRST ? { ...each, standing: "with_whatsapp" } : each));
+    await press(copy.approve.all);
+    expect(text()).toContain(`“Follow-up”: ${copy.approve.approved}`);
+    expect(text()).toContain("Still thinking?");
+    expect(text()).not.toContain(copy.approve.moved);
   });
 
   it("close at once where nothing is left to approve as they open", async () => {
@@ -188,11 +201,24 @@ describe("a flow's new words approved together", () => {
       expect(text()).not.toContain("Thank you.");
     });
 
+    it("say that somebody else approved it first, by its name, over those still here", async () => {
+      act(() => {
+        root.render(null);
+      });
+      await open([CALL, ...STEPS]);
+      ring = { ...ring, standing: "approved" };
+      answerCall = () => Response.json({ error: { code: "superseded", request_id: "r" } }, { status: 409 });
+      await press(copy.approve.all);
+      expect(text()).toContain(`“First call”: ${copy.approve.approved}`);
+      expect(text()).toContain("Still thinking?");
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
     it("say which was refused and why, in a call's own words", async () => {
       const error = { code: "invalid_request", request_id: "r", fields: ["flow"] };
       answerCall = () => Response.json({ error }, { status: 400 });
       await press(copy.approve.all);
-      expect(text()).toContain(`First call: ${callSaid.errors.flow}`);
+      expect(text()).toContain(`“First call”: ${callSaid.errors.flow}`);
     });
   });
 });

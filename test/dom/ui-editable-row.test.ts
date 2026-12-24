@@ -190,6 +190,16 @@ describe("a value and its Change", () => {
     expect(box()?.getAttribute("aria-describedby")).toBe(refusal?.id);
   });
 
+  it.each([false, true])("keeps an open box once its value may no longer be changed, on a page: %s", (onPage) => {
+    show({ onPage });
+    act(() => change()?.click());
+    type("20");
+    show({ onPage, mayChange: false });
+    expect(box()?.value).toBe("20");
+    act(() => buttonNamed("Cancel")?.click());
+    expect([box(), change()]).toEqual([null, null]);
+  });
+
   // A city switched off asks first, beneath the rows: its row said Saved while nothing was (ADR 0327).
   it("closes, saying nothing, where a question of its own asks before anything is kept", async () => {
     answer = HANDED_ON;

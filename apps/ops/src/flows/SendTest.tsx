@@ -11,6 +11,7 @@ import { useState, type ReactNode } from "react";
 import { said as copy } from "../content/said.ts";
 import { KeySelect } from "./KeySelect.tsx";
 import { LANGUAGES, type Language } from "./said.ts";
+import { Told } from "./Told.tsx";
 import styles from "./said.module.css";
 
 interface Props {
@@ -63,13 +64,7 @@ export function SendTest({ name, people, languages, send, sending, onSent, onClo
   return (
     <FormDrawer title={copy.test.title} sub={name} busy={busy} foot={foot} onClose={onClose}>
       {busy && sending !== undefined && <div className={styles.note}>{sending(who)}</div>}
-      {refusal !== null && (
-        <div className={styles.note}>
-          <Notice tone="bad">
-            <span role="alert">{refusal}</span>
-          </Notice>
-        </div>
-      )}
+      {refusal !== null && <Told tone="bad" words={refusal} />}
       <div className={form.fields}>
         <Field label={copy.test.to} className={form.field} error={isMissing ? copy.test.missing : null} announce>
           {(control) => (

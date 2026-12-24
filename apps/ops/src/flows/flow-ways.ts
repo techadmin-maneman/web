@@ -188,6 +188,35 @@ export function openingAt(flow: FlowRead, place: string): Opening | null {
   return { now: follows, lead: (was, to) => leadWays(was, block.exits, to) };
 }
 
+/** Whether a place is where a step stands now: all who come to it come that way, whatever falls off to it. */
+export function standsAt(flow: FlowRead, id: string, place: string): boolean {
+  const opening = openingAt(flow, place);
+  if (opening?.now !== id) return false;
+  if (place === "start") return true;
+  const its = blockOf(flow, id)?.ids;
+  const led = opening.lead(flow.definition, "");
+  const others = [led.steps[0]?.id, ...(led.asides ?? []).map(({ next }) => next)];
+  withWays(led, ({ step }, to) => {
+    if (its?.has(step) !== true) others.push(to);
+    return to;
+  });
+  return !others.includes(id);
+}
+
+/** The wait every way on from a step meets first; undefined where they meet different ones, or one of them meets none. */
+export function waitAhead(flow: FlowDefinition, from: string): string | undefined {
+  const steps = stepsById(flow);
+  const met = new Set<string>();
+  const left = new Set([from]);
+  for (const id of left) {
+    const step = steps.get(id);
+    if (step === undefined || step.kind === "wait" || step.kind === "end") met.add(id);
+    else for (const next of followsOf(step)) left.add(next);
+  }
+  const [first] = met;
+  return met.size === 1 && steps.get(first ?? "")?.kind === "wait" ? first : undefined;
+}
+
 /** What a fall-off can watch: the whole flow, a path aside or a branch's path; nothing where the flow has none at all. */
 export function watchable(flow: FlowDefinition): string[] {
   if (flow.falls === undefined) return [];

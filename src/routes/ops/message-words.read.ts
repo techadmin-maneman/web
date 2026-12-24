@@ -2,11 +2,9 @@
 
 import type { Context } from "hono";
 import type { ApprovedButton, TemplateForm } from "../../config/approved-templates.ts";
-import { isKnownTemplate } from "../../config/message-templates.ts";
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
-import { listFlows } from "../../domain/flows/flows.ts";
-import { flowMessages, hidesALock, type SentBy } from "../../domain/messages/flow-messages.ts";
-import { ownMessage, type OwnMessageRow } from "../../domain/messages/own-messages.ts";
+import type { HeldMessage } from "../../domain/flows/held-message.ts";
+import type { OwnMessageRow } from "../../domain/messages/own-messages.ts";
 import { bookingPageOf } from "../../domain/messages/own-words.ts";
 import { detailsOf } from "../../domain/messages/template-samples.ts";
 import { firstHindiOf, inParams, labelIsLocked } from "../../domain/messages/wording-edits.ts";
@@ -19,44 +17,9 @@ import {
   type WordingText,
 } from "../../domain/messages/wordings.ts";
 import type { AppEnv } from "../../http/context.ts";
-import {
-  isOwnMessage,
-  LONGEST_LABEL,
-  LONGEST_MESSAGE,
-  OWN_DETAILS,
-  withoutBookingLink,
-  type WordedMessage,
-} from "../../policy/own-messages.ts";
+import { LONGEST_LABEL, LONGEST_MESSAGE, OWN_DETAILS, withoutBookingLink } from "../../policy/own-messages.ts";
 
 type Ops = Context<AppEnv>;
-
-/** A message whose words the console reads and changes. */
-export interface Held {
-  readonly message: WordedMessage;
-  /** What it is, for one ops wrote, about a visit where every flow that sends it is; null for the app's own. */
-  readonly own: OwnMessageRow | null;
-  /** The flow and the step that send it; null for one ops wrote that is in no flow yet. */
-  readonly sentBy: SentBy | null;
-  /** Whether no one may change its words. */
-  readonly locked: boolean;
-}
-
-/** A message a flow sends, by the step that does, or one ops wrote, in a flow or not; null for any other. */
-export async function heldMessage(c: Ops, message: string): Promise<Held | null> {
-  if (!isKnownTemplate(message) && !isOwnMessage(message)) return null;
-  const [flows, own] = await Promise.all([
-    listFlows(c.env.DB, c.var.deps.now(), c.var.log),
-    isOwnMessage(message) ? ownMessage(c.env.DB, message) : null,
-  ]);
-  const sent = flowMessages(flows).get(message);
-  if (own === null && (sent === undefined || isOwnMessage(message))) return null;
-  return {
-    message,
-    own: own && { ...own, aboutVisit: sent?.aboutVisit ?? own.aboutVisit },
-    sentBy: sent ?? null,
-    locked: sent?.locked ?? flows.some(hidesALock),
-  };
-}
 
 const buttonsOf = ({ buttons }: TemplateForm) =>
   buttons.map((button: ApprovedButton) => ({
@@ -75,7 +38,7 @@ function statusOf(text: WordingText): Exclude<WordingText["status"], "asked"> | 
 const ownDetails = ({ aboutVisit }: OwnMessageRow): number[] =>
   Object.values(OWN_DETAILS).filter((number) => aboutVisit || number !== OWN_DETAILS.visit_day);
 
-export async function asItStands(c: Ops, { message, own, locked }: Held) {
+export async function asItStands(c: Ops, { message, own, locked }: HeldMessage) {
   const { going, goingApproved, goingRevision, history, next } = await messageWords(c.env.DB, message);
   // A copy of one of the app's says that one's details, and is read as that one is.
   const opsOwn = own?.copiedFrom === null ? own : null;

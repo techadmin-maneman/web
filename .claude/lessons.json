@@ -5542,6 +5542,229 @@
    "added": "2026-12-23",
    "ref": "e2e/ops/flow-editing.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M506",
+   "class": "ui",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "a long choice is measured in the closed box once picked, not read from its option: what tells two apart stood at the end of the words, where the box cut it, so they were confirmed unseen",
+   "source": "PR-32-round-7",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/flow-editing.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M507",
+   "class": "ui",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "a step named for the path it begins may be one that every path shares: with the path emptied the flow's End took the path's name everywhere, so each naming rule is tried on the last step taken out",
+   "source": "PR-32-round-7",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/flow-drawer-words.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M508",
+   "class": "ui",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "a look given to a shared part for the rows that need it is asked for by each, never on unless refused: a wide box meant for five rows changed three more that no list, picture or description named",
+   "source": "PR-32-round-8",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/flow-editing.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M509",
+   "class": "data",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "choices are narrowed to those that may be taken before they are thinned to one of each kind: thinned first, the one kept was not ahead, and the end was offered nowhere",
+   "source": "PR-32-round-8",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/flow-drawer-words.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M510",
+   "class": "data",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "an edit offered from a list is tried at every choice of that list, and held to what it must not do, not only listed after: a branch put on a path of its own took itself and its steps out of the flow, where the test tried other places alone and another held only that the loss was said",
+   "source": "PR-32-round-9",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/flow-edit.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M511",
+   "class": "ui",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "a test over what an edit may touch asks every part of the flow after it, not the part added and the next: a wait that skips changes a step further on, whose place then read as another's, and the test of two parts passed",
+   "source": "PR-32-round-10",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/flow-drawer-words.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M512",
+   "class": "logic",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "a choice named by what comes next (\"the next wait\") is offered only where every way on from there comes to the same one: the first found by walking a branch is one path's alone, and would have sent a service visit the demo's message; a step moved asks it again where it lands",
+   "source": "PR-32-round-11-audit",
+   "added": "2026-12-24",
+   "ref": "test/node/apps/ops/flow-adding.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M513",
+   "class": "logic",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "a list of changes told by where each way leads says nothing of a way that leads where it did past steps that are others now: what it passes over is held against the version in force too",
+   "source": "PR-32-round-11-audit",
+   "added": "2026-12-24",
+   "ref": "test/node/flows/flow-diff.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M514",
+   "class": "copy",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "words that say where something goes by its order (\"the next wait\") are worked out from where it goes now, not from its kind: a wait put before it later in the same draft made them false, on the row and on the list; walk each edit after the choice, a step put between included",
+   "source": "PR-32-round-12",
+   "added": "2026-12-24",
+   "ref": "test/node/apps/ops/flow-drawer-words.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M517",
+   "class": "a11y",
+   "triggers": [
+    "focus"
+   ],
+   "check": "automated",
+   "text": "the keyboard given back to a button in a pinned foot scrolls the drawer to where the foot would stand: focus it with preventScroll, and test that the drawer is still at its top",
+   "source": "PR-33-own-check",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/flow-words.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M515",
+   "class": "visual",
+   "triggers": [
+    "style"
+   ],
+   "check": "automated",
+   "text": "a size that turns at a container's width is measured at every width between, never at the narrowest alone: a scroll bar takes 15 px of the line on one machine and none on CI, so a title that broke from 315 to 330 passed at 300 here and failed there",
+   "source": "PR-32-CI",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/phones.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M518",
+   "class": "logic",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "two things held against each other (a message's words and its wait) are checked from both sides: checking only as the one changes lets the other be changed after it, and nothing says so",
+   "source": "PR-33-round-1",
+   "added": "2026-12-24",
+   "ref": "test/worker/messages/message-words-routes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M519",
+   "class": "ui",
+   "triggers": [
+    "focus"
+   ],
+   "check": "automated",
+   "text": "what is typed in a row's box is lost unsaid where a toggle, or a foot button that opens another drawer in its place, takes the row off the screen, or where what is read again after a refusal says the value may no longer be changed: keep the row while it holds something typed, and ask before it goes",
+   "source": "PR-33-round-1",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-message-drawer.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M520",
+   "class": "ui",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "an approval that shows new beside old shows every part that may change, a button's label too: change each part alone and see that the old one can be read",
+   "source": "PR-33-round-1",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-message-drawer.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M521",
+   "class": "ui",
+   "triggers": [
+    "focus"
+   ],
+   "check": "automated",
+   "text": "the answer to a press far down a drawer is drawn at its top, out of sight: bring it into view, the whole of it clear of the pinned head, and test it from the drawer's end at 390",
+   "source": "PR-33-round-1",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/flow-words.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M522",
+   "class": "logic",
+   "triggers": [
+    "api",
+    "nav"
+   ],
+   "check": "automated",
+   "text": "a state the screen offers a way out of is walked through the server from that state, in each mix it can stand in: words that never reached WhatsApp offered an approval the server took from a draft alone, so nobody could ever leave it",
+   "source": "PR-33-round-1",
+   "added": "2026-12-24",
+   "ref": "test/worker/messages/message-words-routes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M516",
+   "class": "ci",
+   "triggers": [
+    "data",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a new DELETE, a map of refusals or a figure taken out of a setting trips tests that import none of it: run by name foreign-keys, ops-error-maps and every worker test that posts that setting (git grep its name in test/), as a reach by imports lists none of them",
+   "source": "PR-32-CI",
+   "added": "2026-12-24",
+   "ref": "test/node/database/foreign-keys.test.ts",
+   "automate": "test"
   }
  ]
 }

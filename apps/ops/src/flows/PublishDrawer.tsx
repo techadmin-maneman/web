@@ -53,12 +53,12 @@ export function PublishDrawer(props: Props) {
   if (isApproving) {
     return (
       <ApproveAll
-        name={draft.name}
+        flow={draft}
         steps={toApprove}
         reread={reread}
         onClose={() => {
           setApproving(false);
-          requestAnimationFrame(() => approver.current?.focus());
+          requestAnimationFrame(() => approver.current?.focus({ preventScroll: true }));
         }}
       />
     );

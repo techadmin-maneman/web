@@ -325,7 +325,13 @@ function summaryOf(flow: Flow, { unapproved, newWords, calls }: Standings) {
   const { id, name, on, locked, in_force, draft, problems, in_it } = flow;
   const definition = shownOf(flow);
   const messages = definition?.steps.flatMap((step) => (step.kind === "message" ? [step.template] : [])) ?? [];
-  const drafted = definition?.steps.filter(({ kind, id: step }) => kind === "call" && calls.get(id)?.has(step)) ?? [];
+  // One switched off waits on nobody: its card says nothing of its new words, and publishing asks nothing of them.
+  const going = definition?.steps.flatMap((step) =>
+    step.kind === "message" && step.off !== true ? [step.template] : [],
+  );
+  const drafted = definition?.steps.filter(
+    (step) => step.kind === "call" && step.off !== true && calls.get(id)?.has(step.id),
+  );
   return {
     id,
     name,
@@ -338,8 +344,8 @@ function summaryOf(flow: Flow, { unapproved, newWords, calls }: Standings) {
     messages,
     awaiting: messages.filter((template) => unapproved.has(template)).length,
     new_words: mostPressing([
-      ...messages.flatMap((template) => newWords.get(template) ?? []),
-      ...drafted.map(() => "draft" as const),
+      ...(going ?? []).flatMap((template) => newWords.get(template) ?? []),
+      ...(drafted ?? []).map(() => "draft" as const),
     ]),
     calls: definition?.steps.filter(({ kind }) => kind === "call").length ?? 0,
     version: in_force?.version ?? null,

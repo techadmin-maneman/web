@@ -56,6 +56,16 @@ export const said = {
     missing: ["Not written", "neutral"],
   },
   stopKept: "Every promotional message keeps this",
+  /** Another flow's lock on a message this one sends too. */
+  lockedElsewhere: "Locked: another flow that sends this message holds its words.",
+  /** Asked before a drawer is left with words typed in it. */
+  unsaved: {
+    asks: "Leave without saving?",
+    body: (typed: readonly string[]) => `The ${listed(typed)} you typed isn’t saved.`,
+    of: { en: "English", hi: "Hindi", answer: "answer", tries: "number of tries" },
+    yes: "Leave",
+    no: "Keep editing",
+  },
   discard: {
     button: "Discard words",
     asks: "Discard the new words?",
@@ -81,6 +91,9 @@ export const said = {
       }`,
     yes: "Go back",
     no: "Not now",
+    untrue: (word: string, goes: string) =>
+      `The words before say “${word}”, and this message goes ${goes}. Change its wait first.`,
+    untrueElsewhere: "The words before name a time that another flow doesn’t send them at. Change its wait first.",
   },
   errors: {
     empty: "Enter the words.",
@@ -99,7 +112,8 @@ export const said = {
     visit_day: "These words say the visit’s day, and a flow that sends them is about no visit.",
     stop: "The button that stops messages says that. Call this one something else.",
     locked: "That button can’t be changed.",
-    superseded: "Someone changed these words first. Reload to see them as they are now.",
+    superseded: "Someone changed these words first. Save again to put yours in their place.",
+    untrue: "These words name a time that another flow doesn’t send them at. Change them, or its wait.",
     template_awaiting: "WhatsApp has these words now, so they can’t be changed.",
     not_changeable: "These words can’t be changed.",
     not_permitted: NOT_PERMITTED,
@@ -116,6 +130,11 @@ export const said = {
     changed: (who: string, language: string, at: string) =>
       `${who} changed the ${language} at ${indiaClock(at)}. Read it again before you approve.`,
     moved: "Someone changed these words first. Read them again before you approve.",
+    /** Nothing is left to approve, as somebody else saw to it first. */
+    approved: "Someone approved these words first.",
+    discarded: "Someone discarded the new words first.",
+    /** Which one, where others are still to approve. */
+    ofOne: (message: string, said: string) => `“${message}”: ${said}`,
   },
   test: {
     title: "Send a test",
@@ -125,7 +144,6 @@ export const said = {
     errors: {
       to: "They have no mobile now. Choose someone else.",
       number_in_use: "That’s a client’s mobile now. Choose someone else.",
-      superseded: "These words have changed. Close this and read them again.",
       template_awaiting: "WhatsApp hasn’t passed these words yet.",
       not_ready: "Tests here go only to our own test phones.",
       whatsapp_unavailable: "WhatsApp didn’t take it. Try again.",
@@ -134,6 +152,8 @@ export const said = {
       unconfirmed: UNCONFIRMED,
       unknown: FAILED,
     },
+    /** Said over the words, which are read again and the test closed. */
+    moved: "These words have changed. Read them before you send a test.",
     send: "Send test",
     sent: (who: string) => `Sent to ${who}.`,
   },

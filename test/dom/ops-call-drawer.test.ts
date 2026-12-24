@@ -11,6 +11,7 @@ import { said as copy } from "../../apps/ops/src/content/said.ts";
 import { CallDrawer } from "../../apps/ops/src/flows/CallDrawer.tsx";
 import type { CallStanding, CallWords } from "../../apps/ops/src/flows/call-said.ts";
 import type { FlowPage } from "../../apps/ops/src/flows/flow-view.ts";
+import { CLOSE } from "../../packages/ui/words.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
@@ -41,7 +42,11 @@ const live: CallStanding = {
     history: [HEARD],
     revision: GOING ?? "",
   },
-  ...{ longest: { script: 2000, name: 80 }, used_asks: [...HEARD.words.asks, { key: "answer", name: "कौन सा", type: "day" }], calls_on: true },
+  ...{
+    longest: { script: 2000, name: 80 },
+    used_asks: [...HEARD.words.asks, { key: "answer", name: "कौन सा", type: "day" }],
+    calls_on: true,
+  },
 };
 const draftOf = (words: CallWords, set = NEHA, revision = DRAFT ?? ""): CallStanding => ({
   ...live,
@@ -61,6 +66,7 @@ let kept: CallStanding | null;
 /** What a write comes to: the call as it leaves it, or its refusal. */
 let write: () => Response;
 const reread = vi.fn(() => Promise.resolve());
+const leave = vi.fn();
 
 const refused = (code: string, status: number, fields?: string[]) =>
   Response.json({ error: { code, request_id: "r", ...(fields && { fields }) } }, { status });
@@ -74,8 +80,10 @@ beforeEach(() => {
   openDialogsAsJsdomCan();
   sent = [];
   reread.mockClear();
+  leave.mockClear();
   const answers = (url: string, init?: RequestInit) => {
     const { pathname } = new URL(url, "https://ops.maneman.test");
+    if (pathname === "/api/step-testers") return Promise.resolve(Response.json({ people: [NEHA.by] }));
     if (pathname === "/api/whoami" || kept === null) return Promise.resolve(refused("internal_error", 500));
     if ((init?.method ?? "GET") === "GET") return Promise.resolve(Response.json({ call: kept }));
     sent.push({
@@ -103,7 +111,7 @@ const step = {
 const open = async (call: CallStanding | null) => {
   kept = call;
   const flow = { id: "after_demo", name: "After the demo", definition: { steps: [step] } };
-  const shown = { flow, editing: null, reread, choose: vi.fn() } as unknown as FlowPage;
+  const shown = { flow, editing: null, reread, choose: leave } as unknown as FlowPage;
   await act(async () => {
     root.render(createElement(CallDrawer, { page: shown, step, title: "First call", above: null, remove: undefined }));
     await answered();
@@ -126,17 +134,21 @@ const pencils = () =>
   [...document.querySelectorAll<HTMLButtonElement>("button")].filter((each) =>
     (each.getAttribute("aria-label") ?? each.textContent).startsWith("Change"),
   );
-const change = async (at: number, value: string) => {
+const typed = () => document.querySelector<HTMLInputElement | HTMLTextAreaElement>("textarea, input");
+const type = async (at: number, value: string) => {
   await act(async () => {
     pencils()[at]?.click();
     await answered();
   });
-  const box = document.querySelector<HTMLInputElement | HTMLTextAreaElement>("textarea, input");
+  const box = typed();
   if (box === null) throw new Error("no box");
   act(() => {
     Reflect.set(Object.getPrototypeOf(box) as object, "value", value, box);
     box.dispatchEvent(new Event("input", { bubbles: true }));
   });
+};
+const change = async (at: number, value: string) => {
+  await type(at, value);
   await press(EDITING.save);
 };
 
@@ -212,7 +224,97 @@ describe("a call's words changed in its drawer", () => {
   });
 });
 
+describe("what is typed in a call's drawer and not saved", () => {
+  // The pencils in their order: the words, the answer, how late, the tries.
+  const BOXES = [
+    ["the words", 0, "Hi {first name}, half a sentence", "The English you typed isn’t saved."],
+    ["an answer", 1, "Wants to wait", "The answer you typed isn’t saved."],
+    ["the tries", 3, "2", "The number of tries you typed isn’t saved."],
+  ] as const;
+
+  it.each(BOXES)("is asked about once before the drawer is left: %s", async (_, at, value, asks) => {
+    await open(draft);
+    await type(at, value);
+    await press(CLOSE);
+    expect(leave).not.toHaveBeenCalled();
+    expect(text()).toContain(asks);
+    await press(copy.unsaved.no);
+    expect(typed()?.value).toBe(value);
+    await press(copy.approve.title);
+    expect(buttonsOf(copy.approve.both)).toEqual([]);
+    await press(copy.unsaved.yes);
+    expect(buttonsOf(copy.approve.both)).toHaveLength(1);
+  });
+
+  it("is asked about before a test takes the drawer's place", async () => {
+    await open(live);
+    await type(1, "Wants to wait");
+    await press(copy.test.title);
+    expect(text()).toContain("The answer you typed isn’t saved.");
+    await press(copy.unsaved.yes);
+    expect(text()).toContain(copy.test.to);
+  });
+
+  it("is asked about where it is an answer to be added", async () => {
+    await open(draft);
+    await press(callSaid.finds.add);
+    await press(CLOSE);
+    expect(leave).toHaveBeenCalledOnce();
+    leave.mockClear();
+    const box = typed();
+    if (box === null) throw new Error("no box");
+    act(() => {
+      Reflect.set(Object.getPrototypeOf(box) as object, "value", "Best day", box);
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await press(CLOSE);
+    expect(leave).not.toHaveBeenCalled();
+    expect(text()).toContain("The answer you typed isn’t saved.");
+  });
+
+  it.each(BOXES)("stays in its box as the words heard now are read: %s", async (_, at, value) => {
+    await open(draft);
+    await type(at, value);
+    await press(copy.versions.now);
+    expect(typed()?.closest("[hidden]")).not.toBeNull();
+    await press(copy.versions.new);
+    expect(typed()?.value).toBe(value);
+    expect(typed()?.closest("[hidden]")).toBeNull();
+  });
+
+  it("is kept in its box where somebody changed the words first, and saved over theirs", async () => {
+    await open(draft);
+    kept = draftOf(saying("Hi {{1}}, who changed this?", NEXT.script.hi), KARAN, LATER);
+    write = () => refused("superseded", 409);
+    await change(0, "Hi {first name}, mine.");
+    expect(text()).toContain(copy.errors.superseded);
+    expect(typed()?.value).toBe("Hi {first name}, mine.");
+    write = takes(draft);
+    await press(EDITING.save);
+    expect(sent[1]?.body).toMatchObject({ revision: LATER, words: { script: { en: "Hi {{1}}, mine." } } });
+  });
+});
+
 describe("a call's new words approved", () => {
+  it("say over the words that somebody else approved them first, the approval closed", async () => {
+    await open(draft);
+    await press(copy.approve.title);
+    kept = approved;
+    write = () => refused("superseded", 409);
+    await press(copy.approve.both);
+    expect(buttonsOf(copy.approve.both)).toEqual([]);
+    expect(text()).toContain(copy.approve.approved);
+  });
+
+  it("say over the words that somebody else discarded them first", async () => {
+    await open(draft);
+    await press(copy.approve.title);
+    kept = live;
+    write = () => refused("superseded", 409);
+    await press(copy.approve.both);
+    expect(text()).toContain(copy.approve.discarded);
+  });
+
   it("in both languages at once, by the words read", async () => {
     await open(draft);
     write = takes(approved);
@@ -317,6 +419,23 @@ describe("a test of a call's words", () => {
     });
     await open(draft);
     expect(buttonsOf(copy.test.title)).toEqual([]);
+  });
+
+  it("is closed where the words are others by now, which stand there with why said over them", async () => {
+    await open(live);
+    await press(copy.test.title);
+    const who = document.querySelector("select");
+    if (who === null) throw new Error("nobody to choose");
+    act(() => {
+      who.value = NEHA.by;
+      who.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    kept = draft;
+    write = () => refused("superseded", 409);
+    await press(copy.test.send);
+    expect(text()).toContain(copy.test.moved);
+    expect(text()).toContain(callSaid.notes.draft);
+    expect(buttonsOf(copy.test.send)).toEqual([]);
   });
 
   it("is left out while calls are off, which the drawer says", async () => {

@@ -44,7 +44,8 @@ function context(held: object[] = []) {
 
 async function approve(id: OwnMessageId): Promise<void> {
   const revision = (await messageWords(env.DB, id)).next?.revision ?? "";
-  expect(await approveWording(env.DB, { message: id, revision, sentBy: AT }, ASHA)).toEqual({ outcome: "approved" });
+  const given = { message: id, revision, sentBy: AT, flows: [] };
+  expect(await approveWording(env.DB, given, ASHA)).toEqual({ outcome: "approved" });
 }
 
 const samplesIn = ({ components }: Submitted) =>

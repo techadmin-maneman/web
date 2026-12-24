@@ -2,11 +2,26 @@
 
 import type { PublishFault } from "@rules/policy/flow-checks.ts";
 import type { FlowChange, PutOn } from "@rules/policy/flow-diff.ts";
+import { deniedIn } from "@rules/policy/flow-timing.ts";
 import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
+import { timesNamed } from "@rules/policy/time-words.ts";
 import { drawers, editing } from "../content/flow-drawers.ts";
 import { CHANGES, steps, tree } from "../content/flows.ts";
-import { afterWhat, fallTo, goalWords, howLate, ifPast, placesIn, tellApart, watchedWords } from "./drawer-words.ts";
+import {
+  afterWhat,
+  comesAfter,
+  fallTo,
+  goalWords,
+  howLate,
+  ifPast,
+  placeCalled,
+  putWords,
+  skipWords,
+  tellApart,
+  watchedWords,
+} from "./drawer-words.ts";
 import { allPaths, dropOf, otherWay, pathOf, stepsIn, treeOf } from "./flow-tree.ts";
+import type { FlowView } from "./flow-view.ts";
 import { goesWords, lower, placeWords, waitWords, type FlowRead } from "./step-words.ts";
 import type { ToApprove } from "./said.ts";
 
@@ -20,15 +35,6 @@ interface StepChange {
 const stepIn = ({ definition }: FlowRead, id: string): FlowStep | undefined =>
   definition.steps.find((step) => step.id === id);
 
-const PLACES = new WeakMap<FlowRead, ReadonlyMap<string, string>>();
-
-/** A place a step can be put, by the words it is chosen by: a step by its id, those that read the same told apart. */
-function placeCalled(flow: FlowRead, place: string): string | undefined {
-  const places = PLACES.get(flow) ?? new Map(placesIn(flow, treeOf(flow)));
-  PLACES.set(flow, places);
-  return places.get(place);
-}
-
 const named = (flow: FlowRead, id: string): string => placeCalled(flow, id) ?? placeWords(flow, id);
 
 function kindWords(flow: FlowRead, id: string): string {
@@ -36,35 +42,6 @@ function kindWords(flow: FlowRead, id: string): string {
   if (step === undefined) return named(flow, id);
   const name = named(flow, id);
   return step.kind === "branch" ? copy.kinds.branch(name, step.paths.length + 1) : copy.kinds[step.kind](name);
-}
-
-/** The place a step was put on, as its drawer names it. */
-function putWords(flow: FlowRead, on: PutOn): string | undefined {
-  if ("aside" in on) return placeCalled(flow, `path:aside:${on.aside}`);
-  if ("fall" in on) return placeCalled(flow, `fall:${on.fall}`);
-  if (on.step === null) return placeCalled(flow, "start");
-  const path = on.path ?? (stepIn(flow, on.step)?.kind === "branch" ? "else" : null);
-  return placeCalled(flow, path === null ? on.step : `path:${on.step}:${String(path)}`);
-}
-
-/** Every place one step alone is led to from. */
-function placesOf({ definition: { steps, asides = [] } }: FlowRead, id: string): PutOn[] {
-  return [
-    ...(steps[0]?.id === id ? [{ step: null, path: null }] : []),
-    ...steps.flatMap((step): PutOn[] => {
-      if (step.kind === "end") return [];
-      if (step.kind !== "branch") return step.next === id ? [{ step: step.id, path: null }] : [];
-      const paths = step.paths.flatMap(({ next }, path) => (next === id ? [{ step: step.id, path }] : []));
-      return [...paths, ...(step.otherwise === id ? [{ step: step.id, path: null }] : [])];
-    }),
-    ...asides.flatMap(({ id: aside, next }) => (next === id ? [{ aside }] : [])),
-  ];
-}
-
-/** What a step moved came after: the one place that led to it, else where the several met. */
-function cameAfter(flow: FlowRead, id: string): string {
-  const [only, ...others] = placesOf(flow, id);
-  return (only !== undefined && others.length === 0 ? putWords(flow, only) : undefined) ?? afterWhat(flow, id);
 }
 
 /** Each path of a branch, everyone else's last, by its words and where it leads. */
@@ -100,6 +77,12 @@ function pastPlace(flow: FlowRead, id: string): string {
   const step = stepIn(flow, id);
   const to = step !== undefined && "next" in step ? (otherWay(step) ?? step.next) : "";
   return drawers.goesTo(goalWords(flow, to));
+}
+
+/** The step a wait or a call sends some elsewhere to; undefined where all go one way. */
+function pastTo(flow: FlowRead, id: string): string | undefined {
+  const step = stepIn(flow, id);
+  return step === undefined ? undefined : (otherWay(step) ?? undefined);
 }
 
 /** The same as its drawer says it: that they go straight on, leave, or skip to the next wait. */
@@ -218,10 +201,13 @@ export function changeWords(was: FlowRead, now: FlowRead, change: FlowChange): s
     }
     case "past": {
       const name = named(now, change.step);
+      const [before, after] = [was, now].map((flow) => pastTo(flow, change.step));
+      if (after !== undefined && before === after) return copy.stillSkips(name, skipWords(now, after));
       return nowWords(
         isTimed(now, change.step) ? copy.past(name) : copy.unanswered(name, lower(tree.ifItDoesnt)),
         [pastWords(was, change.step), pastWords(now, change.step)],
         [pastPlace(was, change.step), pastPlace(now, change.step)],
+        [drawers.goesTo(skipWords(was, before ?? "")), drawers.goesTo(skipWords(now, after ?? ""))],
       );
     }
     case "unless":
@@ -239,7 +225,7 @@ export function changeWords(was: FlowRead, now: FlowRead, change: FlowChange): s
       const place = (change.on === null ? undefined : putWords(now, change.on)) ?? afterWhat(now, change.step);
       return nowWords(
         named(now, change.step),
-        [copy.after(cameAfter(was, change.step)), copy.after(place)],
+        [copy.after(comesAfter(was, change.step)), copy.after(place)],
         [onPath(was, change.step), onPath(now, change.step)],
       );
     }
@@ -276,7 +262,7 @@ const drafted = (flow: FlowRead, faults: readonly PublishFault[]): string[] => [
   ),
 ];
 
-function faultWords(flow: FlowRead, fault: PublishFault, all: readonly PublishFault[]): string {
+function faultWords(flow: FlowRead, fault: PublishFault, all: readonly PublishFault[] = []): string {
   switch (fault.check) {
     case "launches": {
       const path = pathAround(flow, fault.step);
@@ -310,6 +296,25 @@ function faultWords(flow: FlowRead, fault: PublishFault, all: readonly PublishFa
     case "words":
       return wrong[fault.check](named(flow, fault.step));
   }
+}
+
+/**
+ * Why the flow open denies words to be approved, as its publish check says it, or, of ones to be gone back to, as `tell`
+ * says it; null where another flow does.
+ */
+export function deniedWords(
+  flow: FlowView,
+  message: string,
+  texts: readonly string[],
+  tell?: (word: string, goes: string) => string,
+): string | null {
+  const inForce = flow.versions.find(({ version }) => version === flow.version)?.definition ?? null;
+  if (inForce === null) return null;
+  const denied = deniedIn(inForce, message, texts.flatMap(timesNamed));
+  if (denied === null) return null;
+  const shown = readAs(flow, inForce);
+  if (tell !== undefined && denied.wait !== null) return tell(denied.word, lower(named(shown, denied.wait)));
+  return faultWords(shown, { check: "untrue", ...denied });
 }
 
 /** Which of the checks a fault fails; null for one that is only told where it is wrong. */

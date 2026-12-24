@@ -6,7 +6,7 @@ import { settings } from "../../../apps/ops/src/content/settings.ts";
 import { NEXT_VERSION } from "../../../src/config/approved-templates.ts";
 import type { MessageKind } from "../../../src/config/message-kinds.ts";
 import { TEMPLATES, type TemplateName } from "../../../src/config/message-templates.ts";
-import { CONSULTATION_SOON_MINUTES } from "../../../src/domain/messages/visit-messages.ts";
+import { SOON_MINUTES } from "../../../src/policy/flow-timing.ts";
 import { STILL_HELPS_MINUTES } from "../../../src/domain/messages/technician-updates.ts";
 import { isTransactional } from "../../../src/policy/consents.ts";
 import { hasCome } from "../../../src/policy/flow-changes.ts";
@@ -457,7 +457,7 @@ describe("the flows a release brings", () => {
       ["after", "two_days", { days: 2 }],
       ["after", "week", { days: 7 }],
       ["fit", "week", { days: REVIEW_REQUEST_DAY }],
-      ["day", "two_hours_before", { minutes: CONSULTATION_SOON_MINUTES }],
+      ["day", "two_hours_before", { minutes: SOON_MINUTES }],
     ];
     for (const [flow, id, by] of waits) expect(step(flow, id)).toMatchObject({ until: { by } });
     const late: readonly (readonly [string, string, unknown])[] = [
@@ -470,7 +470,7 @@ describe("the flows a release brings", () => {
       ["day", "running_late", { minutes: STILL_HELPS_MINUTES.running_late }],
     ];
     for (const [flow, id, by] of late) expect(step(flow, id)).toMatchObject({ late: by });
-    const again = { sent: ["soon"], within: { hours: (2 * CONSULTATION_SOON_MINUTES) / 60 } };
+    const again = { sent: ["soon"], within: { hours: (2 * SOON_MINUTES) / 60 } };
     expect(step("day", "told_soon")).toMatchObject({ paths: [{ when: [again], next: "told_wait" }] });
     expect(step("day", "told_wait")).toMatchObject({ until: { after: { step: "soon" }, by: again.within } });
   });

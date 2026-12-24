@@ -4,23 +4,26 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
 import { EditableRow } from "@maneman/ui/EditableRow";
-import { TextInput } from "@maneman/ui/Field";
+import { TextInput, type FieldControl } from "@maneman/ui/Field";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Icon } from "@maneman/ui/Icon";
+import { Notice } from "@maneman/ui/Notice";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { EDITING } from "../content/common.ts";
 import { drawers } from "../content/flow-drawers.ts";
 import { said as copy } from "../content/said.ts";
 import { Approval } from "./Approval.tsx";
 import type { Flow, FlowPage } from "./flow-view.ts";
 import { backAsks, pastOf, shownOf, standsIn, standsOf, wordsFrom, type MessageWords } from "./message-said.ts";
-import { giveBack, Late, SaidFoot } from "./SaidFoot.tsx";
+import { giveBack, SaidFoot } from "./SaidFoot.tsx";
 import { SaidHistory } from "./SaidHistory.tsx";
 import { ApprovedRow, SaidTop } from "./SaidTop.tsx";
-import { LANGUAGES, type Language, type StepSaid } from "./said.ts";
+import { LANGUAGES, type Language, type StepSaid, type Which } from "./said.ts";
 import { TestMessage } from "./TestMessage.tsx";
+import { Told } from "./Told.tsx";
+import { useTyped, useUnsaved } from "./Unsaved.tsx";
 import { useMessageWords } from "./useMessageWords.ts";
 import styles from "./said.module.css";
 
@@ -48,6 +51,28 @@ function KeptButton({ button, language, mayChange }: { button: ButtonWords; lang
   );
 }
 
+function LabelBox(props: {
+  readonly control: FieldControl;
+  readonly language: Language;
+  readonly longest: number;
+  readonly typed: string;
+  readonly type: (typed: string) => void;
+}) {
+  const { control, language, longest, typed, type } = props;
+  useTyped(language, typed);
+  return (
+    <TextInput
+      {...control}
+      lang={language}
+      maxLength={longest}
+      value={typed}
+      onChange={(event) => {
+        type(event.target.value);
+      }}
+    />
+  );
+}
+
 /** What each of a message's buttons says, the row of each that may change with a box of its own. */
 function ButtonRows(props: {
   readonly buttons: readonly ButtonWords[];
@@ -59,7 +84,7 @@ function ButtonRows(props: {
   const { buttons, language, longest, mayChange, keep } = props;
   const labels = buttons.map(({ label }) => label);
   return buttons.map((button, at) => {
-    const key = `${language} ${String(mayChange)} ${String(at)}`;
+    const key = `${language} ${String(at)}`;
     if (button.locked) return <KeptButton key={key} button={button} language={language} mayChange={mayChange} />;
     return (
       <EditableRow<string>
@@ -72,20 +97,18 @@ function ButtonRows(props: {
         save={(typed) => keep(labels.with(at, typed.trim()))}
       >
         {(control, typed, type) => (
-          <TextInput
-            {...control}
-            lang={language}
-            maxLength={longest}
-            value={typed}
-            onChange={(event) => {
-              type(event.target.value);
-            }}
-          />
+          <LabelBox control={control} language={language} longest={longest} typed={typed} type={type} />
         )}
       </EditableRow>
     );
   });
 }
+
+/** Whether a button's label, by its place, is one the new words change, or one they leave. */
+const isOf =
+  (which: Which, before: readonly ButtonWords[], { buttons: after }: { readonly buttons: readonly ButtonWords[] }) =>
+  (_: ButtonWords, at: number): boolean =>
+    (before[at]?.label === after[at]?.label) === (which === "same");
 
 /** The message's words as every step's are drawn (./said.ts). */
 export function saidOf(message: MessageWords, keep: Words["keep"]): StepSaid {
@@ -95,21 +118,32 @@ export function saidOf(message: MessageWords, keep: Words["keep"]): StepSaid {
     ...standsOf(message),
     noHindi: drawers.noHindi,
     keep: keep === null ? null : (language, text) => keep(language, text, labelsIn(language)),
-    rows: (language, version, mayChange) => (
-      <ButtonRows
-        buttons={(version === "now" ? message.going[language] : wordsFrom(message, language))?.buttons ?? []}
-        language={language}
-        longest={message.longest.label}
-        mayChange={mayChange}
-        keep={async (labels) => (await keep?.(language, wordsFrom(message, language).text, labels)) ?? null}
-      />
-    ),
+    rows: (language, version, mayChange, which) => {
+      const before = message.going[language]?.buttons ?? [];
+      const buttons = version === "now" ? before : wordsFrom(message, language).buttons;
+      const shown = which === undefined ? buttons : buttons.filter(isOf(which, before, wordsFrom(message, language)));
+      if (shown.length === 0) return null;
+      return (
+        <ButtonRows
+          buttons={shown}
+          language={language}
+          longest={message.longest.label}
+          mayChange={mayChange}
+          keep={async (labels) =>
+            keep === null ? copy.errors.not_changeable : keep(language, wordsFrom(message, language).text, labels)
+          }
+        />
+      );
+    },
   };
 }
 
+/** Whether WhatsApp has passed the words going out, in each language. */
+const isPassedIn = ({ approved, hi_approved }: Said) => ({ en: approved, hi: hi_approved });
+
 /** Where each language stands with WhatsApp, and who approved both. */
 function StandingRows({ message, passed }: { message: MessageWords; passed: Said }) {
-  const isPassed = { en: passed.approved, hi: passed.hi_approved };
+  const isPassed = isPassedIn(passed);
   const approved = message.new === null ? message.going.approved : message.new.approved;
   return (
     <>
@@ -141,15 +175,40 @@ function History(props: { words: Words; message: MessageWords; chosen: Language 
   );
 }
 
-/** What letting the new words go asks; null where there are none, or they may not be. */
-function discarding({ words: message, discard }: Words) {
-  if (message === null || discard === null) return null;
-  const { body, bodyWith } = copy.discard;
-  return {
-    body: message.standing === "with_whatsapp" ? bodyWith : body,
-    onYes: () => void discard(message),
-  };
+/** The approval of this message's new words, in its drawer's place. */
+function ApproveOne(props: {
+  readonly name: string;
+  readonly message: MessageWords;
+  readonly words: Words;
+  readonly approve: NonNullable<Words["approve"]>;
+  readonly approver: RefObject<HTMLButtonElement | null>;
+}) {
+  const { name, message, words, approve, approver } = props;
+  return (
+    <Approval
+      name={name}
+      steps={[{ id: message.message, name, said: saidOf(message, null) }]}
+      moved={words.moved}
+      busy={words.busy}
+      refusal={words.refusal}
+      onApprove={() => void approve(message)}
+      onClose={() => {
+        words.openApproval(false);
+        giveBack(approver);
+      }}
+    />
+  );
 }
+
+/** Whether the foot has anything of the words' own to show. */
+const offers = ({ mayTest, approve, discard, refusal }: Words): boolean =>
+  mayTest || approve !== null || discard !== null || refusal !== null;
+
+const LockedElsewhere = () => (
+  <div className={styles.note}>
+    <Notice tone="info">{copy.lockedElsewhere}</Notice>
+  </div>
+);
 
 interface Props {
   readonly page: FlowPage;
@@ -157,49 +216,44 @@ interface Props {
   readonly title: string;
   /** What the flow says of the step, over its words. */
   readonly above: ReactNode;
+  /** Whether this flow locks its words, which `above` then says. */
+  readonly isLocked: boolean;
   /** The step's other rows, around where its words stand with WhatsApp. */
   readonly rows: (stands: ReactNode) => ReactNode;
   /** Takes the step out of the flow; undefined where it may not be. */
   readonly remove: ReactNode;
 }
 
-export function MessageDrawer({ page, said, title, above, rows, remove }: Props) {
-  const words = useMessageWords(said.template, page.reread);
-  const { loaded, words: message, approve, late, refusal } = words;
+export function MessageDrawer({ page, said, title, above, isLocked, rows, remove }: Props) {
+  const words = useMessageWords(said.template, page);
+  const { loaded, words: message, approve, late } = words;
   const [chosen, setChosen] = useState<Language | null>(null);
   const [isTesting, setTesting] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const approver = useRef<HTMLButtonElement>(null);
   const tester = useRef<HTMLButtonElement>(null);
+  const { leave, within, question } = useUnsaved();
+  const endTest = (who: string | null) => {
+    setSentTo(who);
+    setTesting(false);
+    giveBack(tester);
+  };
   if (message !== null && approve !== null && words.isApproving) {
-    return (
-      <Approval
-        name={title}
-        steps={[{ id: said.template, name: title, said: saidOf(message, null) }]}
-        moved={words.moved}
-        busy={words.busy}
-        refusal={refusal}
-        onApprove={() => void approve(message)}
-        onClose={() => {
-          words.openApproval(false);
-          giveBack(approver);
-        }}
-      />
-    );
+    return <ApproveOne name={title} message={message} words={words} approve={approve} approver={approver} />;
   }
   if (message !== null && words.mayTest && isTesting) {
     return (
       <TestMessage
         name={title}
         message={message}
-        onSent={(who) => {
-          setSentTo(who);
-          setTesting(false);
-          giveBack(tester);
+        passed={LANGUAGES.flatMap(([each]) => (isPassedIn(said)[each] ? [each] : []))}
+        onSent={endTest}
+        onMoved={async () => {
+          await words.testMoved();
+          endTest(null);
         }}
         onClose={() => {
-          setTesting(false);
-          giveBack(tester);
+          endTest(null);
         }}
       />
     );
@@ -207,35 +261,52 @@ export function MessageDrawer({ page, said, title, above, rows, remove }: Props)
   const foot = (
     <SaidFoot
       words={words}
-      discard={discarding(words)}
+      discard={
+        message === null || words.discard === null
+          ? null
+          : {
+              body: message.standing === "with_whatsapp" ? copy.discard.bodyWith : copy.discard.body,
+              onYes: () => void words.discard?.(message),
+            }
+      }
       sentTo={sentTo}
       remove={remove}
       approver={approver}
       tester={tester}
+      onApprove={() => {
+        leave(() => {
+          words.openApproval(true);
+        });
+      }}
       onTest={() => {
-        setSentTo(null);
-        setTesting(true);
+        leave(() => {
+          words.startTest();
+          setSentTo(null);
+          setTesting(true);
+        });
       }}
     />
   );
-  const hasFoot =
-    words.mayTest || approve !== null || words.discard !== null || remove !== undefined || refusal !== null;
   return (
     <FormDrawer
       title={title}
       sub={page.flow.name}
-      foot={loaded.state === "loading" || !hasFoot ? undefined : foot}
+      foot={loaded.state === "loading" || !(offers(words) || remove !== undefined) ? undefined : foot}
       onClose={() => {
-        page.choose(null);
+        leave(() => {
+          page.choose(null);
+        });
       }}
     >
       {above}
-      {late !== null && <Late words={late} />}
+      {message?.locked === true && !isLocked && <LockedElsewhere />}
+      {late !== null && <Told tone="warning" words={late} />}
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={words.retry} requestId={loaded.requestId} />}
-      {message !== null && <SaidTop said={saidOf(message, words.keep)} onLanguage={setChosen} />}
+      {within(message !== null && <SaidTop said={saidOf(message, words.keep)} onLanguage={setChosen} />)}
       {loaded.state !== "loading" && rows(message && <StandingRows message={message} passed={said} />)}
       {message !== null && <History words={words} message={message} chosen={chosen} />}
+      {question}
     </FormDrawer>
   );
 }

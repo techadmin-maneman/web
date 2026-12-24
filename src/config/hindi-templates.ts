@@ -1,5 +1,5 @@
-// The WhatsApp texts in Hindi (docs/decisions/0377-messages-in-hindi.md), for someone who chose Hindi from the menu, up to
-// the end of their consultation. Each is a text of ./message-templates.ts under the same name and with the same params,
+// The WhatsApp texts in Hindi (docs/decisions/0377-messages-in-hindi.md), for someone who chose Hindi from the menu, before
+// their consultation and after it. Each is a text of ./message-templates.ts under the same name and with the same params,
 // as WhatsApp approves it: a link is a button.
 
 import type { TemplateName } from "./message-templates.ts";

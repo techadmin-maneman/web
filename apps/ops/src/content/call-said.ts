@@ -2,6 +2,7 @@
 // what a test of it came to.
 
 import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { said } from "./said.ts";
 
 export const callSaid = {
   off: "Calls are off, so nobody is called.",
@@ -37,6 +38,8 @@ export const callSaid = {
     choices: "Choices",
     add: "Add answer",
     remove: (name: string) => `Remove: ${name}`,
+    /** One added as somebody else changed the words. */
+    moved: "Someone changed these words first. Add it again to put it with theirs.",
   },
   tries: {
     label: "Tries",
@@ -68,7 +71,6 @@ export const callSaid = {
     errors: (who: string) => ({
       to: "They have no mobile now. Choose someone else.",
       number_in_use: "That’s a client’s mobile now. Choose someone else.",
-      superseded: "These words have changed. Close this and read them again.",
       not_ready: `${who}’s mobile isn’t on the list for test calls.`,
       unavailable: "Calls aren’t switched on yet.",
       not_changeable: "These words can’t be changed.",
@@ -78,8 +80,6 @@ export const callSaid = {
       unknown: FAILED,
     }),
   },
-  /** Why one of several steps approved together was refused. */
-  refused: (step: string, why: string) => `${step}: ${why}`,
   errors: {
     name: "Name the answer.",
     choices: "Give two choices or more, with commas between.",
@@ -97,7 +97,7 @@ export const callSaid = {
     too_many: "That’s more than one call can find out.",
     hi: "Write the Hindi before these can be approved.",
     flow: "The flow asks after an answer these don’t find out. Change the flow first.",
-    superseded: "Someone changed these words first. Reload to see them as they are now.",
+    superseded: said.errors.superseded,
     not_changeable: "These words can’t be changed.",
     not_permitted: NOT_PERMITTED,
     offline: OFFLINE,

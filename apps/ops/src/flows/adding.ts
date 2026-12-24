@@ -4,7 +4,7 @@
 import { answersOf, changesOf } from "@rules/policy/flow-answers.ts";
 import type { Fall, FlowDefinition } from "@rules/policy/flows.ts";
 import { asksFor, type Condition } from "./conditions.ts";
-import { laterThan, placesIn } from "./drawer-words.ts";
+import { goals, laterThan, placesIn } from "./drawer-words.ts";
 import type { Editing } from "./editing.ts";
 import {
   BACK,
@@ -81,10 +81,10 @@ export function changesAt({ definition, id }: FlowRead, at: string): Fall["happe
 }
 
 /** Where a new fall-off of a part of the flow may lead, by the keys ./flow-edit.ts gives them. */
-export const goesAt = ({ definition }: FlowRead, at: string): string[] => [
-  ...(comesByFall(definition, at) ? [BACK] : []),
+export const goesAt = (flow: FlowRead, at: string): string[] => [
+  ...(comesByFall(flow.definition, at) ? [BACK] : []),
   OWN,
-  ...definition.steps.map(({ id }) => id),
+  ...goals(flow.definition.steps).map(({ id }) => id),
 ];
 
 /** The part of the flow a fall-off asked for at a place would watch: the nearest path around it, else the whole flow. */
@@ -103,14 +103,11 @@ export function partsOpen({ flow, editing }: Omit<AddTo, "tree">): string[] {
   });
 }
 
-/**
- * What a new wait there may count from and be taken. Tried at two lengths: before a message whose words name its time,
- * the one length that changes nothing would be taken alone.
- */
+/** What a new wait there may count from and be taken. */
 export function countsOpen({ flow, editing }: Omit<AddTo, "tree">, place: string): Counted[] {
   const id = freshId("wait", editing.versions);
   return countsAt(flow, place).filter((counted) =>
-    [1, 2].every((many) => editing.allows(waitAdded(flow, place, { id, counted, past: "on", unit: "days", many }))),
+    editing.allows(waitAdded(flow, place, { id, counted, past: "on", unit: "days", many: 1 })),
   );
 }
 
@@ -135,21 +132,24 @@ export const sendAdded = (
   why = "unknown",
 ): ReturnType<Editing["send"]> => (editing.allows(now) ? editing.send(now) : Promise.resolve({ ok: false, code: why }));
 
-/** The kinds that may be added at a place. None in a flow whose messages go at once: nobody waits in it for the next. */
-export function addsAt(to: AddTo, place: string): AddKind[] {
+/**
+ * The kinds that may be added at a place. None in a flow whose messages go at once: nobody waits in it for the next.
+ * `parts` are the flow's that could have another fall-off, given where many places are asked of.
+ */
+export function addsAt(to: AddTo, place: string, parts?: readonly string[]): AddKind[] {
   const { flow, editing } = to;
   if (answersOf(flow.id).length === 0 || openingAt(flow, place) === null) return [];
   return [
     ...(countsOpen(to, place).length > 0 ? (["wait"] as const) : []),
     ...(editing.allows(withBranch(to, place)) ? (["branch"] as const) : []),
-    ...(partsOpen(to).includes(watchedAt(to, place)) ? (["fall"] as const) : []),
+    ...((parts ?? partsOpen(to)).includes(watchedAt(to, place)) ? (["fall"] as const) : []),
     ...(endingAt(to, place) === null ? [] : (["end"] as const)),
   ];
 }
 
 /** The places one of a kind may be put, each by its words. */
 export const placesFor = (to: AddTo, kind: Exclude<AddKind, "fall">): (readonly [place: string, words: string])[] =>
-  placesIn(to.flow, to.tree).filter(([place]) => addsAt(to, place).includes(kind));
+  placesIn(to.flow, to.tree).filter(([place]) => addsAt(to, place, []).includes(kind));
 
 /** Where the one button of a phone adds a kind first: after the flow's last message that takes one, else the last place. */
 export function firstPlaceFor(
@@ -164,6 +164,7 @@ export function firstPlaceFor(
 
 /** Every place that takes something, with what it takes. */
 export function addsIn(to: AddTo): ReadonlyMap<string, readonly AddKind[]> {
-  const all = placesIn(to.flow, to.tree).map(([place]) => [place, addsAt(to, place)] as const);
+  const parts = partsOpen(to);
+  const all = placesIn(to.flow, to.tree).map(([place]) => [place, addsAt(to, place, parts)] as const);
   return new Map(all.filter(([, kinds]) => kinds.length > 0));
 }

@@ -7,19 +7,20 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useCallback, useEffect, useState } from "react";
 import { said as copy } from "../content/said.ts";
 import { Approval } from "./Approval.tsx";
+import type { FlowView } from "./flow-view.ts";
 import { approveWords, isOpen, movedSince, refusedWords, saidIn, wordsOfAll, type ReadWords } from "./to-approve.ts";
 import type { ToApprove } from "./said.ts";
 
 interface Props {
   /** The flow they are in. */
-  readonly name: string;
+  readonly flow: FlowView;
   readonly steps: readonly ToApprove[];
   /** Reads the flow again, whose checks tell of these words too. */
   readonly reread: () => Promise<void>;
   readonly onClose: () => void;
 }
 
-export function ApproveAll({ name, steps: asked, reread, onClose }: Props) {
+export function ApproveAll({ flow, steps: asked, reread, onClose }: Props) {
   // Each one approved leaves the flow's list of them: the drawer keeps to those it opened with.
   const [steps] = useState(asked);
   const read = useCallback(() => wordsOfAll(steps), [steps]);
@@ -39,18 +40,14 @@ export function ApproveAll({ name, steps: asked, reread, onClose }: Props) {
   const readAgain = async (seen: ReadWords) => {
     const answer = await read();
     if (!answer.ok) {
-      setRefusal(copy.errors.superseded);
+      setRefusal(copy.approve.moved);
       return;
     }
     answered(answer.body);
     if (!answer.body.some(isOpen)) return;
     await reread();
-    setMoved(
-      movedSince(
-        answer.body.find(({ id }) => id === seen.id),
-        seen,
-      ),
-    );
+    const now = answer.body.find(({ id }) => id === seen.id);
+    setMoved(movedSince(now, seen));
   };
   const approve = () =>
     void once(async () => {
@@ -63,7 +60,7 @@ export function ApproveAll({ name, steps: asked, reread, onClose }: Props) {
         // Those approved before it stay so: the next press takes what is left.
         const left = await read();
         if (left.ok) answered(left.body);
-        setRefusal(refusedWords(words, answer));
+        setRefusal(refusedWords(words, answer, flow));
         return;
       }
       await reread();
@@ -72,14 +69,15 @@ export function ApproveAll({ name, steps: asked, reread, onClose }: Props) {
 
   if (loaded.state !== "loaded" || isNothingLeft) {
     return (
-      <FormDrawer title={copy.approve.title} sub={name} onClose={onClose}>
+      <FormDrawer title={copy.approve.title} sub={flow.name} onClose={onClose}>
         {loaded.state === "failed" ? <PanelFailed onRetry={retry} requestId={loaded.requestId} /> : <PanelLoading />}
       </FormDrawer>
     );
   }
   return (
     <Approval
-      name={name}
+      // One alone has no heading of its own.
+      name={open.length === 1 && open[0] !== undefined ? open[0].name : flow.name}
       steps={open.map((words) => ({ id: words.id, name: words.name, said: saidIn(words) }))}
       moved={moved}
       busy={busy}

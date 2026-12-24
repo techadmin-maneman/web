@@ -2,6 +2,7 @@
 
 import { indiaClock } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { flowPage, tree } from "./flows.ts";
 import { listed } from "./said.ts";
 
@@ -69,6 +70,8 @@ export const drawers = {
   goesStraightOn: "Goes straight on",
   leaves: "Leaves the flow",
   skips: "Skips to the next wait",
+  /** Past the next one, or where not all come to one next. */
+  skipsTo: (wait: string) => `Skips to “${wait}”`,
   waitingNow: "Waiting now",
 
   if: "If",
@@ -104,6 +107,8 @@ export const drawers = {
   nothing: "Nothing",
   /** One of several that read the same, by what it follows. */
   told: (what: string, place: string) => `${what}, after ${place}`,
+  /** Several places, each a name of its own. */
+  each: (places: readonly string[]) => places.map((place) => `“${place}”`).join(" or "),
   inItNow: "In it now",
 };
 
@@ -154,7 +159,8 @@ export const editing = {
       end: (end: string) => end,
     },
     now: (what: string, before: string, now: string) => `${what}: ${before}, now ${now}`,
-    after: (place: string) => `after “${place}”`,
+    /** Several places have quotes of their own. */
+    after: (place: string) => (place.startsWith("“") ? `after ${place}` : `after “${place}”`),
     /** Which of a flow's waits one is, by the times they come at. */
     nth: ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth"].map((nth) => `${nth} wait`),
     fallTo: (change: string, on: string, before: string, now: string) =>
@@ -163,6 +169,8 @@ export const editing = {
     path: "Path",
     asideLeads: (path: string, to: string) => `Path “${path}”: now begins with “${to}”`,
     past: (wait: string) => `“${wait}”, if it’s already past`,
+    /** Where the steps it passes over are others now. */
+    stillSkips: (wait: string, to: string) => `“${wait}”, if it’s already past: still skips to “${to}”`,
     /** The same of a wait for something, or of a call, by the name of that path. */
     unanswered: (wait: string, path: string) => `“${wait}”, ${path}`,
     changed: (what: string) => `${what}: changed`,
@@ -280,6 +288,9 @@ export const editing = {
     not_changeable: "This flow can’t be changed.",
     not_ready: "A check isn’t met, so it wasn’t published.",
     invalid_request: "That part of the flow is locked.",
+    not_permitted: NOT_PERMITTED,
+    offline: OFFLINE,
+    unconfirmed: UNCONFIRMED,
     unknown: "That didn’t save. Try again.",
   },
 };

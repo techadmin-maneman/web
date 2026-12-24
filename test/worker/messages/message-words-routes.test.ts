@@ -286,6 +286,81 @@ describe("an approval", () => {
     expect(await errorOf(await approve(now))).toEqual([409, "superseded", undefined]);
     expect(sent).toHaveLength(2);
   });
+
+  it.each(["with_whatsapp", "passed", "refused"])(
+    "of words that never reached WhatsApp sends both again under another name, the other language %s",
+    async (other) => {
+      await edit("en");
+      await approve();
+      await mark("en", "refused", "NOT_RECEIVED");
+      await mark("hi", other, other === "refused" ? "NOT_RECEIVED" : null);
+      const lost = await read();
+      expect(lost.standing).toBe("not_received");
+      const answer = await approve(lost.revision);
+      expect([answer.status, (await messageOf(answer)).new?.en]).toMatchObject([
+        200,
+        { text: lost.new?.en?.text, set: lost.new?.en?.set },
+      ]);
+      expect((await read()).standing).toBe("with_whatsapp");
+      const { results } = await env.DB.prepare("SELECT name FROM message_wordings ORDER BY version").all();
+      expect(results).toHaveLength(2);
+      expect(results[0]?.name).not.toBe(results[1]?.name);
+      expect(sent.map(({ language }) => language)).toEqual(["en", "hi", "en", "hi"]);
+      expect(await errorOf(await approve(lost.revision))).toEqual([409, "superseded", undefined]);
+    },
+  );
+});
+
+describe("words that name a time", () => {
+  const REMINDER = "visit_reminder_v1";
+  /** The reminder's wait before a visit, in the version in force. */
+  const goesBefore = (days: number) =>
+    env.DB.prepare(
+      `UPDATE flow_versions SET definition = replace(definition, '"before":"visit","by":{"days":1}', ?1) WHERE flow_id = 'day'`,
+    )
+      .bind(`"before":"visit","by":{"days":${String(days)}}`)
+      .run();
+  /** The reminder with its "tomorrow" as other words, in both languages, by ops. */
+  async function reworded(en: string, hi: string): Promise<Message> {
+    for (const [language, said] of Object.entries({ en, hi })) {
+      const now = await read(REMINDER);
+      const words = now.going[language as "en" | "hi"];
+      const answer = await write("PATCH", REMINDER, {
+        language,
+        text: (words?.text ?? "").replace(/see you tomorrow|कल मिलते हैं/, said),
+        labels: words?.buttons.map(({ label }) => label),
+        revision: now.revision,
+        going_revision: now.going.revision,
+      });
+      expect(answer.status).toBe(200);
+    }
+    return read(REMINDER);
+  }
+  const approveIt = ({ revision }: Message) => write("POST", `${REMINDER}/approve`, { revision });
+  const REFUSED = [400, "invalid_request", ["text.untrue"]];
+
+  it("are not approved where the wait in force denies them, in either language", async () => {
+    const draft = await reworded("see you today", "मिलते हैं");
+    expect(await errorOf(await approveIt(draft))).toEqual(REFUSED);
+    expect(await errorOf(await approveIt(await reworded("see you then", "आज मिलते हैं")))).toEqual(REFUSED);
+    expect(sent).toEqual([]);
+    expect((await approveIt(await reworded("see you then", "मिलते हैं"))).status).toBe(200);
+  });
+
+  it("are not gone back to where the wait in force has come to deny them", async () => {
+    await approveIt(await reworded("see you then", "मिलते हैं"));
+    await mark("en", "passed");
+    await mark("hi", "passed");
+    const { going } = await read(REMINDER);
+    const goBack = () => write("POST", `${REMINDER}/go-back`, { revision: going.revision });
+    await goesBefore(3);
+    expect(await errorOf(await goBack())).toEqual(REFUSED);
+    expect((await read(REMINDER)).going).toEqual(going);
+    await env.DB.prepare(
+      `UPDATE flow_versions SET definition = replace(definition, '"by":{"days":3}', '"by":{"days":1}') WHERE flow_id = 'day'`,
+    ).run();
+    expect((await goBack()).status).toBe(200);
+  });
 });
 
 describe("words let go", () => {

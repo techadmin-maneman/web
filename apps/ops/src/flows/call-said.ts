@@ -79,6 +79,16 @@ export function movedWords(now: CallStanding | null, before: CallStanding): stri
   return copy.approve.changed(staffName(whoWords(set.by)), copy.languages[en ? "en" : "hi"], set.at);
 }
 
+/** Said over the words once somebody else left nothing of them to approve. */
+export function overWords(now: CallStanding, before: CallStanding): string {
+  if (now.standing === "draft") return movedWords(now, before);
+  const [last, asked] = [now.new ?? now.going, before.new];
+  if (last !== null && last.revision !== null && last.revision === before.revision) return copy.approve.approved;
+  if (now.standing === null && now.going?.revision === before.going?.revision) return copy.approve.discarded;
+  const isSame = (["en", "hi"] as const).every((each) => textIn(last, each) === textIn(asked, each));
+  return isSame ? copy.approve.approved : copy.discard.moved;
+}
+
 /** Said once letting words go was refused; null where they went by somebody else, as nothing is left to say. */
 export function lateWords(now: CallStanding | null, before: CallStanding): string | null {
   if (now?.standing !== null) return copy.discard.moved;

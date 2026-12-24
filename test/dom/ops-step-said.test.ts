@@ -191,6 +191,8 @@ describe("the approval", () => {
     asked([DRAFT, { ...DRAFT, look: "heard" }]);
     expect(drawer()).toContain("Step 0WhatsApp");
     expect(drawer()).toContain("Step 1Call");
+    const headings = [...document.querySelectorAll("dialog :is(h3, h4)")].map((each) => each.tagName);
+    expect(headings).toEqual(["H3", "H4", "H4", "H3", "H4", "H4"]);
     expect(buttonOf(copy.approve.all)).toBeDefined();
   });
 });

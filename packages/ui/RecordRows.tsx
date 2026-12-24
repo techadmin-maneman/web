@@ -203,6 +203,8 @@ export function ChoiceRow(
     readonly value: string;
     readonly shown?: ReactNode;
     readonly choices: readonly (readonly [string, string])[];
+    /** Its box a line of its own while it is changed, for choices as long as a sentence. */
+    readonly wholeLine?: boolean;
   },
 ) {
   const shown = props.shown ?? props.choices.find(([value]) => value === props.value)?.[1] ?? props.value;
@@ -211,6 +213,7 @@ export function ChoiceRow(
       id={props.id}
       label={props.label}
       item={props.item}
+      wholeLine={props.wholeLine}
       words={EDITING}
       mayChange={props.mayChange}
       value={shown}

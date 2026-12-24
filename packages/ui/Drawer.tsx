@@ -114,11 +114,11 @@ export function Drawer(props: {
             )}
           </div>
         </div>
-        <Body onSubmit={props.onSubmit} foot={props.foot}>
-          <Held value={close === null}>
+        <Held value={close === null}>
+          <Body onSubmit={props.onSubmit} foot={props.foot}>
             <ChangeInDialog.Provider value={false}>{props.children}</ChangeInDialog.Provider>
-          </Held>
-        </Body>
+          </Body>
+        </Held>
       </HoldOpen>
     </Dialog>
   );

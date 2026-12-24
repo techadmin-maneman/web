@@ -3,17 +3,26 @@
 
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { errorText } from "@maneman/web-kit/refusal";
+import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useCallback, useState } from "react";
 import { callSaid } from "../content/call-said.ts";
 import { said as copy } from "../content/said.ts";
 import { useAccess } from "../lib/access.ts";
-import { hasBoth, lateWords, movedWords, testedOf, wordsFrom, type CallStanding, type CallWords } from "./call-said.ts";
+import {
+  hasBoth,
+  lateWords,
+  movedWords,
+  overWords,
+  testedOf,
+  wordsFrom,
+  type CallStanding,
+  type CallWords,
+} from "./call-said.ts";
 import { callWordsApi as api } from "./call-words-api.ts";
 import { useOutcome } from "./useOutcome.ts";
 
 type Answered = Awaited<ReturnType<typeof api.words>>;
-type Kept = { readonly ok: true } | Extract<Answered, { ok: false }>;
+type Kept = { readonly ok: true } | ({ readonly ok: false } & Failure);
 
 /** What may be done with the words as they stand, by whoever is looking. */
 function mayDo(call: CallStanding | null, mayCall: ReturnType<typeof useAccess>["mayCall"]) {
@@ -65,6 +74,9 @@ export function useCallWords(flow: string, step: string, reread: () => Promise<v
     const words = call === null ? null : wordsFrom(call);
     if (call === null || words === null) return { ok: true };
     const answer = await api.keep(at, { words: { ...words, ...part }, revision: call.revision });
+    // Read again, so the next press names the words as they stand; what was typed stays in its box.
+    const now = !answer.ok && answer.code === "superseded" ? await take(await read()) : null;
+    if (now !== null && !mayDo(now, mayCall).keep) return { ok: false, code: "not_changeable" };
     if (!answer.ok) return answer;
     start();
     await take(answer);
@@ -78,7 +90,12 @@ export function useCallWords(flow: string, step: string, reread: () => Promise<v
         setApproving(false);
         await take(answer);
       } else if (answer.code === "superseded") {
-        setMoved(movedWords(await take(await read()), seen));
+        const now = await take(await read());
+        if (now === null || mayDo(now, mayCall).approve) setMoved(movedWords(now, seen));
+        else {
+          setApproving(false);
+          setLate(overWords(now, seen));
+        }
       } else setRefusal(errorText(callSaid.errors, answer));
     });
   /** Lets words go. Refused as others stand there by then, it reads those and says so. */
@@ -101,6 +118,12 @@ export function useCallWords(flow: string, step: string, reread: () => Promise<v
       () => copy.discard.moved,
     );
 
+  /** The words changed as a test of them was asked for: read again, for whoever asked to read first. */
+  const testMoved = async () => {
+    await take(await read());
+    setLate(copy.test.moved);
+  };
+
   const may = mayDo(call, mayCall);
   return {
     loaded,
@@ -115,6 +138,8 @@ export function useCallWords(flow: string, step: string, reread: () => Promise<v
     discard: may.discard ? discard : null,
     goBack: may.goBack ? goBack : null,
     mayTest: may.test,
+    startTest: start,
+    testMoved,
     // Approved or discarded by someone else meanwhile, there is nothing left to approve.
     isApproving: isApproving && may.approve,
     openApproval: (isOn: boolean) => {

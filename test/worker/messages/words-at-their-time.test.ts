@@ -56,11 +56,18 @@ async function sent(kind: MessageKind, written: Date, at: Date, runFrom: string 
   return row?.state === "sent" ? row.text : { [row?.state ?? "none"]: row?.last_error };
 }
 
+/** The messages that ask for nothing, so carry no button that stops them. */
+const UNSTOPPED: readonly TemplateName[] = [
+  "own_patch_care_v1",
+  "consultation_follow_up_v3",
+  "fit_aftercare_v4",
+  "first_check_in_v1",
+];
 /** Ops' words for a message, which name no time; a reminder keeps its stop button. */
 const reworded = (message: TemplateName) =>
   words({
     message,
-    buttons: message === "own_patch_care_v1" ? "[]" : '[{"kind":"stop","label":"Stop messages"}]',
+    buttons: UNSTOPPED.includes(message) ? "[]" : '[{"kind":"stop","label":"Stop messages"}]',
   });
 
 describe("the care guide of their own hair patch", () => {
@@ -71,6 +78,30 @@ describe("the care guide of their own hair patch", () => {
     expect(await sent("own_patch_care", MONDAY_EVENING, MONDAY_EVENING)).toContain("having us today");
     await reworded("own_patch_care_v1");
     expect(await late()).toBe("New 1, Rohit.");
+  });
+});
+
+describe("every message that follows a visit", () => {
+  const FOLLOWING = [
+    ["consultation_follow_up", "consultation_follow_up_v3"],
+    ["fit_aftercare", "fit_aftercare_v4"],
+    ["first_check_in", "first_check_in_v1"],
+    ["review_request", "review_request_v1"],
+  ] as const;
+
+  it.each(FOLLOWING)("goes the next evening unless its words say today: %s", async (kind, message) => {
+    await aConsent(PERSON, { purpose: "whatsapp_launches" });
+    await aVisitAt("service", NOW.toISOString(), "completed");
+    const late = () => sent(kind, MONDAY_EVENING, TUESDAY_EVENING);
+    await reworded(message);
+    expect(await late()).toBe("New 1, Rohit.");
+    await env.DB.prepare("DELETE FROM outbound_messages").run();
+    await env.DB.prepare(
+      "UPDATE message_wording_texts SET body = 'We just finished, {{1}}.' WHERE language = 'en'",
+    ).run();
+    expect(await late()).toEqual({ skipped: "the visit was on an earlier day" });
+    await env.DB.prepare("DELETE FROM outbound_messages").run();
+    expect(await sent(kind, MONDAY_EVENING, MONDAY_EVENING)).toBe("We just finished, Rohit.");
   });
 });
 
@@ -123,6 +154,19 @@ describe("a demo's reminder", () => {
     expect(await soon()).toEqual({ skipped: "the demo is not today" });
     await env.DB.prepare("UPDATE message_wording_texts SET body = 'Hello, {{1}}.' WHERE language = 'en'").run();
     expect(await soon()).toBe("Hello, Rohit.");
+  });
+
+  it("goes four hours before unless its words count two, and on the day unless they say tomorrow", async () => {
+    await aVisitAt("consultation", inHours(4));
+    await reworded("consultation_soon_v1");
+    const says = (body: string) =>
+      env.DB.prepare("UPDATE message_wording_texts SET body = ?1 WHERE language = 'en'").bind(body).run();
+    await says("See you in two hours, {{1}}.");
+    expect(await soon()).toEqual({ skipped: "the demo is no longer in two hours" });
+    await says("See you tomorrow, {{1}}.");
+    expect(await soon()).toEqual({ skipped: "the demo is not tomorrow" });
+    await env.DB.prepare("UPDATE appointments SET window_start = ?1").bind(inHours(24)).run();
+    expect(await soon()).toBe("See you tomorrow, Rohit.");
   });
 
   it("does not go once the demo has begun", async () => {

@@ -11,8 +11,9 @@ import { Notice } from "@maneman/ui/Notice";
 import form from "@maneman/ui/forms.module.css";
 import { flowPage } from "../content/flows.ts";
 import { said as copy } from "../content/said.ts";
-import { isFirst, lacksOne, LANGUAGES, type Language, type StepSaid } from "./said.ts";
+import { isFirst, lacksOne, LANGUAGES, type Language, type StepSaid, type Version, type Which } from "./said.ts";
 import { Spoken } from "./SaidTop.tsx";
+import { Told } from "./Told.tsx";
 import styles from "./said.module.css";
 
 interface ToApprove {
@@ -38,39 +39,51 @@ function InLanguage({ said, language }: { said: StepSaid; language: Language }) 
   const before = said.now[language];
   const isChanged = said.changed[language];
   if (text === null) return <p className={styles.none}>{copy.notWritten}</p>;
+  // A row that changed reads under each version, as its words do; the rest once, beneath both.
+  const isBeside = isChanged && before !== null;
+  const rows = (version: Version, which?: Which) => {
+    const read = said.rows?.(language, version, false, which) ?? null;
+    return read !== null && <div className={form.record}>{read}</div>;
+  };
   return (
     <>
       <div className={styles.version}>
         {!isFirst(said) && <span className={styles.tag}>{isChanged ? copy.versions.new : copy.approve.unchanged}</span>}
         <Spoken said={said} text={text} language={language} />
       </div>
-      {isChanged && before !== null && (
+      {isBeside && rows("new", "changed")}
+      {isBeside && (
         <div className={styles.version}>
           <span className={styles.tag}>{copy.versions.now}</span>
           <Spoken said={said} text={before} language={language} old />
         </div>
       )}
-      {said.rows !== undefined && <div className={form.record}>{said.rows(language, "new", false)}</div>}
+      {isBeside && rows("now", "changed")}
+      {rows("new", isBeside ? "same" : undefined)}
     </>
   );
 }
 
-const InBoth = ({ said }: { said: StepSaid }) =>
-  LANGUAGES.map(([language, title]) => (
-    <section key={language} className={form.group}>
-      <h3 className={form.ruleTitle}>{title}</h3>
-      <InLanguage said={said} language={language} />
-    </section>
-  ));
+/** Both languages, each under its heading: one level down where the step's own name heads them. */
+const InBoth = ({ said, isNamed }: { said: StepSaid; isNamed: boolean }) =>
+  LANGUAGES.map(([language, title]) => {
+    const Heading = isNamed ? "h4" : "h3";
+    return (
+      <section key={language} className={form.group}>
+        <Heading className={form.ruleTitle}>{title}</Heading>
+        <InLanguage said={said} language={language} />
+      </section>
+    );
+  });
 
 function StepName({ name, said }: { name: string; said: StepSaid }) {
   const isRead = said.look === "read";
   return (
-    <p className={styles.stepName}>
+    <h3 className={styles.stepName}>
       <Icon d={isRead ? ACTION_ICONS.send : ACTION_ICONS.phoneOutgoing} size="sm" />
       <span>{name}</span>
       <span className={styles.tag}>{isRead ? flowPage.kinds.message : flowPage.kinds.call}</span>
-    </p>
+    </h3>
   );
 }
 
@@ -89,13 +102,7 @@ export function Approval({ name, steps, moved, busy, refusal, onApprove, onClose
   );
   return (
     <FormDrawer title={copy.approve.title} sub={name} busy={busy} foot={foot} onClose={onClose}>
-      {moved !== null && (
-        <div className={styles.note}>
-          <Notice tone="bad">
-            <span role="alert">{moved}</span>
-          </Notice>
-        </div>
-      )}
+      {moved !== null && <Told tone="bad" words={moved} />}
       {isMissing && (
         <div className={styles.note}>
           <Notice tone="warning">{copy.approve.missing}</Notice>
@@ -104,8 +111,8 @@ export function Approval({ name, steps, moved, busy, refusal, onApprove, onClose
       {steps.map(({ id, name: step, said }) => (
         <div key={id} className={styles.step}>
           {steps.length > 1 && <StepName name={step} said={said} />}
-          <InBoth said={said} />
-          {said.shared}
+          <InBoth said={said} isNamed={steps.length > 1} />
+          {said.shared?.(steps.length > 1)}
         </div>
       ))}
     </FormDrawer>

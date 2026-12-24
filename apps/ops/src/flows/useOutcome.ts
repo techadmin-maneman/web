@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-/** Said in the approval, over the words and in the foot; `start` clears it for the next. */
+/** What is said of it in the approval, over the words and in the foot; `start` clears it for the next. */
 export function useOutcome() {
   const [moved, setMoved] = useState<string | null>(null);
   const [late, setLate] = useState<string | null>(null);

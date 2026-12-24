@@ -16,12 +16,14 @@ import { CallFinds, LateRow, TriesRow } from "./CallFinds.tsx";
 import { pastOf, shownOf, wordsFrom, type CallStanding, type CallWords } from "./call-said.ts";
 import { saysLate, saysType } from "./finds.ts";
 import type { FlowPage } from "./flow-view.ts";
-import { giveBack, Late, SaidFoot } from "./SaidFoot.tsx";
+import { giveBack, SaidFoot } from "./SaidFoot.tsx";
 import { SaidHistory } from "./SaidHistory.tsx";
 import { CallRows } from "./SaidRows.tsx";
 import { ApprovedRow, SaidTop, Spoken } from "./SaidTop.tsx";
 import type { Language, StepSaid, Version } from "./said.ts";
 import { TestCall } from "./TestCall.tsx";
+import { Told } from "./Told.tsx";
+import { TypedIn, useTypedIn, useUnsaved } from "./Unsaved.tsx";
 import { useCallWords } from "./useCallWords.ts";
 import styles from "./said.module.css";
 
@@ -34,8 +36,11 @@ const findsLines = ({ asks }: CallWords): string =>
 const triesLine = ({ tries, hours_apart: apart }: CallWords): string => callSaid.tries.value(tries, apart);
 
 /** What it finds out, how late it may go and how often it is tried, each over what stands now, where the new words change it. */
-function SharedChanges({ going, new: next }: CallStanding) {
+function SharedChanges({ call, isNamed }: { call: CallStanding; isNamed: boolean }) {
+  const { going, new: next } = call;
   if (next === null) return null;
+  // One level down where the step's own name heads them.
+  const Heading = isNamed ? "h4" : "h3";
   const parts = [
     { title: callSaid.finds.title, lines: findsLines },
     { title: callSaid.late.label, lines: ({ longest }: CallWords) => saysLate(longest) },
@@ -46,7 +51,7 @@ function SharedChanges({ going, new: next }: CallStanding) {
     if (now === before) return null;
     return (
       <section key={title} className={form.group}>
-        <h3 className={form.ruleTitle}>{title}</h3>
+        <Heading className={form.ruleTitle}>{title}</Heading>
         <div className={styles.version}>
           {before !== null && <span className={styles.tag}>{copy.versions.new}</span>}
           <Spoken said={LINES} text={now} language="en" />
@@ -75,7 +80,7 @@ export function saidOf(call: CallStanding, keep: Words["keep"]): StepSaid {
             const answer = await keep({ script: { ...script, [language]: text } });
             return answer.ok ? null : errorText(callSaid.errors, answer);
           },
-    shared: <SharedChanges {...call} />,
+    shared: (isNamed) => <SharedChanges call={call} isNamed={isNamed} />,
   };
 }
 
@@ -93,36 +98,47 @@ interface BodyProps {
   readonly words: Words;
 }
 
-/** The words, what they find out, the step's other rows and the words before, in the language and version chosen. */
-function CallBody({ page, step, call, words }: BodyProps) {
-  const [language, setLanguage] = useState<Language>("en");
-  const [version, setVersion] = useState<Version>("new");
-  const { goBack } = words;
-  const [going, next] = [call?.going ?? null, call?.new ?? null];
-  // Those heard now are changed only where there are no new ones, which the first change begins.
-  const isOld = next !== null && going !== null && version === "now";
-  const shown = (isOld ? going : (next ?? going))?.words ?? step;
-  const keep = isOld || call === null ? null : words.keep;
+/** What the words of one version find out, and the step's other rows. */
+function Beneath(props: BodyProps & { readonly shown: CallWords | Call; readonly keep: Words["keep"] }) {
+  const { page, step, call, shown, keep } = props;
   return (
     <>
       {call !== null && (
-        <>
-          <SaidTop said={saidOf(call, words.keep)} onLanguage={setLanguage} onVersion={setVersion} />
-          <CallFinds
-            key={String(isOld)}
-            asks={shown.asks}
-            used={call.used_asks}
-            keep={keep === null ? null : (asks) => keep({ asks })}
-          />
-        </>
+        <CallFinds asks={shown.asks} used={call.used_asks} keep={keep === null ? null : (asks) => keep({ asks })} />
       )}
       <CallRows
         page={page}
         step={step}
-        late={<LateRow key={`late ${String(isOld)}`} longest={shown.longest} keep={keep} />}
-        tries={<TriesRow key={`tries ${String(isOld)}`} step={shown} keep={keep} />}
+        late={<LateRow longest={shown.longest} keep={keep} />}
+        tries={<TriesRow step={shown} keep={keep} />}
         stands={call !== null && <Approved call={call} />}
       />
+    </>
+  );
+}
+
+/** The words, what they find out, the step's other rows and the words before, in the language and version chosen. */
+function CallBody({ page, step, call, words }: BodyProps) {
+  const [language, setLanguage] = useState<Language>("en");
+  const [version, setVersion] = useState<Version>("new");
+  const [typedIn, tell] = useTypedIn();
+  const { goBack } = words;
+  const [going, next] = [call?.going ?? null, call?.new ?? null];
+  // Those heard now are changed only where there are no new ones, which the first change begins.
+  const isOld = next !== null && going !== null && version === "now";
+  const rest = { page, step, call, words };
+  return (
+    <>
+      {call !== null && <SaidTop said={saidOf(call, words.keep)} onLanguage={setLanguage} onVersion={setVersion} />}
+      {isOld && <Beneath key="old" {...rest} shown={going.words} keep={null} />}
+      <TypedIn value={tell}>
+        {/* With something typed in them they stay as they are, out of sight, while the old ones are read. */}
+        {(!isOld || typedIn.size > 0) && (
+          <div hidden={isOld}>
+            <Beneath {...rest} shown={(next ?? going)?.words ?? step} keep={call === null ? null : words.keep} />
+          </div>
+        )}
+      </TypedIn>
       {call !== null && (
         <SaidHistory
           past={pastOf(call, language)}
@@ -153,6 +169,11 @@ export function CallDrawer({ page, step, title, above, remove }: Props) {
   const [isTesting, setTesting] = useState(false);
   const approver = useRef<HTMLButtonElement>(null);
   const tester = useRef<HTMLButtonElement>(null);
+  const { leave, within, question } = useUnsaved();
+  const endTest = () => {
+    setTesting(false);
+    giveBack(tester);
+  };
   if (call !== null && approve !== null && words.isApproving) {
     return (
       <Approval
@@ -175,10 +196,11 @@ export function CallDrawer({ page, step, title, above, remove }: Props) {
         at={at}
         name={title}
         call={call}
-        onClose={() => {
-          setTesting(false);
-          giveBack(tester);
+        onMoved={async () => {
+          await words.testMoved();
+          endTest();
         }}
+        onClose={endTest}
       />
     );
   }
@@ -195,8 +217,16 @@ export function CallDrawer({ page, step, title, above, remove }: Props) {
       remove={remove}
       approver={approver}
       tester={tester}
+      onApprove={() => {
+        leave(() => {
+          words.openApproval(true);
+        });
+      }}
       onTest={() => {
-        setTesting(true);
+        leave(() => {
+          words.startTest();
+          setTesting(true);
+        });
       }}
     />
   );
@@ -206,7 +236,9 @@ export function CallDrawer({ page, step, title, above, remove }: Props) {
       sub={page.flow.name}
       foot={loaded.state === "loading" || !hasFoot ? undefined : foot}
       onClose={() => {
-        page.choose(null);
+        leave(() => {
+          page.choose(null);
+        });
       }}
     >
       {above}
@@ -215,10 +247,11 @@ export function CallDrawer({ page, step, title, above, remove }: Props) {
           <Notice tone="warning">{callSaid.off}</Notice>
         </div>
       )}
-      {late !== null && <Late words={late} />}
+      {late !== null && <Told tone="warning" words={late} />}
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={words.retry} requestId={loaded.requestId} />}
-      {loaded.state !== "loading" && <CallBody page={page} step={step} call={call} words={words} />}
+      {within(loaded.state !== "loading" && <CallBody page={page} step={step} call={call} words={words} />)}
+      {question}
     </FormDrawer>
   );
 }

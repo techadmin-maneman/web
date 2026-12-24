@@ -12,14 +12,16 @@ import {
   type Length,
   type SettingAmount,
 } from "@rules/policy/flows.ts";
-import { stepsIn, type Path } from "./flow-tree.ts";
+import { otherWay, stepsIn, type Path } from "./flow-tree.ts";
 import {
   asideAt,
   blockOf,
   isWay,
   openingAt,
+  standsAt,
   pruned,
   startingAt,
+  waitAhead,
   withFalls,
   withWays,
   type Block,
@@ -187,12 +189,11 @@ export function countedAt(flow: FlowDefinition, place: string, at = place): Coun
   return [...found.values(), ...(last === undefined ? [] : [{ side: "after" as const, moment: { step: last.id } }])];
 }
 
-/** Where someone goes whose time had come already: `skip` is the next wait on the way, where there is one. */
-export function pastTo({ steps }: FlowDefinition, from: string, past: IfPast): string | undefined {
+/** Where someone goes whose time had come already: `skip` is the next wait, where every way on meets the same one. */
+export function pastTo(flow: FlowDefinition, from: string, past: IfPast): string | undefined {
   if (past === "on") return undefined;
-  if (past === "end") return steps.find((step) => step.kind === "end" && step.outcome === "done")?.id;
-  const byId = new Map(steps.map((step) => [step.id, step]));
-  return [from, ...reachedFrom(byId, from)].find((id) => byId.get(id)?.kind === "wait");
+  if (past === "skip") return waitAhead(flow, from);
+  return flow.steps.find((step) => step.kind === "end" && step.outcome === "done")?.id;
 }
 
 export const waitPast = (flow: FlowDefinition, id: string, past: IfPast): FlowDefinition =>
@@ -204,6 +205,10 @@ export const waitPast = (flow: FlowDefinition, id: string, past: IfPast): FlowDe
       return { ...step, until: to === undefined ? until : { ...until, if_past: to } };
     }),
   );
+
+/** The same as a choice of a wait there now; null where there is nowhere so to go. */
+export const pastPick = (flow: FlowDefinition, { id, next }: Wait, past: IfPast): FlowDefinition | null =>
+  past !== "on" && pastTo(flow, next, past) === undefined ? null : waitPast(flow, id, past);
 
 // ————— A step's place —————
 
@@ -220,19 +225,26 @@ function takenOut(flow: FlowDefinition, id: string, block: Block): FlowDefinitio
 const leadOut = (flow: FlowDefinition, exits: readonly Way[], to: string): FlowDefinition =>
   withWays(flow, (way, now) => (isWay(exits, way) ? to : now));
 
-/** A step put elsewhere, with all that stands on its paths; null where it can stand there no more than here. */
+/**
+ * A step put elsewhere, with all that stands on its paths; null where it stands there now, can stand there no more than
+ * here, or would take another step out of the flow, as one put on a path of its own would.
+ */
 export function moved(flow: FlowRead, id: string, place: string): FlowDefinition | null {
   const block = blockOf(flow, id);
   if (block === null) return null;
-  if (block.follows === null || block.ids.has(place)) return null;
+  if (block.follows === null || block.ids.has(place) || standsAt(flow, id, place)) return null;
   const out = { ...flow, definition: takenOut(flow.definition, id, block) };
   const opening = openingAt(out, place);
   if (opening === null) return null;
   const there = opening.lead(leadOut(out.definition, block.exits, opening.now), id);
-  // One that skipped ahead to a wait now behind it goes straight on instead.
+  // One that skips to the next wait skips to the one next there; any other that would now go back goes straight on.
+  const was = stepOf(flow.definition, id);
+  const skips = was?.kind === "wait" && otherWay(was) === waitAhead(flow.definition, was.next);
   const goesBack = reachedFrom(new Map(there.steps.map((step) => [step.id, step])), id).has(id);
-  const now = pruned(goesBack ? waitPast(there, id, "on") : there);
-  return textOf(now) === textOf(flow.definition) ? null : now;
+  const now = pruned(skips || goesBack ? waitPast(there, id, skips ? "skip" : "on") : there);
+  const kept = new Set(now.steps.map((step) => step.id));
+  const losesOne = flow.definition.steps.some((step) => step.kind !== "end" && !kept.has(step.id));
+  return losesOne || textOf(now) === textOf(flow.definition) ? null : now;
 }
 
 /**

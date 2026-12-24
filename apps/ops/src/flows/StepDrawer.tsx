@@ -14,7 +14,7 @@ import { EVENTS } from "../content/flows.ts";
 import { endsIf, lockNote, untrueNote } from "./drawer-words.ts";
 import { partsOpen } from "./adding.ts";
 import { dropOf, pathOf } from "./flow-tree.ts";
-import { messageOf, type Chosen, type FlowPage, type FlowView } from "./flow-view.ts";
+import { lockOf, messageOf, type Chosen, type FlowPage, type FlowView } from "./flow-view.ts";
 import { BranchRows } from "./BranchRows.tsx";
 import { Remove, removing } from "./Remove.tsx";
 import { CallDrawer } from "./CallDrawer.tsx";
@@ -141,6 +141,7 @@ export function StepDrawer({ page, chosen }: { page: FlowPage; chosen: Chosen })
         said={written.said}
         title={title}
         above={above}
+        isLocked={lockOf(page.flow, written.step.id) === "all"}
         rows={(stands) => <MessageRows page={page} step={written.step} stands={stands} />}
         remove={footOf(page, chosen)}
       />

@@ -18,9 +18,11 @@ import { MOST_TRIES, type Ask, type FlowStep, type Length } from "@rules/policy/
 import { useEffect, useRef, useState } from "react";
 import { callSaid as copy } from "../content/call-said.ts";
 import { EDITING } from "../content/common.ts";
+import { said } from "../content/said.ts";
 import list from "../lib/moves.module.css";
 import { askOf, keyFor, LATES, missingIn, NEW_ASK, saysLate, saysType, typedOf, type AskTyped } from "./finds.ts";
 import { KeySelect } from "./KeySelect.tsx";
+import { useTyped } from "./Unsaved.tsx";
 import styles from "./step-drawer.module.css";
 
 type Call = Extract<FlowStep, { kind: "call" }>;
@@ -32,6 +34,7 @@ const TYPES = new Map<string, Ask["type"]>(copy.finds.types.map(([type]) => [typ
 /** One answer's boxes in its row: its name and its type, and beneath them the choices of a list. */
 function AskBoxes(props: { control: FieldControl; typed: AskTyped; type: (next: AskTyped) => void }) {
   const { control, typed, type } = props;
+  useTyped("answer", JSON.stringify(typed));
   return (
     <span className={styles.answer}>
       <TextInput
@@ -76,11 +79,12 @@ interface Adding {
 
 function AddAsk({ asks, used, keep, onDone }: Adding & { readonly onDone: () => void }) {
   const [typed, type] = useState<AskTyped>(NEW_ASK);
+  useTyped("answer", JSON.stringify(typed));
   return (
     <AddForm
       title={copy.finds.add}
       words={{ add: copy.finds.add }}
-      errors={copy.errors}
+      errors={{ ...copy.errors, superseded: copy.finds.moved }}
       boxes={["name", "choices"]}
       missing={missingIn(typed)}
       send={async () => {
@@ -170,6 +174,11 @@ function AddRow(props: Adding) {
 export function CallFinds({ asks, used, keep }: Omit<Adding, "keep"> & { readonly keep: Keep<Ask[]> | null }) {
   const [refused, setRefused] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
+  const refusal = useRef<HTMLDivElement>(null);
+  // The drawer's foot stands over the end of the list, so what is said there is brought clear of it.
+  useEffect(() => {
+    if (refused !== null) refusal.current?.scrollIntoView({ block: "center" });
+  }, [refused]);
   if (asks.length === 0 && keep === null) return null;
   const save = async (typed: AskTyped, at: number, key: string): Promise<string | null> => {
     const missing = missingIn(typed);
@@ -181,7 +190,9 @@ export function CallFinds({ asks, used, keep }: Omit<Adding, "keep"> & { readonl
     once(async () => {
       setRefused(null);
       const answer = await keep?.(asks.filter((ask) => ask.key !== key));
-      if (answer?.ok === false) setRefused(errorText(copy.errors, answer));
+      // The list is read again by then, so what is said is what it shows.
+      const errors = { ...copy.errors, superseded: said.discard.moved };
+      if (answer?.ok === false) setRefused(errorText(errors, answer));
     });
   return (
     <section className={classes(form.group, styles.finds)}>
@@ -222,7 +233,11 @@ export function CallFinds({ asks, used, keep }: Omit<Adding, "keep"> & { readonl
           </li>
         ))}
       </ol>
-      {refused !== null && <Refusal className={form.error} said={refused} />}
+      {refused !== null && (
+        <div ref={refusal}>
+          <Refusal className={form.error} said={refused} />
+        </div>
+      )}
       {keep !== null && <AddRow asks={asks} used={used} keep={keep} />}
     </section>
   );
@@ -236,6 +251,37 @@ interface TriesTyped {
 const MOST_APART = 72;
 const within = (typed: string, most: number): number | null =>
   /^\d{1,3}$/.test(typed.trim()) && Number(typed) >= 1 && Number(typed) <= most ? Number(typed) : null;
+
+function TriesBoxes(props: { control: FieldControl; typed: TriesTyped; type: (next: TriesTyped) => void }) {
+  const { control, typed, type } = props;
+  useTyped("tries", JSON.stringify(typed));
+  return (
+    <span className={styles.boxes}>
+      <span className={styles.pair}>
+        <NumberInput
+          {...control}
+          width="figure"
+          value={typed.most}
+          onChange={(event) => {
+            type({ ...typed, most: event.target.value });
+          }}
+        />
+        <span>{copy.tries.atMost}</span>
+      </span>
+      <span className={styles.pair}>
+        <NumberInput
+          aria-label={copy.tries.apart}
+          width="figure"
+          value={typed.apart}
+          onChange={(event) => {
+            type({ ...typed, apart: event.target.value });
+          }}
+        />
+        <span>{copy.tries.hoursApart}</span>
+      </span>
+    </span>
+  );
+}
 
 /** How often the call is tried, and how long after a try that reached nobody the next one is due. */
 export function TriesRow({ step, keep }: { step: Tries; keep: Keep<Tries> | null }) {
@@ -255,32 +301,7 @@ export function TriesRow({ step, keep }: { step: Tries; keep: Keep<Tries> | null
       start={() => ({ most: String(step.tries), apart: String(step.hours_apart) })}
       save={save}
     >
-      {(control, typed, type) => (
-        <span className={styles.boxes}>
-          <span className={styles.pair}>
-            <NumberInput
-              {...control}
-              width="figure"
-              value={typed.most}
-              onChange={(event) => {
-                type({ ...typed, most: event.target.value });
-              }}
-            />
-            <span>{copy.tries.atMost}</span>
-          </span>
-          <span className={styles.pair}>
-            <NumberInput
-              aria-label={copy.tries.apart}
-              width="figure"
-              value={typed.apart}
-              onChange={(event) => {
-                type({ ...typed, apart: event.target.value });
-              }}
-            />
-            <span>{copy.tries.hoursApart}</span>
-          </span>
-        </span>
-      )}
+      {(control, typed, type) => <TriesBoxes control={control} typed={typed} type={type} />}
     </EditableRow>
   );
 }

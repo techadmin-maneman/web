@@ -31,14 +31,17 @@ function changedIn({ going, new: next }: MessageWords, language: Language): bool
 const OVER = ["refused", "promotional", "not_received"] as const;
 type Over = (typeof OVER)[number];
 
-/** The first language whose new words will reach nobody as they are, and why. */
+/**
+ * The first language whose new words will reach nobody as they are, and why. One WhatsApp refused is told of before one
+ * it never got: approving again sends only the lost, and is not offered while the other needs new words.
+ */
 function overIn({ new: next }: MessageWords) {
-  for (const language of ["en", "hi"] as const) {
+  const over = (["en", "hi"] as const).flatMap((language) => {
     const text = next?.[language] ?? null;
     const status = OVER.find((each) => each === text?.status);
-    if (text !== null && status !== undefined) return { language, status, reason: text.reason };
-  }
-  return null;
+    return text === null || status === undefined ? [] : [{ language, status, reason: text.reason }];
+  });
+  return over.find(({ status }) => status !== "not_received") ?? over[0] ?? null;
 }
 
 const warning = (words: string) => ({ tone: "warning", words }) as const;

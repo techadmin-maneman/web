@@ -56,7 +56,7 @@ import { composeOwnMessage, ownSendOf, type OwnSend } from "../domain/flows/own-
 import { consentOfOwn } from "../policy/own-messages.ts";
 import { composeRecallNotice } from "../domain/inventory/recall-notice.ts";
 import { isSwitchedOff } from "../domain/flows/switched-off.ts";
-import { composeFollowUp } from "../domain/visits/follow-ups.ts";
+import { composeFollowUp, heldToVisitDay } from "../domain/visits/follow-ups.ts";
 import { composeNudge } from "../domain/visits/nudges.ts";
 import { composeOwnPatchMessage } from "../domain/visits/own-patch-messages.ts";
 import { hasNumber } from "../lib/has-number.ts";
@@ -246,7 +246,7 @@ async function contentOf(
     case "first_check_in":
     case "second_check_in":
     case "own_patch_care":
-      return composeFollowUp(db, { kind: row.kind, visitId: row.subject_id, personId: row.person_id, origin }, now);
+      return composeFollowUp(db, { kind: row.kind, personId: row.person_id, origin });
     case "fit_nudge":
     case "fit_last_nudge":
     case "review_request":
@@ -295,7 +295,7 @@ async function composedOf(
 ): Promise<Content> {
   const own = await ownSendOf(db, row, at.now);
   if (own !== null && "skip" in own) return own;
-  const says = await contentOf(db, config, row, { ...at, own });
+  const says = await heldToVisitDay(db, row, await contentOf(db, config, row, { ...at, own }), at.now);
   if ("skip" in says) return says;
   const stopLink = await stopLinkOf(config, row, own, at.now);
   return { ...says, stopLink, ...(own === null ? {} : { own }) };

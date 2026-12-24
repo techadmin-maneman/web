@@ -50,9 +50,11 @@ one, and a mistake must neither send anything nor lose anyone who is part-way.
     wait with a time of day of its own would lift this; none has one yet.
 13. **A message whose words name a time goes only while that time holds.** "See you tomorrow" three days ahead would be
     wrong, so a draft whose wait, hour or lateness makes a message's words untrue saves with a warning and is not
-    published until the words or the wait change (`src/policy/flow-timing.ts`). The sender reads the words it sends the
-    same way and skips one that is late for them (`src/queues/send-content.ts`). Both read the words themselves, in
-    each language, by one list (`src/policy/time-words.ts`), so words that name no time are held to none.
+    published until the words or the wait change (`src/policy/flow-timing.ts`). Words are refused as they are approved or
+    gone back to where a wait in force surely denies them; where nothing says, they are let through. "Today" is true up
+    to six hours from a visit, as none starts before 6 am. The sender reads the words it sends the same way and skips
+    one that is late for them, whatever kind of message it is (`src/queues/send-content.ts`). All read the words
+    themselves, in each language, by one list (`src/policy/time-words.ts`), so words that name no time are held to none.
 14. **A run sends one kind of message once a day,** however its steps are ordered. A visit moved has a new run, so the
     reminder of the evening before is held by the visit: one an evening, whatever hour of the next day it is moved to, one
     ops wrote or the code's. Two on one path are two messages, and both go.

@@ -42,11 +42,17 @@ export interface StepSaid {
   readonly opensOn?: Language;
   /** Keeps new words in a language: null once kept, else why not. Null where they may not be changed. */
   readonly keep: ((language: Language, text: string) => Promise<string | null>) | null;
-  /** The rows beneath the words, as a button; they only read in the approval. */
-  readonly rows?: (language: Language, version: Version, mayChange: boolean) => ReactNode;
-  /** What both languages share and the new words change, after them in the approval. */
-  readonly shared?: ReactNode;
+  /**
+   * The rows beneath the words, as a button; they only read in the approval, which asks for
+   * those the new words change apart from the rest. Null where there are none of those asked for.
+   */
+  readonly rows?: (language: Language, version: Version, mayChange: boolean, which?: Which) => ReactNode;
+  /** What both languages share and the new words change, after them in the approval; under the step's own name or not. */
+  readonly shared?: (isNamed: boolean) => ReactNode;
 }
+
+/** Of a step's rows, those that read otherwise in the new words than in the ones going out, or those that do not. */
+export type Which = "changed" | "same";
 
 /** Words a step has had, in one language. */
 export interface Past {

@@ -4529,7 +4529,7 @@ Indexes:
 
 Each member of staff on the console's Staff list, by their Access e-mail, and whether they are let in (ADR 0109).
 
-Made by `0069_staff_and_access.sql`; changed by `0121_care_shifts.sql`, `0328_staff_mobile.sql`.
+Made by `0069_staff_and_access.sql`; changed by `0121_care_shifts.sql`, `0329_staff_mobile.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |

@@ -18,11 +18,16 @@ import {
   type AddTo,
 } from "../../../../apps/ops/src/flows/adding.ts";
 import { editingOf } from "../../../../apps/ops/src/flows/editing.ts";
-import { BACK, fallAdded, OWN } from "../../../../apps/ops/src/flows/flow-edit.ts";
+import { BACK, fallAdded, OWN, waitAdded } from "../../../../apps/ops/src/flows/flow-edit.ts";
 import { treeOf } from "../../../../apps/ops/src/flows/flow-tree.ts";
 import { openingAt } from "../../../../apps/ops/src/flows/flow-ways.ts";
 import type { FlowRead } from "../../../../apps/ops/src/flows/step-words.ts";
+import { TEMPLATES } from "../../../../src/config/message-templates.ts";
+import { settle } from "../../../../src/policy/flow-place.ts";
+import { untrueIn } from "../../../../src/policy/flow-timing.ts";
+import type { FlowFact, RunNow } from "../../../../src/policy/flow-walk.ts";
 import type { StepLocks } from "../../../../src/policy/flows.ts";
+import { timesNamed } from "../../../../src/policy/time-words.ts";
 import { FLOW_READS, flowRead } from "./flow-reads.ts";
 
 function addTo(flow: FlowRead, step_locks: StepLocks = {}): AddTo {
@@ -61,17 +66,31 @@ describe("what may be added at a place", () => {
     expect(adds.get("start") ?? []).not.toContain("branch");
   });
 
-  it("is no wait that a message whose words name its time would be moved by, at any length", () => {
+  it("is a wait before a message whose words name its time too, held from going live once it moves it", () => {
     const day = addTo(flowRead("day"));
-    expect(addsAt(day, "evening_before")).not.toContain("wait");
-    // After the evening's reminder, before the visit, and never from the reminder itself.
-    expect(countsAt(day.flow, "reminder")).toHaveLength(2);
-    expect(countsOpen(day, "reminder")).toEqual(countsAt(day.flow, "reminder").filter(({ side }) => side === "before"));
+    expect(addsAt(day, "evening_before")).toContain("wait");
+    const times = new Map([["visit_reminder_v1", timesNamed(TEMPLATES.visit_reminder_v1)]]);
+    const counts = countsOpen(day, "evening_before");
+    expect(counts).not.toEqual([]);
+    for (const counted of counts) {
+      const added = { id: "added", counted, past: "on", unit: "days", many: 3 } as const;
+      const now = waitAdded(day.flow, "evening_before", added);
+      expect(now && untrueIn(day.flow.definition, now, times)).toEqual([
+        { step: "reminder", word: "tomorrow", wait: "added" },
+      ]);
+    }
   });
 
   it("starts on a phone after the last message that takes it, whatever paths aside the flow has", () => {
     const { definition } = AFTER.flow;
-    const adds = addsIn(AFTER);
+    let asked = 0;
+    const allows: typeof AFTER.editing.allows = (now) => {
+      asked += 1;
+      return AFTER.editing.allows(now);
+    };
+    const adds = addsIn({ ...AFTER, editing: { ...AFTER.editing, allows } });
+    // The parts that take a fall-off are tried once, not again at each place.
+    expect(asked).toBeLessThan(200);
     expect((["wait", "branch", "fall"] as const).map((kind) => firstPlaceFor(kind, adds, definition))).toEqual([
       "last_nudge",
       "last_nudge",
@@ -106,6 +125,38 @@ describe("a new wait or branch", () => {
     for (const place of toWait) expect(pastsAt(AFTER.flow, place), place).not.toContain("skip");
     expect(pastsAt(AFTER.flow, "start")[0]).toBe("on");
     expect(pastsAt(AFTER.flow, "path:nowhere:0")).toEqual(["on"]);
+  });
+
+  it("sends nobody on to a wait that is not on their own way", () => {
+    const { flow } = addTo(flowRead("day"));
+    expect(pastsAt(flow, "which_reminder")).toEqual(["on", "end"]);
+    const visit = new Date("2026-12-08T11:30:00Z");
+    const before = (hours: number) => new Date(visit.valueOf() - hours * 3_600_000);
+    /** The message sent 2 hours before a visit booked 5 hours ahead, to someone at a wait of 6 hours that skips. */
+    const sentTo = (facts: readonly FlowFact[]) => {
+      const counted = { side: "before", moment: "visit" } as const;
+      const wait = { id: "added_wait_1", counted, past: "skip", unit: "hours", many: 6 } as const;
+      const definition = waitAdded(flow, "which_reminder", wait);
+      if (definition === null) throw new Error("no such edit");
+      const run: RunNow = {
+        event: "visit_booked",
+        moments: { visit },
+        since: before(5),
+        facts: new Set(facts),
+        done: new Map(),
+        waiting: new Set(),
+        answers: new Map(),
+        sentAt: () => null,
+        gone: () => false,
+      };
+      const placed = { ...definition, falls: definition.falls ?? [] };
+      const look = (step: string | null, now: Date) =>
+        step === null ? null : settle(placed, run, { step, left: null }, { now, valueOf: () => null });
+      const booked = look("added_wait_1", before(5));
+      return look(booked?.step ?? null, before(2))?.open?.step.id ?? null;
+    };
+    expect(sentTo([])).toBeNull();
+    expect(sentTo(["demo"])).toBe("soon");
   });
 
   it("leads only to steps after its place", () => {

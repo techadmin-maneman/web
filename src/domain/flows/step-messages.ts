@@ -5,11 +5,12 @@ import { isKnownTemplate } from "../../config/message-templates.ts";
 import { consentOfMessage, type MessageConsent } from "../../policy/consents.ts";
 import type { FlowDefinition } from "../../policy/flows.ts";
 import { consentOfOwn, isOwnMessage, type OwnMessageId } from "../../policy/own-messages.ts";
-import { timesNamed, type TimeSaid } from "../../policy/time-words.ts";
+import type { TimeSaid } from "../../policy/time-words.ts";
 import { ownMessage } from "../messages/own-messages.ts";
 import { templatesToShow } from "../messages/template-rows.ts";
 import { samplesOf, wordedSamplesOf } from "../messages/template-samples.ts";
 import { messageWords } from "../messages/wordings.ts";
+import { timesIn } from "../messages/words-in-time.ts";
 
 interface Words {
   readonly body: string;
@@ -52,9 +53,6 @@ export interface StepMessages {
 }
 
 type Said = StepMessage & { readonly times: TimeSaid[] };
-
-const timesIn = ({ en, hi }: Readonly<Record<"en" | "hi", TemplateForm | null>>): TimeSaid[] =>
-  [en, hi].flatMap((form) => timesNamed(form?.body ?? ""));
 
 /** A message ops wrote: the words going out or, before there are any, those that are to. */
 async function ownStepMessage(db: D1Database, id: OwnMessageId): Promise<Said[]> {

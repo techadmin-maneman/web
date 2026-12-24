@@ -5,6 +5,7 @@ import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { listFlows } from "../../domain/flows/flows.ts";
 import { flowMessages } from "../../domain/messages/flow-messages.ts";
+import { heldMessage } from "../../domain/flows/held-message.ts";
 import { ownWordsOf } from "../../domain/messages/own-messages.ts";
 import { bookingPageOf } from "../../domain/messages/own-words.ts";
 import { approveWording, fieldOf, setWording } from "../../domain/messages/wording-edits.ts";
@@ -19,7 +20,7 @@ import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
-import { asItStands, heldMessage } from "./message-words.read.ts";
+import { asItStands } from "./message-words.read.ts";
 
 const StandingSchema = z.union([z.enum(WORDING_STANDINGS), z.null()]).openapi({
   description:
@@ -240,8 +241,9 @@ const approveRoute = opsRoute({
   responses: {
     200: answer,
     400: errorResponse(
-      "invalid_request: fields names hi where no Hindi is written, buttons where the two languages have not as many, or " +
-        "text.visit_day where they say a visit's day and a flow that has the message is about none",
+      "invalid_request: fields names hi where no Hindi is written, buttons where the two languages have not as many, " +
+        "text.visit_day where they say a visit's day and a flow that has the message is about none, or text.untrue " +
+        "where they name a time, as tomorrow, that a flow in force does not send it at",
     ),
     404: errorResponse("not_found: no flow sends it, and ops did not write it"),
     409: errorResponse(
@@ -287,18 +289,21 @@ const goBackRoute = opsRoute({
     200: answer,
     400: errorResponse(
       "invalid_request: fields names text.visit_day where the ones before say a visit's day and a flow that has the " +
-        "message is about none",
+        "message is about none, or text.untrue where they name a time, as tomorrow, that a flow in force does not send " +
+        "it at",
     ),
     404: errorResponse("not_found: no flow sends it, and ops did not write it"),
     409: errorResponse(
-      "superseded: others go out since they were read; not_changeable: the message is locked, or ops wrote it and it had none before",
+      "superseded: others go out, or a flow that sends it was published, since they were read; not_changeable: the message is locked, or ops wrote it and it had none before",
     ),
   },
 });
 
 type Ops = Context<AppEnv>;
 
-export const writtenBy = (c: Ops) => ({ actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() });
+const writtenBy = (c: Ops) => ({ actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() });
+const heldIn = (c: Ops, message: string) =>
+  heldMessage({ db: c.env.DB, now: c.var.deps.now(), log: c.var.log }, message);
 
 /** Sends the words just approved to WhatsApp once ops have their answer; what fails here the job takes up. */
 async function sendApproved(c: Ops): Promise<void> {
@@ -331,13 +336,13 @@ export function registerOpsMessageWords(app: App): void {
   });
 
   app.openapi(oneRoute, async (c) => {
-    const held = await heldMessage(c, c.req.valid("param").message);
+    const held = await heldIn(c, c.req.valid("param").message);
     if (held === null) return refuse(c, "not_found");
     return c.json({ message: await asItStands(c, held) }, 200);
   });
 
   app.openapi(setRoute, async (c) => {
-    const held = await heldMessage(c, c.req.valid("param").message);
+    const held = await heldIn(c, c.req.valid("param").message);
     if (held === null) return refuse(c, "not_found");
     if (held.locked) return refuse(c, "not_changeable");
     const own = ownWordsOf(held.own, bookingPageOf(c.var.config.environment));
@@ -352,24 +357,25 @@ export function registerOpsMessageWords(app: App): void {
   });
 
   app.openapi(approveRoute, async (c) => {
-    const held = await heldMessage(c, c.req.valid("param").message);
+    const held = await heldIn(c, c.req.valid("param").message);
     if (held === null) return refuse(c, "not_found");
     if (held.locked) return refuse(c, "not_changeable");
     const own = ownWordsOf(held.own, bookingPageOf(c.var.config.environment));
-    const given = { message: held.message, sentBy: held.sentBy, own, revision: c.req.valid("json").revision };
+    const { message, sentBy, flows } = held;
+    const given = { message, sentBy, flows, own, revision: c.req.valid("json").revision };
     const { outcome } = await approveWording(c.env.DB, given, writtenBy(c));
     if (outcome === "language_missing") return refuse(c, "invalid_request", ["hi"]);
     if (outcome === "buttons_differ") return refuse(c, "invalid_request", ["buttons"]);
-    if (outcome === "visit_day") return refuse(c, "invalid_request", ["text.visit_day"]);
+    if (outcome === "visit_day" || outcome === "untrue") return refuse(c, "invalid_request", [`text.${outcome}`]);
     if (outcome === "unreadable") return refuse(c, "not_changeable");
     if (outcome !== "approved") return refuse(c, "superseded");
-    const message = await asItStands(c, held);
+    const approved = await asItStands(c, held);
     await sendApproved(c);
-    return c.json({ message }, 200);
+    return c.json({ message: approved }, 200);
   });
 
   app.openapi(giveUpRoute, async (c) => {
-    const held = await heldMessage(c, c.req.valid("param").message);
+    const held = await heldIn(c, c.req.valid("param").message);
     if (held === null) return refuse(c, "not_found");
     if (held.locked) return refuse(c, "not_changeable");
     const given = { message: held.message, sentBy: held.sentBy, revision: c.req.valid("json").revision };
@@ -380,14 +386,15 @@ export function registerOpsMessageWords(app: App): void {
   });
 
   app.openapi(goBackRoute, async (c) => {
-    const held = await heldMessage(c, c.req.valid("param").message);
+    const held = await heldIn(c, c.req.valid("param").message);
     if (held === null) return refuse(c, "not_found");
     if (held.locked) return refuse(c, "not_changeable");
     const own = ownWordsOf(held.own, bookingPageOf(c.var.config.environment));
-    const given = { message: held.message, sentBy: held.sentBy, own, revision: c.req.valid("json").revision };
+    const { message, sentBy, flows } = held;
+    const given = { message, sentBy, flows, own, revision: c.req.valid("json").revision };
     const { outcome } = await goBack(c.env.DB, given, writtenBy(c));
     if (outcome === "conflict") return refuse(c, "superseded");
-    if (outcome === "visit_day") return refuse(c, "invalid_request", ["text.visit_day"]);
+    if (outcome === "visit_day" || outcome === "untrue") return refuse(c, "invalid_request", [`text.${outcome}`]);
     if (outcome === "only_ones") return refuse(c, "not_changeable");
     return c.json({ message: await asItStands(c, held) }, 200);
   });

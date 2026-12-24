@@ -37,6 +37,7 @@ let placed: () => Response;
 let readings: (() => Response)[];
 let read: string[];
 const onClose = vi.fn();
+const onMoved = vi.fn(() => Promise.resolve());
 
 const refused = (code: string, status: number, fields?: string[]) =>
   Response.json({ error: { code, request_id: "r", ...(fields && { fields }) } }, { status });
@@ -82,7 +83,7 @@ const pass = (ms: number) =>
 const open = async (call: CallStanding = live) => {
   const at = { id: "after_demo", step: "ring" };
   act(() => {
-    root.render(createElement(TestCall, { at, name: "First call", call, onClose }));
+    root.render(createElement(TestCall, { at, name: "First call", call, onMoved, onClose }));
   });
   await pass(1);
 };
@@ -186,7 +187,6 @@ describe("a test of a call's words", () => {
   it.each([
     ["not_ready", 409, undefined, callSaid.test.errors("Neha").not_ready],
     ["number_in_use", 409, undefined, callSaid.test.errors("Neha").number_in_use],
-    ["superseded", 409, undefined, callSaid.test.errors("Neha").superseded],
     ["unavailable", 503, undefined, callSaid.test.errors("Neha").unavailable],
     ["invalid_request", 400, ["to"], callSaid.test.errors("Neha").to],
   ])("says why it was refused: %s", async (code, status, fields, words) => {
@@ -195,6 +195,13 @@ describe("a test of a call's words", () => {
     await send();
     expect(text()).toContain(words);
     expect(buttonsOf(copy.test.send)).toHaveLength(1);
+  });
+
+  it("has the words read again where they are others by now", async () => {
+    placed = () => refused("superseded", 409);
+    await open();
+    await send();
+    expect(onMoved).toHaveBeenCalledOnce();
   });
 
   it("has nobody to ring while nobody on the team has a mobile", async () => {

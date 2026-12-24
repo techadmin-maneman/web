@@ -62,7 +62,7 @@ describe("a message ops add", () => {
     const own = ownWordsOf(await ownMessage(env.DB, id), BOOK);
     const revision = async () => (await messageWords(env.DB, id)).next?.revision ?? "";
     const approve = async () =>
-      (await approveWording(env.DB, { message: id, revision: await revision(), sentBy: AT }, ASHA)).outcome;
+      (await approveWording(env.DB, { message: id, revision: await revision(), sentBy: AT, flows: [] }, ASHA)).outcome;
     expect(await approve()).toBe("buttons_differ");
     const given = { message: id, language: "hi", text: hi?.text ?? "", labels: hi?.labels ?? [], sentBy: AT } as const;
     expect(
@@ -208,7 +208,7 @@ describe("the visit's day, once a flow about none sends the message too", () => 
       sentBy: AT,
     } as const;
     expect(await setWording(env.DB, { ...words, revision, own }, ASHA)).toEqual({ outcome: "visit_day" });
-    const approval = { message: id, revision, sentBy: AT };
+    const approval = { message: id, revision, sentBy: AT, flows: [] };
     expect(await approveWording(env.DB, { ...approval, own }, ASHA)).toEqual({ outcome: "visit_day" });
     expect(await approveWording(env.DB, { ...approval, own: { ...own, aboutVisit: true } }, ASHA)).toEqual({
       outcome: "approved",
@@ -219,7 +219,7 @@ describe("the visit's day, once a flow about none sends the message too", () => 
     const id = await visits();
     const approved = async () => {
       const revision = (await messageWords(env.DB, id)).next?.revision ?? "";
-      expect(await approveWording(env.DB, { message: id, revision, sentBy: AT }, ASHA)).toEqual({
+      expect(await approveWording(env.DB, { message: id, revision, sentBy: AT, flows: [] }, ASHA)).toEqual({
         outcome: "approved",
       });
       await passAll(id);
@@ -234,7 +234,8 @@ describe("the visit's day, once a flow about none sends the message too", () => 
       await setWording(env.DB, { message: id, language, text, labels: [], ...over, sentBy: AT, own }, ASHA);
     }
     await approved();
-    const back = { message: id, revision: (await messageWords(env.DB, id)).goingRevision ?? "", sentBy: AT };
+    const revision = (await messageWords(env.DB, id)).goingRevision ?? "";
+    const back = { message: id, revision, sentBy: AT, flows: [] };
     expect(await goBack(env.DB, { ...back, own }, ASHA)).toEqual({ outcome: "visit_day" });
     expect(await goBack(env.DB, back, ASHA)).toEqual({ outcome: "let_go" });
   });

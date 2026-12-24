@@ -12,7 +12,8 @@ import { Segmented } from "@maneman/ui/Segmented";
 import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
 import { charactersLeft } from "@maneman/ui/words";
-import { useRef, useState } from "react";
+import { Held } from "@maneman/ui/hold-open";
+import { useContext, useRef, useState } from "react";
 import { EDITING } from "../content/common.ts";
 import { said as copy } from "../content/said.ts";
 import { staffName, whoWords } from "../lib/who.ts";
@@ -29,6 +30,7 @@ import {
   type StepSaid,
   type Version,
 } from "./said.ts";
+import { TypedIn, useTyped, useTypedIn } from "./Unsaved.tsx";
 import styles from "./said.module.css";
 
 const VERSIONS = [
@@ -64,6 +66,7 @@ function WordsBox(props: {
 }) {
   const { control, said, language, typed, type } = props;
   const box = useRef<HTMLTextAreaElement>(null);
+  useTyped(language, typed);
   const kept = keptFrom(typed, said.details);
   const left = said.longest - kept.length;
   const missing = lacking(kept, writtenOver(said, language), said.details);
@@ -105,6 +108,44 @@ function WordsBox(props: {
   );
 }
 
+/** The words in one language, those going out while there are new ones, or those that may be changed. */
+function InLanguage({ said, language, isOld }: { said: StepSaid; language: Language; isOld: boolean }) {
+  const { keep, next, now } = said;
+  const text = (isOld ? now : (next ?? now))[language];
+  // The words going out are changed only where there are no new ones, which the first change begins.
+  const mayChange = keep !== null && !isOld;
+  return (
+    <>
+      <EditableRow<string>
+        item
+        label={copy.words}
+        words={EDITING}
+        mayChange={mayChange}
+        value={
+          text === null ? (
+            <span className={styles.missing}>{language === "hi" ? said.noHindi : copy.notWritten}</span>
+          ) : (
+            <Spoken said={said} text={text} language={language} />
+          )
+        }
+        start={() => typedFrom(text ?? "", said.details)}
+        save={async (typed) => {
+          if (keep === null) return copy.errors.not_changeable;
+          const kept = keptFrom(typed, said.details);
+          // An empty box is the server's to answer: it takes out a Hindi nobody has had yet.
+          const why = kept.trim() === "" ? null : detailsRefusal(kept, writtenOver(said, language), said.details);
+          return why ?? (await keep(language, kept));
+        }}
+      >
+        {(control, typed, type) => (
+          <WordsBox control={control} said={said} language={language} typed={typed} type={type} />
+        )}
+      </EditableRow>
+      {text !== null && said.rows?.(language, isOld || next === null ? "now" : "new", mayChange)}
+    </>
+  );
+}
+
 interface Props {
   readonly said: StepSaid;
   readonly onLanguage?: (language: Language) => void;
@@ -115,12 +156,11 @@ interface Props {
 export function SaidTop({ said, onLanguage, onVersion }: Props) {
   const [asked, setAsked] = useState<Version>("new");
   const [language, setLanguage] = useState<Language>(said.opensOn ?? "en");
-  const { keep, next, note, now } = said;
-  const version = next === null ? "now" : asked;
-  const text = (next !== null && version === "new" ? next : now)[language];
-  // The words going out are changed only where there are no new ones, which the first change begins.
-  const isOld = version === "now" && next !== null;
-  const mayChange = keep !== null && !isOld;
+  const [typedIn, tell] = useTypedIn();
+  // A save on its way is answered in the row it was made in.
+  const isHeld = useContext(Held);
+  const { next, note } = said;
+  const isOld = asked === "now" && next !== null;
   return (
     <div className={styles.said}>
       {note !== null && <Notice tone={note.tone}>{note.words}</Notice>}
@@ -128,7 +168,8 @@ export function SaidTop({ said, onLanguage, onVersion }: Props) {
         <Segmented
           label={copy.version}
           options={VERSIONS}
-          value={version}
+          value={asked}
+          disabled={isHeld}
           onChange={(chosen) => {
             setAsked(chosen);
             onVersion?.(chosen);
@@ -139,40 +180,30 @@ export function SaidTop({ said, onLanguage, onVersion }: Props) {
         label={copy.language}
         options={LANGUAGES}
         value={language}
+        disabled={isHeld}
         onChange={(chosen) => {
           setLanguage(chosen);
           onLanguage?.(chosen);
         }}
       />
-      <div className={form.record}>
-        <EditableRow<string>
-          // The first change makes the words new: their row stays the one it was made in.
-          key={`${language} ${String(isOld)}`}
-          item
-          label={copy.words}
-          words={EDITING}
-          mayChange={mayChange}
-          value={
-            text === null ? (
-              <span className={styles.missing}>{language === "hi" ? said.noHindi : copy.notWritten}</span>
-            ) : (
-              <Spoken said={said} text={text} language={language} />
+      {isOld && (
+        <div key={`old ${language}`} className={form.record}>
+          <InLanguage said={said} language={language} isOld />
+        </div>
+      )}
+      <TypedIn value={tell}>
+        {LANGUAGES.map(([each]) => {
+          // One with something typed in it stays as it is, out of sight, while the other or the old words are read.
+          const isShown = !isOld && each === language;
+          return (
+            (isShown || typedIn.has(each)) && (
+              <div key={each} className={form.record} hidden={!isShown}>
+                <InLanguage said={said} language={each} isOld={false} />
+              </div>
             )
-          }
-          start={() => typedFrom(text ?? "", said.details)}
-          save={async (typed) => {
-            const kept = keptFrom(typed, said.details);
-            // An empty box is the server's to answer: it takes out a Hindi nobody has had yet.
-            const why = kept.trim() === "" ? null : detailsRefusal(kept, writtenOver(said, language), said.details);
-            return why ?? (await keep?.(language, kept)) ?? null;
-          }}
-        >
-          {(control, typed, type) => (
-            <WordsBox control={control} said={said} language={language} typed={typed} type={type} />
-          )}
-        </EditableRow>
-        {text !== null && said.rows?.(language, version, mayChange)}
-      </div>
+          );
+        })}
+      </TypedIn>
     </div>
   );
 }

@@ -5,13 +5,18 @@ import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { callSaid } from "../content/call-said.ts";
 import { said as copy } from "../content/said.ts";
 import { saidOf as callSays } from "./CallDrawer.tsx";
-import { movedWords as movedCall, type CallStanding } from "./call-said.ts";
+import { movedWords as movedCall, overWords as overCall, type CallStanding } from "./call-said.ts";
 import { callWordsApi, type CallAt } from "./call-words-api.ts";
+import type { FlowView } from "./flow-view.ts";
 import { saidOf as messageSays } from "./MessageDrawer.tsx";
 import { isToApprove, type MessageWords } from "./message-said.ts";
 import { messageWordsApi } from "./message-words-api.ts";
 import type { StepSaid, ToApprove } from "./said.ts";
-import { movedWords as movedMessage } from "./useMessageWords.ts";
+import {
+  movedWords as movedMessage,
+  overWords as overMessage,
+  refusedWords as refusedMessage,
+} from "./useMessageWords.ts";
 
 type Words = { readonly message: MessageWords } | { readonly call: CallStanding; readonly at: CallAt };
 export type ReadWords = Words & { readonly id: string; readonly name: string };
@@ -49,14 +54,23 @@ export const approveWords = (words: ReadWords) =>
     ? messageWordsApi.approve(words.message.message, words.message.revision ?? "")
     : callWordsApi.approve(words.at, words.call.revision ?? "");
 
-/** Why one of them was refused, its step named where the words are at fault: the refusal stands beneath them all. */
-export function refusedWords(words: ReadWords, answer: Failure): string {
-  const why = "message" in words ? errorText(copy.errors, answer) : errorText(callSaid.errors, answer);
-  return answer.code === "invalid_request" ? callSaid.refused(words.name, why) : why;
+/** Why one of them was refused, its step named where its words are at fault: the refusal stands beneath them all. */
+export function refusedWords(words: ReadWords, answer: Failure, flow: FlowView): string {
+  const why =
+    "message" in words
+      ? refusedMessage(answer, flow, words.message.message, words.message.new)
+      : errorText(callSaid.errors, answer);
+  return answer.code !== "invalid_request" || why.includes(words.name) ? why : copy.approve.ofOne(words.name, why);
 }
 
-/** What is said over words that are no longer as they were read. */
+/** What is said over words no longer as they were read; seen to by somebody else, they have left, so it names them. */
 export function movedSince(now: ReadWords | undefined, seen: ReadWords): string {
-  if ("message" in seen) return movedMessage(now !== undefined && "message" in now ? now.message : null, seen.message);
-  return movedCall(now !== undefined && "call" in now ? now.call : null, seen.call);
+  if ("message" in seen) {
+    const message = now !== undefined && "message" in now ? now.message : null;
+    if (message === null || isToApprove(message)) return movedMessage(message, seen.message);
+    return copy.approve.ofOne(seen.name, overMessage(message, seen.message));
+  }
+  const call = now !== undefined && "call" in now ? now.call : null;
+  if (call === null || call.standing === "draft") return movedCall(call, seen.call);
+  return copy.approve.ofOne(seen.name, overCall(call, seen.call));
 }

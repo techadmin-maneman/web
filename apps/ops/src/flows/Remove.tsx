@@ -4,9 +4,10 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { Held } from "@maneman/ui/hold-open";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import type { FlowDefinition } from "@rules/policy/flows.ts";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { editing as copy } from "../content/flow-drawers.ts";
 import { removingWords, stepsGone } from "./drawer-words.ts";
 import { fallRemoved, pathRemoved, removed } from "./flow-edit.ts";
@@ -51,6 +52,8 @@ export function Remove({ page, removing: { now, button, asks, body } }: { page: 
   const [isAsked, setAsked] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
+  // A row being saved in the drawer is answered there first.
+  const isHeld = useContext(Held);
   if (editing === null) return null;
   const remove = () =>
     once(async () => {
@@ -68,6 +71,7 @@ export function Remove({ page, removing: { now, button, asks, body } }: { page: 
         size="small"
         icon={ACTION_ICONS.trash}
         busy={busy}
+        disabled={isHeld && !busy}
         onClick={() => {
           setAsked(true);
         }}
