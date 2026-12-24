@@ -282,6 +282,48 @@ describe("GET /api/me's prompt and invoice line", () => {
     });
   });
 
+  // Home says so where either cannot be read (apps/app/src/home/ReadFailed.tsx).
+  it("says whether a held visit, or a custom order, waits to be paid for", async () => {
+    await seed([done("ap-done", "2026-09-10")]);
+    await signIn();
+    const toPay = async () => {
+      const me = await (
+        await get("/api/me")
+      ).json<{ first_fit_held: boolean; visit_held: boolean; custom_order_to_pay: boolean }>();
+      return [me.first_fit_held, me.visit_held, me.custom_order_to_pay];
+    };
+    expect(await toPay()).toEqual([false, false, false]);
+
+    const at = NOW.toISOString();
+    const ends = new Date(NOW.getTime() + 3_600_000).toISOString();
+    await env.DB.prepare(
+      `INSERT INTO slot_holds (id, person_id, type, date, window_label, technician_id, start_unit, amount,
+         amount_ex_gst, gst_percent, state, pay_by_link, payment_link_url, expires_at, created_at, updated_at)
+       SELECT 'hold-1', p.id, 'service', '2026-10-01', 'morning', t.id, 0, 200000, 190476, 5, 'held', 1,
+         'https://rzp.io/i/held', ?1, ?2, ?2
+       FROM people p, technicians t WHERE p.mobile_e164 = ?3 LIMIT 1`,
+    )
+      .bind(ends, at, MOBILE)
+      .run();
+    expect(await toPay()).toEqual([false, true, false]);
+
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO suppliers (id, name, country, currency, payment_terms_days, warranty_days, created_at, updated_at)
+         VALUES ('sup-1', 'Supplier', 'CN', 'USD', 30, 90, ?1, ?1)`,
+      ).bind(at),
+      env.DB.prepare(
+        `INSERT INTO custom_orders (id, number, person_id, product, base_width_in, base_length_in, colour, grey_percent,
+           density_percent, supplier_id, supplier_price, amount, state, raised_by, raised_at, updated_at)
+         SELECT 'co-1', 1, p.id, 'essential', 8, 10, '1B', 20, 100, 'sup-1', 12000, 4500000, 'awaiting_payment',
+           'test', ?1, ?1
+         FROM people p WHERE p.mobile_e164 = ?2`,
+      ).bind(at, MOBILE),
+      env.DB.prepare("UPDATE slot_holds SET confirmed_at = ?1 WHERE id = 'hold-1'").bind(at),
+    ]);
+    expect(await toPay()).toEqual([false, false, true]);
+  });
+
   // The app waits on Home each time it opens, and each D1 read is a round trip to the database's region. The
   // reads that need nothing from each other go together, so Home waits on a few trips, not one for each read.
   it("waits on few round trips to D1, even with the replacement leading, the longest way through", async () => {
