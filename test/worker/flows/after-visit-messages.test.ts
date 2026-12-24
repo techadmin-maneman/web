@@ -275,6 +275,7 @@ describe("after a visit is called off", () => {
 });
 
 describe("after the technician says they are on the way", () => {
+  const WORD = "technician_on_the_way";
   const SOON: Step = {
     ...{ id: "half_hour", kind: "wait", until: { after: "trigger", by: { minutes: 30 } }, next: "more" },
   };
@@ -357,6 +358,21 @@ describe("after the technician says they are on the way", () => {
     await moveAll({ db: env.DB, now: between, log: createLogger() }, FIGURES);
     expect(await minuteAt(minutes - 1)).toEqual([]);
     expect(await minuteAt(minutes + 1)).toHaveLength(1);
+  });
+
+  it("makes no visit a moved one, nor lets one into the reminders while the flow is off", async () => {
+    await visit();
+    await adds("day", "on_the_way", [NEXT_DAY, says(await passed(aboutTheirVisit()))]);
+    await onTheWay();
+    await sent("m1");
+    const ofTheVisit = async () => (await runs()).flatMap(({ event }) => (event === WORD ? [] : [event]));
+    await run("UPDATE flows SET is_on = 0, takes_until = ?1 WHERE id = 'day'", later(-HOUR).toISOString());
+    await run("UPDATE appointments SET first_seen_at = ?1 WHERE id = 'v'", later(1).toISOString());
+    await timedPass([TWO_HOURS_BEFORE, EVENING_BEFORE], later(2));
+    expect(await ofTheVisit()).toEqual([]);
+    await run("UPDATE flows SET is_on = 1 WHERE id = 'day'");
+    await timedPass([TWO_HOURS_BEFORE, EVENING_BEFORE], later(3));
+    expect(await ofTheVisit()).toEqual(["visit_booked"]);
   });
 
   it("is still followed by them where the visit is moved meanwhile, and once", async () => {

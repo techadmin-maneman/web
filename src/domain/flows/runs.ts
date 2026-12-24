@@ -28,6 +28,13 @@ export interface Starts {
 
 type EnteredFlow = { readonly id: string; readonly version: number };
 
+/** What a technician does on the day: the only messages that go at once in a flow that has timed ones as well. */
+const TECHNICIANS_WORD =
+  "('technician_on_the_way', 'technician_at_gate', 'technician_running_late', 'technician_arrived')";
+
+/** Whether the run `r` is no visit's own in the visit day, but one a technician's word began (./after-messages.ts). */
+export const isOfAWord = (r: string): string => `(${r}.flow_id = 'day' AND ${r}.event IN ${TECHNICIANS_WORD})`;
+
 /** The newest version of flow ?1 the release before can run, or the one entered, ?2, where it can run none. */
 export const READABLE = `(SELECT COALESCE(MAX(v.version), ?2) FROM flow_versions v
   WHERE v.flow_id = ?1 AND v.live_at IS NOT NULL AND v.version <= ?2 AND v.engine <= ${String(ENGINE_BEFORE)})`;
@@ -137,9 +144,11 @@ export const MAY_ENTER = `NOT EXISTS (SELECT 1 FROM flow_runs r WHERE r.flow_id 
   AND (EXISTS (SELECT 1 FROM flows f WHERE f.id = ?1
       AND (f.is_on = 1 OR (s.came_at < f.takes_until AND s.event NOT IN ${BY_DAY})))
     OR (EXISTS (SELECT 1 FROM flow_runs still JOIN flows f ON f.id = still.flow_id AND f.made_at IS NULL
-      WHERE still.flow_id = ?1 AND still.subject_id = s.subject_id AND still.ended_at IS NULL) AND NOT ${TAKEN_BY_MADE}))
+      WHERE still.flow_id = ?1 AND still.subject_id = s.subject_id AND still.ended_at IS NULL
+        AND NOT ${isOfAWord("still")}) AND NOT ${TAKEN_BY_MADE}))
   AND (s.came_at >= (SELECT f.begins_at FROM flows f WHERE f.id = ?1)
-    OR EXISTS (SELECT 1 FROM flow_runs had WHERE had.flow_id = ?1 AND had.subject_id = s.subject_id))
+    OR EXISTS (SELECT 1 FROM flow_runs had WHERE had.flow_id = ?1 AND had.subject_id = s.subject_id
+      AND NOT ${isOfAWord("had")}))
   AND NOT ${tookBesideSql("s")}`;
 
 /**
@@ -183,7 +192,7 @@ export async function enterRuns(db: D1Database, flow: EnteredFlow, starts: Start
          WHERE ended_at IS NULL AND id IN (SELECT r.id FROM json_each(?2) entered JOIN flow_runs r
            ON r.flow_id = ?1 AND r.subject_id = entered.value ->> '$.subject_id'
            WHERE r.counted_from <> entered.value ->> '$.counted_from'
-             AND NOT (r.flow_id = 'day' AND r.event IN ${TECHNICIANS_WORD})
+             AND NOT ${isOfAWord("r")}
              AND (?4 = 0 OR r.moment_at <= entered.value ->> '$.moment_at'))`,
       )
       .bind(flow.id, JSON.stringify(ending), at, starts.ends === undefined ? 0 : 1)
@@ -320,10 +329,6 @@ export async function writePass(db: D1Database, pass: PassWrites, now: Date): Pr
 
 /** How many runs a pass closes; the next pass takes the rest. */
 const CLOSED_PER_PASS = 500;
-
-/** What a technician does on the day: the only messages that go at once in a flow that has timed ones as well. */
-export const TECHNICIANS_WORD =
-  "('technician_on_the_way', 'technician_at_gate', 'technician_running_late', 'technician_arrived')";
 
 /**
  * Closes a flow's runs whose moment is before `before`: nothing of theirs could go now, whatever ops set. One begun by a

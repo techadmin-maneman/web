@@ -7,7 +7,7 @@ import { hasHairQuestionsSql } from "../clients/hair-profiles.ts";
 import { firstOwnPatchSql } from "../visits/own-patch-messages.ts";
 import type { RunReads } from "./open-runs.ts";
 import type { Source } from "./pass.ts";
-import type { Starts } from "./runs.ts";
+import { isOfAWord, type Starts } from "./runs.ts";
 
 const STILL_BOOKED = statusIn("a.status", VISIT_NOT_BEGUN);
 /** A demo, alone or with the fit after it. */
@@ -20,7 +20,8 @@ const BOOKED_OR_MOVED = `MAX(COALESCE(a.first_seen_at, a.synced_at),
 
 /** A booked visit as it starts a run, from its time. */
 const START = `a.person_id, 'appointment' AS subject_kind, a.id AS subject_id,
-  CASE WHEN EXISTS (SELECT 1 FROM flow_runs e WHERE e.flow_id = 'day' AND e.subject_id = a.id)
+  CASE WHEN EXISTS (SELECT 1 FROM flow_runs e WHERE e.flow_id = 'day' AND e.subject_id = a.id
+      AND NOT ${isOfAWord("e")})
     THEN 'visit_moved' ELSE 'visit_booked' END AS event,
   a.window_start AS counted_from, a.window_start AS moment_at, ${BOOKED_OR_MOVED} AS came_at`;
 const IS_BOOKED = `${STILL_BOOKED} AND a.deleted_at IS NULL AND p.erased_at IS NULL`;
