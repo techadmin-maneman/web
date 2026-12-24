@@ -932,3 +932,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0448](0448-messages-and-calls-added-to-a-flow.md) | Ops add a message or a call of their own to a flow | 2026-12-24 | accepted |  |
 | [0449](0449-ops-make-flows.md) | Ops make flows of their own | 2026-12-24 | accepted |  |
 | [0450](0450-one-design-standard.md) | One design standard | 2026-12-24 | accepted |  |
+| [](0454-the-call-library.md) |  |  |  |  |

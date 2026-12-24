@@ -69,6 +69,7 @@ const RIGHT = {
   "mm-staging-client-photos": [abortOnly],
   "mm-staging-referral-cards": [],
   "mm-staging-backups": [],
+  "mm-staging-call-library": [],
 };
 
 function check(doFetch: typeof fetch) {
@@ -81,7 +82,7 @@ const differences = async (doFetch: typeof fetch) =>
 describe("the live buckets", () => {
   it("match when the try-on buckets expire everything within 30 days and no other bucket expires anything", async () => {
     const findings = await check(account(RIGHT));
-    expect(findings).toHaveLength(5);
+    expect(findings).toHaveLength(6);
     expect(findings.every((finding) => finding.outcome === "matches")).toBe(true);
   });
 

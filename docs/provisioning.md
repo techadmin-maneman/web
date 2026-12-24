@@ -72,6 +72,7 @@ A client's referral card is drawn by Cloudflare Images, through the Worker's `IM
 ```sh
 W r2 bucket create mm-<t>-client-photos --location apac
 W r2 bucket create mm-<t>-referral-cards --location apac
+W r2 bucket create mm-<t>-call-library --location apac
 ```
 
 Then check every bucket the Workers bind: that it exists, that the try-on ones expire everything within 30 days, and that no other expires anything. CI's tokens may not read R2 (step 6), so this takes a token of your own that can (Account → Workers R2 Storage → Read), as `CLOUDFLARE_API_TOKEN` in a git-ignored `.env.cf-read`:

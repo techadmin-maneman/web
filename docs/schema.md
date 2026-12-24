@@ -67,6 +67,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | The database's identity, and the restore's own switch | `deployment_identity`, `maintenance` | The identity is the same at every minute. Going back undoes the switch, so the steps turn it on again | Nothing |
 | The words ops gave the messages | `message_wordings`, `message_wording_texts` | Words given a message since are lost, and one WhatsApp passed since goes in the words before; one sent to WhatsApp since is known by a name we no longer hold | Giving the words and approving them again, which sends them to WhatsApp under a new name |
 | The messages and calls ops wrote for the flows | `flow_messages`, `call_wordings` | One written since is gone, and what was approved of a call since is as it was; a flow published since goes back with it | Writing it and approving it again |
+| The call library | `library_items`, `library_versions`, `library_files` | A file added or replaced since is as it was, and its original waits in the bucket under a name we no longer hold; our own item is made again by itself | Adding or replacing the file again |
 
 ## Tables
 
@@ -177,6 +178,9 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [lead_owners](#lead_owners): Each lead's owner in Growth, given as they reach us and moved by a Growth manager; none while they wait for one (ADR 0413).
 - [leads](#leads): Each booking, waitlist sign-up and try-on claim as the CRM receives it, and whether it has reached the CRM and FSM (ADR 0011, ADR 0012).
 - [leave_requests](#leave_requests): A technician's ask for leave from their phone, which Operations approve or decline on Tasks; an approval records the leave and names it.
+- [library_files](#library_files): Each file uploaded to the call library, kept in the LIBRARY bucket under its ID, and when its original was deleted (ADR 0454).
+- [library_items](#library_items): Each item of the call library: its name, its role, who last checked it and whether it is retired; one is our own, made by itself (ADR 0454).
+- [library_versions](#library_versions): Each version of a library item: its text, the file it was read from, and whether it is the one in use (ADR 0454).
 - [lost_reasons](#lost_reasons): Why a client is not going ahead with a fit after their consultation, as ops set them, one they took off kept as retired; none means the committed list (ADR 0149).
 - [made_to_order_asks](#made_to_order_asks): A client's ask for a hair system made to order, kept as the app tells them their size is, one a client, visit and package while open, a Tasks row until ops close it, having ordered it (ADR 0253).
 - [maintenance](#maintenance): One row while D1 is being restored: the cron and the queue consumers stand still until it is deleted (runbook, "Restoring D1").
@@ -2766,6 +2770,77 @@ Indexes:
 
 - `leave_requests_by_technician`: on (`technician_id`, `requested_at`)
 - `leave_requests_open`: on (`requested_at`), where `decision IS NULL`
+
+## library_files
+
+Each file uploaded to the call library, kept in the LIBRARY bucket under its ID, and when its original was deleted (ADR 0454).
+
+Made by `0333_call_library.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `name` | TEXT | no |  |  |  |
+| `kind` | TEXT | no |  |  |  |
+| `bytes` | INTEGER | no |  |  |  |
+| `uploaded_by` | TEXT | no |  |  |  |
+| `uploaded_at` | TEXT | no |  |  |  |
+| `taken_at` | TEXT | yes |  |  | NULL until an item takes it; one no item takes is deleted within a day or so. |
+| `unused_since` | TEXT | yes |  |  | Since when no version in use has it, its item retired or its text replaced; NULL while one does. |
+| `deleted_at` | TEXT | yes |  |  | When its original was deleted, a year after it was last in use. |
+
+Indexes:
+
+- `library_files_untaken`: on (`uploaded_at`), where `taken_at IS NULL`
+- `library_files_unused`: on (`unused_since`), where `unused_since IS NOT NULL AND deleted_at IS NULL`
+
+## library_items
+
+Each item of the call library: its name, its role, who last checked it and whether it is retired; one is our own, made by itself (ADR 0454).
+
+Made by `0333_call_library.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `name` | TEXT | no |  |  |  |
+| `role` | TEXT | no |  |  |  |
+| `revision` | TEXT | no |  |  | New at each change, so a change made over an older one is refused. |
+| `added_by` | TEXT | yes |  |  | NULL for our own, which nobody added and nobody changes. |
+| `added_at` | TEXT | no |  |  |  |
+| `checked_by` | TEXT | yes |  |  | Who last said its text is right; NULL for our own, looked at by itself. |
+| `checked_at` | TEXT | no |  |  |  |
+| `retired_by` | TEXT | yes |  |  | NULL while a kind of call may use it. |
+| `retired_at` | TEXT | yes |  |  |  |
+
+Indexes:
+
+- `library_items_by_name`: unique on (`name`)
+
+## library_versions
+
+Each version of a library item: its text, the file it was read from, and whether it is the one in use (ADR 0454).
+
+Made by `0333_call_library.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `item_id` | TEXT | no |  | → `library_items.id` |  |
+| `version` | INTEGER | no |  |  |  |
+| `text` | TEXT | no |  |  |  |
+| `text_hash` | TEXT | no |  |  | Of its words, however they are spaced: the same file added twice is found by it. |
+| `file_id` | TEXT | yes |  | → `library_files.id` | NULL for our own item, which has no file. |
+| `set_by` | TEXT | yes |  |  | NULL for our own item. |
+| `set_at` | TEXT | no |  |  |  |
+| `replaced_at` | TEXT | yes |  |  | NULL for the one in use. |
+
+Indexes:
+
+- `library_versions_by_file`: on (`file_id`), where `file_id IS NOT NULL`
+- `library_versions_by_text`: unique on (`text_hash`), where `replaced_at IS NULL`
+- `library_versions_in_use`: unique on (`item_id`), where `replaced_at IS NULL`
+- A `UNIQUE` constraint: unique on (`item_id`, `version`)
 
 ## lost_reasons
 

@@ -1246,6 +1246,40 @@ export interface Rows {
     readonly leave_id: string | null;
     readonly leave_type: string | null;
   };
+  readonly library_files: {
+    readonly id: string;
+    readonly name: string;
+    readonly kind: string;
+    readonly bytes: number;
+    readonly uploaded_by: string;
+    readonly uploaded_at: string;
+    readonly taken_at: string | null;
+    readonly unused_since: string | null;
+    readonly deleted_at: string | null;
+  };
+  readonly library_items: {
+    readonly id: string;
+    readonly name: string;
+    readonly role: string;
+    readonly revision: string;
+    readonly added_by: string | null;
+    readonly added_at: string;
+    readonly checked_by: string | null;
+    readonly checked_at: string;
+    readonly retired_by: string | null;
+    readonly retired_at: string | null;
+  };
+  readonly library_versions: {
+    readonly id: string;
+    readonly item_id: string;
+    readonly version: number;
+    readonly text: string;
+    readonly text_hash: string;
+    readonly file_id: string | null;
+    readonly set_by: string | null;
+    readonly set_at: string;
+    readonly replaced_at: string | null;
+  };
   readonly lost_reasons: {
     readonly code: string;
     readonly label: string;

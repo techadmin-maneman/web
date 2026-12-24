@@ -166,6 +166,7 @@ Nothing here needs a release. The first two have dates.
   W r2 bucket create mm-prod-client-photos --location apac
   W r2 bucket create mm-prod-referral-cards --location apac
   W r2 bucket create mm-prod-backups --location apac
+  W r2 bucket create mm-prod-call-library --location apac
   node --env-file=.env.cf-read scripts/release/check-buckets.ts production --strict
   W queues list
   ```

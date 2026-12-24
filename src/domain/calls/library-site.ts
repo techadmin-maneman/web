@@ -37,8 +37,8 @@ export function siteText(
     .join("\n\n");
 }
 
-/** The item's text as everything it is made from stands now. */
-export async function siteTextNow(db: D1Database, inputs: OpsInputs, now: Date): Promise<string> {
+/** What the item is made from, as it stands now. */
+export async function siteNow(db: D1Database, inputs: OpsInputs, now: Date): Promise<Parameters<typeof siteText>> {
   const [publish, services, served] = await Promise.all([
     latestPublish(db),
     offeredServices(db, indiaDate(now), ["service"]),
@@ -50,5 +50,5 @@ export async function siteTextNow(db: D1Database, inputs: OpsInputs, now: Date):
     referral: inputs.referralReward,
     servicesOthers: services.some(({ kind, tier }) => isOwnPatch(kind, tier)),
   };
-  return siteText(publish?.words ?? {}, rules, served);
+  return [publish?.words ?? {}, rules, served];
 }

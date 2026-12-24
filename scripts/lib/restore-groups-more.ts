@@ -124,4 +124,11 @@ export const MORE_GROUPS: readonly RestoreGroup[] = [
       "One written since is gone, and what was approved of a call since is as it was; a flow published since goes back with it",
     putBackBy: "Writing it and approving it again",
   },
+  {
+    what: "The call library",
+    tables: ["library_items", "library_versions", "library_files"],
+    leftAtT:
+      "A file added or replaced since is as it was, and its original waits in the bucket under a name we no longer hold; our own item is made again by itself",
+    putBackBy: "Adding or replacing the file again",
+  },
 ];

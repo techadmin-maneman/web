@@ -76,6 +76,14 @@ export const AUDIT_ACTIONS = [
   "call_ask.decline",
   // The site's changed words published, for its next build (docs/decisions/0127-publishing-the-words.md).
   "word.publish",
+  // The call library (docs/decisions/0454-the-call-library.md).
+  "library.add",
+  "library.replace",
+  "library.back",
+  "library.set",
+  "library.check",
+  "library.retire",
+  "library.restore",
   // A partner's month paid, or a payment recorded by mistake taken off (docs/decisions/0124-partner-statements.md).
   "partner_payout.record",
   "partner_payout.delete",

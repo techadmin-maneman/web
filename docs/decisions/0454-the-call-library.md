@@ -1,0 +1,34 @@
+# 0454: The call library
+
+Date: 25 December 2026
+
+Status: accepted
+
+## Context
+
+An AI call can answer only what its script covers. What a client may ask is spread over the site's copy, the Words page, the areas and
+Settings, and some of what a call should know (prices, script suggestions, the brand's voice) cannot be in this repository, which is public.
+
+## Decision
+
+1. **A library in the database, private, read by each kind of call.** An item has a name, a role (knowledge, prices, script suggestions,
+   brand tone) and versions, one of them in use. Every change names the revision it was made over; of two at once, the second is refused.
+2. **One item is our own, "Mane Man", and nobody edits it.** `npm run words` writes what the site says into `src/config/library.json`,
+   each line the Words page may change held by its key. A job makes the item every five minutes from that file, the words last published,
+   the rules in Settings on moving, cancelling, referrals and other brands' hair patches, and the areas served, and keeps a version where
+   it changed. If it can't be made, or a price is in it, the last good one stays and Growth are told.
+3. **The guide on cost, what the other guides say of cost, and other treatments' prices are left out of it.** A price is the technician's to
+   say, at the demo.
+4. **A file is read into text in the browser, and the server trusts none of it.** The file's kind is told by its bytes; its text is cleaned,
+   and refused if it is empty or over 40,000 characters. The reader loads only once a file is chosen, and the Worker stays small.
+5. **Calls use the text, never the file.** The original is kept in a bucket of its own, `LIBRARY`, for whoever wants it back: while it is
+   in use, then for a year. A file is uploaded first and added after; one never added is deleted within a day or so.
+6. **A price file's text and original are given only to whoever may see Settings, Prices**, who alone may change one or move a file into or
+   out of that role. Others see its name and role.
+7. **A file is due a check 90 days after its last**, a setting (`library_check_days`).
+
+## Consequences
+
+- The `LIBRARY` bucket must exist in an environment before a deploy that binds it.
+- A Words change reaches calls within minutes of its publish, on production too, where the site itself waits for a release.
+- 40,000 characters is a guess until calls on staging prove it.

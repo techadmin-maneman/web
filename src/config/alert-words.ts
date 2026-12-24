@@ -274,6 +274,15 @@ export const ALERT_WORDS = {
   r2_share: (a: { readonly gigabytes: string; readonly share: string; readonly free: number }) =>
     `Photos and referral cards use ${a.gigabytes} GB, ${a.share} their ${String(a.free)} GB of free storage; past ` +
     "it, uploads go on, on paid storage.",
+  /** The call library's own item, the last good one left in use. */
+  library_price: (a: { readonly part: string }) =>
+    `Take the price out of “${a.part}” on the Words page: calls never say one, so they still go by what the library's ` +
+    "Mane Man item said before.",
+  library_not_made: () =>
+    "Tell the developers: the call library's Mane Man item can't be made from the site. Calls still go by the last one.",
+  /** An original its record says is kept. */
+  library_file_missing: (a: { readonly item: string }) =>
+    `Add the file to library item ${a.item} again: its original is not where it was kept. Calls still use its text.`,
   r2_growth: (a: { readonly gigabytes: string; readonly since: string }) =>
     `Find what is writing photos and referral cards (runbook, "R2 storage growing"): they grew by ${a.gigabytes} GB ` +
     `since ${a.since}, more than a day's work makes.`,
