@@ -342,6 +342,7 @@ export function Shell({ route, flush = false, note = null, round = 0, children }
                 meta={sub}
                 over={over}
                 mark={phone && route.page === "settings" ? <SettingsBack tab={route.tab} /> : undefined}
+                smallTitle="long"
                 {...recordParts(record, recordHead)}
                 actions={<div className={styles.actions} ref={setActions} />}
                 tabs={
