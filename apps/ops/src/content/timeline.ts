@@ -77,8 +77,8 @@ export const timeline = {
   },
   /** What came of a call to a number nobody had proved. */
   callAsk: {
-    call: "Call agreed, number not proved",
-    dont_call: "Call turned down, number not proved",
+    call: "Call agreed, number not\u00a0proved",
+    dont_call: "Call turned down, number not\u00a0proved",
     passed: "Not called, nobody decided in time",
     proved: "Number proved, so the call went",
   } satisfies Readonly<Record<AskOutcome, string>>,

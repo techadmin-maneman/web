@@ -223,7 +223,7 @@ export const tasks = {
     message_undelivered: "WhatsApp refused a message",
     asked_for_person: "Asked our assistant for a person",
     call_not_known: "We don’t know how our assistant’s call went",
-    call_this_number: "Number not proved",
+    call_this_number: "Number not\u00a0proved",
     erasure_follow_up: "Erased here, still to finish by hand",
     city_matter: "Sent to the city by Care",
     remedy_approval: "Over the Care limit",

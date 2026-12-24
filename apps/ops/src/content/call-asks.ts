@@ -38,7 +38,7 @@ export const callAsks = {
     hairLoss: "Hair loss",
     flow: "Flow",
   },
-  notProved: (mobile: string) => `${mobile}, not proved`,
+  notProved: (mobile: string) => `${mobile}, not\u00a0proved`,
   left: (day: string, at: string, where: keyof typeof WHERE) => `${day}, ${indiaClock(at)}, ${WHERE[where]}`,
   says: "What the call would say",
   errors: { not_permitted: NOT_PERMITTED, offline: OFFLINE, unknown: FAILED },

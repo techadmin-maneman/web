@@ -70,6 +70,7 @@
 }
 
 .left {
+  flex: none;
   color: var(--ui-text-muted);
   font-size: var(--fs-13);
 }
