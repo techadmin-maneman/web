@@ -1,6 +1,7 @@
 // A search box whose results open in a panel beneath it, under their groups' names (WAI-ARIA's combobox with a
-// listbox): the console's search, in its header and on a phone's search sheet. The arrow keys move through the
-// results, Enter opens the one moved to or the first, Escape closes the panel and a press outside it too.
+// listbox): the console's search, in its header and on a phone's search sheet, and a form's box with a long list. The
+// arrow keys move through the results. Enter chooses the one moved to, or the first once something is typed. Escape
+// closes the panel, and so does a press outside it; `inPlace`, it stays open until the form is sent.
 //
 //   <SearchMenu label={copy.search} value={text} onChange={setText} none={copy.none}
 //     groups={[{ key: "clients", name: copy.clients, results: [{ key, label, detail, onChoose }] }]} />

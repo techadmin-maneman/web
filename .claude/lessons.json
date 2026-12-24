@@ -6257,6 +6257,34 @@
    "added": "2026-12-24",
    "ref": "test/node/architecture/design-standard.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M560",
+   "class": "logic",
+   "triggers": [
+    "messaging",
+    "code"
+   ],
+   "check": "automated",
+   "text": "a rule of how a run in a flow is walked holds for every way a run begins: from the flow's start, and after a message that goes at once. Draw random flows for each, so nobody is held at a step",
+   "source": "PR 35 round 2 (logic)",
+   "added": "2026-12-24",
+   "ref": "test/node/flows/made-ends.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M561",
+   "class": "tests",
+   "triggers": [
+    "mocks",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a fake in a picture script holds only what the code takes, IDs included: a draft with a message the code refuses shows a page without its controls. The state is held by a test on the page's own rules",
+   "source": "PR 35 round 2 (ui)",
+   "added": "2026-12-24",
+   "ref": "test/node/apps/ops/flow-adding.test.ts",
+   "automate": "test"
   }
  ]
 }
