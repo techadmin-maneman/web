@@ -8,7 +8,7 @@ import type { App } from "../../../src/http/context.ts";
 import type { FlowDefinition } from "../../../src/policy/flows.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { aboutTheirVisit, added, passAll, standAll } from "../messages/own-message-fixtures.ts";
-import { post } from "../ops/staff-fixtures.ts";
+import { enforce, listStaff, opsAs, person, post } from "../ops/staff-fixtures.ts";
 
 interface Shown {
   readonly id: string;
@@ -225,6 +225,21 @@ describe("the list of flows", () => {
       .run();
     expect(await waitsFor()).toBe("ready");
   });
+});
+
+it.each([
+  ["added", "/api/flows", { name: "Win-back", ...CANCELLED }, 201],
+  ["copied", "/api/flows/service/copy", { name: "Win-back", names: {} }, 400],
+  ["renamed", "/api/flows/service/rename", { was: "Nobody's name for it", name: "Win-back" }, 409],
+])("a flow is %s by Growth alone, at Manage", async (_, path, body, answered) => {
+  await enforce();
+  await listStaff("asha@maneman.test", ["growth:manage:national"]);
+  await listStaff("ravi@maneman.test", ["growth:view:national"]);
+  await listStaff("neha@maneman.test", ["clients_care:manage:national"]);
+  const asked = async (who: string) => (await post(opsAs(person(`${who}@maneman.test`)), path, body)).status;
+  expect([await asked("ravi"), await asked("neha")]).toEqual([403, 403]);
+  // Past the door, it is what was sent that is judged.
+  expect(await asked("asha")).toBe(answered);
 });
 
 describe("a flow renamed", () => {

@@ -35,7 +35,8 @@ messages to keep to the day.
 6. **The message is sent as before; only then does a run begin.** Once it is marked sent, whoever got it stands at the step
    after it, on the version in force as the message was written. Nothing about those steps can hold the message back or
    send it another way, and a fault in beginning them is logged, never thrown, as the message could then go twice.
-7. **Seven flows take such steps:** try-on, waitlist, booking, site, recall, moves and referrals. None may come before
+7. **Eight flows take such steps:** try-on, waitlist, booking, site, recall, moves and referrals, and the visit day after
+   what a technician says, whose steps its reminders neither end nor replace. None may come before
    the message, none after one about money, which is locked whole, and none where only the code goes on. Those flows hold
    a list of fall-offs from migration 0330 on, as the timed ones do.
 
