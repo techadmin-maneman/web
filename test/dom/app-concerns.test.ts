@@ -80,7 +80,7 @@ async function sendConcern(text: string) {
     field.dispatchEvent(new Event("input", { bubbles: true }));
   });
   act(() => {
-    button("Send").click();
+    button("Send concern").click();
   });
   for (let turn = 0; turn < 20 && page.querySelector('[role="alert"], [role="status"]') === null; turn += 1) {
     await answered();
