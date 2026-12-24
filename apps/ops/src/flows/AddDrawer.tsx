@@ -35,6 +35,7 @@ import { pathOf } from "./flow-tree.ts";
 import type { FlowPage } from "./flow-view.ts";
 import { KeySelect } from "./KeySelect.tsx";
 import { countedWords } from "./step-words.ts";
+import { useUnsaved } from "./Unsaved.tsx";
 import { LengthBoxes } from "./WaitRows.tsx";
 import { focusHead } from "./focus-head.ts";
 import { manyIn, MOST, unitsWith, type LengthDraft } from "./wait-length.ts";
@@ -289,6 +290,7 @@ function EndHere(props: Omit<FormProps, "place"> & { adding: Adding; chosen: Flo
 export function AddDrawer({ page, adding }: { page: FlowPage; adding: Adding }) {
   const { flow, tree, editing } = page;
   const to = useMemo(() => (editing === null ? null : { flow, tree, editing }), [flow, tree, editing]);
+  const { leave, within, question } = useUnsaved();
   if (to === null) return null;
   const onDone = () => {
     page.add(null);
@@ -300,13 +302,17 @@ export function AddDrawer({ page, adding }: { page: FlowPage; adding: Adding }) 
     page.add({ kind: "end", place: at });
   };
   const Form = kind === "end" ? null : FORMS[kind];
+  const onCancel = () => {
+    leave(onDone);
+  };
   return (
-    <FormDrawer title={words.add[kind]} sub={flow.name} onClose={onDone}>
+    <FormDrawer title={words.add[kind]} sub={flow.name} onClose={onCancel}>
       {Form === null ? (
         <EndWhere to={to} place={place} onDone={onDone} onChosen={endAt} />
       ) : (
-        <Form to={to} place={place} onDone={onDone} />
+        within(<Form to={to} place={place} onDone={onDone} onCancel={onCancel} reread={page.reread} />)
       )}
+      {question}
     </FormDrawer>
   );
 }

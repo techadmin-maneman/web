@@ -16,7 +16,7 @@ import { adding as copy } from "../content/flow-add.ts";
 import { drawers, editing as words } from "../content/flow-drawers.ts";
 import { steps } from "../content/flows.ts";
 import { said } from "../content/said.ts";
-import { placesFor, sendAdded, type AddTo } from "./adding.ts";
+import { placesFor, sendSaid, type AddTo } from "./adding.ts";
 import { AskBoxes, TriesBoxes } from "./CallFinds.tsx";
 import { CALL_DETAILS } from "./call-said.ts";
 import { callWordsApi as api } from "./call-words-api.ts";
@@ -26,6 +26,7 @@ import { KeySelect } from "./KeySelect.tsx";
 import { askBox, inItsBoxes, missingOf, NEW_CALL, wordsOf, wrongTries, type CallTyped } from "./new-call.ts";
 import { LANGUAGES, type Language } from "./said.ts";
 import { WordsBox } from "./SaidTop.tsx";
+import { useTyped } from "./Unsaved.tsx";
 import { useAddedBox } from "./useAddedBox.ts";
 import add from "./add-said.module.css";
 
@@ -48,7 +49,7 @@ function AboutBoxes(
   const { typed, type, place, places, onPlace } = props;
   return (
     <>
-      <Field label={drawers.comesAfter} className={form.field}>
+      <Field label={drawers.comesAfter} className={form.field} box="place">
         {(control) => <KeySelect control={control} value={place} choices={places} onChange={onPlace} />}
       </Field>
       <Field label={copy.name} className={form.field} box="called">
@@ -78,7 +79,7 @@ function SaysBoxes(
       <div className={classes(form.field, form.wide, add.languages)}>
         <Segmented label={said.language} options={LANGUAGES} value={language} onChange={onLanguage} />
       </div>
-      <Field key={language} label={copy.words} className={classes(form.field, form.wide)} box="text">
+      <Field key={language} label={copy.words} className={classes(form.field, form.wide)} box={`text_${language}`}>
         {(control) => (
           <WordsBox
             control={control}
@@ -202,25 +203,33 @@ interface Props {
   readonly to: AddTo;
   readonly place: string;
   readonly onDone: () => void;
+  readonly onCancel: () => void;
+  readonly reread: () => Promise<void>;
 }
 
-export function AddCall({ to, place: first, onDone }: Props) {
+export function AddCall({ to, place: first, onDone, onCancel, reread }: Props) {
   const { flow, editing } = to;
-  const [place, setPlace] = useState(first);
+  const [asked, setPlace] = useState(first);
   const [typed, setTyped] = useState<CallTyped>(NEW_CALL);
   const [longest, setLongest] = useState<Length>(A_DAY);
   const [language, setLanguage] = useState<Language>("en");
   // The answer whose choices the server refused, by its box.
   const [listed, setListed] = useState<string | null>(null);
   const places = useMemo(() => placesFor(to, "call"), [to]);
+  // Asked for again where someone else has taken it out of the flow since.
+  const place = places.some(([each]) => each === asked) ? asked : "";
   const keepWords = useKept(flow.id);
+  // The box of a language is there only while it is read, so what is typed in either is told of here.
+  useTyped("name", typed.name);
+  useTyped("en", typed.text.en);
+  useTyped("hi", typed.text.hi);
   const type = (change: Partial<CallTyped>) => {
     setTyped({ ...typed, ...change });
   };
-  const missing = missingOf(typed);
+  const missing = place === "" ? "place" : missingOf(typed);
   const send = async () => {
     // The words are written in English first, so what is missing of them is asked for there.
-    if (missing === "text") {
+    if (missing === "text_en") {
       setLanguage("en");
       return { ok: false, code: "invalid_request", fields: [missing] } as const;
     }
@@ -236,7 +245,7 @@ export function AddCall({ to, place: first, onDone }: Props) {
     }
     const { tries, hours_apart } = sent;
     const step = { id: answer.step, name: typed.name.trim(), tries, hours_apart, longest };
-    return sendAdded(editing, callAdded(flow, place, step));
+    return sendSaid(to, (each) => each.id === step.id, callAdded(flow, place, step), reread);
   };
   const areHours = wrongTries(typed.tries) === "apart";
   return (
@@ -247,15 +256,18 @@ export function AddCall({ to, place: first, onDone }: Props) {
       errors={{
         ...callSaid.errors,
         ...editing.errors,
+        held: words.add.held,
+        place: copy.missing.place,
         called: copy.missing.name,
-        text: callSaid.errors.empty,
+        text_en: callSaid.errors.empty,
+        text_hi: callSaid.errors.empty,
         tries: areHours ? callSaid.tries.notApart(MOST_APART) : callSaid.tries.notTries(MOST_TRIES),
       }}
-      boxes={["called", "text", "tries", ...typed.asks.map((_, at) => askBox(at))]}
-      missing={missing === "text" ? null : missing}
+      boxes={["place", "called", "text_en", "text_hi", "tries", ...typed.asks.map((_, at) => askBox(at))]}
+      missing={missing === "text_en" ? null : missing}
       send={send}
       onAdded={onDone}
-      onCancel={onDone}
+      onCancel={onCancel}
     >
       <div className={form.fields}>
         <AboutBoxes typed={typed} type={type} place={place} places={places} onPlace={setPlace} />

@@ -45,24 +45,28 @@ describe("a new message", () => {
   it("asks for what is missing, one box at a time", () => {
     expect(missingOf(NEW_MESSAGE)).toBe("name");
     expect(missingOf({ ...TYPED, kind: "" })).toBe("kind");
-    expect(missingOf({ ...TYPED, text: NEW_MESSAGE.text })).toBe("text");
-    expect(missingOf({ ...TYPED, label: NEW_MESSAGE.label })).toBe("labels");
+    expect(missingOf({ ...TYPED, text: NEW_MESSAGE.text })).toBe("text_en");
+    expect(missingOf({ ...TYPED, label: NEW_MESSAGE.label })).toBe("labels_en");
+    expect(missingOf({ ...TYPED, name: "Two days\u202Eog ot" })).toBe("name");
     expect(missingOf(TYPED)).toBeNull();
   });
 
   it("says a refusal by its box, in the language it is of", () => {
     const refused = { code: "invalid_request", fields: ["hi.text.price"] };
-    expect(inItsLanguage(refused)).toEqual({ refused: { ...refused, fields: ["text.price"] }, language: "hi" });
+    expect(inItsLanguage(refused)).toEqual({ refused: { ...refused, fields: ["text_hi.price"] }, language: "hi" });
     const both = { code: "invalid_request", fields: ["hi.labels.length", "en.text.price"] };
-    expect(inItsLanguage(both)).toMatchObject({ refused: { fields: ["text.price"] }, language: "en" });
+    expect(inItsLanguage(both)).toMatchObject({
+      ...{ refused: { fields: ["labels_hi.length", "text_en.price"] }, language: "en" },
+    });
     expect(inItsLanguage({ code: "offline" })).toEqual({ refused: { code: "offline" }, language: null });
   });
 
   it("says what is wrong in a box, and asks for words only where there are none", () => {
-    const errors = { ...said.errors, text: said.errors.empty, labels: said.errors.empty };
+    const errors = { ...said.errors, text_en: said.errors.empty, labels_hi: said.errors.empty };
     const saysOf = (field: string, box: string) => boxError(errors, { code: "invalid_request", fields: [field] }, box);
-    expect(saysOf("text.price", "text")).toBe(said.errors.price);
-    expect(saysOf("labels.length", "labels")).toBe(said.errors.length);
-    expect(saysOf("text", "text")).toBe(said.errors.empty);
+    expect(saysOf("text_hi.price", "text_hi")).toBe(said.errors.price);
+    expect(saysOf("labels_hi.length", "labels_hi")).toBe(said.errors.length);
+    expect(saysOf("text_en", "text_en")).toBe(said.errors.empty);
+    expect(saysOf("text_hi.price", "text_en")).toBeNull();
   });
 });

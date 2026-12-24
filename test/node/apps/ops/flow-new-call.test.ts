@@ -48,7 +48,7 @@ describe("a new call", () => {
 
   it("asks for what is missing, one box at a time, and for no answer where none is typed", () => {
     expect(missingOf(NEW_CALL)).toBe("called");
-    expect(missingOf({ ...NEW_CALL, name: "First call" })).toBe("text");
+    expect(missingOf({ ...NEW_CALL, name: "First call" })).toBe("text_en");
     expect(missingOf({ ...TYPED, asks: [NEW_ASK] })).toBeNull();
     const listed = { name: "Asked about", type: "one_of", choices: "Sport" } as const;
     expect(missingOf({ ...TYPED, asks: [NEW_ASK, listed] })).toBe("ask1.choices");
@@ -65,8 +65,8 @@ describe("a new call", () => {
 
   it("says a refusal by its box: the words' in their language, an answer's by where it stands on the screen", () => {
     const refused = (field: string) => inItsBoxes({ code: "invalid_request", fields: [field] }, TYPED.asks);
-    expect(refused("hi.price")).toMatchObject({ refused: { fields: ["text.price"] }, language: "hi" });
-    expect(refused("en.holes")).toMatchObject({ refused: { fields: ["text.holes"] }, language: "en" });
+    expect(refused("hi.price")).toMatchObject({ refused: { fields: ["text_hi.price"] }, language: "hi" });
+    expect(refused("en.holes")).toMatchObject({ refused: { fields: ["text_en.holes"] }, language: "en" });
     // The second sent stands third.
     expect(refused("asks.1.choices.price")).toMatchObject({
       refused: { fields: ["ask2.choices.price"] },

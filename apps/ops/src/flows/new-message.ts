@@ -3,6 +3,7 @@
 import { isAboutVisit } from "@rules/policy/flow-words.ts";
 import type { FlowDefinition } from "@rules/policy/flows.ts";
 import { OWN_DETAILS, type OwnMessageKind } from "@rules/policy/own-messages.ts";
+import { isReadable } from "@rules/policy/word-checks.ts";
 import type { Failure } from "@maneman/web-kit/refusal";
 import type { components } from "../api-schema.ts";
 import { adding as copy } from "../content/flow-add.ts";
@@ -33,12 +34,15 @@ export const detailsOf = (flow: Pick<FlowDefinition, "starts">): readonly Detail
       return { mark: `{{${String(OWN_DETAILS[detail])}}}`, name, en: name, hi: name };
     });
 
+/** The boxes of its words, one of each language, so what is refused of one is never said of the other. */
+export const SAYS_BOXES = ["text_en", "text_hi", "labels_en", "labels_hi"] as const;
+
 /** The box it cannot be sent without; null where none is. */
 export function missingOf({ name, kind, text, label, hasButton }: MessageTyped): string | null {
-  if (name.trim() === "") return "name";
+  if (!isReadable(name)) return "name";
   if (kind === "") return "kind";
-  if (text.en.trim() === "") return "text";
-  return hasButton && label.en.trim() === "" ? "labels" : null;
+  if (text.en.trim() === "") return "text_en";
+  return hasButton && label.en.trim() === "" ? "labels_en" : null;
 }
 
 /** As it is sent; a Hindi with nothing typed is not written yet. */
@@ -53,13 +57,15 @@ export function sentOf(flow: string, typed: MessageTyped, details: readonly Deta
   return { flow, name: name.trim(), kind, words: { en: said("en"), hi: hasHindi ? said("hi") : null } };
 }
 
-/** A refusal by the boxes on the screen, "hi.text.price" as "text.price", and the language they are read in. */
+/** A refusal by its boxes, "hi.text.price" as "text_hi.price", and the language to be read first. */
 export function inItsLanguage<Refused extends Failure>(
   refused: Refused,
 ): { readonly refused: Refused; readonly language: Language | null } {
   const fields = refused.fields ?? [];
   const language = (["en", "hi"] as const).find((each) => fields.some((field) => field.startsWith(`${each}.`)));
   if (language === undefined) return { refused, language: null };
-  const its = fields.filter((field) => !/^(en|hi)\./.test(field) || field.startsWith(`${language}.`));
-  return { refused: { ...refused, fields: its.map((field) => field.replace(/^(en|hi)\./, "")) }, language };
+  return {
+    refused: { ...refused, fields: fields.map((field) => field.replace(/^(en|hi)\.(\w+)/, "$2_$1")) },
+    language,
+  };
 }

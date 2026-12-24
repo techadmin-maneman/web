@@ -2,7 +2,7 @@
 // (./flow-edit.ts), kept as the flow's draft, which sends nothing until it is published.
 
 import { editProblems, fromTheHour, textOf } from "@rules/policy/flow-edits.ts";
-import type { FlowDefinition } from "@rules/policy/flows.ts";
+import { misreadIn, type FlowDefinition } from "@rules/policy/flows.ts";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { editing as copy, supersededBy } from "../content/flow-drawers.ts";
 import type { Flow } from "./flow-view.ts";
@@ -24,7 +24,7 @@ export interface Editing {
   readonly versions: readonly FlowDefinition[];
   /** An edit as it would be kept: a message it leaves to go at midnight goes from the reminder hour instead. */
   readonly kept: (now: FlowDefinition) => FlowDefinition;
-  /** Whether an edit changes anything, and nothing that is locked. */
+  /** Whether an edit changes anything, nothing that is locked, and leaves no branch reading a step that has gone. */
   readonly allows: (now: FlowDefinition | null) => now is FlowDefinition;
   /** Null once it is kept, else why it is not. */
   readonly keep: (now: FlowDefinition) => Promise<string | null>;
@@ -51,13 +51,18 @@ export function editingOf(
   const kept = (now: FlowDefinition): FlowDefinition => fromTheHour(inForce, now);
   // A call's words are in what stands only once they are approved, so no other edit is refused for them.
   const said = new Map(shown.steps.flatMap((step) => (step.kind === "call" ? [[step.id, [step]] as const] : [])));
+  const misread = new Set(misreadIn(shown));
+  const breaksNone = (now: FlowDefinition): boolean => misreadIn(now).every((problem) => misread.has(problem));
   return {
     errors: refusedWords(first),
     release: brought,
     versions: versions.flatMap(({ definition }) => (definition === null ? [] : [definition])),
     kept,
     allows: (now): now is FlowDefinition =>
-      now !== null && textOf(kept(now)) !== standing && editProblems(inForce, kept(now), locks, said).length === 0,
+      now !== null &&
+      textOf(kept(now)) !== standing &&
+      breaksNone(now) &&
+      editProblems(inForce, kept(now), locks, said).length === 0,
     keep: async (now) => {
       const answer = await send(mark, kept(now));
       return answer.ok ? null : errorText(refusedWords(answer.first ?? null), answer);

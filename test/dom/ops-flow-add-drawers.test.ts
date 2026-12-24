@@ -6,11 +6,12 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { callSaid } from "../../apps/ops/src/content/call-said.ts";
 import { adding as copy } from "../../apps/ops/src/content/flow-add.ts";
-import { editing as words } from "../../apps/ops/src/content/flow-drawers.ts";
+import { drawers, editing as words } from "../../apps/ops/src/content/flow-drawers.ts";
 import { AddCall } from "../../apps/ops/src/flows/AddCall.tsx";
 import type { AddTo } from "../../apps/ops/src/flows/adding.ts";
 import { AddMessage } from "../../apps/ops/src/flows/AddMessage.tsx";
 import { editingOf, type Sent } from "../../apps/ops/src/flows/editing.ts";
+import { messageGoes, removed } from "../../apps/ops/src/flows/flow-edit.ts";
 import { treeOf } from "../../apps/ops/src/flows/flow-tree.ts";
 import type { FlowDefinition } from "../../src/policy/flows.ts";
 import { flowRead } from "../node/apps/ops/flow-reads.ts";
@@ -21,7 +22,6 @@ import { answered } from "./render-hook.ts";
 const PLACE = "path:going_ahead:else";
 const ID = `own_${"b2".repeat(12)}`;
 const REVISION = "11111111-1111-4111-8111-000000000001";
-const LATE: Sent = { ok: false, code: "superseded" };
 
 let page: HTMLDivElement;
 let root: Root;
@@ -29,8 +29,11 @@ let root: Root;
 let said: { path: string; body: Record<string, unknown> }[];
 let steps: FlowDefinition["steps"][];
 let refusal: string | null;
+/** The flow as the server has it, by its mark. */
+let standing: { mark: string; definition: FlowDefinition };
+let lost: boolean;
 const send = vi.fn<(mark: string, now: FlowDefinition) => Promise<Sent>>();
-const onDone = vi.fn();
+const [onDone, onCancel] = [vi.fn(), vi.fn()];
 
 function reply(path: string, body: Record<string, unknown>): Response {
   if (refusal !== null) {
@@ -50,10 +53,15 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   openDialogsAsJsdomCan();
   [said, steps, refusal] = [[], [], null];
+  standing = { mark: "m1", definition: flowRead("after").definition };
+  lost = false;
   onDone.mockClear();
-  send.mockReset().mockImplementation((_, now) => {
+  // As the server does: an edit made from any mark but the flow's own is refused.
+  send.mockReset().mockImplementation((mark, now) => {
+    if (mark !== standing.mark) return Promise.resolve({ ok: false, code: "superseded" });
     steps.push(now.steps);
-    return Promise.resolve({ ok: true, body: null });
+    standing = { mark: `${mark}+`, definition: now };
+    return Promise.resolve(lost ? { ok: false, code: "unconfirmed" } : { ok: true, body: null });
   });
   const answers = (url: string, init?: RequestInit) => {
     const { pathname: path } = new URL(url, "https://ops.maneman.test");
@@ -73,17 +81,29 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const open = (Form: typeof AddCall | typeof AddMessage) => {
-  const flow = flowRead("after");
-  const { definition } = flow;
+/** The form over the flow as it stands, drawn again each time that is read. */
+const draw = (Form: typeof AddCall | typeof AddMessage, place: string) => {
+  const { mark, definition } = standing;
+  const flow = { ...flowRead("after"), definition };
   const version = { version: 1, definition, published_at: "2026-12-01T00:00:00Z", published_by: null };
   const versions = [{ ...version, problems: [], swapped: [] }];
-  const editing = editingOf({ mark: "m", locked: false, step_locks: {}, version: 1, versions }, definition, send);
+  const editing = editingOf({ mark, locked: false, step_locks: {}, version: 1, versions }, definition, send);
   if (editing === null) throw new Error("nothing may be changed");
   const to: AddTo = { flow, tree: treeOf(flow), editing };
   act(() => {
-    root.render(createElement(Form, { to, place: PLACE, onDone }));
+    const reread = () => {
+      draw(Form, place);
+      return Promise.resolve();
+    };
+    root.render(createElement(Form, { to, place, onDone, onCancel, reread }));
   });
+};
+const open = (Form: typeof AddCall | typeof AddMessage, place = PLACE) => {
+  draw(Form, place);
+};
+/** Someone else's edit, which lands first. */
+const theirs = (definition: FlowDefinition) => {
+  standing = { mark: "theirs", definition };
 };
 type Box = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 const boxOf = (label: string): Box => {
@@ -97,6 +117,11 @@ const type = (label: string, value: string) => {
   act(() => {
     Reflect.set(Object.getPrototypeOf(box) as object, "value", value, box);
     box.dispatchEvent(new Event(box instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
+  });
+};
+const choose = (language: string) => {
+  act(() => {
+    [...page.querySelectorAll("button")].find((each) => each.textContent === language)?.click();
   });
 };
 const add = () =>
@@ -117,8 +142,8 @@ const FORMS = [
 ] as const;
 
 describe.each(FORMS)("a new $kind", ({ kind, Form, fill }) => {
-  const filled = () => {
-    open(Form);
+  const filled = (place = PLACE) => {
+    open(Form, place);
     type(copy.name, "Second try");
     fill();
     type(copy.words, "Hello {first name}, is now a good time?");
@@ -145,13 +170,41 @@ describe.each(FORMS)("a new $kind", ({ kind, Form, fill }) => {
 
   it("keeps what was typed where its step is refused, and never sends the same words twice", async () => {
     filled();
-    send.mockResolvedValueOnce(LATE);
+    theirs(messageGoes(standing.definition, "follow_up", "any_time"));
     await add();
     expect(onDone).not.toHaveBeenCalled();
     expect(page.textContent).toContain(words.errors.superseded);
     expect(boxOf(copy.words).value).toBe("Hello {first name}, is now a good time?");
     await add();
     expect(said).toHaveLength(1);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    // It goes into the flow as they left it.
+    expect(steps).toHaveLength(1);
+    expect(steps[0]).toContainEqual(expect.objectContaining({ id: "follow_up", goes: "any_time" }));
+  });
+
+  it("asks where it goes again, once its place is out of the flow", async () => {
+    filled("follow_up");
+    theirs(removed(standing.definition, "follow_up"));
+    await add();
+    expect(boxOf(drawers.comesAfter).value).toBe("");
+    await add();
+    expect(page.textContent).toContain(copy.missing.place);
+    expect(steps).toEqual([]);
+    type(drawers.comesAfter, PLACE);
+    await add();
+    expect(said).toHaveLength(1);
+    expect(steps).toHaveLength(1);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("is in the flow once, where it landed and no answer came", async () => {
+    filled();
+    lost = true;
+    await add();
+    expect(onDone).not.toHaveBeenCalled();
+    await add();
+    expect(steps).toHaveLength(1);
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
@@ -162,6 +215,11 @@ describe.each(FORMS)("a new $kind", ({ kind, Form, fill }) => {
     expect(boxOf(copy.words).getAttribute("aria-invalid")).toBe("true");
     expect(page.textContent).toContain(callSaid.errors.price);
     expect(send).not.toHaveBeenCalled();
+    // Of the English, so the Hindi says nothing of it.
+    choose("Hindi");
+    expect(boxOf(copy.words).getAttribute("aria-invalid")).not.toBe("true");
+    choose("English");
+    expect(boxOf(copy.words).getAttribute("aria-invalid")).toBe("true");
   });
 
   it("goes nowhere without a name", async () => {
@@ -170,5 +228,40 @@ describe.each(FORMS)("a new $kind", ({ kind, Form, fill }) => {
     expect(page.textContent).toContain(copy.missing.name);
     expect(said).toEqual([]);
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe("a new call's words", () => {
+  const filled = () => {
+    open(AddCall);
+    type(copy.name, "Second try");
+    type(copy.words, "Hello, is now a good time?");
+  };
+  const callOf = (at: number) => said[at]?.path.split("/").at(-2);
+
+  it("changed after its step was refused, go to the same call over the ones kept", async () => {
+    filled();
+    theirs(messageGoes(standing.definition, "follow_up", "any_time"));
+    await add();
+    type(copy.words, "Hello, a word?");
+    await add();
+    expect(said).toHaveLength(2);
+    expect(callOf(1)).toBe(callOf(0));
+    expect(said.map(({ body }) => body.revision)).toEqual([null, REVISION]);
+  });
+
+  it("go to a call of another ID once they were refused", async () => {
+    filled();
+    theirs(messageGoes(standing.definition, "follow_up", "any_time"));
+    await add();
+    type(copy.words, "Hello, a word?");
+    refusal = "en.price";
+    await add();
+    refusal = null;
+    await add();
+    expect(said).toHaveLength(3);
+    expect(callOf(1)).toBe(callOf(0));
+    expect(callOf(2)).not.toBe(callOf(0));
+    expect(said[2]?.body.revision).toBeNull();
   });
 });

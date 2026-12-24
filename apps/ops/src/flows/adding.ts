@@ -168,6 +168,23 @@ export const sendAdded = (
 ): ReturnType<Editing["send"]> => (editing.allows(now) ? editing.send(now) : Promise.resolve({ ok: false, code: why }));
 
 /**
+ * Sends a step whose words are kept already. Where someone changed the flow first, or no answer came, the flow is read
+ * again under the form, so that the next press adds to it as it is now. A step in it by then is one an earlier press
+ * added.
+ */
+export async function sendSaid(
+  { flow, editing }: AddTo,
+  isIt: (step: FlowDefinition["steps"][number]) => boolean,
+  now: FlowDefinition | null,
+  reread: () => Promise<void>,
+): ReturnType<Editing["send"]> {
+  if (flow.definition.steps.some(isIt)) return { ok: true, body: null };
+  const answer = await sendAdded(editing, now, "held");
+  if (!answer.ok && (answer.code === "superseded" || answer.code === "unconfirmed")) await reread();
+  return answer;
+}
+
+/**
  * The kinds that may be added at a place. None in a flow whose messages go at once: nobody waits in it for the next.
  * `parts` are the flow's that could have another fall-off, given where many places are asked of.
  */

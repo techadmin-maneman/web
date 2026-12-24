@@ -7,7 +7,7 @@ import { adding as copy } from "../../apps/ops/src/content/flow-add.ts";
 import { drawers, editing as words, supersededBy } from "../../apps/ops/src/content/flow-drawers.ts";
 import { said } from "../../apps/ops/src/content/said.ts";
 import { FlowDefinition } from "../../src/policy/flows.ts";
-import { DISMISS } from "../../packages/ui/words.ts";
+import { CLOSE, DISMISS } from "../../packages/ui/words.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import type { OpsReply } from "./answer.ts";
@@ -207,7 +207,16 @@ test("says a refusal of the Hindi beside the Hindi, and keeps what was typed", a
   await expect(field(drawer, copy.words)).toHaveValue("नमस्ते {first name}, डेमो ₹500 में।");
   await drawer.getByText("English", { exact: true }).click();
   await expect(field(drawer, copy.words)).toHaveValue("Hi {first name}, sorry this day didn’t work out.");
+  await expect(field(drawer, copy.words)).not.toHaveAttribute("aria-invalid", "true");
 });
+
+/** The draft as the server takes it: an edit made from any mark but the flow's own is refused. */
+const takenFrom =
+  (standing: () => Flow, taken: Flow) =>
+  (route: Route): Promise<void> => {
+    const { based_on: from } = route.request().postDataJSON() as { based_on: string };
+    return (from === standing().mark ? json({ flow: taken }) : fails(409, "superseded"))(route);
+  };
 
 test("keeps the same words once, though the step they are for is refused and sent again", async ({ page }) => {
   const sent: Sent[] = [];
@@ -216,14 +225,15 @@ test("keeps the same words once, though the step they are for is refused and sen
   await open(page, {
     "GET /api/flows/{id}": (route) => json({ flow })(route),
     "POST /api/flow-messages": noting(sent, "words", json(ADDED, 201)),
-    [DRAFT]: noting(sent, "step", (route) => {
-      const isFirst = flow === OPEN;
-      flow = theirs;
-      return (isFirst ? fails(409, "superseded") : json({ flow }))(route);
-    }),
+    [DRAFT]: noting(
+      sent,
+      "step",
+      takenFrom(() => flow, theirs),
+    ),
   });
   const drawer = await add(page, "message");
   await fillMessage(drawer);
+  flow = theirs;
   await button(drawer, words.add.message).click();
   await expect(drawer).toContainText(supersededBy("Neha"));
   await expect(field(drawer, copy.name)).toHaveValue("Pick another day");
@@ -253,4 +263,74 @@ test("names a call ops wrote on its card", async ({ page }) => {
   const definition = { ...version.definition, steps: named };
   await open(page, { "GET /api/flows/{id}": json({ flow: { ...OPEN, versions: [{ ...version, definition }] } }) });
   await expect(page.locator('[data-step="ring"]').getByText("First call", { exact: true })).toBeVisible();
+});
+
+test("asks before typed words are left, and not where nothing was typed", async ({ page }) => {
+  await open(page, {});
+  for (const kind of ["message", "call"] as const) {
+    const drawer = await add(page, kind);
+    await button(drawer, CLOSE).click();
+    await expect(drawer).toHaveCount(0);
+    await add(page, kind);
+    await field(drawer, copy.words).fill("Hello, is now a good time?");
+    // The Hindi's box takes the English one's place, and what was typed in that is still asked about.
+    await drawer.getByText("Hindi", { exact: true }).click();
+    const leaves = [
+      () => button(drawer, CLOSE).click(),
+      () => page.keyboard.press("Escape"),
+      () => button(drawer, DISMISS.cancel).click(),
+    ];
+    for (const leave of leaves) {
+      await leave();
+      await expect(page.getByText(said.unsaved.body([said.unsaved.of.en]))).toBeVisible();
+      await button(page, said.unsaved.no).click();
+      await expect(page.getByText(said.unsaved.asks)).toHaveCount(0);
+    }
+    await drawer.getByText("English", { exact: true }).click();
+    await expect(field(drawer, copy.words)).toHaveValue("Hello, is now a good time?");
+    await button(drawer, DISMISS.cancel).click();
+    await button(page, said.unsaved.yes).click();
+    await expect(drawer).toHaveCount(0);
+  }
+});
+
+test("keeps the form open where someone makes a draft first, though what is live was being read", async ({ page }) => {
+  let flow: Flow = drafted();
+  await open(page, {
+    "GET /api/flows/{id}": (route) => json({ flow })(route),
+    "POST /api/flows/{id}/discard": (route) => {
+      flow = OPEN;
+      return json({ flow })(route);
+    },
+    "POST /api/flow-messages": json(ADDED, 201),
+    [DRAFT]: takenFrom(() => flow, flow),
+  });
+  await page.getByText(words.versions.live, { exact: true }).click();
+  await button(page, words.discard.button).click();
+  await button(page.getByRole("alertdialog").or(page.getByRole("dialog")), words.discard.button).click();
+  await expect(button(page, words.discard.button)).toHaveCount(0);
+  const drawer = await add(page, "message");
+  await fillMessage(drawer);
+  flow = { ...drafted(), mark: "mark-3" };
+  await button(drawer, words.add.message).click();
+  await expect(drawer).toContainText(supersededBy("Neha"));
+  await expect(field(drawer, copy.name)).toHaveValue("Pick another day");
+});
+
+test("leaves the keyboard on Add after a refusal, and on the page once it is added", async ({ page }) => {
+  let isRefused = true;
+  await open(page, {
+    "POST /api/flow-messages": (route) =>
+      (isRefused ? fails(400, "invalid_request", ["en.text.price"]) : json(ADDED, 201))(route),
+    [DRAFT]: json({ flow: drafted() }),
+  });
+  const drawer = await add(page, "message");
+  await fillMessage(drawer);
+  await button(drawer, words.add.message).click();
+  await expect(field(drawer, copy.words)).toHaveAttribute("aria-invalid", "true");
+  await expect(button(drawer, words.add.message)).toBeFocused();
+  isRefused = false;
+  await page.keyboard.press("Enter");
+  await expect(drawer).toHaveCount(0);
+  expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
 });

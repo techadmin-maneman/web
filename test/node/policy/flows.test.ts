@@ -130,7 +130,7 @@ it("lets a call have a name of its own, neither blank nor past its box", () => {
     return FlowDefinition.safeParse({ ...WITH_A_CALL, steps }).success;
   };
   expect([named(), named("First call"), named("x".repeat(60))]).toEqual([true, true, true]);
-  expect([named("  "), named("x".repeat(61))]).toEqual([false, false]);
+  expect([named("  "), named("x".repeat(61)), named("First\u202Ellac")]).toEqual([false, false, false]);
 });
 
 describe("a branch", () => {

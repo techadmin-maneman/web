@@ -2,6 +2,7 @@
 
 import { MOST_TRIES, type Length } from "@rules/policy/flows.ts";
 import type { Ask } from "@rules/policy/flow-asks.ts";
+import { isReadable } from "@rules/policy/word-checks.ts";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { CALL_DETAILS, type CallWords } from "./call-said.ts";
 import { askOf, keyFor, missingIn, MOST_APART, NEW_ASK, within, type AskTyped, type TriesTyped } from "./finds.ts";
@@ -35,8 +36,8 @@ export function wrongTries({ most, apart }: TriesTyped): "most" | "apart" | null
 
 /** The box it cannot be sent without, its own name being "called" as each answer has a "name"; null where none is. */
 export function missingOf({ name, text, asks, tries }: CallTyped): string | null {
-  if (name.trim() === "") return "called";
-  if (text.en.trim() === "") return "text";
+  if (!isReadable(name)) return "called";
+  if (text.en.trim() === "") return "text_en";
   for (const [at, ask] of asks.entries()) {
     const missing = isBlank(ask) ? null : missingIn(ask);
     if (missing !== null) return `${askBox(at)}.${missing}`;
@@ -56,7 +57,7 @@ export function wordsOf({ text, asks, tries }: CallTyped, longest: Length): Call
 }
 
 /**
- * A refusal by the boxes on the screen, and the language it is of: "hi.price" is "text.price", and "asks.1.name.price"
+ * A refusal by the boxes on the screen, and the language it is of: "hi.price" is "text_hi.price", and "asks.1.name.price"
  * the second answer that was sent, whichever box holds it.
  */
 export function inItsBoxes<Refused extends Failure>(
@@ -67,7 +68,8 @@ export function inItsBoxes<Refused extends Failure>(
   if (field === undefined) return { refused, language: null };
   const [, language, why] = /^(en|hi)\.(.+)$/.exec(field) ?? [];
   if (why !== undefined) {
-    return { refused: { ...refused, fields: [`text.${why}`] }, language: language === "hi" ? "hi" : "en" };
+    const its = language === "hi" ? "hi" : "en";
+    return { refused: { ...refused, fields: [`text_${its}.${why}`] }, language: its };
   }
   const [, nth, rest] = /^asks\.(\d+)\.(.+)$/.exec(field) ?? [];
   const sent = [...asks.entries()].filter(([, ask]) => !isBlank(ask))[Number(nth ?? Number.NaN)];

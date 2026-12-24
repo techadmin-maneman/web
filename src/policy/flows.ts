@@ -8,6 +8,7 @@ import { CALL_HOURS, CALL_RESULTS } from "./calls.ts";
 import { Ask } from "./flow-asks.ts";
 import { nightProblems } from "./flow-daytime.ts";
 import { FLOW_CHANGES } from "./flow-changes.ts";
+import { isReadable } from "./word-checks.ts";
 
 const Id = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/);
 /** A fall-off's own: its branch's ID, a dot and a name; or a name alone, for one of the whole flow or of a path aside. */
@@ -235,7 +236,7 @@ const Call = z.strictObject({
   id: Id,
   kind: z.literal("call"),
   /** What ops call it on the page; none for one a release brought. Nobody rung hears it. */
-  name: z.string().trim().min(1).max(LONGEST_CALL_NAME).optional(),
+  name: z.string().trim().min(1).max(LONGEST_CALL_NAME).refine(isReadable, "not a name that can be read").optional(),
   /** What it says; empty in a language not written yet. */
   script: z.strictObject({ en: z.string(), hi: z.string() }),
   asks: z.array(Ask),

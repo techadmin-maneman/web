@@ -8,24 +8,34 @@ import { Field, TextInput } from "@maneman/ui/Field";
 import { Icon } from "@maneman/ui/Icon";
 import { Segmented } from "@maneman/ui/Segmented";
 import form from "@maneman/ui/forms.module.css";
-import { LONGEST_MESSAGE, consentOfOwn, OWN_MESSAGE_KINDS } from "@rules/policy/own-messages.ts";
+import type { FlowStep } from "@rules/policy/flows.ts";
+import { consentOfOwn, LONGEST_MESSAGE, LONGEST_MESSAGE_NAME, OWN_MESSAGE_KINDS } from "@rules/policy/own-messages.ts";
 import { useMemo, useRef, useState } from "react";
 import { adding as copy } from "../content/flow-add.ts";
 import { drawers, editing as words } from "../content/flow-drawers.ts";
 import { said } from "../content/said.ts";
-import { goesOpen, latesOpen, placesFor, sendAdded, type AddTo } from "./adding.ts";
+import { goesOpen, latesOpen, placesFor, sendSaid, type AddTo } from "./adding.ts";
 import { howLate } from "./drawer-words.ts";
 import { freshId, messageAdded, type NewMessage } from "./flow-edit.ts";
 import { KeySelect } from "./KeySelect.tsx";
 import { messageWordsApi as api } from "./message-words-api.ts";
-import { detailsOf, inItsLanguage, missingOf, NEW_MESSAGE, sentOf, type MessageTyped } from "./new-message.ts";
+import {
+  detailsOf,
+  inItsLanguage,
+  missingOf,
+  NEW_MESSAGE,
+  SAYS_BOXES,
+  sentOf,
+  type MessageTyped,
+} from "./new-message.ts";
 import { LANGUAGES, type Detail, type Language } from "./said.ts";
 import { WordsBox } from "./SaidTop.tsx";
 import { goesWords } from "./step-words.ts";
+import { useTyped } from "./Unsaved.tsx";
 import add from "./add-said.module.css";
 import styles from "./said.module.css";
 
-const BOXES = ["name", "kind", "text", "labels"];
+const BOXES = ["place", "name", "kind", ...SAYS_BOXES];
 
 /** When it goes at a place and how late it may, each as the place takes it; the first where what was chosen is not. */
 function useTimes(to: AddTo, place: string) {
@@ -88,7 +98,7 @@ function AboutBoxes(
   const { typed, type, place, places, onPlace } = props;
   return (
     <>
-      <Field label={drawers.comesAfter} className={form.field}>
+      <Field label={drawers.comesAfter} className={form.field} box="place">
         {(control) => <KeySelect control={control} value={place} choices={places} onChange={onPlace} />}
       </Field>
       <Field label={copy.name} className={form.field} box="name">
@@ -96,7 +106,7 @@ function AboutBoxes(
           <TextInput
             {...control}
             width="area"
-            maxLength={100}
+            maxLength={LONGEST_MESSAGE_NAME}
             value={typed.name}
             onChange={(event) => {
               type({ name: event.target.value });
@@ -143,7 +153,7 @@ function SaysBoxes(
       <div className={classes(form.field, form.wide, add.languages)}>
         <Segmented label={said.language} options={LANGUAGES} value={language} onChange={onLanguage} />
       </div>
-      <Field key={language} label={copy.words} className={classes(form.field, form.wide)} box="text">
+      <Field key={language} label={copy.words} className={classes(form.field, form.wide)} box={`text_${language}`}>
         {(control) => (
           <WordsBox
             control={control}
@@ -157,7 +167,7 @@ function SaysBoxes(
           />
         )}
       </Field>
-      <Field label={drawers.button} className={form.field} box="labels">
+      <Field label={drawers.button} className={form.field} box={`labels_${language}`}>
         {(control) => (
           <TextInput
             {...control}
@@ -205,18 +215,26 @@ interface Props {
   readonly to: AddTo;
   readonly place: string;
   readonly onDone: () => void;
+  readonly onCancel: () => void;
+  readonly reread: () => Promise<void>;
 }
 
-export function AddMessage({ to, place: first, onDone }: Props) {
+export function AddMessage({ to, place: first, onDone, onCancel, reread }: Props) {
   const { flow, editing } = to;
-  const [place, setPlace] = useState(first);
+  const [asked, setPlace] = useState(first);
   const [typed, setTyped] = useState<MessageTyped>(NEW_MESSAGE);
   const [language, setLanguage] = useState<Language>("en");
-  const times = useTimes(to, place);
   const places = useMemo(() => placesFor(to, "message"), [to]);
+  // Asked for again where someone else has taken it out of the flow since.
+  const place = places.some(([each]) => each === asked) ? asked : "";
+  const times = useTimes(to, place);
   const details = useMemo(() => detailsOf(flow.definition), [flow]);
   // The words kept by a press whose step was then refused: the next press, of the same words, does not keep them twice.
   const kept = useRef<{ readonly as: string; readonly message: string } | null>(null);
+  // The boxes of a language are there only while it is read, so what is typed in either is told of here.
+  useTyped("name", typed.name);
+  useTyped("en", typed.text.en + typed.label.en);
+  useTyped("hi", typed.text.hi + typed.label.hi);
   const type = (change: Partial<MessageTyped>) => {
     setTyped({ ...typed, ...change });
   };
@@ -235,7 +253,8 @@ export function AddMessage({ to, place: first, onDone }: Props) {
     kept.current = { as, message };
     return { ok: true, message } as const;
   };
-  const missing = missingOf(typed);
+  const missing = place === "" ? "place" : missingOf(typed);
+  const isOfWords = SAYS_BOXES.some((box) => box === missing);
   const send = async () => {
     // The words are written in English first, so what is missing of them is asked for there.
     if (missing !== null) {
@@ -246,7 +265,8 @@ export function AddMessage({ to, place: first, onDone }: Props) {
     if (!answer.ok) return answer;
     const id = freshId("message", editing.versions);
     const step = { id, template: answer.message, goes: times.at, late: times.late };
-    return sendAdded(editing, messageAdded(flow, place, step), "held");
+    const isIt = (each: FlowStep) => each.kind === "message" && each.template === answer.message;
+    return sendSaid(to, isIt, messageAdded(flow, place, step), reread);
   };
   return (
     <AddForm
@@ -258,19 +278,18 @@ export function AddMessage({ to, place: first, onDone }: Props) {
         ...editing.errors,
         ...copy.missing,
         held: words.add.held,
-        text: said.errors.empty,
-        labels: said.errors.empty,
+        ...Object.fromEntries(SAYS_BOXES.map((box) => [box, said.errors.empty])),
       }}
       boxes={BOXES}
-      missing={missing === "name" || missing === "kind" ? missing : null}
+      missing={isOfWords ? null : missing}
       send={send}
       onAdded={onDone}
-      onCancel={onDone}
+      onCancel={onCancel}
     >
       <div className={form.fields}>
         <AboutBoxes typed={typed} type={type} place={place} places={places} onPlace={setPlace} />
         <SaysBoxes typed={typed} type={type} details={details} language={language} onLanguage={setLanguage} />
-        <Times to={to} place={place} times={times} />
+        {place !== "" && <Times to={to} place={place} times={times} />}
       </div>
     </AddForm>
   );

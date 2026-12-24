@@ -14,7 +14,7 @@ export const adding = {
   stop: { en: "Stop these messages", hi: "ये मैसेज बंद करें" },
   details: { first_name: "first name", visit_day: "visit day", booking_link: "booking link" },
   /** What a box left empty asks for. */
-  missing: { name: "Give it a name.", kind: "Choose its kind." },
+  missing: { place: "Choose what it comes after.", name: "Give it a name.", kind: "Choose its kind." },
   /** Why a message's kind was not changed. */
   kindErrors: {
     superseded: "Someone changed this message first. Save again to change its kind.",

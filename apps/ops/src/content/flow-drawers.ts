@@ -107,7 +107,7 @@ export const drawers = {
   endsIf: "At any step, ends if",
   nothing: "Nothing",
   /** One of several that read the same, by what it follows. */
-  told: (what: string, place: string) => `${what}, after ${place}`,
+  told: (what: string, place: string) => `${what}${what.endsWith("?") ? " ·" : ","} after ${place}`,
   /** Several places, each a name of its own. */
   each: (places: readonly string[]) => places.map((place) => `“${place}”`).join(" or "),
   inItNow: "In it now",

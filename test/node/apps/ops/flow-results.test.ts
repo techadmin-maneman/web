@@ -5,8 +5,9 @@ import { describe, expect, it } from "vitest";
 
 import { askChoices, asksFor, keyOf } from "../../../../apps/ops/src/flows/conditions.ts";
 import { asksOf } from "../../../../apps/ops/src/flows/adding.ts";
-import { betweenWords } from "../../../../apps/ops/src/flows/drawer-words.ts";
-import { countedAt, waitEndsAt, waitFrom, waitOf } from "../../../../apps/ops/src/flows/flow-edit.ts";
+import { betweenWords, goalWords } from "../../../../apps/ops/src/flows/drawer-words.ts";
+import { editingOf } from "../../../../apps/ops/src/flows/editing.ts";
+import { countedAt, moved, removed, waitEndsAt, waitFrom, waitOf } from "../../../../apps/ops/src/flows/flow-edit.ts";
 import { pathsOfStep, treeOf } from "../../../../apps/ops/src/flows/flow-tree.ts";
 import {
   askWords,
@@ -197,4 +198,40 @@ describe("the time of day a wait in days ends", () => {
     if (last === undefined) throw new Error("nothing to count from");
     expect(countedWords(flow, "", last)).toMatch(/after the call/i);
   });
+});
+
+describe("a step a branch reads", () => {
+  const spoke: When = [{ step: "first", result: "spoke" }];
+  const allowed = (flow: FlowRead, now: FlowDefinition | null) => {
+    const { definition } = flow;
+    const version = { version: 1, definition, published_at: "2026-12-01T00:00:00Z", published_by: null };
+    const versions = [{ ...version, problems: [], swapped: [] }];
+    const standing = { mark: "m", locked: false, step_locks: {}, version: 1, versions };
+    return editingOf(standing, definition, () => Promise.resolve({ ok: true, body: null }))?.allows(now);
+  };
+
+  it("is not taken out, and one no branch reads is", () => {
+    const flow = flowOf({ first: [spoke] });
+    expect(allowed(flow, removed(flow.definition, "first"))).toBe(false);
+    expect(allowed(flow, removed(flow.definition, "second"))).toBe(true);
+  });
+
+  it("is not put after that branch, nor the branch before it", () => {
+    const flow = flowOf({ first: [spoke] });
+    expect(moved(flow, "first", "wait")).not.toBeNull();
+    expect(allowed(flow, moved(flow, "first", "wait"))).toBe(false);
+    expect(moved(flow, "second", "hello")).not.toBeNull();
+    expect(allowed(flow, moved(flow, "second", "hello"))).toBe(true);
+  });
+
+  it("is still taken out by an edit of a flow that read amiss before", () => {
+    const flow = flowOf({ first: [[{ step: "gone", result: "spoke" }]] });
+    expect(allowed(flow, removed(flow.definition, "second"))).toBe(true);
+  });
+});
+
+it("tells two branches of one name apart, with no comma after a question", () => {
+  const ended = (step: string): When => [{ step, result: "spoke" }];
+  const flow = flowOf({ first: [ended("first")], second: [ended("second")] });
+  expect(goalWords(flow, "ended")).toBe("How did the call end? · after First call");
 });
