@@ -67,7 +67,7 @@ messages to keep to the day.
 
 ### Serving them
 
-12. **Each flow ops made is served alone.** An error in one is logged with its name, the others are served and their
+12. **Each flow ops made is served alone.** An error in one is logged with its ID, the others are served and their
     messages queued, and the job then fails, so the fault is still told.
 13. **A flow going off tries twice to enter whoever had come,** as nothing takes them later where their day is worked out.
 14. **More days ahead, once ops raise them, bring forward whoever had not come by the days before.** Their day would fall
