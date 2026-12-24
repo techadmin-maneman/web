@@ -154,7 +154,7 @@ test("says why a reply could not go there in Instagram’s words, not WhatsApp�
 
 test("links the account to a client found as they type", async ({ page }) => {
   await open(page);
-  await expect(side(page).getByText(words.link)).toBeVisible();
+  await expect(side(page).getByRole("searchbox")).toBeVisible();
   await side(page).getByRole("searchbox").fill("rohit");
   const found = side(page).getByRole("button", { name: new RegExp(`^${CLIENT.name}`) });
   // In so narrow a column the name keeps the row's width, where they stand after their number.
@@ -170,7 +170,7 @@ test("links the account to a client found as they type", async ({ page }) => {
   // The chat, its row and the column beside it are the client's, and the mark stays.
   await expect(chat(page, CLIENT.name).getByRole("heading", { level: 3 })).toContainText(words.mark);
   await expect(page.getByRole("button", { name: new RegExp(`^${CLIENT.name}`) })).toBeVisible();
-  await expect(side(page).getByText(words.link)).toHaveCount(0);
+  await expect(side(page).getByRole("searchbox")).toHaveCount(0);
   await expect(side(page)).toBeFocused();
 });
 
@@ -193,7 +193,7 @@ test("takes the account off a client it was linked to by mistake, and offers to 
   const opener = side(page).getByRole("button", { name: words.unlink.open(CLIENT.name) });
   const drawer = page.getByRole("dialog", { name: words.unlink.open(CLIENT.name) });
   await opener.click();
-  await expect(drawer).toContainText(words.unlink.note(CLIENT.name));
+  await expect(drawer.getByRole("button", { name: words.unlink.go, exact: true })).toBeVisible();
   expect(await axeViolations(page, (axe) => axe.include("dialog"))).toEqual([]);
   await drawer.getByRole("button", { name: DISMISS.cancel, exact: true }).click();
   await expect(opener).toBeFocused();
@@ -205,7 +205,7 @@ test("takes the account off a client it was linked to by mistake, and offers to 
   await expect(page.getByText(words.unlink.done)).toBeVisible();
   await expect(drawer).toHaveCount(0);
   await expect(chat(page, "rahul.verma")).toBeVisible();
-  await expect(side(page).getByText(words.link)).toBeVisible();
+  await expect(side(page).getByRole("searchbox")).toBeVisible();
   await expect(side(page)).toBeFocused();
 });
 
@@ -323,7 +323,7 @@ test("keeps to a phone’s width, the form beneath the chat", async ({ page }) =
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
   await page.getByRole("button", { name: /^rahul\.verma/ }).click();
-  await expect(side(page).getByText(words.link)).toBeVisible();
+  await expect(side(page).getByRole("searchbox")).toBeVisible();
   expect(await pageWidth(page)).toBe(390);
   expect(await axeViolations(page)).toEqual([]);
 });

@@ -42,7 +42,6 @@ import { CancelVisit } from "./CancelVisit.tsx";
 import { CloseVisit } from "./CloseVisit.tsx";
 import { isGoingAhead, LostReason, LostReasonButton, LostReasonLine } from "./LostReason.tsx";
 import { CodeLines, EnterCode, EnterCodeButton, type OnCode } from "./VisitCode.tsx";
-import { isFittedStage } from "../lib/client-states.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 
@@ -275,18 +274,16 @@ function VisitLine(props: RowProps) {
   );
 }
 
-/** Nothing to come: what falls due next, the free visits a fitted client holds, and a way to book it. */
+/** Nothing to come: what falls due next, and a way to book it. */
 function NothingBooked({ record, booking }: { record: ClientRecord; booking: Booking }) {
   const next = record.next_visit;
   const kind = next === null ? null : copy.book.kinds[next.type];
-  const due = next === null || kind === null ? null : copy.dueOn(kind, shortDate(next.due_on));
-  const free = isFittedStage(record.stage) ? copy.freeLeft(record.credits?.visits ?? 0) : null;
-  const detail = [due, free].filter((line) => line !== null).join(" ");
+  const due = next === null || kind === null ? undefined : copy.dueOn(kind, shortDate(next.due_on));
   return (
     <EmptyState
       look="next"
       line={copy.nothingBooked}
-      detail={detail === "" ? undefined : detail}
+      detail={due}
       action={
         booking.mayBook && (
           <Button

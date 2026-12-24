@@ -31,13 +31,13 @@ export const driving = {
   byTechnician: "By technician",
   columns: { city: "City", technician: "Technician", day: "Day", week: "Week of" },
   narrow: { cities: "Filter cities", technicians: "Filter technicians", learned: "Filter drive times" },
-  noDrives: "No drives between jobs in these days.",
+  noDrives: "No drives in these days.",
   learned: "Learned drive times",
   learnedColumns: {
     city: "City",
     days: "Days",
     hour: "Hour",
-    pace: "Of estimate",
+    pace: "Taken vs estimate",
     drives: "Drives",
     enough: "Enough drives",
   },
@@ -46,8 +46,8 @@ export const driving = {
   pace: (pct: number) => keptWhole(`${String(pct)}%`),
   yes: "Yes",
   notYet: "Not yet",
-  /** "An hour is used once it has 20 drives." */
-  used: (drives: number) => keptWhole(`An hour is used once it has ${String(drives)} drives.`),
+  /** "Used once an hour has 20 drives." */
+  used: (drives: number) => keptWhole(`Used once an hour has ${String(drives)} drives.`),
   /** Ops use the estimate only (Settings › Booking, Drive times). */
   estimateOnly: "Drive times use the estimate only.",
   noLearned: "Nothing learned yet.",

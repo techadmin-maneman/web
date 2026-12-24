@@ -214,7 +214,7 @@ describe("a deletion decided in the list", () => {
       await answered();
     });
 
-    expect(document.querySelector('[role="status"]')?.textContent).toBe("Client erased. They’re told on WhatsApp.");
+    expect(document.querySelector('[role="status"]')?.textContent).toBe("Client erased.");
     expect(page.textContent).toContain("No deletion requests.");
     expect(page.textContent).not.toContain("Rohit Malhotra");
     expect(recentClients()).toEqual([]);

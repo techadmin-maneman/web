@@ -10,7 +10,7 @@ export const givenAddress = {
   title: "Address given by phone",
   building: {
     label: "Building",
-    unavailable: "Search is unavailable. Type the address below.",
+    unavailable: "Search unavailable. Type the address.",
     found: (count: number) => keptWhole(count === 1 ? "1 building found" : `${String(count)} buildings found`),
     // Google asks for their name against suggestions shown without a map.
     attribution: "Google Maps",
@@ -25,7 +25,7 @@ export const givenAddress = {
   city: "City",
   pincode: "Pincode",
   accessNotes: "Access notes (optional)",
-  invalid: "Add the flat, building or street, area, city and a 6-digit pincode.",
+  invalid: "Fill this in",
   save: "Save address",
   saving: "Saving…",
   saved: "Address saved.",

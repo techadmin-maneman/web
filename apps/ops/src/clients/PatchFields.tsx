@@ -72,11 +72,7 @@ function Dues({ asked }: { readonly asked: PatchAsked }) {
     asked.ends === null ? null : copy.endsIn(shortMonth(asked.ends)),
     asked.nextService === null ? null : service(longDate(asked.nextService)),
   );
-  return (
-    <div className={classes(form.wide, styles.patchNote)}>
-      <Note>{dues === "" ? copy.leaveEmpty : dues}</Note>
-    </div>
-  );
+  return <div className={classes(form.wide, styles.patchNote)}>{dues !== "" && <Note>{dues}</Note>}</div>;
 }
 
 /** Its boxes: the brand and the type, and when it was fitted and serviced where one is worn. */

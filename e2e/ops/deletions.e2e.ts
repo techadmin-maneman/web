@@ -237,7 +237,7 @@ test("says what to settle first when the client still has a visit booked, and er
   await ask(page);
   await erase(page);
   const refusal = drawer(page).getByRole("alert");
-  await expect(refusal).toContainText("They have a visit booked.");
+  await expect(refusal).toContainText(words.errors.visit_booked);
   await expect(refusal.getByRole("link", { name: words.settleOn.visits })).toHaveAttribute(
     "href",
     `/clients/${FIRST?.person_id ?? ""}/visits`,

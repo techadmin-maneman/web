@@ -204,9 +204,7 @@ function Conversations(props: {
       </div>
       {/* The chat names itself; the box only holds it. */}
       <div className={styles.pane} ref={pane}>
-        {open === null ? (
-          <Note>{copy.choose}</Note>
-        ) : (
+        {open !== null && (
           <OfALead value={open.lead}>
             <Thread key={open.id} conversation={open} onChanged={moved} onBack={filling ? close : undefined} />
           </OfALead>

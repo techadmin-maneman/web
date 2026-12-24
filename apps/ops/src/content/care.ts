@@ -6,7 +6,7 @@ import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { hasName } from "@rules/lib/person-name.ts";
 
 /** Either of a leave's two days refused. */
-const LEAVE_DAYS = "The leave must end today or later, and not before it starts.";
+const LEAVE_DAYS = "Can’t end in the past or before it starts.";
 
 export const care = {
   title: "Chats",
@@ -19,7 +19,7 @@ export const care = {
   /** More chats than one page holds. */
   more: "Show older chats",
   /** In Closed and All: the chats of clients we have only written to, by our own messages. */
-  ours: "Show chats with only our messages too",
+  ours: "Include chats with no reply",
   loadingMore: "Loading…",
   latest: (count: number) => keptWhole(`Latest ${String(count)}`),
   columns: {
@@ -40,7 +40,6 @@ export const care = {
   open: "Open",
   /** The list beside the open chat, and the open chat's place before one is chosen. */
   chats: "Chats",
-  choose: "Choose a chat to read it here.",
   /** The list in two parts, "Priority 3" over "Others 2": the count left off while more are still to be shown. */
   parts: { priority: "Priority", others: "Others" },
   part: (title: string, count: number) => keptWhole(`${title} ${String(count)}`),
@@ -112,9 +111,9 @@ export const care = {
     /** The same, of one who asked us not to contact them, or whose chat has no number. */
     failedNoCall: "That didn’t send. Try again.",
     /** No answer came in time: sent again unseen, they might get it twice. */
-    unconfirmed: "It may not have gone. Check with them before you send it again.",
+    unconfirmed: "It may not have gone. Ask them before sending again.",
     /** On Instagram, where one that went is read back within a few minutes, and stands as sent then. */
-    unconfirmedThere: "It may not have gone. Look here again in a few minutes before you send it again.",
+    unconfirmedThere: "It may not have gone. Check again in a few minutes.",
     addPhoto: "Add a photo",
     removePhoto: "Remove the photo",
     photoUnread: "That photo couldn’t be read. Try another.",
@@ -170,9 +169,9 @@ export const care = {
     /** "42 min", in Care hours. */
     minutes: (value: number) => keptWhole(`${String(value)} min`),
     reasons: "What chats were about",
-    noReasons: "No chats in these days.",
+    noReasons: "No chats.",
     remedies: "Remedies given",
-    noRemedies: "No remedies given in these days.",
+    noRemedies: "No remedies.",
     /** "Fit problem · 2 remedies, 3 free service visits" */
     remedied: (label: string, remedies: number, visits: number) =>
       keptWhole(
@@ -180,7 +179,7 @@ export const care = {
       ),
     byPerson: "By Care person",
     columns: { person: "Care person" },
-    noPeople: "No chats with a Care person yet.",
+    noPeople: "None yet.",
   },
   /** Free service visits Care give (docs/decisions/0143-remedies.md). */
   remedy: {
@@ -190,9 +189,8 @@ export const care = {
     reason: "Why",
     note: "Note for the team",
     give: "Give",
-    given: (visits: number) =>
-      keptWhole(`Given: ${String(visits)} free service ${visits === 1 ? "visit" : "visits"}, on their account now.`),
-    awaiting: "Above your limit, so a manager approves it first.",
+    given: (visits: number) => keptWhole(`${String(visits)} free service ${visits === 1 ? "visit" : "visits"} given.`),
+    awaiting: "Above your limit. Sent to a manager.",
     none: "No remedies in the last 30 days.",
     columns: ["Client", "Free visits", "Why", "Given", "Status", "Note"] as const,
     narrow: "Filter remedies",
@@ -302,13 +300,12 @@ export const care = {
     unnamed: "Instagram account",
     /** Beneath an answer given in Instagram's own app. */
     answeredThere: "In Instagram",
-    tooLong: "Too long for Instagram. Shorten it, or send it in two.",
+    tooLong: "Too long for Instagram. Shorten or split it.",
     /** What a reply there is refused with, in place of WhatsApp's words for it. */
     reply: {
-      unavailable: "Replies can’t go from the console yet. Reply in Instagram.",
-      window_closed: "They last wrote over 24 hours ago. Instagram takes no reply until they write again.",
+      unavailable: "Can’t reply from here yet. Use Instagram.",
+      window_closed: "Nothing from them in 24 hours. Wait for their next message.",
     },
-    link: "Link this account to a client, or save it as someone new.",
     linkTo: "Link to this client",
     linking: "Linking…",
     linked: "Linked.",
@@ -328,8 +325,6 @@ export const care = {
     /** An account linked to the wrong client, taken off them. */
     unlink: {
       open: (name: string) => (hasName(name) ? `Unlink from ${name}` : "Unlink from this client"),
-      note: (name: string) =>
-        `The chat goes back to having no client, to link or save again. ${hasName(name) ? `${name}’s` : "Their"} record stays as it is.`,
       go: "Unlink",
       going: "Unlinking…",
       done: "Unlinked.",
@@ -374,12 +369,12 @@ export const care = {
   /** A matter sent to the client's city team (docs/decisions/0135-city-matters.md). */
   cityMatter: {
     open: "Send to city",
-    label: "What the city team need to know",
+    label: "Note for the city team",
     send: "Send",
-    sent: (city: string) => keptWhole(`Sent to ${city}. It’s on their Tasks.`),
+    sent: (city: string) => keptWhole(`Sent to ${city}’s Tasks.`),
     errors: {
       city: "No city yet. Add their address first.",
-      note: "Write what they need to know.",
+      note: "Write a note.",
       not_found: changed("Not found."),
       not_permitted: NOT_PERMITTED,
       offline: OFFLINE,
@@ -461,11 +456,11 @@ export const care = {
   errors: {
     text: "Write something first.",
     // Deleted since it was added, or gone with a reply whose answer never came.
-    photo_id: "That photo was already sent, or removed. Check the chat first.",
-    busy: "Too many photos sent in chats today. Try tomorrow.",
+    photo_id: "Already sent or removed. Check the chat.",
+    busy: "Today’s photo limit is reached. Try tomorrow.",
     photo_invalid_file: "That photo couldn’t be read. Try another.",
-    failure_reason: changed("That reason is no longer listed, or they wear no hair patch now."),
-    unavailable: "Replies can’t go from the console yet. Reply on the office WhatsApp.",
+    failure_reason: changed("That reason no longer applies."),
+    unavailable: "Can’t reply from here yet. Use the office WhatsApp.",
     /** WhatsApp lets our own words through only within 24 hours of the client's last message. */
     window_closed: "No WhatsApp from them in 24 hours. Call them instead.",
     not_found: changed("Not found."),

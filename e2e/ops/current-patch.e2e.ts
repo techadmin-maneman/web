@@ -126,7 +126,6 @@ test("is marked from its card, what is due worked out, and says when Care call",
   await expect(drawer(page)).not.toContainText(copy.welcome.goes);
   await drawer(page).getByLabel(copy.brand).fill(" Norvane ");
   await drawer(page).getByLabel(copy.kind).selectOption("french_lace");
-  await expect(drawer(page)).toContainText(copy.leaveEmpty);
   await expect(drawer(page)).toContainText(copy.welcome.goes);
   await drawer(page).getByLabel(copy.lastService).fill("2027-09-05");
   await expect(drawer(page).getByText(copy.serviceAlone("5 Oct 2027"), { exact: true })).toBeVisible();

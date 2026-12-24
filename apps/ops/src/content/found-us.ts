@@ -32,7 +32,7 @@ export const foundUs = {
     confirm: "Stop sharing",
     sending: "Stopping…",
   },
-  none: "Nothing recorded of how they found us.",
+  none: "Not recorded",
   /** Tagging them to a campaign link, from their first touch's row, and what it then says. */
   tagging: {
     open: "Tag to a link",
@@ -51,7 +51,7 @@ export const foundUs = {
       warning: (recorded: string | null) =>
         keptWhole(
           recorded === null
-            ? "Remove the tag? Nothing else is recorded of how they found us."
+            ? "Remove the tag? Nothing else is on record."
             : `Remove the tag? First touch goes back to ${recorded}.`,
         ),
       confirm: "Remove tag",
@@ -93,7 +93,7 @@ export const foundUs = {
       channel: "Pick how they heard of us.",
     },
     saved: "Client added.",
-    known: "Already on record. The call is saved there.",
+    known: "Already on record. Call saved.",
     open_client: "Open their record",
   },
   errors: {

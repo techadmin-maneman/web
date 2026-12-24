@@ -6,7 +6,6 @@ import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { FormActions } from "@maneman/ui/FormActions";
-import { Note } from "@maneman/ui/Note";
 import { Refused } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import type { Failure } from "@maneman/web-kit/refusal";
@@ -26,13 +25,7 @@ interface UnlinkProps {
   readonly onThread: (thread: ChatThread, said: string) => void;
 }
 
-function Unlink({
-  conversationId,
-  personId,
-  name,
-  onThread,
-  onCancel,
-}: UnlinkProps & { readonly onCancel: () => void }) {
+function Unlink({ conversationId, personId, onThread, onCancel }: UnlinkProps & { readonly onCancel: () => void }) {
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
   const unlink = () =>
@@ -44,7 +37,6 @@ function Unlink({
     });
   return (
     <>
-      <Note>{copy.unlink.note(name)}</Note>
       <FormActions>
         <Button icon={ACTION_ICONS.unlink} variant="danger" size="small" busy={busy} onClick={() => void unlink()}>
           {busy ? copy.unlink.going : copy.unlink.go}

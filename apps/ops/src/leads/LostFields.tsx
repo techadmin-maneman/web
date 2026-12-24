@@ -71,12 +71,7 @@ export function LostFields(props: {
         />
       )}
       {beside !== "nothing" && (
-        <Field
-          label={copy.again}
-          hint={asked.never ? undefined : copy.againHint}
-          className={form.wide}
-          error={refused("try_on")}
-        >
+        <Field label={copy.again} className={form.wide} error={refused("try_on")}>
           {(control) => (
             <DateInput
               {...control}

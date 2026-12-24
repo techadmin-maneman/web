@@ -109,7 +109,7 @@ test("lists the jobs still booked on a leave each time the tab opens, each with 
   await open(page);
   const main = await pageOf(page, "Sandeep Yadav", "Leave");
   const stranded = () => main.getByRole("listitem").filter({ hasText: "2 to 6 Oct" });
-  await expect(stranded()).toContainText("1 visit is still booked on these days. Move it on the dispatch board.");
+  await expect(stranded()).toContainText(opsCopy.technicians.leave.stranded.title(1));
   await expect(stranded()).toContainText("Mon 4 Oct, 10:30 am · Rohit Malhotra");
   await expect(
     stranded().getByRole("link", { name: "See Rohit Malhotra’s visit, Mon 4 Oct, 10:30 am, on the board" }),
@@ -186,7 +186,7 @@ test("records leave, saying first that nobody can be booked on those days, and s
   );
   expect(records).toBe(1);
   const period = main.getByRole("listitem").filter({ hasText: "12 to 14 Oct" });
-  await expect(period).toContainText("1 visit is still booked on these days. Move it on the dispatch board.");
+  await expect(period).toContainText(opsCopy.technicians.leave.stranded.title(1));
   await expect(period).toContainText("Wed 13 Oct, 10:30 am · Rohit Malhotra");
 });
 
@@ -227,7 +227,7 @@ test("records part of one day, letting go of a last day typed before its times",
 });
 
 // Taking leave back put a technician into the booking pool at once, with no check, unlike every other change.
-test("takes leave back only once asked, saying they can be booked on those days again", async ({ page }) => {
+test("takes leave back only once asked", async ({ page }) => {
   await open(page);
   const main = await pageOf(page, "Sandeep Yadav", "Leave");
   const posted: string[] = [];
@@ -237,7 +237,7 @@ test("takes leave back only once asked, saying they can be booked on those days 
 
   await main.getByRole("button", { name: "Cancel Sandeep Yadav’s leave, 2 to 6 Oct" }).click();
   const check = main.getByRole("group", { name: "Cancel leave, 2 to 6 Oct?" });
-  await expect(check).toContainText(opsCopy.technicians.leave.check.line);
+  await expect(check).toBeVisible();
   await check.getByRole("button", { name: DISMISS.cancel }).click();
   await expect(check).toBeHidden();
   expect(posted).toEqual([]);
