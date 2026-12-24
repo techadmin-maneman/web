@@ -119,7 +119,7 @@ function ChangeLine({ hold }: { hold: Hold }) {
 }
 
 /**
- * Changing your plans: what a visit moved in place keeps, where the review's facts have not said it, then, on a line,
+ * Moving or cancelling: what a visit moved in place keeps, where the review's facts have not said it, then, on a line,
  * until when a change is free, and what it costs. `late`: the visit is already inside its notice.
  */
 function ChangingPlans(props: { hold: Hold; moving: MoveTerms | undefined; stake: AtStake; late: boolean }) {

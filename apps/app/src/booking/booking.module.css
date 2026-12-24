@@ -232,7 +232,7 @@
   color: var(--ink-500);
 }
 
-/* Changing your plans: its title, the line from now to the visit, and the words. */
+/* Moving or cancelling: its title, the line from now to the visit, and the words. */
 .changing {
   margin-top: var(--sp-28);
 }

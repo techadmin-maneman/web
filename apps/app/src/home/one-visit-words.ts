@@ -6,7 +6,7 @@
 import type { OneVisitPrice } from "../api.ts";
 import { home } from "../content.ts";
 
-/** The card's lines: "You pay only if you go ahead", "Code AUDTEST applied", "Paid once fitted". */
+/** The card's lines: "You pay only if you go ahead", "Code AUDTEST applied", "Pay once it’s fitted". */
 export function oneVisitLines(price: OneVisitPrice, paysInApp: boolean): string[] {
   const copy = home.oneVisit;
   const { code } = price;

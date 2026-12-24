@@ -45,9 +45,6 @@ export const signIn = localised({
   /** "Resend in 0:24" */
   resendIn: (seconds: number) =>
     `Resend in ${String(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, "0")}`,
-  // Neither file draws the app opened from the home screen. An
-  // installed iPhone app has its own cookie jar, so the first sign-in inside it
-  // is a second one and looks like the account has gone (ADR 0053's update).
   notRegistered: "Number not registered?",
   callOps: "Call ops.",
 } as const);
