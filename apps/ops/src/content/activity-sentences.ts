@@ -33,6 +33,7 @@ export const CONSOLE_CALLS: Readonly<Record<string, string>> = {
   "POST /api/alerts/{id}/send-again": "sent an alert again",
   "POST /api/blackouts": "closed a day",
   "POST /api/blackouts/remove": "reopened a day",
+  "POST /api/call-asks/{id}/decision": "decided whether our assistant calls someone",
   "POST /api/campaign-links": "made a campaign link",
   "POST /api/campaign-links/{id}/retire": "retired a campaign link",
   "DELETE /api/campaign-links/{id}": "deleted a campaign link",
