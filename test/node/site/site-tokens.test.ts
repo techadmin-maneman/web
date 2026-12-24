@@ -68,7 +68,6 @@ describe("design tokens", () => {
       ["--gilt", "#c9a363"],
       ["--gilt-hover", "#d4b47a"],
       ["--brass", "#b98b45"],
-      ["--white-000", "var(--white)"],
       ["--cool-100", "#f1f3f6"],
       ["--line-200", "#d9dce1"],
       ["--ink-900", "#1f2328"],
@@ -85,6 +84,19 @@ describe("design tokens", () => {
     expect(readFileSync("site/src/styles/global.css", "utf8")).toContain('@import "@maneman/brand/fonts-plex.css";');
     const others = /fonts\.css|eb-garamond|instrument-sans|EB Garamond|Instrument Sans|--font-serif|--font-sans/;
     expect(files(SOURCE).filter((path) => others.test(readFileSync(path, "utf8")))).toEqual([]);
+  });
+
+  it("reads every name its own layer sets", () => {
+    const uncommented = (path: string) => readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const set = [...uncommented(SITE_TOKENS).matchAll(/(--[a-z0-9-]+)\s*:/g)].map((match) => match[1] ?? "");
+    const read = new Set(
+      ["site/src", "packages/ui", "packages/brand"]
+        .flatMap(files)
+        .filter((path) => /\.(css|astro|tsx?)$/.test(path) && !path.includes("node_modules"))
+        .flatMap((path) => [...uncommented(path).matchAll(/(--[a-z0-9-]+)(?!\s*:|[a-z0-9-])/g)])
+        .map((match) => match[1] ?? ""),
+    );
+    expect([...new Set(set)].filter((name) => !read.has(name))).toEqual([]);
   });
 
   // The code's boxes and the times drew at their words' height, since their height was the apps' alone.

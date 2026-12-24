@@ -34,7 +34,6 @@
 
   /* ---- Colour: paper grounds --------------------------------------------- */
   --paper-line: #cec6b4; /* rules and borders on paper */
-  --text-soft: #3a352e;
   --amber-700: #7a5b24; /* what waits, is held or is low */
   --brass-text: var(--amber-700); /* brass for small text on paper: "Prepaid", the busiest day */
   --white: #ffffff;
@@ -49,9 +48,7 @@
      (apps/tech/src/styles/look.css). The rest of the table comes with the screens that draw it: the wash. */
   --navy-900: var(--ink); /* primary buttons, titles, section rules, what is chosen, a job on the day view */
   --navy-700: #33435f; /* the primary action pressed, and edges on the camera's dark */
-  --white-000: var(--white); /* every screen's ground */
   --line-200: #d9dce1; /* hairlines */
-  --grid-100: #e8eaed; /* a progress bar's track, the day view's hours, a block done */
   --ink-900: #1f2328; /* words */
   --ink-500: #5f6670; /* words beneath words */
   --stone: #858c96; /* a radio's or a box's edge not chosen, a chevron, a field's edge (3:1, WCAG 1.4.11) */

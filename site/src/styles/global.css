@@ -251,8 +251,9 @@
 .frame {
   position: relative;
   width: 100%;
-  background: var(--ink);
   overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--site-navy);
 }
 .frame picture,
 .frame img,

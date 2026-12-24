@@ -150,8 +150,9 @@ import { consentBar as words } from "../content/site.ts";
     max-width: calc(var(--page-max) - 2 * var(--gutter));
     margin: 0 auto;
     padding: var(--sp-16) var(--sp-20);
-    background: var(--ink-deep);
-    border: var(--hairline) solid var(--ink-rule);
+    background: var(--site-navy);
+    border: var(--hairline) solid var(--site-navy-rule);
+    border-radius: var(--radius-card);
   }
   .bar[hidden] {
     display: none;
@@ -165,7 +166,7 @@ import { consentBar as words } from "../content/site.ts";
     margin: 0;
     font-size: var(--fs-14);
     line-height: var(--lh-160);
-    color: var(--ink-soft);
+    color: var(--site-on-navy-muted);
   }
   .actions {
     display: flex;

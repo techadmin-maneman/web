@@ -32,6 +32,7 @@
   margin-top: var(--sp-16);
   /* Its headline, in the other column but next in a phone's order, 24 px beneath it with the headline's own margin. */
   margin-bottom: var(--sp-20);
+  border-radius: var(--radius-card);
   background: var(--site-navy);
 }
 
@@ -229,6 +230,7 @@
   align-items: center;
   gap: var(--sp-12);
   padding: calc(var(--sp-12) + var(--sp-2)) var(--sp-16);
+  border-radius: var(--radius-card);
   background: var(--site-navy);
   color: var(--site-on-navy);
 }
