@@ -22,11 +22,10 @@ import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { csvText } from "../lib/csv.ts";
 import { useLog } from "../lib/older-pages.ts";
 import { saveFile } from "../lib/save-file.ts";
-import { activityPath } from "../route.ts";
 import styles from "./activity-screen.module.css";
 import { activityApi } from "./activity-api.ts";
 import { Entries } from "./Entries.tsx";
-import { appliedOf, askedOf, filtersOf, narrows, withClient, type Filters } from "./filters.ts";
+import { activityPath, appliedOf, askedOf, filtersOf, narrows, withClient, type Filters } from "./filters.ts";
 import { FindClient, Narrow } from "./Narrow.tsx";
 import { csvRows } from "./sentence.ts";
 
