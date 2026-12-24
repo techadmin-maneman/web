@@ -142,6 +142,30 @@ describe("what a draft changes", () => {
     expect(flowChanges(...left)).not.toContainEqual(told);
   });
 
+  it("is a skip whose wait was taken out, where a step was put between too", () => {
+    const skips = (if_past: string) =>
+      ({ ...days, until: { after: "visit", by: { days: 2 }, if_past } }) as Extract<FlowStep, { kind: "wait" }>;
+    const read = (...steps: FlowStep[]) => flow(hello, ...steps, end);
+    const held = read(skips("week"), ask, nudge, week, last);
+    const told = { change: "past", step: "days" };
+    const past = (next: string) => ({ ...ask, paths: [{ ...nudged, next }] });
+    const pause = wait("pause", 3, "last");
+    const both = flowChanges(held, read(skips("last"), past("pause"), { ...nudge, next: "pause" }, pause, last));
+    expect(both.filter(({ change }) => change === "past")).toEqual([told]);
+    // Nothing put between is nothing more to miss.
+    expect(flowChanges(held, read(skips("last"), past("last"), { ...nudge, next: "last" }, last))).toEqual([
+      { change: "removed", step: "week" },
+    ]);
+    // Where the wait taken out was the last of it, they leave the flow, and miss the step put on as well.
+    const lasts = read(skips("week"), ask, nudge, { ...week, next: "end" } as FlowStep);
+    const [none, one] = [
+      read(skips("end"), past("end"), { ...nudge, next: "end" }),
+      read(skips("end"), past("pause"), { ...nudge, next: "pause" }, { ...pause, next: "end" } as FlowStep),
+    ];
+    expect(flowChanges(lasts, none)).not.toContainEqual(told);
+    expect(flowChanges(lasts, one)).toContainEqual(told);
+  });
+
   it("is a path aside given another name, and what holds a message back", () => {
     const aside = (name: string) => ({ ...was, asides: [{ id: "lost", name, next: "last", falls: [] }] });
     expect(flowChanges(aside("Lost"), aside("Gone quiet"))).toEqual([{ change: "aside_named", aside: "lost" }]);

@@ -14,13 +14,14 @@ import {
   goalWords,
   howLate,
   ifPast,
+  pathAround,
   placeCalled,
   putWords,
   skipWords,
   tellApart,
   watchedWords,
 } from "./drawer-words.ts";
-import { allPaths, dropOf, otherWay, pathOf, stepsIn, treeOf } from "./flow-tree.ts";
+import { dropOf, otherWay, pathOf, treeOf } from "./flow-tree.ts";
 import type { FlowView } from "./flow-view.ts";
 import { goesWords, lower, placeWords, waitWords, type FlowRead } from "./step-words.ts";
 import type { ToApprove } from "./said.ts";
@@ -238,10 +239,6 @@ export const changesSaid = (was: FlowRead, now: FlowRead, changes: readonly Flow
     now,
     changes.map((change) => ["step" in change ? change.step : null, changeWords(was, now, change)] as const),
   ).map(([, words]) => words);
-
-/** The innermost path a step is on; none for one before any branch. */
-const pathAround = (flow: FlowRead, id: string) =>
-  allPaths(treeOf(flow)).findLast((path) => stepsIn(path.steps).some((step) => step.id === id));
 
 /** Every message and call whose words are ours to approve, each once: a draft, or ones that never reached WhatsApp. */
 export function stepsToApprove(flow: FlowRead, faults: readonly PublishFault[]): ToApprove[] {
