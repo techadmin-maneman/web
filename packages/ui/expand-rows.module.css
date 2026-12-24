@@ -67,12 +67,16 @@
   }
 
   /* The list it opens to on a phone is flush with the row above and below it, so square; opened last, it turns the outer
-     list's corners with it (./list-row.module.css). */
+     list's lower right corner with it (./list-row.module.css): the left one stands past its own edge. */
   .list {
     --list-corner: 0;
 
     padding-left: var(--sp-16);
     border-bottom: var(--hairline) solid var(--ui-line);
     background: var(--ui-ground);
+  }
+
+  li.list:last-child > ul {
+    border-bottom-left-radius: 0;
   }
 }

@@ -76,8 +76,12 @@
   .acting > .row {
     flex: 1;
     min-width: 0;
-    border-top-left-radius: inherit;
-    border-bottom-left-radius: inherit;
+  }
+
+  /* The action stands after the row, so the list's right corners are the action's to turn, not the row's. */
+  .acting > .row:has(+ .action:not(:empty)) {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
   }
 
   .action {
@@ -101,6 +105,12 @@
 
     .acting > .row {
       flex-basis: 100%;
+    }
+
+    /* Beneath the row, its action stands in the list's lower corners: the row's own rule runs straight down to it. */
+    .acting > .row:has(+ .action:not(:empty)) {
+      border-top-right-radius: inherit;
+      border-bottom-left-radius: 0;
     }
 
     /* Its rule runs on past the row to the action's foot. */
