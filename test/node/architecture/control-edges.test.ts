@@ -7,7 +7,7 @@
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { rulesOf, tokenRatio } from "../contrast.ts";
+import { hexOf, ratio, rolesIn, rulesOf, tokenRatio } from "../contrast.ts";
 
 /** Each edge a control may be drawn in, and the grounds it is drawn on. */
 const EDGES: Readonly<Record<string, readonly string[]>> = {
@@ -77,6 +77,19 @@ describe("the controls' edges, in the client app, the console and the shared fie
       expect(tokenRatio(edge, ground)).toBeGreaterThanOrEqual(3);
     },
   );
+
+  // A role named for another takes its value at the page's root, and keeps it on the ink unless it is named again there.
+  it("names again on the ink every role whose own role the ink changes", () => {
+    const page = rolesIn("packages/brand/tokens.css", ":root");
+    const ink = rolesIn("packages/brand/tokens.css", '[data-ground="ink"]');
+    expect([...page].filter(([role, named]) => ink.has(named) && !ink.has(role)).map(([role]) => role)).toEqual([]);
+  });
+
+  it.each(["error", "warning", "done", "note"])("reads a badge that says %s on the ink", (state) => {
+    const ink = rolesIn("packages/brand/tokens.css", '[data-ground="ink"]');
+    const [words, wash] = [`--status-${state}`, `--status-${state}-wash`].map((role) => hexOf(ink.get(role) ?? role));
+    expect(ratio(words ?? "", wash ?? "")).toBeGreaterThanOrEqual(4.5);
+  });
 
   it("does not draw an edge in a hairline's grey or --ink-line, which fall short", () => {
     expect(tokenRatio("--line-200", "--white")).toBeLessThan(3);

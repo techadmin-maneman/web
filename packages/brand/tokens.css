@@ -335,5 +335,12 @@
   --status-done: var(--white);
   --status-note: var(--mist-300);
   --status-attention: var(--gilt);
+  --status-error-wash: var(--ink-raised);
+  --status-warning-wash: var(--ink-raised);
+  --status-done-wash: var(--ink-raised);
+  --status-note-wash: var(--ink-raised);
+  --ui-toggle-text: var(--ui-text);
+  --ui-error: var(--status-error);
+  --ui-attention: var(--status-attention);
   --focus-colour: var(--white);
 }

@@ -86,7 +86,10 @@ const INK_GROUNDS = new Set(["--ink", "--ink-deep", "--ink-night"]);
 /** WCAG's contrast ratio between two of the brand's tokens, given by name; a role is read as it is on that ground. */
 export function tokenRatio(first: string, second: string): number {
   const roles = INK_GROUNDS.has(second) ? ROLES.ink : ROLES.paper;
-  const firstHex = TOKENS.get(roles.get(first) ?? first);
+  // A role may be named for another role of the same ground.
+  let named = first;
+  for (let next = roles.get(named); next !== undefined; next = roles.get(named)) named = next;
+  const firstHex = TOKENS.get(named);
   const secondHex = TOKENS.get(second);
   if (firstHex === undefined || secondHex === undefined) throw new Error(`${first} or ${second} is no token`);
   return ratio(firstHex, secondHex);
