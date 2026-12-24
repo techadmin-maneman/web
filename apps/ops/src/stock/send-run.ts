@@ -3,7 +3,7 @@
 
 import type { Failure } from "@maneman/web-kit/refusal";
 import { api, type Stock, type StockToSend } from "../api.ts";
-import { purchasingApi } from "../purchasing/purchasing-api.ts";
+import { purchasingApi } from "../purchasing/index.ts";
 import { labelsOf, parcelsOf, refusedLine, unitsOf, type Line, type Pieces } from "./send-lines.ts";
 import { stockApi } from "./stock-api.ts";
 
