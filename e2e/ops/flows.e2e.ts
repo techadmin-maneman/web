@@ -341,9 +341,9 @@ test("says nothing of a yes on a call nobody waits at for one", async ({ page })
 
 test("draws the path of a call not made, and names it in the check's drawer", async ({ page }) => {
   await open(page, { "GET /api/flows/{id}": json({ flow: FOR_YES }) });
-  await expect(at(page, "path:ended:1")).toContainText(RESULTS.not_called);
+  await expect(at(page, "path:ended:1")).toContainText(String(RESULTS.not_called));
   await at(page, "ended").click();
-  await expect(page.getByRole("dialog").getByRole("listitem").nth(1)).toContainText(RESULTS.not_called);
+  await expect(page.getByRole("dialog").getByRole("listitem").nth(1)).toContainText(String(RESULTS.not_called));
 });
 
 test("opens a branch, then a path, and from it the path's fall-off", async ({ page }) => {
