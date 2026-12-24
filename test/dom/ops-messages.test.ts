@@ -236,7 +236,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-
 /** What an element says, its kept spaces as any other. */
 const plain = (element: Element | null | undefined): string => element?.textContent.replaceAll("\u00a0", " ") ?? "";
 
