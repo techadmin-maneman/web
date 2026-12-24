@@ -44383,6 +44383,9 @@ export interface components {
             step: string;
         } | {
             /** @enum {string} */
+            check: "calls_off";
+        } | {
+            /** @enum {string} */
             check: "new_words";
             step: string;
             /** @enum {string} */

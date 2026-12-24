@@ -180,7 +180,7 @@ const HELD = [409, "not_ready", "new_words"];
 /** The steps whose words hold the draft back. */
 async function toApprove(): Promise<string[]> {
   const by = { actor: { kind: "staff", id: "ravi" }, requestId: "held", now: NOW } as const;
-  const edit = { id: "new-lead", based_on: (await flow()).mark, others: {}, ...by };
+  const edit = { id: "new-lead", based_on: (await flow()).mark, others: {}, callsOn: true, ...by };
   const held = await publishDraft(env.DB, edit, createLogger());
   if (held.kind !== "faults") throw new Error(held.kind);
   return held.faults.map((fault) => (fault.check === "new_words" ? fault.step : fault.check)).toSorted();
@@ -225,6 +225,11 @@ async function publishNewLead(): Promise<void> {
     await run("UPDATE message_wordings SET name = ?1 || '_w1' WHERE message = ?1", template);
     await passAll(template);
   }
+  // Nor while no call is placed at all: whoever came to one would wait for nothing.
+  const placed = ops;
+  ops = appFor("local", fakeDependencies(), {}, "ops");
+  expect(await write("publish")).toEqual([409, "not_ready", "calls_off"]);
+  ops = placed;
   expect(await write("publish")).toEqual([200]);
   expect((await flow()).on).toBe(true);
 }

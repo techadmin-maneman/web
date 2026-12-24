@@ -78319,6 +78319,21 @@ Request body:
         "check": {
           "type": "string",
           "enum": [
+            "calls_off"
+          ]
+        }
+      },
+      "required": [
+        "check"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "check": {
+          "type": "string",
+          "enum": [
             "new_words"
           ]
         },

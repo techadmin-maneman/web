@@ -41,7 +41,7 @@ const give = (person: string, sourceId: string, expiresAt: string) =>
 /** Who is in a flow and at which steps; the list is held to the same number. */
 async function counted(id: string, now = NOW) {
   const [flow, listed] = await Promise.all([
-    flowInFull(env.DB, id, now, createLogger()),
+    flowInFull(env.DB, id, { now, log: createLogger() }),
     listFlows(env.DB, now, createLogger()),
   ]);
   expect(listed.find((each) => each.id === id)?.in_it).toBe(flow?.in_it);
@@ -81,7 +81,7 @@ describe("who has started a flow", () => {
   });
 
   it("is on an older version until its visit is moved, which starts it again on the one in force", async () => {
-    const older = async () => (await flowInFull(env.DB, "day", EVENING, createLogger()))?.on_older;
+    const older = async () => (await flowInFull(env.DB, "day", { now: EVENING, log: createLogger() }))?.on_older;
     const { id } = await booked("consultation", "2026-09-22T05:00:00.000Z");
     await remindOfTomorrow(EVENING);
     expect(await older()).toBe(0);
@@ -210,7 +210,7 @@ describe("who a flow does not count", () => {
 
 describe("a flow whose messages go however late", () => {
   const howeverLate = async (id: string) => {
-    const { definition } = (await flowInFull(env.DB, id, NOW, createLogger()))?.versions.at(0) ?? {};
+    const { definition } = (await flowInFull(env.DB, id, { now: NOW, log: createLogger() }))?.versions.at(0) ?? {};
     const steps = definition?.steps.map((step) => (step.kind === "message" ? { ...step, late: "any" } : step));
     const late = JSON.stringify({ ...definition, steps });
     await run("UPDATE flow_versions SET definition = ?2 WHERE flow_id = ?1", id, late);

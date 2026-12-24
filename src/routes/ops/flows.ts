@@ -343,9 +343,11 @@ function summaryOf(flow: Flow, { unapproved, newWords, calls }: Standings) {
   };
 }
 
+const callsOn = (c: Context<AppEnv>): boolean => c.var.deps.calling !== null;
+
 /** The flow as the page reads it; null for none of that ID. */
 async function flowBody(c: Context<AppEnv>, id: string) {
-  const flow = await flowInFull(c.env.DB, id, c.var.deps.now(), c.var.log);
+  const flow = await flowInFull(c.env.DB, id, { now: c.var.deps.now(), log: c.var.log, callsOn: callsOn(c) });
   if (flow === null) return null;
   const { in_force, draft: _, ...shown } = flow;
   return { flow: { ...shown, version: in_force?.version ?? null } };
@@ -383,7 +385,11 @@ function registerDrafts(app: App): void {
   app.openapi(publishRoute, async (c) => {
     const { id } = c.req.valid("param");
     const { based_on, others = {} } = c.req.valid("json");
-    const published = await publishDraft(c.env.DB, { ...editOf(c, id, based_on), others }, c.var.log);
+    const published = await publishDraft(
+      c.env.DB,
+      { ...editOf(c, id, based_on), others, callsOn: callsOn(c) },
+      c.var.log,
+    );
     if (published.kind === "unchosen") return refuse(c, "shares_start", [...published.flows]);
     if (published.kind === "faults") {
       return refuse(c, "not_ready", [...new Set(published.faults.map(({ check }) => check))]);

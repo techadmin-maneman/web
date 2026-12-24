@@ -118,7 +118,7 @@ describe("a call's words in its flow", () => {
     expect(await told()).toEqual(new Set());
     await write(TWO);
     expect(await told()).toEqual(new Set(["ring"]));
-    const flow = await flowInFull(env.DB, "after", NOW, createLogger());
+    const flow = await flowInFull(env.DB, "after", { now: NOW, log: createLogger() });
     expect(flow?.calls_to_approve).toEqual(["ring"]);
     await approve();
     expect(await told()).toEqual(new Set());
@@ -129,7 +129,11 @@ describe("a call's words in its flow", () => {
     await approve();
     await write(THREE);
     const based_on = await markOf((await inFlow(env.DB, "after"))?.text ?? "");
-    const publishing = await publishDraft(env.DB, { ...ASHA, id: "after", based_on, others: {} }, createLogger());
+    const publishing = await publishDraft(
+      env.DB,
+      { ...ASHA, id: "after", based_on, others: {}, callsOn: true },
+      createLogger(),
+    );
     expect(publishing).toMatchObject({
       kind: "faults",
       faults: [{ check: "new_words", step: "ring", standing: "draft" }],
@@ -239,7 +243,9 @@ describe("a call's words in its flow", () => {
   /** The flow published by someone else, its draft as it stands. */
   const published = async () => {
     const based_on = await markOf((await inFlow(env.DB, "after"))?.text ?? "");
-    expect(await publishDraft(env.DB, { ...ASHA, id: "after", based_on, others: {} }, createLogger())).toEqual({
+    expect(
+      await publishDraft(env.DB, { ...ASHA, id: "after", based_on, others: {}, callsOn: true }, createLogger()),
+    ).toEqual({
       kind: "done",
     });
   };
@@ -458,7 +464,7 @@ describe("a call's words in its flow", () => {
       await writes(TWO);
       expect(await approves()).toEqual(DONE);
       expect(await waiting()).toEqual([null, EN.two, false]);
-      const publishing = { ...ASHA, id: "theirs", based_on: await mark(), others: {} };
+      const publishing = { ...ASHA, id: "theirs", based_on: await mark(), others: {}, callsOn: true };
       expect(await publishDraft(env.DB, publishing, createLogger())).toEqual({ kind: "done" });
       expect((await callStanding(env.DB, OWN)).going?.words.script.en).toBe(EN.two);
       expect(await draft(TWO)).toEqual({ kind: "done" });

@@ -225,6 +225,7 @@ export const editing = {
     untrueNow: (message: string, word: string) =>
       `“${message}” says “${word}”, and now goes at another time. Change its words or when it goes.`,
     words: (step: string) => `“${step}” has words that can’t go out yet.`,
+    callsOff: "Calls aren’t switched on yet.",
     whole: "The flow doesn’t join up. Discard the changes and start again.",
   },
   publish: {

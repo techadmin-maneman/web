@@ -222,8 +222,15 @@ interface OpenRun extends InIt {
   readonly version: number;
 }
 
-/** One flow with every version it has had, and what the settings they link to stand at. */
-export async function flowInFull(db: D1Database, id: string, now: Date, log: Logger): Promise<FlowInFull | null> {
+/**
+ * One flow with every version it has had, and what the settings they link to stand at. `callsOn` is whether calls are
+ * placed at all.
+ */
+export async function flowInFull(
+  db: D1Database,
+  id: string,
+  { now, log, callsOn = false }: { readonly now: Date; readonly log: Logger; readonly callsOn?: boolean },
+): Promise<FlowInFull | null> {
   const rows = db
     .prepare(
       `SELECT ${FIELDS} FROM flows f LEFT JOIN flow_versions v ON v.flow_id = f.id
@@ -280,6 +287,7 @@ export async function flowInFull(db: D1Database, id: string, now: Date, log: Log
               locks: flow.step_locks,
               valueOf,
               was,
+              callsOn,
               said: { ...said, standings, callsToApprove: calls },
             }),
     }),

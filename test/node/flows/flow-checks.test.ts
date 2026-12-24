@@ -44,8 +44,11 @@ const flow = (steps: FlowStep[], more: Partial<FlowDefinition> = {}): FlowDefini
   steps,
   ...more,
 });
-/** No new words, and none that name a time. */
-const UNHELD = { standings: new Map(), callsToApprove: new Set<string>(), times: new Map(), was: null } as const;
+/** No new words, none that name a time, and calls placed. */
+const UNHELD = {
+  ...{ standings: new Map(), callsToApprove: new Set<string>(), times: new Map(), was: null },
+  callsOn: true,
+} as const;
 const faults = (definition: FlowDefinition, approved: readonly string[] = ["hello_v1", "nudge_v1"]) =>
   publishFaults(definition, {
     locks: {},
@@ -190,6 +193,17 @@ describe("a draft", () => {
       never.map((id) => ({ check: "whole", problem: `${id} is never within the call hours` })),
     );
     expect(publishFaults(flow([{ ...ring, off: true }, end]), against)).toEqual([]);
+  });
+
+  it("a call where none is placed yet, but for one switched off", () => {
+    const ring = (id: string, next: string): FlowStep => ({
+      ...{ id, kind: "call", script: { en: "Hello", hi: "" }, asks: [], tries: 1, hours_apart: 1 },
+      ...{ hours: { from: 9, to: 21 }, longest: { days: 1 }, if_none: next, next },
+    });
+    const against = { locks: {}, valueOf: () => null, approved: new Set<string>(), launches: new Set<string>() };
+    const faults = (steps: FlowStep[]) => publishFaults(flow(steps), { ...against, ...UNHELD, callsOn: false });
+    expect(faults([ring("one", "two"), ring("two", "end"), end])).toEqual([{ check: "calls_off" }]);
+    expect(faults([{ ...ring("one", "end"), off: true }, end])).toEqual([]);
   });
 
   // Never on the visit's own day, so the day before is the last it may go.
