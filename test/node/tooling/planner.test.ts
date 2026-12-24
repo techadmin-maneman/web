@@ -20,10 +20,13 @@ const PHONE = new RegExp(
     String.raw`|\d{2}(${SPLIT})\d{3}\1\d{4}|\d{3}(${SPLIT})\d{3}\2\d{3}|\d(${SPLIT})\d{4}\3\d{4})(?!\d)`,
 );
 
+/** A sum in lakhs or crores with no rupees beside it: in a ticket it is a price. */
+const SUM = /\d\s?(?:lakhs?|lacs?|crores?)\b/i;
+
 /** A phone number or a price, which the public repository must not carry. */
 const privateProblems = (text: string): string[] => [
   ...(PHONE.test(text) ? ["a phone number"] : []),
-  ...(holdsPrice(text) ? ["a price"] : []),
+  ...(holdsPrice(text) || SUM.test(text) ? ["a price"] : []),
 ];
 
 const markdownIn = (folder: string): string[] =>
