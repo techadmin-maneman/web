@@ -208,6 +208,8 @@ describe("the Quality page", () => {
     recalls["rc-2"] = { ...DETAIL, id: "rc-2", number: 2, lot_id: "lot-2", lot_code: "OK-1" };
     answers = [recalls["rc-2"]];
     await press(button(copy.confirmRaise));
+    expect(posted).toEqual([]);
+    await press(button(copy.raiseLot("OK-1")));
     expect(posted).toEqual([
       { path: "/api/recalls", body: { lot_id: "lot-2", reason: "Supplier warned of shedding" } },
     ]);

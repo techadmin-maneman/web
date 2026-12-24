@@ -6,7 +6,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { answer, fails, json, type Answer, type OpsReply } from "./answer.ts";
 import { expectRowsAlike, expectTableFits, expectTotals } from "./table-fits.ts";
-import { states } from "../../packages/ui/words.ts";
+import { DISMISS, states } from "../../packages/ui/words.ts";
 import { shortDate } from "../../packages/web-kit/dates.ts";
 import { chooseCity, signedInLocally } from "./fixtures/whoami.ts";
 import { deleting, EDITING } from "../../apps/ops/src/content/common.ts";
@@ -241,6 +241,50 @@ async function statement(page: Page, read: Answer) {
   await page.goto("/technician-pay");
 }
 
+const AUGUST = copy.statement.monthName("2026-08");
+
+/** August's pay sent: asked, then sent from the question. */
+async function sendMonth(page: Page) {
+  await page.getByRole("button", { name: copy.statement.payroll.send, exact: true }).click();
+  const asking = page.getByRole("dialog", { name: copy.statement.payroll.ask(AUGUST) });
+  await asking.getByRole("button", { name: copy.statement.payroll.sendMonth(AUGUST), exact: true }).click();
+}
+
+test("asks before a month's pay is sent, and keeps the question open for the people payroll refused", async ({
+  page,
+}) => {
+  let sent = 0;
+  const partly = {
+    sent_at: "2026-09-01T00:42:00.000Z",
+    sent_by: "finance@maneman.in",
+    lines_sent: 1,
+    without_rate: [],
+    not_in_frappe: [],
+    refused: 2,
+  };
+  await answer(page, {
+    "GET /api/whoami": signedInLocally(PAY.cities),
+    "GET /api/technician-pay": json(PAY),
+    "GET /api/technician-pay/statement": json(STATEMENT),
+    "POST /api/technician-pay/send-to-payroll": (route) => {
+      sent += 1;
+      return json(partly)(route);
+    },
+  });
+  await page.goto("/technician-pay");
+  const opener = page.getByRole("button", { name: copy.statement.payroll.send, exact: true });
+  const asking = page.getByRole("dialog", { name: copy.statement.payroll.ask(AUGUST) });
+  await opener.click();
+  await expect(asking).toContainText(copy.statement.payroll.covers(copy.statement.totalOf(1), "Rs. 4,800"));
+  await asking.getByRole("button", { name: DISMISS.cancel, exact: true }).click();
+  await expect(asking).toHaveCount(0);
+  await expect(opener).toBeFocused();
+  expect(sent).toBe(0);
+  await sendMonth(page);
+  await expect(asking.getByRole("alert")).toHaveText(copy.statement.payroll.refused(2));
+  expect(sent).toBe(1);
+});
+
 // Visit and holiday pay go to Frappe HR's payroll from here (docs/hr/frappe-hr-design.md), once a month has ended.
 test("sends last month to payroll, then says when it went and whose pay was held back", async ({ page }) => {
   const sentAt = "2026-09-01T00:42:00.000Z";
@@ -264,7 +308,7 @@ test("sends last month to payroll, then says when it went and whose pay was held
     },
   });
   await page.goto("/technician-pay");
-  await page.getByRole("button", { name: copy.statement.payroll.send, exact: true }).click();
+  await sendMonth(page);
   await expect(page.getByRole("status").filter({ hasText: copy.statement.payroll.sentNow })).toBeVisible();
   await expect(
     page.getByText(copy.statement.payroll.sent(sentAt, "finance@maneman.in"), { exact: false }),
@@ -304,8 +348,8 @@ test("says the month's last send had people payroll refused, though a later pres
     await page.setViewportSize({ width, height: 900 });
     if (shots !== undefined) await page.screenshot({ path: `${shots}/ops-pay-payroll-refused-${String(width)}.png` });
   }
-  await page.getByRole("button", { name: copy.statement.payroll.send, exact: true }).click();
-  await expect(page.getByRole("alert").filter({ hasText: copy.errors.in_progress })).toBeVisible();
+  await sendMonth(page);
+  await expect(page.getByRole("dialog").getByRole("alert")).toHaveText(copy.errors.in_progress);
   await expect(page.getByText(copy.statement.payroll.refused(2), { exact: false })).toBeVisible();
 });
 
@@ -317,14 +361,14 @@ test("offers no send for the month still running, and says so when payroll is no
     "POST /api/technician-pay/send-to-payroll": fails(503, "unavailable"),
   });
   await page.goto("/technician-pay");
-  await page.getByRole("button", { name: copy.statement.payroll.send, exact: true }).click();
-  // Read out where it is said, though the button that asked is in the page's head.
+  await sendMonth(page);
   await expect(page.getByRole("alert").filter({ hasText: copy.statement.payroll.off })).toBeVisible();
   const shots = process.env.LEAVE_SHOTS_DIR;
   for (const width of [360, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     if (shots !== undefined) await page.screenshot({ path: `${shots}/ops-pay-payroll-off-${String(width)}.png` });
   }
+  await page.getByRole("dialog").getByRole("button", { name: DISMISS.cancel, exact: true }).click();
   // Another month's page says nothing of this month's send.
   await page.getByRole("combobox", { name: copy.statement.month }).selectOption("2026-09");
   await expect(page.getByText(copy.statement.payroll.off)).toHaveCount(0);

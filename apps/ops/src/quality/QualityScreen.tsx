@@ -19,7 +19,7 @@ import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { states } from "@maneman/ui/words";
 import { roundRupees } from "@maneman/web-kit/money";
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useIsPhone } from "../lib/media.ts";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
@@ -33,7 +33,8 @@ import { useViewAsked } from "../lib/view-asked.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { ExpiryRiskPanel, type Risk } from "./ExpiryRisk.tsx";
 import { allFitted, FailuresPanel, type Rates } from "./Failures.tsx";
-import { DrawerButton } from "@maneman/ui/DrawerButton";
+import { Button } from "@maneman/ui/Button";
+import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { PageActions } from "../frame/PageHead.tsx";
 import { OpenRecall, RaiseRecall, type Quality, type Recalled } from "./Recall.tsx";
 import { RowHead } from "@maneman/ui/RowHead";
@@ -219,23 +220,41 @@ function StartRecall(props: {
   readonly quality: Quality;
   readonly onRaised: (raised: Recalled, said: string) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const whyId = useId();
+  const waits = props.quality.lots.length === 0;
+  const close = () => {
+    setOpen(false);
+    requestAnimationFrame(() => button.current?.focus());
+  };
   return (
     <PageActions>
-      <DrawerButton
+      <Button
+        variant="outline"
+        size="small"
         icon={ACTION_ICONS.triangleExclamationPoint}
-        label={copy.raise}
-        waitsFor={props.quality.lots.length === 0 ? copy.noLots : null}
+        ref={button}
+        aria-expanded={open}
+        disabled={waits}
+        aria-describedby={waits ? whyId : undefined}
+        onClick={() => {
+          setOpen(true);
+        }}
       >
-        {(close) => (
-          <RaiseRecall
-            quality={props.quality}
-            onRaised={(raised, said) => {
-              close();
-              props.onRaised(raised, said);
-            }}
-          />
-        )}
-      </DrawerButton>
+        {copy.raise}
+      </Button>
+      {waits && <VisuallyHidden id={whyId}>{copy.noLots}</VisuallyHidden>}
+      {open && (
+        <RaiseRecall
+          quality={props.quality}
+          onRaised={(raised, said) => {
+            close();
+            props.onRaised(raised, said);
+          }}
+          onClose={close}
+        />
+      )}
     </PageActions>
   );
 }

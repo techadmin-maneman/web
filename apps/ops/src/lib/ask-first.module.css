@@ -1,0 +1,12 @@
+/* The foot of a question asked before an act (./AskFirst.tsx): a refusal on its own line, the buttons at the right. */
+
+.refusal {
+  flex-basis: 100%;
+}
+
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+  margin-left: auto;
+}
