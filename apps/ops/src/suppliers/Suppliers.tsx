@@ -11,7 +11,7 @@ import { Note } from "@maneman/ui/Note";
 import { PageActions } from "../frame/PageHead.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
-import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, FIGURE, givesWay, Table, TableScroll, type RuleTone } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
@@ -232,6 +232,12 @@ function metaOf(row: Supplier, reads: Reads): string {
   );
 }
 
+/** The rule down a phone's row: red for an order past its day, amber for an item with no price. */
+function ruleOf(supplier: Supplier, reads: Reads): RuleTone | undefined {
+  if ((reads.open?.get(supplier.id)?.late ?? 0) > 0) return "error";
+  return unpricedIn(supplier) > 0 ? "warning" : undefined;
+}
+
 /** Suppliers a row each; those bought from are searched and narrowed, the few retired are not. */
 function SupplierTable(props: { id: string; rows: readonly Supplier[]; reads: Reads; narrows: boolean }) {
   const { reads, narrows } = props;
@@ -251,12 +257,7 @@ function SupplierTable(props: { id: string; rows: readonly Supplier[]; reads: Re
             meta: metaOf(supplier, reads),
             end: copy.terms(supplier.payment_terms_days),
             to: supplierPath(supplier.id),
-            rule:
-              (reads.open?.get(supplier.id)?.late ?? 0) > 0
-                ? "error"
-                : unpricedIn(supplier) > 0
-                  ? "warning"
-                  : undefined,
+            rule: ruleOf(supplier, reads),
           })}
         />
         <TableEnd view={view} />

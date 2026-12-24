@@ -12,11 +12,12 @@ import { showPath, type Show } from "./order-show.ts";
 import type { Order, SupplierClaims } from "./types.ts";
 
 function Figure({ show, count, note = "" }: { readonly show: Show; readonly count: number; readonly note?: string }) {
+  const waiting = show === "late" ? "error" : "warning";
   return (
     <StatTile
       label={copy.figures[show]}
       value={count}
-      tone={count === 0 ? "plain" : show === "late" ? "error" : "warning"}
+      tone={count === 0 ? "plain" : waiting}
       note={note}
       to={showPath(show)}
     />
