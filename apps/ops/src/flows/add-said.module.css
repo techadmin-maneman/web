@@ -3,7 +3,8 @@
   display: flex;
   align-items: center;
   gap: var(--sp-8);
-  min-block-size: var(--control-height);
+  min-block-size: calc(var(--sp-32) + var(--sp-2));
+  margin-block-start: var(--sp-8);
 }
 
 /* A form gives what has no box a line of its own: a consent stands beside the kind that brings it. */
@@ -14,4 +15,19 @@
 /* The languages' track, as wide as the words beneath it. */
 .languages {
   display: grid;
+}
+
+/* The languages and their words are one, as are the answers: closer than two fields. */
+.languages,
+.answer {
+  margin-block-end: calc(var(--sp-12) - var(--sp-16));
+}
+
+/* The room under the name is the two lines', so each line's words stand level with its box. */
+.tries label + * {
+  margin-block-start: var(--sp-8);
+}
+
+.tries input {
+  margin-block-start: 0;
 }

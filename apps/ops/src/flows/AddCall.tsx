@@ -107,7 +107,7 @@ function FindsBoxes({ typed, type, listed }: BoxesProps & { readonly listed: str
   return (
     <>
       {asks.map((ask, at) => (
-        <div key={askBox(at)} className={form.wide} ref={at === asks.length - 1 ? last : null}>
+        <div key={askBox(at)} className={classes(form.wide, add.answer)} ref={at === asks.length - 1 ? last : null}>
           <Field
             label={at === 0 ? callSaid.finds.title : callSaid.finds.answer(at + 1)}
             className={form.field}
@@ -164,7 +164,7 @@ function TimesBoxes(props: BoxesProps & { readonly longest: Length; readonly onL
           />
         )}
       </Field>
-      <Field label={callSaid.tries.label} className={classes(form.field, form.wide)} box="tries">
+      <Field label={callSaid.tries.label} className={classes(form.field, form.wide, add.tries)} box="tries">
         {(control) => (
           <TriesBoxes
             control={control}

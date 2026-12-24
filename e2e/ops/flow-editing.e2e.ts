@@ -229,6 +229,7 @@ test("fits the window where a wait far down is out of order, which it says aloud
     definition: FlowDefinition.parse(flow.versions[0]?.definition),
     links: [],
     reminder_hour: 18,
+    call_hours: flow.call_hours,
   };
   // Three more, one under another, on the way everyone goes: a path's own are held by the path.
   const definition = ["added_wait_1", "added_wait_2", "added_wait_3"].reduce((was, id) => {
@@ -562,7 +563,7 @@ test("offers the next wait only where everyone comes to the same one", async ({ 
 
 test("names the wait a skip leads to past the next one, and offers the next one", async ({ page }) => {
   const live = FlowDefinition.parse(OPEN.versions[0]?.definition);
-  const read = { id: OPEN.id, links: [], reminder_hour: 18 };
+  const read = { id: OPEN.id, links: [], reminder_hour: 18, call_hours: OPEN.call_hours };
   const skips = waitPast(live, "few_hours", "skip");
   const wait = {
     id: "nearer",

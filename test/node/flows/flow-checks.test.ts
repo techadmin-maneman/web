@@ -196,7 +196,7 @@ describe("a draft", () => {
   });
 
   it("a call where none is placed yet, but for one switched off", () => {
-    const ring = (id: string, next: string): FlowStep => ({
+    const ring = (id: string, next: string): Extract<FlowStep, { kind: "call" }> => ({
       ...{ id, kind: "call", script: { en: "Hello", hi: "" }, asks: [], tries: 1, hours_apart: 1 },
       ...{ hours: { from: 9, to: 21 }, longest: { days: 1 }, if_none: next, next },
     });

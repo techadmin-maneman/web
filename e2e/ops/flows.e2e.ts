@@ -274,7 +274,7 @@ test("opens a call: what it says, what it finds out, its tries and its hours", a
   await expect(finds).toContainText("Wants a fit");
   await expect(drawer).toContainText("Morning, Evening");
   await expect(inDrawer(drawer, callSaid.tries.value(3, 2))).toBeVisible();
-  await expect(inDrawer(drawer, drawers.fromTo("10 am", "7 pm"))).toBeVisible();
+  await expect(inDrawer(drawer, copy.fromTo("10 am", "7 pm"))).toBeVisible();
   await expect(inDrawer(drawer, DEMO).last()).toBeVisible();
   await drawer.getByText(drawers.languages.hi, { exact: true }).click();
   await expect(inDrawer(drawer, drawers.noHindiCall)).toBeVisible();

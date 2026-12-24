@@ -79,6 +79,19 @@ async function fillCall(drawer: Locator): Promise<void> {
   await field(drawer, callSaid.finds.title).fill("Wants a demo");
 }
 
+/** Once it has slid in: what is measured before that moves. */
+const stoodStill = (drawer: Locator) =>
+  drawer.evaluate((each) =>
+    Promise.all(each.getAnimations({ subtree: true }).map(({ finished }) => finished.catch(() => null))),
+  );
+
+/** How far down the middle of it stands. */
+async function middle(of: Locator): Promise<number> {
+  const box = await of.boundingBox();
+  if (box === null) throw new Error("not drawn");
+  return box.y + box.height / 2;
+}
+
 const steps = (body: unknown) => FlowDefinition.parse((body as { definition: unknown }).definition).steps;
 
 for (const size of SIZES) {
@@ -133,15 +146,32 @@ for (const size of SIZES) {
       });
     });
 
+    test("stands a call's tries level with their words", async ({ page }) => {
+      await open(page, {});
+      const drawer = await add(page, "call");
+      await stoodStill(drawer);
+      for (const [name, says] of [
+        [callSaid.tries.label, callSaid.tries.atMost],
+        [callSaid.tries.apart, callSaid.tries.hoursApart],
+      ] as const) {
+        const words = await middle(drawer.getByText(says, { exact: true }));
+        expect(Math.abs(words - (await middle(field(drawer, name))))).toBeLessThanOrEqual(1);
+      }
+    });
+
     test("stands a consent beside its kind where there is room, and the count on one line", async ({ page }) => {
       await open(page, {});
       const drawer = await add(page, "message");
       await field(drawer, copy.kind).selectOption({ label: copy.kinds.visit });
+      await stoodStill(drawer);
       const kind = await drawer.getByText(copy.kind, { exact: true }).boundingBox();
       const consent = await drawer.getByText(drawers.consent, { exact: true }).boundingBox();
       if (kind === null || consent === null) throw new Error("not drawn");
-      if (size.width === 1440) expect(consent.y).toBe(kind.y);
-      else expect(consent.y).toBeGreaterThan(kind.y);
+      if (size.width === 1440) {
+        expect(consent.y).toBe(kind.y);
+        const says = await middle(drawer.getByText(drawers.consents.whatsapp_visits, { exact: true }));
+        expect(Math.abs(says - (await middle(field(drawer, copy.kind))))).toBeLessThanOrEqual(1);
+      } else expect(consent.y).toBeGreaterThan(kind.y);
       const count = drawer.getByText(/characters left$/);
       expect(await count.evaluate((each) => each.getClientRects().length)).toBe(1);
       const line = await count.evaluate((each) => Number.parseFloat(getComputedStyle(each).lineHeight));
