@@ -48,15 +48,20 @@ const AWAITING = {
   state: "awaiting",
 };
 
+const said = () => [...document.body.querySelectorAll('[role="alert"]')].map((each) => each.textContent);
+
 let page: HTMLDivElement;
 let root: Root;
 let asked: string[];
 let posted: { path: string; body: unknown }[];
 /** What deciding a remedy answers. */
-let decided: () => Response;
+let decided: () => Response | Promise<Response>;
+/** The remedies the panel reads. */
+let remedies: (typeof AWAITING)[];
 
 beforeEach(() => {
   decided = () => Response.json({ ok: true });
+  remedies = [AWAITING];
   // The drawers open beside the page, as modal dialogs (../../packages/ui/FormDrawer.tsx).
   openDialogsAsJsdomCan();
   // A chat opened brings its pane into view, which jsdom cannot scroll.
@@ -144,8 +149,7 @@ beforeEach(() => {
         );
       }
       if (address.pathname === "/api/quick-replies") return Promise.resolve(Response.json({ replies: [LATE] }));
-      if (address.pathname === "/api/remedies")
-        return Promise.resolve(Response.json({ remedies: [AWAITING], more: false }));
+      if (address.pathname === "/api/remedies") return Promise.resolve(Response.json({ remedies, more: false }));
       if (address.pathname === `/api/clients/${ARJUN.person?.id ?? ""}`) {
         const [booked] = RECORD.visits.upcoming;
         const visit = { ...booked, date: "2026-09-24", starts_at: "2026-09-24T06:30:00.000Z" };
@@ -521,7 +525,6 @@ describe("the Messages page", () => {
       });
     };
     const reads = () => asked.filter((path) => path === "/api/remedies").length;
-    const said = () => [...document.body.querySelectorAll('[role="alert"]')].map((each) => each.textContent);
     const before = reads();
 
     decided = () => Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 });
@@ -542,6 +545,39 @@ describe("the Messages page", () => {
 
     decided = () => Response.json({ ok: true });
     await press(copy.remedy.approveLabel("Arjun Mehta"));
+    expect(said()).toEqual([]);
+  });
+
+  it("says both of two remedies refused at once, and neither once another is decided", async () => {
+    remedies = [
+      AWAITING,
+      { ...AWAITING, id: AWAITING.id.replace(/^6/, "7"), person: { ...AWAITING.person, name: "Vikram Rao" } },
+    ];
+    await showSettings();
+    const answers: ((answer: Response) => void)[] = [];
+    decided = () =>
+      new Promise((done) => {
+        answers.push(done);
+      });
+    const press = async (name: string) => {
+      await act(async () => {
+        document.body
+          .querySelector<HTMLButtonElement>(`button[aria-label="${copy.remedy.approveLabel(name)}"]`)
+          ?.click();
+        await answered();
+      });
+    };
+    for (const name of ["Arjun Mehta", "Vikram Rao"]) await press(name);
+    await act(async () => {
+      for (const answer of answers)
+        answer(Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 }));
+      await answered();
+    });
+    expect(said()).toEqual(
+      ["Arjun Mehta", "Vikram Rao"].map((who) => copy.remedy.refused(who, copy.remedy.errors.unknown)),
+    );
+    decided = () => Response.json({ ok: true });
+    await press("Vikram Rao");
     expect(said()).toEqual([]);
   });
 

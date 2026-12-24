@@ -220,15 +220,17 @@ const COLUMNS: readonly Column<Remedy>[] = [
 
 type Decide = (remedy: Remedy, approve: boolean) => Promise<void>;
 
-/** Why one could not be decided, brought into view, as the row pressed may be far down the list. */
-function NotDecided({ said }: { said: string }) {
+/** Why any could not be decided, brought into view, as the row pressed may be far down the list. */
+function NotDecided({ said }: { said: readonly string[] }) {
   const line = useRef<HTMLDivElement>(null);
   useEffect(() => {
     line.current?.scrollIntoView({ block: "nearest" });
   }, [said]);
   return (
     <div ref={line} className={styles.refused}>
-      <Refusal said={said} />
+      {said.map((why) => (
+        <Refusal key={why} said={why} />
+      ))}
     </div>
   );
 }
@@ -308,7 +310,9 @@ export function RemediesPanel() {
   const [period, setPeriod] = useState(ANY_DAY);
   const [loaded, retry] = useDaysAsked(period, careApi.remedies);
   // Held here, as the table is taken down while the list is read again.
-  const [refused, setRefused] = useState<string | null>(null);
+  const [refused, setRefused] = useState<readonly string[]>([]);
+  /** How many are being decided: of two at once, one refused does not take the other's reason away. */
+  const deciding = useRef(0);
   const mayDecide = useAccess().mayCall("POST /api/remedies/{id}/approve");
   const read = loaded.state === "loaded" ? loaded.value : null;
   const view = useTableView(read?.remedies ?? [], COLUMNS, {
@@ -316,15 +320,20 @@ export function RemediesPanel() {
     period: { chosen: period, choose: setPeriod },
   });
   const decide: Decide = async (remedy, approve) => {
-    setRefused(null);
+    if (deciding.current === 0) setRefused([]);
+    deciding.current += 1;
     const answer = await api.decideRemedy(remedy.id, approve);
-    if (!answer.ok) setRefused(copy.refused(whom(remedy), errorText(copy.errors, answer)));
+    deciding.current -= 1;
+    if (!answer.ok) {
+      const why = copy.refused(whom(remedy), errorText(copy.errors, answer));
+      setRefused((others) => [...others.filter((each) => each !== why), why]);
+    }
     if (answer.ok || answer.code === "not_found") retry();
   };
   return (
     <>
       <Narrowing view={view} label={copy.narrow} search={copy.find} />
-      {refused !== null && <NotDecided said={refused} />}
+      {refused.length > 0 && <NotDecided said={refused} />}
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {read !== null && (view.asked || view.total > 0) && (
