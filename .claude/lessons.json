@@ -6111,19 +6111,6 @@
    "automate": "test"
   },
   {
-   "id": "M548",
-   "class": "logic",
-   "triggers": [
-    "code"
-   ],
-   "check": "automated",
-   "text": "whether a flow handles an outcome is read along the way the person really takes, not from any check found anywhere that leads to the same step: tested with two checks that meet at one message",
-   "source": "Audit of fd2db6016",
-   "added": "2026-12-24",
-   "ref": "test/node/flows/place.test.ts",
-   "automate": "test"
-  },
-  {
    "id": "M549",
    "class": "access",
    "triggers": [
@@ -6222,6 +6209,35 @@
    "check": "automated",
    "text": "a line, box or row whose words load by themselves comes with them, never empty first: the Suspense stands around the frame, not inside it",
    "source": "Worker's own look, 24 Dec 2026",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/tasks-call-asks.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M556",
+   "class": "logic",
+   "triggers": [
+    "code"
+   ],
+   "check": "automated",
+   "text": "who a step was not done for is asked at the check that reads the step, from what is written for it alone, never traced from the way they came: held over random valid flows beside a walk that knows only the rule",
+   "source": "Review round 4 on e6a6c5197",
+   "added": "2026-12-24",
+   "ref": "test/node/flows/not-called-flows.test.ts",
+   "automate": "test",
+   "merged": [
+    "M548"
+   ]
+  },
+  {
+   "id": "M557",
+   "class": "layout",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a table's column holds its longest words and its heading at the narrowest width that has the table, seen with a long value there (12 days overdue at 601, 640 and 700)",
+   "source": "Review round 4 on e6a6c5197",
    "added": "2026-12-24",
    "ref": "e2e/ops/tasks-call-asks.e2e.ts",
    "automate": "test"
