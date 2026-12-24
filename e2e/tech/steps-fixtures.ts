@@ -80,3 +80,17 @@ export const holding = (product: string, label: string): Fake["kitHairSystems"] 
 
 /** A step's one action, in the bar at its foot: "Next: <the step after>", or the step's own words. */
 export const stepAction = (page: Page) => page.locator("main > div").last().getByRole("button");
+
+/** The colour the shared error line is drawn in, told apart from the words around it. */
+export async function errorColour(page: Page): Promise<string> {
+  const [error, words] = await page.evaluate(() => {
+    const probe = document.createElement("p");
+    probe.style.color = "var(--status-error)";
+    document.body.append(probe);
+    const colours = [getComputedStyle(probe).color, getComputedStyle(document.body).color] as const;
+    probe.remove();
+    return colours;
+  });
+  expect(error).not.toBe(words);
+  return error;
+}

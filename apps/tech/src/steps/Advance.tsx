@@ -5,6 +5,7 @@
 import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { endsLook, Fact } from "@maneman/ui/DescriptionList";
+import { messageLook } from "@maneman/ui/InlineMessage";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
 import { classes } from "@maneman/ui/classes";
@@ -87,10 +88,18 @@ const lineOf = (standing: Standing): string => {
  * Here before anything is said, so a screen reader hears each answer, the same words again included; words the state's
  * line already shows are heard and not shown twice.
  */
-function SaidLine({ said, shown }: { said: { readonly words: string; readonly time: number } | null; shown: string }) {
+function SaidLine({
+  said,
+  shown,
+  wrong,
+}: {
+  said: { readonly words: string; readonly time: number } | null;
+  shown: string;
+  wrong: boolean;
+}) {
   const quiet = said !== null && said.words === shown;
   return (
-    <p className={classes(styles.said, quiet && styles.quiet)} role="status">
+    <p className={wrong ? messageLook({ tone: "error" }) : classes(styles.said, quiet && styles.quiet)} role="status">
       {said !== null &&
         (quiet ? (
           <VisuallyHidden key={said.time}>{said.words}</VisuallyHidden>
@@ -150,12 +159,15 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
   const [standing, setStanding] = useState<Standing>(advance.state);
   const [step, setStep] = useState<"offer" | "sure" | null>(null);
   const [said, setSaid] = useState<{ readonly words: string; readonly time: number } | null>(null);
+  /** Why the last press failed; null once one is answered. */
+  const [failure, setFailure] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
   const offer = offerOf(card);
   const say = (words: string) => {
     setSaid((last) => ({ words, time: (last?.time ?? 0) + 1 }));
   };
   const failed = (code: string) => {
+    setFailure(code);
     say((copy.failed as Partial<Record<string, string>>)[code] ?? copy.failed.unknown);
   };
   const send = () =>
@@ -168,6 +180,7 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
         failed(answer.code);
         return;
       }
+      setFailure(null);
       const { outcome } = answer.body;
       const standing = outcome === "open" ? "held" : outcome;
       setStanding(standing);
@@ -187,18 +200,22 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
         failed(answer.code);
         return;
       }
+      setFailure(null);
       say(answer.body.outcome === "resent" ? copy.said.resent : copy.said.not_open);
       if (answer.body.outcome === "not_open") await readAgain();
     });
   // Texting an open link again needs none of the figures; sending one does.
   const button = standing === "sent" || offer !== null ? buttonOf[standing] : undefined;
   const paid = standing === "paid";
+  // Texted as often as today allows: the link did go today, so its state stands.
+  const notSent = standing === "sent" && failure !== null && failure !== "rate_limited";
+  const state = notSent ? copy.notSent : lineOf(standing);
   const blocked = standing === "no_system" || standing === "unpriced";
   return (
     <section className={styles.section} aria-labelledby="closed-advance">
       <SectionHead id="closed-advance" size="list" title={copy.title} />
       <div className={styles.linkLine}>
-        <span className={paid ? styles.paid : styles.notPaid}>{lineOf(standing)}</span>
+        <span className={paid ? styles.paid : styles.notPaid}>{state}</span>
         {button !== undefined && !blocked && (
           <Button
             variant="outline"
@@ -213,7 +230,7 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
           </Button>
         )}
       </div>
-      <SaidLine said={said} shown={lineOf(standing)} />
+      <SaidLine said={said} shown={state} wrong={failure !== null} />
       {offer !== null && step !== null && (
         <AdvanceAsk step={step} offer={offer} who={who} busy={busy} onStep={setStep} onSend={() => void send()} />
       )}

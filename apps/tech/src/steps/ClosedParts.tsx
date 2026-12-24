@@ -5,6 +5,7 @@
 import { GLYPHS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
+import { messageLook } from "@maneman/ui/InlineMessage";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { focusIfLost } from "@maneman/ui/arrival";
@@ -13,6 +14,7 @@ import { useCallback, useState } from "react";
 import { api, unreachable, type FinishAsk, type Job, type JobSummary } from "../api.ts";
 import { closeOut as copy, job as jobCopy } from "../content.ts";
 import { kindName } from "../lib/kind.ts";
+import { linkNotSent } from "../lib/link-outcome.ts";
 import { wayTo } from "../lib/navigate.ts";
 import { sameHands } from "../store/db.ts";
 import { dropFinishAsk, keepFinishAsk } from "../store/finish-asks.ts";
@@ -24,11 +26,13 @@ const ASKS: readonly FinishAsk[] = ["tomorrow_morning", "tomorrow_evening", "ops
 
 /**
  * The link of a one visit, or of a demo changed into a service: paid, or sent and not paid, with Resend and what sending
- * it again came to; a changed demo's not made yet, with Send; one closed, as the job says or as sending it again found,
- * says so and offers neither.
+ * it again came to; a changed demo's not made yet, with Send; one the last press could not send, not sent; one closed,
+ * as the job says or as sending it again found, says so and offers neither.
  */
 export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["payment_link"]> }) {
   const [said, setSaid] = useState<{ readonly words: string; readonly time: number } | null>(null);
+  const [wrong, setWrong] = useState(false);
+  const [notSent, setNotSent] = useState(false);
   const [foundClosed, setFoundClosed] = useState(false);
   const [madeNow, setMadeNow] = useState(false);
   const [busy, once] = useOneAtATime();
@@ -39,6 +43,11 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
   const resend = () =>
     once(async () => {
       const answer = await api.resendLink(job.id);
+      // Texted as often as today allows: the link did go today, so its state stands.
+      const tooOften = !answer.ok && answer.code === "rate_limited";
+      const failed = answer.ok ? linkNotSent(answer.body.outcome) : !tooOften;
+      setNotSent(failed);
+      setWrong(failed || tooOften);
       // A 429 and a 5xx count as unreachable too: what is said turns on the API's own code.
       if (answer.ok) {
         setFoundClosed(answer.body.outcome === "closed");
@@ -46,7 +55,7 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
         if (answer.body.outcome === "sent" || answer.body.outcome === "resent") setMadeNow(true);
         // An outcome this build does not know yet says what no outcome does, never nothing.
         say((copy.payment.said as Partial<Record<string, string>>)[answer.body.outcome] ?? copy.payment.failed.unknown);
-      } else if (answer.code === "rate_limited") say(copy.payment.failed.rate_limited);
+      } else if (tooOften) say(copy.payment.failed.rate_limited);
       else say(answer.code === "offline" ? copy.payment.failed.offline : copy.payment.failed.unknown);
     });
   // Resend goes once sending it again finds the link closed, so the line saying so takes the keyboard it had: a new ref
@@ -60,7 +69,8 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
   // Opened closed already, it says what to do next too.
   const told = said ?? (closed && !link.paid ? { words: copy.payment.said.closed, time: 0 } : null);
   const notMade = job.own_patch !== null && link.url === null && !madeNow;
-  const sent = notMade ? copy.payment.notMade : copy.payment.notPaid;
+  const made = notMade ? copy.payment.notMade : copy.payment.notPaid;
+  const sent = notSent ? copy.advance.notSent : made;
   const unpaid = closed ? copy.payment.closed : sent;
   const again = notMade ? copy.payment.send : copy.payment.resend;
   const state = link.paid ? copy.payment.paid : unpaid;
@@ -77,7 +87,7 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
       </div>
       {/* Here before anything is said, so a screen reader hears each answer; its words are new each time, so one the
           same as the last is heard too. */}
-      <p className={styles.said} role="status" ref={line}>
+      <p className={wrong ? messageLook({ tone: "error" }) : styles.said} role="status" ref={line}>
         {told !== null && <span key={told.time}>{told.words}</span>}
       </p>
     </section>

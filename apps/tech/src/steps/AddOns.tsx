@@ -8,7 +8,7 @@ import { takesAddOns } from "@rules/policy/add-ons.ts";
 import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { endsLook, Fact } from "@maneman/ui/DescriptionList";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { InlineMessage, messageLook } from "@maneman/ui/InlineMessage";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
@@ -20,6 +20,7 @@ import { rupees } from "@maneman/web-kit/money";
 import { useEffect, useId, useRef, useState } from "react";
 import { api, unreachable, type AddedAddOn, type AddOnOffer, type Job } from "../api.ts";
 import { closeOut, steps } from "../content.ts";
+import { linkNotSent } from "../lib/link-outcome.ts";
 import { apiDate, clock } from "../lib/when.ts";
 import styles from "./cannot-service.module.css";
 import own from "./add-ons.module.css";
@@ -221,12 +222,14 @@ function AddedRow(props: {
 /** The three calls, each asked once at a time: what adding came to, and what taking off or texting again said. */
 function useCalls(jobId: string, readAgain: () => void) {
   const [problem, setProblem] = useState<Failed | null>(null);
-  const [said, setSaid] = useState<{ readonly words: string; readonly time: number } | null>(null);
+  const [said, setSaid] = useState<{ readonly words: string; readonly time: number; readonly wrong: boolean } | null>(
+    null,
+  );
   // The one being taken off, whose Remove says so until the answer comes.
   const [removing, setRemoving] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
-  const say = (words: string) => {
-    setSaid((last) => ({ words, time: (last?.time ?? 0) + 1 }));
+  const say = (words: string, wrong: boolean) => {
+    setSaid((last) => ({ words, wrong, time: (last?.time ?? 0) + 1 }));
   };
   const add = (offer: AddOnOffer, added: () => void) =>
     once(async () => {
@@ -246,7 +249,8 @@ function useCalls(jobId: string, readAgain: () => void) {
       setRemoving(addOn.code);
       const answer = await api.removeAddOn(jobId, addOn.code);
       setRemoving(null);
-      say(answer.ok ? copy.takenOff(addOn.name) : copy.failed[failedOf(answer) === "offline" ? "offline" : "unknown"]);
+      if (answer.ok) say(copy.takenOff(addOn.name), false);
+      else say(copy.failed[failedOf(answer) === "offline" ? "offline" : "unknown"], true);
       readAgain();
     });
   const resend = (addOn: AddedAddOn) =>
@@ -254,10 +258,12 @@ function useCalls(jobId: string, readAgain: () => void) {
       const answer = await api.resendAddOnLink(jobId, addOn.code);
       const payment = closeOut.payment;
       if (answer.ok) {
-        say((payment.said as Partial<Record<string, string>>)[answer.body.outcome] ?? payment.failed.unknown);
+        const { outcome } = answer.body;
+        const words = (payment.said as Partial<Record<string, string>>)[outcome] ?? payment.failed.unknown;
+        say(words, linkNotSent(outcome));
         readAgain();
-      } else if (answer.code === "rate_limited") say(payment.failed.rate_limited);
-      else say(answer.code === "offline" ? payment.failed.offline : payment.failed.unknown);
+      } else if (answer.code === "rate_limited") say(payment.failed.rate_limited, true);
+      else say(answer.code === "offline" ? payment.failed.offline : payment.failed.unknown, true);
     });
   return { busy, removing, problem, setProblem, said, add, takeOff, resend };
 }
@@ -336,7 +342,7 @@ function OnTheVisit({ job }: { readonly job: Job }) {
         )}
       </ListRows>
       {/* Here before anything is said, so a screen reader hears each answer; new words each time, so a repeat is heard. */}
-      <p className={own.said} role="status">
+      <p className={calls.said?.wrong === true ? messageLook({ tone: "error" }) : own.said} role="status">
         {calls.said !== null && <span key={calls.said.time}>{calls.said.words}</span>}
       </p>
       {sheet === "list" && <ListSheet offered={read.offered} onPick={setSheet} onClose={close} />}
