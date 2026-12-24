@@ -17,19 +17,19 @@ export const signIn = localised({
   prefix: "+91",
   mobileLabel: "Mobile number",
   mobilePlaceholder: "98110 00000",
-  mobileError: "Enter your 10-digit mobile number.",
+  mobileError: "Enter 10 digits",
   codeLabel: "Code",
   submit: "Sign in",
   // The Prototype draws one screen and no errors.
   errors: {
     mismatch: "That code didn’t match.",
-    code_expired: "That code no longer works. Get a new one.",
+    code_expired: "That code no longer works.",
     invalid_request: "Check the number and the code.",
-    rate_limited: "Too many codes for this number today. Ask ops.",
-    sign_in_stopped: "Ops have stopped sign-in on your number. Ask them to let you back in.",
-    busy: "Codes aren’t going out right now. Try again shortly.",
+    rate_limited: "Too many codes today. Call ops.",
+    sign_in_stopped: "Ops have stopped your sign-in. Call them.",
+    busy: "Couldn’t send a code. Try again soon.",
     turnstile_failed: "We couldn’t confirm you’re a person. Try again.",
-    offline: "You’re offline. Reconnect, then sign in.",
+    offline: "No signal. Try again.",
     unknown: "That didn’t go through. Try again.",
   },
   attemptsLeft: (left: number) => `That code didn’t match. ${String(left)} ${left === 1 ? "try" : "tries"} left.`,
@@ -82,8 +82,8 @@ export const today = localised({
   closed: { done: "Done", partial: "Partly done", no_show: "No-show", other: "Closed" },
   closedAfter: { done: "done", partial: "partly done", no_show: "no-show", other: "closed" },
   /** A job under way that runs into the next: when to be done to reach it on time. */
-  runsOver: (finishBy: string, next: string) => `Running over · finish by ${finishBy} for the ${next} job`,
-  noMore: "No more jobs today.",
+  runsOver: (finishBy: string) => `Running over · finish by ${finishBy}`,
+  noMore: "No more jobs",
   noJobs: "No jobs today",
   tomorrow: "Tomorrow",
   tomorrowJobs: (count: number, time: string) => `${String(count)} ${count === 1 ? "job" : "jobs"} from ${time}`,
@@ -97,10 +97,10 @@ export const today = localised({
   leftOpen: (time: string, who: string) => `Still open from yesterday · ${time} · ${who}`,
   /** A visit with steps ops sent back, from whatever day, until they are done again (docs/decisions/0246-closed-and-sent-back.md). */
   toFix: (count: number) => (count === 1 ? "Ops couldn’t accept a step" : `Ops couldn’t accept ${String(count)} steps`),
-  toFixBody: (who: string, steps: readonly string[]) => `${who} · ${listed(steps)}. Tap to fix.`,
-  /** A photo set the API stopped: "Rohit M. · before photos. Tap to retry.", which opens Pending uploads. */
-  setFailed: "A photo set didn’t upload",
-  setFailedBody: (who: string, set: string) => `${who} · ${set}. Tap to retry.`,
+  toFixBody: (who: string, steps: readonly string[]) => `${who} · ${listed(steps)}`,
+  /** A photo set the API stopped: "Rohit M. · before photos", which opens Pending uploads. */
+  setFailed: "Photos didn’t upload",
+  setFailedBody: (who: string, set: string) => `${who} · ${set}`,
   toFixSteps: {
     before_photos: "before photos",
     checklist: "checklist",
@@ -110,9 +110,9 @@ export const today = localised({
   offline: {
     title: "No signal",
     /** At the top of every screen while there is no signal (../frame/Banners.tsx). */
-    bar: "No signal · your work is saved on this phone",
+    bar: "No signal · saved on this phone",
   },
-  failed: "The day’s jobs didn’t load.",
+  failed: "Jobs didn’t load.",
   retry: "Try again",
 } as const);
 
@@ -146,7 +146,7 @@ export const me = localised({
     /** "4.6 of 5" */
     rated: (average: number) => `${average.toFixed(1)} of 5`,
     none: "None yet",
-    failed: "Your quality didn’t load.",
+    failed: "Didn’t load.",
   },
   incentives: {
     /** "Incentives, November" */
@@ -157,8 +157,8 @@ export const me = localised({
     line: (kind: string, visits: number, rate: string | null) =>
       [kind, String(visits), rate].filter((part) => part !== null).join(" · "),
     noRate: "Rate not set",
-    none: "No visits closed yet this month.",
-    failed: "Your incentives didn’t load.",
+    none: "No visits closed yet.",
+    failed: "Didn’t load.",
   },
   account: "Account",
   loading: "Loading…",
@@ -181,7 +181,7 @@ export const me = localised({
     /** Work on the phone not yet sent, which signing out would lose: "5 uploads will be lost." */
     lost: (count: number) => `${String(count)} ${count === 1 ? "upload" : "uploads"} will be lost.`,
     /** Where the phone's store has stopped, so what is still on it is not known. */
-    unknown: "Anything not uploaded yet will be lost.",
+    unknown: "Anything not uploaded will be lost.",
     cancel: "Cancel",
   },
   closeContact: "Close",
@@ -232,26 +232,24 @@ const listed = (words: readonly string[]) =>
  */
 export const leaving = localised({
   // The prototype draws no sign-out with no signal.
-  stayed: "No signal. You’re still signed in. Try again with signal.",
+  stayed: "No signal. Still signed in.",
 } as const);
 
 /** When the phone has no room left for what the app must keep: a photograph, a step. */
 export const storage = localised({
-  /** Above every screen but the camera, which says it in its own words (the prototype's red line). */
-  bar: "Phone storage full. Free up space to keep saving your work.",
-  // The prototype says "Free 200 MB": the phone cannot know how much it needs.
-  camera: "Phone storage full. Free up space to keep taking photos.",
+  /** The prototype's red line, which says "Free 200 MB": the phone cannot know how much it needs. */
+  full: "Phone storage full. Free up space.",
 } as const);
 
 /** When the phone's own store stops answering, which loading the app again mends. */
 export const unsaved = localised({
-  line: "This phone has stopped saving your work. Reload the app to go on.",
+  line: "Your work isn’t saving.",
 } as const);
 
 /** A new version of the app, waiting to be taken (packages/web-kit/sw-update.ts). */
 export const update = localised({
   // Neither file draws a new version.
-  line: "A new version is ready.",
+  line: "New version ready",
   action: "Update",
 } as const);
 
@@ -273,7 +271,7 @@ export const reference = localised({ label: "Ref", copy: "Copy", copied: "Copied
 export const atRisk = localised({
   // Neither file draws a phone that will not promise to keep its store.
   title: "Unsent work could be lost",
-  body: "Get to signal today so everything sends.",
+  body: "Get to signal today.",
 } as const);
 
 export const queue = localised({
@@ -300,7 +298,7 @@ export const queue = localised({
   lastSync: (when: string) => `Last sync ${when}`,
   events: (count: number) => `${String(count)} ${count === 1 ? "action" : "actions"} waiting`,
   // The board draws no step the API refused, and no way to put one right.
-  correct: "Correct it",
+  correct: "Fix step",
   retake: "Retake photos",
   back: "Back",
   // The board draws the sets, not how long they have been waiting.
@@ -313,7 +311,7 @@ export const queue = localised({
       const held: string[] = [];
       if (photos > 0) held.push(counted(photos, "photo", "photos"));
       if (actions > 0) held.push(counted(actions, "action", "actions"));
-      return `This deletes ${held.join(" and ")} from this phone.`;
+      return `${held.join(" and ")} will be lost.`;
     },
     keep: "Keep them",
     delete: "Delete them",
@@ -331,28 +329,28 @@ const stopped: Readonly<Record<string, string>> = {
   // carries it, and whom a job went to are named by whatStopped below.
   superseded: "Ops changed this job.",
   technician: "This job is someone else’s now.",
-  time: "Ops moved this job to another time.",
+  time: "Ops changed the time.",
   status: "Ops cancelled this job.",
-  out_of_order: "Steps arrived out of order. Open the job again.",
-  not_today: "This job is on another day. Arrive and start it on the day.",
-  too_early_to_arrive: "Too early for this job. Tap again from the time on its card.",
-  already_started: "This job was started, so it can’t close as a no-show.",
+  out_of_order: "That step didn’t go through. Open the job again.",
+  not_today: "This job is on another day.",
+  too_early_to_arrive: "Too early to check in.",
+  already_started: "Already started. Can’t close as a no-show.",
   photo_rejected: "The photos wouldn’t upload.",
   // A close as "Can't be serviced", whose one photograph was refused or never reached us.
   photo: "The photo wouldn’t upload.",
-  own_patch_not_accepted: "The client hasn’t accepted in their app yet.",
+  own_patch_not_accepted: "The client hasn’t accepted yet.",
   // Failed at our end after several tries: nothing is wrong with what was done.
-  stuck: "This couldn’t reach us after several tries. Send it again.",
+  stuck: "Didn’t send. Try again.",
   not_found: "This job is no longer on your list.",
   already_closed: "This job is closed.",
   piece_code: "The hair patch’s label wasn’t accepted.",
-  old_piece: "The label of the hair patch that came off wasn’t accepted.",
+  old_piece: "The old hair patch’s label wasn’t accepted.",
   // A one visit's product, no longer offered when the step reached us (ADR 0105).
   product: "That product isn’t offered that day.",
-  done: "This job’s checklist changed. Open the job again.",
+  done: "Checklist changed. Open the job again.",
   reason: "That reason wasn’t accepted.",
-  invalid_request: "We couldn’t record this. Tap Retry, or call ops.",
-  unknown: "We couldn’t record this. Tap Retry, or call ops.",
+  invalid_request: "This didn’t save. Call ops.",
+  unknown: "This didn’t save. Call ops.",
 } as const;
 
 /**
@@ -438,7 +436,7 @@ export const changed = localised({
   line: (job: string, what: string) => `${job}: ${what}`,
   // A job the phone holds nothing of, not even its time.
   someJob: "A job",
-  open: "See what is waiting",
+  open: "Open Pending uploads",
 } as const);
 
 /** Each screen's name in the browser's title, after which the app's own. */
@@ -452,7 +450,7 @@ export const titles = localised({
 /** When a locked card opens. One that opened while the screen was up says to open the job again. */
 function opensAt(unlocksAt: string, now: Date = apiDate()): string {
   if (Date.parse(unlocksAt) > now.getTime()) return `Opens at ${timeAndDay(unlocksAt, now)}.`;
-  return `Open since ${timeAndDay(unlocksAt, now)}. Go back and open the job again.`;
+  return "It’s open now. Open the job again.";
 }
 
 /** A name ops typed, inside a sentence: its first capital lowered where the word goes on in small letters ("UV" kept). */
@@ -482,7 +480,7 @@ export const clientRecord = localised({
   /** The history screen. */
   title: "Client history",
   none: "No earlier visits.",
-  failed: "The client’s history didn’t load.",
+  failed: "History didn’t load.",
   retry: "Try again",
   /** The history's two heads, as the prototype has them. */
   clientAlerts: "Client alerts",
@@ -517,7 +515,7 @@ export const job = localised({
   },
   navigate: "Navigate",
   /** The way in, from the access notes: copied whole, for a gate's keypad. */
-  copyWayIn: "Copy the way in",
+  copyWayIn: "Copy access notes",
   copied: "Copied",
   noteFrom: (who: string) => `Note from ${who}: `,
   // The buttons say the act; a screen reader hears whom.
@@ -536,7 +534,7 @@ export const job = localised({
     sentAt: (time: string) => `Sent at ${time}`,
     /** "Sent: on my way, 20 min", under the actions. */
     sent: (what: string) => `Sent: ${what.charAt(0).toLowerCase()}${what.slice(1)}`,
-    noWhatsApp: (who: string) => `${who} doesn’t take WhatsApp updates. Call instead.`,
+    noWhatsApp: (who: string) => `${who} doesn’t take WhatsApp updates.`,
   },
   checkIn: "Check in",
   atTheDoor: "At the door",
@@ -544,12 +542,12 @@ export const job = localised({
   continueJob: "Continue",
   viewSummary: "View summary",
   /** A closed visit with a step ops sent back: the way to it. */
-  putRight: "Put it right",
+  putRight: "Fix step",
   // The board draws no job's state on its card or its row.
   states: { inProgress: "In progress", closed: "Closed out", atTheDoor: "At the door" },
   notToday: {
-    tomorrow: "This job is tomorrow. Arrive and start it on the day.",
-    other: "This job isn’t today’s. Arrive and start it on its day.",
+    tomorrow: "Check in tomorrow.",
+    other: "Check in on the day.",
   },
   // The board draws what changed on the queue alone.
   changed: {
@@ -577,7 +575,7 @@ export const job = localised({
   },
   // What the hair system step says of the piece paid for.
   piece: {
-    mismatch: (inProfile: string) => `The hair profile says ${inProfile}. Check with ops before you fit.`,
+    mismatch: (inProfile: string) => `The hair profile says ${inProfile}. Check with ops first.`,
     rows: {
       paidFor: "Paid for",
       // A fit paid by UPI at the visit: nothing is paid yet, and the technician never handles the money.
@@ -585,7 +583,7 @@ export const job = localised({
     },
   },
   // The board draws no failure for a job's card.
-  failed: "This job’s card didn’t load.",
+  failed: "This job didn’t load.",
   retry: "Try again",
   gone: "This job isn’t on your list.",
   backToToday: "Back to today",
@@ -597,7 +595,7 @@ export const onePhoto = localised({
   cancel: "Cancel",
   noCamera: "The camera wouldn’t open.",
   again: "Try again",
-  missed: "That didn’t take. Try again.",
+  missed: "That photo didn’t save. Take it again.",
 } as const);
 
 /** Checking in at the door, and the no-show's evidence while the client does not answer. */
@@ -608,13 +606,13 @@ export const notHome = localised({
       radiusM === null ? "Check in at the door." : `Check in within ${String(radiusM)} m of the door.`,
     action: "Check in",
     opensAt: (time: string) => `Check-in opens at ${time}.`,
-    noPosition: "This phone won’t give its position. Check its permissions, then tap again.",
+    noPosition: "No location. Check location permission.",
   },
   failed: {
     title: "Check-in failed",
-    away: (km: string) => `You are ${km} from the address.`,
+    away: (km: string) => `You’re ${km} away.`,
     // An address with no coordinates has none (ADR 0036).
-    unmeasured: "We couldn’t measure how far you are from the address.",
+    unmeasured: "Couldn’t measure your distance.",
     action: "Try again",
   },
   /** At the door, after the check-in. */
@@ -629,8 +627,8 @@ export const notHome = localised({
     over: "The wait is over.",
     // The API counts the wait from when the check-in reaches it as well as from the tap (ADR 0065), so a no-show
     // cannot close before it has.
-    fromTap: "No signal. The wait counts from your tap; closing needs signal.",
-    early: "The wait isn’t over yet. Try again in a minute.",
+    fromTap: "You need signal to close.",
+    early: "The wait isn’t over yet.",
     needed: "Needed for a no-show",
     whatsApp: (who: string) => `WhatsApp to ${who}`,
     delivered: (time: string) => `Delivered ${time}`,
@@ -656,7 +654,7 @@ export const notHome = localised({
   /** The single-shot camera for the door. */
   camera: {
     title: "Door photo",
-    prompt: "Door and flat number in the frame",
+    prompt: "Door and flat number",
     view: "The camera’s view of the door",
   },
   // Closing as a no-show can bring the client a charge.
@@ -717,7 +715,6 @@ export const visit = localised({
   refused: "Ops couldn’t accept this step",
   /** Over one the API kept failing at its end, which ops never saw. */
   unsent: "Couldn’t send this step",
-  fixIt: (reason: string) => `${reason} Fix it and tap Next.`,
 } as const);
 
 export const capture = localised({
@@ -759,7 +756,7 @@ export const capture = localised({
   } satisfies Record<Angle, string>,
   // The board draws neither a refused camera nor the finished set.
   unavailableTitle: "Camera access is off",
-  unavailable: "Turn on camera access for Mane Man in the phone’s settings, then try again.",
+  unavailable: "Turn it on in the phone’s settings.",
   retry: "Try again",
   // The board draws no capture that failed.
   missed: "That photo didn’t save. Take it again.",
@@ -772,7 +769,7 @@ export const capture = localised({
     angles.length === 1
       ? `The ${listed(angles)} photo wouldn’t upload. Take it again.`
       : `The ${listed(angles)} photos wouldn’t upload. Take them again.`,
-  refusedSet: "We couldn’t record this set. Tap Done to send it again.",
+  refusedSet: "Photos didn’t send. Tap Done again.",
 } as const);
 
 /** The six in-job steps (board B), and the hair profile no board draws, in the order the API runs them. */
@@ -802,12 +799,12 @@ export const steps = localised({
   next: "Next",
   // The board draws no step the API refused.
   corrected: {
-    piece: "We couldn’t record the label you gave. Correct it and tap Next.",
-    other: "We couldn’t record this step as it was. Correct it and tap Next.",
+    piece: "Check the label and send it again.",
+    other: "Check it and send it again.",
     // Our words: a hair system picked with no label, none of whose pieces the kit may give.
-    noneToFit: "That hair patch can’t be fitted from your kit. Pick another.",
+    noneToFit: "Can’t fit that hair patch. Pick another.",
     // Our words: as above, with nothing left in the kit to pick without a label.
-    noneLeft: "Nothing in your kit can be fitted without a label now. Scan the hair patch’s label.",
+    noneLeft: "No unlabelled ones left. Scan the label.",
   },
   consumables: {
     less: (name: string, step: number, unit: string) =>
@@ -818,18 +815,15 @@ export const steps = localised({
     count: (name: string, count: number) => `${name}: ${String(count)}`,
     // The board draws the name alone; what one is counted in, and what the visit's service expects.
     unit: (unit: string, expected: number) => (expected === 0 ? unit : `${amountOf(expected, unit)} expected`),
-    /** What the kit holds beside it, "12 strips in your kit", and when more is counted than that, so ops send more. */
-    inKit: (held: number, unit: string, over: boolean) => {
-      const kit = held <= 0 ? "None in your kit" : `${amountOf(held, unit)} in your kit`;
-      return over ? `${kit}. Ops will send more.` : kit;
-    },
+    /** What the kit holds beside it, "12 strips in your kit". */
+    inKit: (held: number, unit: string) => (held <= 0 ? "None in your kit" : `${amountOf(held, unit)} in your kit`),
     // The board draws four steppers and no way to record a fifth consumable.
     add: "Add item",
     addOne: (name: string) => `Add ${name}`,
     // The console holds no consumables yet (docs/decisions/0087-consumables-and-stock.md).
-    nothingOffered: "No consumables to record. Tell ops if you used any.",
+    nothingOffered: "Tell ops if you used any.",
     /** Less than the service expects, or nothing at all on a visit that always uses something: why, for ops. */
-    whyShort: "Less than expected. Why?",
+    whyShort: "Why less than expected?",
     whyNone: "Nothing used. Why?",
     pickWhy: "Pick why to continue",
     shortReasons: {
@@ -850,11 +844,11 @@ export const steps = localised({
     take: "Take",
     /** What the close gives back, by how the visit is paid. */
     body: {
-      prepaid: "The visit closes and the client is refunded in full.",
-      credit: "The visit closes and the client gets the free visit back.",
+      prepaid: "Full refund to the client.",
+      credit: "The client gets the free visit back.",
     },
     /** Where a demo changed into the service has its payment link out, not paid. */
-    linkCloses: "The visit closes. The payment link closes with it.",
+    linkCloses: "The payment link closes too.",
     /** Above the close while it waits for the photograph. */
     photoFirst: "Take a photo of the hair patch first",
     close: {
@@ -866,7 +860,7 @@ export const steps = localised({
     dismiss: "Close",
     camera: {
       title: "Photo of the hair patch",
-      prompt: "The whole hair patch in the frame",
+      prompt: "The whole hair patch",
       view: "The camera’s view of the hair patch",
     },
   },
@@ -888,17 +882,17 @@ export const steps = localised({
     dismiss: "Close",
     sure: {
       title: "Change this demo to a service?",
-      body: (price: string) => `It can’t be changed back. The client gets a payment link for ${price} when they agree.`,
-      free: "It can’t be changed back. The client agrees in their app, with nothing to pay.",
+      body: (price: string) => `Can’t be undone. The client pays ${price} by link.`,
+      free: "Can’t be undone. Nothing to pay.",
       no: "Keep the demo",
     },
     failed: {
-      offline: "No signal. Try again once there is.",
+      offline: "No signal. Try again.",
       unknown: "The demo wasn’t changed. Try again.",
       /** Something of the visit the phone holds would not go, as a step to put right. */
-      unsent: "Part of this visit hasn’t been sent yet. Try again once it has.",
-      no_room: "Your day has no room for it now. Ops can book it for another day.",
-      not_offered: "This demo can’t be changed now. Ops can help.",
+      unsent: "This visit is still sending. Try again soon.",
+      no_room: "No time left today. Ops can book another day.",
+      not_offered: "This demo can’t be changed now. Call ops.",
     },
   },
   /**
@@ -921,10 +915,10 @@ export const steps = localised({
         .join(" · "),
     /** "Rs. 800 incl. GST · paid" */
     addedLine: (price: string, state: string) => `${price} · ${state}`,
-    /** "Your next visit is at 11:30 am"; past the day's end with none after it, that they may be late. */
+    /** "You may be late for your 11:30 am visit"; past the day's end with none after it, for the next. */
     late: (next: string | null) =>
-      next === null ? "You may be late for your next visit" : `Your next visit is at ${next}`,
-    waiting: "waiting for the client to accept",
+      next === null ? "You may be late for your next visit" : `You may be late for your ${next} visit`,
+    waiting: "waiting for the client",
     agreed: "the client agreed",
     booked: "booked with the visit",
     paid: "paid",
@@ -933,24 +927,23 @@ export const steps = localised({
     removing: "Removing…",
     removeOne: (name: string) => `Remove ${inLine(name)}`,
     removingOne: (name: string) => `Removing ${inLine(name)}…`,
-    /** Said once it has gone: "Dye is off the visit." */
-    takenOff: (name: string) => `${name} is off the visit.`,
+    /** Said once it has gone: "Dye removed". */
+    takenOff: (name: string) => `${name} removed`,
     resend: "Resend",
     resendOne: (name: string) => `Resend the link for ${inLine(name)}`,
     sure: {
       title: (name: string) => `Take ${inLine(name)} off the visit?`,
       /** What taking it off does to the money: "Rs. 800 goes back to the client." */
       paid: (price: string) => `It can’t be added again. ${price} goes back to the client.`,
-      unpaid: "It can’t be added again. Its payment link closes.",
       none: "It can’t be added again.",
       yes: "Take it off",
       no: "Keep it",
     },
     dismiss: "Cancel",
     failed: {
-      offline: "No signal. Try again once there is.",
+      offline: "No signal. Try again.",
       unknown: "That didn’t go through. Try again.",
-      not_offered: "This can’t be added now. Ops can help.",
+      not_offered: "This can’t be added now. Call ops.",
     },
   },
   piece: {
@@ -998,21 +991,21 @@ export const steps = localised({
       rescan: "Rescan",
     },
     camera: { opening: "Opening the camera…", refused: "No camera. Type the code instead." },
-    expired: "This hair patch has expired. Hand it in and use another.",
-    otherThanFitted: "Not the hair patch this fit is for. Check with ops before you fit.",
+    expired: "This hair patch has expired. Use another.",
+    otherThanFitted: "This is for another fit. Check with ops first.",
     expiredAction: "That hair patch has expired",
     placeholder: "MM-ESS-0000000-X",
     // The board draws no label typed wrong.
-    malformed: "Type it as on the label, like MM-ESS-0000123-K.",
+    malformed: "Like MM-ESS-0000123-K",
     checkFirst: "Scan or type the code to continue",
     /** A label is checked as soon as it reads; again only once there is signal (docs/prompts/tech-redesign.md). */
     checking: "Checking the label…",
     checkAgain: "Check again",
-    unknown: "Not in your kit. Check the label, or close with Can’t fit today.",
+    unknown: "Not in your kit. Check the label.",
     notInKitAction: "That label isn’t in your kit",
     uncheckedAction: "Waiting for the label check",
     // The board draws no lookup with no signal.
-    offline: "No signal. Saved as typed, not checked.",
+    offline: "No signal. Label not checked.",
     /** The same where the phone has stopped saving. */
     offlineUnsaved: "No signal. Not checked.",
     notThisClient: "That hair patch isn’t this client’s.",
@@ -1034,14 +1027,14 @@ export const steps = localised({
     // At a service visit, the client's own days to their next one (docs/decisions/0429-a-clients-own-service-interval.md).
     nextService: "Next service",
     daysFromNow: "Days from now",
-    /** "Mon 4 Jan. Their package’s usual." */
-    packageUsual: (day: string) => `${shortDate(day)}. Their package’s usual.`,
-    /** "Mon 4 Jan. Was 30 days." */
-    wasDays: (day: string, days: number) => `${shortDate(day)}. Was ${String(days)} days.`,
-    /** "Mon 4 Jan. Their package’s is 30 days.": their own days, not changed. */
-    packageIs: (day: string, days: number) => `${shortDate(day)}. Their package’s is ${String(days)} days.`,
-    /** "Between 7 and 45 days.": as far as clients may book ahead, 90 at most. */
-    daysBetween: (least: number, most: number) => `Between ${String(least)} and ${String(most)} days.`,
+    /** "Mon 4 Jan": their package’s own days. */
+    packageUsual: (day: string) => shortDate(day),
+    /** "Mon 4 Jan · was 30 days". */
+    wasDays: (day: string, days: number) => `${shortDate(day)} · was ${String(days)} days`,
+    /** "Mon 4 Jan · package 30 days": their own days, not changed. */
+    packageIs: (day: string, days: number) => `${shortDate(day)} · package ${String(days)} days`,
+    /** "7 to 45 days": as far as clients may book ahead, 90 at most. */
+    daysBetween: (least: number, most: number) => `${String(least)} to ${String(most)} days`,
     dayFewer: "One day fewer",
     dayMore: "One day more",
     typeDays: "Type the days",
@@ -1106,7 +1099,7 @@ export const closeOut = localised({
   outcomes: { done: "done", partial: "partly done" },
   /** A patch too worn to service, and what the close gives back by how the visit was paid; nothing for one unpaid. */
   cannotService: "Can’t be serviced",
-  givenBack: { prepaid: "Refunded in full", credit: "Free visit given back", free: null, at_visit: null },
+  givenBack: { prepaid: "Full refund", credit: "Free visit given back", free: null, at_visit: null },
   /** A changed demo's link, closed with the visit and never paid. */
   linkClosed: "Link closed, not paid",
   /** A fit closed with "Can't fit today": "Not fitted · Piece damaged", and what follows. */
@@ -1138,26 +1131,26 @@ export const closeOut = localised({
   /** Fit today, after a plain consultation, where the kit holds the client's piece (ADR 0299). */
   fitToday: {
     title: "Fit today",
-    /** "Mane Man Natural 10×8 1B is in your kit. Fit from 2:30 pm." */
-    line: (piece: string, time: string) => `${piece} is in your kit. Fit from ${time}.`,
-    paysLink: "Nothing to pay now. The client pays by link once fitted.",
+    /** "Mane Man Natural 10×8 1B in your kit · from 2:30 pm". */
+    line: (piece: string, time: string) => `${piece} in your kit · from ${time}`,
+    paysLink: "Paid by link after the fit.",
     /** Where the client pays in their app before the fit. */
-    paysApp: "The client approves and pays in their app before you fit.",
+    paysApp: "They approve and pay in their app first.",
     /** While online payment is off (ADR 0209): paid by UPI at the visit. */
-    paysAtVisit: "Nothing to pay now. The client pays by UPI once fitted.",
+    paysAtVisit: "Paid by UPI after the fit.",
     action: "Book the fit",
     booking: "Booking…",
     /** Booked, its job opened at once; said on coming back to this close. */
-    booked: "Booked. It’s on Today.",
+    booked: "Booked",
     /** Booked, its job on its way to the day's list. */
-    bookedSoon: "Booked. It shows on Today in a few minutes.",
+    bookedSoon: "Booked. On Today in a few minutes.",
     /** The client's fit was booked already, as a second tap or ops found. */
-    alreadyBooked: "The client’s fit is already booked.",
+    alreadyBooked: "Already booked",
     failed: {
-      offline: "No signal. Try again once there is.",
-      taken: "Your day has no room for it now. Ops can book the fit.",
+      offline: "No signal. Try again.",
+      taken: "No time left today. Ops can book the fit.",
       /** Refused for good: the client, the kit or the price changed since it was offered. */
-      gone: "It can’t be booked now. Ops can book the fit.",
+      gone: "Can’t book it here. Call ops.",
       unknown: "The fit wasn’t booked. Try again.",
     },
   },
@@ -1178,10 +1171,10 @@ export const closeOut = localised({
       not_texted: "This number can’t be texted. Ops will send it.",
       paid: "Paid already.",
       refused: "Razorpay refused it. Ops are told.",
-      closed: "This link has closed. Ops can send a new one.",
+      closed: "Ops can send a new one.",
     },
     failed: {
-      rate_limited: "Sent as often as today allows. Ops can send it.",
+      rate_limited: "That’s the limit for today. Ops can send it.",
       offline: "No signal. Try again.",
       unknown: "Couldn’t send. Try again.",
     },
@@ -1194,7 +1187,7 @@ export const closeOut = localised({
     sendNew: "Send a new link",
     /** Why none can be sent, said in the state's place. */
     no_system: "Record the recommended hair patch first.",
-    unpriced: "The recommended hair patch has no price today. Ops can help.",
+    unpriced: "No price for this hair patch. Call ops.",
     sheet: {
       title: "Send an advance link",
       system: "Hair patch",
@@ -1206,7 +1199,7 @@ export const closeOut = localised({
       balanceBy: (amount: string) => `${amount}, by link before the fit`,
       link: "Link",
       openFor: (hours: number) => `Open ${String(hours)} hours`,
-      refundable: "Refunded in full if they cancel before the fit.",
+      refundable: "Full refund if they cancel before the fit.",
       send: "Send the link",
       close: "Close",
     },
@@ -1218,12 +1211,12 @@ export const closeOut = localised({
     said: {
       sent: "Sent.",
       resent: "Sent again.",
-      not_open: "This link has closed. Send a new one.",
-      open: "One is open or paid already.",
+      not_open: "This link has closed.",
+      open: "A link is already open or paid.",
     },
     failed: {
-      unavailable: "Razorpay didn’t make the link. Try again in a minute.",
-      rate_limited: "Sent as often as today allows. Try again tomorrow.",
+      unavailable: "Couldn’t make the link. Try again.",
+      rate_limited: "That’s the limit for today. Try again tomorrow.",
       offline: "No signal. Try again.",
       unknown: "Couldn’t send. Try again.",
     },
@@ -1237,8 +1230,8 @@ export const closeOut = localised({
       tomorrow_evening: "Tomorrow evening",
       ops_call: "Ops to call the client",
     },
-    sent: "Sent to ops. They’ll confirm with the client.",
-    saved: "Saved. It goes to ops with the visit’s close.",
+    sent: "Sent to ops",
+    saved: "Saved",
     failed: "Couldn’t send. Try again.",
   },
   next: {
@@ -1300,9 +1293,9 @@ export const badgesLower = localised({
 const CODE_ERRORS: Readonly<Record<string, string>> = {
   code_not_applicable: "That code doesn’t apply to this visit.",
   already_discounted: "This visit already has a code.",
-  price_settled: "The payment link has gone, so the code can no longer change.",
+  price_settled: "Link already sent. The code can’t change.",
   rate_limited: "Too many codes tried. Try again tomorrow.",
-  offline: "You’re offline. Codes need signal.",
+  offline: "No signal. Try again.",
   unknown: "That didn’t go through. Try again.",
 };
 
@@ -1319,7 +1312,7 @@ export const oneVisit = localised({
   choice: "The client’s choice",
   declined: "Decided against it",
   // Ops offer no hair system for the visit's day, so there is nothing to choose from.
-  noProducts: "No hair patch offered for this visit. Speak to ops.",
+  noProducts: "No hair patch offered. Call ops.",
   chooseFirst: "Choose the hair patch, or mark it declined",
   /** When the chosen hair system is fitted: today, or another day ops book (docs/decisions/0247-the-steps-left.md). */
   when: "When",
@@ -1332,17 +1325,17 @@ export const oneVisit = localised({
   notInKitAction: "Not in your kit: book the first fit",
   laterNote: "Nothing to pay now.",
   /** Closing as done, once the client booked the fit for another day: by the hair system's name. */
-  endsGoingAhead: (product: string) => `Ends as a demo. Ops will call to book ${product}; it’s paid at that visit.`,
+  endsGoingAhead: (product: string) => `Ends as a demo. Ops book ${product}, paid at the fit.`,
   /** Closing as done, once the client decided against the fit. */
-  endsAsConsultation: "Ends as a free demo. Nothing to pay.",
+  endsAsConsultation: "Ends as a free demo.",
   /** Closing as done, the fit booked for later where the client pays in their app first: ops book a prepaid fit. */
-  endsBookLater: "Ends as a demo. Ops will call to book the fit.",
+  endsBookLater: "Ends as a demo. Ops book the fit.",
   /** Closing as done, once the client chose a hair system: by its name in the console. */
-  linkFor: (product: string) => `Closing sends the client a payment link for ${product}.`,
+  linkFor: (product: string) => `Payment link for ${product}.`,
   /** A product the card no longer names, for linkFor. */
   chosenProduct: "the hair patch they chose",
   /** Closing as done on a phone that does not know the client's choice, from a card kept by an earlier build. */
-  closeNote: "Closing sends the payment link, or ends a declined visit as a free demo.",
+  closeNote: "No payment link if they declined.",
   payment: "Payment",
   linkPaid: "Paid",
   /**
@@ -1350,13 +1343,13 @@ export const oneVisit = localised({
    * It comes off the product's price in the link; no amount is shown here.
    */
   code: {
-    label: "Discount code, if the client has one",
+    label: "Discount code (optional)",
     apply: "Apply code",
     applying: "Checking…",
     /** Said once it applies: the link carries it, and nothing else is shown. */
-    applied: (code: string) => `Code ${code} applied. The payment link will take it off.`,
+    applied: (code: string) => `Code ${code} applied`,
     /** A code the client gave as they booked, or ops on the booking: there is no box to type another in. */
-    appliedAtBooking: (code: string) => `Code ${code} applied at booking. The payment link will take it off.`,
+    appliedAtBooking: (code: string) => `Code ${code} applied at booking`,
     errors: CODE_ERRORS,
   },
 } as const);
@@ -1373,7 +1366,7 @@ export const profile = localised({
     stage: "Norwood stage",
     base: "Base, inches",
     // Which way each runs, as a stock code reads them, length by width: 10×8 is 10 front to back and 8 side to side.
-    baseHow: "Length runs front to back, width side to side.",
+    baseHow: "Length front to back, width side to side",
     colour: "Colour",
     grey: "Grey (%)",
     density: "Density",
@@ -1431,7 +1424,7 @@ export const profile = localised({
   birthYear: "Birth year",
   history: {
     remedies: "Remedies tried",
-    year: "The transplant’s year",
+    year: "Transplant year",
     skin: "Skin conditions and allergies",
   },
   // The card's rows from the profile, as the prototype names them.
@@ -1465,11 +1458,10 @@ export const typesLower = localised({
 
 export const session = localised({
   // Neither file draws a revoked device.
-  revoked: "This phone is no longer signed in. Ask ops, then sign in again.",
+  revoked: "This phone was signed out. Call ops.",
   // No board draws a technician ops switched off.
-  switchedOff: "Your account is switched off. Ask ops to switch it back on, then sign in.",
-  workKept:
-    "Your account is switched off. Unsent work stays on this phone for 7 days and sends once you’re switched back on and sign in.",
+  switchedOff: "Your account is switched off. Call ops.",
+  workKept: "Account switched off. Call ops. Unsent work kept 7 days.",
   checking: "Loading…",
   /** From the tap on Sign out until the phone is cleared. */
   signingOut: "Signing out…",
@@ -1492,8 +1484,7 @@ export const schedule = localised({
   /** What a screen reader hears for a past day in the strip: "Monday 16 Nov, no jobs". */
   pastDayLabel: (weekday: string, date: string, jobs: number) =>
     `${weekday} ${date}, ${jobs === 0 ? "no jobs" : counted(jobs, "job", "jobs")}`,
-  dayFailed: "This day didn’t load. It shows once there’s signal.",
-  dayNotLoaded: "This day didn’t load.",
+  dayFailed: "This day didn’t load.",
   noJobs: "–",
   /** "Thu, 12 Nov" */
   day: (weekday: string, date: string) => `${weekday}, ${date}`,
@@ -1539,29 +1530,28 @@ export const alerts = localised({
   title: "Alerts",
   /** The bell's name, with how many are new. */
   bell: (unread: number) => (unread === 0 ? "Alerts" : `Alerts, ${String(unread)} new`),
-  none: "No alerts in the last 7 days.",
+  none: "No alerts",
   failed: "Alerts didn’t load.",
   retry: "Try again",
   sendMe: "Send me",
   /** Me's row: "4 on" */
   on: (count: number) => `${String(count)} on`,
-  /** "10 min before you need to set off", by the minutes ops set. */
-  leaveSub: (minutes: number) => `${String(minutes)} min before you need to set off`,
-  /** "At 8 pm, the next day’s jobs", by the hour of India's day ops set. */
-  dayAheadSub: (hour: number) =>
-    `At ${String(hour % 12 === 0 ? 12 : hour % 12)} ${hour < 12 ? "am" : "pm"}, the next day’s jobs`,
+  /** "10 min before", by the minutes ops set. */
+  leaveSub: (minutes: number) => `${String(minutes)} min before`,
+  /** "At 8:00 pm", by the hour of India's day ops set. */
+  dayAheadSub: (hour: number) => `At ${String(hour % 12 === 0 ? 12 : hour % 12)}:00 ${hour < 12 ? "am" : "pm"}`,
   kinds: {
     time_to_leave: "Time to leave",
     day_ahead: "Day ahead",
     job_changes: "Job changes",
     running_over: "Running over",
   },
-  settingFailed: "Not saved. Try again with signal.",
+  settingFailed: "Not saved. Try again.",
   /** Notifications on this phone, beneath Send me: asked for once the technician taps. */
-  phoneOff: "Alerts don’t show on this phone yet.",
+  phoneOff: "Alerts are off on this phone.",
   turnOn: "Turn on",
-  turnOnFailed: "Alerts weren’t turned on. Try again with signal.",
-  blocked: "Notifications are blocked for this app in the phone’s settings.",
+  turnOnFailed: "Couldn’t turn on alerts. Try again.",
+  blocked: "Alerts are blocked in the phone’s settings.",
   /** "the 2 pm service visit": a job whose client the phone may not name. */
   job: (time: string, kind: string) => `the ${time} ${kind}`,
   /** "Leave in 8 min for Rohit M." */
@@ -1606,7 +1596,7 @@ export const guides = localised({
   what: {
     before_photos: "Front, top, left, right, hair",
     hair_profile: "Norwood stage and base",
-    hair_system: "Scan the new hair patch",
+    hair_system: "Scan the label",
     after_photos: "Same 5 shots",
   },
   /** A consultation's outcome, which asks whether the client goes ahead with a fit, and sends no link of its own. */
@@ -1625,7 +1615,7 @@ export const signOff = localised({
   ask: "Ask for sign-off",
   askAgain: "Fixed. Ask again",
   waiting: "Waiting for the client’s sign-off",
-  waitingLine: "They answer in the Mane Man app.",
+  waitingLine: "In their Mane Man app",
   flagged: "The client says something isn’t right",
   /** "Signed off · 1:42 pm". */
   signed: "Signed off",
@@ -1635,8 +1625,8 @@ export const signOff = localised({
   unfinished: "Waiting for sign-off",
   decline: {
     title: "Client declined to sign",
-    why: "Why didn’t they sign?",
-    record: "Record and go on",
+    why: "Why?",
+    record: "Save reason",
     close: "Close",
   },
 } as const);
@@ -1649,7 +1639,7 @@ export const ownPatch = localised({
   accepts: "What they accept",
   line: "We’ll handle it with care. We can’t guarantee a hair patch we didn’t supply.",
   /** Under it, where a demo was changed into the service. */
-  price: (price: string) => `${price} incl. GST. The payment link goes when they agree.`,
+  price: (price: string) => `${price} incl. GST`,
   /** The same, and where its link would stand, with nothing to pay: a free service visit or a code covers it. */
   free: "Nothing to pay.",
   /** Over the first task once they have agreed to the price, and where its link stands. */
@@ -1674,7 +1664,7 @@ export const fitApproval = localised({
   /** Razorpay could not be asked: no signal, asked too often this hour, or anything else. */
   failed: {
     offline: "No signal. Try again.",
-    rate_limited: "Checked as often as this hour allows. Try again later.",
+    rate_limited: "Too many checks this hour. Try again later.",
     unknown: "Couldn’t check. Try again.",
   },
   change: "Change hair patch",
@@ -1682,8 +1672,8 @@ export const fitApproval = localised({
   notThisOne: "The client wants another hair patch",
   paid: "Paid. Start the fit.",
   free: "Nothing to pay. Start the fit.",
-  /** "Paid for Mane Man Natural. Ops refund it before another is sent." */
-  paidFor: (product: string) => `Paid for ${product}. Ops refund it before another is sent.`,
+  /** "Paid for Mane Man Natural. Ops must refund it first." */
+  paidFor: (product: string) => `Paid for ${product}. Ops must refund it first.`,
   unfinished: "Waiting for the client to pay",
   /** Another hair system was paid for: this one is sent once ops give that payment back. */
   refundFirst: "Waiting for ops to refund",
@@ -1702,8 +1692,8 @@ export const reschedule = localised({
   failed: "That didn’t reach ops. Try again.",
   closed: "This visit is closed or called off.",
   gone: "This visit isn’t yours any more.",
-  /** "Reschedule asked 9:05 am · client asked · ops will confirm with the client" */
-  asked: (time: string, reason: string) => `Reschedule asked ${time} · ${reason} · ops will confirm with the client`,
+  /** "Reschedule asked 9:05 am · client asked" */
+  asked: (time: string, reason: string) => `Reschedule asked ${time} · ${reason}`,
 } as const);
 
 /** Each kind of visit as Me's incentives name it (./me/Standing.tsx). */
@@ -1753,12 +1743,12 @@ export const leave = localised({
   kinds: { casual: "Casual", sick: "Sick", privilege: "Privilege", unpaid: "Unpaid" },
   /** "8 days left": what is left of a kind this year. */
   left: (days: number) => `${counted(days, "day", "days")} left`,
-  ask: "Ask",
+  ask: "Ask for leave",
   needsSignal: "Needs signal",
-  badDates: "Pick days from today on, the last no earlier than the first.",
+  badDates: "Check the dates",
   notDone: "That didn’t go through. Try again.",
   askedTitle: "Your requests",
-  none: "Nothing asked for.",
+  none: "No requests yet.",
   states: { asked: "With ops", approved: "Approved", declined: "Declined" },
   /** "20 to 22 Nov", or "28 Nov to 4 Dec" across a month. */
   days: (from: string, to: string) => `${from} to ${to}`,
@@ -1788,7 +1778,7 @@ export const kit = localised({
     bookings: (count: number) => counted(count, "booking", "bookings"),
     /** A product's pieces, as the forecast lists them: "Mane Man Essential pieces". */
     pieces: (product: string) => `${product} hair patches`,
-    none: "Nothing booked needs consumables.",
+    none: "Nothing needed",
     item: "Item",
     need: "Need",
     have: "Have",
@@ -1809,7 +1799,7 @@ export const kit = localised({
     notInKit: "Not in kit",
     /** "Left now, ml" */
     left: (unit: string) => `Left now, ${unit}`,
-    leftWrong: "A whole number.",
+    leftWrong: "Enter a whole number",
     why: "Why",
     reasons: {
       used_extra: "Used extra",
@@ -1822,7 +1812,7 @@ export const kit = localised({
     pickItem: "Pick an item",
     checkLeft: "Check what’s left",
     /** The request it was to take the place of is not the one open any more. */
-    changed: "Ops may have answered your last request. Check your kit, then try again.",
+    changed: "Your last request changed. Check your kit.",
   },
   requested: {
     title: "Requested",
@@ -1839,8 +1829,8 @@ export const kit = localised({
     /** "1 not received": some of a line. */
     some: (count: number) => `${String(count)} not received`,
     undo: "Undo",
-    /** Beside how many of a line came: "Received, of 3". */
-    came: (sent: number) => `Received, of ${String(sent)}`,
+    /** Beside how many of a line came: "Received out of 3". */
+    came: (sent: number) => `Received out of ${String(sent)}`,
     receive: (lines: number) => (lines === 1 ? "Receive" : `Receive all ${String(lines)}`),
     receiveRest: (missing: number) => `Receive, ${String(missing)} not received`,
     none: "None received",
@@ -1893,7 +1883,7 @@ export const kit = localised({
     out: (short: string | null, coming: boolean) =>
       `${short === null ? "Out" : `Out, ${short} short`} · ${coming ? "more on its way" : "ops notified"}`,
     outUntilBack: (short: string | null) =>
-      `${short === null ? "Out" : `Out, ${short} short`} · hand back the expired stock and ops are told`,
+      `${short === null ? "Out" : `Out, ${short} short`} · hand back the expired stock`,
     /** Out, with ops' count not told of it: no stock to hand back, or a hair system, which that count does not watch. */
     outAlone: (short: string | null) => (short === null ? "Out" : `Out, ${short} short`),
     /** A lot and when it expires, as the prototype writes it: "TS-2611 · expires 31 May 2027". */
@@ -1906,7 +1896,7 @@ export const kit = localised({
     /** At or below the level ops keep a kit at: ops are alerted on their own, and send more. */
     low: (coming: boolean) => (coming ? "Low · more on its way" : "Low · ops notified"),
     /** Low only for stock that goes back: ops' count sees it until it does. */
-    lowUntilBack: "Low · hand back the expired stock and ops are told",
+    lowUntilBack: "Low · hand back the expired stock",
     lowAlone: "Low",
   },
   returned: {
@@ -1916,7 +1906,7 @@ export const kit = localised({
     handBack: (count: number) => `Hand back ${String(count)} ${count === 1 ? "hair patch" : "hair patches"}`,
   },
   expired: { handBack: "Hand back expired stock", word: "Expired", recalledWord: "Recalled" },
-  handedBack: "Handed back. Ops receive it from you.",
+  handedBack: "Handed back.",
 } as const);
 
 /** What stopped the visit, in the language now. */

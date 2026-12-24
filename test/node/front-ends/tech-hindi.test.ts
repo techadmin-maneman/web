@@ -55,17 +55,16 @@ describe("a line in Hindi", () => {
     expect(toHindi("This visit isn’t yours any more.")).toBe("यह विज़िट अब आपकी नहीं है।");
     expect(toHindi("Next: clean the scalp")).toBe("अगला: स्कैल्प साफ़ करें");
     // Said as the app says it: its English put into Hindi before any no-break space goes in.
-    expect(plain(content.steps.outcome.daysBetween(7, 45))).toBe("Between 7 and 45 days.");
+    expect(plain(content.steps.outcome.daysBetween(7, 45))).toBe("7 to 45 days");
     speak("hi");
-    expect(plain(content.steps.outcome.daysBetween(7, 45))).toBe("7 से 45 दिन के बीच।");
+    expect(plain(content.steps.outcome.daysBetween(7, 45))).toBe("7 से 45 दिन");
   });
 
   // ADR 0280: the app's corrections to the catalog's draft, which stays as received.
-  it("words a line or a template the catalog words too as the app's own file does", () => {
+  it("words a line the catalog words too as the app's own file does", () => {
     expect(catalog.strings.Next).toBe("आगे");
     expect(toHindi("Next")).toBe("अगला");
     expect(toHindi("Me")).toBe("प्रोफ़ाइल");
-    expect(toHindi("Before photos are blurred. Fix it and tap Next.")).toMatch(/ ठीक करें और अगला दबाएँ।$/);
   });
 
   it("words what a rule holds, so a count, a date or a part in it is in Hindi too", () => {
@@ -225,7 +224,9 @@ function everyLine(): string[] {
   const { languageNames: _ownNames, ...words } = content;
   const items = [...Object.values(CHECKLIST).flat(), ...PARTIAL_REASONS, ...LOST_REASONS];
   const sheet = items.flatMap((item) => [sayKnown(item.label), ...shown(taskFor(item), [])]);
-  return [...shown(Object.values(words), []), ...sheet, ...stoppedLines()];
+  // A locked card whose hour came while it was up: no sample is a time and a clock at once.
+  const opened = content.job.locked.opens("2026-11-12T05:30:00.000Z", new Date("2026-11-12T06:00:00.000Z"));
+  return [...shown(Object.values(words), []), ...sheet, ...stoppedLines(), opened];
 }
 
 /** Each line in English, beside it as a Hindi screen draws it: read in Hindi, a list joined in Hindi. */

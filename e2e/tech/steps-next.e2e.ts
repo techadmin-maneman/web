@@ -3,7 +3,8 @@
 // a double tap as one; and a refused step opens as it was sent.
 
 import { expect, test } from "../support.ts";
-import { JOB_ID, type Step, type VisitType } from "./fixtures.ts";
+import { addDays } from "../../packages/web-kit/dates.ts";
+import { JOB_ID, type Step, todayInIndia, type VisitType } from "./fixtures.ts";
 import { fakeTech } from "./fake-tech.ts";
 import { queuedOnPhone } from "./on-phone.ts";
 import { startedThrough, stepAction, wearsNone, writesTo, throughTheTasks } from "./steps-fixtures.ts";
@@ -236,11 +237,11 @@ test("a service visit closes with its changed days to the next service, and wait
   await page.getByRole("radio", { name: steps.outcome.done, exact: true }).click();
   const days = page.getByRole("button", { name: steps.outcome.typeDays });
   await expect(days).toHaveText("30");
-  await expect(page.getByText(/Their package’s usual\.$/)).toBeVisible();
+  await expect(page.getByText(steps.outcome.packageUsual(addDays(todayInIndia(), 30)))).toBeVisible();
 
   for (let tap = 0; tap < 15; tap += 1) await page.getByRole("button", { name: steps.outcome.dayFewer }).click();
   await expect(days).toHaveText("15");
-  await expect(page.getByText(/Was\s30\sdays\.$/)).toBeVisible();
+  await expect(page.getByText(steps.outcome.wasDays(addDays(todayInIndia(), 15), 30))).toBeVisible();
 
   for (const typed of ["5", "46"]) {
     await page.getByRole("button", { name: steps.outcome.typeDays }).click();
@@ -265,7 +266,7 @@ test("a service visit whose days are left as they were sends none", async ({ pag
   await page.goto(`/jobs/${JOB_ID}/outcome`);
   await page.getByRole("radio", { name: steps.outcome.done, exact: true }).click();
   await expect(page.getByRole("button", { name: steps.outcome.typeDays })).toHaveText("21");
-  await expect(page.getByText(/Their\spackage’s\sis\s30\sdays\.$/)).toBeVisible();
+  await expect(page.getByText(steps.outcome.packageIs(addDays(todayInIndia(), 21), 30))).toBeVisible();
   await stepAction(page).click();
   await expect.poll(() => writesTo(fake, "outcome").at(-1)?.body).toEqual({ outcome: "done" });
 });

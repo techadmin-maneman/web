@@ -120,7 +120,7 @@ test("still says the location is shared once a check-in made with no signal land
   fake.online = true;
   await context.setOffline(false);
   await expect.poll(() => fake.writes.filter((write) => write.path.endsWith("/checkin")).length).toBe(1);
-  await expect(page.getByText(/^No signal\. The wait counts from your tap/)).toHaveCount(0);
+  await expect(page.getByText(techCopy.notHome.door.fromTap)).toHaveCount(0);
   await page.getByRole("button", { name: safety.open }).click();
   await expect(page.getByText(safety.sharing)).toBeVisible();
 });
