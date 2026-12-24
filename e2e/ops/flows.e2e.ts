@@ -8,6 +8,7 @@ import { answer, fails, json, type Answers } from "./fixtures.ts";
 import {
   AFTER_THE_DEMO,
   callAsked,
+  drafted,
   ENDS,
   FLOWS,
   FOR_YES,
@@ -114,6 +115,17 @@ test("says which flow has new words to see to, on the list and on the message's 
   await expect(at(page, "follow_up")).toContainText(copy.refused);
   await page.goto("/settings/flows");
   await expect(page.getByRole("row").filter({ hasText: DEMO })).toContainText(flows.newWords.draft);
+});
+
+test("keeps the icon whole on a message's card that is changed and has words to approve", async ({ page }) => {
+  const flow = drafted();
+  flow.draft_state?.changes.push({ change: "goes", step: "follow_up" });
+  const messages = flow.messages.map((said) => ({ ...said, new_words: "draft" }));
+  await open(page, { "GET /api/flows/{id}": json({ flow: { ...flow, messages } }) });
+  const card = at(page, "follow_up");
+  await expect(card).toContainText(copy.toApprove);
+  const icon = await boxOf(card.locator("svg").first());
+  expect(icon.width).toBe(icon.height);
 });
 
 test("says which flow has a step out of order, on the list and on its page", async ({ page }) => {
