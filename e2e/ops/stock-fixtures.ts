@@ -6,15 +6,12 @@ import { expect } from "../support.ts";
 import { answer, IMRAN, json, STOCK, type Answers, type OpsReply } from "./fixtures.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 
-/** Nothing booked ahead uses stock. */
-export const NO_DEMAND = { days: 28, demand: [], at_risk: [], kits_short: [] };
-
-/** Nothing short for the visits booked, and nothing on its way. */
+/** Nothing short for the visits booked, no place low, and nothing on its way. */
 export const NOTHING_TO_SEND = {
   read_at: "2027-09-21T06:30:00.000Z",
-
   days: 28,
   moves: [],
+  refills: [],
   unmatched: [],
   enough: 0,
 } satisfies OpsReply<"/api/stock/to-send">;
@@ -24,7 +21,6 @@ export async function open(page: Page, extra: Answers = {}): Promise<void> {
   await page.clock.setFixedTime(`${STOCK.today}T06:30:00.000Z`);
   await answer(page, {
     "GET /api/stock": json(STOCK),
-    "GET /api/stock/demand": json(NO_DEMAND),
     "GET /api/stock/to-send": json(NOTHING_TO_SEND),
     ...extra,
   });

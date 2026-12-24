@@ -5,11 +5,24 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { changedBy, fails, IMRAN, json, STOCK, type OpsReply } from "./fixtures.ts";
-import { CLIPPER, open, posted, recording, ROOM, showView, withLot, withRoom, withTool } from "./stock-fixtures.ts";
+import { move } from "./stock-to-send-fixtures.ts";
+import {
+  CLIPPER,
+  NOTHING_TO_SEND,
+  open,
+  posted,
+  recording,
+  ROOM,
+  showView,
+  withLot,
+  withRoom,
+  withTool,
+} from "./stock-fixtures.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { allBut } from "./fixtures/whoami.ts";
 import { expectSending, heldBack } from "./form-drawer.ts";
 import { stockTransit } from "../../apps/ops/src/content/stock-transit.ts";
+import { stockToSend } from "../../apps/ops/src/content/stock-to-send.ts";
 import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
 import { tools as toolsCopy } from "../../apps/ops/src/content/tools.ts";
 import { CLOSE, review } from "../../apps/ops/src/content/common.ts";
@@ -452,11 +465,18 @@ test("receives a hair system’s transfer by the pieces scanned, the rest missin
       },
     ],
   } satisfies OpsReply<"/api/stock">;
+  const sent = {
+    ...move(HAIR.code, "gurgaon", 2, null, { from: { id: "central", name: "National warehouse" } }),
+    to: { id: ROOM, name: "Gurgaon stockroom" },
+    sent: { transfer_id: "tr-9", at: "2027-09-20T06:00:00.000Z", by: "ops@maneman.in" },
+  };
   await open(page, {
     "GET /api/stock": json(onTheWay),
+    "GET /api/stock/to-send": json({ ...NOTHING_TO_SEND, moves: [sent] }),
     "POST /api/stock/transfers/{id}/receive": json(withRoom),
   });
-  const panel = page.getByRole("region", { name: stockTransit.title });
+  await page.goto("/stock");
+  const panel = page.getByRole("region", { name: stockToSend.title });
   await panel.getByRole("button", { name: stockTransit.receiveLabel(HAIR.name, "Gurgaon stockroom") }).click();
   const drawer = page.getByRole("dialog", { name: stockTransit.receiveLabel(HAIR.name, "Gurgaon stockroom") });
   const scan = drawer.getByLabel(stockLabels.scan.label, { exact: true });

@@ -17,14 +17,9 @@ import { Movements } from "./Movements.tsx";
 import { RecordMovement } from "./RecordMovement.tsx";
 import { UploadMovements } from "./UploadMovements.tsx";
 import type { LabelsFor } from "./Labels.tsx";
-import { OnHand, OnHandSwitch } from "./OnHand.tsx";
-import { keptIn, type StockView } from "./kept-stock.ts";
-import { StockFigures } from "./StockFigures.tsx";
-import { useLoad } from "@maneman/ui/useLoad";
-import { stockApi } from "./stock-api.ts";
+import { OnHandView } from "./OnHandView.tsx";
 import styles from "./stock.module.css";
 import { ToSend } from "./ToSend.tsx";
-import { useCosts } from "./useCosts.ts";
 import { useStock } from "./useStock.ts";
 import { mayOpenView } from "./views.ts";
 import { PageActions } from "../frame/PageHead.tsx";
@@ -32,40 +27,11 @@ import { PageActions } from "../frame/PageHead.tsx";
 /** The places, read only by national managers, so the panel loads only for them. */
 const PlacesPanel = lazyScreen(() => import("./PlacesPanel.tsx").then((module) => module.PlacesPanel));
 
-/** The lots that expire soon, and what the weeks ahead use, each loaded when shown. */
+/** The lots that expire soon, loaded when shown. */
 const Expiring = lazyScreen(() => import("./Expiring.tsx").then((module) => module.Expiring));
-const Demand = lazyScreen(() => import("./Demand.tsx").then((module) => module.Demand));
 
 /** The labels of pieces and lots, loaded for those who may print them. */
 const Labels = lazyScreen(() => import("./Labels.tsx").then((module) => module.Labels));
-
-/** What is on its way, which loads only while something is. */
-const InTransit = lazyScreen(() => import("./InTransit.tsx").then((module) => module.InTransit));
-
-/** What is held, by item or by place, and what is wanted and on its way. */
-function OnHandView(props: { stock: Stock; onChanged: (next: Stock) => void; onSaid: (words: string) => void }) {
-  const stock = withoutTools(props.stock);
-  const [by, setBy] = useState<StockView>("item");
-  const costs = useCosts();
-  const kept = keptIn(stock);
-  // One read of the weeks ahead, for the figures and the table both.
-  const [demand, retryDemand] = useLoad(stockApi.demand);
-  return (
-    <>
-      <StockFigures kept={kept} costs={costs} demand={demand} />
-      {kept.length > 0 && <OnHandSwitch kept={kept} view={by} onView={setBy} />}
-      <OnHand {...{ stock, kept, by, costs }} />
-      <Suspense fallback={<PanelLoading />}>
-        <Demand stock={stock} loaded={demand} retry={retryDemand} />
-      </Suspense>
-      {stock.in_transit.length > 0 && (
-        <Suspense fallback={<PanelLoading />}>
-          <InTransit stock={props.stock} onChanged={props.onChanged} onSaid={props.onSaid} />
-        </Suspense>
-      )}
-    </>
-  );
-}
 
 /**
  * Recording a movement, or a file of them, from the page's head: a hair system's delivery answers where its labels

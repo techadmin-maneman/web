@@ -4,7 +4,6 @@
 
 import type { Page } from "@playwright/test";
 import { answer, json, STOCK, type Answers, type OpsReply } from "./fixtures.ts";
-import { NO_DEMAND } from "./stock-fixtures.ts";
 
 type Reply = OpsReply<"/api/stock/to-send">;
 type Move = Reply["moves"][number];
@@ -72,18 +71,18 @@ type At = keyof typeof PLACES;
 const named = (at: At) => ({ id: at, name: PLACES[at].name });
 
 const HAIR = { id: "hair", name: "Example Hair Works" };
-const SALON = { id: "salon", name: "Example Salon Supplies" };
+export const SALON = { id: "salon", name: "Example Salon Supplies" };
 const BY = "asha.menon@example.com";
 
 /** What it is short by: held, of what the visits need, there or in all its city. */
-const short = (has: number, uses: number, city: string | null = null): Move["need"] => ({
+export const short = (has: number, uses: number, city: string | null = null): Move["need"] => ({
   of: city === null ? "place" : "city",
   city,
   has,
   uses,
 });
 
-const move = (code: string, to: At, amount: number, needed_on: string | null, more: Partial<Move>): Move => ({
+export const move = (code: string, to: At, amount: number, needed_on: string | null, more: Partial<Move>): Move => ({
   id: `${code}/${to}/${more.from?.id ?? "order"}`,
   consumable_code: code,
   kind: "transfer",
@@ -100,8 +99,8 @@ const move = (code: string, to: At, amount: number, needed_on: string | null, mo
   ...more,
 });
 /** A transfer, with what is there when its turn comes. */
-const from = (at: At, there: number, need: Move["need"]): Partial<Move> => ({ from: named(at), there, need });
-const orderFrom = (supplier: Move["supplier"], lead_days: number | null, need: Move["need"]): Partial<Move> => ({
+export const from = (at: At, there: number, need: Move["need"]): Partial<Move> => ({ from: named(at), there, need });
+export const orderFrom = (supplier: Move["supplier"], lead_days: number | null, need: Move["need"]): Partial<Move> => ({
   kind: "order",
   supplier,
   lead_days,
@@ -157,6 +156,7 @@ export const TO_SEND = {
     move("active8", "gurgaon", 1, "2027-10-07", orderFrom(HAIR, 21, short(0, 1, "Gurgaon"))),
     move("knot", "gurgaon", 60, "2027-10-12", orderFrom(null, null, short(0, 60, "Gurgaon"))),
   ],
+  refills: [],
   unmatched: [
     {
       appointment_id: "e2e00000-0000-4000-8000-0000000000f1",
@@ -218,7 +218,6 @@ export async function openToSend(page: Page, extra: Answers = {}): Promise<void>
   await page.clock.setFixedTime(`${TODAY}T06:30:00.000Z`);
   await answer(page, {
     "GET /api/stock": json(SHORT_STOCK),
-    "GET /api/stock/demand": json(NO_DEMAND),
     "GET /api/stock/to-send": json(TO_SEND),
     ...extra,
   });

@@ -1,8 +1,10 @@
 // What a transfer or an order says in Stock's "To send" list, the same in a table's row (./ToSend.tsx) and on a card
-// (./ToSendCards.tsx): the places at its ends, the day it is needed, how it is on its way, and what can be done with it.
+// (./ToSendCards.tsx): the places at its ends, the day it is needed, how it is on its way, and what can be done with it,
+// as On hand's rows have it too (./OnHand.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { CellDetail } from "@maneman/ui/Table";
+import { RowButton } from "@maneman/ui/Button";
+import { ACTIONS, CellDetail, RowActions } from "@maneman/ui/Table";
 import { NoValue } from "@maneman/ui/NoValue";
 import { rowPath } from "@maneman/ui/target";
 import { WholeWords } from "@maneman/ui/WholeWords";
@@ -11,6 +13,7 @@ import { dotsKept, keptWhole } from "@maneman/web-kit/kept-whole";
 import type { Stock } from "../api.ts";
 import { stockToSend as copy } from "../content/stock-to-send.ts";
 import { stockTransit } from "../content/stock-transit.ts";
+import { OpsLink } from "../frame/Shell.tsx";
 import type { Access } from "../lib/access.ts";
 import { staffName } from "../lib/who.ts";
 import { skuOf } from "./holdings.ts";
@@ -186,7 +189,8 @@ export function maySend({ stock, mayCall }: Listing, move: Move): boolean {
   );
 }
 
-function sendAct(list: Listing, move: Move): Act {
+/** Opens the drawer on these, said as the first of them. */
+function sendAct(list: Listing, move: Move, moves: readonly Move[] = [move]): Act {
   const what = itemName(list.stock, move.consumable_code);
   const order = move.kind === "order";
   return {
@@ -195,7 +199,7 @@ function sendAct(list: Listing, move: Move): Act {
     icon: order ? ACTION_ICONS.shoppingCart : ACTION_ICONS.arrowRightLeft,
     main: true,
     press: () => {
-      list.onSend([move]);
+      list.onSend(moves);
     },
   };
 }
@@ -239,4 +243,32 @@ export function actsOf(list: Listing, move: Move): readonly Act[] {
     });
   }
   return acts;
+}
+
+/** The one thing to do about a place that is low or out: all it asks for, in one drawer. */
+export function refillActs(list: Listing, moves: readonly Move[]): readonly Act[] {
+  const may = moves.filter((move) => maySend(list, move));
+  const [first] = may;
+  return first === undefined ? moves.slice(0, 1).flatMap((move) => actsOf(list, move)) : [sendAct(list, first, may)];
+}
+
+/** A row's buttons and links, in the column of their own. */
+export function ActsCell({ acts }: { readonly acts: readonly Act[] }) {
+  return (
+    <td className={ACTIONS}>
+      <RowActions>
+        {acts.map((act) =>
+          "to" in act ? (
+            <OpsLink key={act.words} to={act.to}>
+              {act.words}
+            </OpsLink>
+          ) : (
+            <RowButton key={act.words} icon={act.icon} aria-label={act.label} onClick={act.press}>
+              {act.words}
+            </RowButton>
+          ),
+        )}
+      </RowActions>
+    </td>
+  );
 }

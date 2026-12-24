@@ -3,6 +3,12 @@
 - Status: accepted
 - Date: 2026-12-24
 - Topic: Field work
+- Amends [0158](0158-transfers-in-transit.md): a transfer on its way is received and sent back from "To send", not from a
+  panel of its own.
+- Amends [0160](0160-demand-and-opening-counts.md): the Stock page lists neither the weeks' use by city nor the fits at
+  risk, and `GET /api/stock/demand` answers only the kits short (points 1 and 5); Tasks still says which fits are at risk.
+- Amends [0308](0308-the-inventory-screens-to-the-22-november-redesign.md): above On hand stands the stock's value alone
+  (point 5).
 
 ## Context
 

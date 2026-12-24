@@ -95,14 +95,17 @@ export function sourcesOf(stock: Stock, line: Line, records: (place: string) => 
   );
 }
 
-/** What the list, read again, still asks for the same item at the same place, but for what another line holds. */
+/**
+ * What the list, read again, still asks for the same item at the same place, but for what another line holds: for the
+ * visits booked, else to lift a place that is low.
+ */
 function askedNow(line: Line, list: StockToSend, others: readonly Line[]): Move | undefined {
   const same = (a: Move, b: Move) =>
     a.consumable_code === b.consumable_code &&
     a.to?.id === b.to?.id &&
     a.kind === b.kind &&
     sourceOf(a) === sourceOf(b);
-  const asked = list.moves.filter(
+  const asked = [...list.moves, ...list.refills.flatMap(({ moves }) => moves)].filter(
     (move) =>
       canDo(move) &&
       move.consumable_code === line.move.consumable_code &&

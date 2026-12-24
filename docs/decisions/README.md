@@ -642,9 +642,9 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0155](0155-the-stock-place-tree.md) | The stock place tree | 2026-10-12 | accepted |  |
 | [0156](0156-hair-systems-in-stock.md) | Hair systems in stock | 2026-10-12 | accepted | [0211](0211-packages.md) |
 | [0157](0157-lots-and-expiry.md) | Lots and expiry | 2026-10-12 | accepted |  |
-| [0158](0158-transfers-in-transit.md) | Transfers in transit | 2026-10-12 | accepted | [0378](0378-tools-and-kits.md) |
+| [0158](0158-transfers-in-transit.md) | Transfers in transit | 2026-10-12 | accepted | [0378](0378-tools-and-kits.md), [0451](0451-what-to-send-or-order.md) |
 | [0159](0159-stock-views-and-expiry.md) | Stock views and expiry | 2026-10-12 | accepted |  |
-| [0160](0160-demand-and-opening-counts.md) | Demand ahead and opening counts | 2026-10-12 | accepted |  |
+| [0160](0160-demand-and-opening-counts.md) | Demand ahead and opening counts | 2026-10-12 | accepted | [0451](0451-what-to-send-or-order.md) |
 | [0161](0161-pieces-as-units.md) | Pieces as units | 2026-10-12 | accepted | [0291](0291-pieces-without-labels.md), [0378](0378-tools-and-kits.md) |
 | [0162](0162-scanning-labels.md) | Scanning labels | 2026-10-12 | accepted | [0271](0271-the-technician-follow-ups.md) |
 | [0163](0163-pieces-scanned-from-the-kit.md) | Pieces scanned from the kit | 2026-10-12 | accepted | [0291](0291-pieces-without-labels.md) |
@@ -792,7 +792,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0305](0305-a-technicians-start-date.md) | A technician's start date | 2026-11-24 | accepted |  |
 | [0306](0306-the-people-screens-to-the-22-november-redesign.md) | The People screens, to the 22 November redesign | 2026-11-24 | accepted | [0307](0307-the-people-rulings.md), [0397](0397-merging-two-clients.md) |
 | [0307](0307-the-people-rulings.md) | The People rulings | 2026-11-24 | accepted |  |
-| [0308](0308-the-inventory-screens-to-the-22-november-redesign.md) | The Inventory screens, to the 22 November redesign | 2026-11-24 | accepted | [0438](0438-the-buying-screens-by-what-waits.md) |
+| [0308](0308-the-inventory-screens-to-the-22-november-redesign.md) | The Inventory screens, to the 22 November redesign | 2026-11-24 | accepted | [0438](0438-the-buying-screens-by-what-waits.md), [0451](0451-what-to-send-or-order.md) |
 | [0309](0309-the-requests-and-money-screens-to-the-22-november-redesign.md) | The Requests and Money screens, to the 22 November redesign | 2026-11-24 | accepted |  |
 | [0310](0310-the-growth-and-reports-screens-to-the-22-november-redesign.md) | The Growth and Reports screens, to the 22 November redesign | 2026-11-24 | accepted |  |
 | [0311](0311-dated-technician-grades.md) | Dated technician grades | 2026-11-24 | accepted |  |

@@ -33144,7 +33144,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What the next four weeks' visits will use, by city, beside what each city holds */
+        /** The kits short for the visits already allotted in the weeks ahead */
         get: {
             parameters: {
                 query?: never;
@@ -33154,7 +33154,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description The demand ahead */
+                /** @description The kits short */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -49173,24 +49173,7 @@ export interface components {
         StockDemand: {
             /** @description How far ahead the visits booked are read. */
             days: number;
-            demand: {
-                consumable_code: string;
-                city: string | null;
-                /** @description What the visits booked are expected to use. */
-                expected: number;
-                /** @description What the city's places hold now, a kit in its city. */
-                held: number;
-            }[];
-            /** @description Fits booked whose hair system no place in their city holds enough of, soonest first. */
-            at_risk: {
-                appointment_id: string;
-                /** Format: date-time */
-                window_start: string;
-                city: string | null;
-                /** @description The hair system it needs; null where the client has no profile to match one by. */
-                consumable_code: string | null;
-            }[];
-            /** @description Each kit short of a stock code for its technician's visits already allotted (not drafts); the visits not yet allotted are in the city's demand alone. */
+            /** @description Each kit short of a stock code for its technician's visits already allotted (not drafts). */
             kits_short: {
                 technician_id: string;
                 /** @description The technician's name. */

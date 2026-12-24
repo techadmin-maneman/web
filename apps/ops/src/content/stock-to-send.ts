@@ -80,6 +80,8 @@ export const stockToSend = {
     ends: (from: string, to: string): string => keptWhole(`${from} to ${to}`),
     /** "National warehouse, has 18 bottles" */
     source: (place: string, held: string): string => `${place}, has ${held}`,
+    /** "Delhi stockroom has 500 ml", in its unit: where it goes, when a level asks for it and not a visit. */
+    holds: (place: string, held: number, item: Sku): string => keptWhole(`${place} has ${amountOf(held, item.unit)}`),
     /** The box's name, read out: "Bonding glue, bottles". */
     howMany: (item: string, sku: string): string => `${item}, ${sku}`,
     forPlace: (place: string): string => keptWhole(`For ${place}`),

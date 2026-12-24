@@ -45301,9 +45301,9 @@ Request body:
 
 ### GET /api/stock/demand
 
-What the next four weeks' visits will use, by city, beside what each city holds
+The kits short for the visits already allotted in the weeks ahead
 
-**200**: The demand ahead
+**200**: The kits short
 
 ```json
 {
@@ -99604,86 +99604,6 @@ Request body:
       "type": "integer",
       "description": "How far ahead the visits booked are read."
     },
-    "demand": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "consumable_code": {
-            "type": "string"
-          },
-          "city": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "expected": {
-            "type": "integer",
-            "description": "What the visits booked are expected to use."
-          },
-          "held": {
-            "type": "integer",
-            "description": "What the city's places hold now, a kit in its city."
-          }
-        },
-        "required": [
-          "consumable_code",
-          "city",
-          "expected",
-          "held"
-        ],
-        "additionalProperties": false
-      }
-    },
-    "at_risk": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "appointment_id": {
-            "type": "string"
-          },
-          "window_start": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "city": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "consumable_code": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The hair system it needs; null where the client has no profile to match one by."
-          }
-        },
-        "required": [
-          "appointment_id",
-          "window_start",
-          "city",
-          "consumable_code"
-        ],
-        "additionalProperties": false
-      },
-      "description": "Fits booked whose hair system no place in their city holds enough of, soonest first."
-    },
     "kits_short": {
       "type": "array",
       "items": {
@@ -99728,13 +99648,11 @@ Request body:
         ],
         "additionalProperties": false
       },
-      "description": "Each kit short of a stock code for its technician's visits already allotted (not drafts); the visits not yet allotted are in the city's demand alone."
+      "description": "Each kit short of a stock code for its technician's visits already allotted (not drafts)."
     }
   },
   "required": [
     "days",
-    "demand",
-    "at_risk",
     "kits_short"
   ],
   "additionalProperties": false

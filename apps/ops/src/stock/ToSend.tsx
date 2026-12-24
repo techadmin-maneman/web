@@ -28,18 +28,16 @@ import { useAccess } from "../lib/access.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { useIsBelowDesk } from "../lib/media.ts";
 import { personPath } from "../route.ts";
+import { Sending, useSending, type PageProps } from "./Sending.tsx";
 import { stockApi } from "./stock-api.ts";
 import { byItem, countsOf, openFirst, waits, type Move } from "./to-send.ts";
 import { itemName, leaves, maySend, reaches, type Listing } from "./to-send-parts.tsx";
 import { ToSendCards } from "./ToSendCards.tsx";
 import { ToSendTable } from "./ToSendTable.tsx";
-import type { Ran } from "./send-run.ts";
 import styles from "./to-send.module.css";
 
 /** The drawer that counts a transfer in, which few visits to the page open. */
-const ReceivingDrawer = lazyScreen(() => import("./InTransit.tsx").then((module) => module.ReceivingDrawer));
-/** The drawer that sends and orders, read once it is opened. */
-const SendDrawer = lazyScreen(() => import("./SendDrawer.tsx").then((module) => module.SendDrawer));
+const ReceivingDrawer = lazyScreen(() => import("./ReceivingDrawer.tsx").then((module) => module.ReceivingDrawer));
 
 /** An item's rows are open at first where one is needed within so many days: a card is taller than a row. */
 const OPEN_WITHIN = { table: 7, cards: 1 };
@@ -129,13 +127,6 @@ function Listed({ list, value }: { readonly list: Listing; readonly value: Stock
   );
 }
 
-interface PageProps {
-  readonly stock: Stock;
-  readonly onChanged: (stock: Stock) => void;
-  readonly onSaid: (words: string) => void;
-}
-type Read = ReturnType<typeof useLoad<StockToSend>>;
-
 /** The transfers received or sent back here: each row goes with its answer, not with the list's next read. */
 function useSettling({ onChanged }: PageProps, onGone: () => void) {
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -156,28 +147,6 @@ function useSettling({ onChanged }: PageProps, onGone: () => void) {
   return { failure, settled, onSettled, sendBack };
 }
 
-/** The drawer's own: what it is open on, and the list as it leaves it. */
-function useSending({ onChanged, onSaid }: PageProps, [loaded, , setList]: Read, onGone: () => void) {
-  const [sending, setSending] = useState<readonly Move[] | null>(null);
-  /** Those sent where the list did not come after them: each goes from the one still shown, read at `from`. */
-  const [gone, setGone] = useState<{ readonly from: string; readonly ids: readonly string[] } | null>(null);
-  const onRan = ({ gone: went, drafted, left, list, stock }: Ran) => {
-    if (list !== null) setList(list);
-    else if (loaded.state === "loaded") {
-      const from = loaded.value.read_at;
-      setGone((was) => ({ from, ids: [...(was?.from === from ? was.ids : []), ...went.map(({ key }) => key)] }));
-    }
-    if (stock !== null) onChanged(stock);
-    const transfer = went.filter(({ move }) => move.kind === "transfer").length;
-    if (went.length > 0) onSaid(copy.drawer.done({ transfer, order: drafted }));
-    if (left.length > 0) return;
-    setSending(null);
-    onGone();
-  };
-  const isGone = (id: string, readAt: string) => gone?.from === readAt && gone.ids.includes(id);
-  return { sending, setSending, onRan, isGone };
-}
-
 export function ToSend(props: PageProps) {
   const { stock } = props;
   const { mayCall } = useAccess();
@@ -191,11 +160,11 @@ export function ToSend(props: PageProps) {
     goOnFrom(() => heading.current);
   };
   const { failure, settled, onSettled, sendBack } = useSettling(props, goOn);
-  const { sending, setSending, onRan, isGone } = useSending(props, read, goOn);
+  const sending = useSending(props, read, goOn);
   const list: Listing = {
     stock,
     mayCall,
-    onSend: setSending,
+    onSend: sending.setSending,
     onReceive: ({ sent }) => {
       setReceiving(sent?.transfer_id ?? null);
     },
@@ -206,7 +175,7 @@ export function ToSend(props: PageProps) {
   const moves =
     loaded.state === "loaded"
       ? loaded.value.moves.filter(
-          ({ id, sent }) => !settled.has(sent?.transfer_id ?? "") && !isGone(id, loaded.value.read_at),
+          ({ id, sent }) => !settled.has(sent?.transfer_id ?? "") && !sending.isGone(id, loaded.value.read_at),
         )
       : [];
   const counts = copy.counts(countsOf(moves));
@@ -226,19 +195,7 @@ export function ToSend(props: PageProps) {
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={readAgain} requestId={loaded.requestId} />}
       {loaded.state === "loaded" && <Listed list={list} value={{ ...loaded.value, moves }} />}
-      {sending !== null && loaded.state === "loaded" && (
-        <Suspense fallback={null}>
-          <SendDrawer
-            stock={stock}
-            moves={sending}
-            listedAt={loaded.value.read_at}
-            onRan={onRan}
-            onClose={() => {
-              setSending(null);
-            }}
-          />
-        </Suspense>
-      )}
+      <Sending stock={stock} on={sending} />
       {transfer !== undefined && (
         <Suspense fallback={null}>
           <ReceivingDrawer

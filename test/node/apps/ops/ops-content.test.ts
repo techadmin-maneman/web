@@ -11,7 +11,6 @@ import * as ops from "../../../../apps/ops/src/content.ts";
 import { SESSION_CALLS } from "../../../../apps/ops/src/content/activity-sentences.ts";
 import { areas, BOOKING_URL, deletions, dispatch, grievances } from "../../../../apps/ops/src/content.ts";
 import { ledger } from "../../../../apps/ops/src/content/ledger.ts";
-import { stockViews } from "../../../../apps/ops/src/content/stock-views.ts";
 import { DELETION_ALERT_AFTER_MS } from "../../../../src/domain/privacy/deletion.ts";
 import { GRIEVANCE_ANSWERED_WITHIN_DAYS } from "../../../../src/policy/grievances.ts";
 import { inForce } from "../../../../src/config/approved-templates.ts";
@@ -223,16 +222,6 @@ describe("what a technician's kit is short of, in words", () => {
     expect(plain(kit.shortNotice(["14 tape strips", "1 hair patch"]))).toBe(
       "Short for the visits already allotted: 14 tape strips; 1 hair patch.",
     );
-  });
-});
-
-describe("the stock demand panel's look ahead", () => {
-  const demand = stockViews.demand;
-  it("says it in weeks where Settings' days are whole weeks, else in days", () => {
-    expect(demand.title(28)).toBe("Next 4 weeks");
-    expect(demand.title(7)).toBe("Next week");
-    expect(demand.title(10)).toBe("Next 10 days");
-    expect(plain(demand.none(demand.title(14)))).toBe("Nothing booked in the next 2 weeks uses stock.");
   });
 });
 

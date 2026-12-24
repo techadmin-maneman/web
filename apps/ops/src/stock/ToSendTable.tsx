@@ -1,18 +1,17 @@
 // Stock's "To send" list as a desktop's table (./ToSend.tsx): an item with one transfer or order is a row; one with
 // several opens to them. Each that can be sent or ordered has a box, and an item's own box takes all of its.
 
-import { RowButton } from "@maneman/ui/Button";
 import { ChooseHead, ChooseRow, type ChoosingRows } from "@maneman/ui/ChosenActions";
 import { classes } from "@maneman/ui/classes";
 import { ExpandedRow, ExpandRows, type useOpened } from "@maneman/ui/ExpandRows";
 import { Checkbox } from "@maneman/ui/Field";
-import { ACTIONS, CellDetail, CHOOSE, FIGURE, givesWay, RowActions, Table, TableScroll } from "@maneman/ui/Table";
+import { ACTIONS, CellDetail, CHOOSE, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { tables } from "@maneman/ui/words";
 import { stockToSend as copy } from "../content/stock-to-send.ts";
-import { OpsLink } from "../frame/Shell.tsx";
 import { waits, type ItemMoves, type Move } from "./to-send.ts";
 import {
+  ActsCell,
   actsOf,
   amountIn,
   Day,
@@ -31,26 +30,6 @@ import styles from "./to-send.module.css";
 
 /** How it is on its way goes beneath the day it is needed as the table narrows. */
 const WAY = "early";
-function ActCell({ list, move }: { readonly list: Listing; readonly move: Move }) {
-  if (!mayAct(list)) return null;
-  return (
-    <td className={ACTIONS}>
-      <RowActions>
-        {actsOf(list, move).map((act) =>
-          "to" in act ? (
-            <OpsLink key={act.words} to={act.to}>
-              {act.words}
-            </OpsLink>
-          ) : (
-            <RowButton key={act.words} icon={act.icon} aria-label={act.label} onClick={act.press}>
-              {act.words}
-            </RowButton>
-          ),
-        )}
-      </RowActions>
-    </td>
-  );
-}
 
 /** A transfer's or an order's cells after the item's. */
 function MoveCells({ list, move }: { readonly list: Listing; readonly move: Move }) {
@@ -70,7 +49,7 @@ function MoveCells({ list, move }: { readonly list: Listing; readonly move: Move
         {!waits(move) && <CellDetail once={WAY}>{way}</CellDetail>}
       </td>
       <td className={givesWay(WAY)}>{way}</td>
-      <ActCell list={list} move={move} />
+      {mayAct(list) && <ActsCell acts={actsOf(list, move)} />}
     </>
   );
 }

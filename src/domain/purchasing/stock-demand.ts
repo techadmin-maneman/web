@@ -1,24 +1,13 @@
-// What the next four weeks will use (docs/decisions/0160-demand-and-opening-counts.md): for each stock code and city,
-// what the visits booked in them are expected to use, by each service's expected use, and the hair system each fit
-// booked is made to, by the client's hair profile; beside what the city's places hold. A fit whose hair system no place
-// in its city holds, or whose client has no profile to match, is at risk: it is shown, and nothing is blocked.
+// The fits booked in the weeks ahead and the hair system each is made to, by the client's hair profile
+// (docs/decisions/0160-demand-and-opening-counts.md). One whose hair system no place in its city holds, or whose client
+// has no profile to match, is at risk: Tasks says so, and nothing is blocked.
 
 import { addDays, indiaInstant } from "../../lib/india-time.ts";
 import { latestFits, type FitToMatch } from "../clients/hair-profiles.ts";
 import { bookedProduct, hairSystemSpecs, matchingCode, type HairSystemSpec } from "../inventory/hair-systems.ts";
-import { tierOf, type VisitType } from "../../config/visit-types.ts";
+import type { VisitType } from "../../config/visit-types.ts";
 import { bookedAhead } from "../../config/statuses.ts";
 import { visitCity } from "../clients/places.ts";
-import { read, readAll } from "../../lib/read-all.ts";
-
-/** One stock code's expected use in one city over the weeks ahead, beside what the city holds. */
-export interface Demand {
-  readonly code: string;
-  /** Null for visits whose city cannot be found. */
-  readonly city: string | null;
-  readonly expected: number;
-  readonly held: number;
-}
 
 /** A fit booked ahead whose hair system is not in its city, or cannot be named. */
 export interface AtRisk {
@@ -29,10 +18,8 @@ export interface AtRisk {
   readonly code: string | null;
 }
 
-const CITY = visitCity("a");
-
 /** A fit's columns as each read of the fits booked ahead takes them, the appointment as `a`. */
-export const FIT_COLUMNS = `a.id, a.person_id, a.type, a.tier, a.window_start, ${CITY} AS city`;
+export const FIT_COLUMNS = `a.id, a.person_id, a.type, a.tier, a.window_start, ${visitCity("a")} AS city`;
 
 export interface FitRow {
   readonly id: string;
@@ -53,26 +40,16 @@ function codeFor(
   return matchingCode(specs, { ...profile, product: bookedProduct(fit, profile.product) });
 }
 
-/**
- * What each city's places hold of each stock code, a kit in its technician's city: of every code, or of those named,
- * read by their keys.
- */
-async function heldByCity(db: D1Database, codes: readonly string[] | null): Promise<Map<string, number>> {
-  const read =
-    codes === null
-      ? db.prepare(
-          `SELECT b.consumable_code AS code, COALESCE(p.city, t.city) AS city, SUM(b.quantity) AS held
-           FROM stock_balances b JOIN stock_places p ON p.id = b.place LEFT JOIN technicians t ON t.id = p.technician_id
-           WHERE b.quantity > 0 GROUP BY 1, 2`,
-        )
-      : db
-          .prepare(
-            `SELECT b.consumable_code AS code, COALESCE(p.city, t.city) AS city, SUM(b.quantity) AS held
-             FROM stock_balances b JOIN stock_places p ON p.id = b.place LEFT JOIN technicians t ON t.id = p.technician_id
-             WHERE b.consumable_code IN (SELECT value FROM json_each(?1)) AND b.quantity > 0 GROUP BY 1, 2`,
-          )
-          .bind(JSON.stringify(codes));
-  const { results } = await read.all<{ code: string; city: string | null; held: number }>();
+/** What each city's places hold of the stock codes named, a kit in its technician's city, read by their keys. */
+async function heldByCity(db: D1Database, codes: readonly string[]): Promise<Map<string, number>> {
+  const { results } = await db
+    .prepare(
+      `SELECT b.consumable_code AS code, COALESCE(p.city, t.city) AS city, SUM(b.quantity) AS held
+       FROM stock_balances b JOIN stock_places p ON p.id = b.place LEFT JOIN technicians t ON t.id = p.technician_id
+       WHERE b.consumable_code IN (SELECT value FROM json_each(?1)) AND b.quantity > 0 GROUP BY 1, 2`,
+    )
+    .bind(JSON.stringify(codes))
+    .all<{ code: string; city: string | null; held: number }>();
   return new Map(results.map((row) => [`${row.code}|${row.city ?? ""}`, row.held]));
 }
 
@@ -130,46 +107,4 @@ export async function fitsAtRisk(db: D1Database, today: string, days: number): P
   const coded = await codedFits(db, results);
   const codes = [...new Set(coded.flatMap((each) => each.code ?? []))];
   return risksOf(coded, await heldByCity(db, codes));
-}
-
-/** The days ahead from `today`: every stock code's expected use by city, and the fits at risk. */
-export async function stockDemand(
-  db: D1Database,
-  today: string,
-  days: number,
-): Promise<{ readonly demand: Demand[]; readonly atRisk: AtRisk[] }> {
-  const { from, to } = weeksAhead(today, days);
-  const { used, fits } = await readAll(db, {
-    used: read<{ code: string; city: string | null; expected: number }>(
-      db
-        .prepare(
-          `SELECT u.consumable_code AS code, ${CITY} AS city, SUM(u.quantity) AS expected
-         FROM appointments a
-         JOIN consumable_usage u ON u.visit_type = a.type AND u.tier = ${tierOf("a.tier")}
-         WHERE ${bookedAhead("a")}
-         GROUP BY 1, 2`,
-        )
-        .bind(from, to),
-    ),
-    fits: read<FitRow>(fitsStatement(db, from, to)),
-  });
-  const coded = await codedFits(db, fits);
-  const held = await heldByCity(db, null);
-  const expected = new Map<string, number>();
-  for (const row of used) {
-    expected.set(`${row.code}|${row.city ?? ""}`, row.expected);
-  }
-  for (const { fit, code } of coded) {
-    const key = `${code ?? ""}|${fit.city ?? ""}`;
-    if (code !== null) expected.set(key, (expected.get(key) ?? 0) + 1);
-  }
-  const atRisk = risksOf(coded, held);
-  const demand = [...expected].map(([key, quantity]): Demand => {
-    const [code = "", city = ""] = key.split("|");
-    return { code, city: city === "" ? null : city, expected: quantity, held: held.get(key) ?? 0 };
-  });
-  return {
-    demand: demand.sort((a, b) => a.code.localeCompare(b.code) || (a.city ?? "").localeCompare(b.city ?? "")),
-    atRisk,
-  };
 }

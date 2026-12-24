@@ -1,12 +1,13 @@
-// What the weeks ahead will use (src/domain/purchasing/stock-demand.ts), and opening counts with a lot
+// The fits at risk and the kits short in the weeks ahead (src/domain/purchasing/), and opening counts with a lot
 // (docs/decisions/0160-demand-and-opening-counts.md). NOW is Monday 21 September 2026, 12 noon in India.
 //
-// What these hold: the visits booked in the next four weeks expect their services' use, by city, beside what the city
-// holds; each fit expects the hair system made to its client's profile, and is at risk where its city holds too few
-// or its client has no profile; and a count that finds more than was held can put it in a lot, with its expiry.
+// What these hold: each kit is short by the use its technician's allotted visits expect; each fit expects the hair
+// system made to its client's profile, and is at risk where its city holds too few or its client has no profile; and a
+// count that finds more than was held can put it in a lot, with its expiry.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { fitsAtRisk } from "../../../src/domain/purchasing/stock-demand.ts";
 import { refreshStockRisks } from "../../../src/domain/inventory/stock-risks.ts";
 import { NOW, markDatabase, request } from "../helpers.ts";
 import { aHairProfile } from "../fixtures/index.ts";
@@ -15,12 +16,7 @@ import { STOCK_WATCH } from "../../../src/policy/stock.ts";
 
 let job: Working;
 
-interface Demand {
-  demand: { consumable_code: string; city: string | null; expected: number; held: number }[];
-  at_risk: { appointment_id: string; city: string | null; consumable_code: string | null }[];
-}
-
-const demand = async (): Promise<Demand> => (await request(job.ops, "/api/stock/demand")).json<Demand>();
+const atRisk = () => fitsAtRisk(env.DB, "2026-09-21", STOCK_WATCH.demand_days);
 
 const SPEC = {
   product: "essential",
@@ -69,13 +65,6 @@ beforeEach(async () => {
 });
 
 describe("the weeks ahead", () => {
-  it("expects each booked visit's use in its city, beside what the city holds", async () => {
-    await job.opsPost("/api/stock/deliveries", { consumable_code: "solvent", quantity: 100 });
-    await job.opsPost("/api/stock/transfers", { consumable_code: "solvent", quantity: 4, from: "central", to: IMRAN });
-    const { demand: rows } = await demand();
-    expect(rows).toContainEqual({ consumable_code: "solvent", city: "Gurgaon", expected: 10, held: 4 });
-  });
-
   // A kit is named only for visits allotted at the lock (docs/decisions/0308-the-inventory-screens-to-the-22-november-redesign.md).
   it("names a kit short for its technician's visits already allotted, and not for a draft the plan may still move", async () => {
     await job.opsPost("/api/stock/deliveries", { consumable_code: "solvent", quantity: 100 });
@@ -94,7 +83,7 @@ describe("the weeks ahead", () => {
     expect((await short()).kits_short).toEqual([]);
   });
 
-  it("reads a kit below nothing as holding none, as the city's own figure does", async () => {
+  it("reads a kit below nothing as holding none", async () => {
     await job.opsPost("/api/stock/deliveries", { consumable_code: "solvent", quantity: 100 });
     await job.opsPost("/api/stock/transfers", { consumable_code: "solvent", quantity: 4, from: "central", to: IMRAN });
     await env.DB.prepare("UPDATE stock_balances SET quantity = -3 WHERE place = ?1").bind(IMRAN).run();
@@ -102,7 +91,7 @@ describe("the weeks ahead", () => {
     expect(kits_short).toEqual([expect.objectContaining({ technician_id: IMRAN, expected: 10, held: 0 })]);
   });
 
-  it("expects the hair system made to each fit's profile, and marks a fit at risk where its city holds too few", async () => {
+  it("marks a fit at risk where its city holds too few of the hair system made to its client's profile", async () => {
     const added = await job.opsPost("/api/hair-systems", { ...SPEC, unit_cost: 1_200_000 });
     expect(added.status).toBe(200);
     const code = (await added.json<{ code: string }>()).code;
@@ -116,16 +105,14 @@ describe("the weeks ahead", () => {
       .run();
     await fitBooked("fit-2", "44444444-4444-4444-8444-444444444442");
 
-    const ahead = await demand();
-    expect(ahead.demand).toContainEqual({ consumable_code: code, city: "Gurgaon", expected: 1, held: 0 });
-    expect(ahead.at_risk).toEqual([
-      { appointment_id: "fit-1", window_start: "2026-09-24T05:30:00.000Z", city: "Gurgaon", consumable_code: code },
-      { appointment_id: "fit-2", window_start: "2026-09-24T05:30:00.000Z", city: "Gurgaon", consumable_code: null },
+    expect(await atRisk()).toEqual([
+      { appointmentId: "fit-1", date: "2026-09-24T05:30:00.000Z", city: "Gurgaon", code },
+      { appointmentId: "fit-2", date: "2026-09-24T05:30:00.000Z", city: "Gurgaon", code: null },
     ]);
 
     await job.opsPost("/api/stock/deliveries", { consumable_code: code, quantity: 2 });
     await job.opsPost("/api/stock/transfers", { consumable_code: code, quantity: 1, from: "central", to: IMRAN });
-    expect((await demand()).at_risk.map((fit) => fit.appointment_id)).toEqual(["fit-2"]);
+    expect((await atRisk()).map((fit) => fit.appointmentId)).toEqual(["fit-2"]);
   });
 
   it("names a kit short of the hair system its technician's allotted fit is made to, until the kit holds it", async () => {
@@ -180,7 +167,7 @@ describe("a replacement", () => {
         .run();
     }
     // Both wear Essential: one books Natural for its replacement, the other books none and keeps Essential.
-    expect((await demand()).at_risk.map((fit) => [fit.appointment_id, fit.consumable_code])).toEqual([
+    expect((await atRisk()).map((fit) => [fit.appointmentId, fit.code])).toEqual([
       ["rep-1", natural],
       ["rep-2", essential],
     ]);

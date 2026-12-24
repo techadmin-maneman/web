@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, IMRAN, json, STOCK, type Answers } from "./fixtures.ts";
-import { NO_DEMAND, NOTHING_TO_SEND } from "./stock-fixtures.ts";
+import { NOTHING_TO_SEND } from "./stock-fixtures.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 
 const words = stock.upload;
@@ -18,7 +18,6 @@ const HEAD = "Movement,Place ID,Place,Item code,Item,On hand,Quantity,To place,L
 async function uploading(page: Page, extra: Answers = {}) {
   await answer(page, {
     "GET /api/stock": json(STOCK),
-    "GET /api/stock/demand": json(NO_DEMAND),
     "GET /api/stock/to-send": json(NOTHING_TO_SEND),
     ...extra,
   });
@@ -194,7 +193,6 @@ test("says what a file that is not the template waits for, and lets go of a file
 test("keeps Record a movement to the places one's role records at, as the file is", async ({ page }) => {
   await answer(page, {
     "GET /api/stock": json({ ...STOCK, recordable_places: [IMRAN] }),
-    "GET /api/stock/demand": json(NO_DEMAND),
     "GET /api/stock/to-send": json(NOTHING_TO_SEND),
   });
   await page.goto("/stock/on-hand");
@@ -209,7 +207,6 @@ test("keeps Record a movement to the places one's role records at, as the file i
 test("offers a transfer between the places one's role records at, and those alone", async ({ page }) => {
   await answer(page, {
     "GET /api/stock": json({ ...STOCK, recordable_places: ["central", IMRAN] }),
-    "GET /api/stock/demand": json(NO_DEMAND),
     "GET /api/stock/to-send": json(NOTHING_TO_SEND),
   });
   await page.goto("/stock/on-hand");
@@ -227,7 +224,6 @@ test("offers a transfer between the places one's role records at, and those alon
 test("offers neither drawer to one who may record at no place in use", async ({ page }) => {
   await answer(page, {
     "GET /api/stock": json({ ...STOCK, recordable_places: [] }),
-    "GET /api/stock/demand": json(NO_DEMAND),
     "GET /api/stock/to-send": json(NOTHING_TO_SEND),
   });
   await page.goto("/stock/on-hand");

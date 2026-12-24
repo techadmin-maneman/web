@@ -1,6 +1,7 @@
 // Stock · On hand (docs/decisions/0159-stock-views-and-expiry.md): what is held, a row an item that opens to the places
 // keeping it, or a row a place that opens to its items. The search and the lists narrow what is kept, and what is left
-// is summed.
+// is summed. A place low or out has a button that sends or orders what it asks for
+// (docs/decisions/0451-what-to-send-or-order.md, point 11).
 
 import { Badge } from "@maneman/ui/Badge";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -9,7 +10,7 @@ import { ListRow, ListRows, type EndTone } from "@maneman/ui/ListRow";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
 import { Segmented } from "@maneman/ui/Segmented";
-import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
+import { ACTIONS, CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
 import { ListTotal, Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { WholeWords } from "@maneman/ui/WholeWords";
@@ -19,16 +20,19 @@ import { addDays, indiaDate, listDate } from "@maneman/web-kit/dates";
 import { sumOf } from "@maneman/web-kit/figures";
 import { amountsWhole, dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { roundRupees } from "@maneman/web-kit/money";
+import type { ReactNode, RefObject } from "react";
 import type { Stock } from "../api.ts";
 import { shell } from "../content/shell.ts";
 import { stockPlaces } from "../content/stock-places.ts";
 import { stock as copy } from "../content/stock.ts";
+import { stockToSend } from "../content/stock-to-send.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useIsPhone } from "../lib/media.ts";
 import {
   groupsOf,
   needsOf,
   placeOrder,
+  pressing,
   statesOf,
   valueOf,
   type Group,
@@ -37,6 +41,7 @@ import {
 } from "./kept-stock.ts";
 import { placeName } from "./StockForm.tsx";
 import { StateBadge, type State } from "./stock-state.tsx";
+import { ActsCell, type Act } from "./to-send-parts.tsx";
 import type { Costs } from "./useCosts.ts";
 import styles from "./on-hand.module.css";
 
@@ -65,14 +70,11 @@ export function OnHandSwitch(props: {
 
 /**
  * As the table narrows, when it was last counted goes beneath a row's name, then what is on its way beneath what is
- * held, then when that soonest expires.
+ * held, then when that soonest expires and its value.
  */
-const COUNTED = "first";
+const COUNTED = "early";
 const COMING = "second";
 const EXPIRES = "third";
-
-/** The most pressing first: any below zero, then by how many are out, then low. */
-const pressing = (group: Group): number => needsOf(group.kept).reduce((sum, count) => sum * 1000 + count, 0);
 
 const standing = ({ kept }: Group): string =>
   copy.standing(statesOf(kept).map(({ state, count }) => ({ word: state.word, count })));
@@ -88,6 +90,8 @@ interface View {
   readonly by: StockView;
   readonly stock: Stock;
   readonly costs: Costs;
+  /** What a place's button does about an item; null for those who may neither send nor order, who have no column. */
+  readonly actsOf: ((kept: Kept) => readonly Act[]) | null;
 }
 
 const heldIn = ({ by }: View, { item, kept }: Group): string =>
@@ -187,15 +191,20 @@ function columnsOf(view: View): readonly Column<Group>[] {
       ...(costs === "failed" ? {} : { total }),
       figure: true,
       className: styles.value,
+      givesWay: EXPIRES,
     },
   ];
 }
+
+/** At cost, in a line of a row's detail; null where there is none to say. */
+const valueLine = ({ costs }: View, kept: readonly Kept[]): string | null =>
+  costs !== null && typeof costs === "object" ? roundRupees(valueOf(kept, costs.at)) : null;
 
 /** At cost: nothing while the costs load, so the column keeps its place. */
 function Value({ kept, costs }: { readonly kept: readonly Kept[]; readonly costs: Costs }) {
   if (costs === null) return null;
   return (
-    <td className={FIGURE}>
+    <td className={classes(FIGURE, givesWay(EXPIRES))}>
       {costs === "failed" && <NoValue />}
       {typeof costs === "object" && roundRupees(valueOf(kept, costs.at))}
     </td>
@@ -235,15 +244,17 @@ interface BeneathHeldProps {
   readonly stock: Stock;
   readonly coming: string | null;
   readonly expires: string | null;
+  readonly value: string | null;
 }
 
-/** What is on its way and when what is held soonest expires, once their own columns have given way. */
-function BeneathHeld({ stock, coming, expires }: BeneathHeldProps) {
+/** What is on its way, when what is held soonest expires and its value, once their own columns have given way. */
+function BeneathHeld({ stock, coming, expires, value }: BeneathHeldProps) {
   const expiry = expiryLine(stock, expires);
   return (
     <>
       {coming !== null && <CellDetail once={COMING}>{copy.phone.onItsWay(coming)}</CellDetail>}
       {expiry !== null && <CellDetail once={EXPIRES}>{expiry}</CellDetail>}
+      {value !== null && <CellDetail once={EXPIRES}>{value}</CellDetail>}
     </>
   );
 }
@@ -267,7 +278,7 @@ function KeptRow({ view, kept }: { readonly view: View; readonly kept: Kept }) {
           <td className={FIGURE}>
             {copy.held(kept.quantity, kept.item)}
             {kept.reserved > 0 && <CellDetail>{copy.reserved(kept.reserved)}</CellDetail>}
-            <BeneathHeld stock={stock} coming={coming} expires={kept.expires} />
+            <BeneathHeld stock={stock} coming={coming} expires={kept.expires} value={valueLine(view, [kept])} />
           </td>
           <td className={classes(FIGURE, givesWay(COMING))}>{coming ?? <NoValue />}</td>
           <td>
@@ -278,6 +289,7 @@ function KeptRow({ view, kept }: { readonly view: View; readonly kept: Kept }) {
           </td>
           <td className={givesWay(COUNTED)}>{counted ?? copy.neverCounted}</td>
           <Value kept={[kept]} costs={costs} />
+          {view.actsOf !== null && <ActsCell acts={view.actsOf(kept)} />}
         </>
       }
     />
@@ -297,13 +309,18 @@ interface Drawn {
 }
 
 function DeskTable({ view, table, opened }: Drawn) {
-  const { by, stock, costs } = view;
+  const { by, stock, costs, actsOf } = view;
   return (
     <TableScroll labelledBy="stock-on-hand">
       <Table fixed>
         <thead>
           <tr>
             <SortHeads view={table} />
+            {actsOf !== null && (
+              <th scope="col" className={classes(ACTIONS, styles.acts)}>
+                {stockToSend.columns.action}
+              </th>
+            )}
           </tr>
         </thead>
         {table.shown.map((group) => {
@@ -319,7 +336,12 @@ function DeskTable({ view, table, opened }: Drawn) {
                 <>
                   <td className={FIGURE}>
                     {heldIn(view, group)}
-                    <BeneathHeld stock={stock} coming={coming} expires={soonest(group)} />
+                    <BeneathHeld
+                      stock={stock}
+                      coming={coming}
+                      expires={soonest(group)}
+                      value={valueLine(view, group.kept)}
+                    />
                   </td>
                   <td className={classes(FIGURE, givesWay(COMING))}>{coming ?? <NoValue />}</td>
                   <td>{standing(group)}</td>
@@ -330,6 +352,7 @@ function DeskTable({ view, table, opened }: Drawn) {
                     {by === "place" && (counted === null ? copy.neverCounted : countedOn(stock, counted))}
                   </td>
                   <Value kept={group.kept} costs={costs} />
+                  {actsOf !== null && <td className={ACTIONS} />}
                 </>
               }
             >
@@ -339,7 +362,7 @@ function DeskTable({ view, table, opened }: Drawn) {
             </ExpandRows>
           );
         })}
-        <TableTotal view={table} />
+        <TableTotal view={table} after={actsOf === null ? 0 : 1} />
       </Table>
     </TableScroll>
   );
@@ -351,6 +374,12 @@ const endToneOf = (state: State | null): EndTone => {
 };
 
 const BELOW = { rule: "warning" } as const;
+
+/** On a phone the row itself opens the drawer. */
+function pressOf(acts: readonly Act[]) {
+  const [act] = acts;
+  return act !== undefined && "press" in act ? { chevron: true, onClick: act.press } : {};
+}
 
 /** A place's phone row of an item, or an item's of a place: how it stands at the end, else what is held. */
 function KeptListRow({ view, kept }: { readonly view: View; readonly kept: Kept }) {
@@ -373,12 +402,12 @@ function KeptListRow({ view, kept }: { readonly view: View; readonly kept: Kept 
       end={state?.word ?? amountsWhole(held)}
       endTone={endToneOf(state)}
       {...(state?.need === "below" ? BELOW : {})}
+      {...pressOf(view.actsOf?.(kept) ?? [])}
     />
   );
 }
 
 function PhoneList({ view, table, opened }: Drawn) {
-  const { costs } = view;
   return (
     <>
       <ListRows label={copy.onHand} inPanel>
@@ -395,7 +424,7 @@ function PhoneList({ view, table, opened }: Drawn) {
                   coming === null ? null : copy.phone.onItsWay(coming),
                   standing(group) || null,
                   view.by === "item" && group.item.retired ? copy.retired : null,
-                  costs !== null && typeof costs === "object" ? roundRupees(valueOf(group.kept, costs.at)) : null,
+                  valueLine(view, group.kept),
                 ),
               )}
               label={groupName(view, group)}
@@ -437,9 +466,18 @@ function OnHandTable({ kept, view }: { readonly kept: readonly Kept[]; readonly 
   );
 }
 
-export function OnHand({ kept, ...view }: View & { readonly kept: readonly Kept[] }) {
+export function OnHand(
+  props: View & {
+    readonly kept: readonly Kept[];
+    readonly headingRef: RefObject<HTMLHeadingElement | null>;
+    /** Above the table: what did not load of it. */
+    readonly notice: ReactNode;
+  },
+) {
+  const { kept, headingRef, notice, ...view } = props;
   return (
-    <Panel titleId="stock-on-hand" title={copy.onHand}>
+    <Panel titleId="stock-on-hand" title={copy.onHand} headingRef={headingRef}>
+      {notice}
       {view.stock.consumables.length === 0 ? (
         <EmptyState look="panel" line={noItems} />
       ) : (

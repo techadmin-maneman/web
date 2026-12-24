@@ -1,5 +1,5 @@
-// Each item at each place that keeps it, which On hand (./OnHand.tsx) groups by item or by place and the figures above
-// it (./StockFigures.tsx) count. A place keeps an item it holds, one on its way there, or one with a level set for its
+// Each item at each place that keeps it, which On hand (./OnHand.tsx) groups by item or by place and the value above it
+// (./StockValue.tsx) sums. A place keeps an item it holds, one on its way there, or one with a level set for its
 // kind of place; the warehouse, where stock comes in, keeps every item still offered.
 
 import type { Loaded } from "@maneman/ui/useLoad";
@@ -79,6 +79,10 @@ const NEEDS: readonly State["need"][] = ["below", "out", "low"];
 export const needsOf = (kept: readonly Kept[]): readonly number[] =>
   NEEDS.map((need) => kept.filter(({ state }) => state?.need === need).length);
 
+/** The more pressing the higher: any below zero, then by how many are out, then low. */
+export const pressing = (group: { readonly kept: readonly Kept[] }): number =>
+  needsOf(group.kept).reduce((sum, count) => sum * 1000 + count, 0);
+
 /** The states these stand in, the most pressing first, and how many are in each. */
 export const statesOf = (kept: readonly Kept[]): readonly { readonly state: State; readonly count: number }[] =>
   NEEDS.flatMap((need) => {
@@ -100,7 +104,7 @@ export interface Group {
   readonly kept: readonly Kept[];
 }
 
-/** The rows of a view, those no longer offered or in use last. */
+/** The rows of a view, the most pressing first, and those no longer offered or in use last. */
 export function groupsOf(kept: readonly Kept[], view: StockView): readonly Group[] {
   const byItem = view === "item";
   const byName = (a: Kept, b: Kept) => inOrder(a.item.name, b.item.name);
@@ -111,9 +115,11 @@ export function groupsOf(kept: readonly Kept[], view: StockView): readonly Group
       if (first === undefined) return [];
       return [{ key, item: first.item, place: first.place, kept: each.sort(byItem ? byPlace : byName) }];
     })
-    .sort((a, b) =>
-      byItem
-        ? Number(a.item.retired) - Number(b.item.retired) || inOrder(a.item.name, b.item.name)
-        : Number(b.place.active) - Number(a.place.active) || inOrder(placeOrder(a.place), placeOrder(b.place)),
+    .sort(
+      (a, b) =>
+        pressing(b) - pressing(a) ||
+        (byItem
+          ? Number(a.item.retired) - Number(b.item.retired) || inOrder(a.item.name, b.item.name)
+          : Number(b.place.active) - Number(a.place.active) || inOrder(placeOrder(a.place), placeOrder(b.place))),
     );
 }

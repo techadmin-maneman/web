@@ -45,7 +45,7 @@ function kindOf(lines: readonly Line[]): "transfer" | "order" | "both" {
   return kinds.size === 2 ? "both" : ([...kinds][0] ?? "transfer");
 }
 
-/** Beneath a line's item: the labels it sends, whom an order is for, or what is held of what visits need. */
+/** Beneath a line's item: the labels it sends, whom an order is for, or what is held there, of what visits need. */
 function LineDetail({ stock, pieces, line }: Omit<Drawn, "onLine"> & { readonly line: Line }) {
   const { move } = line;
   const { need, lead_days: lead, needed_on: day } = move;
@@ -73,9 +73,12 @@ function LineDetail({ stock, pieces, line }: Omit<Drawn, "onLine"> & { readonly 
       </CellDetail>
     );
   }
-  if (need === null) return null;
-  const whose = need.of === "city" ? need.city : reaches(move);
-  return <CellDetail>{stockToSend.has(need, whose, skuOf(stock, move.consumable_code))}</CellDetail>;
+  const item = skuOf(stock, move.consumable_code);
+  if (need !== null) {
+    return <CellDetail>{stockToSend.has(need, need.of === "city" ? need.city : reaches(move), item)}</CellDetail>;
+  }
+  if (move.to === null) return null;
+  return <CellDetail>{copy.holds(move.to.name, freeAt(stock, move.consumable_code, move.to.id), item)}</CellDetail>;
 }
 
 function LineBox({ line, onLine, ...drawn }: Drawn & { readonly line: Line }) {

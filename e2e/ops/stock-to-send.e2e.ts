@@ -6,6 +6,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fails, json } from "./fixtures.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
+import { expectSending, heldBack } from "./form-drawer.ts";
 import { NOTHING_TO_SEND, posted, viewTabs } from "./stock-fixtures.ts";
 import { FIT_CLIENT, LATE_ORDER, LATE_TRANSFER, openToSend, SHORT_STOCK, TO_SEND } from "./stock-to-send-fixtures.ts";
 import { expectTableFits } from "./table-fits.ts";
@@ -199,6 +200,42 @@ test("says why a transfer could not be sent back", async ({ page }) => {
     .getByRole("button", { name: stockTransit.sendBackLabel("Tape strips", WAREHOUSE) })
     .click();
   await expect(page.getByText(stockTransit.errors.transfer_settled).first()).toBeVisible();
+});
+
+test("receives a transfer short, saying what was lost on the way, and why it was refused", async ({ page }) => {
+  let tries = 0;
+  const receiving = heldBack(json(WITHOUT_LATE));
+  // A tape SKU of ten strips: what was sent whole is counted in as SKUs.
+  const rolls = SHORT_STOCK.consumables.map((each) =>
+    each.code === "tape" ? { ...each, sku: "roll", sku_size: 10 } : each,
+  );
+  await openToSend(page, {
+    "GET /api/stock": json({ ...SHORT_STOCK, consumables: rolls }),
+    [`POST /api/stock/transfers/${LATE_TRANSFER}/receive`]: (route) => {
+      tries += 1;
+      return tries === 1 ? fails(403, "not_permitted")(route) : receiving.reply(route);
+    },
+  });
+  const what = stockTransit.receiveLabel("Tape strips", "Rohit Sinha");
+  await panel(page).getByRole("button", { name: what }).click();
+  const drawer = page.getByRole("dialog", { name: what });
+  await expect(drawer).toContainText(stockTransit.sentFrom(WAREHOUSE));
+  const arrived = drawer.getByLabel(stock.record.inUnit(stockTransit.arrived, "rolls"));
+  await expect(arrived).toHaveValue("2");
+  await arrived.fill("1");
+  await expect(drawer).toContainText(stockTransit.short("1 roll"));
+  await drawer.getByLabel(stockTransit.note).fill("Box dented.");
+  expect(await axeViolations(page)).toEqual([]);
+  await drawer.getByRole("button", { name: stockTransit.confirm }).click();
+  await expect(drawer.getByText(stockTransit.errors.not_permitted, { exact: true })).toBeVisible();
+  await expect(drawer.getByLabel(stockTransit.note)).toHaveValue("Box dented.");
+
+  const received = posted(page, `/${LATE_TRANSFER}/receive`);
+  await drawer.getByRole("button", { name: stockTransit.confirm }).click();
+  expect((await received).postDataJSON()).toEqual({ received: 10, note: "Box dented." });
+  await expectSending(drawer);
+  receiving.release();
+  await expect(drawer).toHaveCount(0);
 });
 
 test("shows the list with no buttons to one who may only look", async ({ page }) => {

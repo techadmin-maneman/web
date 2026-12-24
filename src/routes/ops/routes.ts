@@ -293,7 +293,7 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   registerOpsStockTransit,
   // Movements from a file (docs/decisions/0349-stock-movements-from-a-file.md).
   registerOpsStockMovements,
-  // What the weeks ahead will use (docs/decisions/0160-demand-and-opening-counts.md).
+  // The kits short for the visits allotted to them (docs/decisions/0308-the-inventory-screens-to-the-22-november-redesign.md).
   registerOpsStockDemand,
   registerOpsStockToSend,
   // Pieces as units, and labels (docs/decisions/0161-pieces-as-units.md).

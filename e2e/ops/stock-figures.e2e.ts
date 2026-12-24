@@ -1,11 +1,10 @@
-// Above Stock's On hand, the redesign's figures alone (docs/decisions/0308-the-inventory-screens-to-the-22-november-redesign.md):
-// the items to reorder where the table looks, the kits short for their technicians' allotted visits by name, and the
-// stock's value at cost for those who may read unit costs. Every name and number here is made up.
+// Above Stock's On hand, its value at cost, for those who may read unit costs; and Stock's views in the trail. Every name
+// and number here is made up.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, CONSUMABLES, IMRAN, json, STOCK, type Answers, type OpsReply } from "./fixtures.ts";
+import { answer, CONSUMABLES, json, STOCK, type Answers, type OpsReply } from "./fixtures.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { roundRupees } from "../../packages/web-kit/money.ts";
 import { heldRow, NOTHING_TO_SEND, onHand } from "./stock-fixtures.ts";
@@ -14,22 +13,6 @@ import { shell } from "../../apps/ops/src/content.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
 
 const words = stock.figures;
-
-const AHEAD = {
-  days: 28,
-  demand: [],
-  at_risk: [],
-  kits_short: [
-    {
-      technician_id: IMRAN,
-      technician: "Imran Qureshi",
-      city: "Gurgaon",
-      consumable_code: "solvent",
-      expected: 40,
-      held: 25,
-    },
-  ],
-} satisfies OpsReply<"/api/stock/demand">;
 
 /** Someone who may run Stock but not read unit costs: every call but the items' own read. */
 const NO_COSTS = json({
@@ -48,7 +31,6 @@ const NO_COSTS = json({
 async function open(page: Page, extra: Answers = {}): Promise<void> {
   await answer(page, {
     "GET /api/stock": json(STOCK),
-    "GET /api/stock/demand": json(AHEAD),
     "GET /api/stock/to-send": json(NOTHING_TO_SEND),
     "GET /api/consumables": json(CONSUMABLES),
     ...extra,
@@ -60,31 +42,17 @@ async function open(page: Page, extra: Answers = {}): Promise<void> {
 /** A figure's tile, by its name. */
 const tile = (page: Page, name: string) => page.getByText(name, { exact: true }).locator("..");
 
-test("says what to reorder, the kits short by name, and the stock's value at cost", async ({ page }) => {
+test("says the stock's value at cost, over the table's own total", async ({ page }) => {
   await open(page);
   const value = STOCK.holdings.reduce((sum, holding) => {
     const item = CONSUMABLES.consumables.find((each) => each.code === holding.consumable_code);
     return item === undefined ? sum : sum + (Math.max(holding.quantity, 0) * item.sku_cost) / item.sku_size;
   }, 0);
-  await expect(tile(page, words.kitsShort)).toContainText("1");
-  await expect(tile(page, words.kitsShort)).toContainText("Imran Qureshi");
   await expect(tile(page, words.value)).toContainText(roundRupees(value));
   await expect(tile(page, words.value)).toContainText(words.atCost);
-  await expect(tile(page, words.reorder)).toBeVisible();
-  expect(await axeViolations(page)).toEqual([]);
-});
-
-test("names the first kit short and how many more, on one line", async ({ page }) => {
-  const second = { ...AHEAD.kits_short[0], technician_id: "tech-2", technician: "Sameer Bhatt" };
-  await open(page, { "GET /api/stock/demand": json({ ...AHEAD, kits_short: [...AHEAD.kits_short, second] }) });
-  await expect(tile(page, words.kitsShort)).toContainText(words.kitsNamed("Imran Qureshi", 1));
-});
-
-test("counts the items to reorder at any place, the value over the table's own total", async ({ page }) => {
-  await open(page);
-  await expect(tile(page, words.reorder).getByText("2", { exact: true })).toBeVisible();
-  const total = heldRow(page, "Total").getByRole("cell").last();
+  const total = heldRow(page, "Total").getByRole("cell").nth(-2);
   await expect(tile(page, words.value)).toContainText((await total.textContent()) ?? "none");
+  expect(await axeViolations(page)).toEqual([]);
 });
 
 test("shows the stock's value to nobody who may not read unit costs, and reads none for them", async ({ page }) => {
@@ -93,7 +61,7 @@ test("shows the stock's value to nobody who may not read unit costs, and reads n
     if (new URL(request.url()).pathname === "/api/consumables") asked.push(request.url());
   });
   await open(page, { "GET /api/whoami": NO_COSTS });
-  await expect(tile(page, words.reorder)).toBeVisible();
+  await expect(heldRow(page, "Tape strips")).toBeVisible();
   await expect(page.getByText(words.value, { exact: true })).toHaveCount(0);
   await expect(onHand(page).getByRole("columnheader", { name: stock.columns.value })).toHaveCount(0);
   expect(asked).toEqual([]);
@@ -102,12 +70,7 @@ test("shows the stock's value to nobody who may not read unit costs, and reads n
 test("says where the costs did not load, rather than waiting on them", async ({ page }) => {
   await open(page, { "GET /api/consumables": (route) => route.abort() });
   await expect(tile(page, words.value)).toContainText(words.unread);
-  await expect(heldRow(page, "Tape strips").getByRole("cell").last()).toHaveText("—None");
-});
-
-test("says where the weeks ahead did not load, rather than waiting on the kits short", async ({ page }) => {
-  await open(page, { "GET /api/stock/demand": (route) => route.abort() });
-  await expect(tile(page, words.kitsShort)).toContainText(words.unreadKits);
+  await expect(heldRow(page, "Tape strips").getByRole("cell").nth(-2)).toHaveText("—None");
 });
 
 test("stands a view of Stock's beneath Stock in the trail, as the redesign's Inventory / Stock / Expiring", async ({

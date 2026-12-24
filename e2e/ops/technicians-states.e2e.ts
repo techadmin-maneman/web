@@ -44,8 +44,6 @@ const PAY = {
 /** Seventeen tape strips for Imran's allotted visits, against none held as the demand read it. */
 const SHORT = {
   days: 28,
-  demand: [],
-  at_risk: [],
   kits_short: [
     {
       technician_id: IMRAN,
