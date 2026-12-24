@@ -75,8 +75,8 @@
     }
 
     /* Beside a mark or an action a phone's line is this short, and at text a third larger shorter still: its longest word
-       is still whole. */
-    @container page-heading (width < 8rem) {
+       is still whole. "Technicians" and "commission" are 8rem wide. */
+    @container page-heading (width < 8.5rem) {
       .heading .title.long {
         font-size: var(--fs-18);
       }

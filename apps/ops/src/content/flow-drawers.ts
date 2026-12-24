@@ -2,6 +2,7 @@
 
 import { indiaClock } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { flowPage, tree } from "./flows.ts";
 import { listed } from "./said.ts";
 
@@ -287,6 +288,9 @@ export const editing = {
     not_changeable: "This flow can’t be changed.",
     not_ready: "A check isn’t met, so it wasn’t published.",
     invalid_request: "That part of the flow is locked.",
+    not_permitted: NOT_PERMITTED,
+    offline: OFFLINE,
+    unconfirmed: UNCONFIRMED,
     unknown: "That didn’t save. Try again.",
   },
 };

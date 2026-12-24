@@ -309,8 +309,13 @@ test("keeps a page's title on one line beside its button at text a third larger"
   const title = page.getByRole("heading", { level: 1, name: opsCopy.technicians.title });
   await expect(page.getByRole("main").getByRole("button", { name: opsCopy.technicians.add.open })).toBeVisible();
   const one = await title.boundingBox();
-  await page.setViewportSize({ width: 300, height: 650 });
-  expect((await title.boundingBox())?.height).toBe(one?.height);
+  // Every width between, as a scroll bar takes its own from the line on some machines and not on others.
+  const broken: number[] = [];
+  for (let width = PHONE.width; width >= 300; width -= 5) {
+    await page.setViewportSize({ width, height: 650 });
+    if ((await title.boundingBox())?.height !== one?.height) broken.push(width);
+  }
+  expect(broken).toEqual([]);
 });
 
 // A record's one button takes a line of its own there; a Settings page's, whose arrow back is narrow, does not.

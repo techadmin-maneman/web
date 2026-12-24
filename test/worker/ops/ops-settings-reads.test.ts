@@ -158,7 +158,9 @@ describe("the store a request reads", () => {
   it("reads one row, however many inputs are set", async () => {
     await post("/api/settings/checkin_radius_m", { value: 150 });
     await post("/api/settings/address_unlock_hour", { value: 19 });
-    await post("/api/settings/booking_days", { value: { ...NEXT_VISIT_DAYS, horizon: 60 } });
+    // The service reminder's days are the flow's to hold, and Settings refuses them.
+    const { reminder_before_due: _, ...days } = NEXT_VISIT_DAYS;
+    await post("/api/settings/booking_days", { value: { ...days, horizon: 60 } });
 
     const rowsRead = countRowsRead();
     const inputs = await readOpsInputs(env.DB, NOW);

@@ -50,6 +50,9 @@ const HANDLED: Readonly<Record<string, string>> = {
   "flow_steps_done.run_id -> flow_runs": "deleted first, in the same batch",
   "calls.flow_run_id -> flow_runs": "blanked first, in the same batch",
   "outbound_messages.flow_run_id -> flow_runs": "blanked first, in the same batch",
+  // A flow's draft put aside (src/domain/flows/drafts.ts).
+  "flow_runs.flow_id -> flow_versions": "a run names a version that went live, and only a draft that never did goes",
+  "flow_runs.version -> flow_versions": "a run names a version that went live, and only a draft that never did goes",
   "chat_messages.conversation_id -> conversations": "deleted first, in the same batch",
   "city_matters.conversation_id -> conversations": "kept: not deleted while one names it",
   "client_reports.conversation_id -> conversations": "kept: not deleted while a report names it",

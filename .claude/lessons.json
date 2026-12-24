@@ -5661,7 +5661,7 @@
    "automate": "test"
   },
   {
-   "id": "M515",
+   "id": "M517",
    "class": "a11y",
    "triggers": [
     "focus"
@@ -5674,7 +5674,20 @@
    "automate": "test"
   },
   {
-   "id": "M516",
+   "id": "M515",
+   "class": "visual",
+   "triggers": [
+    "style"
+   ],
+   "check": "automated",
+   "text": "a size that turns at a container's width is measured at every width between, never at the narrowest alone: a scroll bar takes 15 px of the line on one machine and none on CI, so a title that broke from 315 to 330 passed at 300 here and failed there",
+   "source": "PR-32-CI",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/phones.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M518",
    "class": "logic",
    "triggers": [
     "list"
@@ -5687,7 +5700,7 @@
    "automate": "test"
   },
   {
-   "id": "M517",
+   "id": "M519",
    "class": "ui",
    "triggers": [
     "focus"
@@ -5700,7 +5713,7 @@
    "automate": "test"
   },
   {
-   "id": "M518",
+   "id": "M520",
    "class": "ui",
    "triggers": [
     "list"
@@ -5713,7 +5726,7 @@
    "automate": "test"
   },
   {
-   "id": "M519",
+   "id": "M521",
    "class": "ui",
    "triggers": [
     "focus"
@@ -5726,7 +5739,7 @@
    "automate": "test"
   },
   {
-   "id": "M520",
+   "id": "M522",
    "class": "logic",
    "triggers": [
     "api",
@@ -5737,6 +5750,20 @@
    "source": "PR-33-round-1",
    "added": "2026-12-24",
    "ref": "test/worker/messages/message-words-routes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M516",
+   "class": "ci",
+   "triggers": [
+    "data",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a new DELETE, a map of refusals or a figure taken out of a setting trips tests that import none of it: run by name foreign-keys, ops-error-maps and every worker test that posts that setting (git grep its name in test/), as a reach by imports lists none of them",
+   "source": "PR-32-CI",
+   "added": "2026-12-24",
+   "ref": "test/node/database/foreign-keys.test.ts",
    "automate": "test"
   }
  ]

@@ -17,6 +17,7 @@ import { answer, empty, fails, json, type Answers } from "./fixtures.ts";
 import { drafted, OPEN, wordsAsked } from "./fixtures/flows.ts";
 import { holding } from "./fixtures/whoami.ts";
 import { expectSending, heldBack } from "./form-drawer.ts";
+import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
 import { drawers, editing as words, supersededBy } from "../../apps/ops/src/content/flow-drawers.ts";
 import { flowChanges } from "../../src/policy/flow-diff.ts";
 import { FlowDefinition } from "../../src/policy/flows.ts";
@@ -591,6 +592,21 @@ test("says who changed the flow first where a row or an added step is refused, a
   await added.getByRole("textbox").or(added.getByRole("spinbutton")).fill("4");
   await button(added, words.add.wait).click();
   await expect(added).toContainText(supersededBy("Neha"));
+});
+
+test("says an edit whose answer never came may have saved, and keeps what was typed", async ({ page }) => {
+  await open(page, OPEN, () => ({ "POST /api/flows/{id}/draft": (route) => route.abort("connectionreset") }));
+  await at(page, "few_hours").click();
+  const row = drawerOf(page, drawers.titles.wait);
+  await row
+    .getByRole("button", { name: /^(Edit|Change)/ })
+    .first()
+    .click();
+  const many = row.getByRole("textbox").or(row.getByRole("spinbutton"));
+  await many.fill("5");
+  await button(row, "Save").click();
+  await expect(row).toContainText(UNCONFIRMED);
+  await expect(many).toHaveValue("5");
 });
 
 test("only reads for a Care manager", async ({ page }) => {
