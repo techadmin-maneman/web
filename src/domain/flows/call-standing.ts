@@ -74,8 +74,8 @@ export interface CallStanding {
   readonly next: (Held & { readonly set: Did | null; readonly isDraft: boolean }) | null;
   /** The words in force, then the others clients heard or that were approved before them; none before the call is. */
   readonly past: readonly CallWording[];
-  /** The key of every answer the call has had: a branch may read one, so none is given to another answer. */
-  readonly usedKeys: readonly string[];
+  /** Every answer the call has had, by its key, as it last was: a branch may read one, so no other answer takes it. */
+  readonly usedAsks: readonly CallWords["asks"][number][];
   /** The newest words as they stand, which a change names; null where there are none. */
   readonly revision: string | null;
 }
@@ -85,8 +85,8 @@ const wordingOf = (approved: readonly CallWording[], words: CallWords): CallWord
   approved.findLast((each) => sameCallWords(each.words, words));
 
 /**
- * Those in force, then each approved before them, and each after that clients heard, as where the flow went back from
- * them; newest first. None where nobody approved the ones in force.
+ * Those in force, then each approved before them, newest first, so that going back again goes further back; then each
+ * after them that clients heard, as where the flow went back from them. None where nobody approved the ones in force.
  */
 export function pastFrom(
   approved: readonly CallWording[],
@@ -95,11 +95,12 @@ export function pastFrom(
 ): readonly CallWording[] {
   const inForce = wordingOf(approved, live);
   if (inForce === undefined) return [];
-  const others = approved.filter(
-    (each) =>
-      each.version < inForce.version || (each !== inForce && heard.some((words) => sameCallWords(words, each.words))),
+  const newestFirst = approved.toReversed();
+  const before = newestFirst.filter(({ version }) => version < inForce.version);
+  const left = newestFirst.filter(
+    ({ version, words }) => version > inForce.version && heard.some((said) => sameCallWords(said, words)),
   );
-  return [inForce, ...others.toReversed()];
+  return [inForce, ...before, ...left];
 }
 
 export async function callStanding(db: D1Database, at: CallAt): Promise<CallStanding> {
@@ -108,7 +109,12 @@ export async function callStanding(db: D1Database, at: CallAt): Promise<CallStan
   const newest = wordings.at(-1) ?? null;
   const live = flow === null ? undefined : callIn(flow.live, at.step);
   const drafted = flow === null ? undefined : callIn(flow.newest, at.step);
-  const said = [...wordings.map(({ words }) => words), ...heard, ...(drafted === undefined ? [] : [drafted])];
+  // The draft's own last: its branches stand beside those.
+  const said = [
+    ...heard.toReversed(),
+    ...wordings.map(({ words }) => words),
+    ...(drafted === undefined ? [] : [drafted]),
+  ];
   const heldAs = (step: CallStep) => {
     const {
       words,
@@ -135,7 +141,7 @@ export async function callStanding(db: D1Database, at: CallAt): Promise<CallStan
     going: live === undefined ? null : heldAs(live),
     next: nextOf(),
     past: live === undefined ? [] : pastFrom(approved, live, heard),
-    usedKeys: [...new Set(said.flatMap(({ asks }) => asks.map(({ key }) => key)))],
+    usedAsks: [...new Map(said.flatMap(({ asks }) => asks.map((ask) => [ask.key, ask]))).values()],
     revision: newest?.revision ?? null,
   };
 }

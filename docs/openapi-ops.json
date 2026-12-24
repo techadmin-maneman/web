@@ -27944,14 +27944,77 @@
               ],
               "additionalProperties": false
             },
-            "description": "The words in force, then the others approved before them or heard since. Going back brings the second."
+            "description": "The words in force, then those approved before them, then any heard since. Going back brings the second."
           },
-          "used_keys": {
+          "used_asks": {
             "type": "array",
             "items": {
-              "type": "string"
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "yes_no",
+                        "day",
+                        "number",
+                        "words"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "name",
+                    "type"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "one_of"
+                      ]
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "minItems": 2
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "name",
+                    "type",
+                    "options"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
             },
-            "description": "The key of every answer the call has had. A branch may read one, so a new answer takes none of them."
+            "description": "Every answer the call has had, by its key, as it last was. A branch may read one, so a new answer takes the key of none but the one it is again: the same name and type."
           },
           "revision": {
             "anyOf": [
@@ -27993,7 +28056,7 @@
           "new",
           "standing",
           "history",
-          "used_keys",
+          "used_asks",
           "revision",
           "longest",
           "calls_on"

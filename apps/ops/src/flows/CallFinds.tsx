@@ -19,7 +19,7 @@ import { useEffect, useRef, useState } from "react";
 import { callSaid as copy } from "../content/call-said.ts";
 import { EDITING } from "../content/common.ts";
 import list from "../lib/moves.module.css";
-import { askOf, keyFor, missingIn, NEW_ASK, saysLate, saysType, typedOf, type AskTyped } from "./finds.ts";
+import { askOf, keyFor, LATES, missingIn, NEW_ASK, saysLate, saysType, typedOf, type AskTyped } from "./finds.ts";
 import { KeySelect } from "./KeySelect.tsx";
 import styles from "./step-drawer.module.css";
 
@@ -69,8 +69,8 @@ function AskBoxes(props: { control: FieldControl; typed: AskTyped; type: (next: 
 
 interface Adding {
   readonly asks: readonly Ask[];
-  /** The keys no new answer may take. */
-  readonly used: readonly string[];
+  /** The answers it has had, whose keys no other may take. */
+  readonly used: readonly Ask[];
   readonly keep: Keep<Ask[]>;
 }
 
@@ -84,7 +84,7 @@ function AddAsk({ asks, used, keep, onDone }: Adding & { readonly onDone: () => 
       boxes={["name", "choices"]}
       missing={missingIn(typed)}
       send={async () => {
-        const answer = await keep([...asks, askOf(typed, keyFor(typed.name, asks, used))]);
+        const answer = await keep([...asks, askOf(typed, keyFor(typed, asks, used))]);
         return answer.ok ? { ok: true, body: null } : answer;
       }}
       onAdded={onDone}
@@ -284,11 +284,6 @@ export function TriesRow({ step, keep }: { step: Tries; keep: Keep<Tries> | null
     </EditableRow>
   );
 }
-
-/** The lengths offered for how late a call may go, by how each reads. */
-const LATES = new Map<string, Length>(
-  ([{ hours: 4 }, { days: 1 }, { days: 2 }] satisfies Length[]).map((each) => [saysLate(each), each]),
-);
 
 /** How long after it is due the call may still go; the flow goes on without it then. */
 export function LateRow({ longest, keep }: { longest: Length; keep: Keep<Pick<Call, "longest">> | null }) {

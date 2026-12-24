@@ -55,11 +55,12 @@ const CallStandingSchema = z
     }),
     history: z.array(z.object({ words: WordsSchema, approved: ApprovedSchema }).strict()).openapi({
       description:
-        "The words in force, then the others approved before them or heard since. Going back brings the second.",
+        "The words in force, then those approved before them, then any heard since. Going back brings the second.",
     }),
-    used_keys: z.array(z.string()).openapi({
+    used_asks: z.array(WordsSchema.shape.asks.element).openapi({
       description:
-        "The key of every answer the call has had. A branch may read one, so a new answer takes none of them.",
+        "Every answer the call has had, by its key, as it last was. A branch may read one, so a new answer takes the " +
+        "key of none but the one it is again: the same name and type.",
     }),
     revision: RevisionSchema.openapi({
       description: "The newest words as they stand, which a change names; null where there are none.",
@@ -209,7 +210,7 @@ const fieldOf = (refused: CallWordRefusal): string =>
     : `${refused.at}.${refused.why}`;
 
 async function asItStands(c: Ops, { locked, ...at }: Held) {
-  const { going, next, past, usedKeys, revision } = await callStanding(c.env.DB, at);
+  const { going, next, past, usedAsks, revision } = await callStanding(c.env.DB, at);
   const standing: "draft" | "approved" = next?.isDraft === true ? "draft" : "approved";
   return {
     call: {
@@ -219,7 +220,7 @@ async function asItStands(c: Ops, { locked, ...at }: Held) {
         next === null ? null : { words: next.words, set: next.set, approved: next.approved, revision: next.revision },
       standing: next === null ? null : standing,
       history: past.map(({ words, approved }) => ({ words, approved })),
-      used_keys: [...usedKeys],
+      used_asks: [...usedAsks],
       revision,
       longest: { script: LONGEST_SCRIPT, name: LONGEST_NAME },
       calls_on: c.var.deps.calling !== null,

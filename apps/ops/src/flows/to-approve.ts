@@ -49,8 +49,11 @@ export const approveWords = (words: ReadWords) =>
     ? messageWordsApi.approve(words.message.message, words.message.revision ?? "")
     : callWordsApi.approve(words.at, words.call.revision ?? "");
 
-export const refusedWords = (words: ReadWords, answer: Failure): string =>
-  "message" in words ? errorText(copy.errors, answer) : errorText(callSaid.errors, answer);
+/** Why one of them was refused, its step named where the words are at fault: the refusal stands beneath them all. */
+export function refusedWords(words: ReadWords, answer: Failure): string {
+  const why = "message" in words ? errorText(copy.errors, answer) : errorText(callSaid.errors, answer);
+  return answer.code === "invalid_request" ? callSaid.refused(words.name, why) : why;
+}
 
 /** What is said over words that are no longer as they were read. */
 export function movedSince(now: ReadWords | undefined, seen: ReadWords): string {

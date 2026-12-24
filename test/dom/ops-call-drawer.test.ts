@@ -41,7 +41,7 @@ const live: CallStanding = {
     history: [HEARD],
     revision: GOING ?? "",
   },
-  ...{ longest: { script: 2000, name: 80 }, used_keys: ["wants_demo", "answer"], calls_on: true },
+  ...{ longest: { script: 2000, name: 80 }, used_asks: [...HEARD.words.asks, { key: "answer", name: "कौन सा", type: "day" }], calls_on: true },
 };
 const draftOf = (words: CallWords, set = NEHA, revision = DRAFT ?? ""): CallStanding => ({
   ...live,
@@ -229,7 +229,7 @@ describe("a call's new words approved", () => {
     await open(draftOf({ ...NEXT, longest: { hours: 4 } }));
     await press(copy.approve.title);
     expect(text()).toContain("Up to 4 hours later");
-    expect(text()).toContain("Up to a day later");
+    expect(text()).toContain("Until the end of that day");
   });
 
   it("show what they find out and the tries once, only where those change", async () => {

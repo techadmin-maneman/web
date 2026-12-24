@@ -296,12 +296,30 @@ describe("a call's words in its flow", () => {
     expect(await approve()).toEqual(DONE);
   });
 
-  it("tell every key an answer of the call has had", async () => {
-    const day: CallWords["asks"] = [{ key: "day", name: "Day that suits", type: "day" }];
-    await write(saying(TWO.script.en, { asks: day }));
-    await approve();
-    await publish();
-    expect((await callStanding(env.DB, AT)).usedKeys).toEqual(["wants", "day"]);
+  it("tell every answer the call has had, each as it last was", async () => {
+    const day = { key: "day", name: "Day that suits", type: "day" } as const;
+    const renamed = { key: "wants", name: "Wants to come", type: "yes_no" } as const;
+    for (const asks of [[renamed], [day]]) {
+      await write(saying(TWO.script.en, { asks }));
+      await approve();
+      await publish();
+    }
+    expect((await callStanding(env.DB, AT)).usedAsks).toEqual([renamed, day]);
+  });
+
+  it("go further back each time, and from the first on to those left", async () => {
+    for (const words of [TWO, THREE]) {
+      await write(words);
+      await approve();
+      await publish();
+    }
+    const heard: unknown[] = [];
+    for (let time = 0; time < 3; time += 1) {
+      expect(await goBack()).toEqual(DONE);
+      await publish();
+      heard.push((await said())[0]);
+    }
+    expect(heard).toEqual([EN.two, EN.one, THREE.script.en]);
   });
 
   it("are neither approved nor drafted where the flow is changed at the same moment", async () => {

@@ -40,7 +40,8 @@ function scriptRefusal(script: string, language: "en" | "hi"): Refusal | "langua
   return refused ?? (isWrittenIn(script, language) ? null : "language");
 }
 
-const isSame = (one: string, other: string): boolean => one.trim().toLowerCase() === other.trim().toLowerCase();
+/** Whether two names are one, however they are typed. */
+export const isSame = (one: string, other: string): boolean => one.trim().toLowerCase() === other.trim().toLowerCase();
 
 type Ask = CallWords["asks"][number];
 

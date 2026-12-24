@@ -14,6 +14,8 @@ import { openDialogsAsJsdomCan } from "./dialogs.ts";
 const DEMO: Ask = { key: "wants_demo", name: "Wants a demo", type: "yes_no" };
 const ABOUT: Ask = { key: "asked_about", name: "Asked about", type: "one_of", options: ["Looks", "Sport"] };
 
+const typed = (name: string, type: Ask["type"]) => ({ name, type, choices: "" });
+
 let page: HTMLDivElement;
 let root: Root;
 
@@ -61,14 +63,22 @@ afterEach(async () => {
 
 describe("an answer a call finds out", () => {
   it("gets a key of its own from its name, and keeps the one it has as its name changes", () => {
-    expect(keyFor("Day that suits?", [], [])).toBe("day_that_suits");
-    expect(keyFor("Wants a demo!", [{ ...DEMO, key: "wants_a_demo" }], [])).toBe("wants_a_demo_2");
-    expect(keyFor("कौन सा दिन", [], [])).toBe("answer");
-    expect(keyFor("कौन सा दिन", [], ["answer"])).toBe("answer_2");
+    expect(keyFor(typed("Day that suits?", "day"), [], [])).toBe("day_that_suits");
+    expect(keyFor(typed("Wants a demo!", "yes_no"), [{ ...DEMO, key: "wants_a_demo" }], [])).toBe("wants_a_demo_2");
+    expect(keyFor(typed("कौन सा दिन", "day"), [], [])).toBe("answer");
     expect(askOf({ name: " Which ", type: "one_of", choices: "Looks, , Sport " }, "asked_about")).toEqual({
       ...ABOUT,
       name: "Which",
     });
+  });
+
+  it("has its old key back as the same name and type, and any other takes no key once used", () => {
+    const day: Ask = { key: "answer", name: "कौन सा दिन", type: "day" };
+    expect(keyFor(typed(" wants a demo", "yes_no"), [ABOUT], [DEMO, day])).toBe("wants_demo");
+    expect(keyFor(typed("कौन सा दिन", "day"), [], [DEMO, day])).toBe("answer");
+    expect(keyFor(typed("कौन सा दिन", "words"), [], [day])).toBe("answer_2");
+    expect(keyFor(typed("कौन सा समय", "day"), [], [day])).toBe("answer_2");
+    expect(keyFor(typed("कौन सा दिन", "day"), [day], [day])).toBe("answer_2");
   });
 
   it("needs a name, and two choices where it is one of a list", () => {
@@ -116,7 +126,7 @@ describe("an answer a call finds out", () => {
 describe("how late a call may go", () => {
   it("is one of a few lengths, with the one it has among them", async () => {
     const keep = vi.fn<Keep<{ longest: Length }>>(() => Promise.resolve({ ok: true }));
-    await show(createElement(LateRow, { longest: { days: 1 }, keep }));
+    await show(createElement(LateRow, { longest: { hours: 24 }, keep }));
     expect(page.textContent).toContain(copy.late.label);
     expect(page.textContent).toContain("Up to a day later");
     await act(async () => {
@@ -128,14 +138,34 @@ describe("how late a call may go", () => {
       "Up to a day later",
       "Up to 2 days later",
     ]);
-    await type(0, "Up to 4 hours later");
-    await press(EDITING.save);
-    expect(keep).toHaveBeenLastCalledWith({ longest: { hours: 4 } });
+    for (const [says, hours] of [
+      ["Up to 4 hours later", 4],
+      ["Up to 2 days later", 48],
+    ] as const) {
+      await type(0, says);
+      await press(EDITING.save);
+      expect(keep).toHaveBeenLastCalledWith({ longest: { hours } });
+      await act(async () => {
+        page.querySelector("button")?.click();
+        await Promise.resolve();
+      });
+    }
   });
 
   it("reads as it is where it is no choice of these, or a setting's", () => {
     expect(saysLate({ minutes: 90 })).toBe("Up to 90 minutes later");
     expect(saysLate({ hours: 1 })).toBe("Up to 1 hour later");
+    expect([24, 36, 72].map((hours) => saysLate({ hours }))).toEqual([
+      "Up to a day later",
+      "Up to 36 hours later",
+      "Up to 3 days later",
+    ]);
+    // Days end with the calendar's day, not as many hours on.
+    expect([1, 2, 3].map((days) => saysLate({ days }))).toEqual([
+      "Until the end of that day",
+      "Until the end of the next day",
+      "Until the end of the day 2 days later",
+    ]);
     expect(saysLate({ days: { setting: "check_in_days" } })).toBe(copy.late.set);
   });
 });

@@ -111,7 +111,7 @@ function CallBody({ page, step, call, words }: BodyProps) {
           <CallFinds
             key={String(isOld)}
             asks={shown.asks}
-            used={call.used_keys}
+            used={call.used_asks}
             keep={keep === null ? null : (asks) => keep({ asks })}
           />
         </>

@@ -49,7 +49,7 @@ const LIVE: Call = {
   ],
   revision: GOING,
   longest: { script: 2000, name: 80 },
-  used_keys: [],
+  used_asks: [],
   calls_on: true,
 };
 const draftOf = (words: Words): Call => ({

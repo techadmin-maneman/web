@@ -1,6 +1,7 @@
 // What a call finds out, as its boxes hold each answer (./CallFinds.tsx): a name, a type and, for one of a list, its
 // choices with commas between; and how late the call may go, in words.
 
+import { isSame } from "@rules/policy/call-words.ts";
 import type { Ask, Length } from "@rules/policy/flows.ts";
 import { callSaid as copy } from "../content/call-said.ts";
 import { steps } from "../content/flows.ts";
@@ -43,27 +44,38 @@ export function askOf({ name, type, choices }: AskTyped, key: string): Ask {
 }
 
 /**
- * A key of its own for a new answer, from its name: "Day that suits" is "day_that_suits". `used` has those of answers
- * taken out since, which a branch may still read.
+ * A key of its own for a new answer, from its name: "Day that suits" is "day_that_suits". `used` has the answers taken
+ * out since, which a branch may still read: one of the same name and type is that answer again, and has its key back.
  */
-export function keyFor(name: string, asks: readonly Ask[], used: readonly string[]): string {
+export function keyFor({ name, type }: AskTyped, asks: readonly Ask[], used: readonly Ask[]): string {
+  const now = new Set(asks.map(({ key }) => key));
+  const again = used.findLast((ask) => !now.has(ask.key) && ask.type === type && isSame(ask.name, name));
+  if (again !== undefined) return again.key;
   const words = name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "")
     .slice(0, 50);
   const own = words === "" ? "answer" : words;
-  const taken = new Set([...used, ...asks.map(({ key }) => key)]);
+  const taken = new Set([...used.map(({ key }) => key), ...now]);
   let key = own;
   for (let nth = 2; taken.has(key); nth += 1) key = `${own}_${String(nth)}`;
   return key;
 }
 
-/** "Up to 4 hours later". */
+const amountOf = (many: number, unit: keyof typeof steps.units): string =>
+  `${String(many)} ${steps.units[unit][many === 1 ? 0 : 1]}`;
+
+/** "Up to 4 hours later". Days are counted by the calendar (src/policy/flow-times.ts), so whole ones are kept in hours. */
 export function saysLate(longest: Length): string {
   const [unit, many] = Object.entries(longest)[0] as [keyof typeof steps.units, Length[keyof Length]];
   if (typeof many !== "number") return copy.late.set;
-  if (unit === "days" && many === 1) return copy.late.day;
-  const [one, several] = steps.units[unit];
-  return copy.late.value(`${String(many)} ${many === 1 ? one : several}`);
+  if (unit === "days") return copy.late.dayEnd(many - 1);
+  if (unit === "minutes" || many % 24 !== 0) return copy.late.value(amountOf(many, unit));
+  return many === 24 ? copy.late.day : copy.late.value(amountOf(many / 24, "days"));
 }
+
+/** The lengths offered for how late a call may go, by how each reads. */
+export const LATES: ReadonlyMap<string, Length> = new Map(
+  ([{ hours: 4 }, { hours: 24 }, { hours: 48 }] satisfies Length[]).map((each) => [saysLate(each), each]),
+);
