@@ -10,9 +10,9 @@ import type { App } from "../../http/context.ts";
 import { errorResponse, refuse, type ErrorCode } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
+import { actorOf } from "../../http/audit.ts";
+import { heldMessage } from "../../domain/flows/held-message.ts";
 import { idsOf } from "../../domain/messages/wordings-let-go.ts";
-import { heldMessage } from "./message-words.read.ts";
-import { writtenBy } from "./message-words.ts";
 
 const testersRoute = opsRoute({
   method: "get",
@@ -85,12 +85,12 @@ export function registerOpsStepTests(app: App): void {
   app.openapi(testersRoute, async (c) => c.json({ people: await testers(c.env.DB) }, 200));
 
   app.openapi(testRoute, async (c) => {
-    const held = await heldMessage(c, c.req.valid("param").message);
+    const { config, deps, log, requestId } = c.var;
+    const held = await heldMessage({ db: c.env.DB, now: deps.now(), log }, c.req.valid("param").message);
     if (held === null) return refuse(c, "not_found");
     if (held.locked) return refuse(c, "not_changeable");
     const { to: typed, language, going_revision: goingRevision } = c.req.valid("json");
     const to = typed.toLowerCase();
-    const { config, deps, log } = c.var;
     const context = {
       db: c.env.DB,
       messaging: config.settings.messaging,
@@ -103,7 +103,7 @@ export function registerOpsStepTests(app: App): void {
     const outcome = await sendTest(context, test);
     // The log is the one place a test is kept, so one that may have gone is in it too.
     if (outcome === "sent" || outcome === "unconfirmed") {
-      const written = writtenBy(c);
+      const written = { actor: actorOf(c), requestId, now: deps.now() };
       const subject = { kind: "message_words", id: held.message };
       const detail = { ...idsOf(held.sentBy), to, language, ...(outcome === "sent" ? {} : { delivery: outcome }) };
       await recordAudit(c.env.DB, opsEntry(written, "message_words.test", subject, detail), written.now);

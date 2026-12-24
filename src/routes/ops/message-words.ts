@@ -5,6 +5,7 @@ import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { listFlows } from "../../domain/flows/flows.ts";
 import { flowMessages } from "../../domain/messages/flow-messages.ts";
+import { heldMessage } from "../../domain/flows/held-message.ts";
 import { ownWordsOf } from "../../domain/messages/own-messages.ts";
 import { bookingPageOf } from "../../domain/messages/own-words.ts";
 import { approveWording, fieldOf, setWording } from "../../domain/messages/wording-edits.ts";
@@ -19,7 +20,7 @@ import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
-import { asItStands, heldMessage } from "./message-words.read.ts";
+import { asItStands } from "./message-words.read.ts";
 
 const StandingSchema = z.union([z.enum(WORDING_STANDINGS), z.null()]).openapi({
   description:
@@ -300,7 +301,9 @@ const goBackRoute = opsRoute({
 
 type Ops = Context<AppEnv>;
 
-export const writtenBy = (c: Ops) => ({ actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() });
+const writtenBy = (c: Ops) => ({ actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() });
+const heldIn = (c: Ops, message: string) =>
+  heldMessage({ db: c.env.DB, now: c.var.deps.now(), log: c.var.log }, message);
 
 /** Sends the words just approved to WhatsApp once ops have their answer; what fails here the job takes up. */
 async function sendApproved(c: Ops): Promise<void> {
@@ -333,13 +336,13 @@ export function registerOpsMessageWords(app: App): void {
   });
 
   app.openapi(oneRoute, async (c) => {
-    const held = await heldMessage(c, c.req.valid("param").message);
+    const held = await heldIn(c, c.req.valid("param").message);
     if (held === null) return refuse(c, "not_found");
     return c.json({ message: await asItStands(c, held) }, 200);
   });
 
   app.openapi(setRoute, async (c) => {
-    const held = await heldMessage(c, c.req.valid("param").message);
+    const held = await heldIn(c, c.req.valid("param").message);
     if (held === null) return refuse(c, "not_found");
     if (held.locked) return refuse(c, "not_changeable");
     const own = ownWordsOf(held.own, bookingPageOf(c.var.config.environment));
@@ -354,7 +357,7 @@ export function registerOpsMessageWords(app: App): void {
   });
 
   app.openapi(approveRoute, async (c) => {
-    const held = await heldMessage(c, c.req.valid("param").message);
+    const held = await heldIn(c, c.req.valid("param").message);
     if (held === null) return refuse(c, "not_found");
     if (held.locked) return refuse(c, "not_changeable");
     const own = ownWordsOf(held.own, bookingPageOf(c.var.config.environment));
@@ -372,7 +375,7 @@ export function registerOpsMessageWords(app: App): void {
   });
 
   app.openapi(giveUpRoute, async (c) => {
-    const held = await heldMessage(c, c.req.valid("param").message);
+    const held = await heldIn(c, c.req.valid("param").message);
     if (held === null) return refuse(c, "not_found");
     if (held.locked) return refuse(c, "not_changeable");
     const given = { message: held.message, sentBy: held.sentBy, revision: c.req.valid("json").revision };
@@ -383,7 +386,7 @@ export function registerOpsMessageWords(app: App): void {
   });
 
   app.openapi(goBackRoute, async (c) => {
-    const held = await heldMessage(c, c.req.valid("param").message);
+    const held = await heldIn(c, c.req.valid("param").message);
     if (held === null) return refuse(c, "not_found");
     if (held.locked) return refuse(c, "not_changeable");
     const own = ownWordsOf(held.own, bookingPageOf(c.var.config.environment));
