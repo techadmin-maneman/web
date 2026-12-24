@@ -10,7 +10,11 @@ import { settings } from "../../../../apps/ops/src/content/settings.ts";
 import * as ops from "../../../../apps/ops/src/content.ts";
 import { SESSION_CALLS } from "../../../../apps/ops/src/content/activity-sentences.ts";
 import { areas, BOOKING_URL, deletions, dispatch, grievances } from "../../../../apps/ops/src/content.ts";
+import { care } from "../../../../apps/ops/src/content/care.ts";
+import { staffNotes } from "../../../../apps/ops/src/content/client-notes.ts";
+import { UNCONFIRMED } from "../../../../apps/ops/src/content/common.ts";
 import { ledger } from "../../../../apps/ops/src/content/ledger.ts";
+import { packagesCopy } from "../../../../apps/ops/src/content/packages.ts";
 import { stockViews } from "../../../../apps/ops/src/content/stock-views.ts";
 import { DELETION_ALERT_AFTER_MS } from "../../../../src/domain/privacy/deletion.ts";
 import { GRIEVANCE_ANSWERED_WITHIN_DAYS } from "../../../../src/policy/grievances.ts";
@@ -250,6 +254,13 @@ describe("a visit an add-on differs on", () => {
   it("names its kind and its service, and the kind once where the service is named as its kind", () => {
     expect(visitName(kinds.first_fit, "Mane Man Premium")).toBe("First fit, Mane Man Premium");
     expect(visitName(kinds.replacement, "Replacement")).toBe("Replacement");
+  });
+});
+
+describe("a note, a price or free visits whose answer was lost", () => {
+  it("is never said to have failed", () => {
+    for (const errors of [staffNotes.errors, packagesCopy.errors, care.remedy.errors])
+      expect(errors).toHaveProperty("unconfirmed", UNCONFIRMED);
   });
 });
 

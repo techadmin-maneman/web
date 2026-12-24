@@ -1,6 +1,6 @@
 // Settings · Packages (docs/decisions/0211-packages.md): each package's hair systems, service visit and replacement.
 
-import { FAILED, NOT_PERMITTED, OFFLINE } from "./common.ts";
+import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const packagesCopy = {
@@ -150,6 +150,7 @@ export const packagesCopy = {
       gst === 0 ? keptWhole(rupees) : `${keptWhole(rupees)} ${keptWhole(`incl.\u00a0${String(gst)}% GST`)}`,
   },
   errors: {
+    unconfirmed: UNCONFIRMED,
     name: "Use 2 to 46 letters, digits, spaces and . , ' ( ) & + / -, a letter or digit first.",
     code: "Use small letters, digits and _, a letter first, up to 32.",
     description: "One line, up to 160 characters.",
