@@ -6,8 +6,10 @@ import type { SettingLink } from "../../policy/flow-lengths.ts";
 import type { FlowDefinition } from "../../policy/flows.ts";
 import type { WordingStanding } from "../../policy/wording-standings.ts";
 import { wordingStandings } from "../messages/wordings.ts";
+import { callsToApprove } from "./call-wordings.ts";
 import { faultsNow } from "./draft-state.ts";
 import type { Flow } from "./flows.ts";
+import { stepMessages } from "./step-messages.ts";
 
 /** Nothing in it to send; a step to put right; words of ours to see to; words WhatsApp has; nothing. */
 export const FIRST_PUBLISH = ["empty", "steps", "words", "whatsapp", "ready"] as const;
@@ -56,9 +58,17 @@ export async function firstPublishes(
     in_force === null && draft?.definition ? [{ ...flow, definition: draft.definition }] : [],
   );
   if (waiting.length === 0) return new Map();
-  const [standings, values] = await Promise.all([wordingStandings(db), valueOf()]);
+  // Read once for them all, however many there are.
+  const [standings, values, calls, messages] = await Promise.all([
+    ...([wordingStandings(db), valueOf(), callsToApprove(db)] as const),
+    stepMessages(
+      db,
+      waiting.map(({ definition }) => definition),
+    ),
+  ]);
   const next = waiting.map(async ({ id, definition, step_locks: locks, made }) => {
-    const faults = await faultsNow(db, id, definition, { locks, made, valueOf: values, was: null, callsOn });
+    const said = { ...messages, standings, callsToApprove: calls.get(id) ?? new Set<string>() };
+    const faults = await faultsNow(db, id, definition, { locks, made, valueOf: values, was: null, callsOn, said });
     return [id, nextOf(definition, faults, standings)] as const;
   });
   return new Map(await Promise.all(next));
