@@ -334,12 +334,17 @@ test("opens the pincode only with the right WhatsApp code", async ({ page }) => 
     return route.fulfill({ json: right ? { verified: true } : { verified: false, attempts_left: 4 } });
   });
   await visit(page, "/book");
+  await page.getByRole("button", { name: siteCopy.booking.next }).click();
+  const nameError = page.getByText(referralCopy.referral.form.nameError);
+  const errorColour = await nameError.evaluate((line) => getComputedStyle(line).color);
   await fillFirstStep(page);
   await page.getByRole("button", { name: siteCopy.booking.next }).click();
 
   await page.getByLabel(siteCopy.numberCode.label).fill("111111");
   await page.getByRole("button", { name: siteCopy.booking.confirmNumber }).click();
   await expect(page.getByText("That code didn’t match. 4 tries left.")).toBeVisible();
+  // It looks like every other error in the form.
+  await expect(page.getByText("That code didn’t match. 4 tries left.")).toHaveCSS("color", errorColour);
   await expect(page.getByLabel(referralCopy.referral.pincode.label)).toHaveCount(0);
   expect(await axeViolations(page)).toEqual([]);
 
