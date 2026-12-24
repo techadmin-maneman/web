@@ -3,13 +3,18 @@
   display: flex;
   align-items: center;
   gap: var(--sp-8);
-  min-block-size: var(--field-height);
+  min-block-size: calc(var(--sp-32) + var(--sp-2));
   margin-block-start: var(--sp-8);
 }
 
 /* A form gives what has no box a line of its own: a consent stands beside the kind that brings it. */
 .beside {
   grid-column: auto;
+}
+
+/* There it fills the row, so the two are level however tall the kind's box is. */
+.beside > label + div {
+  display: grid;
 }
 
 /* The languages' track, as wide as the words beneath it. */
