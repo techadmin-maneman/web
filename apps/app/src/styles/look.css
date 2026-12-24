@@ -1,7 +1,7 @@
 /*
  * The client app's look (docs/prompts/client-redesign.md; docs/decisions/0252-client-app-redesign.md): a white ground,
  * navy for titles, primary buttons, section rules and the next visit's card, gold for the one most important thing on a
- * screen, IBM Plex Sans throughout, and corners square, as the client app has always drawn them (owner, ruling 10). The
+ * screen, IBM Plex Sans throughout, and the shared corners. The
  * shared parts draw their paper looks in the --ui-* roles (packages/brand/tokens.css and packages/ui/base.css), so here
  * the roles take the brief's colours, and the parts follow. The whole app takes it at once.
  *
@@ -45,9 +45,7 @@
   /* Gold's words are for white alone; on a badge's tint they fall under 4.5:1, so a state to look at is navy. */
   --status-attention: var(--navy-900);
 
-  /* Square corners, Plex's semibold for titles and actions, the brief's sizes: a 52 px primary button and field. */
-  --ui-radius-button: 0;
-  --ui-radius-box: 0;
+  /* Plex's semibold for titles and actions, the brief's sizes: a 52 px primary button and field. */
   --title-font: var(--font-plex);
   --title-weight: var(--weight-semibold);
   --action-weight: var(--weight-semibold);

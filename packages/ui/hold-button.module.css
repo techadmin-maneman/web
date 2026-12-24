@@ -11,7 +11,7 @@
     min-height: var(--control-height);
     padding: var(--sp-12) var(--sp-16);
     border: 0;
-    border-radius: var(--ui-radius-button);
+    border-radius: var(--radius-control);
     background: var(--hold-ground);
     font: inherit;
     font-size: var(--control-text);

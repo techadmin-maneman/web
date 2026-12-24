@@ -17,7 +17,7 @@
    label would break. */
 .panel {
   padding: var(--sp-20);
-  border-radius: var(--ui-radius-button);
+  border-radius: var(--radius-card);
   background: var(--ui-ground);
   color: var(--ui-text);
 }

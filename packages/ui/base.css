@@ -89,7 +89,7 @@
     --notice-pad-x: var(--sp-16);
     --notice-gap: var(--sp-8);
     --notice-text: var(--fs-14);
-    --notice-radius: var(--ui-radius-box);
+    --notice-radius: var(--radius-card);
     --notice-info-ground: var(--ui-tint);
     --notice-warning-ground: var(--ui-wash);
     --notice-bad-ground: var(--red-050);
@@ -138,18 +138,13 @@
     --compact-text: var(--fs-13);
     /* A filled button's edge: none, unless the app draws its filled buttons edged as its outlined ones are. */
     --filled-edge: 0;
-    /* A corner: square, as the brand draws, but where the technician app's look rounds a button's and a box's (a
-       field, a chip, a stepper's key, a card) a little (apps/tech/src/styles/look.css). */
-    --ui-radius-button: 0;
-    --ui-radius-box: 0;
     /* A title's face and weight (./type.module.css), an action's weight (./button.module.css), and a choice's round
        (./field.module.css): the serif's one weight and the sans's medium, which the technician app's look sets in
        Plex's semibold. */
     --title-font: var(--font-serif);
     --title-weight: var(--weight-regular);
     /* A page's title, a drawer's and a section's (./type.module.css): the scale's sizes, unless an app sets its own. */
-    /* A toggle's corner (./ToggleButton.tsx): unset, so it is a box's where it stands, as the technician app sets
-       its box's corner on a screen rather than the page; an app's look may round its chips into pills. */
+    /* A toggle's corner (./ToggleButton.tsx): unset, so it is a control's; an app's look may round its chips into pills. */
     --toggle-radius: initial;
     --title1-size: var(--fs-34);
     --title3-size: var(--fs-22);

@@ -1,6 +1,6 @@
 /*
  * The technician app's new look (docs/prompts/tech-redesign.md; docs/decisions/0239-technician-light-look.md): a
- * white ground, navy for what to act on and for titles, IBM Plex Sans throughout, corners a little round. The shared
+ * white ground, navy for what to act on and for titles, IBM Plex Sans throughout, the shared corners. The shared
  * parts draw their paper looks in the --ui-* roles (packages/brand/tokens.css), so here the roles take the brief's
  * colours, and the parts follow.
  *
@@ -61,9 +61,7 @@
   /* Gold's words are for white alone (4.9:1); on a badge's tint they fall to 4.2:1, so a state to look at is navy. */
   --status-attention: var(--navy-900);
 
-  /* The brief's corners, faces and sizes: 4 px a button, 2 px a box; titles and actions in Plex's semibold. */
-  --ui-radius-button: var(--sp-4);
-  --ui-radius-box: var(--sp-2);
+  /* The brief's faces and sizes: titles and actions in Plex's semibold. */
   --title-font: var(--font-plex);
   --title-weight: var(--weight-semibold);
   --action-weight: var(--weight-semibold);

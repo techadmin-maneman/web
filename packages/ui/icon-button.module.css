@@ -29,7 +29,7 @@
 
   .edged {
     border: var(--hairline) solid var(--ui-line-control);
-    border-radius: var(--ui-radius-button);
+    border-radius: var(--radius-control);
     color: var(--ui-text);
   }
 }

@@ -72,7 +72,7 @@
     height: 100%;
     padding: 0;
     border: 0;
-    border-radius: var(--ui-radius-box);
+    border-radius: var(--radius-control);
     background: none;
     color: inherit;
     font: inherit;

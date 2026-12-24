@@ -7,7 +7,7 @@
   .field {
     display: flex;
     height: var(--field-height);
-    border-radius: var(--ui-radius-box);
+    border-radius: var(--radius-control);
   }
 
   .onPaper {

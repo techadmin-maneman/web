@@ -205,7 +205,7 @@
     align-items: center;
     min-height: calc(var(--sp-28) + var(--sp-2));
     padding: 0 calc(var(--sp-8) + var(--sp-2));
-    border-radius: var(--ui-radius-button);
+    border-radius: var(--radius-control);
     color: var(--nav-text);
     font-size: var(--fs-13);
     text-decoration: none;

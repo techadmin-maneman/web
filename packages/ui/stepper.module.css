@@ -17,7 +17,7 @@
     height: var(--tap);
     padding: 0;
     border: var(--hairline) solid var(--ui-line-control);
-    border-radius: var(--ui-radius-box);
+    border-radius: var(--radius-control);
     background: var(--ui-box);
     color: var(--ui-strong);
     cursor: pointer;

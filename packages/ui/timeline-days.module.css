@@ -53,7 +53,7 @@
     column-gap: var(--sp-12);
     padding: var(--sp-8);
     margin-inline: calc(var(--sp-8) * -1);
-    border-radius: var(--ui-radius-box);
+    border-radius: var(--radius-card);
   }
 
   /* The thread to the day's next mark. */

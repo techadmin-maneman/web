@@ -4,7 +4,6 @@
    the app draws on its ink (../styles/global.css) wherever it shows, over a screen in the new look too. */
 .stopped {
   --focus-colour: var(--paper);
-  --ui-radius-button: 0;
   --control-weight: var(--weight-regular);
   --small-height: var(--tech-min);
   --small-text: var(--fs-17);

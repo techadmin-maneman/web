@@ -39,7 +39,7 @@
     flex-direction: column;
     overflow: hidden;
     border: var(--hairline) solid var(--ui-line);
-    border-radius: var(--ui-radius-box);
+    border-radius: var(--radius-card);
     background: var(--ui-raised);
   }
 

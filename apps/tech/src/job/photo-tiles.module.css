@@ -23,7 +23,7 @@
   justify-content: center;
   height: var(--tile-height);
   overflow: hidden;
-  border-radius: var(--ui-radius-box);
+  border-radius: var(--radius-card);
   background: var(--placeholder);
 }
 

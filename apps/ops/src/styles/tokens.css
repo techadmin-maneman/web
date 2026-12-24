@@ -83,7 +83,9 @@
   --ops-filter: 176px; /* a list's narrowest filter, and a date with its time */
   --ops-measure: 560px; /* the widest a line of words runs, and the narrowest a list of people goes */
   --ops-nav: var(--ops-tray); /* the navigation column, 236 px, as wide as a job in the tray is */
-  --ops-ten: 10px; /* between the scale's 8 and 12 px: a notice's room, and the square below */
+  --ops-ten: calc(
+    var(--sp-8) + var(--sp-2)
+  ); /* between the scale's 8 and 12 px: a notice's room, and the square below */
   --ops-mark: var(--ops-ten); /* the square that says where someone in a cohort stands, beside its word */
   --ops-faint: 0.28; /* a bar's parts that the list beneath leaves out, beside the one it shows */
   --ops-untouchable: var(
@@ -132,7 +134,7 @@
   /* Titles in Plex's semibold, at the redesign's sizes: a page's 24 px, a drawer's 18, a card's or a section's 15. */
   --title-weight: var(--weight-semibold);
   /* A chip, a filter or a view, is a pill as tall as a control. */
-  --toggle-radius: calc(var(--control-height) / 2);
+  --toggle-radius: var(--radius-pill);
   --title1-size: var(--fs-24);
   --title3-size: var(--fs-18);
   --title4-size: var(--fs-15);
@@ -174,7 +176,7 @@
   /* A notice, as the redesign's note: 11 by 14 px in, 10 px from its icon, its words at 13.5 px, on the blue wash for
      information, the amber for something to put right and the red for something wrong. */
   --notice-pad-y: 11px;
-  --notice-pad-x: 14px;
+  --notice-pad-x: calc(var(--sp-12) + var(--sp-2));
   --notice-gap: var(--ops-ten);
   --notice-text: 13.5px;
   --notice-info-ground: var(--console-blue-wash);
@@ -187,7 +189,7 @@
   --empty-ring-ground: var(--console-sel);
   --empty-ring-ink: var(--navy-900);
   /* A meter, as the redesign's: 6 px, its ends rounded, on the faint line, in navy, the brass where it is behind. */
-  --meter-height: 6px;
+  --meter-height: calc(var(--sp-4) + var(--sp-2));
   --meter-radius: calc(var(--meter-height) / 2);
   --meter-track: var(--console-line-2);
   --meter-fill: var(--navy-900);
@@ -196,7 +198,7 @@
   /* A state's badge is a pill 22 px high, its words 12 px after a dot in its colour. */
   --badge-height: calc(var(--sp-20) + var(--sp-2));
   --badge-text: var(--ops-caption);
-  --badge-radius: calc((var(--sp-20) + var(--sp-2)) / 2);
+  --badge-radius: var(--radius-pill);
   --badge-dot: calc(var(--sp-4) + var(--sp-2));
   --badge-dot-gap: var(--sp-4);
   --ui-ground: var(--console-canvas);
@@ -254,9 +256,9 @@
   --choice-off: var(--ui-box-off);
   --strip-off-ground: var(--ui-box-off);
   --time-name-colour: var(--ink-500);
-  /* Corners: the redesign's 6 px, on a button and a box alike. */
-  --ui-radius-button: calc(var(--sp-4) + var(--sp-2));
-  --ui-radius-box: calc(var(--sp-4) + var(--sp-2));
+  /* The flows' own names for the shared corners (../flows/). */
+  --ui-radius-button: var(--radius-control);
+  --ui-radius-box: var(--radius-control);
   /* The Marketing page: a Meta ad's picture beside its name, the columns' panel, and a place's bar on a phone. */
   --marketing-picture: var(--sp-40);
   --marketing-chooser: 620px;

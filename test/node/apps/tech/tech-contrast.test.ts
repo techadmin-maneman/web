@@ -358,7 +358,7 @@ function briefColours(): Set<string> {
 
 const COLOUR_PROPERTY = /^(color|background(-color)?|border(-[a-z]+)*|outline(-color)?|fill|stroke|box-shadow)$/;
 /** Sizes a colour declaration may name beside its colour: a border's width. */
-const NOT_A_COLOUR = /^--(hairline|rule-strong|focus-[\w-]+)$/;
+const NOT_A_COLOUR = /^--(radius|hairline|rule-strong|focus-[\w-]+)$/;
 
 describe("what the redrawn screens use", () => {
   const used = coloursUsed(lightRules());
@@ -372,11 +372,13 @@ describe("what the redrawn screens use", () => {
   });
 
   it("rounds corners only as the look does, a circle aside, and draws no shadow", () => {
-    expect([inLook("--ui-radius-button"), inLook("--ui-radius-box")]).toEqual(["--sp-4", "--sp-2"]);
     const outside = lightRules().flatMap(([selector, body]) =>
       body.split(";").flatMap((declaration) => {
         const [property = "", value = ""] = declaration.split(/:(.*)/s).map((part) => part.trim());
-        if (property.endsWith("radius") && !/^(0|50%|var\(--ui-radius-(button|box)\))$/.test(value)) {
+        if (
+          property.endsWith("radius") &&
+          !/^(0|50%|var\(--radius-(control|card|sheet|pill|inner|tick)\))$/.test(value)
+        ) {
           return [`${selector} ${property}: ${value}`];
         }
         return property === "box-shadow" && value !== "none" ? [`${selector} box-shadow: ${value}`] : [];

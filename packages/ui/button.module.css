@@ -19,7 +19,7 @@
     justify-content: center;
     gap: var(--sp-8);
     border: var(--filled-edge) solid transparent;
-    border-radius: var(--ui-radius-button);
+    border-radius: var(--radius-control);
     background: transparent;
     font: inherit;
     font-weight: var(--action-weight);

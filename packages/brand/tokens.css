@@ -194,6 +194,14 @@
   --busy-opacity: 0.6; /* a button working on what was asked */
   --off-opacity: 0.4; /* one of many choices that cannot be had, among muted ones that can */
 
+  /* ---- Corners: by what has them, on every surface; a circle is 50% --------- */
+  --radius-control: 10px; /* a button, a field, a chip to pick */
+  --radius-card: 14px; /* a card, a picture, a message */
+  --radius-sheet: var(--sp-20); /* a sheet, a drawer */
+  --radius-pill: 999px; /* a filter, a state, a count, a bar */
+  --radius-inner: var(--sp-8); /* a menu's row, a segment inside its track */
+  --radius-tick: 6px; /* a box to tick */
+
   /* ---- Motion: how long, and the one curve, apart ------------------------ */
   --duration-quick: 300ms; /* a state changing: a colour, a fade, a step sliding in */
   --duration-travel: 420ms; /* something crossing a distance: a sheet rising, the try-on's progress bar */
