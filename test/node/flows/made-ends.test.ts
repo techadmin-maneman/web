@@ -4,12 +4,13 @@
 
 import { describe, expect, it } from "vitest";
 import { dueFromTheStart } from "../../../src/domain/flows/timed.ts";
+import { addDays, indiaDate } from "../../../src/lib/india-time.ts";
 import { endingAtCode, stepAfterMessage, walkedBy } from "../../../src/policy/flow-after-messages.ts";
 import { unansweredIn, unansweredInMade } from "../../../src/policy/flow-answers.ts";
 import { publishFaults } from "../../../src/policy/flow-checks.ts";
 import { nightProblems } from "../../../src/policy/flow-daytime.ts";
 import { editProblems, madeEditProblems, type CallsMaySay } from "../../../src/policy/flow-edits.ts";
-import { isTimed, settle, type Place } from "../../../src/policy/flow-place.ts";
+import { isTimed, settle, waitsBefore, type Place } from "../../../src/policy/flow-place.ts";
 import { dayOfStart } from "../../../src/policy/flow-starts.ts";
 import { CAME_TO, type FlowFact, type RunNow } from "../../../src/policy/flow-walk.ts";
 import { FlowDefinition } from "../../../src/policy/flows.ts";
@@ -224,6 +225,23 @@ function fromAfter(flow: FlowDefinition): FlowDefinition {
 }
 
 /**
+ * Whether a message goes later than it may: once the visit it may go until is there, or on another day than the wait's.
+ * Asked where one wait for the visit alone leads to it, and no call may.
+ */
+function isPastItsTime(flow: Pick<FlowDefinition, "steps">, id: string, visit: Date | undefined, now: Date): boolean {
+  const step = flow.steps.find((each) => each.id === id);
+  const [wait, ...others] = waitsBefore(flow, id);
+  if (step?.kind !== "message" || wait === undefined || others.length > 0 || visit === undefined) return false;
+  if ("events" in wait.until || flow.steps.some(({ kind }) => kind === "call")) return false;
+  const { by } = wait.until;
+  const [from, side] = "before" in wait.until ? [wait.until.before, -1] : [wait.until.after, 1];
+  if (from !== "visit") return false;
+  if (step.late === "until_moment") return now >= visit;
+  if (step.late !== "same_day" || !("days" in by) || typeof by.days !== "number") return false;
+  return indiaDate(now) !== addDays(indiaDate(visit), side * by.days);
+}
+
+/**
  * Where a run of a flow is a hundred and twenty days on, from its start or from the step after a message; null for one
  * that ended.
  */
@@ -231,12 +249,14 @@ function heldAt(flow: FlowDefinition, chance: Chance, after: string | null = nul
   const walked = after === null ? dueFromTheStart(flow) : fromAfter(flow);
   const placed = { ...walked, falls: walked.falls ?? [] };
   const event = flow.starts.at(0)?.event ?? "number_left";
-  const visit = dayOfStart(event) === "visit" ? { visit: later(event === "demo_done" ? -3 : 24 * chance.upTo(8)) } : {};
+  let visit: { readonly visit?: Date } =
+    dayOfStart(event) === "visit" ? { visit: later(event === "demo_done" ? -3 : 24 * chance.upTo(8)) } : {};
   const facts = new Set<FlowFact>();
   const done = new Map<string, { readonly result: string; readonly at: Date }>();
   const waiting = new Set<string>();
   let wroteAt: Date | null = null;
   let place: Place = { step: null, left: null };
+  const moves = new Chance(chance.upTo(1_000_000));
   if (after !== null) {
     done.set(after, { result: "sent", at: START });
     place = { step: stepAfterMessage(flow, after), left: null };
@@ -247,6 +267,8 @@ function heldAt(flow: FlowDefinition, chance: Chance, after: string | null = nul
     const now = later(hour);
     if (hour < 24 * 20) {
       if (chance.is(0.04)) wroteAt = later(hour - 1);
+      // Moved, sooner or later than it was.
+      if (visit.visit !== undefined && moves.is(0.03)) visit = { visit: later(hour + 12 * moves.upTo(12)) };
       for (const fact of CHANGES) if (chance.is(0.03) && !facts.delete(fact)) facts.add(fact);
     }
     for (const step of waiting)
@@ -265,6 +287,8 @@ function heldAt(flow: FlowDefinition, chance: Chance, after: string | null = nul
       place = { step: reached.step, left: reached.left };
       if (reached.open === null) break;
       const { id, kind } = reached.open.step;
+      if (done.has(id)) return `${id} twice`;
+      if (isPastItsTime(placed, id, visit.visit, now)) return `${id} past its own time`;
       if (kind === "call") waiting.add(id);
       else done.set(id, { result: "sent", at: now });
     }
@@ -335,6 +359,58 @@ describe("a flow that publishing accepts", () => {
       }
     },
   );
+
+  // The wait was over at midnight, and the message waits for six in the evening. The visit was moved meanwhile.
+  it.each([
+    ["on that day only", "same_day", "tomorrow", 24, null],
+    ["on that day only", "same_day", "earlier that day", 3, null],
+    ["until the visit", "until_moment", "tomorrow", 24, "told"],
+    ["until the visit", "until_moment", "earlier that day", 3, null],
+    ["however late", "any", "earlier that day", 3, "told"],
+  ])("holds a message sent %s (%s) to that once the visit is moved to %s", (_, late, _to, hours, goes) => {
+    for (const past of [{}, { if_past: "end" }]) {
+      const eve = { id: "eve", kind: "wait", until: { before: "visit", by: { days: 3 }, ...past }, next: "told" };
+      const flow = accepted({
+        ...{ starts: [{ event: "visit_booked", often: "every_time" }], only_for: [], leaves: [], falls: [] },
+        steps: [eve, { ...message("told", "end"), late }, END],
+      });
+      if (flow === null) throw new Error("refused");
+      const run: RunNow = {
+        ...{ event: "visit_booked", since: later(-24), enteredAt: later(-24), wroteAt: null, facts: new Set() },
+        ...{ moments: { trigger: later(-24), visit: later(hours) }, done: new Map(), waiting: new Set() },
+        ...{ answers: new Map(), sentAt: () => null, gone: () => false },
+      };
+      const walked = dueFromTheStart(flow);
+      const place = { step: "told", left: null };
+      const reached = settle({ ...walked, falls: [] }, run, place, { now: later(7), valueOf: () => null });
+      expect({ goes: reached.open?.step.id ?? null, ended: reached.ended !== null }).toEqual({
+        ...{ goes, ended: goes === null },
+      });
+    }
+  });
+
+  it.each([
+    ["before the visit", "until_moment", 1, "told"],
+    ["the day after it", "until_moment", 24, null],
+    ["the day after it", "any", 24, "told"],
+  ])("answers one booked too late for the wait who replies %s, as late as it may go (%s)", (_, late, hour, goes) => {
+    const eve = { id: "eve", kind: "wait", until: { before: "visit", by: { hours: 24 }, if_past: "late" } };
+    const flow = accepted({
+      ...{ starts: [{ event: "visit_booked", often: "every_time" }], only_for: [], leaves: [] },
+      falls: [{ id: "out", happens: "replied", next: "told" }],
+      steps: [{ ...eve, next: "told" }, wait("late", "trigger", 3, "end"), { ...message("told", "end"), late }, END],
+    });
+    if (flow === null) throw new Error("refused");
+    const run: RunNow = {
+      ...{ event: "visit_booked", since: START, enteredAt: START, wroteAt: later(hour), facts: new Set() },
+      ...{ moments: { trigger: START, visit: later(5) }, done: new Map(), waiting: new Set() },
+      ...{ answers: new Map(), sentAt: () => null, gone: () => false },
+    };
+    const walked = { ...dueFromTheStart(flow), falls: flow.falls ?? [] };
+    const reached = settle(walked, run, { step: "late", left: null }, { now: later(hour + 1), valueOf: () => null });
+    expect(reached.open?.step.id ?? null).toBe(goes);
+    if (goes === null) expect(reached.ended).not.toBeNull();
+  });
 
   it("but not one whose way out leads whoever has no visit to a wait for it", () => {
     const branch = (id: string, yes: object, otherwise: string) => ({ id, kind: "branch", paths: [yes], otherwise });

@@ -142,18 +142,16 @@ function countsFromNone(flow: Placed, wait: Wait, run: RunNow): boolean {
 }
 
 /**
- * Whether nobody in this run can have gone past a wait: it counts from a step they never had, from a day their start did
- * not bring, or from a time that had gone by as they started, with a way of its own for that. Whoever comes to what
- * follows it, among steps of ops' own, came by a way out: judged by it they would be held for good.
+ * Whether nobody in this run can have gone past a wait: it counts from a step they never had, or from a day their start
+ * did not bring. Whoever comes to what follows it, among steps of ops' own, came by a way out: judged by it they would be
+ * held for good.
  */
-function isNoWayHere(flow: Placed, wait: Wait, run: RunNow, at: Clock): boolean {
+function isNoWayHere(flow: Placed, wait: Wait, run: RunNow): boolean {
   const { until } = wait;
   if (flow.made !== true || "events" in until) return false;
-  if (countsFromNone(flow, wait, run)) return true;
   const from = "before" in until ? until.before : until.after;
-  if (typeof from === "string" && from !== "trigger" && from !== dayOfStart(run.event)) return true;
-  const moment = until.if_past === undefined ? null : momentOf(wait, run);
-  return moment !== null && run.since !== null && hadCome(wait, moment, run.since, at.valueOf);
+  if (typeof from !== "string") return countsFromNone(flow, wait, run);
+  return from !== "trigger" && from !== dayOfStart(run.event);
 }
 
 /** The step after a wait that has come; null for one still to come, or whose moment is not known. */
@@ -255,7 +253,7 @@ function judgedBy(flow: Placed, step: Action, run: RunNow, at: Clock): Wait | un
     .toSorted((a, b) => b.at - a.at);
   if (last !== undefined) return last.wait;
   // Come to by a way out, with no time to go by at the wait before it, it is due as they came.
-  const waits = waitsBefore(flow, step.id).filter((wait) => !isNoWayHere(flow, wait, run, at));
+  const waits = waitsBefore(flow, step.id).filter((wait) => !isNoWayHere(flow, wait, run));
   const before = lastCome(waits, run, at);
   if (before !== undefined) return before;
   const isOfItsOwnWrite = flow.made !== true && !isAfterCall(flow, step.id);
@@ -266,7 +264,7 @@ function judgedBy(flow: Placed, step: Action, run: RunNow, at: Clock): Wait | un
 
 /**
  * What a step that does something comes to, by the wait it is judged by. One about what was not there yet when that
- * wait's time came is not sent, and stands while it may still be about something else.
+ * wait's time came is not sent, and stands while it may still be about something else, save among steps of ops' own.
  */
 function judge(
   flow: Placed,
@@ -290,7 +288,9 @@ function judge(
   if (span === null) return { is: "stands", after: wait.id };
   const instant = moment.toISOString();
   if (span.from !== null && instant < span.from) return { is: "past", after: wait.id };
-  const isTooNew = "if_past" in wait.until && run.since !== null && hadCome(wait, moment, run.since, at.valueOf);
+  // At steps of ops' own they came by a way out, or their visit was moved since: how late it may go decides alone.
+  const isTooNew =
+    flow.made !== true && "if_past" in wait.until && run.since !== null && hadCome(wait, moment, run.since, at.valueOf);
   return { is: instant < span.to && !isTooNew ? "open" : "stands", after: wait.id, came };
 }
 
