@@ -43,9 +43,6 @@
 
 .name {
   margin: 0;
-  font-size: var(--fs-17);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-130);
 }
 
 .name:focus {
@@ -56,8 +53,6 @@
 
 .when {
   margin: 0;
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
   color: var(--ui-text-soft);
 }
 

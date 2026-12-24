@@ -8,6 +8,7 @@
 
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { classes } from "./classes.ts";
+import { typeLook } from "./type.ts";
 import styles from "./tabs.module.css";
 
 export function Tabs({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
@@ -19,10 +20,10 @@ export function Tabs({ label, className, children }: { label: string; className?
 }
 
 /** One tab's look; the chosen tab carries aria-current="page". */
-export const TAB = styles.tab;
+export const TAB = typeLook("body", styles.tab);
 
 /** How many a tab holds, after its name: "Visits 7". */
-export const TAB_COUNT = styles.tabCount;
+export const TAB_COUNT = typeLook("secondary", styles.tabCount);
 
 /** A tab that changes what is shown in place, rather than going to a page: the chosen one is `current`. */
 export function TabButton({
@@ -34,7 +35,7 @@ export function TabButton({
     <button
       {...rest}
       type="button"
-      className={classes(styles.tab, styles.tabButton, className)}
+      className={classes(typeLook("body", styles.tab), styles.tabButton, className)}
       aria-current={current ? "true" : undefined}
     />
   );

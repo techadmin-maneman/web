@@ -20,8 +20,6 @@
     padding: 0;
     vertical-align: top;
     text-align: start;
-    font-size: var(--fs-13);
-    font-weight: var(--weight-regular);
   }
 
   /* The time sits on its line. */
@@ -30,7 +28,6 @@
     padding-inline-end: var(--sp-4);
     line-height: var(--lh-130);
     white-space: nowrap;
-    font-variant-numeric: tabular-nums;
     color: var(--ui-text-muted);
     transform: translateY(-50%);
   }
@@ -186,14 +183,10 @@
   }
 
   .title {
-    font-size: var(--fs-14);
-    font-weight: var(--weight-semibold);
-    line-height: var(--lh-130);
+    color: inherit;
   }
 
   .drive .title {
-    font-weight: var(--weight-regular);
-    font-size: var(--fs-13);
     min-width: 0;
     overflow-x: clip;
     text-overflow: ellipsis;
@@ -208,8 +201,7 @@
   }
 
   .meta {
-    font-size: var(--fs-13);
-    line-height: var(--lh-130);
+    color: inherit;
   }
 
   .end {

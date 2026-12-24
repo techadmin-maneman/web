@@ -16,6 +16,7 @@ import { indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { amountOf, skusFor, skusOf, type Sku } from "@maneman/web-kit/figures";
 import { type Stock, type StockDemand } from "../api.ts";
 import { stockViews } from "../content/stock-views.ts";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import styles from "./demand.module.css";
@@ -122,7 +123,7 @@ export function Demand({ stock, loaded, retry }: { stock: Stock; loaded: Loaded<
           )}
           {loaded.value.at_risk.length > 0 && (
             <>
-              <h3 className={form.ruleTitle}>{words.atRisk}</h3>
+              <h3 className={typeLook("card", form.ruleTitle)}>{words.atRisk}</h3>
               <ul className={styles.atRisk}>
                 {loaded.value.at_risk.map((fit) => (
                   <li key={fit.appointment_id}>

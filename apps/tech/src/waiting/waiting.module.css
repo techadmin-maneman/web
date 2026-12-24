@@ -23,8 +23,7 @@
   gap: var(--sp-16);
   align-items: baseline;
   justify-content: space-between;
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
+  color: var(--ui-text);
 }
 
 .who {
@@ -57,8 +56,6 @@
 
 .count {
   margin: var(--sp-2) 0 0;
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
   color: var(--ui-text-soft);
 }
 
@@ -71,14 +68,11 @@
 
 .stoppedLine {
   margin: 0 0 var(--sp-16);
-  font-size: var(--fs-17);
-  line-height: var(--lh-145);
   color: var(--ui-text);
 }
 
 .reference {
   margin-bottom: var(--sp-16);
-  font-size: var(--fs-15);
   color: var(--ui-text-soft);
 }
 
@@ -106,8 +100,6 @@
 .nothing {
   margin: 0;
   padding: var(--sp-24) var(--screen-gutter) 0;
-  font-size: var(--fs-16);
-  line-height: var(--lh-145);
   color: var(--ui-text);
 }
 
@@ -115,7 +107,5 @@
 .lastSync {
   margin: var(--sp-4) 0 0;
   padding: 0 var(--screen-gutter);
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
   color: var(--ui-text-soft);
 }

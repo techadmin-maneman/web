@@ -45,8 +45,6 @@
 .title {
   flex: 1;
   margin: 0 var(--sp-48) 0 0;
-  font-size: var(--fs-16);
-  font-weight: var(--weight-semibold);
   text-align: center;
 }
 
@@ -104,7 +102,7 @@
   padding: var(--sp-8) var(--sp-12);
   border-radius: var(--radius-card);
   background: var(--camera-900);
-  font-size: var(--fs-15);
+  color: inherit;
 }
 
 .refused {
@@ -113,7 +111,6 @@
   gap: var(--sp-16);
   align-items: center;
   padding: var(--sp-24);
-  font-size: var(--fs-16);
   text-align: center;
 }
 

@@ -18,6 +18,7 @@ import { home, shell, states, tabs } from "../content.ts";
 import type { Tab } from "../route.ts";
 import { openIssues, unreadAlerts } from "../lib/counts.ts";
 import { useSession } from "../session.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./shell.module.css";
 
 /** A link within the app: the shared one, under the name the pages know it by. */
@@ -80,7 +81,7 @@ function PageHeader({ header }: { header: Header }) {
     case "tab":
       return (
         <header className={styles.header}>
-          <h1 className={styles.tabTitle}>{header.title}</h1>
+          <h1 className={typeLook("page", styles.tabTitle)}>{header.title}</h1>
           {header.action}
           <HeadActions />
         </header>
@@ -91,7 +92,7 @@ function PageHeader({ header }: { header: Header }) {
           <Link className={iconButtonLook(styles.back)} to={header.to} label={header.label}>
             <Icon d={ICONS.back} size="md" />
           </Link>
-          {header.title !== undefined && <h1 className={styles.name}>{header.title}</h1>}
+          {header.title !== undefined && <h1 className={typeLook("section", styles.name)}>{header.title}</h1>}
           {header.action}
         </header>
       );
@@ -136,7 +137,7 @@ export function Shell({ header, tab, footer, kept = false, children }: Props) {
       {/* Always in the page, so a screen reader hears the bar come and go. */}
       <div className={styles.status} role="status">
         {offline && (
-          <p className={styles.offline}>
+          <p className={typeLook("secondary", styles.offline)}>
             <Icon className={styles.offlineIcon} d={CLIENT_ICONS.offline} size="sm" />
             <span>{kept ? states.offline : states.offlineOnly}</span>
           </p>

@@ -377,7 +377,7 @@ function Log() {
 export function ConsoleKit() {
   return (
     <section className={styles.section} aria-label={words.console}>
-      <h2 className={typeLook("title-3", styles.sectionTitle)}>{words.console}</h2>
+      <h2 className={typeLook("section", styles.sectionTitle)}>{words.console}</h2>
       <Stack gap="24">
         <Head />
         <Figures />

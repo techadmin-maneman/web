@@ -17,18 +17,12 @@
   }
 
   .label {
-    font-size: var(--fs-13);
     color: var(--ui-text-muted);
   }
 
   /* At the tile's foot: a row of tiles keeps its figures on one line, however their names wrap. */
   .value {
     margin-top: auto;
-    font-family: var(--font-serif);
-    font-size: var(--stat-size);
-    font-weight: var(--stat-weight);
-    font-variant-numeric: tabular-nums;
-    line-height: var(--lh-100);
     /* A figure never breaks across lines: "Rs." over its amount reads as two. */
     white-space: nowrap;
   }
@@ -98,10 +92,9 @@
 
   /* Beneath the figure, at the tile's foot with it. An empty line keeps its room, so the figures stand level. */
   .note {
-    min-height: calc(var(--fs-13) * var(--lh-145));
+    min-height: calc(var(--type-secondary-size) * var(--type-secondary-line));
     margin-top: calc(var(--sp-4) * -1);
     overflow: hidden;
-    font-size: var(--fs-13);
     color: var(--ui-text-muted);
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -120,10 +113,6 @@
 
     .tile {
       padding: var(--sp-12) var(--sp-12) var(--sp-12) var(--sp-20);
-    }
-
-    .value {
-      font-size: var(--fs-24);
     }
   }
 

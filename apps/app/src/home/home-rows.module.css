@@ -7,9 +7,6 @@
   height: var(--sp-40);
   background: var(--ui-tint);
   color: var(--ui-title);
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
 }
 
 /* The last visit's head: its title, and All visits beside it. */
@@ -23,8 +20,6 @@
 
 .title {
   margin: 0;
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
 }
 
 .all {

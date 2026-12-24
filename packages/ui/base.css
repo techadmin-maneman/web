@@ -1,6 +1,6 @@
 /*
  * The page every app starts from, after the brand's tokens and fonts:
- * the box model, the serif's one weight, keyboard focus, reduced motion, and
+ * the box model, the body's text, keyboard focus, reduced motion, and
  * each app's sizes for a button. Each app's global.css imports it, then sets
  * its own ground and column.
  *
@@ -50,12 +50,9 @@
    */
   :root {
     --action-height: var(--btn-client);
-    --action-text: var(--fs-16);
     --control-height: var(--btn-md);
-    --control-text: var(--fs-15);
-    --control-weight: var(--weight-medium);
     --small-height: var(--tap);
-    --small-text: var(--fs-15);
+    --small-text: var(--type-secondary-size);
     /* A button's words from its edges: the apps' 16 px, which the site widens for its own pages. */
     --action-pad: var(--sp-16);
     --control-pad: var(--sp-16);
@@ -79,29 +76,25 @@
     --visit-aside: initial;
     /* A visit's words that warn: unset, so they are the warning's, but on a fill it cannot be read on. */
     --visit-warning: initial;
-    /* A person's initials (./Initials.tsx): a circle in the serif on the shade, unless the app's look has its own type
-       and colours. Unset where they read another role, so each takes the value where it stands. */
+    /* A person's initials (./Initials.tsx): a circle on the shade, unless the app's look has its own sizes and colours.
+       Unset where they read another role, so each takes the value where it stands. */
     --initials-ground: initial;
     --initials-text: initial;
-    --initials-font: initial;
-    --initials-weight: initial;
     --initials-size: var(--sp-48);
     --initials-type: var(--fs-24);
     --initials-small-size: var(--sp-36);
     --initials-small-type: var(--fs-14);
-    /* A line of steps (./Progress.tsx): those done in the strong ink and those to come on the tint, their
-       names in the 13 px, unless the app's look draws its own. Unset where they read another role. */
+    /* A line of steps (./Progress.tsx): those done in the strong ink and those to come on the tint, unless the app's look
+       draws its own. Unset where they read another role. */
     --progress-done: initial;
     --progress-todo: initial;
-    --progress-name-size: var(--fs-13);
-    /* A panel's figures (./FigureGrid.tsx): each in the serif over its name, unless the app's look names it first. */
+    /* A panel's figures (./FigureGrid.tsx): each over its name, unless the app's look names it first. */
     --figure-direction: initial;
     /* A notice (./Notice.tsx): a note in its own wash, an icon before its words. Information on the tint, something to
        put right on the warm wash, something wrong on the red, unless the app's look gives its own. */
     --notice-pad-y: var(--sp-12);
     --notice-pad-x: var(--sp-16);
     --notice-gap: var(--sp-8);
-    --notice-text: var(--fs-14);
     --notice-radius: var(--radius-card);
     --notice-info-ground: var(--ui-tint);
     --notice-warning-ground: var(--status-warning-wash);
@@ -118,18 +111,11 @@
     --meter-track: var(--ui-tint);
     --meter-fill: var(--ui-title);
     --meter-accent: var(--ui-accent);
-    --figure-font: initial;
-    --figure-weight: initial;
-    --figure-size: var(--fs-24);
-    --figure-label-size: var(--fs-13);
     /* A field's box, as tall as the main action beneath it. */
     --field-height: var(--btn-client);
-    --field-text: var(--fs-15);
-    /* A box of several lines: the room around its words, and their size. */
+    /* A box of several lines: the room around its words. */
     --area-pad: var(--sp-12) var(--sp-16);
-    --area-text: var(--fs-15);
-    /* A mobile number's box: its figures, and the room at their sides. */
-    --mobile-text: var(--fs-16);
+    /* A mobile number's box: the room at its figures' sides. */
     --mobile-pad: var(--sp-16);
     /* The shared parts' room, which the console and the technician app set for themselves: a drawer's width, and a wide one's, a
        table row's height, a checklist row's and its box's. */
@@ -140,27 +126,31 @@
     --check-box-size: var(--sp-36);
     /* A day's column of hours (./DayColumn.tsx): as narrow as its widest time, unless the app gives its own. */
     --day-column-hour: 0;
-    /* A line of what just happened: the body's 15 px, which the console and the site set smaller and the technician
-       app larger. */
-    --message-size: var(--fs-15);
     /* How far above the window's foot a toast sits (./Toast.tsx): an app with a bar there sets it higher. */
     --toast-lift: var(--sp-24);
     /* A filled button's edge: none, unless the app draws its filled buttons edged as its outlined ones are. */
     --filled-edge: 0;
-    /* A title's face and weight (./type.module.css), an action's weight (./button.module.css), and a choice's round
-       (./field.module.css): the serif's one weight and the sans's medium, which the technician app's look sets in
-       Plex's semibold. */
-    --title-font: var(--font-serif);
-    --title-weight: var(--weight-regular);
-    /* A page's title, a drawer's and a section's (./type.module.css): the scale's sizes, unless an app sets its own. */
+    /* The eight text styles' sizes, and their lines as a ratio of them (./type.module.css): both apps', which the
+       console sets smaller and the site, for its titles, larger. */
+    --type-display-size: var(--fs-56);
+    --type-display-line: var(--lh-100);
+    --type-page-size: var(--fs-28);
+    --type-page-line: calc(34 / 28);
+    --type-section-size: var(--fs-20);
+    --type-section-line: calc(26 / 20);
+    --type-card-size: var(--fs-17);
+    --type-card-line: calc(24 / 17);
+    --type-body-size: var(--fs-16);
+    --type-body-line: calc(24 / 16);
+    --type-secondary-size: var(--fs-15);
+    --type-secondary-line: calc(21 / 15);
+    --type-caption-size: var(--fs-13);
+    --type-caption-line: calc(18 / 13);
+    --type-figure-size: var(--fs-28);
+    --type-figure-line: calc(34 / 28);
     /* A toggle's corner (./ToggleButton.tsx): unset, so it is a control's; an app's look may round its chips into pills. */
     --toggle-radius: initial;
-    --title1-size: var(--fs-34);
-    --title3-size: var(--fs-22);
-    --title4-size: var(--fs-18);
-    /* A figure's tile (./StatTile.tsx): its figure's size and weight, and the narrowest a tile in a strip goes. */
-    --stat-size: var(--fs-34);
-    --stat-weight: var(--weight-regular);
+    /* A figure's tile (./StatTile.tsx): the narrowest a tile in a strip goes. */
     --stat-min: calc(var(--sp-8) * 17);
     /* A visit's edge and fill by its kind, on the dispatch board's day and week (./DayTimeline.tsx): a consultation
        raised on a line, a service visit set back on the control's line, a replacement shaded on the accent. */
@@ -175,16 +165,9 @@
     --visit-replacement-ground: var(--ui-shade);
     /* A state's badge (./Badge.tsx): with no dot, unless the app's look gives it one. */
     --badge-height: var(--sp-20);
-    --badge-text: var(--fs-13);
     --badge-dot: 0;
     --badge-dot-gap: 0;
-    --action-weight: var(--weight-medium);
     --radio-size: var(--sp-16);
-    --check-text: var(--fs-14);
-    /* A field's label and a group's legend: muted, in the words' weight, but where the technician app's look draws
-       them in the words' own ink and its semibold. */
-    --label-text: var(--ui-text-muted);
-    --label-weight: var(--weight-regular);
     /* A screen's words from the phone's edge, where a part reaches the edge itself, as the action bar does
        (./ActionBar.tsx). */
     --screen-gutter: var(--sp-16);
@@ -250,7 +233,6 @@
     /* The product named beside the mark, and the rule between them; a group's name; a count with some overdue. */
     --nav-product: var(--nav-text);
     --nav-divider: var(--nav-rule);
-    --nav-group-size: var(--fs-14);
     --nav-urgent-ground: var(--error-on-ink);
     --nav-urgent-text: var(--ink);
     /* The tab bar's mark on its current tab (./TabBar.tsx): none, unless the app draws one; how far in from the tab's
@@ -288,7 +270,7 @@
     --document-rule: var(--ui-line);
     --document-ground: var(--ui-tint);
     --document-hover: var(--ui-pressed);
-    /* A list of rows on a phone (./ListRow.tsx): its edge, and its rows' lead column, title and second line. */
+    /* A list of rows on a phone (./ListRow.tsx): its edge. */
     --list-edge: var(--hairline) solid var(--ui-line);
     /* Its corner: a card's, but none where a look draws the list as rules with no box. */
     --list-corner: var(--radius-card);
@@ -316,23 +298,16 @@
     /* A button held to act (./HoldButton.tsx): its ground, and the fill that crosses it as it is held. */
     --hold-ground: var(--sos-900);
     --hold-fill: var(--red-700);
-    --hold-sub-text: var(--fs-15);
-    --row-lead-text: var(--fs-13);
+    /* A list row's lead column (./list-row.module.css), and the weight of its title. */
     --row-lead-colour: var(--ui-text-muted);
     --row-lead-wrap: nowrap;
     --row-lead-align: auto;
     --row-lead-width: calc(var(--sp-64) + var(--sp-16));
+    --row-title-weight: var(--weight-medium);
     /* A choice in a ruled list (./choice-list.module.css): a row the tap's height, unless the app's look sets more;
-       the rule over its first row, and its words. */
+       and the rule over its first row. */
     --choice-row-height: var(--tap);
     --choice-rule-top: var(--hairline) solid var(--ui-text);
-    --choice-text: var(--fs-15);
-    --choice-weight: var(--weight-regular);
-    /* A fieldset's legend read as a section's title (./Field.tsx). */
-    --legend-title-text: var(--fs-18);
-    --row-title-text: var(--fs-14);
-    --row-title-weight: var(--weight-medium);
-    --row-meta-text: var(--fs-13);
     /* A before and after (./Compare.tsx): the ink, its gilt line and handle, unless the app's look sets its own. */
     --compare-ground: var(--ink-frame);
     --compare-line: var(--gilt);
@@ -341,10 +316,6 @@
     --compare-knob-text: var(--gilt);
     /* A short list's numbers (./NumberedSteps.tsx): muted, unless the app's look marks them. */
     --steps-number: var(--ui-text-muted);
-    --steps-number-weight: inherit;
-    /* A day's figure in a strip of days (./DateStrip.tsx): the title face's 18 px, unless the app's look sets its own. */
-    --strip-number-size: var(--fs-18);
-    --strip-number-weight: inherit;
     /* A day, a time or a card to choose (./DateStrip.tsx, ./TimeChoice.tsx, ./ChoiceCard.tsx): its ground, its words
        and its quieter words; a chosen card's fill and words, and a chosen one's quieter words, unless the app's look
        sets its own, as the console's dark theme does. */
@@ -359,16 +330,10 @@
     --strip-off-text: var(--ui-text-muted);
     /* A day's square: as tall as its width allows, unless the app's look gives its height. */
     --strip-day-height: auto;
-    /* A day's times (./TimeChoice.tsx): four to a row a row's height, under small-capital names, a taken one shaded,
-       unless the app's look sets its own. */
+    /* A day's times (./TimeChoice.tsx): four to a row a row's height, a taken one shaded, unless the app's look sets its
+       own. */
     --time-columns: 4;
     --time-height: var(--tap-row);
-    --time-text: var(--fs-15);
-    --time-weight: inherit;
-    --time-name-size: var(--fs-13);
-    --time-name-weight: inherit;
-    --time-name-caps: all-small-caps;
-    --time-name-tracking: var(--tracking-14);
     --time-name-colour: var(--ui-text-muted);
     --time-taken-ground: var(--ui-shade);
     --time-taken-edge: transparent;
@@ -378,27 +343,37 @@
     --sheet-text: var(--ui-text);
   }
 
+  /* The body style (./type.module.css), its figures one width each, so a column of amounts lines up digit under digit. */
   body {
-    font-family: var(--font-sans);
-    line-height: var(--lh-145);
+    font-family: var(--font-plex);
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-line);
+    font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
   }
 
-  /* Only the serif's 400 is loaded, so a browser's bold heading would be a made-up one. */
+  /* A browser draws its controls in a face and a size of its own. */
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  /* The heaviest weight loaded is 600, so a browser's 700 would be a made-up one. */
   h1,
   h2,
   h3,
   h4,
   h5,
   h6,
-  th {
-    font-weight: var(--weight-regular);
-  }
-
-  /* The sans is loaded at 400 and 500, so a browser's 700 for bold would be made up too. */
   strong,
   b {
-    font-weight: var(--weight-medium);
+    font-weight: var(--weight-semibold);
+  }
+
+  th {
+    font-weight: var(--weight-regular);
   }
 
   /* The page behind a dialog that says nothing of its own, as dark as behind a sheet. */

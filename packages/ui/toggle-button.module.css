@@ -9,9 +9,8 @@
     padding: 0 var(--sp-12);
     border-radius: var(--toggle-radius, var(--radius-control));
     background: none;
-    font: inherit;
-    font-size: var(--control-text);
     cursor: pointer;
+    color: inherit;
   }
 
   /* Under a finger it answers across a finger's reach, though it is drawn smaller. */
@@ -39,7 +38,6 @@
   }
 
   .sub {
-    font-size: var(--fs-15);
     color: var(--ui-text-soft);
   }
 
@@ -50,8 +48,7 @@
   /* A filter's count, after its words, in their colour. */
   .count {
     margin-left: var(--sp-8);
-    font-size: var(--fs-13);
-    font-variant-numeric: tabular-nums;
+    color: inherit;
   }
 
   .onInk {

@@ -13,6 +13,7 @@ import { ChoiceRow } from "@maneman/ui/RecordRows";
 import { Refusal } from "@maneman/ui/Refusal";
 import { Held } from "@maneman/ui/hold-open";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import type { Ask } from "@rules/policy/flow-asks.ts";
@@ -266,7 +267,7 @@ export function CallFinds({ asks, used, keep }: Omit<Adding, "keep"> & { readonl
     });
   return (
     <section {...keyboard} className={classes(form.group, styles.finds)}>
-      <h3 className={form.ruleTitle}>{copy.finds.title}</h3>
+      <h3 className={typeLook("card", form.ruleTitle)}>{copy.finds.title}</h3>
       <ol className={styles.items}>
         {asks.map((ask, at) => (
           <li key={ask.key} className={keep === null ? undefined : list.item}>

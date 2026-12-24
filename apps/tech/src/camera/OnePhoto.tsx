@@ -14,6 +14,7 @@ import { useCallback, useId, useRef, useState, type Ref } from "react";
 import { onePhoto as copy } from "../content.ts";
 import { StorageFull, Unsaved } from "../frame/Banners.tsx";
 import { captureFrame, openCamera, type Captured } from "./capture.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./one-photo.module.css";
 
 /** What it is of: the screen's title, what to have in the frame, and what its picture is called. */
@@ -43,7 +44,7 @@ function Picture(props: {
         onLoadedMetadata={props.onReady}
       />
       <span className={styles.guide} aria-hidden="true" />
-      <p className={styles.prompt} role={props.missed ? "alert" : undefined}>
+      <p className={typeLook("secondary", styles.prompt)} role={props.missed ? "alert" : undefined}>
         {props.missed ? copy.missed : props.words.prompt}
       </p>
     </>
@@ -97,13 +98,13 @@ export function OnePhoto({
       <div className={styles.screen} data-chrome="camera">
         <header className={styles.head}>
           <IconButton className={styles.close} d={ICONS.cross} size="lg" label={copy.cancel} onClick={onCancel} />
-          <h2 className={styles.title} id={titleId} ref={heading} tabIndex={-1}>
+          <h2 className={typeLook("section", styles.title)} id={titleId} ref={heading} tabIndex={-1}>
             {words.title}
           </h2>
         </header>
         <div className={styles.view}>
           {camera.state === "refused" ? (
-            <div className={styles.refused}>
+            <div className={typeLook("body", styles.refused)}>
               <p role="alert">{copy.noCamera}</p>
               <Button variant="primary" size="action" onClick={reopen}>
                 {copy.again}

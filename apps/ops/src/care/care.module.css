@@ -90,8 +90,8 @@
 .useTitle {
   margin: 0;
   font-size: var(--fs-14);
-  font-weight: var(--label-weight);
-  color: var(--label-text);
+  font-weight: var(--weight-semibold);
+  color: var(--ui-text);
 }
 
 /* What Care do for them, a row of icons that wraps, one gap between: the parts of their page, free service visits and

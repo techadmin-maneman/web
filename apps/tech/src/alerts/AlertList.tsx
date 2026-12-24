@@ -7,6 +7,7 @@ import { SectionHead } from "@maneman/ui/SectionHead";
 import { Switch } from "@maneman/ui/Switch";
 import { alerts as copy } from "../content.ts";
 import type { AlertLine } from "./lines.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./alerts.module.css";
 import { Chevron } from "../frame/Chevron.tsx";
 
@@ -14,7 +15,7 @@ export type AlertKind = keyof typeof copy.kinds;
 const ALERT_KINDS = Object.keys(copy.kinds) as readonly AlertKind[];
 
 export function AlertList({ lines }: { readonly lines: readonly AlertLine[] }) {
-  if (lines.length === 0) return <p className={styles.none}>{copy.none}</p>;
+  if (lines.length === 0) return <p className={typeLook("secondary", styles.none)}>{copy.none}</p>;
   return (
     <ListRows className={styles.rows} label={copy.title}>
       {lines.map((line) => (
@@ -22,7 +23,7 @@ export function AlertList({ lines }: { readonly lines: readonly AlertLine[] }) {
           key={line.id}
           title={
             <>
-              <span className={styles.when}>{line.when}</span>
+              <span className={typeLook("secondary", styles.when)}>{line.when}</span>
               {line.title}
             </>
           }
@@ -74,7 +75,7 @@ export function SendMe(props: {
         ))}
       </ListRows>
       {props.failed && (
-        <p className={styles.failed} role="alert">
+        <p className={typeLook("secondary", styles.failed)} role="alert">
           {copy.settingFailed}
         </p>
       )}

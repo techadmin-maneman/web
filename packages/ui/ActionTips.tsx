@@ -7,6 +7,7 @@
 // is drawn for the eye alone; the button's own words are its name for a screen reader.
 
 import { useEffect, useRef } from "react";
+import { typeLook } from "./type.ts";
 import styles from "./action-tips.module.css";
 
 /** How long the pointer rests before the words show, in milliseconds; the keyboard shows them at once. */
@@ -197,5 +198,5 @@ export function ActionTips() {
     if (element === null || typeof element.showPopover !== "function") return;
     return follow(element);
   }, []);
-  return <div ref={tip} popover="manual" className={styles.tip} aria-hidden="true" />;
+  return <div ref={tip} popover="manual" className={typeLook("secondary", styles.tip)} aria-hidden="true" />;
 }

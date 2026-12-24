@@ -2,10 +2,7 @@
 
 .helpTitle {
   margin: 0;
-  font-size: var(--fs-app-title-long);
-  line-height: var(--lh-115);
   color: var(--ui-title);
-  font-weight: var(--weight-semibold);
 }
 
 /* The design's box keeps 30 px above its line and 20 below. */
@@ -14,8 +11,6 @@
   padding: var(--sp-32) var(--sp-20) var(--sp-20);
   border-radius: var(--radius-card);
   border: var(--hairline) solid var(--ui-strong);
-  font-size: var(--fs-15);
-  line-height: var(--lh-160);
   color: var(--ui-text-muted);
 }
 

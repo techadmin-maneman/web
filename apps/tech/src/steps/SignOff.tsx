@@ -24,6 +24,8 @@ import { AskWaiting } from "./AskWaiting.tsx";
 import { StepFrame } from "./StepFrame.tsx";
 import { declinedWhy, heldOf, standingOf, type Standing } from "./sign-off-standing.ts";
 import { useStep } from "./useStep.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./sign-off.module.css";
 
 /** How often the card is read again while the client is still to answer. */
@@ -44,7 +46,7 @@ function DeclineSheet({ job, onDone, onClose }: { job: Job; onDone: () => void; 
     <Sheet labelledBy={titleId} rises={false} held={busy} onClose={onClose}>
       <SheetClose onClose={onClose}>{copy.decline.close}</SheetClose>
       <SheetPanel className={styles.panel}>
-        <h2 className={styles.title} id={titleId}>
+        <h2 className={typeLook("section", styles.title)} id={titleId}>
           {copy.decline.title}
         </h2>
         <WordsField label={copy.decline.why} text={why} max={300} disabled={busy} onText={setWhy} />
@@ -87,9 +89,14 @@ function StandingLine(props: {
   }
   if (standing === "signed") {
     const at = signOff?.signed_at ?? null;
-    return <p className={styles.done}>{at === null ? copy.signed : `${copy.signed} · ${stamp(at)}`}</p>;
+    return (
+      <p className={typeLook("body", classes(strong, styles.done))}>
+        {at === null ? copy.signed : `${copy.signed} · ${stamp(at)}`}
+      </p>
+    );
   }
-  if (standing === "declined") return <p className={styles.done}>{copy.declined(declinedWhy(job, held))}</p>;
+  if (standing === "declined")
+    return <p className={typeLook("body", classes(strong, styles.done))}>{copy.declined(declinedWhy(job, held))}</p>;
   if (standing === "asked") {
     return (
       <div role="status">

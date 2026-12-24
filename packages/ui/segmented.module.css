@@ -27,8 +27,6 @@
     border: var(--hairline) solid transparent;
     border-radius: var(--radius-inner);
     background: none;
-    font: inherit;
-    font-size: var(--fs-14);
     font-weight: var(--segmented-weight);
     color: var(--segmented-text);
     cursor: pointer;
@@ -56,7 +54,6 @@
     color: var(--segmented-count-text);
     font-size: var(--fs-13);
     font-weight: var(--weight-semibold);
-    font-variant-numeric: tabular-nums;
     line-height: var(--lh-145);
     text-align: center;
   }

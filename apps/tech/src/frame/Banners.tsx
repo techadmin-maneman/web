@@ -16,6 +16,7 @@ import { isStorageFull, onStorageFull } from "../store/db.ts";
 import { isStoreSilent, onStoreSilent } from "../store/failing.ts";
 import type { HeldJob } from "../store/jobs.ts";
 import { account, type JobAccount } from "../store/outbox.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./banner.module.css";
 import light from "./light.module.css";
 import { apiDate } from "../lib/when.ts";
@@ -46,7 +47,7 @@ export function StorageFull() {
   const camera = useSyncExternalStore(hearCamera, () => saidOnCamera > 0);
   if (!full || camera) return null;
   return (
-    <p className={light.full} data-ground="card" role="alert">
+    <p className={typeLook("secondary", light.full)} data-ground="card" role="alert">
       {storage.bar}
     </p>
   );
@@ -75,7 +76,7 @@ export function Unsaved() {
   if (!silent) return null;
   return (
     <div className={styles.stopped} data-ground="ink" role="alert">
-      <p className={styles.stoppedLine}>{formLine(unsaved.line)}</p>
+      <p className={typeLook("body", styles.stoppedLine)}>{formLine(unsaved.line)}</p>
       <Button
         variant="outlineOnInk"
         size="small"
@@ -97,7 +98,7 @@ export function NoSignal() {
   const { lost } = useOutbox();
   const full = useStorageFull();
   return (
-    <p className={light.noSignal} data-ground="card" role="status">
+    <p className={typeLook("secondary", light.noSignal)} data-ground="card" role="status">
       <Icon d={GLYPHS.cloudOff} size="sm" />
       <span>{lost || full ? todayCopy.offline.title : todayCopy.offline.bar}</span>
     </p>
@@ -124,7 +125,7 @@ export function Stopped() {
   return (
     <div className={styles.stopped} data-ground="ink" role="alert">
       {stopped.map((each) => (
-        <p className={styles.stoppedLine} key={each.job}>
+        <p className={typeLook("body", styles.stoppedLine)} key={each.job}>
           {stoppedLine(each, held.get(each.job))}
         </p>
       ))}

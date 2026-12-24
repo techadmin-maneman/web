@@ -12,8 +12,6 @@
 
 .alert {
   margin: var(--sp-8) 0 0;
-  font-size: var(--fs-15);
-  line-height: var(--lh-145);
   color: var(--ui-error);
 }
 
@@ -38,38 +36,29 @@
 
 .kind {
   margin: 0;
-  font-size: var(--fs-16);
-  font-weight: var(--weight-semibold);
   color: var(--ui-text);
 }
 
 .date {
-  font-size: var(--fs-14);
-  font-variant-numeric: tabular-nums;
   color: var(--ui-text-soft);
 }
 
 .meta {
   margin: var(--sp-2) 0 0;
-  font-size: var(--fs-14);
   color: var(--ui-text-soft);
 }
 
 .note {
   margin: var(--sp-8) 0 0;
-  font-size: var(--fs-15);
-  line-height: var(--lh-145);
   color: var(--ui-text);
 }
 
 .detail {
   margin: var(--sp-8) 0 0;
-  font-size: var(--fs-14);
   color: var(--ui-text-soft);
 }
 
 .none {
   margin: var(--sp-12) 0 0;
-  font-size: var(--fs-15);
   color: var(--ui-text-soft);
 }

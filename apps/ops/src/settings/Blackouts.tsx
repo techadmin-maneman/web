@@ -25,6 +25,7 @@ import { useIsPhone } from "../lib/media.ts";
 import { whoWords } from "../lib/who.ts";
 import { dispatchPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
@@ -243,10 +244,10 @@ function PeriodRow({ period, choosing, mayRemove, mayShow, onRemoved }: PeriodRo
   return (
     <li className={form.rule}>
       <ChooseLine choosing={choosing} row={period} name={copy.named(words, period.city ?? copy.everyCity)}>
-        <p className={form.period}>
+        <p className={typeLook("section", form.period)}>
           {words} · {period.city ?? copy.everyCity} · {period.reason}
         </p>
-        <p className={form.set}>{setLine(period)}</p>
+        <p className={typeLook("secondary", form.set)}>{setLine(period)}</p>
         {period.booked > 0 && <CheckWarning>{copy.booked(period.booked)}</CheckWarning>}
         {(shows || mayRemove) && (
           <FormActions>

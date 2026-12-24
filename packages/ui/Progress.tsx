@@ -4,6 +4,7 @@
 // reader hears them once.
 
 import { classes } from "./classes.ts";
+import { typeLook } from "./type.ts";
 import styles from "./progress.module.css";
 
 export type StepState = "done" | "current" | "todo";
@@ -57,7 +58,7 @@ export function NamedSteps({
     <div className={classes(styles.named, className)}>
       <StepProgress steps={steps} />
       {/* eslint-disable-next-line jsx-a11y-x/no-redundant-roles -- a list drawn without markers is no list to Safari's VoiceOver unless it says so */}
-      <ol className={styles.names} aria-label={label} role="list">
+      <ol className={typeLook("caption", styles.names)} aria-label={label} role="list">
         {names.map((name, index) => (
           <li
             key={name}

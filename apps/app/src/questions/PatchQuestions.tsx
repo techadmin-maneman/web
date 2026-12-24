@@ -9,6 +9,7 @@ import { BRAND_MAX_CHARS, MONTH } from "@rules/policy/current-patch.ts";
 import { useId } from "react";
 import type { Me } from "../api.ts";
 import { questions } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./questions.module.css";
 
 const copy = questions.hairPatch;
@@ -44,7 +45,7 @@ export function PatchQuestions(props: {
   const now = Date.now();
   return (
     <section className={`${styles.hairPatch ?? ""} ${NOT_RECORDED}`} aria-labelledby={titleId}>
-      <h2 className={styles.hairPatchTitle} id={titleId}>
+      <h2 className={typeLook("section", styles.hairPatchTitle)} id={titleId}>
         {copy.title}
       </h2>
       {asked.brand && (
@@ -91,7 +92,7 @@ export function PatchQuestions(props: {
           )}
         </Field>
       )}
-      <p className={styles.hairPatchHint}>{copy.hint}</p>
+      <p className={typeLook("secondary", styles.hairPatchHint)}>{copy.hint}</p>
     </section>
   );
 }

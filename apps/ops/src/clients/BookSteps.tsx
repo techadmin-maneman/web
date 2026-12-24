@@ -65,7 +65,7 @@ function StripButtons(props: {
 /** A step's name, numbered, over what it asks. */
 function Step({ id, number, name }: { id: string; number: number; name: string }) {
   return (
-    <h3 id={id} className={typeLook("title-4", styles.step)}>
+    <h3 id={id} className={typeLook("card", styles.step)}>
       {copy.step(number, name)}
     </h3>
   );

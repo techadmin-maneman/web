@@ -12,6 +12,7 @@ import { AppLink } from "../frame/Shell.tsx";
 import { theirsOf, wornOf } from "../lib/counts.ts";
 import { monthsWorn, monthWorn } from "./month-worn.ts";
 import { theirName } from "./their-patch.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./hair-system-block.module.css";
 
 /** Booked, open to book now, or the day it opens on. */
@@ -38,7 +39,7 @@ function Block({ name, age, line }: { name: string; age: Age | null; line: strin
   return (
     <section aria-labelledby="hair-system">
       <div className={styles.head}>
-        <h2 className={styles.title} id="hair-system">
+        <h2 className={typeLook("card", styles.title)} id="hair-system">
           {copy.title}
         </h2>
         <AppLink className={textLinkLook({ className: styles.history })} to="/hair-patch">
@@ -46,12 +47,12 @@ function Block({ name, age, line }: { name: string; age: Age | null; line: strin
         </AppLink>
       </div>
       <div className={styles.body}>
-        <p className={styles.worn}>
+        <p className={typeLook("secondary", styles.worn)}>
           <strong>{name}</strong>
           {age !== null && <span className={styles.month}>{copy.month(age.month, age.of)}</span>}
         </p>
         {age !== null && <ProgressLine className={styles.age} value={age.month / age.of} tone="accent" />}
-        {line !== null && <p className={styles.line}>{line}</p>}
+        {line !== null && <p className={typeLook("secondary", styles.line)}>{line}</p>}
       </div>
     </section>
   );

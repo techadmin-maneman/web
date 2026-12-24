@@ -116,9 +116,8 @@
     padding: var(--sp-8) var(--sp-12);
     border-radius: var(--radius-control);
     background: color-mix(in srgb, var(--ink-night) 72%, transparent);
-    font-size: var(--fs-14);
-    line-height: var(--lh-145);
     text-align: center;
+    color: inherit;
   }
 
   .bar {
@@ -152,8 +151,7 @@
   .agreement {
     flex: 0 0 100%;
     margin: 0 0 var(--sp-2);
-    font-size: var(--fs-13);
-    line-height: var(--lh-145);
+    color: inherit;
   }
 
   .close {

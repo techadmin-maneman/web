@@ -10,8 +10,7 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: var(--fs-14);
-    line-height: var(--lh-150);
+    color: inherit;
   }
 
   .point {

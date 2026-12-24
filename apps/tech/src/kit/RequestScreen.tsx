@@ -28,6 +28,8 @@ import { Chips } from "../steps/index.ts";
 import { ItemName } from "./ItemName.tsx";
 import { NotDone, type Problem } from "./NotDone.tsx";
 import { shortOf } from "./short.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./kit.module.css";
 
 const copy = kitCopy.request;
@@ -105,10 +107,10 @@ function ItemRow(props: {
     <li className={styles.item}>
       <div className={styles.line}>
         <div className={styles.what}>
-          <p className={styles.name} id={nameId}>
+          <p className={typeLook("secondary", classes(strong, styles.name))} id={nameId}>
             <ItemName name={item.name} />
           </p>
-          <p className={styles.note}>{props.holds}</p>
+          <p className={typeLook("secondary", styles.note)}>{props.holds}</p>
         </div>
         <Stepper
           value={count}
@@ -217,7 +219,7 @@ function RequestForm({ kit }: { readonly kit: Kit }) {
         </Button>
       }
     >
-      <div className={styles.request}>
+      <div>
         {groups.map((group, at) => (
           <section key={group.id} className={styles.section} aria-labelledby={group.id}>
             <SectionHead id={group.id} title={group.title} size="list" ruled={at > 0} />

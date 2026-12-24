@@ -13,6 +13,7 @@ import { useId, useLayoutEffect, useRef } from "react";
 import { Button } from "./Button.tsx";
 import { classes } from "./classes.ts";
 import { Sheet } from "./Sheet.tsx";
+import { typeLook } from "./type.ts";
 import styles from "./confirm-sheet.module.css";
 
 type Ground =
@@ -62,10 +63,10 @@ export function ConfirmSheet({
   return (
     <Sheet labelledBy={titleId} rises={false} outsideTapCloses={false} onCancel={onNo}>
       <div className={classes(styles.sheet, onPaper && styles.paper)} data-ground={onPaper ? "card" : "ink"}>
-        <h2 className={styles.title} id={titleId}>
+        <h2 className={typeLook("section", styles.title)} id={titleId}>
           {title}
         </h2>
-        {body !== undefined && <p className={styles.body}>{body}</p>}
+        {body !== undefined && <p className={typeLook("body", styles.body)}>{body}</p>}
         {onPaper ? (
           <div className={styles.answers}>
             {!safeLast && keep}

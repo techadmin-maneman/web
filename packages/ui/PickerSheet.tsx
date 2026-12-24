@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react"
 import { IconButton } from "./IconButton.tsx";
 import { Sheet, SheetPanel } from "./Sheet.tsx";
 import { CLOSE } from "./words.ts";
+import { typeLook } from "./type.ts";
 import styles from "./picker-sheet.module.css";
 
 /** Escape closes the sheet, as the browser does, and nothing it stands in: not the drawer, nor the row being changed. */
@@ -37,7 +38,7 @@ export function PickerSheet(props: {
     <Sheet ref={sheet} labelledBy={title} onClose={props.onClose}>
       <SheetPanel className={styles.sheet}>
         <div className={styles.head}>
-          <h2 id={title} className={styles.title}>
+          <h2 id={title} className={typeLook("section", styles.title)}>
             {props.title}
           </h2>
           <IconButton d={ICONS.cross} size="md" label={props.say?.(CLOSE) ?? CLOSE} onClick={close} />

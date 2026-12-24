@@ -13,7 +13,6 @@
     border: 0;
     background: none;
     color: var(--ui-text);
-    font: inherit;
     font-weight: var(--weight-semibold);
     text-align: left;
     cursor: pointer;
@@ -34,9 +33,6 @@
     display: block;
     padding-left: calc(var(--sp-20) + var(--sp-4) + var(--sp-2));
     color: var(--ui-text-muted);
-    font-size: var(--fs-14);
-    font-weight: var(--weight-regular);
-    line-height: var(--lh-145);
   }
 
   @media (hover: hover) {

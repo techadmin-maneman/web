@@ -130,7 +130,7 @@ export function PlanChoice(props: {
   const choices = consultation.plan;
   const options = choices.options.filter((option) => props.offersOwnPatch || option.id !== "own_patch");
   return (
-    <Fieldset legend={<span class={hiddenOnPhoneLook}>{choices.legend}</span>} legendLook="caps">
+    <Fieldset legend={<span class={hiddenOnPhoneLook}>{choices.legend}</span>}>
       <div class={`${styles.windows ?? ""} ${options.length === 3 ? (styles.three ?? "") : ""}`}>
         {options.map((option) => (
           <ChoiceCard
@@ -221,7 +221,7 @@ export function DayStrip({
   onDay: (date: string) => void;
 }) {
   return (
-    <Fieldset legend={consultation.date} legendLook="caps">
+    <Fieldset legend={consultation.date}>
       {nothingOpen && (
         <p id={NONE_OPEN} tabIndex={-1} data-says-where class={shared.noneOpen}>
           {consultation.noneOpen}{" "}
@@ -274,7 +274,7 @@ export function DayStarts({
   if (open !== null && !any) return null;
   const roomToCome = windows.length < consultation.windows.length ? styles.oneVisitToCome : styles.timesToCome;
   return (
-    <Fieldset legend={consultation.window} legendLook="caps" className={any ? undefined : roomToCome}>
+    <Fieldset legend={consultation.window} className={any ? undefined : roomToCome}>
       {any && (
         <TimeChoice
           name="start"

@@ -14,6 +14,7 @@ import { api, type Job } from "../api.ts";
 import { reference, reschedule as copy } from "../content.ts";
 import { stamp } from "../lib/when.ts";
 import { useSession } from "../session.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./reschedule.module.css";
 
 type Asked = NonNullable<Job["reschedule_asked"]>;
@@ -25,11 +26,11 @@ const REASONS = ["client_asked", "running_late", "kit_problem"] as const satisfi
 type Problem = "closed" | "gone" | { readonly requestId: string | null };
 
 function Refused({ problem }: { readonly problem: Problem }) {
-  if (problem === "closed") return <p className={styles.failed}>{copy.closed}</p>;
-  if (problem === "gone") return <p className={styles.failed}>{copy.gone}</p>;
+  if (problem === "closed") return <p className={typeLook("secondary", styles.failed)}>{copy.closed}</p>;
+  if (problem === "gone") return <p className={typeLook("secondary", styles.failed)}>{copy.gone}</p>;
   return (
     <>
-      <p className={styles.failed}>{copy.failed}</p>
+      <p className={typeLook("secondary", styles.failed)}>{copy.failed}</p>
       {problem.requestId !== null && <ErrorRef requestId={problem.requestId} words={reference} />}
     </>
   );
@@ -57,7 +58,7 @@ function RescheduleSheet(props: {
     <Sheet labelledBy={titleId} rises={false} onClose={props.onClose}>
       <SheetClose onClose={props.onClose}>{copy.close}</SheetClose>
       <SheetPanel className={styles.panel}>
-        <h2 className={styles.title} id={titleId}>
+        <h2 className={typeLook("section", styles.title)} id={titleId}>
           {copy.open}
         </h2>
         <div className={styles.reasons} role="group" aria-label={copy.why}>
@@ -124,7 +125,7 @@ export function Reschedule({ job }: { readonly job: Job }) {
   const asked = onCard ?? sent;
   if (asked !== null) {
     return (
-      <p className={styles.asked} role="status">
+      <p className={typeLook("secondary", styles.asked)} role="status">
         {copy.asked(stamp(asked.asked_at), copy.reasonsAfter[asked.reason])}
       </p>
     );

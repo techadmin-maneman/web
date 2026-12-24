@@ -16,16 +16,11 @@
 
   .title {
     margin: 0;
-    font-family: var(--font-serif);
-    font-size: var(--fs-22);
-    line-height: var(--lh-115);
   }
 
   .line,
   .warning {
     margin: var(--sp-8) 0 0;
-    font-size: var(--fs-15);
-    line-height: var(--lh-160);
   }
 
   .warning {

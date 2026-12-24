@@ -140,13 +140,6 @@
   --ui-quiet-line: var(--ui-strong);
   --outline-off-ground: transparent;
   --outline-off-edge: var(--ui-line);
-  --title-font: var(--site-font);
-  --title-weight: var(--weight-semibold);
-  --action-weight: var(--weight-semibold);
-  --caps-font: var(--site-font);
-  --caps-weight: var(--weight-semibold);
-  --caps-variant: normal;
-  --caps-tracking: normal;
   --focus-colour: var(--site-focus);
   /* A choice of views (packages/ui Segmented), as the client app draws it: an edged track the column's width, the
      chosen one filled in navy. */
@@ -178,27 +171,15 @@
  * three start times to a row in Plex's semibold. Site.astro marks their body.
  */
 .app-look {
-  --label-text: var(--site-text);
-  --label-weight: var(--weight-medium);
-  --control-text: var(--fs-15);
-  --control-weight: var(--weight-medium);
   --radio-size: var(--sp-20);
-  --check-text: var(--fs-15);
   --check-row-height: var(--tap);
   --check-box-size: var(--sp-24);
   --screen-gutter: var(--site-gutter);
-  --strip-number-size: var(--fs-20);
-  --strip-number-weight: var(--weight-semibold);
   --strip-off-ground: var(--ui-tint);
   --strip-off-text: var(--ui-line-control);
   --strip-day-height: 62px; /* a day's square on a phone, as the board draws it: 72 px on a laptop */
   --time-columns: 3;
   --time-height: calc(var(--sp-48) - var(--sp-2));
-  --time-weight: var(--weight-medium);
-  --time-name-size: var(--fs-14);
-  --time-name-weight: var(--weight-semibold);
-  --time-name-caps: normal;
-  --time-name-tracking: normal;
   --time-name-colour: var(--site-text);
   --time-taken-ground: var(--ui-raised);
   --time-taken-edge: var(--ui-tint);

@@ -25,15 +25,12 @@
 
   /* In the app's title font and weight (./base.css): the serif's one weight, or the client's Plex semibold. */
   .first {
-    font-family: var(--title-font);
-    font-weight: var(--title-weight);
+    font-weight: var(--weight-semibold);
     font-size: var(--fs-24);
     line-height: var(--lh-115);
   }
 
   .line {
-    font-size: var(--fs-15);
-    line-height: var(--lh-160);
     color: var(--on-surface-muted);
   }
 
@@ -61,8 +58,6 @@
 
   .title {
     margin: var(--sp-12) 0 var(--sp-4);
-    font-size: var(--fs-15);
-    font-weight: var(--weight-semibold);
     color: var(--ui-text);
   }
 
@@ -73,8 +68,6 @@
   .detail {
     max-width: var(--measure-line);
     margin: 0 auto;
-    font-size: var(--fs-14);
-    line-height: var(--lh-145);
   }
 
   .empty > :last-child:not(.title, .detail) {
@@ -85,8 +78,6 @@
   .quiet {
     margin: 0;
     padding: var(--sp-16) var(--note-inset);
-    font-size: var(--fs-15);
-    line-height: var(--lh-160);
     color: var(--on-surface-muted);
   }
 

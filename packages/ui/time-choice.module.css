@@ -19,17 +19,12 @@
 
   .name {
     margin: 0;
-    font-size: var(--time-name-size);
-    font-weight: var(--time-name-weight);
-    font-variant-caps: var(--time-name-caps);
-    letter-spacing: var(--time-name-tracking);
     color: var(--time-name-colour);
   }
 
   /* Beneath the name, where nothing in the part of the day is open: Fully booked. */
   .full {
     margin: 0;
-    font-size: var(--fs-14);
     color: var(--pick-muted);
   }
 
@@ -49,9 +44,7 @@
     border: var(--hairline) solid var(--pick-edge);
     border-radius: var(--radius-control);
     background: var(--pick-ground);
-    font-size: var(--time-text);
-    font-weight: var(--time-weight);
-    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-medium);
     color: var(--pick-text);
     cursor: pointer;
   }
@@ -93,9 +86,6 @@
 
   /* A word beneath the time, as "Recommended": small, in amber on the box, the chip's own colour once chosen. */
   .note {
-    font-size: var(--fs-13);
-    font-weight: var(--weight-regular);
-    line-height: var(--lh-125);
     color: var(--amber-700);
   }
 
@@ -131,8 +121,7 @@
     place-items: center;
     min-height: 0;
     margin-top: var(--sp-8);
-    padding-block: calc((var(--time-height) - var(--time-text) * var(--lh-125)) / 2 - var(--hairline));
-    line-height: var(--lh-125);
+    padding-block: calc((var(--time-height) - var(--type-secondary-size) * var(--lh-125)) / 2 - var(--hairline));
   }
 
   /* Taken: where it was, struck through, on the shade a full window has. */

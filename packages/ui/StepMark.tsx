@@ -4,6 +4,8 @@
 
 import { ICONS } from "@maneman/brand/icons";
 import { Icon } from "./Icon.tsx";
+import { strong, typeLook } from "./type.ts";
+import { classes } from "./classes.ts";
 import styles from "./step-mark.module.css";
 
 export type MarkState = "done" | "now" | "todo" | "fix";
@@ -11,7 +13,10 @@ export type MarkState = "done" | "now" | "todo" | "fix";
 export function StepMark({ state, n }: { readonly state: MarkState; readonly n?: number }) {
   const numbered = state === "todo" && n !== undefined;
   return (
-    <span className={numbered ? styles.numbered : styles[state]} aria-hidden="true">
+    <span
+      className={numbered ? typeLook("caption", classes(strong, styles.numbered)) : styles[state]}
+      aria-hidden="true"
+    >
       {state === "done" && <Icon d={ICONS.tick} size="xs" weight="heavy" />}
       {state === "now" && <span className={styles.dot} />}
       {numbered && String(n)}

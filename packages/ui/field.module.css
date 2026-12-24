@@ -10,9 +10,7 @@
 @layer ui {
   .label {
     display: block;
-    font-size: var(--fs-14);
-    font-weight: var(--label-weight);
-    color: var(--label-text);
+    color: var(--ui-text);
   }
 
   .answer {
@@ -32,8 +30,6 @@
     border: var(--hairline) solid var(--ui-line-control);
     border-radius: var(--radius-control);
     background: var(--ui-box);
-    font: inherit;
-    font-size: var(--fs-15);
     color: var(--ui-text);
     transition: border-color var(--duration-quick) var(--ease-house);
   }
@@ -53,7 +49,6 @@
     max-width: min(100%, var(--box-text-max));
     height: var(--field-height);
     padding: 0 var(--sp-8);
-    font-size: var(--field-text);
   }
 
   /* On the ink: the box's edge and its words in the ink's own tones, its ground the ink beneath. */
@@ -105,12 +100,10 @@
     height: var(--small-height);
     margin-top: 0;
     padding: 0 var(--sp-8);
-    font-size: var(--fs-14);
   }
 
   /* A figure is typed, never nudged by a spinner. */
   .figure {
-    font-variant-numeric: tabular-nums;
     appearance: textfield;
   }
 
@@ -124,7 +117,6 @@
      date and the picker's button, so the year is never cut. */
   .widthFigure {
     width: var(--box-figure);
-    font-variant-numeric: tabular-nums;
   }
 
   .widthAmount {
@@ -171,7 +163,6 @@
     max-width: var(--box-area);
     padding-left: var(--sp-12);
     border-radius: var(--toggle-radius, var(--radius-control));
-    font-size: var(--control-text);
   }
 
   @supports (field-sizing: content) {
@@ -226,7 +217,6 @@
 
   .area {
     padding: var(--area-pad);
-    font-size: var(--area-text);
     max-width: var(--box-note-max);
     resize: none;
   }
@@ -234,7 +224,6 @@
   .hint,
   .error {
     margin: var(--sp-8) 0 0;
-    font-size: var(--fs-14);
   }
 
   .hint {
@@ -367,18 +356,12 @@
     flex-shrink: 0;
     width: var(--radio-size);
     height: var(--radio-size);
-    margin: calc((var(--check-text) * var(--lh-145) - var(--radio-size)) / 2) 0 0;
+    margin: calc((var(--type-body-size) * var(--type-body-line) - var(--radio-size)) / 2) 0 0;
     accent-color: var(--ui-strong);
-  }
-
-  .checkLabel {
-    font-size: var(--check-text);
-    line-height: var(--lh-145);
   }
 
   .checkDetail {
     display: block;
-    font-size: var(--fs-14);
     color: var(--ui-text-muted);
   }
 
@@ -401,7 +384,6 @@
     border: var(--hairline) dashed var(--ui-line-control);
     border-radius: var(--radius-control);
     background: var(--ui-box);
-    font-size: var(--fs-14);
     color: var(--ui-text);
     cursor: pointer;
   }
@@ -474,9 +456,7 @@
   .legend {
     margin-bottom: var(--sp-8);
     padding: 0;
-    font-size: var(--fs-14);
-    font-weight: var(--label-weight);
-    color: var(--label-text);
+    color: var(--ui-text);
   }
 
   .choices {
@@ -484,19 +464,6 @@
     flex-direction: column;
     gap: var(--sp-8);
     margin-top: var(--sp-8);
-  }
-
-  .legendTitle {
-    margin-bottom: var(--sp-8);
-    padding: 0;
-    font-family: var(--title-font);
-    font-size: var(--legend-title-text);
-    font-weight: var(--title-weight);
-  }
-
-  .legendCaps {
-    margin-bottom: var(--sp-8);
-    padding: 0;
   }
 
   .inline {
@@ -539,7 +506,6 @@
     border: var(--hairline) dashed var(--ui-line-control);
     border-radius: var(--radius-card);
     background: var(--ui-ground);
-    font-size: var(--fs-14);
     color: var(--ui-text-muted);
     cursor: pointer;
   }
@@ -562,8 +528,7 @@
     background: transparent;
     color: var(--ui-text);
     font: inherit;
-    font-size: var(--fs-15);
-    font-weight: var(--weight-medium);
+    font-weight: var(--weight-semibold);
     cursor: pointer;
   }
 

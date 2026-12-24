@@ -44,8 +44,6 @@
   /* A step still to do where the list counts them: its number in a quieter ring. */
   .numbered {
     border: var(--rule-strong) solid var(--ui-line);
-    font-size: var(--fs-13);
-    font-weight: var(--weight-semibold);
     color: var(--ui-text-soft);
   }
 }

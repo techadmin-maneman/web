@@ -9,7 +9,6 @@
 import { ButtonLink } from "@maneman/ui/Button";
 import { DocumentButton } from "@maneman/ui/DocumentLink";
 import { OpenDocument } from "./OpenDocument.tsx";
-import { capsLook } from "@maneman/ui/Caps";
 import { ICONS } from "@maneman/brand/icons";
 import { Icon } from "@maneman/ui/Icon";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -39,6 +38,8 @@ import {
   openRefundLine,
   refundIsLate,
 } from "./entry.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./entry-screen.module.css";
 
 type Missing = "invoice" | "invoiceAfterVisit" | "invoiceLate" | "receipt";
@@ -91,11 +92,11 @@ function discountOf(code: PaymentCode): string {
   return payments.discount.fact(code.code, code.took_off === null ? null : rupees(code.took_off));
 }
 
-function Fact({ name, value, numeric = false }: { name: string; value: string; numeric?: boolean }) {
+function Fact({ name, value }: { name: string; value: string }) {
   return (
-    <div className={styles.fact}>
+    <div className={typeLook("body", styles.fact)}>
       <dt>{name}</dt>
-      <dd className={numeric ? styles.numeric : undefined}>{value}</dd>
+      <dd>{value}</dd>
     </div>
   );
 }
@@ -133,8 +134,10 @@ function Detail({ entry }: { entry: EntryDetail }) {
   return (
     <div className={styles.detail}>
       <p className={styles.bigAmount}>{entryAmount(entry)}</p>
-      {entry.kind === "payment" && split !== null && <p className={styles.including}>{includingGst}</p>}
-      {split !== null && <p className={styles.including}>{split}</p>}
+      {entry.kind === "payment" && split !== null && (
+        <p className={typeLook("secondary", styles.including)}>{includingGst}</p>
+      )}
+      {split !== null && <p className={typeLook("secondary", styles.including)}>{split}</p>}
       <dl className={styles.facts}>
         <Fact name={rows.date} value={fullDate(entry.date)} />
         {entry.kind === "refund" && <Fact name={rows.for} value={entryWhat(entry)} />}
@@ -156,9 +159,7 @@ function Detail({ entry }: { entry: EntryDetail }) {
         {entry.kind === "payment" && entry.discount_code !== null && (
           <Fact name={payments.discount.label} value={discountOf(entry.discount_code)} />
         )}
-        {entry.kind === "payment" && entry.reference !== null && (
-          <Fact name={rows.reference} value={entry.reference} numeric />
-        )}
+        {entry.kind === "payment" && entry.reference !== null && <Fact name={rows.reference} value={entry.reference} />}
       </dl>
       {late && (
         <ButtonLink
@@ -173,7 +174,7 @@ function Detail({ entry }: { entry: EntryDetail }) {
       )}
       {entry.kind === "payment" && (
         <>
-          <h2 className={capsLook(styles.label)}>{payments.documents}</h2>
+          <h2 className={typeLook("secondary", classes(strong, styles.label))}>{payments.documents}</h2>
           <div className={styles.documents}>
             <PaymentDocuments entry={entry} today={today} />
           </div>

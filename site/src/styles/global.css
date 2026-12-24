@@ -96,8 +96,6 @@
   --action-pad: var(--sp-32);
   --control-pad: var(--sp-24);
   --small-pad: var(--sp-20);
-  --field-text: var(--fs-16);
-  --message-size: var(--fs-14);
 }
 
 /* ---- Layout ------------------------------------------------------------- */

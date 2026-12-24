@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { ICONS } from "@maneman/brand/icons";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
+import { strong, typeLook } from "./type.ts";
 import styles from "./empty-state.module.css";
 
 export function EmptyState(
@@ -32,7 +33,7 @@ export function EmptyState(
 ) {
   if (props.look === "line") {
     return (
-      <p className={styles.quiet} data-roomed="">
+      <p className={typeLook("body", styles.quiet)} data-roomed="">
         {props.line}
       </p>
     );
@@ -43,8 +44,10 @@ export function EmptyState(
         <span className={styles.ring}>
           <Icon d={props.icon ?? ICONS.tick} size="sm" />
         </span>
-        <p className={styles.title}>{props.line}</p>
-        {props.look === "next" && props.detail !== undefined && <p className={styles.detail}>{props.detail}</p>}
+        <p className={typeLook("body", classes(strong, styles.title))}>{props.line}</p>
+        {props.look === "next" && props.detail !== undefined && (
+          <p className={typeLook("secondary", styles.detail)}>{props.detail}</p>
+        )}
         {props.action}
       </div>
     );
@@ -54,7 +57,7 @@ export function EmptyState(
     <div className={classes(styles.page, props.tight === true ? styles.tight : undefined)}>
       {props.icon !== undefined && <Icon className={styles.icon} d={props.icon} size="lg" />}
       <p className={styles.first}>{first}</p>
-      {second !== undefined && <p className={styles.line}>{second}</p>}
+      {second !== undefined && <p className={typeLook("body", styles.line)}>{second}</p>}
       {props.action}
     </div>
   );

@@ -11,6 +11,7 @@ import type { TryOn } from "../api.ts";
 import { photos } from "../content.ts";
 import { PhotoCell, type OpenPhoto } from "./PhotoRow.tsx";
 import type { Relink } from "./relink.ts";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./photos.module.css";
 import styles from "./try-on-group.module.css";
 
@@ -50,10 +51,10 @@ export function TryOnGroup(props: { tryOn: TryOn; onOpen: (photo: OpenPhoto) => 
   return (
     <section aria-labelledby={heading}>
       <div className={shared.group}>
-        <h2 className={shared.groupDate} id={heading}>
+        <h2 className={typeLook("card", shared.groupDate)} id={heading}>
           {date}
         </h2>
-        <p className={shared.groupWhat}>{photos.tryOn.title}</p>
+        <p className={typeLook("secondary", shared.groupWhat)}>{photos.tryOn.title}</p>
       </div>
       <div className={classes(shared.row, styles.pair)}>
         {IMAGES.map((image) => {
@@ -70,7 +71,7 @@ export function TryOnGroup(props: { tryOn: TryOn; onOpen: (photo: OpenPhoto) => 
           return <PhotoCell key={image} thumbnail={link} opened={opened} onOpen={props.onOpen} relink={props.relink} />;
         })}
       </div>
-      <p className={styles.kept}>{tryOn.kept ? keptLine(tryOn) : heldLine(tryOn)}</p>
+      <p className={typeLook("secondary", styles.kept)}>{tryOn.kept ? keptLine(tryOn) : heldLine(tryOn)}</p>
     </section>
   );
 }

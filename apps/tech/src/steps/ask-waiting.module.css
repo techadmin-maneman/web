@@ -25,8 +25,7 @@
 
 .title {
   margin: 0;
-  font-size: var(--fs-17);
-  font-weight: var(--weight-semibold);
+  color: var(--ui-text);
 }
 
 /* An upload the API stopped, as Today's own line says it (../frame/light.module.css). */
@@ -36,6 +35,4 @@
 
 .line {
   margin: 0;
-  font-size: var(--fs-16);
-  line-height: var(--lh-145);
 }

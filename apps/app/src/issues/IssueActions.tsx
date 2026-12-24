@@ -11,6 +11,7 @@ import { api, type Issue } from "../api.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { issues, missing } from "../content.ts";
 import { small } from "./RaisePhotos.tsx";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./issue.module.css";
 
 type Answer = { readonly ok: true } | { readonly ok: false; readonly code: string };
@@ -141,7 +142,7 @@ export function IssueActions({
     );
   return (
     <div className={styles.actions}>
-      {issue.photos > 0 && <p className={styles.raised}>{copy.photos(issue.photos)}</p>}
+      {issue.photos > 0 && <p className={typeLook("secondary", styles.raised)}>{copy.photos(issue.photos)}</p>}
       {!reopening && issue.photos < PROBLEM_PHOTOS_MAX && (
         <AddPhoto reference={reference} onSent={photoAdded(onChanged)} onFailed={failed} />
       )}
@@ -161,7 +162,7 @@ export function IssueActions({
         onSorted={() => void act(() => api.problemSorted(reference))}
       />
       {problem !== null && (
-        <p className={styles.problem} role="alert">
+        <p className={typeLook("secondary", styles.problem)} role="alert">
           {problem}
         </p>
       )}

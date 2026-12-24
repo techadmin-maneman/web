@@ -324,8 +324,8 @@
 
 .proved dt {
   font-size: var(--fs-14);
-  font-weight: var(--label-weight);
-  color: var(--label-text);
+  font-weight: var(--weight-semibold);
+  color: var(--ui-text);
 }
 
 .proved dd {

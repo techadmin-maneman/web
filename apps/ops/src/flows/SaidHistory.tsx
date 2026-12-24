@@ -5,6 +5,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { RowButton } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { useState } from "react";
@@ -31,7 +32,7 @@ export function SaidHistory({ past, language, asks, busy, onBack }: Props) {
   if (past.length < 2) return null;
   return (
     <section className={form.group}>
-      <h3 className={form.ruleTitle}>{copy.history.title}</h3>
+      <h3 className={typeLook("card", form.ruleTitle)}>{copy.history.title}</h3>
       <ol className={history.versions}>
         {past.map(({ approved, text, shared = [] }, at) => {
           const by =

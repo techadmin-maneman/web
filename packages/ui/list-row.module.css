@@ -61,7 +61,6 @@
     border: 0;
     background: none;
     color: var(--ui-text);
-    font: inherit;
     text-align: left;
     text-decoration: none;
     box-shadow: inset var(--rule-strong) 0 0 0 var(--rule, transparent);
@@ -179,8 +178,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: var(--row-lead-wrap);
-    font-size: var(--row-lead-text);
-    font-variant-numeric: tabular-nums;
     color: var(--row-lead-colour);
   }
 
@@ -232,7 +229,6 @@
   }
 
   .title {
-    font-size: var(--row-title-text);
     font-weight: var(--row-title-weight);
   }
 
@@ -244,16 +240,14 @@
   }
 
   .meta {
-    font-size: var(--row-meta-text);
     color: var(--ui-text-muted);
   }
 
   .end {
     flex-shrink: 0;
-    font-size: var(--fs-13);
-    font-variant-numeric: tabular-nums;
     text-align: right;
     white-space: nowrap;
+    color: inherit;
   }
 
   .endMuted {

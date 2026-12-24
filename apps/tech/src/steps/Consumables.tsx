@@ -27,6 +27,7 @@ import { ScreenLoading } from "../frame/States.tsx";
 import type { Queued } from "../store/outbox.ts";
 import { StepFrame } from "./StepFrame.tsx";
 import { useStep } from "./useStep.ts";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./steps.module.css";
 import styles from "./consumables.module.css";
 import { fitsNothingToday } from "../lib/progress.ts";
@@ -128,8 +129,14 @@ function Stepper({
     <li className={shared.count}>
       <span className={shared.countLabel}>
         {name}
-        <span className={shared.countUnit}>{copy.consumables.unit(consumable.unit, consumable.expected)}</span>
-        <span className={count > consumable.in_kit ? shared.countOver : shared.countUnit}>
+        <span className={typeLook("body", shared.countUnit)}>
+          {copy.consumables.unit(consumable.unit, consumable.expected)}
+        </span>
+        <span
+          className={
+            count > consumable.in_kit ? typeLook("body", shared.countOver) : typeLook("body", shared.countUnit)
+          }
+        >
           {copy.consumables.inKit(consumable.in_kit, consumable.unit, count > consumable.in_kit)}
         </span>
       </span>
@@ -279,7 +286,7 @@ function Counting({
           />
         ))}
       </ul>
-      {offered.length === 0 && <p className={shared.note}>{copy.consumables.nothingOffered}</p>}
+      {offered.length === 0 && <p className={typeLook("body", shared.note)}>{copy.consumables.nothingOffered}</p>}
       {others.length > 0 && (
         <div className={shared.field}>
           <TextButton

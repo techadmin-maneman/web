@@ -6,6 +6,7 @@
 import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { Checkbox } from "./Field.tsx";
+import { typeLook } from "./type.ts";
 import styles from "./table.module.css";
 import type { ColumnWidth, GivesWay } from "./useTableView.ts";
 
@@ -106,7 +107,7 @@ export function Table({
       ref={ref}
       data-cards={plain ? undefined : ""}
       className={classes(
-        plain ? styles.plain : styles.table,
+        plain ? styles.plain : typeLook("body", styles.table),
         controls && styles.controls,
         fixed && styles.fixed,
         className,
@@ -119,7 +120,7 @@ export function Table({
 
 /** The table's classes, for an Astro page, which renders no component of this package's: `plain` as Table takes it. */
 export const tableLook = ({ plain = false, className }: { plain?: boolean; className?: string } = {}): string =>
-  classes(plain ? styles.plain : styles.table, className);
+  classes(plain ? styles.plain : typeLook("body", styles.table), className);
 
 /**
  * A table wider than its panel, scrolled sideways inside it. The keyboard can reach it, so the columns past the edge
@@ -152,7 +153,7 @@ export function RowOpener({
   return (
     <button type="button" className={styles.opener} aria-haspopup="dialog" onClick={onOpen}>
       <span className={styles.openerTitle}>{children}</span>
-      {meta !== undefined && <span className={styles.openerMeta}>{meta}</span>}
+      {meta !== undefined && <span className={typeLook("secondary", styles.openerMeta)}>{meta}</span>}
     </button>
   );
 }
@@ -186,7 +187,7 @@ interface CellDetailProps {
 /** A line of detail beneath a cell's value, as a row opener's beneath its name: a step below, smaller and muted. */
 export function CellDetail({ once, name, children }: CellDetailProps) {
   return (
-    <span className={classes(styles.openerMeta, once !== undefined && BENEATH[once])}>
+    <span className={classes(typeLook("secondary", styles.openerMeta), once !== undefined && BENEATH[once])}>
       {name !== undefined && `${name}: `}
       {children}
     </span>

@@ -25,6 +25,7 @@ import { useScreen } from "../lib/useScreen.ts";
 import { routeOf, usePath } from "../route.ts";
 import { screensOf } from "../visit/index.ts";
 import type { Stopped } from "./stopped.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./step-frame.module.css";
 import { theirs } from "../lang/index.ts";
 
@@ -81,7 +82,7 @@ function useWhere(job: Job): Where | null {
 /** The visit's steps as a bar, with which one this is, opening the visit's plan. */
 function StepBar({ jobId, where }: { jobId: string; where: Where }) {
   return (
-    <Link className={styles.bar} to={`/jobs/${jobId}/plan`} aria-label={visit.allSteps}>
+    <Link className={typeLook("secondary", styles.bar)} to={`/jobs/${jobId}/plan`} aria-label={visit.allSteps}>
       <StepProgress steps={where.states} />
       <span className={styles.barLine}>
         <span>{visit.step(where.at, where.states.length)}</span>
@@ -184,10 +185,12 @@ export function StepFrame({
       <header className={styles.head}>
         <IconButton className={styles.back} d={ICONS.back} size="lg" label={copy.back} onClick={onBack} />
         <div className={styles.who}>
-          <h1 className={styles.title} ref={heading} tabIndex={-1}>
+          <h1 className={typeLook("section", styles.title)} ref={heading} tabIndex={-1}>
             {title}
           </h1>
-          <p className={styles.sub}>{visit.whoAndWhat(job.client?.name ?? kindNameLower(job), kindNameLower(job))}</p>
+          <p className={typeLook("secondary", styles.sub)}>
+            {visit.whoAndWhat(job.client?.name ?? kindNameLower(job), kindNameLower(job))}
+          </p>
         </div>
         <Safety jobId={job.id} className={styles.safety} />
       </header>
@@ -199,7 +202,7 @@ export function StepFrame({
           </ProblemCard>
         )}
         {at !== undefined && of !== undefined && (
-          <p className={styles.count} role="status">
+          <p className={typeLook("secondary", styles.count)} role="status">
             {copy.of(at, of)}
           </p>
         )}

@@ -8,9 +8,6 @@
 
 .done {
   margin: 0;
-  font-size: var(--fs-16);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-145);
 }
 
 .flag {
@@ -37,7 +34,4 @@
 
 .title {
   margin: 0;
-  font-size: var(--fs-20);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-130);
 }

@@ -17,7 +17,5 @@
 
   .title {
     margin: 0;
-    font-size: var(--fs-20);
-    font-weight: var(--weight-semibold);
   }
 }

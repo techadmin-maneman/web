@@ -10,8 +10,6 @@
 .title {
   margin: 0;
   padding-top: var(--sp-20);
-  font-size: var(--fs-20);
-  font-weight: var(--weight-semibold);
   color: var(--ui-strong);
 }
 
@@ -52,16 +50,12 @@
 }
 
 .typedLabel {
-  font-size: var(--fs-14);
-  font-weight: var(--weight-semibold);
   color: var(--ui-text);
 }
 
 .note,
 .warn {
   margin: var(--sp-4) 0 0;
-  font-size: var(--fs-14);
-  line-height: var(--lh-145);
 }
 
 .note {
@@ -95,14 +89,11 @@
 
 .code {
   margin: 0;
-  font-size: var(--fs-17);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
+  color: var(--ui-text);
 }
 
 .line {
   margin: var(--sp-2) 0 0;
-  font-size: var(--fs-14);
   color: var(--ui-text-soft);
 }
 

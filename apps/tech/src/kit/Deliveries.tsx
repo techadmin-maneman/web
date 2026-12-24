@@ -15,6 +15,8 @@ import { sayKnown, sayNow, theirs } from "../lang/index.ts";
 import { dayMonth } from "../lib/when.ts";
 import { ItemName } from "./ItemName.tsx";
 import { NotDone, type Problem } from "./NotDone.tsx";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./kit.module.css";
 
 const copy = kitCopy.arriving;
@@ -46,14 +48,18 @@ function SentLine(props: {
     <li className={styles.item}>
       <div className={styles.line}>
         <div className={styles.what}>
-          <p className={styles.name} id={nameId}>
+          <p className={typeLook("secondary", classes(strong, styles.name))} id={nameId}>
             <ItemName name={line.name} />
           </p>
-          <p className={styles.note}>{line.label ?? sayNow(amountOf(line.quantity, line.sku))}</p>
+          <p className={typeLook("secondary", styles.note)}>
+            {line.label ?? sayNow(amountOf(line.quantity, line.sku))}
+          </p>
         </div>
         <div className={styles.marks}>
           {came !== undefined && (
-            <p className={styles.out}>{line.quantity > 1 ? copy.some(line.quantity - came) : copy.notReceived}</p>
+            <p className={typeLook("secondary", classes(strong, styles.out))}>
+              {line.quantity > 1 ? copy.some(line.quantity - came) : copy.notReceived}
+            </p>
           )}
           <TextButton
             aria-describedby={nameId}
@@ -68,7 +74,7 @@ function SentLine(props: {
       {came !== undefined && line.quantity > 1 && (
         <div className={styles.beneath}>
           {/* The figure stays with the word before it. */}
-          <p className={styles.note}>{copy.came(line.quantity).replace(/ (?=\d)/, "\u00a0")}</p>
+          <p className={typeLook("secondary", styles.note)}>{copy.came(line.quantity).replace(/ (?=\d)/, "\u00a0")}</p>
           <Stepper
             value={came}
             max={line.quantity - 1}

@@ -8,13 +8,14 @@ import { ErrorBoundary as SharedBoundary } from "@maneman/ui/ErrorBoundary";
 import { reportRenderError } from "@maneman/web-kit/client-errors";
 import type { ReactNode } from "react";
 import { broken } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./states.module.css";
 
 function Broken() {
   return (
     <main className={styles.failed}>
       <div role="alert">
-        <h1 className={styles.title}>{broken.message}</h1>
+        <h1 className={typeLook("section", styles.title)}>{broken.message}</h1>
       </div>
       <div className={styles.actions}>
         <Button

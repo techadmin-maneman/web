@@ -22,6 +22,7 @@ import { api, unreachable, type AddedAddOn, type AddOnOffer, type Job } from "..
 import { closeOut, steps } from "../content.ts";
 import { linkNotSent } from "../lib/link-outcome.ts";
 import { apiDate, clock } from "../lib/when.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./cannot-service.module.css";
 import own from "./add-ons.module.css";
 
@@ -119,7 +120,7 @@ function AddSheet(props: {
     <Sheet labelledBy={titleId} rises={false} held={busy} onClose={props.onClose}>
       <SheetClose onClose={props.onClose}>{copy.dismiss}</SheetClose>
       <SheetPanel className={styles.panel}>
-        <h2 className={styles.title} id={titleId}>
+        <h2 className={typeLook("section", styles.title)} id={titleId}>
           {copy.addOne(offer.name)}
         </h2>
         <dl className={classes(endsLook, styles.facts)}>
@@ -153,7 +154,7 @@ function ListSheet(props: {
     <Sheet labelledBy={titleId} rises={false} held={false} onClose={props.onClose}>
       <SheetClose onClose={props.onClose}>{copy.dismiss}</SheetClose>
       <SheetPanel className={styles.panel}>
-        <h2 className={styles.title} id={titleId}>
+        <h2 className={typeLook("section", styles.title)} id={titleId}>
           {copy.add}
         </h2>
         <ListRows label={copy.label}>
@@ -341,7 +342,10 @@ function OnTheVisit({ job }: { readonly job: Job }) {
         )}
       </ListRows>
       {/* Here before anything is said, so a screen reader hears each answer; new words each time, so a repeat is heard. */}
-      <p className={calls.said?.wrong === true ? messageLook({ tone: "error" }) : own.said} role="status">
+      <p
+        className={calls.said?.wrong === true ? messageLook({ tone: "error" }) : typeLook("secondary", own.said)}
+        role="status"
+      >
         {calls.said !== null && <span key={calls.said.time}>{calls.said.words}</span>}
       </p>
       {sheet === "list" && <ListSheet offered={read.offered} onPick={setSheet} onClose={close} />}

@@ -17,6 +17,7 @@ import { lazyScreen } from "./lazyScreen.ts";
 import { useIsPhone } from "./media.ts";
 import { timeAt } from "./times-of-day.ts";
 import { usePickingTime, type PickingTime, type TimeProps } from "./usePickingTime.ts";
+import { typeLook } from "./type.ts";
 import styles from "./time-picker.module.css";
 
 const TimePopover = lazyScreen(() => import("./picker-panels.ts").then((module) => module.TimePopover));
@@ -74,13 +75,13 @@ function TimeBox({
         }}
       />
       {long !== null && (
-        <span id={`${id}-long`} className={styles.long}>
+        <span id={`${id}-long`} className={typeLook("body", styles.long)}>
           {keptWhole(long)}
         </span>
       )}
       <Icon className={styles.icon} d={GLYPHS.clock} size="sm" />
       {saysUnread && (
-        <p id={`${id}-unread`} role="alert" className={styles.unread}>
+        <p id={`${id}-unread`} role="alert" className={typeLook("secondary", styles.unread)}>
           {keptWhole(TIMES.unread)}
         </p>
       )}

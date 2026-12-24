@@ -15,26 +15,20 @@
 @import "@maneman/ui/base.css";
 @import "./theme.css";
 
-/* A desk's density: every button, box, chip and search 40 px with its words at 14, and a small button 32. The filled buttons are edged as the outlined ones
+/* A desk's density: every button, box, chip and search 40 px and a small button 32. The filled buttons are edged as the outlined ones
    are, so the two stand side by side at one width. */
 :root {
   --action-height: var(--sp-40);
-  --action-text: var(--fs-14);
   --control-height: var(--sp-40);
-  --control-text: var(--fs-14);
   --segmented-edge-room: calc(2 * var(--hairline));
   --small-height: var(--sp-32);
+  --small-text: var(--type-body-size);
   --small-text: var(--fs-14);
   --small-pad: var(--sp-12);
   --field-height: var(--sp-40);
-  --field-text: var(--fs-14);
   --area-pad: var(--sp-8);
-  --area-text: var(--field-text);
-  --time-text: var(--control-text);
-  --mobile-text: var(--field-text);
   --mobile-pad: var(--sp-8);
   --filled-edge: var(--hairline);
-  --message-size: var(--fs-14);
   --nav-width: var(--ops-nav);
   --nav-folded-width: var(--ops-nav-folded);
   --search-width: var(--ops-setting-label);
@@ -63,7 +57,6 @@
 body {
   background: var(--ui-ground);
   color: var(--ui-text);
-  font-size: var(--fs-14);
 }
 
 /* A link with no look of its own: the words' colour over a quiet rule, which darkens under the pointer. In the base

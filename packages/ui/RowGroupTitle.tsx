@@ -2,6 +2,8 @@
 // Head. Set in as far as the rows' names, so it stands over them.
 
 import type { ReactNode } from "react";
+import { strong, typeLook } from "./type.ts";
+import { classes } from "./classes.ts";
 import styles from "./row-group-title.module.css";
 
 export function RowGroupTitle({
@@ -17,7 +19,7 @@ export function RowGroupTitle({
 }) {
   const Heading = level === 3 ? "h3" : "h4";
   return (
-    <Heading id={id} className={styles.title}>
+    <Heading id={id} className={typeLook("secondary", classes(strong, styles.title))}>
       {children}
     </Heading>
   );

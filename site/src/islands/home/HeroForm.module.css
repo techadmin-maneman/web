@@ -17,7 +17,7 @@
   display: block;
   margin: 0 0 calc(var(--sp-4) + var(--sp-2));
   font-size: var(--fs-14);
-  font-weight: var(--label-weight);
+  font-weight: var(--weight-semibold);
   line-height: var(--lh-150);
   color: var(--site-on-navy);
 }

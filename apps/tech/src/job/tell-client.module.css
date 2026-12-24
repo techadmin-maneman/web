@@ -19,7 +19,6 @@
 
 .said {
   margin: var(--sp-12) 0 0;
-  font-size: var(--fs-15);
   color: var(--ui-text-soft);
 }
 
@@ -31,9 +30,6 @@
 
 .title {
   margin: 0;
-  font-size: var(--fs-20);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-130);
 }
 
 .minutes {

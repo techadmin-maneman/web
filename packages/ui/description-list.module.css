@@ -8,14 +8,11 @@
   }
 
   .term {
-    font-size: var(--fs-13);
     color: var(--ui-text-muted);
   }
 
   .details {
     margin: 0;
-    font-size: var(--fs-14);
-    font-variant-numeric: tabular-nums;
     color: var(--ui-text);
   }
 
@@ -54,8 +51,6 @@
     justify-content: space-between;
     padding: calc(var(--sp-12) - var(--hairline)) 0;
     border-bottom: var(--hairline) solid var(--ui-line);
-    font-size: var(--fs-15);
-    line-height: var(--lh-145);
   }
 
   /* Ending a panel, which runs to it: the panel's edge is the last row's rule. */
@@ -66,12 +61,12 @@
   /* The name keeps to its line; a long value wraps beside it. */
   .ends .term {
     flex-shrink: 0;
-    font-size: inherit;
     color: var(--ui-text-soft);
   }
 
   .ends .details {
-    font-size: inherit;
+    font-size: var(--type-secondary-size);
+    line-height: var(--type-secondary-line);
     text-align: right;
   }
 

@@ -11,6 +11,7 @@ import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { useEffect, useRef, useState, type Ref } from "react";
 import type { paths } from "../api-schema.ts";
+import { strong, typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
 import { customOrders as copy } from "../content/custom-orders.ts";
@@ -117,7 +118,7 @@ function OrderBoxes({
       ) : (
         // Free: said in the price's place, so the drawer keeps its shape for every client.
         <div className={form.field}>
-          <p className={form.fieldLabel}>{copy.raise.priceLabel}</p>
+          <p className={typeLook("secondary", classes(strong, form.fieldLabel))}>{copy.raise.priceLabel}</p>
           <p>{copy.raise.freeWith(shortDate(indiaDate(customOrders.first_fit_paid_at)))}</p>
         </div>
       )}

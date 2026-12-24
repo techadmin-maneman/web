@@ -24,6 +24,8 @@ import { api, type Challenge } from "../api.ts";
 import { session, signIn as copy } from "../content.ts";
 import type { Out } from "../session.ts";
 import { deviceId, enrolled } from "../store/device.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./login.module.css";
 
 /** What the sign-in says before the code is asked for: what ops did, or that work is kept. */
@@ -88,7 +90,7 @@ function Again(props: { resendIn: number; busy: boolean; onChangeNumber: () => v
     <div className={styles.again}>
       <TextButton onClick={props.onChangeNumber}>{copy.changeNumber}</TextButton>
       {props.resendIn > 0 ? (
-        <p className={styles.countdown}>{copy.resendIn(props.resendIn)}</p>
+        <p className={typeLook("secondary", styles.countdown)}>{copy.resendIn(props.resendIn)}</p>
       ) : (
         <TextButton disabled={props.busy} onClick={props.onResend}>
           {copy.resend}
@@ -101,7 +103,7 @@ function Again(props: { resendIn: number; busy: boolean; onChangeNumber: () => v
 /** For a number we do not know: the way to ops, one tap in the line beneath the field. */
 function NewNumber() {
   return (
-    <p className={styles.note}>
+    <p className={typeLook("secondary", styles.note)}>
       {copy.notRegistered}{" "}
       <TextLink inline href={`tel:+${OPS_NUMBER}`}>
         {copy.callOps}
@@ -118,7 +120,7 @@ function NumberField(props: {
   onLeft: () => void;
 }) {
   return (
-    <Field label={copy.mobileLabel} look={{ label: styles.label }}>
+    <Field label={copy.mobileLabel} look={{ label: typeLook("secondary", classes(strong, styles.label)) }}>
       {(control) => (
         <MobileInput
           {...control}
@@ -145,7 +147,7 @@ function CodeStep(props: {
 }) {
   return (
     <div className={styles.codeBlock}>
-      <div className={styles.label}>{copy.codeLabel}</div>
+      <div className={typeLook("secondary", classes(strong, styles.label))}>{copy.codeLabel}</div>
       <CodeField
         ref={props.boxes}
         className={styles.code}
@@ -292,9 +294,9 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
       }}
     >
       <Top />
-      <h1 className={styles.title}>{copy.title}</h1>
+      <h1 className={typeLook("page", styles.title)}>{copy.title}</h1>
       {challenge !== null && (
-        <p className={styles.sent}>{copy.codeSent(`${copy.prefix} ${formatMobileField(mobile)}`)}</p>
+        <p className={typeLook("body", styles.sent)}>{copy.codeSent(`${copy.prefix} ${formatMobileField(mobile)}`)}</p>
       )}
 
       {challenge === null && (
@@ -339,7 +341,7 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
         />
       )}
 
-      {note !== null && <p className={styles.note}>{note}</p>}
+      {note !== null && <p className={typeLook("secondary", styles.note)}>{note}</p>}
       {shown !== null && (
         <InlineMessage tone="error" className={styles.error}>
           {shown}

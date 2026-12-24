@@ -16,6 +16,7 @@ import { Panel } from "@maneman/ui/Panel";
 import type { Answer, JobSheet, JobSheetItemSent, JobSheetList } from "../api.ts";
 import { AddForm } from "@maneman/ui/AddForm";
 import { Refusal } from "@maneman/ui/Refusal";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { EDITING } from "../content/common.ts";
 import { settings } from "../content/settings.ts";
@@ -68,7 +69,7 @@ export function ListRead({ title, list }: { title: string; list: EditedList }) {
   return (
     <Panel titleId={titleId} title={title}>
       <div className={styles.body}>
-        <p className={form.set}>{setLineOf(list)}</p>
+        <p className={typeLook("secondary", form.set)}>{setLineOf(list)}</p>
         <ol className={styles.items}>
           {list.items.map((item) => (
             <li className={styles.readItem} key={item.code}>
@@ -331,8 +332,8 @@ export function ListEditor(props: Props) {
   return (
     <Panel titleId={`${props.id}-title`} title={title} actions={addButton} headingRef={heading}>
       <div {...keyboard} className={styles.body}>
-        <p className={form.set}>{setLineOf(list)}</p>
-        {withClient && <p className={form.set}>{copy.clientNote}</p>}
+        <p className={typeLook("secondary", form.set)}>{setLineOf(list)}</p>
+        {withClient && <p className={typeLook("secondary", form.set)}>{copy.clientNote}</p>}
         <ol className={styles.items} data-roomed="">
           {list.items.map((item, index) => {
             const name = item.label;

@@ -15,6 +15,7 @@ import { closeOut } from "../content.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { clock } from "../lib/when.ts";
 import { go } from "../route.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./close-out.module.css";
 
 const copy = closeOut.fitToday;
@@ -109,7 +110,7 @@ function Ended({ ending, focus }: { readonly ending: Ending; readonly focus: boo
       {ending.kind === "refused" ? (
         <InlineMessage tone="error">{ending.words}</InlineMessage>
       ) : (
-        <p className={styles.said} role="status">
+        <p className={typeLook("secondary", styles.said)} role="status">
           {ending.words}
         </p>
       )}
@@ -155,8 +156,10 @@ export function FitToday({ job }: { readonly job: Job }) {
   return (
     <section className={styles.section} aria-labelledby="closed-fit-today">
       <SectionHead id="closed-fit-today" size="list" title={copy.title} />
-      <p className={styles.fitLine}>{copy.line(offer.stock_name, keptWhole(clock(offer.starts_at)))}</p>
-      <p className={styles.fitPays}>{paysLine(offer.pays_by)}</p>
+      <p className={typeLook("secondary", styles.fitLine)}>
+        {copy.line(offer.stock_name, keptWhole(clock(offer.starts_at)))}
+      </p>
+      <p className={typeLook("secondary", styles.fitPays)}>{paysLine(offer.pays_by)}</p>
       <Button
         variant="outline"
         size="action"

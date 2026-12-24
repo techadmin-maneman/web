@@ -104,7 +104,7 @@ function Head(props: {
         </Button>
       )}
       <div className={styles.headWords}>
-        <h3 className={typeLook("title-4", styles.name)} id={props.nameId}>
+        <h3 className={typeLook("card", styles.name)} id={props.nameId}>
           <span className={conversation.instagram === null ? undefined : styles.marked}>
             {/* A client's name opens their page; a technician's, or a number nobody is known by, is words alone. */}
             {conversation.person !== null && conversation.technician === null ? (

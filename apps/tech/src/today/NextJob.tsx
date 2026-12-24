@@ -21,6 +21,8 @@ import { apiDate, clock, runsOver } from "../lib/when.ts";
 import { nextLine } from "../lib/today.ts";
 import { useMinute } from "@maneman/ui/useMinute";
 import { keptJob } from "../store/jobs.ts";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./today.module.css";
 
 /** The place in a few words: the tower, the building or the street, and the locality. */
@@ -124,18 +126,26 @@ export function NextJob(props: {
   return (
     <section className={styles.next} aria-labelledby="today-next">
       <Link className={styles.nextLink} to={`/jobs/${job.id}`}>
-        <span className={styles.nextLine} id="today-next">
+        <span className={typeLook("secondary", classes(strong, styles.nextLine))} id="today-next">
           {nextLine(job, state, now)}
         </span>
         <span className={styles.nextWhen}>
           <span className={styles.nextTime}>{clock(job.starts_at)}</span>
-          {job.minutes !== null && <span className={styles.nextLength}>{jobCopy.minutes(job.minutes)}</span>}
+          {job.minutes !== null && (
+            <span className={typeLook("secondary", styles.nextLength)}>{jobCopy.minutes(job.minutes)}</span>
+          )}
         </span>
-        <span className={styles.nextWho}>{client ?? kindName(job)}</span>
-        <span className={styles.nextWhat}>{formLine(dotted(kindName(job), badgesLower[job.badge]))}</span>
-        {where !== null && <span className={styles.nextWhere}>{formLine(dotted(where, drive))}</span>}
+        <span className={typeLook("section", styles.nextWho)}>{client ?? kindName(job)}</span>
+        <span className={typeLook("secondary", styles.nextWhat)}>
+          {formLine(dotted(kindName(job), badgesLower[job.badge]))}
+        </span>
+        {where !== null && (
+          <span className={typeLook("secondary", styles.nextWhere)}>{formLine(dotted(where, drive))}</span>
+        )}
       </Link>
-      {over !== null && <p className={styles.nextOver}>{formLine(dotsKept(over))}</p>}
+      {over !== null && (
+        <p className={typeLook("secondary", classes(strong, styles.nextOver))}>{formLine(dotsKept(over))}</p>
+      )}
       <NextActions job={job} first={first} cards={props.cards} />
     </section>
   );

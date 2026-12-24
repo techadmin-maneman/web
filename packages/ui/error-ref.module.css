@@ -8,11 +8,10 @@
     align-items: center;
     gap: var(--sp-8);
     margin: 0;
-    font-size: var(--fs-13);
+    color: inherit;
   }
 
   .id {
-    font-variant-numeric: tabular-nums;
     letter-spacing: var(--tracking-number);
   }
 
@@ -23,7 +22,6 @@
     border: 0;
     background: none;
     color: inherit;
-    font: inherit;
     text-decoration: underline;
     cursor: pointer;
   }

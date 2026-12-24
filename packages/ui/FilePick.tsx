@@ -6,6 +6,7 @@ import { useState, type InputHTMLAttributes } from "react";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
+import { typeLook } from "./type.ts";
 import styles from "./field.module.css";
 
 export function FilePick({
@@ -19,7 +20,7 @@ export function FilePick({
 }) {
   const [chosen, setChosen] = useState<string | null>(null);
   return (
-    <span className={classes(styles.filePick, className)}>
+    <span className={classes(typeLook("body", styles.filePick), className)}>
       <Icon d={ACTION_ICONS.upload} size="sm" />
       <span aria-hidden="true">{chosen ?? words}</span>
       <input

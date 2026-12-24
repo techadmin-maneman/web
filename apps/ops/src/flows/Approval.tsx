@@ -8,6 +8,7 @@ import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Icon } from "@maneman/ui/Icon";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Notice } from "@maneman/ui/Notice";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { flowPage } from "../content/flows.ts";
 import { said as copy } from "../content/said.ts";
@@ -70,7 +71,7 @@ const InBoth = ({ said, isNamed }: { said: StepSaid; isNamed: boolean }) =>
     const Heading = isNamed ? "h4" : "h3";
     return (
       <section key={language} className={form.group}>
-        <Heading className={form.ruleTitle}>{title}</Heading>
+        <Heading className={typeLook("card", form.ruleTitle)}>{title}</Heading>
         <InLanguage said={said} language={language} />
       </section>
     );

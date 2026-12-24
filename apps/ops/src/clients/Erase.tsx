@@ -134,7 +134,7 @@ export function Erase({ clientId, name, requested, onErased }: EraseProps) {
 
   return (
     <section className={styles.erase} aria-label={copy.title}>
-      <h3 className={typeLook("title-4", styles.eraseTitle)}>{copy.title}</h3>
+      <h3 className={typeLook("card", styles.eraseTitle)}>{copy.title}</h3>
       {erasing.step === "confirming" && (
         <Confirm
           name={name}

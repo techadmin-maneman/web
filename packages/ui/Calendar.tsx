@@ -20,6 +20,7 @@ import { classes } from "./classes.ts";
 import { DATES } from "./date-words.ts";
 import { IconButton } from "./IconButton.tsx";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
+import { typeLook } from "./type.ts";
 import styles from "./calendar.module.css";
 
 type Say = (text: string) => string;
@@ -72,13 +73,13 @@ function Month(props: {
   const monday = weekStart(`${month}-01`);
   return (
     <table className={styles.month} role="grid" aria-label={name} onKeyDown={props.onKeyDown}>
-      <caption className={styles.name} aria-hidden="true">
+      <caption className={typeLook("body", styles.name)} aria-hidden="true">
         {name}
       </caption>
       <thead>
         <tr>
           {Array.from({ length: 7 }, (_, at) => say(shortWeekday(addDays(monday, at)))).map((weekday) => (
-            <th key={weekday} scope="col" className={styles.weekday}>
+            <th key={weekday} scope="col" className={typeLook("caption", styles.weekday)}>
               {weekday}
             </th>
           ))}
@@ -104,7 +105,7 @@ function Month(props: {
                   <button
                     type="button"
                     data-day={day}
-                    className={classes(styles.day, day === props.today && styles.today)}
+                    className={classes(typeLook("body", styles.day), day === props.today && styles.today)}
                     aria-label={say(weekdayDate(day))}
                     aria-current={day === props.today ? "date" : undefined}
                     tabIndex={day === props.stop ? 0 : -1}

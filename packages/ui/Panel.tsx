@@ -67,7 +67,7 @@ export function Panel({
       <div className={repeats && !hasActions ? undefined : styles.head} data-panel-head="">
         <div className={styles.titleLine}>
           <h2
-            className={repeats ? hiddenLook : typeLook("title-4", styles.title)}
+            className={repeats ? hiddenLook : typeLook("card", styles.title)}
             id={titleId}
             ref={heading}
             tabIndex={heading === undefined ? undefined : -1}
@@ -75,7 +75,7 @@ export function Panel({
             {title}
           </h2>
           {count !== undefined && (typeof count !== "number" || count > 0) && !(repeats && !hasActions) && (
-            <span className={styles.count}>{count}</span>
+            <span className={typeLook("secondary", styles.count)}>{count}</span>
           )}
         </div>
         {actions}

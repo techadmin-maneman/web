@@ -75,7 +75,6 @@
   --ops-untouchable: var(
     --border-subtle
   ); /* the part of a cohort's bar not to be contacted; stronger in the dark theme */
-  --ops-caption: var(--sp-12); /* the smallest words the redesign draws, 12 px: a group's name, a badge's */
   --ops-nav-folded: var(--header-h); /* the navigation folded to its icons, as wide as the header is tall */
   --ops-tile: 208px; /* the narrowest a figure's tile goes on Today */
   --ops-pair: 420px; /* the narrowest one of two parts side by side on Today goes */
@@ -87,7 +86,9 @@
   /* The phone's tab bar as drawn (packages/ui/tab-bar.module.css), less the home indicator's room: its rule, a tab's
      padding, the md icon's 21 px (@maneman/brand/icons), the gap and the name's line. A toast stands above it, held
      there by e2e/ops/campaign-links.e2e.ts. */
-  --ops-tab-bar: calc(var(--hairline) + var(--sp-8) * 2 + 21px + var(--sp-4) + var(--fs-13) * var(--lh-115));
+  --ops-tab-bar: calc(
+    var(--hairline) + var(--sp-8) * 2 + 21px + var(--sp-4) + var(--type-caption-size) * var(--lh-115)
+  );
 
   /* The shared parts' room, as the console draws them. */
   --drawer-width: var(--ops-panel);
@@ -115,18 +116,26 @@
    * own colour on its own wash. Its colours are the shared roles (packages/brand/tokens.css), which the dark theme
    * sets again (./theme.css): what is set here is only where the console differs.
    */
-  /* Titles in Plex's semibold, at the redesign's sizes: a page's 24 px, a drawer's 18, a card's or a section's 15. */
-  --title-weight: var(--weight-semibold);
+  /* The text styles, each a step smaller than the apps'. */
+  --type-page-size: var(--fs-24);
+  --type-page-line: calc(30 / 24);
+  --type-section-size: var(--fs-18);
+  --type-section-line: calc(24 / 18);
+  --type-card-size: var(--fs-15);
+  --type-card-line: calc(20 / 15);
+  --type-body-size: var(--fs-14);
+  --type-body-line: calc(20 / 14);
+  --type-secondary-size: var(--fs-13);
+  --type-secondary-line: calc(18 / 13);
+  --type-caption-size: var(--fs-12);
+  --type-caption-line: calc(16 / 12);
+  --type-figure-size: var(--fs-24);
+  --type-figure-line: calc(30 / 24);
   /* Its sheets close from inside their panel, so the page behind them is as light as behind its drawers. */
   --sheet-scrim: var(--scrim);
   /* A chip, a filter or a view, is a pill as tall as a control. */
   --toggle-radius: var(--radius-pill);
-  --title1-size: var(--fs-24);
-  --title3-size: var(--fs-18);
-  --title4-size: var(--fs-15);
-  /* A row of figures is one strip, two to a phone's row, each figure 26 px semibold. */
-  --stat-size: var(--fs-26);
-  --stat-weight: var(--weight-semibold);
+  /* A row of figures is one strip, two to a phone's row. */
   --stat-min: var(--ops-tile-strip);
   /* Each kind of visit on the board, as the redesign draws it: a service visit on white on the navy's edge, a
      consultation on a blue wash and edge, a replacement on the amber wash on the brand's brass edge. */
@@ -140,32 +149,24 @@
   --week-fit-ground: var(--ink);
   --week-fit-text: var(--white);
   --week-fit-soft: var(--ink-soft);
-  /* A person's initials: a circle in Plex's semibold on the pressed grey, 30 px in a list and 52 px heading a page. */
+  /* A person's initials: a circle on the pressed grey, 30 px in a list and 52 px heading a page. */
   --initials-ground: var(--ui-pressed);
   --initials-text: var(--ui-title);
-  --initials-font: var(--font-plex);
-  --initials-weight: var(--weight-semibold);
   --initials-size: calc(var(--sp-4) * 13);
   --initials-type: var(--fs-17);
   --initials-small-size: 30px;
-  --initials-small-type: var(--ops-caption);
+  --initials-small-type: var(--fs-12);
   /* A client's way from lead to active: steps 4 px high with round ends, each reached in the brass, their names in
      12 px. */
   --progress-line: var(--sp-4);
   --progress-done: var(--ui-accent);
   --progress-todo: var(--ui-line);
-  --progress-name-size: var(--ops-caption);
-  /* A panel's figures: the name first in 12 px, then the figure in Plex's semibold at 18 px. */
+  /* A panel's figures: the name first, then the figure. */
   --figure-direction: column;
-  --figure-font: var(--font-plex);
-  --figure-weight: var(--weight-semibold);
-  --figure-size: var(--fs-18);
-  --figure-label-size: var(--ops-caption);
-  /* A notice: 11 by 14 px in, 10 px from its icon, its words at 13.5 px, on the blue wash for information. */
+  /* A notice: 11 by 14 px in, 10 px from its icon, on the blue wash for information. */
   --notice-pad-y: 11px;
   --notice-pad-x: calc(var(--sp-12) + var(--sp-2));
   --notice-gap: var(--ops-ten);
-  --notice-text: 13.5px;
   --notice-info-ground: var(--console-blue-wash);
   /* Nothing yet: 44 by 24 px in, a 44 px ring. */
   --empty-ring: var(--tap);
@@ -176,9 +177,8 @@
   --meter-track: var(--ui-shade);
   --meter-accent: var(--status-warning);
   --visit-replacement-ground: var(--status-warning-wash);
-  /* A state's badge is a pill 22 px high, its words 12 px after a dot in its colour. */
+  /* A state's badge is a pill 22 px high, its words after a dot in its colour. */
   --badge-height: calc(var(--sp-20) + var(--sp-2));
-  --badge-text: var(--ops-caption);
   --badge-dot: calc(var(--sp-4) + var(--sp-2));
   --badge-dot-gap: var(--sp-4);
   /* The frame: navy in both themes, a count in a pill of its own, red where some of it is late. */
@@ -186,7 +186,6 @@
   --nav-text: var(--console-nav-text);
   --nav-label: var(--console-nav-label);
   --nav-rule: var(--console-nav-rule);
-  --nav-group-size: var(--ops-caption);
   --nav-count-ground: var(--console-nav-count);
   --nav-count-text: var(--white);
   --nav-urgent-ground: var(--red-700);

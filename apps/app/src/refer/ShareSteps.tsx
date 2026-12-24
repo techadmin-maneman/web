@@ -2,7 +2,6 @@
 // photographs need agreeing to, and the invite's preview with the ways to send it.
 
 import { ChoiceCard, TickBox } from "@maneman/ui/ChoiceCard";
-import { capsLook } from "@maneman/ui/Caps";
 import { SheetClose, SheetPanel } from "@maneman/ui/Sheet";
 import { IconButton } from "@maneman/ui/IconButton";
 import { classes } from "@maneman/ui/classes";
@@ -21,6 +20,7 @@ import { CardPreview, type Shown } from "./CardPreview.tsx";
 import { rewardOf } from "./reward.ts";
 import { HOUSE, type ShareFlow, type Which } from "./share-flow.ts";
 import { withCard } from "./share.ts";
+import { strong, typeLook } from "@maneman/ui/type";
 import referSheet from "./refer.module.css";
 import styles from "./share-steps.module.css";
 
@@ -47,7 +47,7 @@ function Choice(props: { which: Which; chosen: boolean; shown: Shown; onChoose: 
     <ChoiceCard look="ticked" name="refer-card" checked={chosen} onChange={props.onChoose}>
       <CardPreview shown={props.shown} />
       <span className={referSheet.choiceText}>
-        <span className={referSheet.choiceName}>{refer.card[which]}</span>
+        <span className={typeLook("body", referSheet.choiceName)}>{refer.card[which]}</span>
         <TickBox checked={chosen} />
       </span>
     </ChoiceCard>
@@ -88,7 +88,7 @@ export function ChoiceStep({ flow, onClose }: StepProps) {
             }}
           />
         </div>
-        <Problem line={flow.problem} className={referSheet.problem} />
+        <Problem line={flow.problem} className={typeLook("secondary", referSheet.problem)} />
         <Button
           variant="primary"
           size="action"
@@ -112,16 +112,16 @@ export function ConsentStep({ flow, onClose }: StepProps) {
         <h2 className={referSheet.sheetTitle} id={TITLE_ID}>
           {refer.consent.title}
         </h2>
-        <p className={referSheet.line}>
+        <p className={typeLook("body", referSheet.line)}>
           <NoticeLine
             line={{ says: profile.referralCards.line, link: null }}
             href={noticeUrl("photos")}
             more={CLIENT_WORDS.noticeMore}
           />
         </p>
-        <Problem line={flow.problem} className={referSheet.problem} />
+        <Problem line={flow.problem} className={typeLook("secondary", referSheet.problem)} />
         {flow.step === "composing" && (
-          <p className={referSheet.composing} role="status">
+          <p className={typeLook("secondary", referSheet.composing)} role="status">
             {refer.composing}
           </p>
         )}
@@ -158,7 +158,9 @@ function Bubble({ state, card }: { state: Refer; card: Shown }) {
       <div className={styles.bubblePreview}>
         <CardPreview shown={card} />
         <div className={referSheet.bubbleText}>
-          <p className={styles.bubbleTitle}>{refer.preview.heading(state.named ? me.first_name : null)}</p>
+          <p className={typeLook("secondary", styles.bubbleTitle)}>
+            {refer.preview.heading(state.named ? me.first_name : null)}
+          </p>
           <p className={referSheet.bubbleLine}>{refer.preview.body(rewardOf(me))}</p>
           <p className={referSheet.bubbleDomain}>{refer.preview.domain}</p>
         </div>
@@ -177,11 +179,11 @@ export function ShareStep({ flow, onClose }: StepProps) {
         {refer.close}
       </SheetClose>
       <div className={referSheet.screenBody}>
-        <h2 className={capsLook(referSheet.eyebrow)} id={TITLE_ID}>
+        <h2 className={typeLook("secondary", classes(strong, referSheet.eyebrow))} id={TITLE_ID}>
           {refer.preview.title}
         </h2>
         <Bubble state={flow.state} card={flow.card} />
-        <Problem line={flow.problem} className={styles.inkProblem} />
+        <Problem line={flow.problem} className={typeLook("secondary", styles.inkProblem)} />
         {shareFailed !== null && (
           <div className={referSheet.failed} data-ground="card" role="alert">
             <p>{refer.preview.failed.line}</p>
@@ -196,7 +198,7 @@ export function ShareStep({ flow, onClose }: StepProps) {
           </div>
         )}
         <section className={referSheet.via} aria-labelledby="share-via">
-          <h3 className={capsLook(referSheet.eyebrow)} id="share-via">
+          <h3 className={typeLook("secondary", classes(strong, referSheet.eyebrow))} id="share-via">
             {refer.preview.via}
           </h3>
           <div className={styles.ways}>

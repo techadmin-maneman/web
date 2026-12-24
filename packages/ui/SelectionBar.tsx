@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { TextButton } from "./TextLink.tsx";
 import { tables } from "./words.ts";
+import { strong, typeLook } from "./type.ts";
 import styles from "./selection-bar.module.css";
 
 export function SelectionBar({
@@ -27,7 +28,7 @@ export function SelectionBar({
 }) {
   return (
     <div className={classes(styles.bar, inPanel && styles.inPanel)} role="group" aria-label={tables.chosen(count)}>
-      <span className={styles.count} aria-live="polite">
+      <span className={typeLook("body", classes(strong, styles.count))} aria-live="polite">
         {tables.chosen(count)}
       </span>
       <div className={styles.actions}>{children}</div>

@@ -43,7 +43,6 @@
     border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--ink-night) 78%, transparent);
     color: var(--white);
-    font-size: var(--fs-13);
   }
 
   .right {
@@ -62,7 +61,6 @@
     border: var(--hairline) dashed var(--ui-line-control);
     border-radius: inherit;
     color: var(--ui-text-muted);
-    font-size: var(--fs-13);
     text-align: center;
   }
 
@@ -72,7 +70,6 @@
     gap: var(--sp-8);
     margin-top: var(--sp-8);
     color: var(--ui-text-muted);
-    font-size: var(--fs-14);
   }
 
   .large {

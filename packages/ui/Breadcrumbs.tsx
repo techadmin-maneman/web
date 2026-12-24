@@ -3,6 +3,7 @@
 //   <Breadcrumbs label={copy.where} crumbs={[{ label: "Clients", to: "/clients" }, { label: name }]} />
 
 import { Link } from "./router.tsx";
+import { typeLook } from "./type.ts";
 import styles from "./breadcrumbs.module.css";
 import { WholeWords } from "./WholeWords.tsx";
 
@@ -15,7 +16,7 @@ export interface Crumb {
 export function Breadcrumbs({ label, crumbs }: { readonly label: string; readonly crumbs: readonly Crumb[] }) {
   return (
     <nav aria-label={label}>
-      <ol className={styles.crumbs}>
+      <ol className={typeLook("secondary", styles.crumbs)}>
         {crumbs.map((crumb, at) => (
           <li key={`${String(at)} ${crumb.label}`} className={styles.crumb}>
             {crumb.to === undefined ? (

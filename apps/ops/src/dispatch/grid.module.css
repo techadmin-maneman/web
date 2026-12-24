@@ -100,7 +100,7 @@
   background: var(--ui-shade);
 }
 
-/* The "Leave" mark, in the console's label (components/label.module.css), not sans capitals. */
+/* The "Leave" mark. */
 .awayMark {
   display: block;
   margin-bottom: var(--sp-2);

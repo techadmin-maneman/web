@@ -1,7 +1,7 @@
 /*
  * The client app's look (docs/prompts/client-redesign.md; docs/decisions/0252-client-app-redesign.md): a white ground,
  * navy for titles, primary buttons, section rules and the next visit's card, gold for the one most important thing on a
- * screen, IBM Plex Sans throughout, and the shared corners. Its colours are the shared roles
+ * screen, and the shared corners. Its colours are the shared roles
  * (packages/brand/tokens.css and packages/ui/base.css): what is set here is only where this app differs.
  */
 
@@ -11,25 +11,8 @@
   --ui-ground: var(--white);
   --ui-quiet: var(--ui-tint);
 
-  /* Plex's semibold for titles and actions, the brief's sizes. */
-  --title-font: var(--font-plex);
-  --title-weight: var(--weight-semibold);
-  --action-weight: var(--weight-semibold);
   --screen-gutter: var(--sp-20);
-  --action-text: var(--fs-16);
-  /* A section's title in Plex's semibold, as written: sentence case, no capitals or letter-spacing. */
-  --caps-font: var(--font-plex);
-  --caps-weight: var(--weight-semibold);
-  --caps-variant: normal;
-  --caps-tracking: normal;
-  --control-text: var(--fs-15);
-  --control-weight: var(--weight-medium);
-  --field-text: var(--fs-16);
-  --message-size: var(--fs-14);
   --radio-size: var(--sp-20);
-  --check-text: var(--fs-15);
-  --label-text: var(--ui-text);
-  --label-weight: var(--weight-medium);
   --check-row-height: var(--tap);
   --check-box-size: var(--sp-24);
 
@@ -63,20 +46,17 @@
   --sheet-ground: var(--ui-raised);
   --sheet-text: var(--ui-text);
   /* Rows run the column's width under hairlines, with no box, ruled above the first and below the last as the design
-     draws every list: a row's title 16/500, its meta 14. */
+     draws every list. */
   --list-edge: 0;
   --list-corner: 0;
   --list-edge-block: var(--hairline) solid var(--ui-line);
   --row-pad-x: 0;
-  --row-lead-text: var(--fs-15);
   --row-lead-colour: var(--ui-text);
   --row-lead-wrap: normal;
   --row-lead-align: flex-start;
   --row-lead-width: auto;
   --choice-rule-top: var(--hairline) solid var(--ui-line);
-  --row-title-text: var(--fs-16);
   --row-title-weight: var(--weight-medium);
-  --row-meta-text: var(--fs-14);
 
   /* A document, as a receipt, is a row between hairlines, as the design's lists are. */
   --document-pad: 0;
@@ -91,27 +71,18 @@
   --compare-knob: var(--ui-raised);
   --compare-knob-edge: var(--ui-line);
   --compare-knob-text: var(--ui-strong);
-  /* A short list's numbers in navy's semibold, as the design numbers its steps. */
+  /* A short list's numbers in navy, as the design numbers its steps. */
   --steps-number: var(--ui-strong);
-  --steps-number-weight: var(--weight-semibold);
 
-  /* Booking's days and times, as the design draws them: the one picked in navy; a day's figure 20/600; three times to
-     a row, 46 px, under names in Plex's semibold with what is open beside them; a taken time on white, struck through.
-     Their edges are a control's stone. */
+  /* Booking's days and times, as the design draws them: the one picked in navy; three times to a row, 46 px, under
+     names with what is open beside them; a taken time on white, struck through. Their edges are a control's stone. */
   --pick-edge: var(--ui-line-control);
   --pick-on: var(--ui-strong);
   --pick-on-text: var(--ui-on-strong);
-  --strip-number-size: var(--fs-20);
-  --strip-number-weight: var(--weight-semibold);
   --strip-off-ground: var(--ui-tint);
   --strip-off-text: var(--ui-line-control);
   --time-columns: 3;
   --time-height: calc(var(--sp-48) - var(--sp-2));
-  --time-weight: var(--weight-medium);
-  --time-name-size: var(--fs-14);
-  --time-name-weight: var(--weight-semibold);
-  --time-name-caps: normal;
-  --time-name-tracking: normal;
   --time-name-colour: var(--ui-text);
   --time-taken-ground: var(--ui-raised);
   --time-taken-edge: var(--ui-tint);
@@ -126,8 +97,6 @@
 body {
   background: var(--ui-ground);
   color: var(--ui-text);
-  font-family: var(--font-plex);
-  line-height: var(--lh-145);
 }
 
 /*
@@ -150,14 +119,4 @@ dialog::backdrop {
 
     box-shadow: 0 0 0 var(--local-scrim-reach) var(--sheet-scrim);
   }
-}
-
-/* Plex is loaded at 400, 500 and 600, so the strong words of a line are its semibold. */
-:is(strong, b) {
-  font-weight: var(--weight-semibold);
-}
-
-/* Every amount, date and count in a row lines up. */
-:is(td, th, output, time, data) {
-  font-variant-numeric: tabular-nums;
 }

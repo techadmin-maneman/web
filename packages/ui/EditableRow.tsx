@@ -26,6 +26,7 @@ import { InlineMessage } from "./InlineMessage.tsx";
 import { classes } from "./classes.ts";
 import type { FieldControl } from "./Field.tsx";
 import { useOneAtATime } from "./useOneAtATime.ts";
+import { typeLook } from "./type.ts";
 import styles from "./editable-row.module.css";
 
 /** The words a row says, in each app's own. */
@@ -220,15 +221,15 @@ function ReadingRow(props: {
       data-roomed=""
     >
       {props.note === undefined ? (
-        <span className={styles.label}>{props.label}</span>
+        <span className={typeLook("secondary", styles.label)}>{props.label}</span>
       ) : (
         <span className={styles.naming}>
-          <span className={styles.label}>{props.label}</span>
-          <span className={styles.note}>{props.note}</span>
+          <span className={typeLook("secondary", styles.label)}>{props.label}</span>
+          <span className={typeLook("secondary", styles.note)}>{props.note}</span>
         </span>
       )}
       <span className={styles.reading}>
-        <span id={valueId} className={styles.shown}>
+        <span id={valueId} className={typeLook("body", styles.shown)}>
           {props.value}
         </span>
         {props.saved && (
@@ -314,13 +315,13 @@ function InlineEditing<Draft>(props: OpenProps<Draft> & { readonly id?: string; 
         void row.keep();
       }}
     >
-      <label className={styles.label} htmlFor={control.id}>
+      <label className={typeLook("secondary", styles.label)} htmlFor={control.id}>
         {props.label}
       </label>
       <span className={styles.edit}>
         <span className={styles.boxes}>
           {props.children(control, row.draft, row.setDraft)}
-          {unit !== undefined && <span className={styles.unit}>{unit}</span>}
+          {unit !== undefined && <span className={typeLook("body", styles.unit)}>{unit}</span>}
         </span>
         <span className={styles.actions}>
           <Save row={row} words={words} />
@@ -353,12 +354,12 @@ function ChangeDialog<Draft>({ label, value, words, unit, row, children }: OpenP
           void row.keep();
         }}
       >
-        <h2 id={titleId} className={styles.dialogTitle}>
+        <h2 id={titleId} className={typeLook("section", styles.dialogTitle)}>
           <label htmlFor={control.id}>{label}</label>
         </h2>
         <span className={styles.boxes}>
           {children(control, row.draft, row.setDraft)}
-          {unit !== undefined && <span className={styles.unit}>{unit}</span>}
+          {unit !== undefined && <span className={typeLook("body", styles.unit)}>{unit}</span>}
         </span>
         {row.refusal !== null && (
           <InlineMessage tone="error" id={errorId} className={styles.refusal}>
@@ -366,7 +367,7 @@ function ChangeDialog<Draft>({ label, value, words, unit, row, children }: OpenP
           </InlineMessage>
         )}
         {words.now !== undefined && (
-          <p className={styles.now}>
+          <p className={typeLook("secondary", styles.now)}>
             {words.now}: {value}
           </p>
         )}

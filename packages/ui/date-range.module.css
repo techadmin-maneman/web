@@ -12,7 +12,6 @@
     border-radius: var(--toggle-radius, var(--radius-control));
     background: var(--ui-box);
     color: var(--ui-text);
-    font-size: var(--control-text);
   }
 
   .opens {
@@ -37,8 +36,6 @@
     margin-block: calc(-1 * var(--hairline));
     padding: 0 var(--sp-16) 0 var(--sp-12);
     border-radius: inherit;
-    font: inherit;
-    font-variant-numeric: tabular-nums;
     text-align: left;
     white-space: nowrap;
   }
@@ -136,9 +133,6 @@
     border-radius: var(--radius-inner);
     background: var(--ui-box);
     color: var(--ui-text);
-    font: inherit;
-    font-size: var(--field-text);
-    font-variant-numeric: tabular-nums;
     text-align: left;
     white-space: nowrap;
     cursor: pointer;

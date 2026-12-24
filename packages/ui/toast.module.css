@@ -20,7 +20,6 @@
   .toast {
     margin: 0;
     padding: var(--sp-12) var(--sp-20);
-    font-size: var(--fs-15);
     color: var(--on-ink);
     border-radius: var(--radius-card);
     background: var(--ink);
@@ -53,8 +52,6 @@
     align-items: center;
     margin: 0;
     padding: var(--sp-12) var(--sp-16);
-    font-size: var(--fs-15);
-    line-height: var(--lh-145);
     color: var(--on-ink);
     border-radius: var(--radius-card);
     background: var(--ink-900);

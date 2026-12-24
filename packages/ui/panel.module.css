@@ -95,8 +95,6 @@
   /* At the head's end, by its buttons, a title read aloud only included. */
   .count {
     margin-left: auto;
-    font-size: var(--fs-14);
     color: var(--ui-text-muted);
-    font-variant-numeric: tabular-nums;
   }
 }

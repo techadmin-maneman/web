@@ -100,7 +100,7 @@ function Money() {
           <dd className={styles.amount}>{rupees(day.charged)}</dd>
         </div>
       </dl>
-      <h3 className={typeLook("title-4", styles.chargesTitle)}>{copy.charges.title}</h3>
+      <h3 className={typeLook("card", styles.chargesTitle)}>{copy.charges.title}</h3>
       <Charges charges={day.charges} today={isToday} more={day.more} />
     </Panel>
   );

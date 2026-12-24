@@ -35,6 +35,7 @@ import { keptDay, keptDaySettled } from "../store/jobs.ts";
 import type { Queued } from "../store/outbox.ts";
 import { driveBlock } from "./drive-block.tsx";
 import { pastBlocksOf, readPast, weekStartOf } from "./past-week.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./schedule.module.css";
 
 /** The days the strip shows, today's included. */
@@ -190,9 +191,9 @@ function daySub(day: Day, jobs: number): string {
 /** A day that would not load: with no signal, that it shows once there is some; with signal, Try again. */
 function DayFailed({ day, onRetry }: { readonly day: DayAhead; readonly onRetry: () => void }) {
   const { offline } = useSession();
-  if (offline) return <p className={styles.daySub}>{copy.dayFailed}</p>;
+  if (offline) return <p className={typeLook("secondary", styles.daySub)}>{copy.dayFailed}</p>;
   return (
-    <div className={styles.daySub} role="alert">
+    <div className={typeLook("secondary", styles.daySub)} role="alert">
       <p className={styles.dayFailed}>{copy.dayNotLoaded}</p>
       <TextButton onClick={onRetry}>{copy.retry}</TextButton>
       {day.requestId !== null && <ErrorRef requestId={day.requestId} words={reference} />}
@@ -214,14 +215,14 @@ function DayView(props: {
   const jobs = day.jobs;
   return (
     <section className={styles.day} aria-labelledby={`${stripId}-day`}>
-      <h2 className={styles.dayTitle} id={`${stripId}-day`}>
+      <h2 className={typeLook("section", styles.dayTitle)} id={`${stripId}-day`}>
         {dayTitle(day.date, today)}
       </h2>
       {jobs === null ? (
         !day.past && <DayFailed day={day} onRetry={props.onRetry} />
       ) : (
         <>
-          <p className={styles.daySub}>{daySub(day, jobs.length)}</p>
+          <p className={typeLook("secondary", styles.daySub)}>{daySub(day, jobs.length)}</p>
           <DayColumn
             label={copy.dayView}
             from={hours.from}
@@ -253,7 +254,7 @@ function Weeks({ from, today, jobs }: { readonly from: string; readonly today: s
           redirect(`/week/${addDays(from, -SCHEDULE_DAYS)}`);
         }}
       />
-      <p className={styles.range} aria-live="polite">
+      <p className={typeLook("secondary", styles.range)} aria-live="polite">
         {jobs === null ? copy.span(...ends) : copy.range(...ends, jobs)}
       </p>
       <IconButton
@@ -290,7 +291,7 @@ export function ScheduleScreen({ date }: { readonly date: string | null }) {
   return (
     <main className={styles.screen} data-look="light">
       <header className={classes(styles.head, styles.weekHead)}>
-        <h1 className={styles.title} id={stripId} ref={heading} tabIndex={-1}>
+        <h1 className={typeLook("page", styles.title)} id={stripId} ref={heading} tabIndex={-1}>
           {copy.title}
         </h1>
         <SyncLabel />

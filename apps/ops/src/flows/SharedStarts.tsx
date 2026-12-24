@@ -6,6 +6,7 @@ import { Field } from "@maneman/ui/Field";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { Segmented } from "@maneman/ui/Segmented";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { Fragment, useRef, useState, type ReactNode, type Ref } from "react";
@@ -151,7 +152,7 @@ function SharedStarts({ first, shared, ...rest }: RowsProps & { readonly first: 
         const locked = these.filter(({ isAsked }) => !isAsked);
         return (
           <section key={words} ref={at === 0 ? first : undefined} className={classes(form.group, publish.also)}>
-            <h3 className={form.ruleTitle}>{copy.also(words, these.length)}</h3>
+            <h3 className={typeLook("card", form.ruleTitle)}>{copy.also(words, these.length)}</h3>
             {these
               .filter(({ isAsked }) => isAsked)
               .map((each) => (
