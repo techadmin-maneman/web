@@ -2,7 +2,8 @@
 // a question of the facts as they stand, so one told twice, late or out of order moves nobody who should not move, and
 // one nobody told of is found at the next look.
 
-import type { FlowFact } from "./flow-walk.ts";
+// Types alone: flows.ts reads the names here as it loads, and flow-walk.ts leads back to it.
+import type { FlowFact, RunNow } from "./flow-walk.ts";
 
 export const FLOW_CHANGES = [
   "demo_lost",
@@ -24,12 +25,14 @@ export const FLOW_CHANGES = [
   "person_put_right",
   "credits_used",
   "credits_given_back",
+  // They wrote to us since the last message that went, or since they were in the flow where none has.
+  "replied",
 ] as const;
 export type FlowChange = (typeof FLOW_CHANGES)[number];
 
 type Is = (fact: FlowFact) => boolean;
 
-const HOLDS: Readonly<Record<FlowChange, (is: Is) => boolean>> = {
+const HOLDS: Readonly<Record<Exclude<FlowChange, "replied">, (is: Is) => boolean>> = {
   demo_lost: (is) => is("demo_lost"),
   demo_put_right: (is) => !is("demo_lost"),
   first_fit_booked: (is) => is("fit_was_booked"),
@@ -50,9 +53,23 @@ const HOLDS: Readonly<Record<FlowChange, (is: Is) => boolean>> = {
   credits_given_back: (is) => !is("credits_used"),
 };
 
-/** The facts a change is told by. */
+type Written = Pick<RunNow, "done" | "wroteAt" | "enteredAt">;
+
+/**
+ * Whether they wrote to us after a step's message went, or, with no step, after the last that did: since they were in the
+ * flow, where none has.
+ */
+export function hasReplied({ done, wroteAt, enteredAt }: Written, step?: string): boolean {
+  const steps = step === undefined ? [...done.values()] : [done.get(step)];
+  const went = steps.flatMap((each) => (each?.result === "sent" ? each.at.getTime() : []));
+  if (step === undefined && went.length === 0 && enteredAt instanceof Date) went.push(enteredAt.getTime());
+  return wroteAt instanceof Date && went.length > 0 && wroteAt.getTime() > Math.max(...went);
+}
+
+/** The facts a change is told by: none for a reply, which is known of everyone. */
 export function factsBehind(change: FlowChange): FlowFact[] {
   const asked = new Set<FlowFact>();
+  if (change === "replied") return [];
   // Asked with every fact so, then with none, so that no "or" or "and" stops short of one both times.
   for (const answer of [true, false])
     HOLDS[change]((fact) => {
@@ -63,5 +80,5 @@ export function factsBehind(change: FlowChange): FlowFact[] {
 }
 
 /** Whether a change has come about, by the facts as they stand. */
-export const hasCome = (change: FlowChange, facts: ReadonlySet<FlowFact>): boolean =>
-  HOLDS[change]((fact) => facts.has(fact));
+export const hasCome = (change: FlowChange, run: Pick<RunNow, "facts"> & Written): boolean =>
+  change === "replied" ? hasReplied(run) : HOLDS[change]((fact) => run.facts.has(fact));

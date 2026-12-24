@@ -63,6 +63,29 @@ it("is left unsent while its flow is off", async () => {
   expect(await sentNow()).toMatchObject(LEFT);
 });
 
+it("goes where it was written before its flow went off, with whoever was in it left to finish", async () => {
+  await flowOff();
+  await run("UPDATE flows SET takes_until = ?1 WHERE id = 'tryon'", NOW.toISOString());
+  expect(await sentNow()).toMatchObject(LEFT);
+  await run("UPDATE outbound_messages SET state = 'queued', last_error = NULL WHERE id = 'm1'");
+  await run("UPDATE flows SET takes_until = ?1 WHERE id = 'tryon'", new Date(NOW.getTime() + 1).toISOString());
+  expect(await sentNow()).toMatchObject({ state: "sent" });
+});
+
+it("goes while a flow ops made with the same message is off", async () => {
+  await run(
+    `INSERT INTO flows (id, name, position, is_on, locked, step_locks, made_at, begins_at)
+     VALUES ('ours', 'Ours', 90, 0, 0, '{}', ?1, ?1)`,
+    NOW.toISOString(),
+  );
+  await run(
+    `INSERT INTO flow_versions (flow_id, version, definition, live_at, published_at)
+     SELECT 'ours', 1, definition, ?1, ?1 FROM flow_versions WHERE flow_id = 'tryon' AND version = 1`,
+    NOW.toISOString(),
+  );
+  expect(await sentNow()).toMatchObject({ state: "sent" });
+});
+
 it("is still told of in the client's app, as with WhatsApp off", async () => {
   await stepOff(NOW.toISOString());
   await sentNow();

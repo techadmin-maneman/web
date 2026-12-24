@@ -52,6 +52,21 @@ it("asks Care to call someone who answered and nobody can tell what they said, u
   expect(await tasksOf(CALLS_NOT_KNOWN)).toEqual([]);
 });
 
+it.each([
+  ["a STOP", `INSERT INTO call_stops (id, person_id, source, at) VALUES ('s', ?1, 'whatsapp_stop', ?2)`],
+  [
+    "a word to staff",
+    "INSERT INTO person_attribution (person_id, lost_no_contact, updated_at) SELECT ?1, 1, ?2 FROM people WHERE id = ?1",
+  ],
+])("asks for no call after %s", async (_what, stop) => {
+  await aCall("ended", 2, "asked_for_person");
+  expect(await tasksOf(ASKED_FOR_PERSON)).toHaveLength(1);
+  await env.DB.prepare(stop).bind(PERSON, ago(1)).run();
+  expect(await tasksOf(ASKED_FOR_PERSON)).toEqual([]);
+  await env.DB.prepare("UPDATE calls SET result = 'failed', seconds = 20").run();
+  expect(await tasksOf(CALLS_NOT_KNOWN)).toEqual([]);
+});
+
 it("asks for nothing after a call that failed with nobody on it", async () => {
   await aCall("ended", 2, "failed");
   expect(await tasksOf(CALLS_NOT_KNOWN)).toEqual([]);

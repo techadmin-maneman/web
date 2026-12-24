@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { latestProfile } from "../../../src/domain/clients/hair-profiles.ts";
 import { acceptOwnPatch, askOwnPatch } from "../../../src/domain/clients/own-patch.ts";
 import { leadGroupOf } from "../../../src/domain/leads/lead-groups.ts";
-import { moveLateRows } from "../../../src/domain/merging/late-rows.ts";
+import { letLateFilesGo, moveLateRows } from "../../../src/domain/merging/late-rows.ts";
 import { stopLink, withdraw } from "../../../src/domain/messages/stop-messages.ts";
 import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { removeSecondNumber } from "../../../src/domain/merging/second-number.ts";
@@ -160,7 +160,7 @@ describe("a link sent to it", () => {
 });
 
 describe("what reaches it late", () => {
-  const pass = (now: Date, db = env.DB) => moveLateRows({ ...env, DB: db }, now, createLogger());
+  const pass = (now: Date, db = env.DB) => moveLateRows(db, now, createLogger());
 
   it("follows to the client within the hour, their visits and channel worked out again, and once", async () => {
     await merge();
@@ -217,6 +217,7 @@ describe("what reaches it late", () => {
     await env.CLIENT_PHOTOS.put("tryons/t1/before.jpg", "jpeg");
     await insertJob({ id: "t1", person_id: KEPT, state: "expired", copy_key: "tryons/t1/before.jpg" });
     await pass(later(1));
+    await letLateFilesGo(env, later(1), createLogger());
     expect(await rows("SELECT revoked_at IS NOT NULL AS ended FROM sessions")).toEqual([{ ended: 1 }]);
     expect((await env.CLIENT_PHOTOS.list()).objects).toEqual([]);
   });

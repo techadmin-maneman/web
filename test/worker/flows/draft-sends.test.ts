@@ -62,7 +62,7 @@ async function draftOfThreeDays(): Promise<void> {
 }
 const publish = async () => {
   const based_on = await markOf(await newest());
-  expect(await publishDraft(env.DB, { ...edit, based_on }, createLogger())).toEqual({ kind: "done" });
+  expect(await publishDraft(env.DB, { ...edit, based_on, others: {} }, createLogger())).toEqual({ kind: "done" });
 };
 
 /** What each client was sent, by how many days on, over an evening's jobs and the minute after them. */

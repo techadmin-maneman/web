@@ -2,8 +2,9 @@
 // read would count as not so, and send everyone the other way, so an edit may not ask it.
 
 import { factsBehind, FLOW_CHANGES, type FlowChange } from "./flow-changes.ts";
+import { MADE_FLOW_FACTS, START_EVENTS } from "./flow-starts.ts";
 import type { FlowFact } from "./flow-walk.ts";
-import { fallsOf, type FlowDefinition, type FlowStep } from "./flows.ts";
+import { fallsOf, FLOW_AUDIENCE, type FlowDefinition, type FlowStep } from "./flows.ts";
 
 /** Read for everyone, whatever flow they are in. */
 const CONSENTS = ["agreed_to_launches", "agreed_to_visits"] as const satisfies readonly FlowFact[];
@@ -25,11 +26,17 @@ export const answersOf = (flow: string): readonly FlowFact[] => {
   return read === undefined ? [] : [...CONSENTS, ...read];
 };
 
+const toldBy = (answers: readonly FlowFact[]): readonly FlowChange[] =>
+  FLOW_CHANGES.filter((change) => factsBehind(change).every((fact) => answers.includes(fact)));
+
 /** The changes a fall-off of a flow may watch for: those told by facts it reads. */
 export function changesOf(flow: string): readonly FlowChange[] {
   const answers = answersOf(flow);
-  return FLOW_CHANGES.filter((change) => factsBehind(change).every((fact) => answers.includes(fact)));
+  return answers.length === 0 ? [] : toldBy(answers);
 }
+
+/** The same of a flow ops made, which asks `MADE_FLOW_FACTS`. */
+const MADE_FLOW_CHANGES: readonly FlowChange[] = toldBy(MADE_FLOW_FACTS);
 
 function conditionsOf(step: FlowStep) {
   if (step.kind === "branch") return step.paths.flatMap(({ when }) => when);
@@ -41,12 +48,33 @@ const factsIn = ({ steps }: FlowDefinition): string[] =>
     return "not" in each ? [each.not] : [];
   });
 
+const notKnown = (asked: string): string => `${asked} is not known in this flow`;
+
+/** What a version asks, or watches for, that is in neither. */
+const askedBeside = (now: FlowDefinition, facts: ReadonlySet<string>, changes: ReadonlySet<string>): string[] => [
+  ...factsIn(now).filter((fact) => !facts.has(fact)),
+  ...fallsOf(now).flatMap(({ happens }) => (changes.has(happens) ? [] : [happens])),
+];
+
 /** What an edit of a flow asks, or watches for, that nothing there can tell; what stood before it is not asked again. */
-export function unansweredIn(flow: string, was: FlowDefinition, now: FlowDefinition): string[] {
-  const facts = new Set<string>([...answersOf(flow), ...factsIn(was)]);
-  const changes = new Set<string>([...changesOf(flow), ...fallsOf(was).map(({ happens }) => happens)]);
+export const unansweredIn = (flow: string, was: FlowDefinition, now: FlowDefinition): string[] =>
+  askedBeside(
+    now,
+    new Set([...answersOf(flow), ...factsIn(was)]),
+    new Set([...changesOf(flow), ...fallsOf(was).map(({ happens }) => happens)]),
+  ).map(notKnown);
+
+/** The same of a flow ops made, with what starts it, whom it is for and what ends it early, which are theirs to change. */
+export function unansweredInMade(now: FlowDefinition): string[] {
+  const facts: ReadonlySet<string> = new Set(MADE_FLOW_FACTS);
+  const people: ReadonlySet<string> = new Set([...MADE_FLOW_FACTS, ...FLOW_AUDIENCE]);
+  const events: ReadonlySet<string> = new Set(START_EVENTS);
   return [
-    ...factsIn(now).filter((fact) => !facts.has(fact)),
-    ...fallsOf(now).flatMap(({ happens }) => (changes.has(happens) ? [] : [happens])),
-  ].map((asked) => `${asked} is not known in this flow`);
+    ...now.starts.flatMap(({ event }) => (events.has(event) ? [] : [`${event} starts no flow`])),
+    ...[
+      ...now.only_for.flatMap((each) => (typeof each === "string" && !people.has(each) ? [each] : [])),
+      ...now.leaves.filter((fact) => !facts.has(fact)),
+      ...askedBeside(now, facts, new Set(MADE_FLOW_CHANGES)),
+    ].map(notKnown),
+  ];
 }

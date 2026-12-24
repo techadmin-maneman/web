@@ -3,7 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { callWordRefusal, LONGEST_NAME, LONGEST_SCRIPT, scriptFor } from "../../../src/policy/call-words.ts";
 import { engineFor, isAboutVisit } from "../../../src/policy/flow-words.ts";
-import type { Ask, CallWords, FlowDefinition } from "../../../src/policy/flows.ts";
+import type { Ask } from "../../../src/policy/flow-asks.ts";
+import type { CallWords, FlowDefinition } from "../../../src/policy/flows.ts";
 
 const HI = "नमस्ते, क्या अभी बात हो सकती है?";
 const EN = "Hello, am I speaking to {{1}}?\nWould you like a free demo at home? Which day suits you?";

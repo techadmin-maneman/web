@@ -6,6 +6,7 @@ import type { ConsentSource } from "../../../src/policy/consents.ts";
 import { mayBeCalledSql } from "../../../src/domain/messages/call-stops.ts";
 import { stopBeforeKnown, stopByReply, toldToStop, withdraw } from "../../../src/domain/messages/stop-messages.ts";
 import { captureLogs, markDatabase } from "../basics.ts";
+import { aTechnician, aVisit } from "../fixtures/index.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 
 const PERSON = "55555555-5555-4555-8555-5555555555c1";
@@ -92,6 +93,22 @@ describe("someone who asks us to stop", () => {
     expect(await mayBeCalled()).toBe(false);
     await env.DB.prepare("UPDATE current_patches SET calls_stopped_at = NULL WHERE id = 'worn'").run();
     expect(await mayBeCalled()).toBe(true);
+  });
+
+  it("is held by Care's tick no longer once we have fitted them, and by a stop of their own still", async () => {
+    await env.DB.prepare(
+      `INSERT INTO current_patches (id, person_id, kind, calls_stopped_at, recorded_at) VALUES ('worn', ?1, 'other', ?2, ?2)`,
+    )
+      .bind(PERSON, NOW.toISOString())
+      .run();
+    await aTechnician({ id: "t1" });
+    const visit = { person_id: PERSON, technician_id: "t1", status: "completed" } as const;
+    await aVisit({ ...visit, id: "own", type: "service", tier: "own_patch", window_start: "2026-10-06T06:00:00.000Z" });
+    expect(await mayBeCalled()).toBe(false);
+    await aVisit({ ...visit, id: "fit", type: "first_fit", window_start: "2026-10-08T06:00:00.000Z" });
+    expect(await mayBeCalled()).toBe(true);
+    await env.DB.batch(toldToStop(env.DB, { ...said, source: "on_call" }));
+    expect(await mayBeCalled()).toBe(false);
   });
 
   it("may still be called after a stop link, which ends the messages it came with alone", async () => {

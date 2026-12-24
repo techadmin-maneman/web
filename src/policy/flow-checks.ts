@@ -2,7 +2,9 @@
 // the page to say in words: the waits in order, every way leading somewhere, launch messages only to those who said yes,
 // and every message approved.
 
+import { CALL_TIMES } from "./calls.ts";
 import { swappedWaits, type SettingLink } from "./flow-lengths.ts";
+import { neverRungIn } from "./flow-place-by.ts";
 import type { WordProblem } from "./flow-words.ts";
 import { fallsOf, followsOf, nowhereIn, publishProblems, unreachedIn } from "./flows.ts";
 import type { FlowDefinition, FlowStep, Nowhere, StepLocks } from "./flows.ts";
@@ -76,6 +78,10 @@ function reachedUnasked(flow: FlowDefinition): ReadonlySet<string> {
 /** Why a draft may not be published; empty where it may. A message switched off is asked neither for consent nor approval. */
 export function publishFaults(flow: FlowDefinition, against: CheckedAgainst): PublishFault[] {
   const { locks, valueOf, approved, launches } = against;
+  const times = {
+    opens: valueOf({ setting: "call_hours", key: "opens" }) ?? CALL_TIMES.opens,
+    closes: valueOf({ setting: "call_hours", key: "closes" }) ?? CALL_TIMES.closes,
+  };
   const unasked = reachedUnasked(flow);
   const sent = flow.steps.filter((step) => step.kind === "message" && step.off !== true);
   const told = (has: (template: string, id: string) => boolean): string[] =>
@@ -94,5 +100,9 @@ export function publishFaults(flow: FlowDefinition, against: CheckedAgainst): Pu
     })),
     ...told((template) => !approved.has(template)).map((step) => ({ check: "approved" as const, step })),
     ...whole.map((problem) => ({ check: "whole" as const, problem })),
+    ...neverRungIn(flow, times, valueOf).map((id) => ({
+      check: "whole" as const,
+      problem: `${id} is never within the call hours`,
+    })),
   ];
 }

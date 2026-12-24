@@ -52,6 +52,31 @@ export function inPlaceOf(version: Walkable): ReadonlyMap<string, readonly strin
   return found;
 }
 
+/** Whether a step sends a promotional message: one under the launch alert's consent, or that ops say is. */
+export function isPromotional(step: Pick<Action, "template" | "own">): boolean {
+  const kind = messageKindOf(step);
+  return kind === "flow_message" ? step.own?.kind === "promotional" : kind !== null && UNDER_LAUNCHES.has(kind);
+}
+
+/** The message that tells of tomorrow's visit. */
+export const REMINDER = "visit_reminder" satisfies MessageKind;
+
+/** Whether a step's message tells of a visit ahead: the reminder, or ops' own words but for those that promote. */
+export function tellsOfVisit(step: Pick<Action, "template" | "own">): boolean {
+  const kind = messageKindOf(step);
+  return kind === REMINDER || (kind === "flow_message" && !isPromotional(step));
+}
+
+const REMINDERS = Object.keys(TIMED_KINDS).filter((template) => messageKindOf({ template }) === REMINDER);
+const REMINDERS_SQL = `(${REMINDERS.map((template) => `'${template}'`).join(", ")})`;
+
+/** The same of the step `s`, a row of a version's steps, in SQL; not of one that is off. */
+export const tellsOfVisitSql = (s: string): string =>
+  `(${s}.value ->> '$.kind' = 'message' AND ${s}.value ->> '$.off' IS NULL AND (
+     ${s}.value ->> '$.template' IN ${REMINDERS_SQL} OR EXISTS (SELECT 1 FROM flow_messages own
+       WHERE own.id = ${s}.value ->> '$.template'
+         AND (own.copied_from IN ${REMINDERS_SQL} OR (own.copied_from IS NULL AND own.kind <> 'promotional')))))`;
+
 /** Whether and how a person can be reached now, asked before every step that reaches one. */
 interface Reach {
   readonly erased: boolean;

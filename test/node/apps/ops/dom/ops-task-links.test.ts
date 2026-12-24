@@ -72,7 +72,7 @@ describe("where a task leads", () => {
     const calls = ["ours 7c.1", "ours 8d", "another 9e"];
     const facts = { group: "erasure_follow_up", lead: "61", person: CLIENT, calls } as const;
     const words = plain(subOf({ ...task("call-1"), facts }, new Date("2027-09-22T06:00:00.000Z")));
-    expect(words).toContain("Have ours delete calls 7c.1, 8d. Have another delete call 9e.");
+    expect(words).toContain("Have Ours delete calls 7c.1, 8d. Have Another delete call 9e.");
   });
 
   it("leads a chat to Messages, and one asked from a number since left to the client’s own chats", () => {

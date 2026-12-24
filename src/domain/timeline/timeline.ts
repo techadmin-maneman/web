@@ -1,5 +1,5 @@
 // A person's whole story for the Timeline, the first tab of their page in the console, newest first
-// (docs/decisions/0422-one-profile-one-timeline.md): the contacts logged, the assistant's calls and follow-ups set, how they reached us and what became of
+// (docs/decisions/0422-one-profile-one-timeline.md): the contacts logged, the assistant's calls, our flows' messages and follow-ups set, how they reached us and what became of
 // them, their chats (a line a day, with the last message), the tasks about them, their visits, payments, custom orders
 // and try-ons, what they agreed to, and staff's notes. Each kind is read apart and the lines put in order together. The
 // console words each line; nothing here is a sentence.
@@ -8,6 +8,7 @@ import type { ConsentPurpose, ConsentSource } from "../../policy/consents.ts";
 import type { TaskExitHow, TaskGroup } from "../../policy/tasks.ts";
 import { lookMadeSql } from "../try-on/client-try-ons.ts";
 import { callLines } from "./call-lines.ts";
+import { flowMessageLines } from "./flow-message-lines.ts";
 import { chatLines, chatNoteLines, contactLines, stageLines } from "./lead-lines.ts";
 import { CLIENT, newest, NOBODY, rowsOf, staff, technician, type TimelineBy, type TimelineLine } from "./lines.ts";
 import { taskIsAbout } from "./task-people.ts";
@@ -93,6 +94,7 @@ export async function timelineOf(
     visitLines(db, personId),
     contactLines(db, personId),
     callLines(db, personId),
+    flowMessageLines(db, personId),
     chatLines(db, personId),
     chatNoteLines(db, personId),
     read<{ id: string; at: string; written_by: string; body: string }>(NOTES).then((rows) =>

@@ -11,6 +11,7 @@ import { mayBeCalledSql } from "../messages/call-stops.ts";
 import { reminderHourCame } from "../cities/city-rules.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import type { Pass, Source } from "./pass.ts";
+import { promotionsSince, promotionsSql, promotionsWaitingSql } from "./promotions.ts";
 import { leftOf, stepOf, versionOf } from "./runs.ts";
 import { onceBySql, type StepKind } from "./step-kinds.ts";
 
@@ -56,6 +57,10 @@ export interface OpenRun {
   readonly from: string | undefined;
   readonly now: Omit<RunNow, "sentAt" | "gone">;
   readonly lastSent: ReadonlyMap<string, Date>;
+  /** How many promotional messages of any flow they were sent in the last day. */
+  readonly promotions: number;
+  /** Those of them that wait to go since the day before. */
+  readonly promotionsWaiting: number;
   readonly reach: Parameters<StepKind["ask"]>[1];
 }
 
@@ -104,12 +109,16 @@ function runOf(row: Row, reads: RunReads): OpenRun {
       event: text(row, "event") as RunNow["event"],
       moments: { trigger: dateOf(row.moment_at) ?? undefined, ...(at === null ? {} : { [moment.name]: at }) },
       since: dateOf(row.since),
+      wroteAt: dateOf(row.wrote_at),
+      enteredAt: dateOf(row.started_at),
       facts: new Set(facts),
       done,
       waiting: new Set(steps.filter(({ state }) => state === "waiting").map(({ step }) => step)),
       answers: new Map(Object.entries(JSON.parse(text(row, "answers")) as Record<string, Answers>)),
     },
     lastSent: new Map(Object.entries(sent).map(([kind, last]) => [kind, new Date(last)])),
+    promotions: Number(row.promotions),
+    promotionsWaiting: Number(row.promotions_waiting),
     reach: {
       erased: row.erased === 1,
       hasNumber: row.has_number === 1,
@@ -128,11 +137,20 @@ export interface Later {
   readonly before: string;
 }
 
+/** A wait of a version, and what the instant it counts from must be before for its time to have come. */
+export interface NotYet {
+  readonly version: number;
+  readonly step: string;
+  readonly from: "trigger" | RunReads["moment"]["name"] | { readonly step: string };
+  readonly before: string;
+}
+
 /**
- * Which of a flow's open runs are read: those whose moment is in a span, every one but those at a later wait, one by its
- * ID, some people's, those that stand at some steps, or those a result may move on: all but a run whose own step still
- * waits, or that no result has moved and that stands at one of the waits given. One whose message is being sent is read
- * ended or not, as the pass that wrote it may have ended it, and with only what was sent before that message.
+ * Which of a flow's open runs are read: those whose moment is in a span, every one but those at a later wait, or at one
+ * whose time has not come, one by its ID, some people's, those that stand at some steps, or those a result may move on:
+ * all but a run whose own step still waits, or that no result has moved and that stands at one of the waits given. One
+ * whose message is being sent is read ended or not, as the pass that wrote it may have ended it, and with only what was
+ * sent before that message.
  */
 export type Which =
   | Span
@@ -140,9 +158,16 @@ export type Which =
   | { readonly people: readonly string[] }
   | { readonly standing: readonly string[] }
   | { readonly later: Later }
+  | { readonly notYet: readonly NotYet[] }
   | { readonly afterResults: readonly string[] }
   | { readonly sending: string; readonly writtenAt: string }
   | "every";
+
+/** The run's own moment, the one its flow is read with, or an earlier step, as the SQL below tells them apart. */
+function countedFrom(from: NotYet["from"]): string {
+  if (typeof from === "object") return `step ${from.step}`;
+  return from === "trigger" ? from : "moment";
+}
 
 function whichSql(which: Which, moment: string, bind: Bind): string {
   if (which === "every") return "1 = 1";
@@ -156,6 +181,14 @@ function whichSql(which: Which, moment: string, bind: Bind): string {
     const waits = bind(JSON.stringify(which.afterResults));
     return `NOT ${hasStep(`w.step = ${stepOf("r")} AND w.state = 'waiting'`)} AND (${stepOf("r")} IS NULL
       OR ${stepOf("r")} NOT IN (SELECT value FROM json_each(${waits})) OR ${hasStep("w.kind <> 'message' AND w.state = 'done'")})`;
+  }
+  if ("notYet" in which) {
+    const waits = bind(JSON.stringify(which.notYet.map(({ from, ...wait }) => ({ ...wait, from: countedFrom(from) }))));
+    return `NOT EXISTS (SELECT 1 FROM json_each(${waits}) w
+      WHERE w.value ->> '$.version' = ${versionOf("r")} AND w.value ->> '$.step' = ${stepOf("r")}
+        AND CASE w.value ->> '$.from' WHEN 'trigger' THEN r.moment_at WHEN 'moment' THEN ${moment}
+          ELSE (SELECT d.at FROM flow_steps_done d WHERE d.run_id = r.id AND d.step = substr(w.value ->> '$.from', 6))
+          END >= w.value ->> '$.before')`;
   }
   if ("run" in which) return `r.id = ${bind(which.run)}`;
   if ("sending" in which) return `r.id = ${bind(which.sending)}`;
@@ -173,14 +206,21 @@ export function standsSql(
   run: { readonly id: string; readonly flow: string },
   bind: Bind,
 ): string {
-  const ways = new Map(sources.map((source) => [source.reads, source]));
-  const each = [...ways.values()].map((source) => {
+  // Once for each flow and way it is read: flows ops made are all read one way.
+  const ways = sources.filter(
+    ({ flow, reads }, at) => sources.findIndex((other) => other.flow === flow && other.reads === reads) === at,
+  );
+  const each = ways.map((source) => {
     const { joins = "", stands } = source.reads(pass, bind);
     return `(${run.flow} = ${bind(source.flow)} AND EXISTS (SELECT 1 FROM flow_runs r JOIN people p ON p.id = r.person_id ${joins}
       WHERE r.id = ${run.id} AND ${stands}))`;
   });
   return each.length === 0 ? "0" : `(${each.join(" OR ")})`;
 }
+
+/** When the person of the run `r` last wrote to us, in any chat of theirs. */
+export const wroteAtSql = (r: string): string =>
+  `(SELECT MAX(w.last_inbound_at) FROM conversations w INDEXED BY conversations_by_person WHERE w.person_id = ${r}.person_id)`;
 
 /** The open runs that still stand, the earliest first and then by client, each with its facts as they are now. */
 export async function openRuns(pass: Pass, source: Source, which: Which): Promise<OpenRun[]> {
@@ -196,7 +236,7 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
   const facts = Object.entries(reads.facts).map(([fact, sql]) => `, ${sql} AS is_${fact}`);
   const { results } = await pass.db
     .prepare(
-      `SELECT r.id, ${versionOf("r")} AS version, r.event, r.person_id, ${stepOf("r")} AS step, ${leftOf("r")} AS step_left, r.subject_kind, r.moment_at,
+      `SELECT r.id, ${versionOf("r")} AS version, r.event, r.person_id, ${stepOf("r")} AS step, ${leftOf("r")} AS step_left, r.subject_kind, r.moment_at, r.started_at,
          ${reads.about ?? "r.subject_id"} AS about, ${reads.moment.sql ?? "r.moment_at"} AS moment,
          ${reads.since ?? "NULL"} AS since, ${known?.result ?? "NULL"} AS known_result, ${known?.at ?? "NULL"} AS known_at,
          (SELECT json_group_array(json_object('step', d.step, 'state', d.state, 'result', d.result, 'at', d.at))
@@ -207,6 +247,8 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
          (SELECT json_group_object(each.once, each.at) FROM (SELECT ${onceBySql("m")} AS once, MAX(m.created_at) AS at
            FROM outbound_messages m WHERE (${sent})${sentBefore} AND (m.kind <> 'flow_message' OR EXISTS (
              SELECT 1 FROM flow_runs o WHERE o.id = m.flow_run_id AND o.flow_id = r.flow_id)) GROUP BY once) each) AS sent,
+         ${wroteAtSql("r")} AS wrote_at, ${promotionsSql("r.person_id", bind(promotionsSince(pass.now)))} AS promotions,
+         ${promotionsWaitingSql("r.person_id", bind(promotionsSince(pass.now)))} AS promotions_waiting,
          p.erased_at IS NOT NULL AS erased, ${hasNumberSql("p.mobile_e164")} AS has_number,
          ${askedNotSql("p.id")} AS asked_not, ${mayBeCalledSql("p.id")} AS may_be_called,
          ${latestConsentSql("p.id", "whatsapp_visits")} AS visits_agreed,

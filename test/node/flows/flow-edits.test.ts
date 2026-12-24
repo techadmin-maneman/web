@@ -3,7 +3,14 @@
 import { describe, expect, it } from "vitest";
 import { TEMPLATES } from "../../../src/config/message-templates.ts";
 import { TIMED_KINDS } from "../../../src/policy/timed-messages.ts";
-import { editProblems, fromTheHour, isHeldToWords, NAMES_A_TIME } from "../../../src/policy/flow-edits.ts";
+import {
+  editProblems,
+  fromTheHour,
+  isHeldToWords,
+  madeEditProblems,
+  NAMES_A_TIME,
+} from "../../../src/policy/flow-edits.ts";
+import { swappedWaits } from "../../../src/policy/flow-lengths.ts";
 import type { FlowDefinition, FlowStep, StepLocks } from "../../../src/policy/flows.ts";
 
 const message = (id: string, next: string): Extract<FlowStep, { kind: "message" }> => ({
@@ -185,6 +192,24 @@ describe("an edit of a flow", () => {
     expect(editProblems(base, base, {})).toEqual([]);
   });
 
+  it("may have one go at once after a wait in days with a time of day, unless one before it outlasts that", () => {
+    const at = (days: number, until: string): FlowStep => ({
+      ...{ id: "morning", kind: "wait", next: "nudge" },
+      until: { after: "visit", by: { days }, at: until },
+    });
+    const goes = { ...message("nudge", "end"), goes: "any_time" as const };
+    expect(madeEditProblems(flow([at(1, "10:00"), goes, end]))).toEqual([]);
+    // Two days after the visit it is past 10 am the day after it, so nobody waits for that.
+    const night = ["nudge goes at once after a wait in days"];
+    expect(madeEditProblems(flow([wait("two_days", 2, "morning"), at(1, "10:00"), goes, end]))).toEqual(night);
+    expect(madeEditProblems(flow([wait("two_days", 2, "morning"), at(2, "10:00"), goes, end]))).toEqual([]);
+    // Nothing says whether 30 hours after a visit is before 10 am the day after it.
+    const hours: FlowStep = { id: "hours", kind: "wait", until: { after: "visit", by: { hours: 30 } }, next: "nudge" };
+    expect(
+      swappedWaits(flow([{ ...at(1, "10:00"), next: "hours" } as FlowStep, hours, goes, end]), () => null),
+    ).toEqual([]);
+  });
+
   it("may link to no setting the flow did not, nor add to one it does", () => {
     const linked = (by: object) =>
       flow([
@@ -227,6 +252,35 @@ describe("an edit of a flow", () => {
     const many = Array.from({ length: 4000 }, () => ({ fact: "demo" as const }));
     const asksMuch: FlowStep = { id: "ask", kind: "branch", paths: [{ when: many, next: "end" }], otherwise: "end" };
     expect(editProblems(was, flow([...was.steps, asksMuch]), {})).toEqual(large);
+    expect(madeEditProblems(flow([...was.steps, asksMuch]))).toEqual(large);
+  });
+
+  it("may not leave anyone waiting for good in a flow ops made, nor name a path past its box", () => {
+    const waits: FlowStep = {
+      id: "reply",
+      kind: "wait",
+      until: { events: ["visit_booked"], longest: null, if_none: null },
+      next: "end",
+    };
+    const asides = [{ id: "aside_1", name: "x".repeat(61), falls: [], next: "end" }];
+    expect(madeEditProblems({ ...flow([waits, end]), asides })).toEqual([
+      "aside_1 has too long a name",
+      "reply waits with no longest",
+    ]);
+  });
+
+  it("may not show a setting the engine reads for no flow, nor ask more of whom a flow ops made is for than it can", () => {
+    const linked = (setting: string) =>
+      flow([{ id: "days", kind: "wait", until: { after: "visit", by: { days: { setting } } }, next: "end" }, end]);
+    expect(madeEditProblems(linked("own_patch_nudge_days"))).toEqual([]);
+    expect(madeEditProblems(linked("po_second_approval_above_rupees"))).toEqual([
+      "it links to po_second_approval_above_rupees, which no flow may",
+    ]);
+    const onlyFor = (only_for: FlowDefinition["only_for"]) => madeEditProblems({ ...flow([end]), only_for });
+    expect(onlyFor(["lead", { came_by: "spring" }])).toEqual([]);
+    const refused = ["it is only for the same people twice, or for two links"];
+    expect(onlyFor(["lead", "lead"])).toEqual(refused);
+    expect(onlyFor([{ came_by: "spring" }, { came_by: "summer" }])).toEqual(refused);
   });
 
   it("may not lead anyone to a locked step by a fall-off, nor take one that does away", () => {
