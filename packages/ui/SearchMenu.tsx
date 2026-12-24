@@ -69,6 +69,8 @@ function useMenu(value: string, results: readonly SearchResult[], stands?: boole
       event.preventDefault();
       choose(results[active] ?? results[0]);
     } else if (event.key === "Escape" && open && stands === undefined) {
+      // The drawer it may be in goes by the browser's own Escape, which only this stops.
+      event.preventDefault();
       event.stopPropagation();
       setOpened(false);
     }
@@ -84,6 +86,11 @@ function useMenu(value: string, results: readonly SearchResult[], stands?: boole
     },
   };
 }
+
+/** Brings the result moved to into what the list shows. */
+const inView = (option: HTMLElement | null): void => {
+  option?.scrollIntoView({ block: "nearest" });
+};
 
 /** The panel: each group's name over its results, the one moved to marked; a line where nothing is found. */
 function Results({
@@ -119,6 +126,7 @@ function Results({
                 role="option"
                 tabIndex={-1}
                 aria-selected={at === active}
+                ref={at === active ? inView : null}
                 className={styles.option}
                 onPointerDown={(event) => {
                   // The box keeps the keyboard, so the panel stays open until the choice is made.

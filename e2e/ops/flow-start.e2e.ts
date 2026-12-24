@@ -83,6 +83,18 @@ test("changes a start where it reads, and says which flow starts then too", asyn
   expect(startsOf(sent)).toEqual([[{ event: "visit_cancelled", often: "once_a_person" }]]);
 });
 
+test("keeps the start moved to in sight, and shuts its list alone on Escape", async ({ page }) => {
+  const { drawer } = await open(page, made());
+  await button(drawer, copy.add).click();
+  await find(drawer).click();
+  await expect(starts(drawer)).toHaveCount(31);
+  for (let press = 0; press < 25; press += 1) await find(drawer).press("ArrowDown");
+  await expect(starts(drawer).and(page.locator("[aria-selected=true]"))).toBeInViewport({ ratio: 1 });
+  await find(drawer).press("Escape");
+  await expect(starts(drawer)).toHaveCount(0);
+  await expect(drawer).toBeVisible();
+});
+
 test("adds a start, offering none it has, and takes one out", async ({ page }) => {
   const { drawer, sent } = await open(page, made());
   await expect(button(drawer, copy.remove("A demo is done"))).toHaveCount(0);
