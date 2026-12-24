@@ -71,6 +71,7 @@ messages to keep to the day.
 
 - A message held as it is sent, not by the engine, is not counted among those waiting on the flow's page.
 - When someone came to a way out is not kept, so "That day only" holds back nothing there.
+- The messages written for a flow stay in the list of messages once it is deleted.
 - After a rollback a flow whose newest version is of a later engine goes on by the one before, but the console cannot show
   or change it.
 - Tests: `test/worker/flows/making.test.ts`, `test/worker/flows/publishing.test.ts`,
