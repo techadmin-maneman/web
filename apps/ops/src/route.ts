@@ -297,8 +297,7 @@ const technicianTabOf = (named: string | undefined): TechnicianTab =>
 const supplierTabOf = (named: string | undefined): SupplierTab =>
   SUPPLIER_TABS.find((tab) => tab === named) ?? SUPPLIER_TABS[0];
 
-const stockViewOf = (named: string | undefined): StockView =>
-  STOCK_VIEWS.find((view) => view === named) ?? STOCK_VIEWS[0];
+const stockViewOf = (named: string | undefined): StockView => STOCK_VIEWS.find((view) => view === named) ?? "to-send";
 
 const WITH_TABS: readonly Page[] = ["clients", "technicians", "stock", "suppliers"];
 const isPlain = (page: Page): page is PlainPage => !WITH_TABS.includes(page);
