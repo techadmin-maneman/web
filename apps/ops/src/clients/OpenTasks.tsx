@@ -10,6 +10,7 @@ import { type Task, type TaskGroup, type Tasks } from "../api.ts";
 import { clients, tasks as taskCopy } from "../content.ts";
 import { taskNeed, useAccess, useMayCall, whoami } from "../lib/access.ts";
 import { dueRule } from "../lib/due.ts";
+import { goOnFrom } from "../lib/go-on-from.ts";
 import { Left } from "../lib/Left.tsx";
 import { decidedAt } from "../lib/task-links.ts";
 import { mayFollow } from "../route.ts";
@@ -89,6 +90,7 @@ function List({ board, onBoard, name }: { board: Tasks; onBoard: (change: OnBoar
       onBoard((was) => ownedBy(was, each, owner, { me, now }));
     },
     onClosed: () => {
+      goOnFrom(() => document.getElementById("content"));
       onBoard((was) => without(was, each, { me, now }));
     },
   });

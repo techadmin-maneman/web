@@ -10,6 +10,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { callAsks as copy } from "../content/call-asks.ts";
+import { goOnFrom } from "../lib/go-on-from.ts";
 import { staffName, whoWords } from "../lib/who.ts";
 import type { AskStands, AskStepProps } from "./AskStep.tsx";
 import { tasksApi } from "./tasks-api.ts";
@@ -45,6 +46,17 @@ export function Late({ stands, me, inDrawer }: { stands: AskStands; me: string |
   );
 }
 
+/** Hands the keyboard on once the buttons pressed have gone: to their drawer, or to what opens their row. */
+function goOnFromAnswers(): void {
+  const row = document.activeElement?.closest("tr, li");
+  goOnFrom(
+    () =>
+      document.querySelector<HTMLElement>("dialog[open]") ??
+      row?.querySelector<HTMLElement>("th button, a, button") ??
+      document.getElementById("content"),
+  );
+}
+
 export function AskDecision({ task, subject, me, asked, onDecided, inDrawer = false }: AskStepProps) {
   const [busy, once] = useOneAtATime();
   const [refused, setRefused] = useState<string | null>(null);
@@ -52,10 +64,14 @@ export function AskDecision({ task, subject, me, asked, onDecided, inDrawer = fa
   const decide = (decision: Answer) => () =>
     void once(async () => {
       setRefused(null);
+      const late = (stands: AskStands) => {
+        goOnFromAnswers();
+        asked.onStands(stands);
+      };
       const answer = await tasksApi.decideAsk(task.id, decision);
       if (answer.ok && answer.body.outcome === decision && answer.body.decided_by === me) onDecided();
-      else if (answer.ok) asked.onStands(answer.body);
-      else if (answer.code === "not_found") asked.onStands({ outcome: "let_go", decided_by: null });
+      else if (answer.ok) late(answer.body);
+      else if (answer.code === "not_found") late({ outcome: "let_go", decided_by: null });
       else setRefused(errorText(copy.errors, answer));
     });
   const why = refused !== null && (

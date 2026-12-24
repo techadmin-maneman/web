@@ -66,7 +66,7 @@ test("shows in the drawer what one decides by, and sends a no from it", async ({
       .getByRole("term")
       .filter({ hasText: new RegExp(`^${term}$`) })
       .locator("+ dd");
-  await expect(factOf(copy.rows.number)).toHaveText(/not proved$/);
+  await expect(factOf(copy.rows.number)).toHaveText(/not\u00a0proved$/);
   await expect(factOf(copy.rows.from)).toHaveText(`${META}, Gurgaon hair patch`);
   await expect(factOf(copy.rows.left)).toHaveText("Today, 9:35 am, on the booking form");
   await expect(factOf(copy.rows.pincode)).toHaveText("122002, Gurgaon");
@@ -98,6 +98,7 @@ test("says who decided first and what, where the two were, and moves no other ro
   await expect(rohit).toContainText(copy.first("Karan", "dont_call"));
   await expect(callOf(rohit, ROHIT.name)).toHaveCount(0);
   await expect(dontCallOf(rohit, ROHIT.name)).toHaveCount(0);
+  await expect(rohit.locator("th button")).toBeFocused();
   expect([await boxOf(rohit), await boxOf(vikram)]).toEqual(before);
   // Opened after, it says so in full, with nothing left to do with it.
   const drawer = await detail(page, ROHIT.name);
@@ -125,6 +126,7 @@ for (const { reply, words } of OVER) {
     await drawer.getByRole("button", { name: copy.dontCall, exact: true }).click();
     await expect(drawer.getByRole("status")).toHaveText(words);
     await expect(drawer.getByRole("button", { name: copy.dontCall, exact: true })).toHaveCount(0);
+    await expect(drawer).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(drawer).toHaveCount(0);
     await expect(row(page, ROHIT.name)).toContainText(words);
@@ -220,6 +222,7 @@ test("is decided on the client's own page", async ({ page }) => {
   });
   await callOf(openTasks(page), CLIENT.name).click();
   await expect(openTasks(page)).toHaveCount(0);
+  await expect(page.locator("#content")).toBeFocused();
   expect(api.sent).toEqual([{ decision: "call" }]);
 });
 
