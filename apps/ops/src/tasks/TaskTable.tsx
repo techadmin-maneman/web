@@ -100,7 +100,11 @@ function TaskRow({ row, now, onOpen, onBooked, acting, selection }: RowProps) {
   const { group, task } = row;
   const subject = subjectOf(group, task);
   const sub = subOf(task, now);
-  const [said, onRefused] = useSaidBeneath({ task, asked: acting.asked, me: acting.me });
+  const [beneath, onRefused] = useSaidBeneath({ task, asked: acting.asked, me: acting.me }, (said) => (
+    <tr>
+      <td colSpan={selection === null ? 5 : 6}>{said}</td>
+    </tr>
+  ));
   return (
     <>
       <tr
@@ -132,11 +136,7 @@ function TaskRow({ row, now, onOpen, onBooked, acting, selection }: RowProps) {
           <RowStep {...{ row, subject, acting, onBooked, onRefused }} />
         </td>
       </tr>
-      {said !== null && (
-        <tr>
-          <td colSpan={selection === null ? 5 : 6}>{said}</td>
-        </tr>
-      )}
+      {beneath}
     </>
   );
 }

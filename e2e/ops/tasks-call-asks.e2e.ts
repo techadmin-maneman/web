@@ -263,6 +263,23 @@ for (const { width, hasTouch } of WINDOWS)
     });
   });
 
+for (const [where, opened] of Object.entries(PAGES))
+  test(`draws the line beneath a task with its words in it, never before them, on ${where}`, async ({ page }) => {
+    const [task, who] = await opened(page, HOW["too late"].reply);
+    await expect(callOf(task, who)).toBeVisible();
+    const seen = await task.evaluateHandle((node) => {
+      const texts: string[] = [];
+      const look = () => texts.push(node.nextElementSibling?.textContent ?? "none");
+      new MutationObserver(look).observe(node.parentElement ?? node, { childList: true, subtree: true });
+      return texts;
+    });
+    await callOf(task, who).click();
+    await expect(beneath(task)).toHaveText(HOW["too late"].words);
+    const texts = await seen.jsonValue();
+    expect(texts).toContain(HOW["too late"].words);
+    expect(texts).not.toContain("");
+  });
+
 test("moves by the keys from a task past the line beneath it", async ({ page }) => {
   const [rohit, who] = await PAGES.Tasks(page, HOW.refused.reply);
   await callOf(rohit, who).click();

@@ -5,7 +5,7 @@
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { Refusal } from "@maneman/ui/Refusal";
 import type { Success } from "@maneman/web-kit/api";
-import { Suspense, useState } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import type { Task } from "../api.ts";
 import type { paths } from "../api-schema.ts";
 import { useAccess } from "../lib/access.ts";
@@ -74,22 +74,21 @@ export function useMayDecide(task: Task): boolean {
 }
 
 /**
- * What a row's line beneath it says, null while there is nothing to: why an answer pressed on the row did not go
- * through, or why it was too late for one.
+ * A row's line beneath it, drawn by `line` around what it says, null while there is nothing to: why an answer pressed on
+ * the row did not go through, or why it was too late for one. It comes with its words, never before they have loaded.
  */
-export function useSaidBeneath({ task, asked, me }: Pick<AskStepProps, "task" | "asked" | "me">) {
+export function useSaidBeneath(
+  { task, asked, me }: Pick<AskStepProps, "task" | "asked" | "me">,
+  line: (said: ReactNode) => ReactNode,
+) {
   const [refused, onRefused] = useState<string | null>(null);
   const mayDecide = useMayDecide(task);
-  const said = () => {
+  const beneath = () => {
     if (!mayDecide) return null;
-    if (asked.stands === null) return refused === null ? null : <Refusal said={refused} inline />;
-    return (
-      <Suspense fallback={null}>
-        <LateLine stands={asked.stands} me={me} />
-      </Suspense>
-    );
+    if (asked.stands === null) return refused === null ? null : line(<Refusal said={refused} inline />);
+    return <Suspense fallback={null}>{line(<LateLine stands={asked.stands} me={me} />)}</Suspense>;
   };
-  return [said(), onRefused] as const;
+  return [beneath(), onRefused] as const;
 }
 
 /** The two answers, or why neither is left; nothing for any other task, or for one who only sees it. */

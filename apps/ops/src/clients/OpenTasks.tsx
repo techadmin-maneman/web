@@ -88,7 +88,9 @@ interface TaskProps extends Omit<StepsProps, "onRefused"> {
 function OpenTask({ open, name, acting, now, to }: TaskProps) {
   const { group, task } = open;
   const isPhone = useIsPhone();
-  const [said, onRefused] = useSaidBeneath({ task, asked: acting.asked, me: acting.me });
+  const [beneath, onRefused] = useSaidBeneath({ task, asked: acting.asked, me: acting.me }, (said) => (
+    <li className={styles.taskSaid}>{said}</li>
+  ));
   // A phone has them on a line of their own, which goes with them.
   const leavesNone = isPhone && acting.asked.stands !== null;
   return (
@@ -102,7 +104,7 @@ function OpenTask({ open, name, acting, now, to }: TaskProps) {
         to={to}
         action={leavesNone ? undefined : <Steps {...{ open, name, acting, onRefused }} />}
       />
-      {said !== null && <li className={styles.taskSaid}>{said}</li>}
+      {beneath}
     </>
   );
 }
