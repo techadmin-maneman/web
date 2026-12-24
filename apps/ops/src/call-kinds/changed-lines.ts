@@ -20,7 +20,7 @@ export const saysType = (find: Shape["finds"][number]): string =>
   find.type === "one_of" ? find.options.join(", ") : copy.types[find.type];
 
 /** Each paragraph with something new or gone in it, whole. */
-export function changedParagraphs(before: string, now: string): Mark[][] {
+function changedParagraphs(before: string, now: string): Mark[][] {
   const paragraphs: Mark[][] = [[]];
   for (const { how, words } of marksOf(before, now)) {
     for (const [at, piece] of words.split(/\n{2,}/).entries()) {

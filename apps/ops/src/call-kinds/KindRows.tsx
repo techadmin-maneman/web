@@ -16,7 +16,7 @@ import type { Shape } from "./kinds-api.ts";
 import styles from "./kind-screen.module.css";
 
 /** Opens what changes a part of the kind; null where the reader may not. */
-export type OnEdit = ((what: Editing) => void) | null;
+type OnEdit = ((what: Editing) => void) | null;
 
 interface Row {
   readonly key: string;

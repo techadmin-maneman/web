@@ -2,8 +2,7 @@
 // points given out of those possible, to 100. Every line counts the same.
 
 /** How a line of the scorecard may be answered. `not_known` is what the call cannot show, and is left out. */
-export const LINE_ANSWERS = ["yes", "partly", "no", "not_known"] as const;
-export type LineAnswer = (typeof LINE_ANSWERS)[number];
+export type LineAnswer = "yes" | "partly" | "no" | "not_known";
 
 const POINTS = { yes: 2, partly: 1, no: 0 } as const;
 

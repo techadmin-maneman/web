@@ -271,5 +271,5 @@ export const callKinds = {
     offline: OFFLINE,
     unconfirmed: UNCONFIRMED,
     unknown: FAILED,
-  } as Readonly<Record<string, string>>,
+  } as Readonly<Record<string, string | undefined>>,
 };
