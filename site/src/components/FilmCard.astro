@@ -92,7 +92,9 @@ const poster = await getImage({ src: image, format: "webp", widths: [360, 720] }
     object-fit: cover;
     display: block;
   }
+  /* Its place is the film's, not its own, so what follows covers the poster. */
   .play {
+    position: static;
     margin-top: var(--sp-16);
   }
   /* The whole poster plays it. */
