@@ -98,8 +98,8 @@
     --notice-text: var(--fs-14);
     --notice-radius: var(--radius-card);
     --notice-info-ground: var(--ui-tint);
-    --notice-warning-ground: var(--ui-wash);
-    --notice-bad-ground: var(--red-050);
+    --notice-warning-ground: var(--status-warning-wash);
+    --notice-bad-ground: var(--status-error-wash);
     /* Nothing yet in a panel (./EmptyState.tsx): a tick in a ring of the tint, unless the app's look gives its own. */
     --empty-pad-y: var(--sp-40);
     --empty-pad-x: var(--sp-24);

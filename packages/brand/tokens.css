@@ -66,7 +66,7 @@
   --grid-100: #e8eaed; /* a progress bar's track, the day view's hours, a block done */
   --ink-900: #1f2328; /* words */
   --ink-500: #5f6670; /* words beneath words */
-  --stone: #8c939e; /* a radio's or a box's edge not chosen, a chevron, a field's edge (3:1, WCAG 1.4.11) */
+  --stone: #858c96; /* a radio's or a box's edge not chosen, a chevron, a field's edge (3:1, WCAG 1.4.11) */
   --disabled: #eef0f2; /* a button not usable yet */
   --error: #b42318; /* errors, what has expired, SOS, the client's alerts: a functional colour, not the brand's */
   --sos-900: #8e1b12; /* the SOS at rest, before its hold sweeps across it in --error */
@@ -82,10 +82,14 @@
      3:1 a control's edge needs (WCAG 1.4.11; ADR 0252). */
   --wash-100: #f4f0e8; /* the client's initials, and the one highlighted row or note on a screen */
   --navy-800: #1f2e49; /* a message on the navy card: the technician's word */
-  --red-700: #a3361f; /* errors, a missed visit, a late change's warning */
+  --red-700: #b42318; /* errors, a missed visit, a late change's warning */
   --red-050: #fbf1ee; /* a missed visit's notice, behind --red-900's words */
   --red-900: #6b2414;
   --green-700: #2f6b4f; /* paid, signed off, refunded */
+  --slate-700: #4b525c; /* a state with nothing to do */
+  --red-wash: #fbefec; /* each state's wash, behind its words */
+  --amber-wash: #f7f1e4;
+  --green-wash: #e8f3ec;
 
   /* ---- Colour: the site's grounds ------------------------------------------
      The site redesign's table (docs/prompts/site-redesign.md, "Tokens"; ADR 0262), where the apps' above do not
@@ -250,12 +254,17 @@
   --on-surface-muted: var(--text-muted);
   --border-subtle: var(--paper-line);
   --border-control: var(--paper-control);
-  --status-error: var(--error-on-paper); /* something went wrong, or was refused */
-  --status-warning: var(--error-on-paper); /* something to act on: overdue, late, low, below its target, stranded */
-  --status-saved: var(--text);
-  --status-done: var(--text); /* finished, and nothing to do: as calm as the words around it */
-  --status-note: var(--text-muted);
-  --status-attention: var(--brass-text); /* something to look at, not yet to act on */
+  --status-error: var(--red-700); /* something went wrong, or was refused */
+  --status-warning: var(--brass-text); /* something waiting, held or low */
+  --status-done: var(--green-700); /* done, paid */
+  --status-saved: var(--status-done);
+  --status-note: var(--slate-700); /* nothing to do */
+  --status-attention: var(--status-warning);
+  /* Each state's wash, behind its words. */
+  --status-error-wash: var(--red-wash);
+  --status-warning-wash: var(--amber-wash);
+  --status-done-wash: var(--green-wash);
+  --status-note-wash: var(--disabled);
 }
 
 /*
@@ -290,8 +299,8 @@
   --ui-on-strong-soft: var(--ink-tag); /* softer words on --ui-strong, as a first fit's time on the dispatch day */
   --ui-on-strong-warning: var(--error-on-ink); /* a late visit's rule and time on --ui-strong */
   --ui-strong-pressed: var(--ink-deep);
-  --ui-error: var(--error-on-paper);
-  --ui-attention: var(--brass-text);
+  --ui-error: var(--status-error);
+  --ui-attention: var(--status-warning);
   --ui-accent: var(--brass); /* a rule or a mark in the brand's metal */
   /* What the shared parts draw light on the ink, whatever the theme: an onInk look's words and edge, the light button
      and its pressed shade, a chosen card's words; a choice card's edge, and one that cannot be chosen; the focus ring

@@ -52,6 +52,10 @@
   --status-done: var(--console-dark-green);
   --status-note: var(--console-dark-muted);
   --status-attention: var(--console-dark-amber);
+  --status-error-wash: var(--console-dark-red-wash);
+  --status-warning-wash: var(--console-dark-amber-wash);
+  --status-done-wash: var(--console-dark-green-wash);
+  --status-note-wash: var(--console-dark-line-2);
   --focus-colour: var(--brass);
   --nav-ground: var(--ink);
   --nav-current: var(--console-navy-3);
@@ -129,6 +133,10 @@
     --status-done: var(--console-dark-green);
     --status-note: var(--console-dark-muted);
     --status-attention: var(--console-dark-amber);
+    --status-error-wash: var(--console-dark-red-wash);
+    --status-warning-wash: var(--console-dark-amber-wash);
+    --status-done-wash: var(--console-dark-green-wash);
+    --status-note-wash: var(--console-dark-line-2);
     --focus-colour: var(--brass);
     --nav-ground: var(--ink);
     --nav-current: var(--console-navy-3);
