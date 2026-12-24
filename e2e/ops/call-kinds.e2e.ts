@@ -9,7 +9,7 @@ import { axeViolations } from "../a11y.ts";
 import { answer, fails, json } from "./fixtures.ts";
 import { DEMO_BOOKING, LONG_KIND, NOT_WRITTEN, type Kind } from "./fixtures/call-kinds.ts";
 import { callKinds as copy } from "../../apps/ops/src/content/call-kinds.ts";
-import { DISMISS } from "../../packages/ui/words.ts";
+import { CLOSE, DISMISS } from "../../packages/ui/words.ts";
 
 const LIST = "/settings/kinds-of-call";
 const KIND = "GET /api/call-kinds/{kind}";
@@ -160,6 +160,27 @@ test("marks what somebody changed as it was read, and approves it once pressed a
   await button(drawer, copy.approve.anyway).click();
   await expect(page.getByText(copy.approve.done, { exact: true })).toBeVisible();
   expect(sent).toEqual([{ revision: DEMO_BOOKING.revision }, { revision: theirs.revision }]);
+});
+
+test("keeps the drawer an answer is added in until the answer is in", async ({ page }) => {
+  const { promise: arrived, resolve: arrive } = Promise.withResolvers<null>();
+  await answer(page, {
+    [KIND]: json({ kind: DEMO_BOOKING }),
+    "PATCH /api/call-kinds/{kind}": async (route) => {
+      await arrived;
+      await json({ kind: DEMO_BOOKING })(route);
+    },
+  });
+  await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
+  await button(page, copy.addAnswer).click();
+  const drawer = drawerOf(page, copy.addAnswer);
+  await drawer.getByLabel(copy.answer.name).fill("Where they live");
+  await button(drawer, copy.addAnswer).click();
+  await expect(button(drawer, CLOSE)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeVisible();
+  arrive(null);
+  await expect(drawer).toBeHidden();
 });
 
 for (const kind of [DEMO_BOOKING, NOT_WRITTEN]) {
