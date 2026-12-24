@@ -469,7 +469,14 @@ export const flows = {
     status: "Status",
     toDo: "To do",
   },
-  status: { locked: "Locked", on: "On", off: "Off" },
+  status: { locked: "Locked", on: "On", off: "Off", unpublished: "Not published" },
+  /** What a flow never published waits for; one with words at WhatsApp says how many. */
+  firstPublish: {
+    empty: "No messages or calls yet",
+    steps: "Steps to put right",
+    words: "Words to approve",
+    ready: "Ready to publish",
+  },
   outOfOrder: "Step out of order",
   hasOutOfOrder: (flow: string) => `${flow} has a step out of order.`,
   swapped: (wait: string, before: string) => `“${wait}” comes after “${before}”, which it should come before.`,

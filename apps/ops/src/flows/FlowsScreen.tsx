@@ -21,20 +21,24 @@ import { flowsApi, type FlowSummary } from "./flows-api.ts";
 import styles from "./flows-screen.module.css";
 import { startsWords } from "./step-words.ts";
 
-function statusOf({ locked, on }: FlowSummary): string {
+function statusOf({ locked, on, version }: FlowSummary): string {
   if (locked) return copy.status.locked;
+  if (version === null) return copy.status.unpublished;
   return on ? copy.status.on : copy.status.off;
 }
-const reachesOf = ({ messages, calls }: FlowSummary): string => steps.reaches(messages.length, calls);
+const reachesOf = ({ messages, calls, first_publish: first }: FlowSummary): string =>
+  first === "empty" ? "" : steps.reaches(messages.length, calls);
 /** The one thing to see to in a flow, the most pressing first; nothing where there is none. */
-function toDoOf({ problems, awaiting, draft_changes: changes }: FlowSummary): string {
+function toDoOf({ problems, awaiting, draft_changes: changes, first_publish: first }: FlowSummary): string {
+  if (first !== null) return first === "whatsapp" ? copy.withWhatsApp(awaiting) : copy.firstPublish[first];
   if (problems.length > 0) return copy.outOfOrder;
   if (changes !== null && changes > 0) return copy.notPublished(changes);
   return awaiting > 0 ? copy.withWhatsApp(awaiting) : "";
 }
 
 function Status({ flow }: { flow: FlowSummary }) {
-  return <Badge tone={flow.on && !flow.locked ? "done" : "neutral"}>{statusOf(flow)}</Badge>;
+  const tone = flow.version === null ? "attention" : flow.on ? "done" : "neutral";
+  return <Badge tone={flow.locked ? "neutral" : tone}>{statusOf(flow)}</Badge>;
 }
 
 const COLUMNS: readonly Column<FlowSummary>[] = [
