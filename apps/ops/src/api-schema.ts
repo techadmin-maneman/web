@@ -15949,6 +15949,122 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/flows/{id}/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Switch a flow on or off; off, whoever is in it finishes, or is stopped too */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FlowSwitch"];
+                };
+            };
+            responses: {
+                /** @description The flow as it is now */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            flow: components["schemas"]["Flow"];
+                        };
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description superseded: it is so already; not_changeable: no one may change it, or it was never published; shares_start: fields names the flows on that start from the same thing */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_changeable" | "superseded" | "shares_start";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/flows": {
         parameters: {
             query?: never;
@@ -16078,6 +16194,190 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/flows/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One flow, with the steps of every version it has had */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The flow */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FlowAnswer"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete a flow never published, which nobody was ever in */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_changeable: it was published once, or a release brought it; switch it off instead */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_changeable";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -16310,306 +16610,6 @@ export interface paths {
             };
         };
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/flows/{id}/switch": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Switch a flow on or off; off, whoever is in it finishes, or is stopped too */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["FlowSwitch"];
-                };
-            };
-            responses: {
-                /** @description The flow as it is now */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            flow: components["schemas"]["Flow"];
-                        };
-                    };
-                };
-                /** @description invalid_request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "invalid_request";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "access_required" | "not_permitted";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-                /** @description not_found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "not_found";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-                /** @description superseded: it is so already; not_changeable: no one may change it, or it was never published; shares_start: fields names the flows on that start from the same thing */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "not_changeable" | "superseded" | "shares_start";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/flows/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** One flow, with the steps of every version it has had */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The flow */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FlowAnswer"];
-                    };
-                };
-                /** @description invalid_request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "invalid_request";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "access_required" | "not_permitted";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-                /** @description not_found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "not_found";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        /** Delete a flow never published, which nobody was ever in */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Deleted */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description invalid_request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "invalid_request";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "access_required" | "not_permitted";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-                /** @description not_found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "not_found";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-                /** @description not_changeable: it was published once, or a release brought it; switch it off instead */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "not_changeable";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-            };
-        };
         options?: never;
         head?: never;
         patch?: never;
@@ -44279,30 +44279,6 @@ export interface components {
                 [key: string]: "on" | "off";
             };
         };
-        NewFlow: {
-            name: string;
-            starts: {
-                /** @enum {string} */
-                event: "number_left" | "messaged_us" | "tryon_done" | "area_not_served" | "area_opened" | "site_booking_answered" | "visit_booked" | "visit_moved" | "move_proposed" | "visit_cancelled" | "booking_given_back" | "technician_on_the_way" | "technician_at_gate" | "technician_running_late" | "technician_arrived" | "client_not_home" | "no_show_ruled" | "dispute_ruled" | "demo_done" | "fit_done" | "service_done" | "own_patch_service_done" | "service_due" | "payment_asked" | "payment_made" | "nothing_to_pay" | "refund_made" | "credits_ending" | "friend_fitted" | "referral_ruled" | "own_patch_marked" | "batch_recalled" | "code_asked" | "concern_raised" | "concern_answered" | "deletion_asked" | "deletion_ruled";
-                /** @enum {string} */
-                often: "every_time" | "anew" | "once_a_subject" | "once_a_person";
-            }[];
-            only_for: (("agreed_to_launches" | "lets_us_tell_of_launches" | "agreed_to_visits" | "person_lost" | "on_order" | "own_patch" | "own_patch_welcomed" | "questions_left" | "review_asked" | "fit_booked" | "fit_was_booked" | "own_service_booked_or_done" | "visit_booked_or_own_service_done" | "asked_to_be_told" | "city_alone" | "told_of_opening" | "already_booked" | "books_in_app" | "address_not_served" | "address_on_account" | "demo" | "one_visit" | "demo_lost" | "pays_in_app" | "replacement" | "own_patch_service" | "second_service" | "visit_cancelled" | "missed_by_us" | "booked_since" | "service_overdue" | "paid" | "paid_by_credit" | "covered_by_code" | "pays_at_visit" | "charged" | "refunded" | "part_refunded" | "credit_back" | "credit_kept" | "credit_gone" | "was_a_move" | "advance" | "order_payment_recorded" | "upi_payment_recorded" | "visit_price_paid" | "order_refunded" | "visit_given_back" | "credits_used" | "referrer" | "referral_held" | "referral_refused" | "given_nothing" | "friend_given_nothing" | "both_given_the_same" | "deletion_refused") | ("lead" | "consulted" | "fitted" | "active" | "a_fit" | "a_service") | {
-                came_by: string;
-            })[];
-        };
-        FlowCopy: {
-            name: string;
-            /** @description What to call the copy of each message of the app's own, by the step that sends it. */
-            names: {
-                [key: string]: string;
-            };
-        };
-        FlowRename: {
-            /** @description The name it was read with. */
-            was: string;
-            name: string;
-        };
         FlowSwitch: {
             on: boolean;
             stop_them: boolean;
@@ -44348,6 +44324,30 @@ export interface components {
         };
         FlowAnswer: {
             flow: components["schemas"]["Flow"];
+        };
+        NewFlow: {
+            name: string;
+            starts: {
+                /** @enum {string} */
+                event: "number_left" | "messaged_us" | "tryon_done" | "area_not_served" | "area_opened" | "site_booking_answered" | "visit_booked" | "visit_moved" | "move_proposed" | "visit_cancelled" | "booking_given_back" | "technician_on_the_way" | "technician_at_gate" | "technician_running_late" | "technician_arrived" | "client_not_home" | "no_show_ruled" | "dispute_ruled" | "demo_done" | "fit_done" | "service_done" | "own_patch_service_done" | "service_due" | "payment_asked" | "payment_made" | "nothing_to_pay" | "refund_made" | "credits_ending" | "friend_fitted" | "referral_ruled" | "own_patch_marked" | "batch_recalled" | "code_asked" | "concern_raised" | "concern_answered" | "deletion_asked" | "deletion_ruled";
+                /** @enum {string} */
+                often: "every_time" | "anew" | "once_a_subject" | "once_a_person";
+            }[];
+            only_for: (("agreed_to_launches" | "lets_us_tell_of_launches" | "agreed_to_visits" | "person_lost" | "on_order" | "own_patch" | "own_patch_welcomed" | "questions_left" | "review_asked" | "fit_booked" | "fit_was_booked" | "own_service_booked_or_done" | "visit_booked_or_own_service_done" | "asked_to_be_told" | "city_alone" | "told_of_opening" | "already_booked" | "books_in_app" | "address_not_served" | "address_on_account" | "demo" | "one_visit" | "demo_lost" | "pays_in_app" | "replacement" | "own_patch_service" | "second_service" | "visit_cancelled" | "missed_by_us" | "booked_since" | "service_overdue" | "paid" | "paid_by_credit" | "covered_by_code" | "pays_at_visit" | "charged" | "refunded" | "part_refunded" | "credit_back" | "credit_kept" | "credit_gone" | "was_a_move" | "advance" | "order_payment_recorded" | "upi_payment_recorded" | "visit_price_paid" | "order_refunded" | "visit_given_back" | "credits_used" | "referrer" | "referral_held" | "referral_refused" | "given_nothing" | "friend_given_nothing" | "both_given_the_same" | "deletion_refused") | ("lead" | "consulted" | "fitted" | "active" | "a_fit" | "a_service") | {
+                came_by: string;
+            })[];
+        };
+        FlowCopy: {
+            name: string;
+            /** @description What to call the copy of each message of the app's own, by the step that sends it. */
+            names: {
+                [key: string]: string;
+            };
+        };
+        FlowRename: {
+            /** @description The name it was read with. */
+            was: string;
+            name: string;
         };
         MessageWordsList: {
             messages: components["schemas"]["MessageWordsSummary"][];
