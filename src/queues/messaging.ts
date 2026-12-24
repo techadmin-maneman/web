@@ -41,6 +41,7 @@ import { stalenessOf, VISIT_MESSAGE_KINDS, type VisitMessageKind } from "../doma
 import { composeVisitMessage, paidInApp } from "../domain/messages/visit-message-text.ts";
 import { composeTechnicianUpdate } from "../domain/messages/technician-updates.ts";
 import { alertFailed } from "./message-failed.ts";
+import { claimSend, keepQueued } from "../domain/messages/send-claim.ts";
 import { resultContent } from "./result-message.ts";
 import { friendErased, inItsTemplate, sendInItsWords, type Content, type Said } from "./send-content.ts";
 import { messageInChat } from "../domain/care/automatic-messages.ts";
@@ -48,11 +49,12 @@ import { chatLeavesNumber } from "../domain/care/chat-opened.ts";
 import { composeMoveProposed } from "../domain/messages/move-proposal-text.ts";
 import { takesPaymentsOnline } from "../providers/payments/index.ts";
 import { scrubString, type Logger } from "../log.ts";
-import { MINUTE_MS } from "../lib/durations.ts";
 import { isOneOf } from "../lib/one-of.ts";
 import { MessagingMessageSchema } from "../config/pipeline.ts";
 import { runConsumer, type Settle } from "./consumer.ts";
+import { beginAfter } from "../domain/flows/after-messages.ts";
 import { stoodAt } from "../domain/flows/once-an-evening.ts";
+import { waitsForHours } from "../domain/flows/promotion-hours.ts";
 import { composeOwnMessage, ownSendOf, type OwnSend } from "../domain/flows/own-sends.ts";
 import { consentOfOwn } from "../policy/own-messages.ts";
 import { composeRecallNotice } from "../domain/inventory/recall-notice.ts";
@@ -67,8 +69,6 @@ import { composeCustomOrderRefunded } from "../domain/money/custom-order-refunds
 import { composePaymentLink } from "../domain/money/pay-links.ts";
 
 const RETRY_DELAY_SECONDS = 30;
-/** A send claimed longer ago than this is taken to have died, and may be claimed again. */
-export const SENDING_LEASE_MS = 2 * MINUTE_MS;
 
 type Next = Settle;
 
@@ -266,7 +266,7 @@ async function contentOf(
       return composeCohortMessage(db, row.subject_id, row.person_id, { environment: config.environment });
     case "flow_message":
       if (own === null) return { skip: "no flow sends it" };
-      return composeOwnMessage(db, own, { personId: row.person_id, origin });
+      return composeOwnMessage(db, own, { personId: row.person_id, origin, now });
   }
 }
 
@@ -383,6 +383,7 @@ export async function sendMessage({
   if (!hasNumber(row.mobile_e164)) return skip("no number");
   if (!messaging.enabled) return skip("messaging is off");
   if (messageHeldBack(messaging, row)) return skip("number not on the allowlist");
+  if (await waitsForHours({ db, log }, messageId, now)) return {};
   const paysInApp = config.settings.payBeforeFit && takesPaymentsOnline(deps.payments);
   const composed = await composedOf(db, config, row, { now, paysInApp });
   if ("skip" in composed) return skip(composed.skip);
@@ -401,13 +402,12 @@ export async function sendMessage({
   });
 
   if (result.ok) {
-    const { providerMessageId } = result;
-    await markSent(db, row, { messageId, providerMessageId, said, templateVersion, at: deps.now() });
+    await markSent(db, row, { messageId, ...result, said, templateVersion, at: deps.now() });
     log.info("message_sent", { attempts: claim.attempts });
+    await beginAfter({ db, log }, { messageId, template: composed.template }, deps.now());
     // Once: one put back on the queue after it was sent keeps the name of the template it went as.
     if (row.kind === "consultation_confirmation" && row.template_version === null) {
-      const { environment, settings } = config;
-      const chat = { db, messaging: deps.messaging, environment, settings, log, now: deps.now() };
+      const chat = { ...config, db, messaging: deps.messaging, log, now: deps.now() };
       await afterConfirmation(chat, row.subject_id);
     }
     return {};
@@ -450,24 +450,4 @@ function messageRowOf(db: D1Database, messageId: string): Promise<MessageRow | n
     )
     .bind(messageId)
     .first<MessageRow>();
-}
-
-/** Claims this send, so another delivery of the same message leaves it alone; null when one already has it. */
-function claimSend(db: D1Database, messageId: string, now: Date): Promise<{ attempts: number } | null> {
-  return db
-    .prepare(
-      `UPDATE outbound_messages SET attempts = attempts + 1, sending_at = ?2
-       WHERE id = ?1 AND state = 'queued' AND (sending_at IS NULL OR sending_at < ?3)
-       RETURNING attempts`,
-    )
-    .bind(messageId, now.toISOString(), new Date(now.getTime() - SENDING_LEASE_MS).toISOString())
-    .first<{ attempts: number }>();
-}
-
-/** Lets the claim go, with why this try failed, for a later try to take. */
-async function keepQueued(db: D1Database, messageId: string, detail: string): Promise<void> {
-  await db
-    .prepare("UPDATE outbound_messages SET last_error = ?2, sending_at = NULL WHERE id = ?1")
-    .bind(messageId, detail)
-    .run();
 }

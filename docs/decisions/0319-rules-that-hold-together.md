@@ -33,6 +33,7 @@ refuse a horizon that falls short, rather than refuse the lead time or lengthen 
 1. **Each pair is held when either side is saved** (`src/policy/setting-relations.ts`):
    - the check-in radius, the nation's or a city's, no wider than the radius at a rough pin;
    - the address unlock no earlier than the reminder hour, the nation's or any city's;
+   - the end of the promotional messages' hours after the reminder hour, the nation's or any city's;
    - the booking break from no earlier than the working day opens, and to no later than it closes;
    - the lapse, in hours, no shorter than the longest task deadline, leaving out the queues of tasks written by hand,
      which lapse from their own due date.

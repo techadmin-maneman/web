@@ -37,8 +37,8 @@ const FaultSchema = z
   .union([
     z.object({ check: z.literal("waits"), step: Named, before: Named }).strict(),
     z.object({ check: z.literal("nowhere"), of: z.enum(["step", "fall", "aside"]), id: Named }).strict(),
-    z.object({ check: z.enum(["unreached", "launches", "approved"]), step: Named }).strict(),
-    z.object({ check: z.literal("calls_off") }).strict(),
+    z.object({ check: z.enum(["unreached", "launches", "approved", "day"]), step: Named }).strict(),
+    z.object({ check: z.enum(["empty", "calls_off"]) }).strict(),
     z.object({ check: z.literal("new_words"), step: Named, standing: z.enum(WORDING_STANDINGS) }).strict(),
     z.object({ check: z.literal("untrue"), step: Named, word: z.string(), wait: z.union([Named, z.null()]) }).strict(),
     z.object({ check: z.literal("words"), step: Named, problem: z.string() }).strict(),
@@ -69,6 +69,7 @@ export const StepMessageSchema = z
     consent: z.union([z.enum(MESSAGE_CONSENTS), z.null()]).openapi({
       description: "What the client must have said yes to for it to go; null where nothing is needed.",
     }),
+    promotional: z.boolean().openapi({ description: "Whether it goes only in the hours of promotional messages." }),
     en: z.union([StepWordsSchema, z.null()]).openapi({
       description: "Null for a sign-in code, whose words are WhatsApp's own.",
     }),

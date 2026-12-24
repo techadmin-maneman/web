@@ -14,6 +14,7 @@ import { GUARANTEE_DAYS } from "./fit-guarantee.ts";
 import { LEAD_RULE_KEYS, LEAD_RULES } from "./leads.ts";
 import { OWN_PATCH_NUDGE_DAYS, OWN_PATCH_NUDGE_DAYS_AT_MOST } from "./own-patch.ts";
 import { PERSON_LIMIT_KEYS, PERSON_LIMITS } from "./person-limits.ts";
+import { PROMOTION_TIMES } from "./promotion-times.ts";
 import { RATING_KEYS, RATINGS } from "./ratings.ts";
 import { REFERRAL_MONTHLY_CAP } from "./fraud-holds.ts";
 import type { OpsSetting } from "./ops-settings.ts";
@@ -101,6 +102,17 @@ export const CLIENT_SETTINGS = [
     max: CALL_TIMES.closes,
     keys: CALL_TIMES_KEYS,
     fallback: CALL_TIMES,
+    conflicts: (value) => callTimesConflicts(value),
+  },
+  {
+    name: "promotion_hours",
+    title: "Promotional message hours",
+    note: "The times the flows' promotional messages go between, from 9 am to 9 pm at the widest. One due outside them waits for the next opening.",
+    unit: MINUTE_OF_DAY,
+    min: PROMOTION_TIMES.opens,
+    max: PROMOTION_TIMES.closes,
+    keys: CALL_TIMES_KEYS,
+    fallback: PROMOTION_TIMES,
     conflicts: (value) => callTimesConflicts(value),
   },
   {

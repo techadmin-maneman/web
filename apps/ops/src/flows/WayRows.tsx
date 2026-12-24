@@ -20,7 +20,7 @@ import { upper } from "./step-words.ts";
 import styles from "./step-drawer.module.css";
 
 /** A fall-off by its name, which opens it, and one line under it. */
-function FallLink({ page, drop: { fall }, children }: { page: FlowPage; drop: Drop; children: ReactNode }) {
+export function FallLink({ page, drop: { fall }, children }: { page: FlowPage; drop: Drop; children: ReactNode }) {
   return (
     <>
       <TextButton
@@ -171,7 +171,7 @@ export function FallRows({ page, drop, path }: { page: FlowPage; drop: Drop; pat
         label={copy.if}
         value={fall.happens}
         shown={CHANGES[fall.happens]}
-        picks={changesOf(flow.id).map((each) => [each, CHANGES[each], changed(each, leadsTo(fall))])}
+        picks={changesOf(flow.id, flow.made).map((each) => [each, CHANGES[each], changed(each, leadsTo(fall))])}
       />
       <PickRow
         page={page}

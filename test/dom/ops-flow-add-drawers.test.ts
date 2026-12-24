@@ -92,7 +92,8 @@ const draw = (Form: typeof AddCall | typeof AddMessage, place: string) => {
   const flow = { ...flowRead("after"), definition };
   const version = { version: 1, definition, published_at: "2026-12-01T00:00:00Z", published_by: null };
   const versions = [{ ...version, problems: [], swapped: [] }];
-  const editing = editingOf({ mark, locked: false, step_locks: {}, version: 1, versions }, definition, send);
+  const standingNow = { made: false, mark, locked: false, step_locks: {}, version: 1, versions };
+  const editing = editingOf(standingNow, definition, send);
   if (editing === null) throw new Error("nothing may be changed");
   const to: AddTo = { flow, tree: treeOf(flow), editing };
   act(() => {

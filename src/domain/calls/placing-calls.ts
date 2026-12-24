@@ -38,6 +38,7 @@ import {
   type Try,
 } from "./calls.ts";
 import { neverRung, type FlowHours } from "./calls-never-rung.ts";
+import { endPastTries } from "./ending-calls.ts";
 
 /** Who places the calls, null while nobody does, and the only numbers that may be called. */
 export interface Calling {
@@ -137,7 +138,7 @@ interface CallsDone extends TimedDone {
 
 /**
  * One minute's work, its pass made only where there is any. It answers the messages that follow a call, for the queue,
- * and each flow looked at. While nobody calls, a step waits its longest.
+ * and each flow looked at. While nobody calls, a step waits as long as one could be placed.
  */
 export async function serveCalls(
   db: D1Database,
@@ -162,6 +163,7 @@ export async function serveCalls(
     await each(pass, await callsToRead(served, provider.name), (call) =>
       readBack(pass, { ...calling, provider }, call),
     );
+  await endPastTries(served);
   await giveResults(db, "all");
   const messages: string[] = [];
   const flows = await loadFlows(db, ids);

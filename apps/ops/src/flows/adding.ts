@@ -48,8 +48,7 @@ export interface AddTo {
 const stepAt = (place: string): string => /^path:([^:]+):/.exec(place)?.[1] ?? place;
 
 /** What a new wait at a place may count from; of a path, by the messages on the way to its branch. */
-export const countsAt = ({ definition }: FlowRead, place: string): Counted[] =>
-  countedAt(definition, place, stepAt(place));
+export const countsAt = (flow: FlowRead, place: string): Counted[] => countedAt(flow, place, stepAt(place));
 
 /** Where someone may go whose time had come already: on, and elsewhere only where that is not what comes next anyway. */
 export function pastsAt(flow: FlowRead, place: string): IfPast[] {
@@ -76,7 +75,7 @@ export function leadsAt(flow: FlowRead, place: string): (readonly [step: string,
 }
 
 /** What a new fall-off of a part of the flow may watch for: what none there does already. */
-export function changesAt({ definition, id }: FlowRead, at: string): Fall["happens"][] {
+export function changesAt({ definition, id, made }: FlowRead, at: string): Fall["happens"][] {
   const [head = "", key = ""] = at.split(":");
   const branch = definition.steps.find((step) => step.id === head);
   const its = (): readonly Fall[] | undefined => {
@@ -86,7 +85,7 @@ export function changesAt({ definition, id }: FlowRead, at: string): Fall["happe
     return key === "else" ? branch.else_falls : branch.paths[Number(key)]?.falls;
   };
   const watched = new Set((its() ?? []).map(({ happens }) => happens));
-  return changesOf(id).filter((change) => !watched.has(change));
+  return changesOf(id, made).filter((change) => !watched.has(change));
 }
 
 /** Where a new fall-off of a part of the flow may lead, by the keys ./flow-edit.ts gives them. */
@@ -173,7 +172,7 @@ export const sendAdded = (
  */
 export function addsAt(to: AddTo, place: string, parts?: readonly string[]): AddKind[] {
   const { flow, editing } = to;
-  if (answersOf(flow.id).length === 0 || openingAt(flow, place) === null) return [];
+  if (answersOf(flow.id, flow.made).length === 0 || openingAt(flow, place) === null) return [];
   return [
     ...(goesOpen(to, place).length > 0 ? (["message"] as const) : []),
     ...(takesCall(to, place) ? (["call"] as const) : []),

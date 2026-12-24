@@ -15,7 +15,8 @@ import { ENGINE } from "../../../src/policy/flows.ts";
 import { captureLogs, markDatabase } from "../basics.ts";
 import { FLOW, MOBILE, PERSON, after, ended, idOfCall, limits, run, theStep } from "../calls/someone-to-call.ts";
 import { LINES, type Line } from "../calls/two-providers.ts";
-import { aConsent, aLead, aTechnician, aVisit } from "../fixtures/index.ts";
+import { aConsent, aHold, aLead, aTechnician, aVisit } from "../fixtures/index.ts";
+import { writeRow } from "../fixtures/rows.ts";
 import { askToChange, confirmChange } from "../merging/merged.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 import { changedDuring, FIGURES } from "./timed-pass.ts";
@@ -212,6 +213,26 @@ describe("ahead of a visit", () => {
       expect(await ended()).toBe("done");
     });
 
+    it("rings the day before the visit that took its place alone, as a late move is charged", async () => {
+      await look(0);
+      const at = after(1).toISOString();
+      const theirs = { person_id: PERSON, technician_id: "t1" };
+      await aVisit({ ...theirs, id: "visit-2", type: "service", window_start: NEXT, first_seen_at: at });
+      await aHold({ ...theirs, id: "h", appointment_id: "visit-2", state: "booked", move_kind: "replace" });
+      const late = { kind: "replaced", notice: "late", was_start: VISIT, created_at: at } as const;
+      const change = { id: "r", appointment_id: "visit-1", person_id: PERSON, hold_id: "h", ...late };
+      await writeRow("visit_changes", change, {});
+      await run("UPDATE appointments SET status = 'cancelled' WHERE id = 'visit-1'");
+      await run("DELETE FROM flow_events");
+      await look(1);
+      await moveTold({ db: env.DB, now: after(2), log: createLogger() }, () => Promise.resolve(FIGURES));
+      expect(await theStep()).toBeNull();
+      for (const minutes of [2, 12 * 60, DAY, 6 * DAY]) await minute(minutes);
+      expect(line.asked).toEqual([]);
+      for (const minutes of [0, 1]) await minute(7 * DAY + minutes);
+      expect(line.asked).toHaveLength(1);
+    });
+
     it("rings that day after all where it is moved back", async () => {
       await look(0);
       await moveTo(NEXT, 1);
@@ -284,6 +305,20 @@ describe("ahead of a visit", () => {
       expect(await ended()).toBe("done");
       const { results } = await env.DB.prepare("SELECT kind FROM outbound_messages").all();
       expect(results).toHaveLength(1);
+    });
+
+    it("rings the day before its new date where that evening had no hour left for it", async () => {
+      const text = '{"opens":540,"closes":1020}';
+      const set =
+        "INSERT INTO ops_settings (name, value, set_by, set_at) VALUES ('call_hours', ?1, 'neha@example.com', ?2)";
+      await run(set, text, after(0).toISOString());
+      await look(0);
+      // Ten past five: its own hours are over at seven, and those ops set at five.
+      for (const at of [340, 341]) await minute(at);
+      expect([line.asked.length, await ended()]).toEqual([0, "done"]);
+      await moveTo(LATER, 345);
+      await until(8);
+      expect(line.asked).toHaveLength(1);
     });
 
     it("rings nobody again for a visit moved after they were rung", async () => {

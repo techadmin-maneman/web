@@ -65,19 +65,23 @@ promoted to by each.
    message is no reminder: it neither counts as another flow's reminder nor gives way to one, and has the day's limit. One
    of the code's messages, whatever it says, gives way to the same one of another flow's that evening.
    As a message ops wrote is sent, it is dropped where a later run of its flow about the same thing has said it since, and
-   where a visit that was booked or moved is called off by then, unless its step is one the flow comes to by that: a
-   fall-off, or the way a check before it takes where the visit was called off. The code's messages in a flow of ops' own
-   are dropped so too.
+   where the visit it is about is called off by then, unless its step is one the flow comes to by that: a fall-off, or the
+   way a check before it takes where the visit was called off, and every later check of the same takes then. A flow that
+   starts from a visit cancelled, a client not home, or a ruling on either is of a visit that did not happen, so nothing
+   of it is dropped for that. The code's messages in a flow of ops' own are dropped so too.
    A visit that takes another's place, as a late move makes, is the same visit: one reminder of the old holds the new. So
    the first is not called off, whatever its row says: in a flow of ops' own its run ends and says nothing more, and the
-   new one starts the flow as a visit moved.
+   new one starts the flow as a visit moved. Where the flow does not start by that, as one that takes a person once,
+   starts by bookings alone or is off, the run of a visit booked or moved goes on about the new one, as it does where a
+   visit is moved in time.
    A flow switched on again takes whoever started meanwhile, one of ops' own up to 48 hours back, but for those another
    flow took: those in a run of it by the same start, whatever starts it had when (`flows.had_by`). Whoever no other took
    is taken. A service due and free visits ending have a day that is worked out and moves with ops' figures, so for those
    it is when the other flow took them that counts; as one flow takes over from another, whoever the first has by such a
    day stays its own, though it went off before the other was published; and a flow that is off takes nobody by such a
    day, as whoever had come was entered as it went off. One stopped as it goes off takes nobody told of late.
-   The moment is that of ops' request. Whoever a pass enters in the instant before the write lands may be in both.
+   The moment is that of ops' request. Where a pass enters someone into a flow going off after it, the write is refused
+   and ops press again, so nobody is in both.
 10. A flow never published has no version in force and can be deleted. One that was published is only ever switched off,
     as people have been in it.
 

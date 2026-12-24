@@ -495,6 +495,58 @@ describe("a start that comes with a day", () => {
     expect(await takes("service_due", TWO_DAYS)).toEqual(["asha: last-asha"]);
   });
 
+  /** Ops changed a figure half an hour ago, from what it was. */
+  const changed = (setting: string, was: object) =>
+    writeRow(
+      "audit_log",
+      {
+        at: ago(30),
+        surface: "ops",
+        actor_kind: "staff",
+        actor: "ops@maneman.in",
+        action: "setting.change",
+      },
+      { subject_kind: "setting", subject_id: setting, detail: JSON.stringify({ from: JSON.stringify(was) }) },
+    );
+
+  it("takes whose service the days before, once raised, say came due earlier, as they are raised", async () => {
+    for (const [person, start] of [
+      // By 7 days before their day came four days ago, by 2 it comes tomorrow.
+      ["asha", "2026-09-10T05:00:00.000Z"],
+      // By 2 days before it had come already, four days ago.
+      ["bina", "2026-09-05T05:00:00.000Z"],
+    ] as const) {
+      await env.DB.prepare("UPDATE people SET service_every_days = 14 WHERE id = ?1").bind(person).run();
+      await visit(`last-${person}`, { person_id: person, window_start: start, status: "completed" });
+    }
+    expect(await takes("service_due", TWO_DAYS)).toEqual([]);
+    await changed("booking_days", { reminder_before_due: 2 });
+    expect(await takes("service_due", TWO_DAYS)).toEqual(["asha: last-asha"]);
+  });
+
+  it("takes whose free visits the days ahead, once raised, say were ending earlier, as they are raised", async () => {
+    for (const [person, expires_at] of [
+      ["asha", "2026-10-17T06:00:00.000Z"],
+      ["bina", "2026-09-27T06:00:00.000Z"],
+    ] as const)
+      await writeRow(
+        "credit_ledger",
+        {
+          id: person,
+          person_id: person,
+          kind: "grant",
+          visits: 2,
+          source_kind: "ops",
+          source_id: person,
+          created_at: LONG_AGO,
+        },
+        { expires_at },
+      );
+    expect(await takes("credits_ending", TWO_DAYS)).toEqual([]);
+    await changed("credit_reminder_days", { first: 10 });
+    expect(await takes("credits_ending", TWO_DAYS)).toEqual(["asha: asha"]);
+  });
+
   it("takes whose free visits end thirty days on, once for those that end together, and none already spent", async () => {
     const grant = (id: string, person_id: string, expires_at: string) =>
       writeRow(
