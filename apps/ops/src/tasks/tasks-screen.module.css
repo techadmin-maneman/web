@@ -127,6 +127,11 @@
   vertical-align: middle;
 }
 
+/* A name or a word longer than its column breaks within it, never over the next. */
+.table tbody :is(th, td) {
+  overflow-wrap: anywhere;
+}
+
 /* The step that settles it, at the row's end. */
 .step {
   text-align: right;

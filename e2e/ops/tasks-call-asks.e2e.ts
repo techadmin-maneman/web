@@ -7,6 +7,7 @@ import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import { CLIENT, fails, json, type Answer } from "./fixtures.ts";
 import { ASK, asking, ASKS, DECIDE, ROHIT, ROHITS, VIKRAM, type Stands } from "./fixtures/call-asks.ts";
+import { EVERY_KIND, LONGEST } from "./fixtures/every-task.ts";
 import { holding } from "./fixtures/whoami.ts";
 import { detail, list, NO_ALERTS, open, row, rows } from "./tasks-fixtures.ts";
 import { openClient, openTasks } from "./clients-fixtures.ts";
@@ -476,33 +477,36 @@ test("reads a dash for what was never kept of them, and one language with nothin
 });
 
 for (const { width, hasTouch } of [
-  { width: 601, hasTouch: false },
-  { width: 640, hasTouch: false },
-  { width: 700, hasTouch: false },
-  { width: 761, hasTouch: false },
-  { width: 601, hasTouch: true },
+  ...[601, 640, 700, 760, 820, 1024, 1280, 1440].map((width) => ({ width, hasTouch: false })),
+  ...[601, 820, 1024].map((width) => ({ width, hasTouch: true })),
 ])
-  test.describe(`at ${String(width)}, by ${hasTouch ? "a finger" : "a mouse"}, a task long overdue`, () => {
+  test.describe(`at ${String(width)}, by ${hasTouch ? "a finger" : "a mouse"}, a task of every kind`, () => {
     test.use({ hasTouch, isMobile: hasTouch, viewport: { width, height: 900 } });
-    test("says for how long inside its column, clear of whose it is", async ({ page }) => {
-      const late = { due: "2027-09-10T06:30:00.000Z", owner: "priyanka.shah@maneman.test" };
-      const groups = ASKS.groups.map((group) => ({
-        ...group,
-        tasks: group.tasks.map((task) => ({ ...task, ...late })),
-      }));
-      const board = { ...ASKS, overdue: 2, groups };
-      await open(page, board, NO_ALERTS, asking({ board }).answers);
-      const listed = row(page, ROHIT.name);
-      const heading = page.getByRole("columnheader", { name: tasks.columns.owner, exact: true });
-      const cells = [waiting.over(12), "Priyanka"].map((name) => listed.getByRole("cell", { name, exact: true }));
-      for (const cell of [...cells, heading]) {
-        const past = await cell.evaluate((node) => {
-          const words = document.createRange();
-          words.selectNodeContents(node);
-          const inside = node.getBoundingClientRect().right - parseFloat(getComputedStyle(node).paddingRight);
-          return words.getBoundingClientRect().right - inside;
+    test("keeps the words and buttons of each inside their own column", async ({ page }) => {
+      await open(page, EVERY_KIND, NO_ALERTS, asking({ board: EVERY_KIND }).answers);
+      await page.getByRole("button", { name: tasks.more(EVERY_KIND.groups.length - 50), exact: true }).click();
+      await expect(rows(page)).toHaveCount(EVERY_KIND.groups.length);
+      await expect(callOf(page, LONGEST)).toBeVisible();
+      await expect(list(page)).toContainText(waiting.over(12));
+      const over = await list(page)
+        .locator("table")
+        .evaluate(async (table) => {
+          await document.fonts.ready;
+          return [...table.querySelectorAll("th, td")].flatMap((cell) => {
+            const drawn = [...cell.querySelectorAll("button, a")].map((each) => each.getBoundingClientRect());
+            const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+            for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
+              // An icon's name is read aloud from a box of a pixel, and never drawn.
+              if ((text.parentElement?.getBoundingClientRect().width ?? 0) <= 1) continue;
+              const words = document.createRange();
+              words.selectNodeContents(text);
+              drawn.push(...words.getClientRects());
+            }
+            const room = cell.getBoundingClientRect().right - parseFloat(getComputedStyle(cell).paddingRight);
+            const past = Math.max(0, ...drawn.map(({ right }) => right)) - room;
+            return past > 0.5 ? [`${cell.textContent}: ${past.toFixed(1)}`] : [];
+          });
         });
-        expect.soft(past).toBeLessThanOrEqual(0.5);
-      }
+      expect(over).toEqual([]);
     });
   });
