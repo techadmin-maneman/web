@@ -6313,6 +6313,20 @@
    "added": "2026-12-24",
    "ref": "e2e/ops/remedies.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M564",
+   "class": "state",
+   "triggers": [
+    "async",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "what a press came to is held beside the state it was pressed on: once the record is read again and shows the thing done since, by a job or a colleague, the failure and its words go, and the next press starts from none",
+   "source": "PR 57 round 2 on 50ab1b336 (logic)",
+   "added": "2026-12-24",
+   "ref": "test/dom/tech-link-not-sent.test.ts",
+   "automate": "test"
   }
  ]
 }
