@@ -8,12 +8,13 @@ import { serveCalls } from "../../../src/domain/calls/placing-calls.ts";
 import { fileInbound } from "../../../src/domain/care/file-inbound.ts";
 import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
 import { moveTold } from "../../../src/domain/flows/moving.ts";
+import { switchFlow } from "../../../src/domain/flows/switching.ts";
 import { passOf } from "../../../src/domain/flows/timed.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { ENGINE } from "../../../src/policy/flows.ts";
 import { captureLogs, markDatabase } from "../basics.ts";
-import { aConsent, aLead } from "../fixtures/index.ts";
+import { aConsent, aLead, aTechnician, aVisit } from "../fixtures/index.ts";
 import { FIGURES } from "../flows/timed-pass.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 import { after, ended, FLOW, idOfCall, limits, MOBILE, PERSON, run, theStep } from "./someone-to-call.ts";
@@ -84,6 +85,14 @@ const toldNotToCall = (at: number) =>
     after(at).toISOString(),
   );
 
+const wrongElsewhere = (at: number) =>
+  run(
+    `INSERT INTO calls (id, person_id, flow_id, flow_step, flow_version, state, tries, tries_most, result, due_at, created_at, ended_at)
+     VALUES ('elsewhere', ?1, 'credits', 'first', 1, 'ended', 1, 1, 'wrong_number', ?2, ?2, ?2)`,
+    PERSON,
+    after(at).toISOString(),
+  );
+
 beforeEach(async () => {
   captureLogs();
   await markDatabase();
@@ -97,6 +106,7 @@ const WAYS: readonly (readonly [string, () => Promise<unknown>])[] = [
   ["turned down", () => says("dont_call", 7)],
   ["left undecided", () => minute(26 * 60)],
   ["told not to call", () => toldNotToCall(7)],
+  ["a wrong number to another flow", () => wrongElsewhere(7)],
   [
     "told not to call in its step's last minute",
     async () => {
@@ -123,7 +133,47 @@ it.each(
   expect(await ended()).toBe("done");
 });
 
-it("goes on by the path a reply takes them to, and has the message both ways come to", async () => {
+/** Their run is over, with the ask, and they hear nothing more of it. */
+async function endsUnheard({ rung, result }: { readonly rung: number; readonly result: string }): Promise<void> {
+  for (const at of [8, 9, 10, 26 * 60 + 1]) await minute(at);
+  expect(line.asked).toHaveLength(rung);
+  expect(await theStep()).toEqual({ state: "done", result });
+  expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM call_asks WHERE outcome IS NULL").first("n")).toBe(0);
+  expect(await heard()).toEqual([]);
+  expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM flow_runs WHERE ended_at IS NULL").first("n")).toBe(0);
+}
+
+const RUNG = [
+  { rung: 0, result: "not_called" },
+  { rung: 1, result: "no_answer" },
+] as const;
+
+it.each(RUNG)("comes to $result where it was rung $rung times and everyone in the flow is stopped", async (then) => {
+  await aFlow({ steps: [{ ...first, next: "asked" }, asked, thanks, quiet, end] });
+  await minute(0);
+  if (then.rung === 1) await rungOnce();
+  const by = { actor: { kind: "staff", id: "ravi" }, requestId: "off", now: after(7) } as const;
+  const off = { id: "ring-new", on: false, stop_them: true, others: {} };
+  expect(await switchFlow(env.DB, { ...off, ...by }, createLogger())).toEqual({ kind: "done" });
+  await endsUnheard(then);
+});
+
+it.each(RUNG)("comes to $result where it was rung $rung times and the visit is called off", async (then) => {
+  const ahead = { id: "day_before", kind: "wait", until: { before: "visit", by: { days: 1 } }, next: "first" };
+  const falls = [{ id: "off", happens: "visit_called_off", next: "end" }];
+  const starts = [{ event: "visit_booked", often: "once_a_person" }];
+  await aFlow({ starts, falls, steps: [ahead, { ...first, next: "asked" }, asked, thanks, quiet, end] });
+  await aTechnician({ id: "t1" });
+  const visit = { id: "visit-1", person_id: PERSON, type: "service", status: "scheduled" } as const;
+  const [start, seen] = [after(DAY + 210).toISOString(), after(-1).toISOString()];
+  await aVisit({ ...visit, window_start: start, technician_id: "t1", first_seen_at: seen });
+  await minute(0);
+  if (then.rung === 1) await rungOnce();
+  await run("UPDATE appointments SET status = 'cancelled'");
+  await endsUnheard(then);
+});
+
+it("goes on by the path a reply takes them to,and has the message both ways come to", async () => {
   const pause = { id: "pause", kind: "wait", until: { after: "trigger", by: { days: 2 } }, next: "quiet" };
   const falls = [{ id: "reply", happens: "replied", next: "pause" }];
   await aFlow({ falls, steps: [{ ...first, next: "quiet" }, pause, quiet, end] });

@@ -203,6 +203,7 @@ describe("a call at a place", () => {
     readonly answers?: Answers;
     readonly steps?: typeof LEAD.steps;
     readonly falls?: typeof LEAD.falls;
+    readonly asides?: typeof LEAD.asides;
     readonly wroteAt?: Date;
     readonly enteredAt?: Date;
     readonly sentAt?: Date;
@@ -216,6 +217,7 @@ describe("a call at a place", () => {
       answers,
       steps = LEAD.steps,
       falls = LEAD.falls ?? [],
+      asides,
       wroteAt,
       enteredAt = CAME,
       sentAt,
@@ -233,7 +235,7 @@ describe("a call at a place", () => {
       wroteAt: wroteAt ?? null,
       enteredAt,
     };
-    const lead = { ...LEAD, steps, falls };
+    const lead = { ...LEAD, steps, falls, asides };
     const { step, open, ended } = settle(lead, run, place, { now, valueOf: () => null });
     return { step, open: open === null ? null : [open.step.id, open.after], ended };
   }
@@ -422,6 +424,18 @@ describe("a call at a place", () => {
           ended: "left",
         });
       });
+    });
+
+    it("has what they came by, once a way back brings them to the call", () => {
+      const parked = { id: "parked", kind: "wait", until: { after: "trigger", by: { days: 30 } }, next: "end" };
+      const right = { id: "right", happens: "demo_put_right", back: true } as const;
+      const asides = [{ id: "lost", name: "Lost", next: "parked", falls: [right] }];
+      const back = { asides, now: later(1600), done: not("first") };
+      const place = at("parked", "first");
+      const parkedToo = (given: typeof CHECKED) => ({ ...back, steps: [...given, ...stepsOf(parked).slice(1, 2)] });
+      expect(stands(place, parkedToo(CHECKED))).toMatchObject({ open: ["write", "day"], ended: null });
+      const unasked = stepsOf({ ...day, next: "tried" }, says("tried", "end"));
+      expect(stands(place, parkedToo(unasked))).toEqual({ step: null, open: null, ended: "left" });
     });
 
     it("changes nothing for one who was rung", () => {
