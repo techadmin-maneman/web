@@ -91,6 +91,41 @@ test("asks of the other flow with its start before the first publish, and sends 
   expect(sent).toEqual([{ based_on: "mark-1", others: { after: "off" } }]);
 });
 
+test("goes to the first flow not chosen, and holds what was chosen while it is sent", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  const names = ["Second look", "Third look", "Fourth look"];
+  const beside = names.map((name, at) => ({ ...AFTER_LISTED, id: `beside_${String(at)}`, name }));
+  const sent: unknown[] = [];
+  const { promise: held, resolve: answer } = Promise.withResolvers<undefined>();
+  await open(page, NEW, {
+    "GET /api/flows": json({ flows: beside }),
+    "POST /api/flows/{id}/publish": keeps(sent, async (route) => {
+      await held;
+      await json({ flow: { ...NEW, version: 1, on: true } })(route);
+    }),
+  });
+  await button(page, words.publish.button).click();
+  const drawer = drawerOf(page, words.publish.button);
+  const yes = drawer.getByRole("button", { name: words.publish.yes, exact: true });
+  const choice = (name: string, to: string) =>
+    drawer.getByRole("radiogroup", { name }).getByRole("radio", { name: to });
+  for (const [at, name] of names.entries()) {
+    await yes.click();
+    const first = choice(name, sharing.choices.on);
+    await expect(first).toBeFocused();
+    await expect(first).toBeInViewport({ ratio: 1 });
+    await expect(drawer.getByText(sharing.choose)).toHaveCount(names.length - at);
+    await expect(drawer.getByText(sharing.choose).first()).toBeInViewport({ ratio: 1 });
+    await choice(name, sharing.choices.off).click();
+  }
+  expect(sent).toEqual([]);
+  await yes.click();
+  await expect(choice("Second look", sharing.choices.on)).toBeDisabled();
+  answer(undefined);
+  await expect(page.getByText(firstPublish.done, { exact: true })).toBeVisible();
+  expect(sent).toEqual([{ based_on: "mark-1", others: { beside_0: "off", beside_1: "off", beside_2: "off" } }]);
+});
+
 test("says of one never published neither a version in force nor who is in it, and leaves no room for it", async ({
   page,
 }) => {

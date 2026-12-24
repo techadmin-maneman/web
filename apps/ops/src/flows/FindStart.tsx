@@ -4,9 +4,11 @@ import { classes } from "@maneman/ui/classes";
 import type { FieldControl } from "@maneman/ui/Field";
 import { SearchMenu, type SearchGroup } from "@maneman/ui/SearchMenu";
 import type { StartEvent } from "@rules/policy/flow-starts.ts";
+import { useId } from "react";
 import { startWords as copy } from "../content/flow-making.ts";
 import styles from "./find-start.module.css";
 import type { FlowSummary } from "./flows-api.ts";
+import row from "./step-drawer.module.css";
 import { START_GROUPS, startedBy, startName } from "./starts.ts";
 
 /** What the box holds, and the start chosen from it: none while one is being typed. */
@@ -66,5 +68,22 @@ export function FindStart({ control, draft, onDraft, flows, taken = [], inRow = 
       control={control}
       className={classes(styles.find, !inRow && styles.inForm)}
     />
+  );
+}
+
+/** The same where a start is changed in its row: which flows start then too, under the box and read out with it. */
+export function FindStartInRow({ too, ...props }: Omit<Props, "inRow"> & { readonly too: string | undefined }) {
+  const id = useId();
+  const { "aria-describedby": refused } = props.control;
+  const says = too === undefined ? refused : classes(refused, id);
+  return (
+    <>
+      <FindStart {...props} control={{ ...props.control, "aria-describedby": says }} inRow />
+      {too !== undefined && (
+        <span id={id} className={row.hint}>
+          {too}
+        </span>
+      )}
+    </>
   );
 }

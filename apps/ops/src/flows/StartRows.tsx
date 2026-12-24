@@ -28,7 +28,7 @@ import { useIsPhone } from "../lib/media.ts";
 import list from "../lib/moves.module.css";
 import { fallLine } from "./drawer-words.ts";
 import type { Editing } from "./editing.ts";
-import { FindStart, NO_START, startChosen, type StartDraft } from "./FindStart.tsx";
+import { FindStart, FindStartInRow, NO_START, startChosen, type StartDraft } from "./FindStart.tsx";
 import type { FlowPage, FlowView } from "./flow-view.ts";
 import { flowsApi, type FlowSummary } from "./flows-api.ts";
 import { KeySelect } from "./KeySelect.tsx";
@@ -138,7 +138,7 @@ function StartRow({ page: { flow, editing }, flows, at }: StartsProps & { readon
     >
       {(control, draft, type) => (
         <span className={styles.boxes}>
-          <FindStart
+          <FindStartInRow
             control={control}
             draft={draft.start}
             onDraft={(next) => {
@@ -146,9 +146,8 @@ function StartRow({ page: { flow, editing }, flows, at }: StartsProps & { readon
             }}
             flows={flows}
             taken={taken}
-            inRow
+            too={too(draft.start.event)}
           />
-          {too(draft.start.event) !== undefined && <span className={styles.hint}>{too(draft.start.event)}</span>}
           <OftenBox control={{ "aria-label": copy.often }} draft={draft} onDraft={type} />
         </span>
       )}

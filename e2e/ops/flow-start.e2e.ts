@@ -63,7 +63,7 @@ async function open(page: Page, flow: Flow, replies: Answers = {}): Promise<{ dr
 
 const button = (within: Locator, name: string) => within.getByRole("button", { name, exact: true });
 const change = (drawer: Locator, row: string) => button(drawer, `${EDITING.change} ${row}`);
-const find = (drawer: Locator) => drawer.getByRole("combobox", { name: startWords.find });
+const find = (drawer: Locator) => drawer.getByPlaceholder(startWords.find);
 const starts = (drawer: Locator) => drawer.getByRole("listbox", { name: startWords.find }).getByRole("option");
 const startsOf = (sent: readonly Kept[]) => sent.map((kept) => kept.definition.starts);
 
@@ -93,6 +93,22 @@ test("keeps the start moved to in sight, and shuts its list alone on Escape", as
   await find(drawer).press("Escape");
   await expect(starts(drawer)).toHaveCount(0);
   await expect(drawer).toBeVisible();
+});
+
+test("in a start's row, names its box by the row, says who starts then too, and shuts its list alone", async ({
+  page,
+}) => {
+  const { drawer, sent } = await open(page, made());
+  await change(drawer, copy.when).click();
+  const box = find(drawer);
+  await expect(box).toHaveAccessibleName(copy.when);
+  await expect(box).toHaveAccessibleDescription(startWords.too(["After the demo"]));
+  await box.fill("cancel");
+  await expect(box).toHaveAccessibleDescription("");
+  await box.press("Escape");
+  await expect(starts(drawer)).toHaveCount(0);
+  await expect(box).toHaveValue("cancel");
+  expect(sent).toEqual([]);
 });
 
 test("adds a start, offering none it has, and takes one out", async ({ page }) => {

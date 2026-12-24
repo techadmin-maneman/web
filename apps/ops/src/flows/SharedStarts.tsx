@@ -8,7 +8,7 @@ import { Segmented } from "@maneman/ui/Segmented";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useRef, useState, type ReactNode, type Ref } from "react";
 import type { FlowDefinition } from "@rules/policy/flows.ts";
 import { sharing as copy } from "../content/flow-making.ts";
 import { EVENTS } from "../content/flows.ts";
@@ -53,7 +53,16 @@ export interface Sharing {
   readonly reread: () => Promise<void>;
 }
 
+/** Goes to the first of the flows with nothing chosen, which a tall drawer may hold out of sight. */
+function toFirstMissing(section: HTMLElement | null): void {
+  const unchosen = "[role=radiogroup]:not(:has([aria-checked=true])) [role=radio]";
+  const first = section?.parentElement?.querySelector<HTMLElement>(unchosen);
+  first?.scrollIntoView({ block: "center" });
+  first?.focus({ preventScroll: true });
+}
+
 export function useSharing({ flow, was, now, goesOn, busy }: Going): Sharing {
+  const firstSection = useRef<HTMLElement>(null);
   const mayShare = goesOn && (was === null || takes(was) !== takes(now));
   const [loaded, retry, , reread] = useLoad(mayShare ? flowsApi.flows : NOTHING_SHARED);
   const [chosen, setChosen] = useState<Others>({});
@@ -67,11 +76,16 @@ export function useSharing({ flow, was, now, goesOn, busy }: Going): Sharing {
     choose: () => {
       const isWhole = asked.every((id) => others[id] !== undefined);
       setMissing(!isWhole);
-      return isWhole ? others : null;
+      if (isWhole) return others;
+      requestAnimationFrame(() => {
+        toFirstMissing(firstSection.current);
+      });
+      return null;
     },
     reread,
     section: isRead ? (
       <SharedStarts
+        first={firstSection}
         shared={shared}
         others={others}
         isMissing={isMissing}
@@ -125,15 +139,15 @@ function OtherFlow({ each, others, isMissing, busy, onChoice }: Omit<RowsProps, 
 }
 
 /** Those that share one start under its name, then those that share another. */
-function SharedStarts({ shared, ...rest }: RowsProps) {
+function SharedStarts({ first, shared, ...rest }: RowsProps & { readonly first: Ref<HTMLElement> }) {
   const named = [...new Set(shared.map(alsoWords))];
   return (
     <>
-      {named.map((words) => {
+      {named.map((words, at) => {
         const these = shared.filter((each) => alsoWords(each) === words);
         const locked = these.filter(({ isAsked }) => !isAsked);
         return (
-          <section key={words} className={classes(form.group, publish.also)}>
+          <section key={words} ref={at === 0 ? first : undefined} className={classes(form.group, publish.also)}>
             <h3 className={form.ruleTitle}>{copy.also(words, these.length)}</h3>
             {these
               .filter(({ isAsked }) => isAsked)

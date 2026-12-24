@@ -28,7 +28,7 @@ export interface SearchGroup {
   readonly results: readonly SearchResult[];
 }
 
-/** Whether the panel is open, the result moved to, and the box's keys: arrows to move, Enter to open, Escape out. */
+/** Whether the panel is open, the result moved to, and its keys: arrows to move, Enter to open, Escape out. */
 function useMenu(value: string, results: readonly SearchResult[], stands?: boolean, inPlace?: boolean) {
   const root = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState(false);
@@ -51,6 +51,22 @@ function useMenu(value: string, results: readonly SearchResult[], stands?: boole
       document.removeEventListener(leaving, away);
     };
   }, [opened, stands, inPlace]);
+  // Heard as the page has it, before the row it may be in puts its value back; and the drawer goes by the browser's own
+  // Escape, which only this stops.
+  useEffect(() => {
+    const menu = root.current;
+    if (!open || stands !== undefined || menu === null) return;
+    const escape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOpened(false);
+    };
+    menu.addEventListener("keydown", escape);
+    return () => {
+      menu.removeEventListener("keydown", escape);
+    };
+  }, [open, stands]);
   const choose = (result: SearchResult | undefined) => {
     if (result === undefined) return;
     setOpened(false);
@@ -67,12 +83,8 @@ function useMenu(value: string, results: readonly SearchResult[], stands?: boole
       setActive((now) => (now + step + results.length) % results.length);
     } else if (event.key === "Enter") {
       event.preventDefault();
-      choose(results[active] ?? results[0]);
-    } else if (event.key === "Escape" && open && stands === undefined) {
-      // The drawer it may be in goes by the browser's own Escape, which only this stops.
-      event.preventDefault();
-      event.stopPropagation();
-      setOpened(false);
+      // With nothing typed, only one moved to: the first of a whole list is nobody's choice.
+      choose(results[active] ?? (value.trim() === "" ? undefined : results[0]));
     }
   };
   return {
@@ -179,7 +191,7 @@ export function SearchMenu({
   readonly open?: boolean;
   /** Opened, the panel moves down what follows the box: for a long list in a form, which would cover the rest of it. */
   readonly inPlace?: boolean;
-  /** What a form's row gives its box, whose name then goes to it: refused, the box is marked, and read with why. */
+  /** What a form's row gives its box, which its name then names: refused, the box is marked, and read with why. */
   readonly control?: FieldControl | undefined;
   readonly inputRef?: Ref<HTMLInputElement>;
   readonly className?: string | undefined;
@@ -193,7 +205,6 @@ export function SearchMenu({
       <Icon className={boxStyles.icon} d={GLYPHS.search} size="xs" />
       <TextInput
         {...own}
-        aria-label={control === undefined ? undefined : label}
         ref={inputRef}
         type="search"
         className={classes(boxStyles.input, keyHint !== undefined && styles.hinted)}
