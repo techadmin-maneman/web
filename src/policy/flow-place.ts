@@ -15,6 +15,7 @@ import {
   NOTHING_CAME,
   type Action,
   type Clock,
+  type Open,
   type RunNow,
   type Wait,
   type Walkable,
@@ -33,7 +34,7 @@ export interface Place {
 
 interface Reached extends Place {
   /** The message or call to do now, and the wait it is judged by. */
-  readonly open: { readonly step: Action; readonly after: string } | null;
+  readonly open: Open | null;
   /** The steps whose message went outside this run. */
   readonly gone: readonly string[];
   /** The steps gone past undone, off or too late, that a later wait counts from: it counts from when they were. */
@@ -226,7 +227,12 @@ function judgedBy(flow: Placed, step: Action, run: RunNow, at: Clock): Wait | un
  * What a step that does something comes to, by the wait it is judged by. One about what was not there yet when that
  * wait's time came is not sent, and stands while it may still be about something else.
  */
-function judge(flow: Placed, step: Action, run: RunNow, at: Clock): { readonly is: Act; readonly after: string } {
+function judge(
+  flow: Placed,
+  step: Action,
+  run: RunNow,
+  at: Clock,
+): { readonly is: Act; readonly after: string; readonly came?: Date | null } {
   const wait = judgedBy(flow, step, run, at);
   if (wait === undefined) return { is: "past", after: step.id };
   const moment = momentOf(wait, run);
@@ -244,7 +250,7 @@ function judge(flow: Placed, step: Action, run: RunNow, at: Clock): { readonly i
   const instant = moment.toISOString();
   if (span.from !== null && instant < span.from) return { is: "past", after: wait.id };
   const isTooNew = "if_past" in wait.until && run.since !== null && hadCome(wait, moment, run.since, at.valueOf);
-  return { is: instant < span.to && !isTooNew ? "open" : "stands", after: wait.id };
+  return { is: instant < span.to && !isTooNew ? "open" : "stands", after: wait.id, came };
 }
 
 /** The step after the last done of those that led at once to this one, with nothing waited for since; undefined for none. */
@@ -356,9 +362,9 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reac
       id = askedFrom(flow, action, run, at);
       continue;
     }
-    const { is, after } = judge(flow, action, run, at);
+    const { is, after, came = null } = judge(flow, action, run, at);
     if (is === "stands") return stop();
-    if (is === "open") return stop({ open: { step: action, after } });
+    if (is === "open") return stop({ open: { step: action, after, came } });
     if (is === "gone") gone.push(id);
     else if (isCountedFrom(flow, action, run, at)) passed.push(action);
     id = action.next;

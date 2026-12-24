@@ -19,12 +19,14 @@ import { countsFromStep, holdsPlace, mayReturn, settle, type Place } from "../..
 import { aheadOf } from "../../policy/flow-place-by.ts";
 import type { FlowDefinition, FlowStep } from "../../policy/flows.ts";
 import { PERSON_LIMITS } from "../../policy/person-limits.ts";
+import type { PromotionTimes } from "../../policy/promotion-times.ts";
 import { monthsBefore, SENT_MESSAGE_MONTHS } from "../../policy/retention.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
 import { RemindedToday } from "./once-an-evening.ts";
 import { openRuns, type Bind, type Later, type OpenRun, type RunReads } from "./open-runs.ts";
 import { closeRuns, enterRuns, letGoPastLongest, recordResult, writePass, type Starts } from "./runs.ts";
 import { servedBy, sourcesOf } from "./served.ts";
+import { answerOf, goesNextDay } from "./promotion-hours.ts";
 import { inPlaceOf, isPromotional, messageKindOf, onceBy, type StepKind } from "./step-kinds.ts";
 
 /** How many messages of a kind a pass writes, whichever waits they follow, well inside a cron run's 50 outside calls; one held back takes no place. */
@@ -67,6 +69,7 @@ export interface Pass {
   readonly kinds: Readonly<Partial<Record<string, StepKind>>>;
   /** How many promotional messages a person gets in a day, across every flow. */
   readonly promotionsADay?: number;
+  readonly promotionTimes?: PromotionTimes;
 }
 
 /** What a job runs of a flow: the waits it serves, with those ops set near them (./served.ts), and how its runs are entered and read. */
@@ -249,9 +252,9 @@ export async function doOpen(
     for (const step of gone) settles(step, "message", "sent");
     for (const { id: step, kind, longest } of passed)
       settles(step, kind as FlowStep["kind"], longest === undefined ? "not_sent" : "failed");
-    for (const { step, after } of open) {
-      if (!given.serves(after) || !taking.hasRoom(step)) continue;
-      const answer = (await kinds[step.kind]?.ask(step, run.reach)) ?? "held";
+    for (const { step, ...due } of open) {
+      if (!given.serves(due.after) || !taking.hasRoom(step)) continue;
+      const answer = await answerOf(step, due.came, run, pass);
       if (answer === "held") continue;
       const said = answer === "goes" ? await reminded.by(run, step, steps.steps) : null;
       const over = answer === "goes" ? promotions.over(run, step) : null;
@@ -422,7 +425,9 @@ export function hasHourCome(pass: Pass, flow: FlowToRun | null, source: Source):
   const { city } = source.reads(pass, () => "NULL");
   if (reminderHourCame(city, 1, pass.hours, pass.now) !== null) return true;
   // A call is placed in hours of its own (../calls/placing-calls.ts).
-  const asksNone = ({ kind, goes }: Action) => goes === "any_time" || kind === "call";
+  const isNextDay = goesNextDay(pass);
+  const asksNone = (step: Action) =>
+    step.goes === "any_time" || step.kind === "call" || (isNextDay && isPromotional(step));
   return flow !== null && servedBy(pass, flow, source).some(({ wait }) => doneAfter(flow, wait).some(asksNone));
 }
 

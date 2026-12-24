@@ -429,6 +429,7 @@ export const settings = {
         rate_within_days: "Rated within",
       },
       call_hours: { opens: "Calls from", closes: "Calls until" },
+      promotion_hours: { opens: "Messages from", closes: "Messages until" },
       person_limits: {
         talks: "Conversations by phone",
         unanswered: "Calls not answered",

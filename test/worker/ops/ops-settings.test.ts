@@ -259,11 +259,14 @@ describe("the next visit's days", () => {
     expect((await settings()).map((each) => each.name)).not.toContain(name);
   });
 
-  it("keeps the calling hours within 9 am to 9 pm, the end after the start, and each limit for one person to 1 to 5", async () => {
+  it("keeps the hours of calls and of promotional messages within 9 am to 9 pm, the end after the start, and each limit for one person to 1 to 5", async () => {
     for (const [name, value, fields, status] of [
       ["call_hours", { opens: 539, closes: 1260 }, ["call_hours.opens"], 400],
       ["call_hours", { opens: 540, closes: 1261 }, ["call_hours.closes"], 400],
       ["call_hours", { opens: 720, closes: 720 }, ["call_hours.closes", "call_hours.opens"], 422],
+      ["promotion_hours", { opens: 539, closes: 1260 }, ["promotion_hours.opens"], 400],
+      ["promotion_hours", { opens: 540, closes: 1261 }, ["promotion_hours.closes"], 400],
+      ["promotion_hours", { opens: 720, closes: 720 }, ["promotion_hours.closes", "promotion_hours.opens"], 422],
       ["person_limits", { talks: 0, unanswered: 3, promotions: 1 }, ["person_limits.talks"], 400],
       ["person_limits", { talks: 1, unanswered: 6, promotions: 1 }, ["person_limits.unanswered"], 400],
       ["person_limits", { talks: 1, unanswered: 3, promotions: 6 }, ["person_limits.promotions"], 400],
@@ -273,7 +276,8 @@ describe("the next visit's days", () => {
       expect(await answer.json()).toMatchObject({ error: { fields } });
       expect((await named(name)).set_by).toBeNull();
     }
-    expect((await post("/api/settings/call_hours", { value: { opens: 600, closes: 1170 } })).status).toBe(200);
+    for (const name of ["call_hours", "promotion_hours"])
+      expect((await post(`/api/settings/${name}`, { value: { opens: 600, closes: 1170 } })).status).toBe(200);
     expect(
       (await post("/api/settings/person_limits", { value: { talks: 5, unanswered: 5, promotions: 2 } })).status,
     ).toBe(200);

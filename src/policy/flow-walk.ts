@@ -89,9 +89,15 @@ export interface Clock {
   readonly valueOf: ValueOf;
 }
 
+/** What may be done now, with the wait it follows, or the step whose result let it go on, and when that came. */
+export interface Open {
+  readonly step: Action;
+  readonly after: string;
+  readonly came: Date | null;
+}
+
 interface Walked {
-  /** What may be done now, each with the wait it follows, or the step whose result let it go on. */
-  readonly open: readonly { readonly step: Action; readonly after: string }[];
+  readonly open: readonly Open[];
   /** The steps whose message went outside this run. */
   readonly gone: readonly string[];
   /** The first wait whose step is not settled, or else the first still to come; null where none is left. */
@@ -200,7 +206,7 @@ export function actionsAfter(steps: Walkable["steps"], wait: Wait): Action[] {
 /** What a walk has found so far. */
 interface Way {
   readonly steps: ReadonlyMap<string, Step>;
-  readonly open: { readonly step: Action; readonly after: string }[];
+  readonly open: Open[];
   readonly gone: string[];
   standsAt: string | null;
   /** How many steps on the way are ones a run does. */
@@ -243,7 +249,8 @@ function pastAction(step: Action, way: Way, run: RunNow, at: Clock): string | nu
     return step.next;
   }
   way.standsAt ??= wait.id;
-  if (moment !== null && mayGo({ step, wait, moment, following }, run, at)) way.open.push({ step, after: wait.id });
+  if (moment !== null && mayGo({ step, wait, moment, following }, run, at))
+    way.open.push({ step, after: wait.id, came: cameAt(wait, moment, at.valueOf) });
   return step.longest === undefined ? step.next : null;
 }
 

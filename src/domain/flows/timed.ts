@@ -20,7 +20,7 @@ import { callStep, messageStep, type Held } from "./step-kinds.ts";
 /** The settings a timed flow's lengths link to, as the job has them, and how often one person may be reached. */
 export type TimedFigures = Pick<
   OpsInputs,
-  "checkInDays" | "creditReminderDays" | "nextVisitDays" | "ownPatchNudgeDays" | "personLimits"
+  "checkInDays" | "creditReminderDays" | "nextVisitDays" | "ownPatchNudgeDays" | "personLimits" | "promotionTimes"
 >;
 
 /** The number a link stands at, from the figures a job has read; null for a setting no timed flow links to. */
@@ -206,6 +206,7 @@ export function passOf({ figures, held, ...rest }: TimedPass): Pass {
     valueOf: figuresOf(figures),
     kinds: { message: messageStep(rest.db, held), call: callStep },
     promotionsADay: figures.personLimits.promotions,
+    promotionTimes: figures.promotionTimes,
   };
 }
 

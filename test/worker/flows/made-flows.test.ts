@@ -430,15 +430,62 @@ describe("promotional messages of the flows", () => {
     expect((await kinds()).toSorted()).toEqual(["own_patch_care", "own_patch_nudge"]);
   });
 
-  // 11.55 at night, and a minute past twelve.
+  /** A look with the times ops set, `closes` in minutes past midnight. */
+  const looksWith = async (closes: number, now: Date) => {
+    const figures = { ...FIGURES, promotionTimes: { opens: 540, closes } };
+    const pass = passOf({ db: env.DB, now, log: createLogger(), hours: 18, figures });
+    return serveMadeFlows(env.DB, () => Promise.resolve(pass), await madeSources(env.DB));
+  };
+
+  it("wait outside their hours, and go as those next open, where one about their visits goes at once", async () => {
+    await run("DELETE FROM flow_versions WHERE flow_id = 'offer-b'");
+    await run("DELETE FROM flows WHERE id = 'offer-b'");
+    await aFlow("new-lead", LEAD_STARTS, later(-10), [{ ...STEPS[0], next: "end" }, ...STEPS.slice(3)]);
+    // 9 pm; the lead came a minute before.
+    await run("UPDATE leads SET created_at = ?1", later(179).toISOString());
+    await looks(later(180));
+    expect(await kinds()).toEqual(["own_patch_care"]);
+    // 8.59 am, and 9 am.
+    await looks(later(899));
+    expect(await promoted()).toHaveLength(1);
+    await looks(later(900));
+    expect(await promoted()).toMatchObject([{ flow: "new-lead" }, { flow: "offer-a", at: later(900).toISOString() }]);
+  });
+
+  it("go up to the hour ops set, and not from it", async () => {
+    await looksWith(1080, NOW);
+    expect(await promoted()).toHaveLength(0);
+    await looksWith(1081, NOW);
+    expect(await promoted()).toHaveLength(1);
+  });
+
   it.each([
-    [355, 0],
-    [361, 1],
-  ])("count by the date in India: one sent at 11.50 pm, %i minutes after six leaves room for %i", async (at, room) => {
+    ["any", 1],
+    ["same_day", 0],
+  ])("whose evening comes after the hours, and may be late by %s, go %i the next day", async (late, count) => {
+    const steps = JSON.stringify([
+      { id: "at_once", kind: "wait", until: { after: "trigger", by: { days: 0 } }, next: "offer" },
+      { ...PROMOTES[0], goes: "from_reminder_hour", late },
+      ...PROMOTES.slice(1),
+    ]);
+    await run("UPDATE flow_versions SET definition = json_set(definition, '$.steps', json(?1))", steps);
+    const closes = 1020;
+    await looksWith(closes, NOW);
+    await looksWith(closes, later(899));
+    expect(await promoted()).toHaveLength(0);
+    await looksWith(closes, later(900));
+    expect(await promoted()).toHaveLength(count);
+  });
+
+  // 8.55 pm, and 9 the next morning.
+  it.each([
+    [175, 0],
+    [900, 1],
+  ])("count by the date in India: one sent at 8.50 pm, %i minutes after six leaves room for %i", async (at, room) => {
     await run(
       `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
        VALUES ('late', ?2, ?1, 'own_patch_welcome', 'person', ?1, 'sent', ?2)`,
-      ...[ONE, later(350).toISOString()],
+      ...[ONE, later(170).toISOString()],
     );
     await run("UPDATE leads SET created_at = ?1", later(at - 1).toISOString());
     await looks(later(at));

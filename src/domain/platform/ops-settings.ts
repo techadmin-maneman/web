@@ -54,6 +54,7 @@ import { auditStatement, type AuditActor } from "./audit.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
 import type { Logger } from "../../log.ts";
 import type { CallTimes } from "../../policy/calls.ts";
+import type { PromotionTimes } from "../../policy/promotion-times.ts";
 import type { CheckInDays } from "../../policy/follow-ups.ts";
 import type { PatchRule } from "../../policy/current-patch.ts";
 import type { PersonLimits } from "../../policy/person-limits.ts";
@@ -141,6 +142,7 @@ export interface OpsInputs {
   /** Days after a fit that the client's check-ins go (src/policy/follow-ups.ts). */
   readonly checkInDays: CheckInDays;
   readonly callTimes: CallTimes;
+  readonly promotionTimes: PromotionTimes;
   readonly personLimits: PersonLimits;
   /** Days after the welcome that someone who wears their own hair patch is nudged (src/policy/own-patch.ts). */
   readonly ownPatchNudgeDays: number;
@@ -221,6 +223,7 @@ function shape(values: OpsValues): OpsInputs {
     creditReminderDays: values.credit_reminder_days,
     checkInDays: values.check_in_days,
     callTimes: values.call_hours,
+    promotionTimes: values.promotion_hours,
     personLimits: values.person_limits,
     patchWear: values.patch_wear,
     ownPatchNudgeDays: values.own_patch_nudge_days,

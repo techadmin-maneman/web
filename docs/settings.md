@@ -222,6 +222,7 @@ In the console, Settings · Rules: kept in D1 (`ops_settings`), in force from th
 | `guarantee_days` | Fit guarantee | days | `14` |
 | `ratings` | Ratings | days | `{"low_below":4,"average_days":90,"shown_from":5,"rate_within_days":30}` |
 | `call_hours` | Call hours | time of the day, in India | `{"opens":540,"closes":1260}` |
+| `promotion_hours` | Promotional message hours | time of the day, in India | `{"opens":540,"closes":1260}` |
 | `person_limits` | Limits for one person | a day | `{"talks":1,"unanswered":3,"promotions":1}` |
 | `credit_reminder_days` | Free visit reminders | days | `{"first":30,"last":7}` |
 | `check_in_days` | Follow-ups after a fit | days | `{"first":2,"second":21}` |

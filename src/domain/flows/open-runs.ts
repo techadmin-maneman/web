@@ -11,6 +11,8 @@ import { mayBeCalledSql } from "../messages/call-stops.ts";
 import { reminderHourCame } from "../cities/city-rules.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import type { Pass, Source } from "./pass.ts";
+import { lastPromotionTime } from "../../policy/promotion-times.ts";
+import { isHourTooLate, promotionTimesOf } from "./promotion-hours.ts";
 import { promotionsSince, promotionsSql, promotionsWaitingSql } from "./promotions.ts";
 import { leftOf, stepOf, versionOf } from "./runs.ts";
 import { onceBySql, type StepKind } from "./step-kinds.ts";
@@ -135,6 +137,7 @@ function runOf(row: Row, reads: RunReads): OpenRun {
       agreedToVisits: row.visits_agreed === 1,
       agreedToLaunches: row.launches_agreed === 1,
       hourCame: row.hour_came === 1,
+      hourTooLate: row.hour_too_late === 1,
     },
   };
 }
@@ -239,6 +242,12 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
   const reads = isSending ? { ...each, ...each.asSent } : each;
   const came = reminderHourCame(reads.city, values.length + 1, pass.hours, pass.now);
   values.push(...(came?.values ?? []));
+  const isAnyTooLate = isHourTooLate(pass);
+  const inTime = isAnyTooLate
+    ? reminderHourCame(reads.city, values.length + 1, pass.hours, lastPromotionTime(promotionTimesOf(pass), pass.now))
+    : null;
+  values.push(...(inTime?.values ?? []));
+  const tooLate = isAnyTooLate ? `NOT ${inTime?.sql ?? "0"}` : "0";
   const { known, sent = "m.subject_id = r.subject_id" } = reads;
   const sentBefore = isSending ? ` AND m.created_at < ${bind(which.writtenAt)}` : "";
   const facts = Object.entries(reads.facts).map(([fact, sql]) => `, ${sql} AS is_${fact}`);
@@ -260,7 +269,8 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
          p.erased_at IS NOT NULL AS erased, ${hasNumberSql("p.mobile_e164")} AS has_number,
          ${askedNotSql("p.id")} AS asked_not, ${mayBeCalledSql("p.id")} AS may_be_called,
          ${latestConsentSql("p.id", "whatsapp_visits")} AS visits_agreed,
-         ${latestConsentSql("p.id", "whatsapp_launches")} AS launches_agreed, ${came?.sql ?? "0"} AS hour_came
+         ${latestConsentSql("p.id", "whatsapp_launches")} AS launches_agreed, ${came?.sql ?? "0"} AS hour_came,
+         ${tooLate} AS hour_too_late
          ${facts.join("")}
        FROM flow_runs r JOIN people p ON p.id = r.person_id ${reads.joins ?? ""}
        WHERE r.flow_id = ${bind(source.flow)} ${isSending ? "" : "AND r.ended_at IS NULL "}AND ${whichSql(which, reads.moment.sql ?? "r.moment_at", bind)} AND ${reads.stands}
