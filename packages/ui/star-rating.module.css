@@ -20,7 +20,7 @@
   }
 
   .on {
-    color: var(--brass-text);
+    color: var(--amber-700);
   }
 
   .on svg {
@@ -37,7 +37,7 @@
 
   .choose:hover,
   .choose:focus-visible {
-    color: var(--brass-text);
+    color: var(--amber-700);
   }
 
   .choose:disabled {

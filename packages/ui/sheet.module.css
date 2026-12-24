@@ -35,7 +35,7 @@
     background: none;
     font: inherit;
     font-size: var(--fs-15);
-    color: var(--paper);
+    color: var(--on-ink);
     cursor: pointer;
   }
 
@@ -62,7 +62,7 @@
     justify-content: flex-end;
   }
 
-  /* The paper panel (SheetPanel), at the client app's boards' padding, clear of the home bar. */
+  /* The panel (SheetPanel), at the client app's boards' padding, clear of the home bar. */
   .panel {
     --focus-colour: var(--ink);
 

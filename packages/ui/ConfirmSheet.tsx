@@ -60,7 +60,7 @@ export function ConfirmSheet({
 
   return (
     <Sheet labelledBy={titleId} rises={false} outsideTapCloses={false} onCancel={onNo}>
-      <div className={classes(styles.sheet, onPaper && styles.paper)}>
+      <div className={classes(styles.sheet, onPaper && styles.paper)} data-ground={onPaper ? "card" : "ink"}>
         <h2 className={styles.title} id={titleId}>
           {title}
         </h2>

@@ -116,9 +116,9 @@
     flex-direction: column;
     min-width: var(--skeleton-card);
     padding: var(--sp-4) 0;
-    border: var(--hairline) solid var(--ui-line-control);
     border-radius: var(--radius-card);
     background: var(--ui-raised);
+    box-shadow: var(--shadow-float);
     color: var(--ui-text);
     translate: var(--panel-x) 0;
   }

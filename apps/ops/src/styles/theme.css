@@ -32,7 +32,9 @@
   --ui-line: var(--console-dark-line);
   --ui-line-control: var(--console-dark-control);
   --ui-strong: var(--console-dark-ink);
-  --outline-edge: var(--console-dark-control);
+  --ui-pressed: var(--console-dark-line);
+  --ui-quiet: var(--ui-raised);
+  --ui-title: var(--console-dark-ink);
   --ui-on-strong: var(--ink);
   --ui-on-strong-soft: var(--ink);
   --ui-on-strong-warning: var(--error-on-paper);
@@ -83,7 +85,7 @@
   --strip-off-text: var(--console-dark-muted);
   --time-taken-ground: var(--console-dark-line-2);
   --time-taken-text: var(--console-dark-muted);
-  --hero-scrim: var(--console-dark-scrim);
+  --scrim: var(--console-dark-scrim);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -113,7 +115,9 @@
     --ui-line: var(--console-dark-line);
     --ui-line-control: var(--console-dark-control);
     --ui-strong: var(--console-dark-ink);
-    --outline-edge: var(--console-dark-control);
+    --ui-pressed: var(--console-dark-line);
+    --ui-quiet: var(--ui-raised);
+    --ui-title: var(--console-dark-ink);
     --ui-on-strong: var(--ink);
     --ui-on-strong-soft: var(--ink);
     --ui-on-strong-warning: var(--error-on-paper);
@@ -164,6 +168,6 @@
     --strip-off-text: var(--console-dark-muted);
     --time-taken-ground: var(--console-dark-line-2);
     --time-taken-text: var(--console-dark-muted);
-    --hero-scrim: var(--console-dark-scrim);
+    --scrim: var(--console-dark-scrim);
   }
 }

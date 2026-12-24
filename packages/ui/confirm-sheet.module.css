@@ -15,7 +15,7 @@
     border-top: var(--hairline) solid var(--ink-line);
     border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     background: var(--ink-deep);
-    color: var(--paper);
+    color: var(--on-ink);
   }
 
   .title {
@@ -24,7 +24,7 @@
     font-size: var(--fs-26);
     font-weight: var(--weight-regular);
     line-height: var(--lh-115);
-    color: var(--paper);
+    color: var(--on-ink);
   }
 
   .body {

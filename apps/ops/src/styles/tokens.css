@@ -214,7 +214,6 @@
   --ui-line: var(--console-line);
   --ui-line-control: var(--console-control);
   --ui-strong: var(--ink);
-  --outline-edge: var(--console-control);
   --ui-on-strong: var(--white);
   --ui-strong-pressed: var(--console-navy-2);
   --ui-error: var(--red-700);

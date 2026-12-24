@@ -158,6 +158,9 @@
   --ui-strong: var(--site-navy);
   --ui-on-strong: var(--site-on-navy);
   --ui-strong-pressed: var(--site-navy-hover);
+  --ui-quiet-line: var(--ui-strong);
+  --outline-off-ground: transparent;
+  --outline-off-edge: var(--ui-line);
   --ui-error: var(--red-700);
   --pick-edge: var(--stone);
   --pick-on: var(--site-navy);

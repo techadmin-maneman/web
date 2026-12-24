@@ -85,7 +85,7 @@
     flex: 1;
     min-width: 0;
     margin: 0;
-    color: var(--ui-text);
+    color: var(--ui-title);
   }
 
   /* At the head's end, by its buttons, a title read aloud only included. */

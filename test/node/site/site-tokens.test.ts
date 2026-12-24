@@ -46,14 +46,13 @@ describe("design tokens", () => {
     expect(used.filter((name) => !defined.has(name) && !local.has(name))).toEqual([]);
   });
 
-  it("holds the brand’s five colours as the brand README gives them", () => {
+  it("holds the brand’s own colours as the brand README gives them", () => {
     const tokens = readFileSync(TOKENS, "utf8");
     for (const [name, value] of [
       ["--ink", "#16233a"],
       ["--gilt", "#c9a363"],
       ["--brass", "#b98b45"],
       ["--paper", "#e9e4d8"],
-      ["--text", "#1a1714"],
     ]) {
       expect(tokens).toContain(`${name ?? ""}: ${value ?? ""};`);
     }
@@ -69,7 +68,7 @@ describe("design tokens", () => {
       ["--gilt", "#c9a363"],
       ["--gilt-hover", "#d4b47a"],
       ["--brass", "#b98b45"],
-      ["--white-000", "#fdfdfb"],
+      ["--white-000", "var(--white)"],
       ["--cool-100", "#f1f3f6"],
       ["--line-200", "#d9dce1"],
       ["--ink-900", "#1f2328"],

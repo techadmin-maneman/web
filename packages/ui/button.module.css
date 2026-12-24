@@ -207,14 +207,12 @@
     font-weight: var(--control-weight);
   }
 
-  /* Its edge in the strong ink, unless a look sets one of its own, as the technician app's grey. */
-  .outline {
-    border-color: var(--outline-edge);
-    color: var(--ui-text);
-  }
-
-  .quiet {
-    border-color: var(--ui-line);
+  .outline,
+  .quiet,
+  .danger,
+  .dangerQuiet {
+    border-color: var(--ui-quiet-line);
+    background: var(--ui-quiet);
     color: var(--ui-text);
   }
 
@@ -222,7 +220,7 @@
   .quiet:active:not(:disabled):not([aria-disabled="true"]),
   .danger:active:not(:disabled):not([aria-disabled="true"]),
   .dangerQuiet:active:not(:disabled):not([aria-disabled="true"]) {
-    background: var(--ui-shade);
+    background: var(--ui-pressed);
   }
 
   .outline:disabled,
@@ -250,7 +248,7 @@
   /* The public site's outline on its navy: white words and a white edge at 55%. */
   .outlineOnNavy {
     border-color: var(--white-055);
-    color: var(--white-000);
+    color: var(--white);
   }
 
   .outlineOnNavy:active:not(:disabled):not([aria-disabled="true"]) {
@@ -278,13 +276,8 @@
     background: var(--ink-raised);
   }
 
-  .danger {
-    border-color: var(--ui-error);
-    color: var(--ui-error);
-  }
-
+  .danger,
   .dangerQuiet {
-    border-color: var(--outline-edge);
     color: var(--ui-error);
   }
 
@@ -308,7 +301,7 @@
     }
 
     .outlineOnNavy:hover:not(:disabled):not([aria-disabled="true"]) {
-      border-color: var(--white-000);
+      border-color: var(--white);
     }
 
     .destructive:hover:not(:disabled):not([aria-disabled="true"]) {
@@ -319,7 +312,7 @@
     .quiet:hover:not(:disabled):not([aria-disabled="true"]),
     .danger:hover:not(:disabled):not([aria-disabled="true"]),
     .dangerQuiet:hover:not(:disabled):not([aria-disabled="true"]) {
-      background: var(--ui-shade);
+      background: var(--ui-pressed);
     }
 
     .outlineOnInk:hover:not(:disabled):not([aria-disabled="true"]),

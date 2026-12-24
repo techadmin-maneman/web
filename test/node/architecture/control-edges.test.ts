@@ -1,7 +1,5 @@
-// A control's edge shows that it is there, so WCAG 1.4.11 holds it to 3:1 against its ground. The boards draw
-// fields, tiles and boxes in --paper-line (1.3:1 on paper) and --ink-line (1.75:1 on the ink); the apps draw them
-// in --paper-control and --ink-line-strong instead (ADR 0025, item 36). The technician app's edges are
-// test/node/apps/tech/tech-contrast.test.ts's; this holds the client app's, the console's and the shared fields'.
+// A control's edge shows that it is there, so WCAG 1.4.11 holds it to 3:1 against its ground: the grey page, a white
+// card and the navy. The technician app's edges are test/node/apps/tech/tech-contrast.test.ts's; this holds the client app's, the console's and the shared fields'.
 //
 // A control is read from its selector: a field, an input, a select, a box, a tile or a choice. A disabled control
 // needs no contrast (WCAG's own exception), and the console's check panel is a panel, not a control.
@@ -13,28 +11,25 @@ import { rulesOf, tokenRatio } from "../contrast.ts";
 
 /** Each edge a control may be drawn in, and the grounds it is drawn on. */
 const EDGES: Readonly<Record<string, readonly string[]>> = {
-  "--paper-control": ["--paper", "--white", "--paper-light"],
   "--ink-line-strong": ["--ink", "--ink-deep"],
   // A control chosen, or refused.
-  "--ink": ["--paper", "--white"],
-  // A choice card chosen: --ink on paper (packages/ui/base.css), as above; the console's light ink in its dark theme.
+  "--ink": ["--cool-100", "--white"],
+  // A choice card chosen: navy on white (packages/ui/base.css), as above; the console's light ink in its dark theme.
   "--choice-on": ["--ink", "--ink-deep", "--ink-night"],
-  "--paper": ["--ink", "--ink-deep"],
-  "--error-on-paper": ["--paper", "--white"],
   "--error-on-ink": ["--ink", "--ink-deep"],
   // The roles a part reads, on whichever ground it stands (packages/brand/tokens.css).
-  "--border-control": ["--paper", "--white", "--paper-light", "--ink", "--ink-deep"],
-  "--status-error": ["--paper", "--white", "--ink", "--ink-deep"],
-  // The paper looks' roles, on paper, and on the ink in the console's dark theme, its boxes on the night's ink.
-  "--ui-line-control": ["--paper", "--white", "--paper-light", "--ink", "--ink-deep", "--ink-night"],
-  "--ui-strong": ["--paper", "--white", "--ink", "--ink-deep", "--ink-night"],
-  "--ui-error": ["--paper", "--white", "--ink", "--ink-deep", "--ink-night"],
+  "--border-control": ["--cool-100", "--white", "--ink", "--ink-deep"],
+  "--status-error": ["--cool-100", "--white", "--ink", "--ink-deep"],
+  // The page's roles, on the page and a card, and on the ink in the console's dark theme, its boxes on the night's ink.
+  "--ui-line-control": ["--cool-100", "--white", "--ink", "--ink-deep", "--ink-night"],
+  "--ui-strong": ["--cool-100", "--white", "--ink", "--ink-deep", "--ink-night"],
+  "--ui-error": ["--cool-100", "--white", "--ink", "--ink-deep", "--ink-night"],
   // Drawn light on the ink, and a choice card's edge, whatever the theme (the site sets its own: white and stone).
   "--on-ink": ["--ink", "--ink-deep"],
-  "--choice-edge": ["--paper", "--white", "--paper-light"],
-  // A day or a time to pick, and the one picked, on paper (the client app's look sets its own, on its white).
-  "--pick-edge": ["--paper", "--white", "--paper-light"],
-  "--pick-on": ["--paper", "--white"],
+  "--choice-edge": ["--cool-100", "--white"],
+  // A day or a time to pick, and the one picked.
+  "--pick-edge": ["--cool-100", "--white"],
+  "--pick-on": ["--cool-100", "--white"],
 };
 
 const CONTROL =
@@ -83,8 +78,8 @@ describe("the controls' edges, in the client app, the console and the shared fie
     },
   );
 
-  it("does not draw an edge in the boards' --paper-line or --ink-line, which fall short", () => {
-    expect(tokenRatio("--paper-line", "--paper")).toBeLessThan(3);
+  it("does not draw an edge in a hairline's grey or --ink-line, which fall short", () => {
+    expect(tokenRatio("--line-200", "--white")).toBeLessThan(3);
     expect(tokenRatio("--ink-line", "--ink")).toBeLessThan(3);
   });
 });

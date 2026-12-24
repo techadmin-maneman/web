@@ -16,10 +16,25 @@ const TOKENS = new Map(
 
 // A colour named for another, as the technician look's --navy-900 is the brand's --ink, holds that one's value. A name
 // defined twice, as a role on a ground of its own is, keeps its first.
-for (const file of TOKEN_FILES) {
+// Read twice, since a name may stand before the one it is named for.
+for (const file of [...TOKEN_FILES, ...TOKEN_FILES]) {
   for (const [, name = "", other = ""] of readFileSync(file, "utf8").matchAll(/(--[\w-]+):\s*var\((--[\w-]+)\)/g)) {
     const hex = TOKENS.get(other);
     if (hex !== undefined && !TOKENS.has(name)) TOKENS.set(name, hex);
+  }
+}
+
+// White at part strength on the navy, as it reads over the ink.
+for (const file of TOKEN_FILES) {
+  for (const [, name = "", rgb = "", part = ""] of readFileSync(file, "utf8").matchAll(
+    /(--white-[\w-]+):\s*rgba\((\d+, \d+, \d+), ([\d.]+)\)/g,
+  )) {
+    const ink = TOKENS.get("--ink") ?? "#000000";
+    const channels = rgb.split(", ").map((top, at) => {
+      const under = Number.parseInt(ink.slice(1 + at * 2, 3 + at * 2), 16);
+      return Math.round(Number(top) * Number(part) + under * (1 - Number(part)));
+    });
+    TOKENS.set(name, `#${channels.map((value) => value.toString(16).padStart(2, "0")).join("")}`);
   }
 }
 

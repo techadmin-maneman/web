@@ -107,7 +107,7 @@ describe("every token", () => {
   const names = files.flatMap((file) =>
     [
       ...readFileSync(file, "utf8")
-        .replace(/\[data-ground="ink"\] \{[^}]*\}/g, "")
+        .replace(/\[data-ground="(?:ink|card)"\] \{[^}]*\}/g, "")
         .matchAll(/(--[a-z0-9-]+)\s*:/g),
     ].map((match) => match[1] ?? ""),
   );

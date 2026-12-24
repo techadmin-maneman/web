@@ -27,6 +27,7 @@
   --ui-strong: var(--navy-900);
   --ui-on-strong: var(--white-000);
   --ui-strong-pressed: var(--navy-700);
+  --ui-quiet: var(--ui-tint);
   --ui-error: var(--red-700);
   --ui-attention: var(--gold-700);
   --ui-accent: var(--brass-500);

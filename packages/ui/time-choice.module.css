@@ -83,7 +83,7 @@
     font-size: var(--fs-13);
     font-weight: var(--weight-regular);
     line-height: var(--lh-125);
-    color: var(--brass-text);
+    color: var(--amber-700);
   }
 
   .on .note {

@@ -68,7 +68,7 @@
     left: 50%;
     width: var(--sp-12);
     height: var(--rule-strong);
-    background: var(--error-on-paper);
+    background: var(--ui-error);
     transform: translateX(-50%);
   }
 

@@ -18,7 +18,6 @@
   --gilt: #c9a363; /* on ink only: the mark, one rule; never text on paper (1.86:1) */
   --brass: #b98b45; /* on paper only, for rules and marks: never text (2.42:1); --brass-text is its text */
   --paper: #e9e4d8;
-  --text: #1a1714;
 
   /* ---- Colour: ink grounds, darkest first -------------------------------- */
   --ink-night: #0b1220; /* labels on images, the discretion band */
@@ -34,24 +33,15 @@
   --ink-tag: #c5cdd9; /* label text; the hero's sub-line */
 
   /* ---- Colour: paper grounds --------------------------------------------- */
-  --paper-light: #f4f1e9; /* the Norwood band, the booking card */
   --paper-line: #cec6b4; /* rules and borders on paper */
-  /* Not drawn: a field's or a switch's edge on paper, at 3:1 against paper and white (WCAG 1.4.11), where
-     --paper-line is 1.3:1. A departure from the designs, recorded in ADR 0025, item 36. */
-  --paper-control: #8a8173;
-  /* Not drawn: placeholder text the public site's fields can be read in, 5.1:1 on white (WCAG 1.4.3), where the
-     designs' placeholder is 3.1:1. A departure from the designs, recorded in ADR 0022, item 37. */
-  --paper-hint: #756d60;
   --text-soft: #3a352e;
-  --text-muted: #5f5851;
-  --text-quiet: #4a453c; /* a window's hours beside its name, on white */
-  --paper-shade: #ded7c8; /* loading blocks; a full window; leave and replacement cells */
-  --brass-text: #7a5b24; /* brass for small text on paper: "Prepaid", the busiest day */
+  --amber-700: #7a5b24; /* what waits, is held or is low */
+  --brass-text: var(--amber-700); /* brass for small text on paper: "Prepaid", the busiest day */
   --white: #ffffff;
 
   /* ---- Colour: errors ---------------------------------------------------- */
   --error-on-ink: #e0917f;
-  --error-on-paper: #8a3a2e;
+  --error-on-paper: var(--red-700);
 
   /* ---- Colour: the technician app's light ground --------------------------
      The redesign's table (docs/prompts/tech-redesign.md, "Design tokens"), under its own names. Navy and brass are
@@ -61,14 +51,14 @@
   --navy-700: #33435f; /* the primary action pressed, and edges on the camera's dark */
   --brass-500: var(--brass); /* the one thing a screen marks: the step under way, the now-line, the wait */
   --gold-700: #8a6a2f; /* that mark's words on white: "Next · leave in 10 min" */
-  --white-000: #fdfdfb; /* every screen's ground */
+  --white-000: var(--white); /* every screen's ground */
   --line-200: #d9dce1; /* hairlines */
   --grid-100: #e8eaed; /* a progress bar's track, the day view's hours, a block done */
   --ink-900: #1f2328; /* words */
   --ink-500: #5f6670; /* words beneath words */
   --stone: #858c96; /* a radio's or a box's edge not chosen, a chevron, a field's edge (3:1, WCAG 1.4.11) */
   --disabled: #eef0f2; /* a button not usable yet */
-  --error: #b42318; /* errors, what has expired, SOS, the client's alerts: a functional colour, not the brand's */
+  --error: var(--red-700); /* what has expired, the SOS as it is held, the client's alerts */
   --sos-900: #8e1b12; /* the SOS at rest, before its hold sweeps across it in --error */
   --placeholder: #eceef1; /* where a map or a photograph will be */
   --mist-300: #a9b2c1; /* words beneath words on the camera's dark */
@@ -95,13 +85,17 @@
      The site redesign's table (docs/prompts/site-redesign.md, "Tokens"; ADR 0262), where the apps' above do not
      already hold the colour. Only the site draws these, through its roles (site/src/styles/tokens-site.css). */
   --cool-100: #f1f3f6; /* the cool ground every other section takes, between white ones */
+  --cool-200: #dde2ea; /* a quiet thing pressed, a step down from the cool ground */
   --gilt-hover: #d4b47a; /* a gold button under the pointer */
+  --gilt-pressed: #b08b4b; /* a gold button pressed */
   --white-055: rgba(253, 253, 251, 0.55); /* an outlined button's edge on navy */
 
   /* ---- Colour: the hero's scrims, from --ink-night ----------------------- */
   --hero-scrim: rgba(11, 18, 32, 0.3);
   --tap-tint: rgba(22, 35, 58, 0.08); /* what a finger touches, as it touches it */
   --scrim: rgba(11, 18, 32, 0.36); /* the page behind a sheet, a drawer or a search */
+  /* What floats over a page with no scrim, a menu or a message: its hairline and its shadow. */
+  --shadow-float: 0 0 0 1px rgba(22, 35, 58, 0.08), 0 12px 32px rgba(11, 18, 32, 0.16);
   /* Not drawn: the camera's view around the oval a face is framed to, dimmed so the oval is where the eye goes. */
   --camera-scrim: rgba(11, 18, 32, 0.55);
   --hero-scrim-up: linear-gradient(to top, #0b1220 0%, rgba(11, 18, 32, 0.68) 50%, rgba(11, 18, 32, 0.1) 100%);
@@ -245,84 +239,103 @@
 
 /*
  * Roles: what a colour is for, each an alias of the palette above (docs/decisions/0077, as amended). A part reads a
- * role, never a ground's colour, and a ground redefines the roles beneath it: [data-ground="ink"] on a screen, or
- * on one part, turns every role under it to the ink's. A theme would be one more block of aliases.
+ * role, never the palette: grey page, white cards, navy for what is pressed or chosen. The console's dark theme
+ * (apps/ops/src/styles/theme.css) sets the same names again.
  */
 :root {
-  --surface: var(--paper);
-  --on-surface: var(--text);
-  --on-surface-muted: var(--text-muted);
-  --border-subtle: var(--paper-line);
-  --border-control: var(--paper-control);
-  --status-error: var(--red-700); /* something went wrong, or was refused */
-  --status-warning: var(--brass-text); /* something waiting, held or low */
+  --ui-ground: var(--cool-100); /* the page */
+  --ui-raised: var(--white); /* a card, a sheet, a drawer, a menu */
+  --ui-box: var(--white); /* a field's box, a tick's, a switch's */
+  --ui-tint: var(--cool-100); /* a quiet fill inside a card, a row under the pointer */
+  --ui-pressed: var(--cool-200); /* a quiet thing pressed, the current tab's pill */
+  --ui-shade: var(--disabled); /* a button not yet usable, a loading block */
+  --ui-box-off: var(--disabled); /* a box that cannot be used */
+  --ui-wash: var(--amber-wash); /* the one note a screen marks warmly */
+  --ui-quiet: var(--ui-raised); /* a quiet button's fill, by the ground it stands on */
+  --ui-text: var(--ink-900); /* words */
+  --ui-title: var(--ink); /* titles */
+  --ui-text-soft: var(--ink-500); /* words beneath words */
+  --ui-text-muted: var(--ink-500);
+  --ui-text-quiet: var(--ink-500);
+  --ui-hint: var(--ink-500);
+  --ui-toggle-text: var(--ui-text); /* a toggle's words before it is chosen */
+  --ui-line: var(--line-200); /* hairlines */
+  --ui-line-control: var(--stone); /* a control's edge, 3:1 on the page and on a card (WCAG 1.4.11) */
+  --ui-strong: var(--ink); /* the main button, what is chosen */
+  --ui-on-strong: var(--white); /* words on --ui-strong, and on a filled destructive button */
+  --ui-on-strong-soft: var(--ink-tag); /* softer words on --ui-strong, as a first fit's time on the dispatch day */
+  --ui-on-strong-warning: var(--error-on-ink); /* a late visit's rule and time on --ui-strong */
+  --ui-strong-pressed: var(--navy-700);
+  --ui-accent: var(--brass); /* a rule or a mark in the brand's metal */
+
+  /* A state's words, and its wash behind them. Gold is never a state. */
+  --status-error: var(--red-700); /* wrong, late, failed, out */
+  --status-warning: var(--amber-700); /* waiting, held, low */
   --status-done: var(--green-700); /* done, paid */
   --status-saved: var(--status-done);
   --status-note: var(--slate-700); /* nothing to do */
   --status-attention: var(--status-warning);
-  /* Each state's wash, behind its words. */
   --status-error-wash: var(--red-wash);
   --status-warning-wash: var(--amber-wash);
   --status-done-wash: var(--green-wash);
   --status-note-wash: var(--disabled);
-}
-
-/*
- * The paper looks' roles: what the shared parts draw their paper looks in. They hold the paper's colours everywhere
- * but the ops console's dark theme (apps/ops/src/styles/theme.css), which turns them to the ink's. A ground leaves
- * them alone: a part on the ink takes its onInk look.
- */
-:root {
-  --ui-ground: var(--paper); /* a page */
-  --ui-raised: var(--paper-light); /* a panel or a bar above the page */
-  --ui-tint: var(--paper-light); /* a quiet fill inside a panel: a track of views, a column of a list */
-  --ui-wash: var(--wash-100); /* the one note a screen marks warmly */
-  --ui-shade: var(--paper-shade); /* a block's fill: loading, a pressed button, one not yet usable */
-  --ui-box: var(--white); /* a field's box, a tick's, a switch's */
-  --ui-box-off: var(--paper-light); /* a box that cannot be used */
-  --ui-text: var(--text);
-  --ui-text-soft: var(--text-soft);
-  --ui-text-muted: var(--text-muted);
-  --ui-text-quiet: var(--text-quiet); /* the words of a control not yet usable */
-  --ui-toggle-text: var(--ui-text-muted); /* a toggle's words before it is chosen */
-  --ui-hint: var(--paper-hint);
-  --ui-line: var(--paper-line); /* rules and borders */
-  --ui-line-control: var(--paper-control); /* a control's edge */
-  --ui-strong: var(--ink); /* a filled button, an outline's edge, a ticked box, a chosen tab's rule */
-  --outline-edge: var(--ui-strong); /* an outlined button's edge, which a look may set apart from the strong ink */
-  /* A day or a time to pick (packages/ui DateStrip and TimeChoice): its edge, and the one picked; apart from the roles
-     above, which the console's dark theme turns light, so only a look that means to sets them. */
-  --pick-edge: var(--paper-control);
-  --pick-on: var(--ink);
-  --pick-on-text: var(--paper);
-  --ui-on-strong: var(--paper); /* words on --ui-strong, and on a filled destructive button */
-  --ui-on-strong-soft: var(--ink-tag); /* softer words on --ui-strong, as a first fit's time on the dispatch day */
-  --ui-on-strong-warning: var(--error-on-ink); /* a late visit's rule and time on --ui-strong */
-  --ui-strong-pressed: var(--ink-deep);
   --ui-error: var(--status-error);
   --ui-attention: var(--status-warning);
-  --ui-accent: var(--brass); /* a rule or a mark in the brand's metal */
+
+  /* What a part reads on whichever ground it stands. */
+  --surface: var(--ui-raised);
+  --on-surface: var(--ui-text);
+  --on-surface-muted: var(--ui-text-muted);
+  --border-subtle: var(--ui-line);
+  --border-control: var(--ui-line-control);
+
+  /* A day or a time to pick (packages/ui DateStrip and TimeChoice), and the one picked. */
+  --pick-edge: var(--stone);
+  --pick-on: var(--ink);
+  --pick-on-text: var(--white);
   /* What the shared parts draw light on the ink, whatever the theme: an onInk look's words and edge, the light button
      and its pressed shade, a chosen card's words; a choice card's edge, and one that cannot be chosen; the focus ring
-     over a photograph or the camera's view. The public site, which draws no paper, takes its own
-     (site/src/styles/tokens-site.css). */
-  --on-ink: var(--paper);
-  --on-ink-pressed: var(--paper-shade);
-  --choice-edge: var(--paper-control);
-  --choice-off: var(--paper-shade);
-  --focus-over-photo: var(--paper);
+     over a photograph or the camera's view. */
+  --on-ink: var(--white);
+  --on-ink-pressed: var(--cool-200);
+  --choice-edge: var(--stone);
+  --choice-off: var(--disabled);
+  --focus-over-photo: var(--white);
 }
 
+/* Inside a card, a quiet button is a step darker than the white it stands on. */
+[data-ground="card"] {
+  --ui-quiet: var(--ui-tint);
+}
+
+/* A navy card or band: white words, and gold for its main button. */
 [data-ground="ink"] {
+  --ui-ground: var(--ink);
+  --ui-raised: var(--ink);
+  --ui-box: var(--ink);
+  --ui-tint: var(--ink-raised);
+  --ui-text: var(--white);
+  --ui-title: var(--white);
+  --ui-text-soft: var(--mist-300);
+  --ui-text-muted: var(--mist-300);
+  --ui-text-quiet: var(--mist-300);
+  --ui-hint: var(--mist-300);
+  --ui-line: var(--ink-line);
+  --ui-line-control: var(--white-055);
+  --ui-strong: var(--gilt);
+  --ui-on-strong: var(--ink);
+  --ui-strong-pressed: var(--gilt-pressed);
+  --ui-quiet: var(--ink);
   --surface: var(--ink);
-  --on-surface: var(--paper);
-  --on-surface-muted: var(--ink-muted);
+  --on-surface: var(--white);
+  --on-surface-muted: var(--mist-300);
   --border-subtle: var(--ink-line);
-  --border-control: var(--ink-line-strong);
+  --border-control: var(--white-055);
   --status-error: var(--error-on-ink);
   --status-warning: var(--error-on-ink);
-  --status-saved: var(--paper);
-  --status-done: var(--paper);
-  --status-note: var(--ink-muted);
+  --status-saved: var(--white);
+  --status-done: var(--white);
+  --status-note: var(--mist-300);
   --status-attention: var(--gilt);
+  --focus-colour: var(--white);
 }

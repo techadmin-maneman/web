@@ -45,7 +45,7 @@
 
   .title {
     margin: 0;
-    color: var(--ui-text);
+    color: var(--ui-title);
   }
 
   /* A number is read out whole, so it stands on one line, small enough on a phone to fit the narrowest one's. */

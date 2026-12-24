@@ -58,10 +58,12 @@
     --small-pad: var(--sp-16);
     /* An outline's edge on the ink, 3:1 or more on every ink ground (WCAG 1.4.11), where the boards draw a fainter line. */
     --edge-on-ink: var(--ink-line-strong);
-    /* An outlined button that cannot be used (./button.module.css): clear, edged in the paper's line, unless the app
-       fills it, as the technician app's prototype draws every button it cannot use. */
-    --outline-off-ground: transparent;
-    --outline-off-edge: var(--ui-line);
+    /* An outlined button that cannot be used (./button.module.css): filled in the shade, unless a look leaves it
+       clear. */
+    --outline-off-ground: var(--ui-shade);
+    --outline-off-edge: transparent;
+    /* A quiet button's edge: none, its fill parts it from the ground, unless a look draws one. */
+    --ui-quiet-line: transparent;
     /* A text link's underline (./text-link.module.css): unset, so each link draws the line's colour where it
        stands, as the technician app's looks set theirs on a screen rather than the page; an app may set one. */
     --link-underline: initial;
@@ -237,7 +239,7 @@
     --nav-ground: var(--ink);
     --nav-current: var(--ink-deep);
     --nav-text: var(--ink-soft);
-    --nav-text-current: var(--paper);
+    --nav-text-current: var(--white);
     --nav-label: var(--ink-muted);
     --nav-rule: var(--ink-rule);
     --nav-mark: var(--gilt);
@@ -275,10 +277,10 @@
     --segmented-on-count: var(--segmented-count);
     /* A document's row (./DocumentLink.tsx): a tinted box, unless the app's look draws it between hairlines. */
     --document-pad: var(--sp-16);
-    --document-edge: var(--hairline) solid var(--paper-line);
-    --document-rule: var(--paper-line);
-    --document-ground: var(--paper-light);
-    --document-hover: var(--paper-shade);
+    --document-edge: var(--hairline) solid var(--ui-line);
+    --document-rule: var(--ui-line);
+    --document-ground: var(--ui-tint);
+    --document-hover: var(--ui-pressed);
     /* A list of rows on a phone (./ListRow.tsx): its edge, and its rows' lead column, title and second line. */
     --list-edge: var(--hairline) solid var(--ui-line);
     /* Its corner: a card's, but none where a look draws the list as rules with no box. */
@@ -305,8 +307,8 @@
     --scan-height: auto;
     --scan-ground: var(--ink);
     /* A button held to act (./HoldButton.tsx): its ground, and the fill that crosses it as it is held. */
-    --hold-ground: var(--error);
-    --hold-fill: var(--error-on-paper);
+    --hold-ground: var(--sos-900);
+    --hold-fill: var(--red-700);
     --hold-sub-text: var(--fs-15);
     --row-lead-text: var(--fs-13);
     --row-lead-colour: var(--ui-text-muted);
@@ -316,7 +318,7 @@
     /* A choice in a ruled list (./choice-list.module.css): a row the tap's height, unless the app's look sets more;
        the rule over its first row, and its words. */
     --choice-row-height: var(--tap);
-    --choice-rule-top: var(--hairline) solid var(--text);
+    --choice-rule-top: var(--hairline) solid var(--ui-text);
     --choice-text: var(--fs-15);
     --choice-weight: var(--weight-regular);
     /* A fieldset's legend read as a section's title (./Field.tsx). */
@@ -337,17 +339,17 @@
     --strip-number-size: var(--fs-18);
     --strip-number-weight: inherit;
     /* A day, a time or a card to choose (./DateStrip.tsx, ./TimeChoice.tsx, ./ChoiceCard.tsx): its ground, its words
-       and its quieter words; a chosen card's fill and words, and a chosen one's quieter words. The paper's, unless the
-       app's look sets its own, as the console's dark theme does. */
-    --pick-ground: var(--white);
-    --pick-text: var(--text);
-    --pick-muted: var(--text-muted);
+       and its quieter words; a chosen card's fill and words, and a chosen one's quieter words, unless the app's look
+       sets its own, as the console's dark theme does. */
+    --pick-ground: var(--ui-box);
+    --pick-text: var(--ui-text);
+    --pick-muted: var(--ui-text-muted);
     --pick-on-muted: var(--ink-soft);
     --choice-on: var(--ink);
     --choice-on-text: var(--on-ink);
     /* A day with nothing open: shaded, unless the app's look sets its own. */
-    --strip-off-ground: var(--paper-shade);
-    --strip-off-text: var(--text-muted);
+    --strip-off-ground: var(--ui-shade);
+    --strip-off-text: var(--ui-text-muted);
     /* A day's square: as tall as its width allows, unless the app's look gives its height. */
     --strip-day-height: auto;
     /* A day's times (./TimeChoice.tsx): four to a row a row's height, under small-capital names, a taken one shaded,
@@ -360,13 +362,13 @@
     --time-name-weight: inherit;
     --time-name-caps: all-small-caps;
     --time-name-tracking: var(--tracking-14);
-    --time-name-colour: var(--text-muted);
-    --time-taken-ground: var(--paper-shade);
+    --time-name-colour: var(--ui-text-muted);
+    --time-taken-ground: var(--ui-shade);
     --time-taken-edge: transparent;
-    --time-taken-text: var(--text-muted);
-    /* A sheet's panel (./Sheet.tsx): the paper, unless the app's look sets its own. */
-    --sheet-ground: var(--paper);
-    --sheet-text: var(--text);
+    --time-taken-text: var(--ui-text-muted);
+    /* A sheet's panel (./Sheet.tsx): a card's white, unless the app's look sets its own. */
+    --sheet-ground: var(--ui-raised);
+    --sheet-text: var(--ui-text);
   }
 
   body {
@@ -418,7 +420,7 @@
 
   /*
    * Keyboard focus. The designs draw none, so it follows the ground, as the
-   * public site's does: ink on paper by default. An app on another ground sets
+   * public site's does: navy by default. An app on another ground sets
    * --focus-colour on its body, and a block on a ground of its own sets it there.
    */
   :root {
