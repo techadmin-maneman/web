@@ -30,8 +30,11 @@ Growth.
    hours before it. Nobody deciding by then is the same as a no, a late answer rings nobody, and where the hours leave a
    call no time at all nobody is asked.
 8. A call asked about and never placed comes to "Not called", a result of its own, which a check may send anywhere: turned
-   down, passed over, given a yes or a proof too late to ring, or stopped by their asking not to be called. With no path
-   for it on the way they really take, the flow ends there for them. It never counts as "No answer", whose path says that we tried to call.
+   down, passed over, given a yes or a proof too late to ring, or dropped as they asked not to be called, the number proved
+   wrong in another flow, a fall-off took them off the step, or their flow or visit ended. With no path for it on the way
+   they really take, the flow ends there for those who came by the call; whoever a fall-off took round it goes on, and has
+   what both ways come to. It never counts as "No answer", whose path says that we tried to call. A call rung before it was
+   asked about again keeps what that try came to.
 9. Each wait is a row of `call_asks`: who was asked about, for which call, how it ended, who decided and when. It is
    erased, exported, merged and restored with the person.
 10. A check of whether they were not called is of engine 6, as an older Worker cannot read that result.
