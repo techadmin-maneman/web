@@ -243,6 +243,8 @@ describe("a flow's new words approved together", () => {
       expect(text()).toContain(copy.approve.moved);
       expect(text()).toContain("shall we talk?");
       expect(text()).not.toContain("Thank you.");
+      // Those this press approved are no news.
+      expect(text()).not.toContain("“Follow-up”:");
     });
 
     it("say that somebody else approved it first, by its name, over those still here", async () => {

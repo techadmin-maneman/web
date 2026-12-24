@@ -53,7 +53,7 @@ button to stop it, or say a detail there is nothing for. WhatsApp may file as pr
 8. **A call's words are versions too** (`call_wordings`), by flow and step: the script in both languages, what to find
    out, the tries, the hours apart and the longest wait. One approval of ours covers them all, and no one else is asked.
    Publishing refuses a call step that is not an approved version, word for word, and one with new words still to
-   approve. The step keeps a copy, so what is placed never depends on the table: approving puts the words in the flow's
+   approve, in a flow ops made ([0445](0445-what-starts-a-flow.md)) as in one of the code's. The step keeps a copy, so what is placed never depends on the table: approving puts the words in the flow's
    draft, and going back puts earlier approved ones there, and clients hear either once the flow is published. A call
    whose script says a first name is not placed to someone with none. **A test rings one of the team,** by the mobile on
    their staff record and in approved words alone. It has no row in `calls`, so it is in no client's record or limit, and
