@@ -52,8 +52,6 @@ const HANDLED: Readonly<Record<string, string>> = {
   // A flow deleted before its first publish (src/domain/flows/publishing.ts).
   "flow_versions.flow_id -> flows": "deleted first, in the same batch",
   "call_wordings.flow_id -> flows": "deleted first, in the same batch",
-  "flow_runs.flow_id -> flow_versions": NEVER_IN_IT,
-  "flow_runs.version -> flow_versions": NEVER_IN_IT,
   "flow_runs.flow_id -> flows": NEVER_IN_IT,
   "calls.flow_id -> flows": NEVER_IN_IT,
   // An erasure's runs of a flow (src/domain/privacy/erasure-statements.ts).
