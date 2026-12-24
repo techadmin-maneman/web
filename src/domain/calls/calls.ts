@@ -192,25 +192,28 @@ export function dropCalls({ db, now }: Pass) {
     .run();
 }
 
-/** That call `c` was asked about and never placed, whatever the answer was: a yes or a proof may come too late to ring on. */
-export const askedInVainSql = (c: string): string =>
-  `(${c}.tries = 0 AND EXISTS (SELECT 1 FROM call_asks a WHERE a.call_id = ${c}.id))`;
+const isAskedSql = (c: string): string => `EXISTS (SELECT 1 FROM call_asks a WHERE a.call_id = ${c}.id)`;
+
+/** That call `c` was asked about and rang nobody, whatever the answer was: a yes or a proof may come too late to ring on. */
+export const askedInVainSql = (c: string): string => `(${c}.result IS NULL AND ${isAskedSql(c)})`;
 
 /** What a call Growth were asked about came to, by the step's `made_id`: what its last try did, or not called where it had none. */
 export const RUNG_OR_NOT = "COALESCE((SELECT c.result FROM calls c WHERE c.id = made_id), 'not_called')";
 
 /**
  * Gives each step that waits what its call came to. One never placed has failed, or was not called where Growth were
- * asked about it, whatever ended it: a stop, or a fall-off that took them off the step.
+ * asked about it, whatever ended it: a stop, or a fall-off that took them off the step. `of` is whether to give them to
+ * every step, or to those of calls asked about alone.
  */
-export const giveResults = (db: D1Database) =>
+export const giveResults = (db: D1Database, of: "all" | "asked") =>
   db
     .prepare(
       `UPDATE flow_steps_done SET state = 'done', (result, at) =
          (SELECT CASE WHEN c.state = 'ended' THEN c.result WHEN ${askedInVainSql("c")} THEN 'not_called' ELSE 'failed' END,
             c.ended_at FROM calls c WHERE c.id = flow_steps_done.made_id)
        WHERE state = 'waiting' AND (run_id, step) IN (SELECT w.run_id, w.step FROM flow_steps_done w
-         CROSS JOIN calls c ON c.id = w.made_id WHERE w.state = 'waiting' AND c.state IN ('ended', 'dropped'))`,
+         CROSS JOIN calls c ON c.id = w.made_id WHERE w.state = 'waiting' AND c.state IN ('ended', 'dropped')
+           ${of === "asked" ? `AND ${isAskedSql("c")}` : ""})`,
     )
     .run();
 
@@ -257,7 +260,8 @@ export const askAgain = (db: D1Database, call: Try & { readonly placed_at: strin
 
 /**
  * What a try came to, kept: due again in so many hours, or, with none, the end of the call. One placed that nobody took
- * counts among those of the day it was placed.
+ * counts among those of the day it was placed. One asked about that was not placed rang nobody, so it keeps what the try
+ * before came to, and is dropped at its end where there was none.
  */
 export function endTry(
   db: D1Database,
@@ -266,9 +270,11 @@ export function endTry(
   now: Date,
 ): D1PreparedStatement {
   const { result, seconds, transcript, note, answers, again } = ended;
+  const rangNobody = `(?3 = 'placing' AND ${isAskedSql("calls")})`;
   return db
     .prepare(
-      `UPDATE calls SET state = ?4, due_at = ?5, result = ?6, seconds = ?7, transcript = ?8, note = ?9, answers = ?10,
+      `UPDATE calls SET state = IIF(?4 = 'ended' AND result IS NULL AND ${rangNobody}, 'dropped', ?4), due_at = ?5,
+         result = IIF(${rangNobody}, result, ?6), seconds = ?7, transcript = ?8, note = ?9, answers = ?10,
          ended_at = ?11, ask_at = NULL,
          missed = CASE WHEN ?12 = 0 THEN missed WHEN missed_on IS ${PLACED_ON} THEN missed + 1 ELSE 1 END,
          missed_on = IIF(?12 = 0, missed_on, ${PLACED_ON}) WHERE id = ?1 AND tries = ?2 AND state = ?3`,

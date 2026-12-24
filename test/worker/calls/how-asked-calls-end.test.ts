@@ -173,7 +173,40 @@ it.each(RUNG)("comes to $result where it was rung $rung times and the visit is c
   await endsUnheard(then);
 });
 
-it("goes on by the path a reply takes them to,and has the message both ways come to", async () => {
+it("hears nothing that says we rang where a reply takes them straight to the call's own check", async () => {
+  const falls = [{ id: "reply", happens: "replied", next: "asked" }];
+  await aFlow({ falls, steps: [{ ...first, next: "asked" }, asked, thanks, quiet, end] });
+  await minute(0);
+  await fileInbound(env.DB, { mobileE164: MOBILE, text: "Hi", providerMessageId: null, at: after(1) });
+  for (const at of [2, 3, 4, 5]) await minute(at);
+  expect(line.asked).toEqual([]);
+  expect(await theStep()).toEqual({ state: "done", result: "not_called" });
+  expect(await heard()).toEqual([{ step: "thanks", result: "sent" }]);
+  expect(await ended()).toBe("done");
+});
+
+it.each([
+  ["turned down on their next number", () => says("dont_call", 7), 1],
+  ["refused each time it is tried", () => minute(125), 2],
+])("comes to not called where the provider refused it and it is %s", async (_, ends, tries) => {
+  await aFlow({ steps: [{ ...first, next: "asked" }, asked, thanks, quiet, end] });
+  line.answers = "refused";
+  await minute(0);
+  await says("call", 1);
+  await minute(2);
+  expect(await env.DB.prepare("SELECT state, result FROM calls").first()).toEqual({ state: "due", result: null });
+  if (tries === 1) {
+    await run("UPDATE people SET mobile_e164 = '+919810000063' WHERE id = ?1", PERSON);
+    await minute(6);
+  }
+  await ends();
+  for (const at of [126, 127]) await minute(at);
+  expect(line.asked).toHaveLength(tries);
+  expect(await theStep()).toEqual({ state: "done", result: "not_called" });
+  expect(await heard()).toEqual([{ step: "thanks", result: "sent" }]);
+});
+
+it("goes on by the path a reply takes them to, and has the message both ways come to", async () => {
   const pause = { id: "pause", kind: "wait", until: { after: "trigger", by: { days: 2 } }, next: "quiet" };
   const falls = [{ id: "reply", happens: "replied", next: "pause" }];
   await aFlow({ falls, steps: [{ ...first, next: "quiet" }, pause, quiet, end] });

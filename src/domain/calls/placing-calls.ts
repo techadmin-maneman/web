@@ -155,14 +155,14 @@ export async function serveCalls(
     await passAsks(pass);
     await endUnanswered(served);
   }
-  // What a call came to in the minute before stands, though its step's time is over by now.
-  await giveResults(db);
+  // What a call asked about came to in the minute before stands, though its step's time is over by now.
+  await giveResults(db, "asked");
   await letGo(pass);
   if (provider !== null)
     await each(pass, await callsToRead(served, provider.name), (call) =>
       readBack(pass, { ...calling, provider }, call),
     );
-  await giveResults(db);
+  await giveResults(db, "all");
   const messages: string[] = [];
   const flows = await loadFlows(db, ids);
   for (const { id, flow } of flows) {
