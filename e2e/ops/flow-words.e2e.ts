@@ -8,6 +8,7 @@ import { answer, empty, fails, json, type Answers } from "./fixtures.ts";
 import { drafted, OPEN, wordsAsked } from "./fixtures/flows.ts";
 import { holding } from "./fixtures/whoami.ts";
 import { drawers, editing } from "../../apps/ops/src/content/flow-drawers.ts";
+import { flowPage } from "../../apps/ops/src/content/flows.ts";
 import { said } from "../../apps/ops/src/content/said.ts";
 import { CLOSE, DISMISS, EDITING } from "../../packages/ui/words.ts";
 
@@ -189,6 +190,8 @@ test("says the hours a promotional message goes in, and who waits for them, and 
     promotion_hours: { opens: 600, closes: 1200, now: false },
     waiting: { ...OPEN.waiting, last_nudge: 3 },
   });
+  // It is on a path folded as the page opens.
+  await button(page, flowPage.openAll).click();
   await at(page, "last_nudge").click();
   const drawer = page.getByRole("dialog");
   await expect(drawer).toContainText(drawers.fromTo("10 am", "8 pm"));
