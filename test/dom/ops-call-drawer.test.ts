@@ -484,11 +484,14 @@ describe("what a call finds out, while something is sent", () => {
     const uses = () =>
       [callSaid.finds.remove("Wants a demo"), callSaid.finds.add].map((name) => buttonsOf(name)[0]?.disabled);
     expect(uses()).toEqual([true, true]);
+    const areWaiting = () => new Set(pencils().map((each) => each.disabled || each.ariaDisabled === "true"));
+    expect(areWaiting()).toEqual(new Set([true]));
     await act(async () => {
       answer(takes(live)());
       await answered();
     });
     expect(uses()).toEqual([false, false]);
+    expect(areWaiting()).toEqual(new Set([false]));
   });
 });
 

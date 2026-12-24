@@ -19,6 +19,7 @@ import { StackedRows } from "./stacked-rows.ts";
 import { AskFirst } from "./ask-first.ts";
 import { ChangeInDialog } from "./change-in-dialog.ts";
 import { Dialog } from "./Dialog.tsx";
+import { Held } from "./hold-open.ts";
 import { Button } from "./Button.tsx";
 import { TextButton } from "./TextLink.tsx";
 import { InlineMessage } from "./InlineMessage.tsx";
@@ -207,6 +208,8 @@ function ReadingRow(props: {
   readonly children?: ReactNode;
 }) {
   const onPage = useContext(ChangeInDialog);
+  // What its drawer has on its way may change the value its box would open with.
+  const isHeld = useContext(Held);
   const valueId = useId();
   return (
     <div
@@ -241,6 +244,7 @@ function ReadingRow(props: {
             icon={ACTION_ICONS.pencil}
             aria-label={`${props.words.change} ${props.label}`}
             aria-describedby={valueId}
+            disabled={isHeld}
             onClick={props.onOpen}
           >
             {props.words.change}
