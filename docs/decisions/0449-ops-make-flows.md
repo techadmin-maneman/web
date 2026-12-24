@@ -59,6 +59,9 @@ messages to keep to the day.
 12. **More days ahead, once ops raise them, bring forward whoever had not come by the days before.** Their day would fall
     before the change itself, where no look finds it and a flow begun since leaves them out, so they come as ops change
     the figure. The figure it was is read from the activity log.
+13. **Whoever is in a flow ops made comes to its end.** A wait from a message or call their way led round counts from when
+    they first came to it, kept as a step of the run, and a message come to by a way out is due where the wait before it
+    has no time for them. A wait for a visit that a way out leads someone with none to is refused at publishing.
 
 ## Alternatives
 
@@ -74,7 +77,7 @@ messages to keep to the day.
 - The messages written for a flow stay in the list of messages once it is deleted.
 - After a rollback a flow whose newest version is of a later engine goes on by the one before, but the console cannot show
   or change it.
-- Tests: `test/worker/flows/making.test.ts`, `test/worker/flows/publishing.test.ts`,
+- Tests: `test/node/flows/made-ends.test.ts`, `test/worker/flows/making.test.ts`, `test/worker/flows/publishing.test.ts`,
   `test/worker/flows/after-visit-messages.test.ts`, `test/worker/flows/promotion-hours.test.ts`,
   `test/worker/flows/made-at-night.test.ts`, `test/worker/flows/new-lead.test.ts`,
   `test/worker/flows/event-records.test.ts`, `e2e/ops/flow-making.e2e.ts`, `e2e/ops/flow-start.e2e.ts`,

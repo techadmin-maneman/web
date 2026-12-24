@@ -180,6 +180,10 @@ function countedFrom(from: NotYet["from"]): string {
   return from === "trigger" ? from : "moment";
 }
 
+/** When a step of the run `r` was done, or a wait of it that counts from none first come to; null for neither. */
+const doneAt = (step: string): string =>
+  `(SELECT d.at FROM flow_steps_done d WHERE d.run_id = r.id AND d.step = ${step})`;
+
 function whichSql(which: Which, moment: string, bind: Bind): string {
   if (which === "every") return "1 = 1";
   if ("later" in which) {
@@ -198,7 +202,7 @@ function whichSql(which: Which, moment: string, bind: Bind): string {
     return `NOT EXISTS (SELECT 1 FROM json_each(${waits}) w
       WHERE w.value ->> '$.version' = ${versionOf("r")} AND w.value ->> '$.step' = ${stepOf("r")}
         AND CASE w.value ->> '$.from' WHEN 'trigger' THEN r.moment_at WHEN 'moment' THEN ${moment}
-          ELSE (SELECT d.at FROM flow_steps_done d WHERE d.run_id = r.id AND d.step = substr(w.value ->> '$.from', 6))
+          ELSE COALESCE(${doneAt("substr(w.value ->> '$.from', 6)")}, ${doneAt("w.value ->> '$.step'")})
           END >= w.value ->> '$.before')`;
   }
   if ("run" in which) return `r.id = ${bind(which.run)}`;

@@ -8,6 +8,7 @@ import type { Logger } from "../../log.ts";
 import { cameIfBefore, openSpan, overAt, type Span, type ValueOf } from "../../policy/flow-times.ts";
 import {
   actionsAfter,
+  CAME_TO,
   isWait,
   walk,
   type Action,
@@ -195,10 +196,8 @@ class Promotions {
   }
 }
 
-interface Looked extends Pick<ReturnType<typeof walk>, "open" | "gone" | "standsAt" | "ended"> {
-  readonly left: string | null;
-  readonly passed: readonly Action[];
-}
+type Looked = Pick<ReturnType<typeof walk>, "open" | "gone" | "standsAt" | "ended"> &
+  Pick<ReturnType<typeof settle>, "left" | "passed" | "cameTo">;
 
 /** Where a run stands, and what this pass has done for it: each step's result, and the kinds written. */
 interface SoFar {
@@ -212,7 +211,7 @@ interface SoFar {
 function lookAt(version: Version, open: OpenRun, at: Pass, { place, gone, came, wrote }: SoFar): Looked {
   const { from } = place;
   const run = nowOf(open, { flow: version, gone, now: at.now }, came, wrote);
-  if (!holdsPlace(version)) return { ...walk(version, run, at, from), left: null, passed: [] };
+  if (!holdsPlace(version)) return { ...walk(version, run, at, from), left: null, passed: [], cameTo: [] };
   const { step, left, ...rest } = settle(version, run, { ...place, step: place.step ?? from ?? null }, at);
   return { ...rest, open: rest.open === null ? [] : [rest.open], standsAt: step, left };
 }
@@ -259,6 +258,7 @@ export async function doOpen(
       came.set(step, result);
     };
     for (const step of first.gone) settles(step, "message", "sent");
+    for (const step of first.cameTo) settles(step, "wait", CAME_TO);
     for (const { id: step, kind, longest } of first.passed)
       settles(step, kind as FlowStep["kind"], longest === undefined ? "not_sent" : "failed");
     for (const { step, ...due } of first.open) {

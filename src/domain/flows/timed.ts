@@ -77,7 +77,7 @@ const AT_THE_START = "_start";
  * A version ops made, as it is walked. A message no wait is before goes from the write it tells of in a flow a release
  * brought; no write tells of one here, so what its start leads to at once is due as it starts.
  */
-function dueFromTheStart(version: FlowDefinition): FlowToWalk {
+export function dueFromTheStart(version: FlowDefinition): FlowToWalk {
   const [first] = version.steps;
   if (first === undefined) return version;
   const until = { after: "trigger", by: { minutes: 0 } } as const;

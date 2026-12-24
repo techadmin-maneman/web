@@ -7,6 +7,7 @@ import { startsFrom } from "../../../src/domain/flows/event-starts.ts";
 import { flowInFull, listFlows, settingValues } from "../../../src/domain/flows/flows.ts";
 import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
 import { writePass } from "../../../src/domain/flows/runs.ts";
+import { stillGoes } from "../../../src/domain/flows/still-goes.ts";
 import { enterIfAble } from "../../../src/domain/flows/switching.ts";
 import { passOf } from "../../../src/domain/flows/timed.ts";
 import { meterDatabase } from "../../../src/lib/d1-meter.ts";
@@ -148,6 +149,35 @@ describe("a flow ops made", () => {
     await looks(later(24 * 60 + 1));
     expect(await kinds()).toEqual(["own_patch_care", "first_check_in"]);
     expect(await env.DB.prepare("SELECT outcome FROM flow_runs").first("outcome")).toBe("done");
+  });
+
+  it("holds nobody at a wait from a message they never had: it counts from when they came to it", async () => {
+    const day = (id: string, after: unknown, next: string) => ({
+      ...{ id, kind: "wait", until: { after, by: { days: 1 }, at: "18:00" }, next },
+    });
+    const [hello, , again, end] = STEPS;
+    await aFlow("new-lead", LEAD_STARTS, later(-10), [
+      { id: "own", kind: "branch", paths: [{ when: [{ fact: "own_patch" }], next: "hello" }], otherwise: "rest" },
+      ...[{ ...hello, next: "day" }, day("rest", "trigger", "day"), day("day", { step: "hello" }, "again"), again, end],
+    ] as object[]);
+    await leadAt(ONE, later(-1));
+    const DAY = 24 * 60;
+    for (const at of [0, DAY, DAY + 1, 2 * DAY - 1]) await looks(later(at));
+    expect(await runs()).toMatchObject([{ who: ONE, step: "day" }]);
+    expect(await kinds()).toEqual([]);
+    await looks(later(2 * DAY));
+    expect(await kinds()).toEqual(["first_check_in"]);
+    expect(await env.DB.prepare("SELECT outcome FROM flow_runs").first("outcome")).toBe("done");
+    const message = await env.DB.prepare("SELECT id, flow_run_id AS run FROM outbound_messages").first<{
+      run: string;
+    }>();
+    const written = {
+      flow: "new-lead",
+      runId: message?.run ?? "",
+      step: "again",
+      writtenAt: later(2 * DAY).toISOString(),
+    };
+    expect(await stillGoes(env.DB, written, later(2 * DAY + 1))).toBeNull();
   });
 
   it("is served though another of ops' flows fails, which is told", async () => {

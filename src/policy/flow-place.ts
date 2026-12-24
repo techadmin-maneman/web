@@ -39,6 +39,8 @@ interface Reached extends Place {
   readonly gone: readonly string[];
   /** The steps gone past undone, off or too late, that a later wait counts from: it counts from when they were. */
   readonly passed: readonly Action[];
+  /** The wait they first come to that counts from this, as this run never had the message or call it counts from. */
+  readonly cameTo: readonly string[];
   readonly ended: Extract<FlowStep, { kind: "end" }>["outcome"] | "left" | null;
 }
 
@@ -56,7 +58,7 @@ export const holdsPlace = <Flow extends { readonly falls?: readonly Fall[] | und
 
 const found = new WeakMap<Placed, readonly Path[]>();
 /** Every path of a version, the smallest first, so that of those a step is on the innermost comes first. */
-function pathsOf(flow: Placed): readonly Path[] {
+export function pathsOf(flow: Placed): readonly Path[] {
   const paths = found.get(flow) ?? readPaths(flow);
   found.set(flow, paths);
   return paths;
@@ -117,6 +119,16 @@ export const mayReturn = (flow: Placed, step: string): boolean =>
 function sentBefore({ steps }: Placed, wait: Wait, message: string, run: RunNow): Date | null {
   const isBefore = reachedFrom(new Map(steps.map((step) => [step.id, step])), message).has(wait.id);
   return isBefore ? null : run.sentAt(message);
+}
+
+/**
+ * Whether a wait counts from a message or call the way they came leads round, and they have not been at it before. In a
+ * flow ops made it would hold them for good; those of a flow a release brought are left as they are.
+ */
+function countsFromNone(flow: Placed, wait: Wait, run: RunNow): boolean {
+  const from = countsFromStep(wait);
+  if (flow.made !== true || from === null || run.waiting.has(from)) return false;
+  return momentOf(wait, run) === null && sentBefore(flow, wait, from, run) === null;
 }
 
 /** The step after a wait that has come; null for one still to come, or whose moment is not known. */
@@ -217,7 +229,9 @@ function judgedBy(flow: Placed, step: Action, run: RunNow, at: Clock): Wait | un
     })
     .toSorted((a, b) => b.at - a.at);
   if (last !== undefined) return last.wait;
-  const before = lastCome(waitsBefore(flow, step.id), run, at);
+  // Come to by a way out, with no time to go by at the wait before it, it is due as they came.
+  const waits = waitsBefore(flow, step.id).filter((wait) => !countsFromNone(flow, wait, run));
+  const before = lastCome(waits, run, at);
   if (before !== undefined) return before;
   const isOfItsOwnWrite = flow.made !== true && !isAfterCall(flow, step.id);
   if (step.kind === "message" && isOfItsOwnWrite && sinceLastDone(flow, step, run) === undefined) return undefined;
@@ -318,6 +332,7 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reac
     left,
     gone,
     passed,
+    cameTo: [],
     open: null,
     ended: null,
     ...more,
@@ -347,7 +362,8 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reac
     }
     if (isWait(step)) {
       const next = pastWait(flow, step, run, at);
-      if (next === null) return stop();
+      const isPassed = passed.some((each) => each.id === countsFromStep(step));
+      if (next === null) return stop({ cameTo: !isPassed && countsFromNone(flow, step, run) ? [id] : [] });
       id = next;
       continue;
     }

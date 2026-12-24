@@ -58,6 +58,9 @@ export interface Walkable {
 /** What a step that waited came to when nothing had come by its longest. */
 export const NOTHING_CAME = "nothing_came";
 
+/** What is kept of a wait as someone first comes to it by a way round the message or call it counts from. */
+export const CAME_TO = "came_to";
+
 /** Asked by the message itself, last, so a branch on one is walked as though they had agreed. */
 const CONSENTS: ReadonlySet<FlowFact> = new Set<FlowFact>(["agreed_to_launches", "agreed_to_visits"]);
 
@@ -145,12 +148,15 @@ function isWithin(length: Length, at: Date, now: Date): boolean {
   return typeof length.minutes === "number" && now.getTime() - at.getTime() <= length.minutes * 60_000;
 }
 
-/** The instant a wait counts from; null where it is not known yet. */
-export function momentOf({ until }: Wait, run: RunNow): Date | null {
+/**
+ * The instant a wait counts from; null where it is not known yet. One from a step this run never had counts from when they
+ * came to it, where that is kept (`CAME_TO`).
+ */
+export function momentOf({ id, until }: Wait, run: RunNow): Date | null {
   if ("events" in until) return null;
   const moment = "before" in until ? until.before : until.after;
   if (typeof moment === "string") return run.moments[moment] ?? null;
-  return run.done.get(moment.step)?.at ?? null;
+  return (run.done.get(moment.step) ?? run.done.get(id))?.at ?? null;
 }
 
 /** No wait at all, from what started the run or from an earlier step's result: how a step with none before it is judged. */
