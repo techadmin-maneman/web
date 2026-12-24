@@ -16,7 +16,7 @@ import type { FlowDefinition, FlowStep } from "../../../src/policy/flows.ts";
 import { captureLogs, markDatabase } from "../basics.ts";
 import { limits, run } from "../calls/someone-to-call.ts";
 import { LINES } from "../calls/two-providers.ts";
-import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { aConsent, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { aboutTheirVisit, added, passAll } from "../messages/own-message-fixtures.ts";
 import { opsPublish } from "./edits.ts";
 import { FIGURES, minute, passOf as timedPass } from "./timed-pass.ts";
@@ -124,6 +124,8 @@ it("still nudges to a fit that night, in the after flow, behind a call nobody to
   // The nudge is for those who agreed to launches.
   const agreed = { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1" } as const;
   await aConsent(CLIENT, { ...agreed, created_at: on(1, "12:00").toISOString() });
+  const signedIn = on(1, "12:00").toISOString();
+  await aLead(CLIENT, { created_at: signedIn, number_proved_at: signedIn });
   await visitOf(on(15, "12:00"), on(19, "12:00"), { type: "consultation", status: "completed" });
   const AFTER = [AFTER_DEMO, FIT_NUDGES];
   const before = await sentBy(AFTER, on(21, "19:00"), on(21, "19:01"), on(21, "19:02"));
