@@ -47,6 +47,8 @@ messages to keep to the day.
 9. **The hours are asked as the step comes up and again as the message is sent,** so one tried again at night waits too.
    It counts in the day's limit on the day it goes. Set to "That day only", one that falls due after the hours is not
    sent; nor is one whose words name a time the wait would make untrue.
+   One that waits is let go, not sent, once a message about their visit is due behind it, so a promotion never holds back
+   or loses a reminder.
 
 ### Serving them
 
@@ -61,6 +63,8 @@ messages to keep to the day.
 
 - **Holding the message until the steps after it are settled:** a cancel's message would then wait on what ops wrote.
 - **Refusing a promotional message outside the hours:** the client would lose it for a wait of hours.
+- **Going on past one that waits, and sending it in the morning:** someone who replied, booked or left the flow in the
+  night would still get it, and a wait counted from it would begin before it went.
 
 ## Consequences
 
@@ -70,5 +74,6 @@ messages to keep to the day.
   or change it.
 - Tests: `test/worker/flows/making.test.ts`, `test/worker/flows/publishing.test.ts`,
   `test/worker/flows/after-visit-messages.test.ts`, `test/worker/flows/promotion-hours.test.ts`,
+  `test/worker/flows/made-at-night.test.ts`, `test/worker/flows/new-lead.test.ts`,
   `test/worker/flows/event-records.test.ts`, `e2e/ops/flow-making.e2e.ts`, `e2e/ops/flow-start.e2e.ts`,
   `e2e/ops/flow-actions.e2e.ts`.

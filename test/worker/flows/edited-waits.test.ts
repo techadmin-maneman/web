@@ -148,7 +148,7 @@ it("sends what follows a wait that counts from a message, by when that went", as
 });
 
 /** Ten and a half hours before the reminder hour's pass: 8 in the morning. */
-const morning = (days: number) => new Date(evening(days).getTime() - 10 * 3_600_000);
+const morning = (days: number) => new Date(evening(days).getTime() - 9 * 3_600_000);
 const goes = (id: string, when: "any_time" | "from_reminder_hour") =>
   steps((step) => (step.id === id && step.kind === "message" ? { ...step, goes: when } : step));
 

@@ -490,13 +490,23 @@ describe("promotional messages of the flows", () => {
     await run("UPDATE leads SET created_at = ?1", later(179).toISOString());
     await looks(later(180));
     expect(await kinds()).toEqual(["own_patch_care"]);
-    const held = await flowInFull(env.DB, "offer-a", later(180), createLogger());
+    const held = await flowInFull(env.DB, "offer-a", { now: later(180), log: createLogger() });
     expect(held).toMatchObject({ waiting: { offer: 1 }, promotion_hours: { now: false } });
     // 8.59 am, and 9 am.
     await looks(later(899));
     expect(await promoted()).toHaveLength(1);
     await looks(later(900));
     expect(await promoted()).toMatchObject([{ flow: "new-lead" }, { flow: "offer-a", at: later(900).toISOString() }]);
+  });
+
+  it("are let go outside their hours where one about their visits is due right behind them", async () => {
+    const visit = { ...PROMOTES[0], id: "visit", template: "own_patch_care_v1" };
+    await run("DELETE FROM flow_versions");
+    await aFlow("both", LEAD_STARTS, later(-10), [{ ...PROMOTES[0], next: "visit" }, visit, ...PROMOTES.slice(1)]);
+    // 9 pm; the lead came a minute before.
+    await run("UPDATE leads SET created_at = ?1", later(179).toISOString());
+    for (const at of [180, 181, 900, 901]) await looks(later(at));
+    expect(await kinds()).toEqual(["own_patch_care"]);
   });
 
   it("go up to the hour ops set, and not from it", async () => {

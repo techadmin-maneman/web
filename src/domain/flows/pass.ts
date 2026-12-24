@@ -26,7 +26,7 @@ import { RemindedToday } from "./once-an-evening.ts";
 import { openRuns, type Bind, type Later, type OpenRun, type RunReads } from "./open-runs.ts";
 import { closeRuns, enterRuns, letGoPastLongest, recordResult, writePass, type Starts } from "./runs.ts";
 import { servedBy, sourcesOf } from "./served.ts";
-import { answerOf, goesNextDay } from "./promotion-hours.ts";
+import { answerOf, isLookedAtAnyHour } from "./promotion-hours.ts";
 import { inPlaceOf, isPromotional, messageKindOf, onceBy, type StepKind } from "./step-kinds.ts";
 
 /** How many messages of a kind a pass writes, whichever waits they follow, well inside a cron run's 50 outside calls; one held back takes no place. */
@@ -200,12 +200,21 @@ interface Looked extends Pick<ReturnType<typeof walk>, "open" | "gone" | "stands
   readonly passed: readonly Action[];
 }
 
+/** Where a run stands, and what this pass has done for it: each step's result, and the kinds written. */
+interface SoFar {
+  readonly place: Place & { readonly from: string | undefined };
+  readonly gone: Source["gone"];
+  readonly came: ReadonlyMap<string, string>;
+  readonly wrote: ReadonlySet<string>;
+}
+
 /** What is open for a run and where it comes to stand, as its version is run; one not looked at yet begins at `from`. */
-function lookAt(version: Version, run: RunNow, place: Place & { readonly from: string | undefined }, at: Pass): Looked {
+function lookAt(version: Version, open: OpenRun, at: Pass, { place, gone, came, wrote }: SoFar): Looked {
   const { from } = place;
+  const run = nowOf(open, { flow: version, gone, now: at.now }, came, wrote);
   if (!holdsPlace(version)) return { ...walk(version, run, at, from), left: null, passed: [] };
-  const { step, left, open, ...rest } = settle(version, run, { ...place, step: place.step ?? from ?? null }, at);
-  return { ...rest, open: open === null ? [] : [open], standsAt: step, left };
+  const { step, left, ...rest } = settle(version, run, { ...place, step: place.step ?? from ?? null }, at);
+  return { ...rest, open: rest.open === null ? [] : [rest.open], standsAt: step, left };
 }
 
 /** Walks each run, does what is open after what `serves` names, and writes it. It answers the messages, for the queue. */
@@ -235,13 +244,13 @@ export async function doOpen(
     if (steps === undefined) continue;
     // Where it was read to stand, which every write of one that holds a place is held to.
     const stood = holdsPlace(steps) ? { stood: { step: run.standsAt, told: run.told } } : {};
-    const place = {
-      ...(own === undefined ? { step: null, left: null } : { step: run.standsAt, left: run.left }),
-      from: run.from,
-    };
-    const first = lookAt(steps, nowOf(run, { flow: steps, gone: given.gone, now }), place, pass);
-    const { open, gone, passed } = first;
+    const at = own === undefined ? { step: null, left: null } : { step: run.standsAt, left: run.left };
+    const place = { ...at, from: run.from };
     const [came, wrote] = [new Map<string, string>(), new Set<string>()];
+    const soFar = { place, gone: given.gone, came, wrote };
+    const first = lookAt(steps, run, pass, soFar);
+    const without = (letGo: ReadonlyMap<string, string>) =>
+      lookAt(steps, run, pass, { ...soFar, came: new Map([...came, ...letGo]) }).open;
     // Another pass may have promoted to them since this one read, and then the step is still to do.
     const once: string[] = [];
     type Settled = (typeof settled)[number];
@@ -249,17 +258,17 @@ export async function doOpen(
       settled.push({ runId: run.id, step, kind, result, message, ...stood });
       came.set(step, result);
     };
-    for (const step of gone) settles(step, "message", "sent");
-    for (const { id: step, kind, longest } of passed)
+    for (const step of first.gone) settles(step, "message", "sent");
+    for (const { id: step, kind, longest } of first.passed)
       settles(step, kind as FlowStep["kind"], longest === undefined ? "not_sent" : "failed");
-    for (const { step, ...due } of open) {
+    for (const { step, ...due } of first.open) {
       if (!given.serves(due.after) || !taking.hasRoom(step)) continue;
-      const answer = await answerOf(step, due.came, run, pass);
+      const answer = await answerOf({ step, came: due.came }, run, pass, without);
       if (answer === "held") continue;
       const said = answer === "goes" ? await reminded.by(run, step, steps.steps) : null;
       const over = answer === "goes" ? promotions.over(run, step) : null;
       if (said === "queued" || (said === null && over === "waits")) continue;
-      if (over !== null || said === "sent") {
+      if (over !== null || said === "sent" || answer === "let_go") {
         settles(step.id, "message", "not_sent");
         continue;
       }
@@ -277,8 +286,7 @@ export async function doOpen(
       if (answer === "goes" && isPromotional(step)) once.push(step.id);
       if (message !== null) wrote.add(onceBy(step) ?? message.kind);
     }
-    const reached = { step: first.standsAt, left: first.left, from: run.from };
-    const after = lookAt(steps, nowOf(run, { flow: steps, gone: given.gone, now }, came, wrote), reached, pass);
+    const after = lookAt(steps, run, pass, { ...soFar, place: { ...place, step: first.standsAt, left: first.left } });
     if (first.ended !== null || after.ended !== null)
       ended.push({ runId: run.id, outcome: first.ended ?? after.ended ?? "done", once, ...stood });
     else if (
@@ -424,11 +432,11 @@ export function enteredIn(pass: Pass, flow: FlowToRun, source: Source, { from, t
 export function hasHourCome(pass: Pass, flow: FlowToRun | null, source: Source): boolean {
   const { city } = source.reads(pass, () => "NULL");
   if (reminderHourCame(city, 1, pass.hours, pass.now) !== null) return true;
+  if (flow === null) return false;
   // A call is placed in hours of its own (../calls/placing-calls.ts).
-  const isNextDay = goesNextDay(pass);
   const asksNone = (step: Action) =>
-    step.goes === "any_time" || step.kind === "call" || (isNextDay && isPromotional(step));
-  return flow !== null && servedBy(pass, flow, source).some(({ wait }) => doneAfter(flow, wait).some(asksNone));
+    step.goes === "any_time" || step.kind === "call" || isLookedAtAnyHour(step, flow, pass);
+  return servedBy(pass, flow, source).some(({ wait }) => doneAfter(flow, wait).some(asksNone));
 }
 
 /** One job's pass over a flow: the messages it wrote, for the queue. With nothing that may go yet it reads nothing. */
