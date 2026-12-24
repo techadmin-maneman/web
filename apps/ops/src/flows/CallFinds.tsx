@@ -60,7 +60,7 @@ interface AskBoxesProps {
 /** One answer's boxes in its row: its name and its type, and beneath them the choices of a list. */
 function AskBoxes({ control, typed, type, areChoices }: AskBoxesProps) {
   const [named, listed] = controlsOf(control, areChoices);
-  useTyped("answer", JSON.stringify(typed));
+  useTyped("answer", JSON.stringify(typed), control.id);
   return (
     <span className={styles.answer}>
       <TextInput
@@ -340,7 +340,7 @@ interface TriesBoxesProps {
 
 function TriesBoxes({ control, typed, type, areHours }: TriesBoxesProps) {
   const [most, apart] = controlsOf(control, areHours);
-  useTyped("tries", JSON.stringify(typed));
+  useTyped("tries", JSON.stringify(typed), control.id);
   return (
     <span className={styles.boxes}>
       <span className={styles.pair}>

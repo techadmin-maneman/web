@@ -187,7 +187,9 @@ export function CallDrawer({ page, step, title, above, remove }: Props) {
   const [isTesting, setTesting] = useState(false);
   const approver = useRef<HTMLButtonElement>(null);
   const tester = useRef<HTMLButtonElement>(null);
-  const { leave, within, question } = useUnsaved();
+  const { leave, close, within, question } = useUnsaved(() => {
+    page.choose(null);
+  });
   const endTest = () => {
     setTesting(false);
     giveBack(tester);
@@ -240,11 +242,7 @@ export function CallDrawer({ page, step, title, above, remove }: Props) {
       title={title}
       sub={page.flow.name}
       foot={loaded.state === "loading" || !hasFoot ? undefined : foot}
-      onClose={() => {
-        leave(() => {
-          page.choose(null);
-        });
-      }}
+      onClose={close}
     >
       {above}
       {call?.calls_on === false && (

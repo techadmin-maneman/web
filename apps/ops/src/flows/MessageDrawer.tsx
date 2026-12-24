@@ -59,7 +59,7 @@ function LabelBox(props: {
   readonly type: (typed: string) => void;
 }) {
   const { control, language, longest, typed, type } = props;
-  useTyped(language, typed);
+  useTyped(language, typed, control.id);
   return (
     <TextInput
       {...control}
@@ -239,7 +239,9 @@ export function MessageDrawer({ page, said, title, above, isLocked, rows, remove
   const [sentTo, setSentTo] = useState<string | null>(null);
   const approver = useRef<HTMLButtonElement>(null);
   const tester = useRef<HTMLButtonElement>(null);
-  const { leave, within, question } = useUnsaved();
+  const { leave, close, within, question } = useUnsaved(() => {
+    page.choose(null);
+  });
   const endTest = (who: string | null) => {
     setSentTo(who);
     setTesting(false);
@@ -292,11 +294,7 @@ export function MessageDrawer({ page, said, title, above, isLocked, rows, remove
       title={title}
       sub={page.flow.name}
       foot={loaded.state === "loading" || !(offers(words) || remove !== undefined) ? undefined : foot}
-      onClose={() => {
-        leave(() => {
-          page.choose(null);
-        });
-      }}
+      onClose={close}
     >
       {above}
       {message?.locked === true && !isLocked && <LockedElsewhere />}

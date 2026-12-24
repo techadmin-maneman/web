@@ -1,8 +1,22 @@
-// What is typed in a step's drawer and not saved yet: each open box tells its drawer, which asks before it is left for
-// good, by its cross or for the drawer its foot opens in its place.
+// What is typed in a step's drawer and not saved yet: each open box tells its drawer, which asks before it is lost: as
+// the drawer is left, by its cross, by Back or for the drawer its foot opens in its place, or by Escape in the box.
 
+import { AskFirst } from "@maneman/ui/ask-first";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
-import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { Held } from "@maneman/ui/hold-open";
+import { backAfterSheets, enterSheet } from "@maneman/ui/sheetHistory";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { said as copy } from "../content/said.ts";
 
 /** What a box holds: the words in a language, or a part of a call that both share. */
@@ -13,10 +27,11 @@ type Tell = (box: string, what: What | null) => void;
 
 const Typing = createContext<Tell>(() => undefined);
 
-/** Tells the drawer whether the box this is called in holds other than it opened with. */
-export function useTyped(what: What, typed: string): void {
+/** Tells the drawer whether the box this is called in holds other than it opened with; `id` is the box's in a row. */
+export function useTyped(what: What, typed: string, id?: string): void {
   const tell = useContext(Typing);
-  const box = useId();
+  const own = useId();
+  const box = id ?? own;
   const [first] = useState(typed);
   const isChanged = typed !== first;
   useEffect(() => {
@@ -47,40 +62,108 @@ export function useTypedIn(): readonly [ReadonlySet<What>, Tell] {
 
 export const TypedIn = Typing.Provider;
 
-/**
- * `leave` does what leaves the drawer, once asked where something typed would be lost; `within` holds its boxes, and
- * `question` is what asks, drawn after the drawer's rows so none of them moves.
- */
-export function useUnsaved() {
-  const boxes = useRef(new Map<string, What>());
-  const [left, setLeft] = useState<{ readonly what: readonly What[]; readonly go: () => void } | null>(null);
-  const tell = useMemo<Tell>(
-    () => (box, what) => {
-      if (what === null) boxes.current.delete(box);
-      else boxes.current.set(box, what);
-    },
-    [],
-  );
-  const leave = (go: () => void) => {
-    const typed = new Set(boxes.current.values());
-    if (typed.size === 0) go();
-    else setLeft({ what: WHATS.filter((each) => typed.has(each)), go });
-  };
-  const within = (children: ReactNode) => <Typing value={tell}>{children}</Typing>;
-  const question = left !== null && (
+interface Left {
+  readonly what: readonly What[];
+  readonly go: () => void;
+}
+
+/** The question itself, drawn in the drawer, which tells `isHeld` whether anything in it is on its way. */
+function Question(props: {
+  readonly left: Left | null;
+  readonly isHeld: RefObject<boolean>;
+  readonly onAnswer: () => void;
+}) {
+  const { left, isHeld, onAnswer } = props;
+  const held = useContext(Held);
+  useLayoutEffect(() => {
+    isHeld.current = held;
+  });
+  if (left === null) return null;
+  return (
     <ConfirmSheet
       title={copy.unsaved.asks}
       body={copy.unsaved.body(left.what.map((each) => copy.unsaved.of[each]))}
       yes={copy.unsaved.yes}
       no={copy.unsaved.no}
       onYes={() => {
-        setLeft(null);
+        onAnswer();
         left.go();
       }}
-      onNo={() => {
+      onNo={onAnswer}
+    />
+  );
+}
+
+/**
+ * `leave` does what leaves the drawer, once asked where something typed would be lost; `within` holds its boxes, and
+ * `question` is what asks, drawn after the drawer's rows so none of them moves. `closes` closes the drawer, and the
+ * `close` given back does so once asked, as its cross and Escape do.
+ */
+export function useUnsaved(closes: () => void) {
+  const closing = useRef(closes);
+  useLayoutEffect(() => {
+    closing.current = closes;
+  });
+  const isHeld = useRef(false);
+  const [left, setLeft] = useState<Left | null>(null);
+  const { tell, leave, askFirst } = useMemo(() => {
+    const boxes = new Map<string, What>();
+    let leaveHistory: (() => void) | null = null;
+    const ask = (typed: Iterable<What>, go: () => void) => {
+      const whats = new Set(typed);
+      if (whats.size === 0) go();
+      else setLeft({ what: WHATS.filter((each) => whats.has(each)), go });
+    };
+    const leaveAll = (go: () => void) => {
+      ask(boxes.values(), go);
+    };
+    // Back leaves the page, and the drawer with it. While something is typed it has an entry of its own to step off, so
+    // it can ask first; while something is on its way it does nothing, as the cross does.
+    const onBack = () => {
+      if (!isHeld.current) {
+        leaveAll(() => {
+          closing.current();
+          backAfterSheets();
+        });
+      }
+      return true;
+    };
+    return {
+      leave: leaveAll,
+      tell: (box: string, what: What | null) => {
+        if (what === null) boxes.delete(box);
+        else boxes.set(box, what);
+        if (boxes.size > 0) leaveHistory ??= enterSheet(() => undefined, onBack);
+        else {
+          leaveHistory?.();
+          leaveHistory = null;
+        }
+      },
+      askFirst: (row: HTMLElement, putBack: () => void) => {
+        const inRow = [...boxes].filter(([box]) => row.querySelector(`[id="${box}"]`) !== null);
+        ask(
+          inRow.map(([, what]) => what),
+          putBack,
+        );
+      },
+    };
+  }, []);
+  const within = (children: ReactNode) => (
+    <Typing value={tell}>
+      <AskFirst value={askFirst}>{children}</AskFirst>
+    </Typing>
+  );
+  const question = (
+    <Question
+      left={left}
+      isHeld={isHeld}
+      onAnswer={() => {
         setLeft(null);
       }}
     />
   );
-  return { leave, within, question };
+  const close = () => {
+    leave(closes);
+  };
+  return { leave, close, within, question };
 }

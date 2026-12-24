@@ -110,7 +110,7 @@ const step = {
 } as unknown as Extract<FlowStep, { kind: "call" }>;
 const open = async (call: CallStanding | null) => {
   kept = call;
-  const flow = { id: "after_demo", name: "After the demo", definition: { steps: [step] } };
+  const flow = { id: "after_demo", name: "After the demo", awaiting_yes: {}, definition: { steps: [step] } };
   const shown = { flow, editing: null, reread, choose: leave } as unknown as FlowPage;
   await act(async () => {
     root.render(createElement(CallDrawer, { page: shown, step, title: "First call", above: null, remove: undefined }));
@@ -244,6 +244,20 @@ describe("what is typed in a call's drawer and not saved", () => {
     expect(buttonsOf(copy.approve.both)).toEqual([]);
     await press(copy.unsaved.yes);
     expect(buttonsOf(copy.approve.both)).toHaveLength(1);
+  });
+
+  it.each(BOXES)("is asked about before Escape puts it back: %s", async (_, at, value, asks) => {
+    await open(draft);
+    await type(at, value);
+    await act(async () => {
+      typed()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      await answered();
+    });
+    expect(text()).toContain(asks);
+    expect(typed()?.value).toBe(value);
+    await press(copy.unsaved.yes);
+    expect(typed()).toBeNull();
+    expect(leave).not.toHaveBeenCalled();
   });
 
   it("is asked about before a test takes the drawer's place", async () => {
