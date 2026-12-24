@@ -28,7 +28,8 @@ surfaces, so this one stands under the console, where most of the change is.
    page, a record or a brief says something else, the standard wins.
 2. **What it changes in the records above:**
    - 0071: only money, stock, messages and permanent acts ask first. Everything else saves at once, with one message at
-     the foot and Undo. No change is reviewed and then confirmed.
+     the foot and Undo. No change is reviewed and then confirmed. A question asked today that no list names, such as the
+     one before a colleague's role or a service's access is taken away, stays.
    - 0077: the text styles are eight: display, page title, section, card, body, secondary, caption and figure.
    - 0212: a value changes in a step in the right drawer, or a sheet on a phone. The message at the foot says it saved.
      A removal that can be put back goes at once, with Undo; one that cannot asks first, in the drawer.
