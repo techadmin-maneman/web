@@ -5990,46 +5990,6 @@
    "automate": "test"
   },
   {
-   "id": "M539",
-   "class": "layout",
-   "triggers": [
-    "ui"
-   ],
-   "check": "automated",
-   "text": "words that come beside a row's buttons move and cover nothing at the widths between the two designs either (1420, 1280, 1100, 1024), before the buttons load, refused and too late: the row's, the next row's and each button's places are equal before and after",
-   "source": "Review round 2 on b2c2fdaf7",
-   "added": "2026-12-24",
-   "ref": "e2e/ops/tasks-call-asks.e2e.ts",
-   "automate": "test"
-  },
-  {
-   "id": "M540",
-   "class": "layout",
-   "triggers": [
-    "ui"
-   ],
-   "check": "automated",
-   "text": "what takes the place of a row's buttons stands in the middle of the row and keeps its height, on every page that shows the row (Tasks and the client's page), one line of words or two",
-   "source": "Review round 2 on b2c2fdaf7",
-   "added": "2026-12-24",
-   "ref": "e2e/ops/tasks-call-asks.e2e.ts",
-   "automate": "test"
-  },
-  {
-   "id": "M541",
-   "class": "logic",
-   "triggers": [
-    "code",
-    "data"
-   ],
-   "check": "automated",
-   "text": "whatever ends a thing that never happened (stopped, dropped, passed, refused) gives the result that says it never happened, before and after a yes; no path falls through to the one that says we tried",
-   "source": "Review round 2 on b2c2fdaf7",
-   "added": "2026-12-24",
-   "ref": "test/worker/calls/call-asks.test.ts",
-   "automate": "test"
-  },
-  {
    "id": "M542",
    "class": "state",
    "triggers": [
@@ -6052,6 +6012,68 @@
    "check": "automated",
    "text": "a sentence for something gone (a 404) is true of every way it can have gone, somebody's answer an hour ago included",
    "source": "Review round 2 on b2c2fdaf7",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/tasks-call-asks.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M544",
+   "class": "layout",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a sentence longer than a row's buttons stands on a line of its own beneath the row, as Snoozed's does, never beside them; no part of the row moves, by a mouse and by a finger (hasTouch, 44 px buttons), at 1440, 1280, 1024, 820 and 601",
+   "source": "Review round 3 on 88f766111",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/tasks-call-asks.e2e.ts",
+   "automate": "test",
+   "merged": [
+    "M539"
+   ]
+  },
+  {
+   "id": "M545",
+   "class": "layout",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a table's column of actions holds every button it can have, at a finger's size too, inside its own padding: measured at each width with a table",
+   "source": "Review round 3 on 88f766111",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/tasks-call-asks.e2e.ts",
+   "automate": "test",
+   "merged": [
+    "M540"
+   ]
+  },
+  {
+   "id": "M546",
+   "class": "logic",
+   "triggers": [
+    "code",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a result written from several places is held by one table of every way the thing ends, happened before or never, still at its step or gone from it: one that never happened says so, one that did keeps what it came to, and who was taken off the step goes on",
+   "source": "Review round 3 on 88f766111",
+   "added": "2026-12-24",
+   "ref": "test/worker/calls/how-asked-calls-end.test.ts",
+   "automate": "test",
+   "merged": [
+    "M541"
+   ]
+  },
+  {
+   "id": "M547",
+   "class": "state",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a line, box or row whose words load by themselves comes with them, never empty first: the Suspense stands around the frame, not inside it",
+   "source": "Worker's own look, 24 Dec 2026",
    "added": "2026-12-24",
    "ref": "e2e/ops/tasks-call-asks.e2e.ts",
    "automate": "test"
