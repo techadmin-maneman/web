@@ -7,7 +7,7 @@
 // or a city needs for its own visits is never offered to another. Loose units count where they are used from, but only
 // whole SKUs can be sent, so a kit is met by whole ones.
 
-import { neededDays, type Brings } from "./stock-days.ts";
+import { firstLack, neededDays, type Brings } from "./stock-days.ts";
 import {
   firstShort,
   inTurn,
@@ -58,6 +58,7 @@ class Working {
   private readonly heldAt: ReadonlyMap<string, number>;
   private readonly uses: readonly Use[];
   private readonly kitOf: ReadonlyMap<Use, PlaceAt | null>;
+  private readonly ofKit: ReadonlyMap<string | undefined, Use[]>;
   private readonly cityOf: ReadonlyMap<Use, string | null>;
 
   constructor(code: string, size: number, at: Standing, own: Pick<Standing, "held" | "coming" | "uses">) {
@@ -67,6 +68,7 @@ class Working {
     this.heldAt = new Map(own.held.map((row) => [row.place, Math.max(0, row.quantity)]));
     this.uses = own.uses;
     this.kitOf = new Map(own.uses.map((use) => [use, kitOf(at, use)]));
+    this.ofKit = Map.groupBy(own.uses, (use) => this.kitOf.get(use)?.id);
     this.cityOf = new Map(own.uses.map((use) => [use, cityOf(at, use)]));
     this.pool = own.coming.map((each) => ({ ...each, left: each.free, row: null, suggested: false }));
     // A transfer is listed until it arrives, whether or not anyone is short of it.
@@ -194,8 +196,8 @@ class Working {
     return sum(this.pool, (each) => (!each.suggested && each.kind === kind && ids.includes(each.to) ? each.free : 0));
   }
 
-  private usesOfKit(kit: string): Use[] {
-    return this.uses.filter((use) => this.kitOf.get(use)?.id === kit);
+  private usesOfKit(kit: string): readonly Use[] {
+    return this.ofKit.get(kit) ?? [];
   }
   private usesOfCity(city: string | null): Use[] {
     return this.uses.filter((use) => this.cityOf.get(use) === city);
@@ -376,11 +378,7 @@ class Working {
 
   /** The first day a city is still short, with every row so far counted. */
   private stillShort(city: string | null): string | null {
-    const stock = this.stockOf(city);
-    const next = { row: null, amount: 0, coming: false, toKit: null };
-    return (
-      neededDays<unknown>({ ...stock, brings: [...stock.brings, next] }).find(({ row }) => row === null)?.day ?? null
-    );
+    return firstLack(this.stockOf(city));
   }
 
   /** Names who needs each row, and from which day, once every city is met. */
@@ -414,9 +412,10 @@ class Working {
       amount: (supplier === undefined ? skus : orderQuantity(skus, supplier.packSize, supplier.minimum)) * this.size,
       leadDays: supplier?.leadDays ?? null,
     });
+    // What it is raised by, to a minimum or a whole SKU, puts nothing else off.
     this.shares.push({
       row: () => row,
-      amount: row.amount,
+      amount: wanted,
       coming: false,
       city,
       kit: null,

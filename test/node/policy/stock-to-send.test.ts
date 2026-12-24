@@ -274,7 +274,7 @@ describe("the day it is needed", () => {
     ]);
   });
 
-  it("is a kit's own for what is still to be sent to it, while what is on its way does for the city", () => {
+  it("is when its city runs short, where what it uses of the stockroom's is what another kit is to have", () => {
     const moves = pieces({
       places: [...PLACES, at("kit-agra-2", "kit", "Agra")],
       size: 10,
@@ -289,7 +289,7 @@ describe("the day it is needed", () => {
     });
     expect(said(moves)).toEqual([
       ["coming-1", null, "room-agra", 10, 10],
-      ["transfer", "central", "kit-agra-2", 10, 20],
+      ["transfer", "central", "kit-agra-2", 10, 12],
     ]);
   });
 
@@ -514,6 +514,23 @@ describe("what a kit is brought", () => {
       ],
     });
     expect(said(moves)).toEqual([["coming-1", null, "room-agra", 1, 6]]);
+  });
+
+  it("does for its city after the stockroom's, where either would do", () => {
+    const moves = pieces({
+      coming: [
+        ["transfer", "kit-agra", 1],
+        ["transfer", "room-agra", 1],
+      ],
+      uses: [
+        [5, "Agra", 1],
+        [20, "Agra", 1],
+      ],
+    });
+    expect(said(moves).map((row) => [row[0], row[4]])).toEqual([
+      ["coming-2", 5],
+      ["coming-1", 20],
+    ]);
   });
 
   it("covers its city by all the kit has over, a parcel and a bottle from the stockroom together", () => {

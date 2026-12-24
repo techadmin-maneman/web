@@ -1,6 +1,6 @@
-// The day each transfer or order is needed (docs/decisions/0451-what-to-send-or-order.md, point 8): the first its kit or
-// its city runs short, with every row before it counted. Worked out once every city is met, for what a place gives to a
-// later city can bring forward the day it needs what is on its way to it.
+// The day each transfer or order is needed (docs/decisions/0451-what-to-send-or-order.md, point 8): the latest it can come
+// with every visit still met. Worked out once every city is met, for what a place gives to a later city can bring forward
+// the day it needs what is on its way to it.
 
 import type { Use } from "./stock-moves.ts";
 
@@ -35,230 +35,194 @@ export interface NeededBy<Row> {
   readonly day: string;
 }
 
+/** Days are places in the list of days with a visit; this is before the first. */
+const NONE = -1;
+
+/** A row and the day it comes. */
+interface Dated<Row> extends Brings<Row> {
+  /** The kit it goes to; null for the stockroom, which can send it on to any. */
+  readonly kit: string | null;
+  readonly inside: boolean;
+  /** Whether it is for the kit's own visits, and the first of them it is for. */
+  readonly forKit: boolean;
+  readonly own: number;
+  readonly at: number;
+  /** Who alone may use it, to see who is short without it. */
+  readonly only?: "kit" | "city";
+}
+interface Kit {
+  readonly id: string;
+  readonly has: number;
+  /** What its own visits use, by each day. */
+  readonly used: readonly number[];
+  /** What of all it is brought from outside its city they leave over: the city can use no more of that. */
+  readonly over: number;
+}
+/** The city's visits up to one day and its kits' up to another, which are not all met. */
+interface Unmet {
+  readonly city: number;
+  readonly kits: number;
+}
+
 const sum = <T>(rows: readonly T[], of: (row: T) => number): number => rows.reduce((all, row) => all + of(row), 0);
 
-/** What a city short on a day has of what one of its kits is brought, by day. */
-type Loans = ReadonlyMap<string, number>;
-/** A kit's row, the units before it, and the first day the kit draws on it and the first its city does. */
-type Dated<Row> = KitStock<Row>["brings"][number] & {
-  readonly from: number;
-  place: string | null;
-  city: string | null;
-};
+/** What a kit's visits up to a day use over all that they, or the city's up to its own day, can have of the kit's. */
+function lackOf(kit: Kit, rows: readonly Dated<unknown>[], day: number, city: number): number {
+  if (day === NONE && city === NONE) return 0;
+  // Read for every two days and every row put off, so it makes no lists.
+  let [reached, brought] = [0, 0];
+  for (const row of rows) {
+    const byCity = row.only !== "kit" && city !== NONE && (row.inside || city >= row.at);
+    if (row.only !== "city" && day >= row.at) reached += row.amount;
+    else if (byCity && row.forKit && !row.inside) brought += row.amount;
+    else if (byCity) reached += row.amount;
+  }
+  return (kit.used[day] ?? 0) - kit.has - reached - Math.min(kit.over, brought);
+}
 
-const usedBy = (uses: readonly Use[], day: string) => sum(uses, (use) => (use.day <= day ? use.quantity : 0));
-const LAST = "9";
+/** A city's visits against what it holds and what comes, for any days the rows come. */
+class CityDays<Row> {
+  readonly days: readonly string[];
+  readonly rows: Dated<Row>[];
+  private readonly stock: CityStock<Row>;
+  private readonly kits: readonly Kit[];
+  /** What the visits met from no kit use, by each day. */
+  private readonly used: readonly number[];
+  private readonly kept = new Map<
+    string,
+    { readonly rows: readonly Dated<Row>[]; readonly most: readonly (readonly number[])[] }
+  >();
+  /** What is lacking even with every row there from the start, which no day can mend. */
+  private readonly always: readonly (readonly number[])[];
 
-/**
- * A kit's rows, each dated by its own visits and by what its city has of them. The kit uses what it holds first, then
- * its rows in order. What its city's places hold or send it is the city's already, so a loan is only of the others.
- */
-function kitRows<Row>({ has, uses, brings }: KitStock<Row>, own: number, loans: Loans): Dated<Row>[] {
-  const waiting = [...brings];
-  const rows: Dated<Row>[] = [];
-  const take = (row: (typeof waiting)[number], at: Partial<Dated<Row>>) => {
-    waiting.splice(waiting.indexOf(row), 1);
-    rows.push({ ...row, from: sum(rows, (each) => each.amount), place: null, city: null, ...at });
-  };
-  const events = [
-    ...uses.map(({ day, quantity }) => ({ day, amount: quantity, of: "place" as const })),
-    ...[...loans].map(([day, amount]) => ({ day, amount, of: "city" as const })),
-  ].sort((a, b) => a.day.localeCompare(b.day));
+  constructor(stock: CityStock<Row>) {
+    this.stock = stock;
+    this.days = [...new Set(stock.uses.map((use) => use.day))].sort();
+    this.kits = stock.kits.map(({ id, has, uses, brings }) => {
+      const brought = sum(brings, (each) => (each.inside ? 0 : each.amount));
+      const forCity = stock.brings.filter((each) => each.toKit === id);
+      const left = has + sum([...brings, ...forCity], (each) => each.amount) - sum(uses, (use) => use.quantity);
+      return { id, has, used: this.usedBy(uses), over: Math.max(0, Math.min(brought, left)) };
+    });
+    this.used = this.usedBy(stock.uses).map((all, day) => all - sum(this.kits, ({ used }) => used[day] ?? 0));
+    this.rows = [
+      ...stock.brings.map((each) => {
+        const kit = this.kits.find(({ id }) => id === each.toKit)?.id ?? null;
+        return { ...each, kit, inside: false, forKit: false, own: this.days.length, at: 0 };
+      }),
+      ...stock.kits.flatMap((kit) => this.rowsOf(kit)),
+    ];
+    this.always = this.lacking(this.rows);
+  }
 
-  let used = 0;
-  let lent = 0;
-  for (const { day, amount, of } of events) {
-    const before = Math.max(0, used - has) + lent;
-    if (of === "place") used += amount;
-    else lent += amount;
-    const drawn = Math.max(0, used - has) + lent;
-    if (drawn === before) continue;
-    for (;;) {
-      const next = of === "place" ? waiting[0] : waiting.find((row) => !row.inside);
-      const come = sum(rows, (row) => (of === "place" || !row.inside ? row.amount : 0));
-      if (next === undefined || come >= (of === "place" ? drawn : Math.max(0, used - own) + lent)) break;
-      take(next, { [of]: day });
+  private usedBy(uses: readonly Use[]): number[] {
+    return this.days.map((day) => sum(uses, (use) => (use.day <= day ? use.quantity : 0)));
+  }
+
+  /** A kit's rows, each for the first of its own visits that what it holds and the rows before do not meet. */
+  private rowsOf({ id, has, uses, brings }: KitStock<Row>): Dated<Row>[] {
+    const used = this.usedBy(uses);
+    let cover = has;
+    return brings.map((each) => {
+      const first = used.findIndex((units) => units > cover);
+      cover += each.amount;
+      return { ...each, kit: id, forKit: true, own: first === NONE ? this.days.length : first, at: 0 };
+    });
+  }
+
+  /**
+   * What is lacking for the city's visits up to one day and its kits' up to the same or a later one, for every two days.
+   * The city's visits can use what is anywhere in it; a kit's, what is in the kit or can be sent on from the stockroom.
+   * Where no two days lack any, every visit can be met.
+   */
+  private lacking(rows: readonly Dated<Row>[]): number[][] {
+    const { size, has } = this.stock;
+    const toRoom = rows.filter((row) => row.kit === null);
+    const units = this.days.map((_, day) => sum(toRoom, (row) => (row.at <= day ? row.amount : 0)));
+    // A kit is sent whole SKUs, so its own visits take a whole one for any part they lack.
+    const whole = this.days.map((_, day) =>
+      sum(toRoom, (row) => (row.at <= day ? Math.floor(row.amount / size) * size : 0)),
+    );
+    const most = this.kits.map((kit) => this.mostOf(kit, rows));
+    return [NONE, ...this.days.keys()].map((city, nth) =>
+      this.days.map((_, day) => {
+        if (day < city) return 0;
+        const lacks = (of: (lack: number) => number) => sum(most, (kit) => of(kit[nth]?.[day] ?? 0));
+        if (city === NONE) return lacks((lack) => Math.ceil(lack / size) * size) - (whole[day] ?? 0);
+        return (this.used[city] ?? 0) + lacks((lack) => lack) - has - (units[day] ?? 0);
+      }),
+    );
+  }
+  /** The most a kit's visits lack up to each day, for the city's up to each; kept while its own rows are the same. */
+  private mostOf(kit: Kit, all: readonly Dated<Row>[]): readonly (readonly number[])[] {
+    const rows = all.filter((row) => row.kit === kit.id);
+    const kept = this.kept.get(kit.id);
+    if (kept?.rows.length === rows.length && kept.rows.every((row, nth) => row === rows[nth])) return kept.most;
+    const most = [NONE, ...this.days.keys()].map((city) => {
+      let lack = lackOf(kit, rows, NONE, city);
+      return this.days.map((_, day) => (lack = Math.max(lack, lackOf(kit, rows, day, city))));
+    });
+    if (all === this.rows || kept === undefined) this.kept.set(kit.id, { rows, most });
+    return most;
+  }
+
+  /** The visits not met with the rows as they are, those no day could meet left out. */
+  private unmet(rows: readonly Dated<Row>[]): Unmet[] {
+    return this.lacking(rows).flatMap((of, nth) =>
+      of.flatMap((units, kits) =>
+        units > Math.max(0, this.always[nth]?.[kits] ?? 0) ? [{ city: nth + NONE, kits }] : [],
+      ),
+    );
+  }
+  private with(row: Dated<Row>, change: Partial<Dated<Row>>): Dated<Row>[] {
+    return this.rows.map((each) => (each === row ? { ...each, ...change } : each));
+  }
+
+  /** The first day a visit is not met even with every row there from the start. */
+  firstLack(): string | null {
+    const firsts = this.always.map((of) => of.findIndex((units) => units > 0)).filter((day) => day !== NONE);
+    return this.days[Math.min(...firsts)] ?? null;
+  }
+
+  /** Puts a row off as far as it can be, no later than the kit's own visit it is for. */
+  putOff(row: Dated<Row>): void {
+    const does = (day: number) => this.unmet(this.with(row, { at: day })).length === 0;
+    let [at, last] = [does(row.own) ? row.own : 0, row.own];
+    while (at < last) {
+      const later = Math.ceil((at + last) / 2);
+      if (does(later)) at = later;
+      else last = later - 1;
     }
-    for (const row of rows)
-      if (row.from < drawn && row.from + row.amount > before && !(of === "city" && row.inside)) row[of] ??= day;
-  }
-  return [...rows, ...waiting.map((row) => ({ ...row, from: 0, place: null, city: null }))];
-}
-const comes = (row: Dated<unknown>) => [row.place ?? LAST, row.city ?? LAST].sort()[0] ?? LAST;
-
-/** What a kit is brought from outside its city, and what of that its city may have. */
-class KitDays<Row> {
-  private readonly loans = new Map<string, number>();
-  private readonly kit: KitStock<Row>;
-  readonly id: string;
-  /** What it holds and what its city's own places send it: the city's from the start. */
-  readonly own: number;
-  private readonly outside: number;
-  private readonly all: number;
-  rows: Dated<Row>[];
-
-  constructor(kit: KitStock<Row>) {
-    this.kit = kit;
-    this.id = kit.id;
-    this.own = kit.has + sum(kit.brings, (each) => (each.inside ? each.amount : 0));
-    this.outside = sum(kit.brings, (each) => (each.inside ? 0 : each.amount));
-    this.all = sum(kit.uses, (use) => use.quantity);
-    this.rows = kitRows(kit, this.own, this.loans);
+    this.rows[this.rows.indexOf(row)] = { ...row, at };
+    for (const kit of this.kits) if (kit.id === row.kit) this.mostOf(kit, this.rows);
   }
 
-  /** What its visits after a day, up to `last`, use of its own and lack: only the stockroom, or its own rows, make it up. */
-  keeps(day: string, last: string): number {
-    const own = Math.min(this.own, this.all) - Math.min(this.own, usedBy(this.kit.uses, day));
-    const lent = sum([...this.loans], ([on, amount]) => (on > day ? amount : 0));
-    return Math.max(0, own - lent) + this.lacks(last) - this.lacks(day);
+  /** Who is short without a row, and from when: the kit it goes to, the city, or both. */
+  neededBy(dated: Dated<Row>): NeededBy<Row>[] {
+    const { row, at, own, forKit, inside } = dated;
+    const need = (of: NeededBy<Row>["of"], day: number): NeededBy<Row>[] => {
+      const on = this.days[day];
+      return on === undefined ? [] : [{ row, of, day: on }];
+    };
+    if (!forKit) return need("city", at);
+    const ofCity = inside ? [] : this.unmet(this.with(dated, { only: "kit" })).filter(({ city }) => city !== NONE);
+    const city = Math.min(this.days.length, ...ofCity.map((each) => each.city));
+    const kit = Math.min(own, ...this.unmet(this.with(dated, { only: "city" })).map((each) => each.kits));
+    return [...need("place", city === at ? kit : at), ...need("city", city)];
   }
-  /** What it uses, by a day, of what comes from outside. */
-  usesOutside(day: string): number {
-    return Math.min(this.outside, Math.max(0, usedBy(this.kit.uses, day) - this.own));
-  }
-  /** What it lacks by a day with all it is brought. */
-  lacks(day: string): number {
-    return Math.max(0, usedBy(this.kit.uses, day) - this.own - this.outside);
-  }
-  private get lent(): number {
-    return sum([...this.loans.values()], (amount) => amount);
-  }
-  /** What it has over once its own visits are met. */
-  private get over(): number {
-    return Math.min(this.outside, this.own + this.outside - this.all) - this.lent;
-  }
-  /** What its city may have of what the kit is brought by a day already. */
-  spare(day: string): number {
-    const come = sum(this.rows, (row) => (!row.inside && comes(row) <= day ? row.amount : 0));
-    return Math.min(this.over, come - this.usesOutside(day) - this.lent);
-  }
-  /** The next row its city may have some of, and whether all it is brought is on its way already. */
-  next(day: string) {
-    const later = this.rows.filter((row) => !row.inside && comes(row) > day);
-    const [row] = later;
-    if (row === undefined || this.over <= 0) return null;
-    const amount = Math.min(this.over, row.amount);
-    return { kit: this, amount, coming: later.every((each) => each.coming), day: comes(row) };
-  }
-  lend(day: string, amount: number): void {
-    this.loans.set(day, (this.loans.get(day) ?? 0) + amount);
-    this.rows = kitRows(this.kit, this.own, this.loans);
-  }
-  /** Has back up to `most` of what its city had of it on a day; how much. */
-  takeBack(day: string, most: number): number {
-    const amount = Math.min(most, this.loans.get(day) ?? 0);
-    if (amount > 0) this.lend(day, -amount);
-    return amount;
-  }
-}
-
-/** What reaches a kit for its city: some of what the kit is brought, or a row sent to it where the city has no stockroom. */
-interface Loan<Row> {
-  kit: KitDays<Row> | null;
-  readonly day: string;
-  amount: number;
-  /** Whether a parcel had to come sooner for it. */
-  readonly sooner: boolean;
 }
 
 /** Who needs each row and from when, a kit or the city; a row nobody is short without is left out. */
-export function neededDays<Row>({ size, uses, has, kits, brings }: CityStock<Row>): NeededBy<Row>[] {
-  const each = kits.map((kit) => new KitDays(kit));
-  const needs: NeededBy<Row>[] = [];
-
-  // A kit short of any part of a SKU is sent a whole one, and what it is brought for a later visit is not the city's.
-  let whole = 0;
-  let units = has + sum(each, ({ own }) => own);
-  const days = [...new Set(uses.map((use) => use.day))].map((day) => ({
-    day,
-    lack: sum(each, (kit) => Math.ceil(kit.lacks(day) / size)) * size,
-    short: usedBy(uses, day) - sum(each, (kit) => kit.usesOutside(day)),
-  }));
-
-  // What a kit holds for a later visit the city may use sooner only where the stockroom can make it up. What reaches
-  // another kit cannot, so that is needed from the day the kit's own is used.
-  const toKits: Loan<Row>[] = [];
-  let toRoom = has;
-  const own = sum(each, (kit) => kit.own);
-  const usedFrom = (to: string, last: string) =>
-    days
-      .map(({ day, short }) => {
-        const got = sum(toKits, (loan) => (loan.day <= day ? loan.amount : 0));
-        return {
-          day,
-          amount: short + sum(each, (kit) => (kit.id === to ? 0 : kit.keeps(day, last))) - own - toRoom - got,
-        };
-      })
-      .find(({ amount }) => amount > 0) ?? { day: last, amount: 0 };
-
-  // Each time the city is short: what a kit is brought by then already, a parcel on its way, then one still to be sent.
-  // A kit's lack takes a whole SKU from the stockroom, which no other kit's can be.
-  const rest = [...brings];
-  let lenders: Loan<Row>[] = [];
-  let latest = "";
-  for (;;) {
-    const next = days.find(({ lack, short }) => lack > whole || short > units);
-    if (next === undefined) break;
-    if (next.day !== latest) lenders = [];
-    latest = next.day;
-    const wanted = next.short - units;
-    const from = wanted > 0 ? each.map((kit) => ({ kit, ...usedFrom(kit.id, next.day) })) : [];
-    const due = from
-      .map(({ kit, day, amount }) => ({ kit, from: day, amount: Math.min(amount, kit.spare(day)) }))
-      .find(({ amount }) => amount > 0);
-    const later = from
-      .flatMap(({ kit, day, amount }) => {
-        const row = kit.next(day);
-        return row === null || amount <= 0 ? [] : [{ ...row, from: day, amount: Math.min(amount, row.amount) }];
-      })
-      .sort((a, b) => a.day.localeCompare(b.day));
-    const other = later.find((lender) => lender.coming) ?? later[0];
-    const [room] = rest;
-    // Of two alike, the stockroom's where a kit's would have to come before the day the city is short.
-    const waits =
-      other !== undefined &&
-      other.from < next.day &&
-      room?.toKit === null &&
-      room.amount > 0 &&
-      room.coming === other.coming;
-    const before = next.lack <= whole && !waits && (other?.coming === true || room?.coming !== true);
-    const lender = wanted > 0 ? (due ?? (before || room === undefined ? other : undefined)) : undefined;
-    if (lender !== undefined) {
-      const { kit, from: day } = lender;
-      const loan = { kit, day, amount: Math.min(wanted, lender.amount), sooner: due === undefined };
-      kit.lend(day, loan.amount);
-      units += loan.amount;
-      // A parcel come sooner that has enough over does for the others that day, and theirs are left for later.
-      for (const other of loan.sooner ? lenders : []) {
-        if (!other.sooner || other.kit === kit || other.amount > kit.spare(other.day)) continue;
-        other.kit?.takeBack(other.day, other.amount);
-        kit.lend(other.day, other.amount);
-        other.kit = kit;
-      }
-      lenders.push(loan);
-      toKits.push(loan);
-      continue;
-    }
-    const taken = rest.shift();
-    if (taken === undefined) break;
-    const day = taken.toKit === null || wanted <= 0 ? next.day : usedFrom(taken.toKit, next.day).day;
-    needs.push({ row: taken.row, of: "city", day });
-    if (taken.toKit === null) toRoom += taken.amount;
-    else toKits.push({ kit: null, day, amount: taken.amount, sooner: true });
-    units += taken.amount;
-    whole += Math.floor(taken.amount / size) * size;
-    // What it brings over what the city is short by that day, the kits keep for later, the last to lend first.
-    for (const loan of lenders.toReversed()) {
-      const back = loan.kit?.takeBack(loan.day, Math.min(loan.amount, Math.max(0, units - next.short))) ?? 0;
-      loan.amount -= back;
-      units -= back;
-    }
-  }
-  const ofKits = each.flatMap(({ rows }) =>
-    rows.flatMap(({ row, place, city }): NeededBy<Row>[] => [
-      ...(place === null ? [] : [{ row, of: "place" as const, day: place }]),
-      ...(city === null ? [] : [{ row, of: "city" as const, day: city }]),
-    ]),
+export function neededDays<Row>(stock: CityStock<Row>): NeededBy<Row>[] {
+  const city = new CityDays(stock);
+  // Each is put off with those after it still there from the start, so the last to be put off comes soonest: what is on
+  // its way before what is still to be sent, then the stockroom's before a kit's, then what a kit needs soonest.
+  const soonest = [...city.rows].sort(
+    (a, b) => Number(b.coming) - Number(a.coming) || Number(a.kit !== null) - Number(b.kit !== null) || a.own - b.own,
   );
-  return [...ofKits, ...needs];
+  for (const row of soonest.toReversed()) city.putOff(row);
+  return city.rows.flatMap((row) => city.neededBy(row));
 }
+
+/** The first day a city is still short with all it holds and is to have. */
+export const firstLack = (stock: CityStock<unknown>): string | null => new CityDays(stock).firstLack();

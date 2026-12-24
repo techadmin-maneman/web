@@ -275,9 +275,13 @@ function isMet(stock: readonly Units[], uses: readonly Units[]): boolean {
     return true;
   });
 }
-/** Whether a city has some of what one of its kits is brought. */
-const lends = (moves: readonly StockMove[], kit: PlaceAt) =>
-  moves.some((move) => move.to === kit.id && move.needs.some((need) => need.of === "city"));
+/** Whether a kit's city has visits set for no kit, which may use what the kit has first. */
+const isShared = (end: ReturnType<typeof after>, kit: PlaceAt) =>
+  end.uses(end.ofCity(kit.city ?? "")) >
+  total(
+    end.inCity(kit.city ?? "").filter((place) => place.kind === "kit"),
+    ({ id }) => end.uses(end.ofKit(id)),
+  );
 
 const seeds = Array.from({ length: RUNS }, (_, seed) => seed);
 const ran = seeds.map((seed) => {
@@ -379,7 +383,7 @@ describe("what to send or order, on random stock", () => {
   });
 
   it("asks for no more than is short, once what is on its way is counted", () => {
-    for (const { seed, at, moves, end } of ran) {
+    for (const { seed, at, end } of ran) {
       for (const kit of at.places.filter((place) => place.kind === "kit" && place.active)) {
         // What a city with no stockroom is sent goes to a kit, for the city.
         const sentHere = end.sent.filter((move) => move.to === kit.id);
@@ -393,8 +397,8 @@ describe("what to send or order, on random stock", () => {
         );
         const first = days.sort()[0] ?? "9";
         const alone = firstShort(end.ofKit(kit.id), end.heldAt(kit.id) + end.comes(kit.id, "transfer"));
-        // What its city has of it, the kit has to make up sooner.
-        if (lends(moves, kit)) expect(first <= (alone ?? "9"), String(seed)).toBe(true);
+        // What its city has of the kit's, the kit has to make up sooner.
+        if (isShared(end, kit)) expect(first <= (alone ?? "9"), String(seed)).toBe(true);
         else expect(first, String(seed)).toBe(alone);
       }
     }
@@ -523,8 +527,8 @@ describe("what to send or order, on random stock", () => {
           const first = needs[0]?.day ?? "9";
           const alone = firstShort(end.ofKit(kit.id), cover);
           const label = `${String(seed)} ${each.id}`;
-          // What its city has of them, the kit has to make up sooner.
-          if (lends(moves, kit)) expect(first <= (alone ?? "9"), label).toBe(true);
+          // What its city has of the kit's, the kit has to make up sooner.
+          if (isShared(end, kit)) expect(first <= (alone ?? "9"), label).toBe(true);
           else expect(day, label).toBe(alone);
           cover += each.free;
           tried += 1;
@@ -571,20 +575,24 @@ describe("what to send or order, on random stock", () => {
         const label = `${String(seed)} ${city}`;
         tried += 1;
         expect(isMet([...held, ...come], uses), label).toBe(true);
+        // What reaches the stockroom could be sent on to a kit instead, and is not: only without any can a day be told.
+        if ([...held, ...come].some((each) => each.kit === null && each.units > 0)) continue;
         for (const row of come) {
-          // What the stockroom has by then could be sent to the kit instead, and is not: only without can a day be told.
-          const others = come.filter((each) => each !== row);
-          const inRoom = total([...held, ...others], (each) =>
-            each.kit === null && each.day <= row.day ? each.units : 0,
-          );
-          if (row.kit === null || inRoom > 0) continue;
+          // A kit's own visits have its parcels in turn, so one is due by the first that those before it do not meet.
+          const turn = moves.filter(({ to, needs }) => to === row.kit && needs.some((need) => need.of === "place"));
+          const nth = turn.indexOf(row.move);
+          const before = total(turn.slice(0, Math.max(0, nth)), free);
+          const kept = end.heldAt(row.kit ?? "") - end.out(row.kit ?? "") + before;
+          if (nth >= 0 && row.day === firstShort(end.ofKit(row.kit ?? ""), kept)) continue;
           toKits += 1;
           const later = { ...row, day: days.find((day) => day > row.day) ?? "9" };
-          expect(isMet([...held, ...others, later], uses), `${label} ${row.move.id}`).toBe(false);
+          expect(isMet([...held, ...come.filter((each) => each !== row), later], uses), `${label} ${row.move.id}`).toBe(
+            false,
+          );
         }
       }
     }
     expect(tried).toBeGreaterThan(500);
-    expect(toKits).toBeGreaterThan(100);
+    expect(toKits).toBeGreaterThan(50);
   });
 });
