@@ -8,7 +8,8 @@ import { aheadOf } from "../../policy/flow-place-by.ts";
 import { holdsPlace } from "../../policy/flow-place.ts";
 import type { OpenRun } from "./open-runs.ts";
 import type { FlowToRun, Pass } from "./pass.ts";
-import { placeSet, stepOf, versionOf } from "./runs.ts";
+import { isOfReplacedSql } from "./made-facts.ts";
+import { NO_PLACE, placeSet, stepOf, versionOf } from "./runs.ts";
 import { loadFlows } from "./timed.ts";
 
 /** The run and the step of each one given. */
@@ -61,6 +62,20 @@ export async function followVisits(
       .bind(given, now.toISOString()),
   ]);
 }
+
+/**
+ * Ends the runs of flows ops made about a visit another took the place of: that starts a run of its own, as a visit moved.
+ * `people` are those something was told of; null for everyone.
+ */
+export const endReplaced = (db: D1Database, people: readonly string[] | null, now: Date): Promise<unknown> =>
+  db
+    .prepare(
+      `UPDATE flow_runs SET ended_at = ?2, outcome = 'left', ${NO_PLACE}
+       WHERE ended_at IS NULL AND ${people === null ? "?1 IS NULL" : "person_id IN (SELECT value FROM json_each(?1))"}
+         AND flow_id IN (SELECT f.id FROM flows f WHERE f.made_at IS NOT NULL) AND ${isOfReplacedSql("flow_runs")}`,
+    )
+    .bind(people === null ? null : JSON.stringify(people), now.toISOString())
+    .run();
 
 interface Uncalled {
   readonly run: string;

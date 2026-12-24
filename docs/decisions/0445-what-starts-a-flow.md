@@ -62,11 +62,15 @@ promoted to by each.
    a wait of hours before the visit is no such reminder, so two flows may each send one. Where ops keep both flows on each
    says its own of the rest. A message refused in the one flow that has a visit is told to Care, as in any flow.
    A flow of ops' own that starts anew as a visit is moved counts its own earlier run too, by the same step. A promotional
-   message is no reminder: it neither counts as another flow's nor gives way to one, and has the day's limit alone.
+   message is no reminder: it neither counts as another flow's reminder nor gives way to one, and has the day's limit. One
+   of the code's messages, whatever it says, gives way to the same one of another flow's that evening.
    As a message ops wrote is sent, it is dropped where a later run of its flow about the same thing has said it since, and
    where a visit that was booked or moved is called off by then, unless its step is one the flow comes to by that: a
-   fall-off, or a check before it. The code's messages in a flow of ops' own are dropped so too.
-   A visit that takes another's place, as a late move makes, is the same visit: one reminder of the old holds the new.
+   fall-off, or the way a check before it takes where the visit was called off. The code's messages in a flow of ops' own
+   are dropped so too.
+   A visit that takes another's place, as a late move makes, is the same visit: one reminder of the old holds the new. So
+   the first is not called off, whatever its row says: in a flow of ops' own its run ends and says nothing more, and the
+   new one starts the flow as a visit moved.
    A flow switched on again takes whoever started meanwhile, one of ops' own up to 48 hours back, but for those another
    flow took: those in a run of it by the same start, whatever starts it had when (`flows.had_by`). Whoever no other took
    is taken. A service due and free visits ending have a day that is worked out and moves with ops' figures, so for those

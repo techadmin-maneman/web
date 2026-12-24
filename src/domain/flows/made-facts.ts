@@ -25,6 +25,15 @@ export const VISIT_JOIN = `LEFT JOIN appointments a ON a.deleted_at IS NULL AND 
     WHEN 'refund' THEN (SELECT paid.appointment_id FROM refunds back JOIN payments paid ON paid.id = back.payment_id
       WHERE back.id = r.subject_id) END`;
 
+/** Whether another visit took the place of the visit `a`, as a late move makes: called off, though its client has the new one. */
+const isReplacedSql = (a: string): string =>
+  `EXISTS (SELECT 1 FROM visit_changes c WHERE c.appointment_id = ${a}.id AND c.kind = 'replaced')`;
+
+/** Whether the run `r` is about a visit ahead that another took the place of: it has nothing more to say or ask. */
+export const isOfReplacedSql = (r: string): string =>
+  `(${r}.event IN ('visit_booked', 'visit_moved', 'move_proposed') AND ${r}.subject_kind = 'appointment'
+    AND EXISTS (SELECT 1 FROM visit_changes c WHERE c.appointment_id = ${r}.subject_id AND c.kind = 'replaced'))`;
+
 /** Another visit of theirs, `o`: still to happen, after the one the run is about, or booked since the run started. */
 const anotherVisit = (which: string): string =>
   `EXISTS (SELECT 1 FROM appointments o WHERE o.person_id = r.person_id AND o.id IS NOT a.id AND o.deleted_at IS NULL
@@ -50,7 +59,7 @@ export const MADE_FACTS: Readonly<Record<MadeFact, string>> = {
   demo_lost: "EXISTS (SELECT 1 FROM visit_outcomes v WHERE v.appointment_id = a.id AND v.lost_reason IS NOT NULL)",
   replacement: "a.type IS 'replacement'",
   own_patch_service: `COALESCE(${firstOwnPatchSql("a")}, 0)`,
-  visit_cancelled: "a.status IS 'cancelled'",
+  visit_cancelled: `(a.status IS 'cancelled' AND NOT ${isReplacedSql("a")})`,
 };
 
 const VISIT_FOR: Readonly<Partial<Record<(typeof FLOW_AUDIENCE)[number], string>>> = {

@@ -10,12 +10,13 @@ import { askedNotSql } from "../../lib/asked-not.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import { type FlowEvent, startsAboutVisit } from "../../policy/flow-words.ts";
-import { fallsOf, followsOf, reachedFrom, type FlowDefinition } from "../../policy/flows.ts";
+import { fallsOf, reachedFrom, type FlowDefinition, type FlowStep } from "../../policy/flows.ts";
 import { hindiDate } from "../../policy/hindi-dates.ts";
 import type { HindiParams } from "../../policy/hindi-messages.ts";
 import { consentOfOwn, isOwnMessage, type OwnMessageId, type OwnMessageKind } from "../../policy/own-messages.ts";
 import { isTimed } from "../../policy/timed-messages.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
+import { isOfReplacedSql } from "./made-facts.ts";
 import { versionOf } from "./runs.ts";
 import { definitionOf } from "./sharing.ts";
 import { messageKindOf } from "./step-kinds.ts";
@@ -58,30 +59,34 @@ interface StepRow {
   readonly is_made: number;
   /** Its version, where the visit that started it was called off since; null elsewhere. */
   readonly called_off: string | null;
+  /** Whether another visit took that one's place, so that nobody is told it was called off. */
+  readonly replaced: number;
 }
 
 /** Whether a step is one a version comes to as a visit is called off: by a fall-off, or after a check of it. */
 function isForCalledOff(flow: FlowDefinition, step: string): boolean {
   const steps = new Map(flow.steps.map((each) => [each.id, each]));
   const leadsTo = (id: string) => id === step || reachedFrom(steps, id).has(step);
-  const asks = (when: object) =>
-    ("fact" in when && when.fact === "visit_cancelled") || ("not" in when && when.not === "visit_cancelled");
   return (
     fallsOf(flow).some((fall) => fall.happens === "visit_called_off" && "next" in fall && leadsTo(fall.next)) ||
-    flow.steps.some(
-      (each) =>
-        each.kind === "branch" &&
-        each.paths.some(({ when }) => when.some(asks)) &&
-        followsOf(each).some((next) => leadsTo(next)),
-    )
+    flow.steps.some((each) => each.kind === "branch" && waysWhenCalledOff(each).some((next) => leadsTo(next)))
   );
+}
+
+/** The ways out of a check that asks whether the visit was called off, taken where it was; none for any other check. */
+function waysWhenCalledOff({ paths, otherwise }: Extract<FlowStep, { kind: "branch" }>): string[] {
+  const isOf = (key: "fact" | "not") => (path: (typeof paths)[number]) =>
+    path.when.some((when) => key in when && (when as Readonly<Record<string, unknown>>)[key] === "visit_cancelled");
+  const ways = paths.filter(isOf("fact")).map(({ next }) => next);
+  if (!paths.some(isOf("not"))) return ways;
+  return [...paths.filter((path) => !isOf("not")(path)).map(({ next }) => next), otherwise];
 }
 
 const CALLED_OFF = "its visit was called off";
 /** Whether the visit a message's run is about was called off since, and its step is not for that. */
-function isCalledOff({ called_off: version }: StepRow, step: string): boolean {
+function isCalledOff({ called_off: version, replaced }: StepRow, step: string): boolean {
   const flow = version === null ? null : definitionOf(version);
-  return version !== null && (flow === null || !isForCalledOff(flow, step));
+  return version !== null && (replaced === 1 || flow === null || !isForCalledOff(flow, step));
 }
 
 /** The step a queued message is of, in the version its run is on now, with the message ops wrote that the step names. */
@@ -93,6 +98,7 @@ const stepOfRun = (db: D1Database, runId: string, { flow_step, created_at }: Que
          r.flow_id, r.event, r.subject_kind, r.subject_id, s.value ->> '$.template' AS template,
          s.value ->> '$.off' AS off, m.kind, m.copied_from,
          (SELECT f.made_at IS NOT NULL FROM flows f WHERE f.id = r.flow_id) AS is_made,
+         ${isOfReplacedSql("r")} AS replaced,
          CASE WHEN r.event IN ('visit_booked', 'visit_moved') AND r.subject_kind = 'appointment' AND EXISTS (
            SELECT 1 FROM appointments a WHERE a.id = r.subject_id AND a.status = 'cancelled') THEN v.definition END AS called_off
        FROM flow_runs r JOIN flow_versions v ON v.flow_id = r.flow_id AND v.version = ${versionOf("r")}

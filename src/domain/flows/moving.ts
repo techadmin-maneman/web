@@ -4,7 +4,7 @@
 
 import type { Logger } from "../../log.ts";
 import { holdsPlace } from "../../policy/flow-place.ts";
-import { bringBack, followVisits } from "./following-visits.ts";
+import { bringBack, endReplaced, followVisits } from "./following-visits.ts";
 import { openRuns, type Which } from "./open-runs.ts";
 import { closingBefore, doOpen, type FlowToRun, type Pass, type Source } from "./pass.ts";
 import { allSources } from "./made-flows.ts";
@@ -60,6 +60,7 @@ export async function moveTold(given: Moving, figures: () => Promise<TimedFigure
   if (told.length === 0) return 0;
   const people = [...new Set(told.map((each) => each.person_id))];
   await bringBack(db, people, now, async () => passOf(given, await figures()));
+  await endReplaced(db, people, now);
   const { results: held } = await db
     .prepare(
       `SELECT DISTINCT flow_id FROM flow_runs
@@ -84,6 +85,7 @@ export async function moveTold(given: Moving, figures: () => Promise<TimedFigure
 export async function moveAll(given: Moving, figures: TimedFigures): Promise<void> {
   const { db, now } = given;
   const pass = passOf(given, figures);
+  await endReplaced(db, null, now);
   const sources = await allSources(db);
   const flows = [...new Set(sources.map(({ flow }) => flow))];
   for (const { id, flow } of await loadFlows(db, flows)) {

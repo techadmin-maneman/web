@@ -6,15 +6,16 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
 import { passOf } from "../../../src/domain/flows/timed.ts";
+import { copyMessage } from "../../../src/domain/messages/own-messages.ts";
 import { createLogger } from "../../../src/log.ts";
 import { ENGINE } from "../../../src/policy/flows.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { captureLogs, fakeDependencies, markDatabase } from "../basics.ts";
 import { aConsent, aHold, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
-import { aboutTheirVisit, added, passAll, promotional } from "../messages/own-message-fixtures.ts";
+import { ASHA, aboutTheirVisit, added, passAll, promotional } from "../messages/own-message-fixtures.ts";
 import { config, log } from "../messages/visit-messages-fixtures.ts";
-import { FIGURES } from "./timed-pass.ts";
+import { FIGURES, minute } from "./timed-pass.ts";
 
 const NOW = new Date("2026-09-21T12:30:00.000Z");
 const later = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
@@ -35,15 +36,34 @@ const looks = async (now = NOW) => {
 
 /** A message of ops' own, its words passed by WhatsApp. */
 async function passed(message: Parameters<typeof added>[0]): Promise<string> {
-  const id = await added(message);
+  return passedAs(await added(message));
+}
+async function passedAs(id: string): Promise<string> {
   await run("UPDATE message_wordings SET name = ?1 || '_w1' WHERE message = ?1", id);
   await passAll(id);
   return id;
 }
 
+/** A copy of one of the code's, in the same words. */
+async function copied(): Promise<string> {
+  const copy = await copyMessage(env.DB, { from: "first_check_in_v1", name: "How it goes (copy)" }, ASHA);
+  if (copy.outcome !== "copied") throw new Error(copy.outcome);
+  // The first goes in English alone, and a copy goes only once both languages have passed.
+  await run(
+    `INSERT INTO message_wording_texts (wording_id, language, body, takes, buttons, status)
+     SELECT wording_id, 'hi', body, takes, buttons, status FROM message_wording_texts t
+     WHERE NOT EXISTS (SELECT 1 FROM message_wording_texts o WHERE o.wording_id = t.wording_id AND o.language = 'hi')`,
+  );
+  return passedAs(copy.id);
+}
+
 interface More {
   readonly often?: "every_time" | "anew";
   readonly falls?: readonly object[];
+  /** The step between the wait and the message. */
+  readonly first?: { readonly id: string };
+  /** Steps only a fall-off leads to. */
+  readonly also?: readonly { readonly id: string }[];
   /** Steps after the message. */
   readonly then?: readonly { readonly id: string }[];
 }
@@ -53,7 +73,7 @@ async function aFlow(
   events: string | readonly string[],
   template: string,
   waits: "none" | "the day before" = "none",
-  { often = "every_time", falls = [], then = [] }: More = {},
+  { often = "every_time", falls = [], first, then = [], also = [] }: More = {},
 ) {
   const at = later(-10).toISOString();
   await run(
@@ -61,11 +81,13 @@ async function aFlow(
      VALUES (?1, ?1, 90, 1, 0, '{}', ?2, ?2)`,
     ...[id, at],
   );
-  const wait = { id: "eve", kind: "wait", until: { before: "visit", by: { days: 1 } }, next: "say" };
+  const wait = { id: "eve", kind: "wait", until: { before: "visit", by: { days: 1 } }, next: first?.id ?? "say" };
   const steps = [
     ...(waits === "none" ? [] : [wait]),
+    ...(first === undefined ? [] : [first]),
     { id: "say", kind: "message", template, goes: "any_time", late: "any", next: then[0]?.id ?? "end" },
     ...then,
+    ...also,
     { id: "end", kind: "end", outcome: "done" },
   ];
   await run(
@@ -219,6 +241,38 @@ describe("a message ops wrote, in a flow ops made", () => {
       expect(await sent(message, 1)).toMatchObject({ state: "skipped" });
     });
 
+    // The visit is called off once the message is queued; before the message, the flow asks whether it was.
+    it.each(
+      (["the code's", "a copy"] as const).flatMap((words) => [
+        [words, "ends it where it was", { fact: "visit_cancelled" }, "end", "say"] as const,
+        [words, "goes on where it was not", { not: "visit_cancelled" }, "say", "end"] as const,
+      ]),
+    )("does not go in %s words where the flow asks first, and %s", async (words, _what, when, next, otherwise) => {
+      const template = words === "a copy" ? await copied() : "first_check_in_v1";
+      const first = { id: "asks", kind: "branch", paths: [{ when: [when], next }], otherwise };
+      await aFlow("ready", "visit_booked", template, "the day before", { first });
+      await booked();
+      const [message = ""] = await looks();
+      await calledOff();
+      expect(await sent(message, 1)).toMatchObject({ state: "skipped", why: "its visit was called off" });
+    });
+
+    it("goes by the way the flow has for one that was not left standing", async () => {
+      const first = {
+        ...{
+          id: "asks",
+          kind: "branch",
+          paths: [{ when: [{ not: "visit_cancelled" }], next: "end" }],
+          otherwise: "say",
+        },
+      };
+      await aFlow("ready", "visit_booked", await passed(aboutTheirVisit()), "the day before", { first });
+      await booked();
+      await calledOff();
+      const [message = ""] = await looks();
+      expect(await sent(message, 1)).toMatchObject({ state: "sent" });
+    });
+
     it("goes where the flow has a way of its own for it", async () => {
       const falls = [{ id: "off", happens: "visit_called_off", next: "say" }];
       await aFlow("ready", BOOKED_OR_MOVED, await passed(aboutTheirVisit()), "the day before", { falls });
@@ -227,6 +281,66 @@ describe("a message ops wrote, in a flow ops made", () => {
       const [message = ""] = await looks();
       expect(await sent(message, 1)).toMatchObject({ state: "sent" });
     });
+  });
+});
+
+describe("a visit another took the place of, in a flow that says a visit was cancelled", () => {
+  const SORRY = {
+    id: "sorry",
+    kind: "message",
+    template: "first_check_in_v1",
+    goes: "any_time",
+    late: "any",
+    next: "end",
+  };
+  const falls = [{ id: "off", happens: "visit_called_off", next: "called_off" }];
+  const also = [
+    { id: "called_off", kind: "wait", until: { after: "trigger", by: { minutes: 0 } }, next: "sorry" },
+    SORRY,
+  ];
+  const went = async () =>
+    (
+      await env.DB.prepare(
+        "SELECT flow_step AS step, subject_id AS visit FROM outbound_messages ORDER BY created_at",
+      ).all<{ step: string; visit: string }>()
+    ).results.map(({ step, visit }) => `${step} ${visit}`);
+  const looksAll = async (minutes: number) => {
+    await minute(later(minutes));
+    await looks(later(minutes));
+  };
+
+  it("says nothing of the first, whose run ends, and reminds of the new one", async () => {
+    await aFlow("ready", BOOKED_OR_MOVED, "visit_reminder_v1", "the day before", { falls, also });
+    await booked({ window_start: later(TOMORROW + DAY).toISOString() });
+    await looksAll(0);
+    await replaced(TOMORROW + DAY + 2 * HOUR, 30);
+    for (const at of [31, 32, 33]) await looksAll(at);
+    expect(await went()).toEqual([]);
+    await looksAll(DAY);
+    expect(await went()).toEqual(["say v-new"]);
+    const ends = await env.DB.prepare("SELECT subject_id AS visit, outcome FROM flow_runs ORDER BY started_at").all();
+    expect(ends.results).toEqual([
+      { visit: "v", outcome: "left" },
+      { visit: "v-new", outcome: "done" },
+    ]);
+  });
+
+  it("still says so of one that was cancelled", async () => {
+    await aFlow("ready", BOOKED_OR_MOVED, "visit_reminder_v1", "the day before", { falls, also });
+    await booked({ window_start: later(TOMORROW + DAY).toISOString() });
+    await looksAll(0);
+    await run("UPDATE appointments SET status = 'cancelled' WHERE id = 'v'");
+    for (const at of [31, 32, 33]) await looksAll(at);
+    expect(await went()).toEqual(["sorry v"]);
+  });
+
+  it("drops what it had queued of the first, though a visit called off leads to the same step", async () => {
+    const same = [{ id: "off", happens: "visit_called_off", next: "say" }];
+    await aFlow("ready", BOOKED_OR_MOVED, "first_check_in_v1", "the day before", { falls: same });
+    await booked();
+    const [message = ""] = await looks();
+    await replaced(TOMORROW + 2 * HOUR, 30);
+    expect(await sent(message, 31)).toMatchObject({ state: "skipped", why: "its visit was called off" });
   });
 });
 

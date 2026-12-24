@@ -7,7 +7,7 @@ import { DAY_BEFORE_REMINDER_HOUR } from "../../policy/job-visibility.ts";
 import { isWait } from "../../policy/flow-walk.ts";
 import { clientCityOf } from "../clients/places.ts";
 import { startsFrom } from "./event-starts.ts";
-import { MADE_FACTS, VISIT_JOIN } from "./made-facts.ts";
+import { isOfReplacedSql, MADE_FACTS, VISIT_JOIN } from "./made-facts.ts";
 import { openRuns, type NotYet, type RunReads } from "./open-runs.ts";
 import { doOpen, type FlowToRun, type Pass, type Source } from "./pass.ts";
 import { enterRuns } from "./runs.ts";
@@ -26,7 +26,7 @@ const VISIT_AT = `(SELECT a.window_start FROM appointments a
 
 const reads = (): RunReads => ({
   joins: VISIT_JOIN,
-  stands: "p.erased_at IS NULL",
+  stands: `p.erased_at IS NULL AND NOT ${isOfReplacedSql("r")}`,
   city: clientCityOf("p"),
   moment: { name: "visit", sql: VISIT_AT },
   since: "r.moment_at",
