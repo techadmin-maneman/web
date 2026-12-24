@@ -252,3 +252,10 @@ describe("a visit an add-on differs on", () => {
     expect(visitName(kinds.replacement, "Replacement")).toBe("Replacement");
   });
 });
+
+describe("a held referral reward", () => {
+  it("is refused in as many words, since refusing it is for good", () => {
+    const { refuse, reason } = ops.referrals.queue;
+    expect([refuse, reason.label, reason.confirm]).toEqual(["Refuse", "Why refuse", "Refuse"]);
+  });
+});
