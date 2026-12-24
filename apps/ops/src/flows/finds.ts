@@ -5,6 +5,7 @@ import { isSame } from "@rules/policy/call-words.ts";
 import type { Ask, Length } from "@rules/policy/flows.ts";
 import { callSaid as copy } from "../content/call-said.ts";
 import { steps } from "../content/flows.ts";
+import type { CallWords } from "./call-said.ts";
 
 export interface AskTyped {
   readonly name: string;
@@ -79,3 +80,20 @@ export function saysLate(longest: Length): string {
 export const LATES: ReadonlyMap<string, Length> = new Map(
   ([{ hours: 4 }, { hours: 24 }, { hours: 48 }] satisfies Length[]).map((each) => [saysLate(each), each]),
 );
+
+interface Part {
+  readonly title: string;
+  /** One to a line, as the approval has them. */
+  readonly lines: (words: CallWords) => readonly string[];
+}
+
+/** What both languages of a call share, each as it reads: what it finds out, how late it may go and its tries. */
+export const SHARED: readonly Part[] = [
+  {
+    title: copy.finds.title,
+    lines: ({ asks }) =>
+      asks.length === 0 ? [copy.finds.nothing] : asks.map((ask) => `${ask.name}: ${saysType(ask)}`),
+  },
+  { title: copy.late.label, lines: ({ longest }) => [saysLate(longest)] },
+  { title: copy.tries.label, lines: ({ tries, hours_apart: apart }) => [copy.tries.value(tries, apart)] },
+];

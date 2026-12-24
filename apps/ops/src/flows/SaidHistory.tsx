@@ -33,7 +33,7 @@ export function SaidHistory({ past, language, asks, busy, onBack }: Props) {
     <section className={form.group}>
       <h3 className={form.ruleTitle}>{copy.history.title}</h3>
       <ol className={history.versions}>
-        {past.map(({ approved, text }, at) => {
+        {past.map(({ approved, text, shared = [] }, at) => {
           const by =
             approved === null
               ? copy.history.inCode
@@ -41,13 +41,14 @@ export function SaidHistory({ past, language, asks, busy, onBack }: Props) {
           return (
             <li key={approved?.at ?? "code"} className={history.version}>
               <span className={classes(history.when, styles.pastBy)}>{by}</span>
-              {text === null ? (
-                <span className={classes(history.said, styles.missing)}>{copy.notWritten}</span>
-              ) : (
-                <span lang={language} className={history.said}>
-                  {text}
-                </span>
-              )}
+              <span className={history.said}>
+                {text === null ? (
+                  <span className={styles.missing}>{copy.notWritten}</span>
+                ) : (
+                  <span lang={language}>{text}</span>
+                )}
+                {shared.map((line) => `\n${line}`)}
+              </span>
               {at === 1 && onBack !== null && (
                 <RowButton
                   icon={ACTION_ICONS.check}

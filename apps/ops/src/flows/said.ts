@@ -60,6 +60,8 @@ export interface Past {
   readonly approved: { readonly by: string; readonly at: string } | null;
   /** The words as they are typed; null where they were not written in this language. */
   readonly text: string | null;
+  /** What both languages share, in English under either, where the versions differ in it. */
+  readonly shared?: readonly string[];
 }
 
 const TYPED = /\{([^{}]+)\}/g;

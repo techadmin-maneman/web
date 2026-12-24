@@ -14,7 +14,7 @@ import { said as copy } from "../content/said.ts";
 import { Approval } from "./Approval.tsx";
 import { CallFinds, LateRow, TriesRow } from "./CallFinds.tsx";
 import { pastOf, shownOf, wordsFrom, type CallStanding, type CallWords } from "./call-said.ts";
-import { saysLate, saysType } from "./finds.ts";
+import { SHARED } from "./finds.ts";
 import type { FlowPage } from "./flow-view.ts";
 import { giveBack, SaidFoot } from "./SaidFoot.tsx";
 import { SaidHistory } from "./SaidHistory.tsx";
@@ -31,9 +31,6 @@ type Call = Extract<FlowStep, { kind: "call" }>;
 type Words = ReturnType<typeof useCallWords>;
 
 const LINES = { look: "heard", details: [] } as const;
-const findsLines = ({ asks }: CallWords): string =>
-  asks.length === 0 ? callSaid.finds.nothing : asks.map((ask) => `${ask.name}: ${saysType(ask)}`).join("\n");
-const triesLine = ({ tries, hours_apart: apart }: CallWords): string => callSaid.tries.value(tries, apart);
 
 /** What it finds out, how late it may go and how often it is tried, each over what stands now, where the new words change it. */
 function SharedChanges({ call, isNamed }: { call: CallStanding; isNamed: boolean }) {
@@ -41,13 +38,8 @@ function SharedChanges({ call, isNamed }: { call: CallStanding; isNamed: boolean
   if (next === null) return null;
   // One level down where the step's own name heads them.
   const Heading = isNamed ? "h4" : "h3";
-  const parts = [
-    { title: callSaid.finds.title, lines: findsLines },
-    { title: callSaid.late.label, lines: ({ longest }: CallWords) => saysLate(longest) },
-    { title: callSaid.tries.label, lines: triesLine },
-  ];
-  return parts.map(({ title, lines }) => {
-    const [now, before] = [lines(next.words), going === null ? null : lines(going.words)];
+  return SHARED.map(({ title, lines }) => {
+    const [now, before] = [lines(next.words).join("\n"), going === null ? null : lines(going.words).join("\n")];
     if (now === before) return null;
     return (
       <section key={title} className={form.group}>

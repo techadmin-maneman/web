@@ -55,6 +55,26 @@ describe("a call's words in its drawer", () => {
   });
 
   it("have the ones before as they are typed", () => {
-    expect(pastOf(standing(), "en")).toEqual([{ approved: BY, text: "Hello {first name}." }]);
+    expect(pastOf(standing(), "en")).toEqual([{ approved: BY, text: "Hello {first name}.", shared: [] }]);
+  });
+
+  it("have under them what both languages share, only where the versions differ in it", () => {
+    const [now, before] = [saying("Hello {{1}}."), saying("Hello {{1}}.", undefined, 2)];
+    const history = (older: Partial<typeof before>) => [ONE, { ...ONE, words: { ...before, ...older } }];
+    const shared = (older: Partial<typeof before>) =>
+      pastOf(standing({ history: history(older) }), "hi").map((past) => past.shared);
+    expect(shared({})).toEqual([["Tries: 3 at most, 2 hours apart"], ["Tries: 2 at most, 2 hours apart"]]);
+    expect(shared({ tries: now.tries, longest: { days: 2 } })).toEqual([
+      ["How late: Until the end of that day"],
+      ["How late: Until the end of the next day"],
+    ]);
+    const asks: CallStanding["history"][number]["words"]["asks"] = [
+      { key: "demo", name: "Wants a demo", type: "yes_no" },
+      { key: "day", name: "Day that suits", type: "day" },
+    ];
+    expect(pastOf(standing({ history: [{ ...ONE, words: { ...now, asks } }, ONE] }), "en")).toMatchObject([
+      { shared: ["To find out:\nWants a demo: Yes or no\nDay that suits: A day"] },
+      { shared: ["To find out: Nothing"] },
+    ]);
   });
 });

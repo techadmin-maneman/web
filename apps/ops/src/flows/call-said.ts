@@ -5,6 +5,7 @@ import type { components } from "../api-schema.ts";
 import { callSaid } from "../content/call-said.ts";
 import { said as copy } from "../content/said.ts";
 import { staffName, whoWords } from "../lib/who.ts";
+import { SHARED } from "./finds.ts";
 import { typedFrom, type Language, type Past, type StepSaid } from "./said.ts";
 
 /** As the API answers it. */
@@ -55,12 +56,20 @@ export function shownOf(call: CallStanding): Omit<StepSaid, "noHindi" | "keep" |
 /** The words a change of them begins from: the new ones, else those heard now. */
 export const wordsFrom = ({ going, new: next }: CallStanding): CallWords | null => (next ?? going)?.words ?? null;
 
-/** The words heard now and each before them, in one language. */
-export const pastOf = ({ history }: CallStanding, language: Language): Past[] =>
-  history.map((past) => {
+/** The words heard now and each before them, in one language, with whatever both share that the versions differ in. */
+export function pastOf({ history }: CallStanding, language: Language): Past[] {
+  type Kept = CallStanding["history"][number];
+  const differs = SHARED.filter(({ lines }) => new Set(history.map(({ words }) => lines(words).join("\n"))).size > 1);
+  const shared = ({ words }: Kept) => differs.map(({ title, lines }) => callSaid.past(title, lines(words)));
+  return history.map((past) => {
     const text = textIn(past, language);
-    return { approved: past.approved, text: text === null ? null : typedFrom(text, DETAILS) };
+    return {
+      approved: past.approved,
+      text: text === null ? null : typedFrom(text, DETAILS),
+      shared: shared(past),
+    };
   });
+}
 
 export const hasBoth = ({ new: next }: CallStanding): boolean =>
   textIn(next, "en") !== null && textIn(next, "hi") !== null;
