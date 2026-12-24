@@ -29,7 +29,7 @@ export interface Starts {
 type EnteredFlow = { readonly id: string; readonly version: number };
 
 /** The newest version of flow ?1 the release before can run, or the one entered, ?2, where it can run none. */
-const READABLE = `(SELECT COALESCE(MAX(v.version), ?2) FROM flow_versions v
+export const READABLE = `(SELECT COALESCE(MAX(v.version), ?2) FROM flow_versions v
   WHERE v.flow_id = ?1 AND v.live_at IS NOT NULL AND v.version <= ?2 AND v.engine <= ${String(ENGINE_BEFORE)})`;
 
 /**

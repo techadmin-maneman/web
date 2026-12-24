@@ -52,6 +52,7 @@ import { MINUTE_MS } from "../lib/durations.ts";
 import { isOneOf } from "../lib/one-of.ts";
 import { MessagingMessageSchema } from "../config/pipeline.ts";
 import { runConsumer, type Settle } from "./consumer.ts";
+import { beginAfter } from "../domain/flows/after-messages.ts";
 import { stoodAt } from "../domain/flows/once-an-evening.ts";
 import { composeOwnMessage, ownSendOf, type OwnSend } from "../domain/flows/own-sends.ts";
 import { consentOfOwn } from "../policy/own-messages.ts";
@@ -401,13 +402,12 @@ export async function sendMessage({
   });
 
   if (result.ok) {
-    const { providerMessageId } = result;
-    await markSent(db, row, { messageId, providerMessageId, said, templateVersion, at: deps.now() });
+    await markSent(db, row, { messageId, ...result, said, templateVersion, at: deps.now() });
     log.info("message_sent", { attempts: claim.attempts });
+    await beginAfter({ db, log }, { messageId, template: composed.template }, deps.now());
     // Once: one put back on the queue after it was sent keeps the name of the template it went as.
     if (row.kind === "consultation_confirmation" && row.template_version === null) {
-      const { environment, settings } = config;
-      const chat = { db, messaging: deps.messaging, environment, settings, log, now: deps.now() };
+      const chat = { ...config, db, messaging: deps.messaging, log, now: deps.now() };
       await afterConfirmation(chat, row.subject_id);
     }
     return {};

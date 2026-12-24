@@ -4,6 +4,7 @@
 
 import { storedJson } from "../../lib/stored-json.ts";
 import type { Rows } from "../../lib/rows.ts";
+import { endingAtCode } from "../../policy/flow-after-messages.ts";
 import { isLinkedSetting, type LinkedSetting } from "../../policy/flow-lengths.ts";
 import type { ValueOf } from "../../policy/flow-times.ts";
 import type { OwnStep, Walkable } from "../../policy/flow-walk.ts";
@@ -13,6 +14,7 @@ import { ownSteps } from "../messages/own-messages.ts";
 import type { OpsInputs } from "../platform/ops-settings.ts";
 import { hasHourCome, serve, type FlowToRun, type Pass, type Source } from "./pass.ts";
 import { versionOf } from "./runs.ts";
+import { TIMED_SOURCES } from "./sources.ts";
 import { callStep, messageStep, type Held } from "./step-kinds.ts";
 
 /** The settings a timed flow's lengths link to, as the job has them, and how often one person may be reached. */
@@ -89,6 +91,10 @@ function dueFromTheStart(version: FlowDefinition): FlowToWalk {
   return { ...version, made: true, steps: [atOnce(AT_THE_START, first.id), ...steps] };
 }
 
+/** A version a release brought, as it is walked: where all its messages go at once, only from after one (./after-messages.ts). */
+const asReleased = (id: string, version: FlowDefinition): FlowToWalk =>
+  TIMED_SOURCES.some(({ flow }) => flow === id) ? version : endingAtCode(version);
+
 /** A flow from the versions in force that this release can run, the newest first. One in force that cannot be walked stops it whole. */
 function loaded(id: string, found: readonly LoadedRow[]): Loaded {
   const rows = found.filter((row) => row.version !== null);
@@ -101,7 +107,7 @@ function loaded(id: string, found: readonly LoadedRow[]): Loaded {
   for (const row of rows) {
     const steps = stepsOf(row);
     if (Array.isArray(steps)) problems.push(...steps);
-    else versions.set(row.version, row.made_at === null ? steps : dueFromTheStart(steps));
+    else versions.set(row.version, row.made_at === null ? asReleased(id, steps) : dueFromTheStart(steps));
   }
   const { version } = newest;
   const lives = rows.flatMap((row) => (row.live_at === null ? [] : [{ version: row.version, from: row.live_at }]));

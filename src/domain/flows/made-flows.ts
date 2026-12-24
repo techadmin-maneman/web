@@ -7,6 +7,7 @@ import { DAY_BEFORE_REMINDER_HOUR } from "../../policy/job-visibility.ts";
 import { dayOfStart } from "../../policy/flow-starts.ts";
 import { isWait } from "../../policy/flow-walk.ts";
 import { clientCityOf } from "../clients/places.ts";
+import { beganWithMessageSql, endReplaced, hasStepsAfterMessagesSql } from "./after-messages.ts";
 import { startsFrom } from "./event-starts.ts";
 import { settleReplaced } from "./following-visits.ts";
 import { isOfReplacedSql, madeFacts, VISIT_JOIN } from "./made-facts.ts";
@@ -38,6 +39,12 @@ const reads = (pass: Pass): RunReads => ({
   facts: madeFacts(pass),
 });
 
+/** The same of whoever is at the steps ops added after a message that goes at once, in a flow a release brought. */
+const readsAfterMessage = (pass: Pass): RunReads => {
+  const made = reads(pass);
+  return { ...made, stands: `${beganWithMessageSql("r")} AND ${made.stands}` };
+};
+
 /** A flow ops made, as the jobs that look at every flow read it. */
 const sourceOf = (flow: string): Source => ({
   flow,
@@ -56,11 +63,15 @@ const sourceOf = (flow: string): Source => ({
 export async function madeSources(db: D1Database): Promise<Source[]> {
   const { results } = await db
     .prepare(
-      `SELECT id, COALESCE(had_by ->> '$[#-1].to', '') AS had_until FROM flows
-       WHERE made_at IS NOT NULL AND begins_at IS NOT NULL`,
+      `SELECT f.id, COALESCE(f.had_by ->> '$[#-1].to', '') AS had_until, f.made_at IS NOT NULL AS made FROM flows f
+       WHERE (f.made_at IS NOT NULL AND f.begins_at IS NOT NULL) OR ${hasStepsAfterMessagesSql("f")}`,
     )
-    .all<{ id: string; had_until: string }>();
-  return results.toSorted((one, other) => (one.had_until < other.had_until ? -1 : 1)).map(({ id }) => sourceOf(id));
+    .all<{ id: string; had_until: string; made: number }>();
+  return results
+    .toSorted((one, other) => (one.had_until < other.had_until ? -1 : 1))
+    .map(({ id, made }) =>
+      made === 1 ? sourceOf(id) : { ...sourceOf(id), reads: readsAfterMessage, afterMessages: true },
+    );
 }
 
 /** Every way a flow's runs are read: of those a release brought, and of those ops made. */
@@ -116,7 +127,8 @@ function lookAt(now: Date): { readonly from: Date; readonly hourly: boolean } {
 }
 
 async function serveMade(pass: Pass, { flow, lives }: Loaded & { flow: FlowToRun }, source: Source): Promise<string[]> {
-  await enterMade(pass, { flow, lives }, lookAt(pass.now));
+  // The message's own send begins those after it.
+  if (source.afterMessages !== true) await enterMade(pass, { flow, lives }, lookAt(pass.now));
   const runs = await openRuns(pass, source, { notYet: notYet(flow, pass) });
   return doOpen(pass, flow, { runs, gone: source.gone, serves: () => true });
 }
@@ -139,6 +151,8 @@ export async function serveMadeFlows(
     const flow = found?.flow ?? null;
     if (found !== undefined && flow !== null) messages.push(...(await serveMade(pass, { ...found, flow }, source)));
   }
-  await settleReplaced(db, { from: lookAt(pass.now).from, until: pass.now }, pass.now);
+  const { from, hourly } = lookAt(pass.now);
+  await settleReplaced(db, { from, until: pass.now }, pass.now);
+  if (hourly && sources.some(({ afterMessages }) => afterMessages)) await endReplaced(db, pass.now);
   return { messages, flows: flows.map(({ id, name, problems }) => ({ id, name, problems })) };
 }

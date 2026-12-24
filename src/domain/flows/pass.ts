@@ -80,6 +80,8 @@ export interface Source {
   readonly momentMoves?: number;
   /** Whether a run goes on about a visit that is moved, where in any other flow that enters another run. */
   readonly followsVisits?: true;
+  /** Whether its runs begin with a message that goes at once, as that is sent (./after-messages.ts). */
+  readonly afterMessages?: true;
   /**
    * Whether what went before a step's time settles it: `ever` where a message about the same goes once, `since` where
    * one before the step's time does not count, `never` where the step's own `unless` holds it instead. One of the same
