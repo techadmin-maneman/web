@@ -112,13 +112,6 @@
   font-size: var(--fs-15);
 }
 
-.tracker .only {
-  margin-top: var(--sp-24);
-  font-size: var(--fs-15);
-  line-height: var(--lh-160);
-  color: var(--ink-500);
-}
-
 /* Nobody fitted yet, and the invite. */
 .nobody {
   display: flex;
@@ -158,12 +151,6 @@
 }
 
 .panelLabel,
-.failedLabel {
-  margin-bottom: var(--sp-16);
-  font-size: var(--fs-14);
-  color: var(--ink-500);
-}
-
 .panelTitle {
   margin: 0;
   font-size: var(--fs-24);
@@ -250,12 +237,6 @@
   overflow-y: auto;
 }
 
-.lead {
-  font-size: var(--fs-16);
-  line-height: var(--lh-160);
-  color: var(--ink-900);
-}
-
 .choices {
   display: flex;
   flex-direction: column;
@@ -277,19 +258,9 @@
   padding: var(--sp-16);
 }
 
-.choiceName,
-.choiceNote {
-  display: block;
-}
-
 .choiceName {
+  display: block;
   font-size: var(--fs-16);
-}
-
-.choiceNote {
-  margin-top: var(--sp-4);
-  font-size: var(--fs-14);
-  color: var(--ink-500);
 }
 
 .screenBody > .primary {

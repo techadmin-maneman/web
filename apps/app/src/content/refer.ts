@@ -18,7 +18,7 @@ const serviceVisits = (count: number): string => (count === 1 ? "1 service visit
  * known, which gives no count.
  */
 export function promiseOf(reward: Reward | null): string {
-  const fitted = "When a friend you refer is fitted,";
+  const fitted = "When a friend is fitted,";
   if (reward === null) return `${fitted} we tell you.`;
   const { referrer_visits: mine, friend_visits: theirs } = reward;
   if (mine === 0 && theirs === 0) return `${fitted} we tell you.`;
@@ -40,7 +40,7 @@ function fittedStepOf(reward: Reward | null): string {
   return `${once} you get ${freeServiceVisits(mine)}, and your friend gets ${String(theirs)}.`;
 }
 
-/** The promise as it reads before Refer opens: "Then, when a friend you refer is fitted, …". */
+/** The promise as it reads before Refer opens: "Then, when a friend is fitted, …". */
 const afterOpening = (promise: string): string => `Then, ${promise.charAt(0).toLowerCase()}${promise.slice(1)}`;
 
 /** The invite a client not yet fitted came with: who sent it, where the invite names them. */
@@ -55,12 +55,12 @@ interface PendingInvite {
 export function notYetOpenLines(reward: Reward | null, invite: PendingInvite | null): readonly [string, string] {
   const theirs = reward?.friend_visits ?? 0;
   if (invite === null || theirs === 0)
-    return ["Referrals go live after your first demo.", afterOpening(promiseOf(reward))];
+    return ["Invite friends after your first demo.", afterOpening(promiseOf(reward))];
   const whose = invite.referrer_first_name === null ? "Your friend’s invite" : `${invite.referrer_first_name}’s invite`;
   const arrive = theirs === 1 ? "arrives" : "arrive";
   return [
     `${whose}: your ${freeServiceVisits(theirs)} ${arrive} when you’re fitted.`,
-    "Your own referrals go live after your first demo.",
+    "Invite friends after your first demo.",
   ];
 }
 
@@ -79,8 +79,8 @@ export const refer = {
   credit: freeVisitsTile,
   // The credits of the invite a client came with, while ops review them.
   inviteCredits: {
-    checking: "Your invite’s free service visits are being checked. We’ll message you.",
-    refused: "We couldn’t add your invite’s free service visits. Message us to find out why.",
+    checking: "We’re checking your invite’s free service visits.",
+    refused: "Your invite’s free service visits weren’t added. Message us.",
   },
   share: "Share an invite",
   /** Rewards' own ways to send it, as drawn: WhatsApp first, the link, any other app. */
@@ -88,7 +88,7 @@ export const refer = {
   /** The invite as the friend sees it, beneath the ways to send it. */
   sees: {
     title: "What your friend sees",
-    note: "Your name and message go with it, never on it.",
+    note: "Your name isn’t on the picture.",
     change: "Change the picture",
   },
   offerTerms: "Offer terms",
@@ -101,12 +101,10 @@ export const refer = {
       ["Share your invite on WhatsApp.", "Your friend books a free demo at home.", fittedStepOf(reward)] as const,
   },
   card: {
-    title: "Which card?",
-    what: "Pick the picture your friend sees.",
-    mine: { name: "My before and after", note: "Your own photos" },
-    // Their own card needs a before and an after from the first fit.
-    mineNotYet: "Your own before and after appears once your first-fit photos are in.",
-    house: { name: "The Mane Man example card", note: "Our own before and after" },
+    title: "Pick the picture your friend sees",
+    /** Offered once their first fit has a before and an after. */
+    mine: "My before and after",
+    house: "The Mane Man example card",
     next: "Continue to share",
   },
   consent: {
@@ -121,7 +119,7 @@ export const refer = {
    * the area is the site's.
    */
   preview: {
-    title: "Preview · what your friend sees",
+    title: "What your friend sees",
     heading: (name: string | null) =>
       keptWhole(name === null ? "You have a Mane Man invite" : `${name} sent you a Mane Man invite`),
     body: (reward: Reward | null) => {
@@ -145,8 +143,7 @@ export const refer = {
     copied: "Link copied",
     /** The empty tracker's share failure, and its way on. */
     failed: {
-      label: "Share failed",
-      line: "Couldn’t create your link. Try again.",
+      line: "Couldn’t create your link.",
       retry: "Try again",
     },
   },
@@ -159,14 +156,13 @@ export const refer = {
     unnamed: "A friend",
     when: (month: string) => keptWhole(`Fitted ${month}`),
     each: (visits: number) => keptWhole(visits === 1 ? "1 visit earned" : `${String(visits)} visits earned`),
-    only: "Friends show here once they’re fitted.",
     none: "Nobody fitted yet.",
     back: "Back to refer",
   },
   revoke: {
     open: "Switch off your photo card",
     title: "Switch off your photos?",
-    body: "Anyone who opens your link from now on sees the Mane Man example card. Cards already sent stay in those chats.",
+    body: "Your link shows the Mane Man example card instead. Cards already sent stay.",
     yes: "Switch off",
     no: "Keep it on",
     // A revoke the API did not answer leaves the card as it was.
@@ -174,7 +170,7 @@ export const refer = {
   },
   // The card is composed on the phone, so it can keep the client waiting, or fail.
   composing: "Making your card…",
-  cardFailed: "We couldn’t make your card, so this is the Mane Man example card.",
+  cardFailed: "Couldn’t make your card. This is the Mane Man example.",
   /** Consent or the example did not go through: nothing changed, and nothing was shared. */
   notChanged: "Couldn’t save that. Try again.",
   close: "Close",

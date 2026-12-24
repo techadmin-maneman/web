@@ -47,10 +47,7 @@ function Choice(props: { which: Which; chosen: boolean; shown: Shown; onChoose: 
     <ChoiceCard look="ticked" name="refer-card" checked={chosen} onChange={props.onChoose}>
       <CardPreview shown={props.shown} />
       <span className={referSheet.choiceText}>
-        <span>
-          <span className={referSheet.choiceName}>{refer.card[which].name}</span>
-          <span className={referSheet.choiceNote}>{refer.card[which].note}</span>
-        </span>
+        <span className={referSheet.choiceName}>{refer.card[which]}</span>
         <TickBox checked={chosen} />
       </span>
     </ChoiceCard>
@@ -69,8 +66,6 @@ export function ChoiceStep({ flow, onClose }: StepProps) {
         </h2>
       </div>
       <div className={referSheet.screenBody}>
-        <p className={referSheet.lead}>{refer.card.what}</p>
-        {!flow.offerTheirOwn && <p className={referSheet.lead}>{refer.card.mineNotYet}</p>}
         <div className={referSheet.choices} role="radiogroup" aria-labelledby={TITLE_ID}>
           {flow.offerTheirOwn && (
             <Choice
@@ -189,7 +184,6 @@ export function ShareStep({ flow, onClose }: StepProps) {
         <Problem line={flow.problem} className={styles.inkProblem} />
         {shareFailed !== null && (
           <div className={referSheet.failed} role="alert">
-            <p className={capsLook(referSheet.failedLabel)}>{refer.preview.failed.label}</p>
             <p>{refer.preview.failed.line}</p>
             <Button
               variant="outline"

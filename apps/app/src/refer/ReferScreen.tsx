@@ -82,7 +82,6 @@ function Fitted({ state }: { state: Refer }) {
           ))}
         </ListRows>
       )}
-      <p className={styles.note}>{refer.fitted.only}</p>
     </section>
   );
 }
