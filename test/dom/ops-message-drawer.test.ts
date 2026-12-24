@@ -5,6 +5,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
+import { errorText } from "@maneman/web-kit/refusal";
 import { said as copy } from "../../apps/ops/src/content/said.ts";
 import type { FlowPage } from "../../apps/ops/src/flows/flow-view.ts";
 import { MessageDrawer } from "../../apps/ops/src/flows/MessageDrawer.tsx";
@@ -443,6 +444,18 @@ describe("a message's new words discarded", () => {
   });
 });
 
+describe("words approved where none are sent to WhatsApp", () => {
+  it.each([
+    [false, copy.stands.stays[0], copy.stands.approved[0]],
+    [true, copy.stands.approved[0], copy.stands.stays[0]],
+  ])("are told as on their way only where they are sent: %s", async (submits, says, not) => {
+    const texts = { en: { ...NEW.en, status: "approved" }, hi: { ...NEW.hi, status: "approved" } } as const;
+    await open({ ...draft, standing: "approved", new: { ...NEW, ...texts }, submits } as MessageWords);
+    expect(text()).toContain(says);
+    expect(text()).not.toContain(not);
+  });
+});
+
 describe("a message ops wrote whose first words are not passed", () => {
   const first: MessageWords = { ...draft, going: { en: null, hi: null, approved: null, revision: null } };
 
@@ -566,6 +579,17 @@ describe("a test of the words going out", () => {
     choose("neha.kapoor@maneman.test");
     await press(copy.test.send);
     expect(text()).toContain(copy.test.errors.number_in_use);
+  });
+
+  it("says each reason it did not go in words of its own", () => {
+    const { errors } = copy.test;
+    const reasons = [
+      { code: "invalid_request", fields: ["to"] },
+      { code: "invalid_request", fields: ["language"] },
+      ...["number_in_use", "template_awaiting", "not_ready", "not_changeable", "not_found"].map((code) => ({ code })),
+      ...["unavailable", "whatsapp_unavailable", "unconfirmed"].map((code) => ({ code })),
+    ].map((failure) => errorText(errors, { ok: false, ...failure } as Parameters<typeof errorText>[1]));
+    expect(new Set([...reasons, errors.unknown]).size).toBe(reasons.length + 1);
   });
 
   it("closes over the words read again, once they changed since", async () => {

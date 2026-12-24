@@ -74964,7 +74964,7 @@
             }
           },
           "503": {
-            "description": "whatsapp_unavailable: messages are off, or WhatsApp did not take it",
+            "description": "unavailable: messages are off; whatsapp_unavailable: WhatsApp did not take it",
             "content": {
               "application/json": {
                 "schema": {
@@ -74981,6 +74981,7 @@
                             "code": {
                               "type": "string",
                               "enum": [
+                                "unavailable",
                                 "whatsapp_unavailable"
                               ]
                             }

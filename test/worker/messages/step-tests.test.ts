@@ -210,7 +210,7 @@ describe("a test of a message", () => {
     ops = opsWith({ allowlist: ["+919810009999"] });
     expect(await errorOf(await test())).toEqual(["not_ready"]);
     ops = opsWith({ enabled: false });
-    expect(await errorOf(await test())).toEqual(["whatsapp_unavailable"]);
+    expect(await errorOf(await test())).toEqual(["unavailable"]);
     expect(sent).toEqual([]);
   });
 });

@@ -48,6 +48,8 @@ export const said = {
   stands: {
     draft: ["To approve", "attention"],
     approved: ["Going to WhatsApp", "attention"],
+    /** Approved where no words are sent to WhatsApp, as on staging. */
+    stays: ["Approved here only", "neutral"],
     with_whatsapp: ["With WhatsApp", "attention"],
     passed: ["Passed", "done"],
     refused: ["Refused", "error"],
@@ -144,7 +146,11 @@ export const said = {
     errors: {
       to: "They have no mobile now. Choose someone else.",
       number_in_use: "That’s a client’s mobile now. Choose someone else.",
+      language: "These words aren’t written in that language.",
       template_awaiting: "WhatsApp hasn’t passed these words yet.",
+      not_changeable: "These words are locked, so no test goes.",
+      not_found: "No flow sends this message now.",
+      unavailable: "WhatsApp messages are switched off.",
       not_ready: "Tests here go only to our own test phones.",
       whatsapp_unavailable: "WhatsApp didn’t take it. Try again.",
       not_permitted: NOT_PERMITTED,

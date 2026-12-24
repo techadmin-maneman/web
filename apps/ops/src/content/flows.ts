@@ -459,7 +459,6 @@ export const steps = {
 
 /** The list of flows, and what stands at the head of one. */
 const WORDS_TO_APPROVE = "New words to approve";
-const WORDS_ON_THEIR_WAY = "New words with WhatsApp";
 
 export const flows = {
   title: "Flows",
@@ -483,7 +482,8 @@ export const flows = {
   /** What is to see to in a flow whose messages have new words, by where they stand. */
   newWords: {
     ...{ draft: WORDS_TO_APPROVE, not_received: WORDS_TO_APPROVE },
-    ...{ approved: WORDS_ON_THEIR_WAY, with_whatsapp: WORDS_ON_THEIR_WAY },
+    approved: "New words approved",
+    with_whatsapp: "New words with WhatsApp",
     refused: "New words refused by WhatsApp",
     unreadable: "New words can’t be read",
   },

@@ -130,7 +130,10 @@ export function lastSet({ new: next }: MessageWords) {
 /** Where a language's words stand with WhatsApp: the new ones, or those going out, which it may not have passed yet. */
 export function standsIn(message: MessageWords, language: Language, isPassed: boolean): keyof typeof copy.stands {
   const { going, new: next } = message;
-  if (next !== null) return next[language]?.status ?? "missing";
+  if (next !== null) {
+    const status = next[language]?.status ?? "missing";
+    return status === "approved" && !message.submits ? "stays" : status;
+  }
   if (going[language] === null) return "missing";
   return isPassed ? "passed" : "with_whatsapp";
 }

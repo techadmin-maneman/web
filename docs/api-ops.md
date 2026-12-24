@@ -23162,7 +23162,7 @@ Request body:
 }
 ```
 
-**503**: whatsapp_unavailable: messages are off, or WhatsApp did not take it
+**503**: unavailable: messages are off; whatsapp_unavailable: WhatsApp did not take it
 
 ```json
 {
@@ -23179,6 +23179,7 @@ Request body:
             "code": {
               "type": "string",
               "enum": [
+                "unavailable",
                 "whatsapp_unavailable"
               ]
             }

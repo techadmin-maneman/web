@@ -17246,7 +17246,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description whatsapp_unavailable: messages are off, or WhatsApp did not take it */
+                /** @description unavailable: messages are off; whatsapp_unavailable: WhatsApp did not take it */
                 503: {
                     headers: {
                         [name: string]: unknown;
@@ -17255,7 +17255,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "whatsapp_unavailable";
+                                code: "unavailable" | "whatsapp_unavailable";
                             } & {
                                 [key: string]: unknown;
                             };
