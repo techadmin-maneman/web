@@ -58,6 +58,8 @@ let kept: MessageWords[];
 let approved: unknown[];
 /** Whether the words name a time a wait denies. */
 let isUntrue: boolean;
+/** Whether a call's words can no longer be read. */
+let areLost: boolean;
 const reread = vi.fn(() => Promise.resolve());
 const onClose = vi.fn();
 
@@ -83,11 +85,18 @@ beforeEach(async () => {
   onClose.mockClear();
   approved = [];
   isUntrue = false;
+  areLost = false;
   kept = [draftOf("after_demo_v1", FIRST, "Thank you."), draftOf("first_nudge_v1", SECOND, "Still thinking?")];
   const answers = (url: string, init?: RequestInit) => {
     const { pathname } = new URL(url, "https://ops.maneman.test");
-    if (pathname.includes("/calls/ring/words")) {
-      if (typeof init?.body !== "string") return Promise.resolve(Response.json({ call: ring }));
+    if (/\/calls\/(ring|again)\/words/.test(pathname)) {
+      if (typeof init?.body !== "string") {
+        if (areLost)
+          return Promise.resolve(
+            Response.json({ error: { code: "internal_error", request_id: "r" } }, { status: 500 }),
+          );
+        return Promise.resolve(Response.json({ call: ring }));
+      }
       approved.push(["ring", (JSON.parse(init.body) as { revision: string }).revision]);
       return Promise.resolve(answerCall());
     }
@@ -245,6 +254,29 @@ describe("a flow's new words approved together", () => {
       expect(text()).not.toContain("Thank you.");
       // Those this press approved are no news.
       expect(text()).not.toContain("“Follow-up”:");
+    });
+
+    it.each([
+      ["is refused", "invalid_request"],
+      ["was changed, and cannot be read again", "superseded"],
+    ])("read the flow again for the page behind, where a call was approved before another %s", async (_, code) => {
+      const second = { call: { id: "after_demo", step: "again" }, name: "Second call" };
+      act(() => {
+        root.render(null);
+      });
+      await open([CALL, second]);
+      answerCall = () => {
+        const error = { code, ...(code === "superseded" ? {} : { fields: ["flow"] }), request_id: "r" };
+        answerCall = () => {
+          if (code === "superseded") areLost = true;
+          return Response.json({ error }, { status: code === "superseded" ? 409 : 400 });
+        };
+        return Response.json({ call: { ...ring, standing: "approved" } });
+      };
+      reread.mockClear();
+      await press(copy.approve.all);
+      expect(onClose).not.toHaveBeenCalled();
+      expect(reread).toHaveBeenCalled();
     });
 
     it("say that somebody else approved it first, by its name, over those still here", async () => {

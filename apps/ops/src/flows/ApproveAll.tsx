@@ -42,13 +42,12 @@ export function ApproveAll({ flow, steps: asked, reread, onClose }: Props) {
   /** Reads them again, as someone changed one first: what is left to approve is then as it is now. */
   const readAgain = async (seen: ReadWords) => {
     const answer = await read();
-    if (!answer.ok) {
-      setRefusal(copy.approve.moved);
-      return;
-    }
-    answered(answer.body);
-    if (!answer.body.some(isOpen)) return;
+    if (!answer.ok) setRefusal(copy.approve.moved);
+    else answered(answer.body);
+    if (answer.ok && !answer.body.some(isOpen)) return;
+    // A call approved changes the flow's draft, so the page's next change of it would else be refused as too late.
     await reread();
+    if (!answer.ok) return;
     setMoved(toldOf(answer.body, seen) ?? copy.approve.moved);
   };
   const approve = () =>
@@ -66,6 +65,7 @@ export function ApproveAll({ flow, steps: asked, reread, onClose }: Props) {
           setMoved(toldOf(left.body, words));
         }
         setRefusal(refusedWords(words, answer, flow));
+        await reread();
         return;
       }
       await reread();
