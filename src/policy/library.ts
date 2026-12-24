@@ -45,7 +45,7 @@ export const ORIGINAL_KEPT_MS = 365 * DAY_MS;
 
 // eslint-disable-next-line no-control-regex -- finding them is what this is for
 const CONTROLS = /[\u0000-\u0008\u000e-\u001f\u007f-\u009f\ufeff]/g;
-/** What ends a line, a page's end and a line's end inside a paragraph among them. */
+// What ends a line, a page's end and a line's end inside a paragraph among them.
 // eslint-disable-next-line no-control-regex -- the same
 const LINE_ENDS = /\r\n?|[\u000b\u000c\u0085\u2028\u2029]/g;
 
