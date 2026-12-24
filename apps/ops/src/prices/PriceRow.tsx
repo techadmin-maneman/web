@@ -25,6 +25,7 @@ import styles from "./price-row.module.css";
 
 const copy = packagesCopy.price;
 const errors = packagesCopy.errors;
+const withdrawErrors = { ...errors, ...copy.withdrawErrors };
 
 /** "Rs. 2,200", what the client pays, with the GST in it where it has some. */
 export const priceText = (price: { readonly amount: number; readonly gst_percent: number }): string =>
@@ -198,7 +199,10 @@ export function PriceBoxes(props: {
   );
 }
 
-/** Each price still to come, a way to withdraw it beside it, for a person who may change prices. */
+/**
+ * Each price still to come, a way to withdraw it beside it, for a person who may change prices. One that can be
+ * withdrawn no more says why, with the prices read again, so it may be said with none left to come.
+ */
 export function PricesToCome(props: {
   readonly prices: readonly Price[];
   readonly today: string;
@@ -211,39 +215,42 @@ export function PricesToCome(props: {
   // On a page the price reads at its row's end, as a setting does; those to come stand beneath it there.
   const onPage = useContext(ChangeInDialog);
   const toCome = props.prices.filter((price) => price.valid_from > props.today).reverse();
-  if (toCome.length === 0) return null;
+  if (toCome.length === 0 && refused === null) return null;
   return (
     <>
-      <ul className={classes(styles.list, onPage && styles.onPage)}>
-        {toCome.map((price) => (
-          <li key={price.valid_from} className={styles.line}>
-            <span>{copy.upcoming(priceText(price), shortDate(price.valid_from))}</span>
-            <TextButton
-              icon={ACTION_ICONS.undo2}
-              compact
-              busy={busy}
-              aria-label={copy.takeBack(shortDate(price.valid_from))}
-              onClick={() =>
-                void once(async () => {
-                  setRefused(null);
-                  const answer = await pricesApi.withdrawPrice({
-                    item: props.item,
-                    tier: props.tier,
-                    valid_from: price.valid_from,
-                  });
-                  if (answer.ok) await props.onSaved();
-                  else setRefused(answer);
-                })
-              }
-            >
-              {copy.withdraw}
-            </TextButton>
-          </li>
-        ))}
-      </ul>
+      {toCome.length > 0 && (
+        <ul className={classes(styles.list, onPage && styles.onPage)}>
+          {toCome.map((price) => (
+            <li key={price.valid_from} className={styles.line}>
+              <span>{copy.upcoming(priceText(price), shortDate(price.valid_from))}</span>
+              <TextButton
+                icon={ACTION_ICONS.undo2}
+                compact
+                busy={busy}
+                aria-label={copy.takeBack(shortDate(price.valid_from))}
+                onClick={() =>
+                  void once(async () => {
+                    setRefused(null);
+                    const answer = await pricesApi.withdrawPrice({
+                      item: props.item,
+                      tier: props.tier,
+                      valid_from: price.valid_from,
+                    });
+                    if (!answer.ok) setRefused(answer);
+                    if (answer.ok || answer.code === "not_found" || answer.code === "invalid_request")
+                      await props.onSaved();
+                  })
+                }
+              >
+                {copy.withdraw}
+              </TextButton>
+            </li>
+          ))}
+        </ul>
+      )}
       {refused !== null && (
         <FormRefusal
-          errors={errors}
+          errors={withdrawErrors}
           failure={refused}
           boxes={[]}
           className={classes(styles.refused, onPage && styles.refusedOnPage)}

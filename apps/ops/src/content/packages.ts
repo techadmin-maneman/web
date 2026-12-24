@@ -145,6 +145,11 @@ export const packagesCopy = {
     upcoming: (price: string, from: string) => keptWhole(`${price} from ${from}`),
     takeBack: (from: string) => keptWhole(`Withdraw the price from ${from}`),
     withdraw: "Withdraw",
+    /** Why one can be withdrawn no more: a colleague did already, or its day has come. */
+    withdrawErrors: {
+      not_found: "Already withdrawn. Here’s the latest.",
+      valid_from: "This price is in force now, so it can’t be withdrawn.",
+    },
     /** A price and the GST in it, which may break before the GST. */
     gstOf: (rupees: string, gst: number) =>
       gst === 0 ? keptWhole(rupees) : `${keptWhole(rupees)} ${keptWhole(`incl.\u00a0${String(gst)}% GST`)}`,
