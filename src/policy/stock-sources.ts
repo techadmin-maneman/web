@@ -1,5 +1,5 @@
 // Which place a transfer comes from, which place a city's stock goes to, and which supplier an order goes to
-// (docs/decisions/0451-what-to-send-or-order.md, points 4, 6 and 7), for src/policy/stock-to-send.ts.
+// (docs/decisions/0451-what-to-send-or-order.md, points 4, 6 and 7), for ./stock-to-send.ts and ./stock-refills.ts.
 
 import type { PlaceAt, Standing, Terms, Use } from "./stock-moves.ts";
 
@@ -35,6 +35,12 @@ export function cityTo(at: Standing, city: string | null, uses: readonly Use[], 
   if (first !== undefined) return first;
   const visit = uses.find((use) => use.technicianId !== null && (day === null || use.day === day));
   return open.find((place) => place.id === visit?.technicianId) ?? null;
+}
+
+/** Where an order for a place is delivered: to a kit's city, or the warehouse where that has nowhere; never to a kit. */
+export function deliveredTo(at: Standing, to: PlaceAt | null): PlaceAt | null {
+  const place = to?.kind === "kit" ? cityTo(at, to.city, [], null) : to;
+  return place ?? at.places.find((each) => each.kind === "warehouse") ?? null;
 }
 
 /** The kit a visit is met from: once allotted, or where its city keeps no stock and its technician is of another. */

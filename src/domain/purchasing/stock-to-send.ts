@@ -1,6 +1,6 @@
 // What is read to say what to send or order for the visits booked (docs/decisions/0451-what-to-send-or-order.md): what
 // each place holds and what is on its way or on order, beside what the visits booked in the days ahead use; the working
-// out is src/policy/stock-to-send.ts. A piece reserved to a client's custom order is never counted or offered, held or on
+// out is src/policy/stock-to-send.ts, and src/policy/stock-refills.ts for a place that is low. A piece reserved to a client's custom order is never counted or offered, held or on
 // its way, and that client's next fit asks for no other.
 
 import { bookedAhead } from "../../config/statuses.ts";
@@ -9,8 +9,10 @@ import { indiaDate } from "../../lib/india-time.ts";
 import { read, readAll } from "../../lib/read-all.ts";
 import type { Rows } from "../../lib/rows.ts";
 import type { Coming, Standing, StockMove, Terms, Use } from "../../policy/stock-moves.ts";
+import { stockRefills, type Refill } from "../../policy/stock-refills.ts";
 import { cityOf } from "../../policy/stock-sources.ts";
-import { stockToSend } from "../../policy/stock-to-send.ts";
+import { workedOut } from "../../policy/stock-to-send.ts";
+import type { Levels } from "../../policy/stock.ts";
 import { visitCity } from "../clients/places.ts";
 import { allPlaces, WAREHOUSE, type StockPlace } from "../inventory/stock-places.ts";
 import { codedFits, FIT_COLUMNS, weeksAhead, type FitRow } from "./stock-demand.ts";
@@ -35,8 +37,10 @@ export interface OpenOrder {
   readonly draftedAt: string;
 }
 
-interface ToSend {
+export interface ToSend {
   readonly moves: readonly StockMove[];
+  /** What each place that is low or out is to be sent or have ordered, a tool's aside. */
+  readonly refills: readonly Refill[];
   readonly places: readonly StockPlace[];
   /** The transfers and orders the moves are on their way as, by ID. */
   readonly sent: ReadonlyMap<string, { readonly at: string; readonly by: string }>;
@@ -57,6 +61,7 @@ type VisitUse = {
 };
 type Fit = FitRow & { technician_id: string | null; allotted: number; own_pieces: number };
 type Moving = Rows["stock_transfers"] & { kept: number };
+type Item = { code: string; sku_size: number; tool: number } & Levels;
 type OrderLine = {
   id: string;
   number: number;
@@ -148,8 +153,14 @@ const standing = (db: D1Database, today: string, days: number) => {
          FROM supplier_items i JOIN suppliers s ON s.id = i.supplier_id WHERE s.retired_at IS NULL`,
       ),
     ),
-    items: read<{ code: string; sku_size: number }>(
-      db.prepare("SELECT code, sku_size FROM consumables WHERE retired_date IS NULL OR retired_date > ?1").bind(today),
+    items: read<Item>(
+      db
+        .prepare(
+          `SELECT code, sku_size, tool, reorder_kit AS reorderKit, reorder_central AS reorderCentral,
+             reorder_store AS reorderStore
+           FROM consumables WHERE retired_date IS NULL OR retired_date > ?1`,
+        )
+        .bind(today),
     ),
     suppliers: read<{ id: string; name: string }>(db.prepare("SELECT id, name FROM suppliers")),
     cities: read<{ name: string; zone: string | null }>(db.prepare("SELECT name, zone FROM cities")),
@@ -198,10 +209,12 @@ export async function toSendAndOrder(db: D1Database, today: string, days: number
     uses,
     terms: rows.terms,
   };
-  const moves = stockToSend(at);
+  const worked = workedOut(at);
+  const levels = new Map(rows.items.filter((item) => item.tool === 0).map((item) => [item.code, item]));
   const offered = new Set(rows.items.map((item) => item.code));
   return {
-    moves,
+    moves: worked.flatMap(({ moves }) => moves),
+    refills: stockRefills(at, worked, levels),
     places,
     sent: new Map(rows.moving.map((row) => [row.id, { at: row.sent_at, by: row.sent_by }])),
     orders: new Map(

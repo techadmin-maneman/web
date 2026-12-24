@@ -18,7 +18,7 @@ import {
   type StockMove,
   type Use,
 } from "./stock-moves.ts";
-import { byName, cityOf, cityTo, isOf, kitOf, sourcesOf, supplierOf } from "./stock-sources.ts";
+import { byName, cityOf, cityTo, deliveredTo, isOf, kitOf, sourcesOf, supplierOf } from "./stock-sources.ts";
 import { orderQuantity } from "./supply-plan.ts";
 
 const sum = <T>(rows: readonly T[], of: (row: T) => number): number => rows.reduce((all, row) => all + of(row), 0);
@@ -150,7 +150,7 @@ class Working {
   }
 
   /** What a place can part with, in whole SKUs, once its own visits, and its city's where it leaves the city, are met. */
-  private spare(place: PlaceAt, toCity: string | null): number {
+  spare(place: PlaceAt, toCity: string | null): number {
     const own = this.spareHere(place);
     if (!isOf(place, place.city) || !place.active || place.city === toCity) return this.wholeOf(own);
     const places = this.cityPlaces(place.city);
@@ -405,8 +405,7 @@ class Working {
   private order(wanted: number, to: PlaceAt | null, city: string | null): void {
     const supplier = supplierOf(this.at.terms, this.code);
     const skus = this.upTo(wanted) / this.size;
-    const warehouse = this.at.places.find((place) => place.kind === "warehouse") ?? null;
-    const delivered = to === null || to.kind === "kit" ? warehouse : to;
+    const delivered = deliveredTo(this.at, to);
     const row = this.suggest({
       kind: "order",
       from: null,
@@ -442,21 +441,35 @@ class Working {
       .map(({ group }) => group);
   }
 
+  /** What a place holds once its moves have left it. */
+  left(place: PlaceAt): number {
+    return this.held(place.id) - this.gave(place.id);
+  }
+
   /** The moves in the order they are needed, each with what its place holds when its turn comes. */
   settled(): StockMove[] {
     return inTurn(this.code, this.moves, this.heldAt);
   }
 }
 
-/** Every transfer and order the visits booked ask for, and what is on its way: by item, each in the order needed. */
-export function stockToSend(at: Standing): StockMove[] {
+/** One stock code worked out: its moves, each in the order needed, and what a place has left, and can spare, after them. */
+export interface Worked {
+  readonly code: string;
+  readonly moves: readonly StockMove[];
+  readonly left: (place: PlaceAt) => number;
+  /** In whole SKUs, to send to a city; what the place and its own city need is not spare. */
+  readonly spare: (place: PlaceAt, toCity: string | null) => number;
+}
+
+/** Every stock code in use, or on its way, worked out for the visits booked. */
+export function workedOut(at: Standing): Worked[] {
   const uses = Map.groupBy(
     [...at.uses].sort((a, b) => a.day.localeCompare(b.day)),
     (use) => use.code,
   );
   const held = Map.groupBy(at.held, (row) => row.code);
   const coming = Map.groupBy(at.coming, (row) => row.code);
-  return [...new Set([...uses.keys(), ...coming.keys()])].sort().flatMap((code) => {
+  return [...new Set([...at.sizes.keys(), ...coming.keys()])].sort().map((code) => {
     const size = at.sizes.get(code);
     // A retired item is asked for by nobody, but what of it is on its way still has to be received.
     const own = { held: held.get(code) ?? [], coming: coming.get(code) ?? [], uses: uses.get(code) ?? [] };
@@ -464,6 +477,14 @@ export function stockToSend(at: Standing): StockMove[] {
     const cities = working.groups();
     for (const city of cities) working.meetCity(city);
     working.dateRows(cities);
-    return working.settled();
+    return {
+      code,
+      moves: working.settled(),
+      left: (place) => working.left(place),
+      spare: (place, toCity) => working.spare(place, toCity),
+    };
   });
 }
+
+/** Every transfer and order the visits booked ask for, and what is on its way: by item, each in the order needed. */
+export const stockToSend = (at: Standing): StockMove[] => workedOut(at).flatMap(({ moves }) => moves);

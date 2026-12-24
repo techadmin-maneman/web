@@ -48854,56 +48854,12 @@ export interface components {
             /** @description How far ahead the visits booked are read. */
             days: number;
             /** @description Each transfer and order the visits booked ask for, or on its way already, by item. */
-            moves: {
-                id: string;
+            moves: components["schemas"]["StockMove"][];
+            /** @description For each place low or out of an item, with none on its way: what the visits booked ask for it, else what lifts it above its level. */
+            refills: {
+                place_id: string;
                 consumable_code: string;
-                /** @enum {string} */
-                kind: "transfer" | "order";
-                /** @description Where a transfer leaves; null for an order. */
-                from: {
-                    id: string;
-                    name: string;
-                } | null;
-                /** @description Whom an order goes to; null where none lists the item. */
-                supplier: {
-                    id: string;
-                    name: string;
-                } | null;
-                /** @description Null where the city has no stockroom, hub or technician set. */
-                to: {
-                    id: string;
-                    name: string;
-                } | null;
-                /** @description In units, always whole SKUs where suggested. */
-                amount: number;
-                /** @description What the place it leaves holds when its turn comes. */
-                there: number | null;
-                /** @description The first day a city in reach runs short without this; null where none does. */
-                needed_on: string | null;
-                need: {
-                    /** @enum {string} */
-                    of: "place" | "city";
-                    city: string | null;
-                    has: number;
-                    uses: number;
-                } | null;
-                lead_days: number | null;
-                sent: {
-                    transfer_id: string;
-                    /** Format: date-time */
-                    at: string;
-                    by: string;
-                } | null;
-                order: {
-                    id: string;
-                    number: number;
-                    /** @enum {string} */
-                    state: "drafted" | "approved" | "sent" | "part_received";
-                    expected_on: string | null;
-                    drafted_by: string;
-                    /** Format: date-time */
-                    drafted_at: string;
-                } | null;
+                moves: components["schemas"]["StockMove"][];
             }[];
             /** @description Fits booked that no stock code is known for. */
             unmatched: {
@@ -48922,6 +48878,57 @@ export interface components {
             }[];
             /** @description How many items the visits use have enough everywhere. */
             enough: number;
+        };
+        StockMove: {
+            id: string;
+            consumable_code: string;
+            /** @enum {string} */
+            kind: "transfer" | "order";
+            /** @description Where a transfer leaves; null for an order. */
+            from: {
+                id: string;
+                name: string;
+            } | null;
+            /** @description Whom an order goes to; null where none lists the item. */
+            supplier: {
+                id: string;
+                name: string;
+            } | null;
+            /** @description Null where the city has no stockroom, hub or technician set. */
+            to: {
+                id: string;
+                name: string;
+            } | null;
+            /** @description In units, always whole SKUs where suggested. */
+            amount: number;
+            /** @description What the place it leaves holds when its turn comes. */
+            there: number | null;
+            /** @description The first day a city in reach runs short without this; null where none does. */
+            needed_on: string | null;
+            need: {
+                /** @enum {string} */
+                of: "place" | "city";
+                city: string | null;
+                has: number;
+                uses: number;
+            } | null;
+            lead_days: number | null;
+            sent: {
+                transfer_id: string;
+                /** Format: date-time */
+                at: string;
+                by: string;
+            } | null;
+            order: {
+                id: string;
+                number: number;
+                /** @enum {string} */
+                state: "drafted" | "approved" | "sent" | "part_received";
+                expected_on: string | null;
+                drafted_by: string;
+                /** Format: date-time */
+                drafted_at: string;
+            } | null;
         };
         StockUnits: {
             /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */

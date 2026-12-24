@@ -50,6 +50,11 @@ from where, to whom, how much and by when, and what to order.
     item to the same place since, so one need is not met twice; one person may send a place an item from two others.
     An order drafted from it is held the same way, over every item on it.
     Such a transfer takes no piece kept for a client's order or for repair, named by its label or not: the list counts none.
+11. A place On hand says is low or out has a button of its own, `src/policy/stock-refills.ts`. It opens what the visits ask
+    for that place, else what lifts it to one above its level, in whole SKUs, or one where it has none, by points 4 to 6,
+    but from one place at most and an order for the rest. Each place is worked out alone against what the visits' moves
+    leave. It has none while some is on its way or on order to it. The warehouse is always an order. An order for a kit goes
+    to its city, and is the one the visits ask for there; where some is coming there already, there is none.
 
 ## Consequences
 
@@ -58,4 +63,4 @@ from where, to whom, how much and by when, and what to order.
   units. That none is too soon is held only where nothing is in or comes to a stockroom, a hub or the warehouse.
 - The days count units: what a city borrows from several kits can take each a whole bottle to make up, and is not counted
   so. Two cities can change turns once some rows are done, and the list then asks for a little more.
-- The list says what is short, not that a place is low: a level is On hand's to say.
+- The list says what the visits lack, not that a place is low: a level is On hand's to say.

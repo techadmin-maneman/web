@@ -294,3 +294,46 @@ describe("a city's own staff", () => {
     expect((await read(opsAs(person("west@maneman.in")))).enough).toBe(0);
   });
 });
+
+describe("a place that is low or out", () => {
+  const kits = (quantity: number) =>
+    [IMRAN, SAMEER].sort().map((place) => ({
+      code: "solvent",
+      place,
+      moves: [{ kind: "transfer", from: "central", to: place, amount: quantity, day: null }],
+    }));
+
+  beforeEach(async () => {
+    await env.DB.prepare("DELETE FROM appointments").run();
+    await env.DB.prepare("UPDATE consumables SET reorder_kit = 20 WHERE code = 'solvent'").run();
+    await job.opsPost("/api/stock/deliveries", { consumable_code: "solvent", quantity: 100 });
+  });
+  const refills = async () => {
+    const all = (await list()).refills.filter(({ code }) => code === "solvent");
+    return all.sort((a, b) => a.place.localeCompare(b.place));
+  };
+
+  it("is to be sent what lifts it above the level of its kind of place", async () => {
+    expect(await refills()).toMatchObject(kits(21));
+  });
+
+  it("is to be sent nothing of a tool, or of a retired item", async () => {
+    await env.DB.prepare("UPDATE consumables SET tool = 1 WHERE code = 'solvent'").run();
+    expect(await refills()).toEqual([]);
+    await env.DB.prepare("UPDATE consumables SET tool = 0, retired_date = '2026-09-01' WHERE code = 'solvent'").run();
+    expect(await refills()).toEqual([]);
+  });
+
+  it("is read by its own city's staff", async () => {
+    await env.DB.prepare("UPDATE technicians SET city = 'Mumbai' WHERE id = ?1").bind(SAMEER).run();
+    await listStaff("head@maneman.in", ["supply_chain:view:city:Gurgaon"]);
+    await enforce();
+    const read = async (app: Working["ops"]) => {
+      const answer = await request(app, "/api/stock/to-send");
+      const body = await answer.json<{ refills: { place_id: string; consumable_code: string }[] }>();
+      return body.refills.filter((each) => each.consumable_code === "solvent").map((each) => each.place_id);
+    };
+    expect((await read(job.ops)).sort()).toEqual([IMRAN, SAMEER].sort());
+    expect(await read(opsAs(person("head@maneman.in")))).toEqual([IMRAN]);
+  });
+});

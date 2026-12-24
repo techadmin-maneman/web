@@ -42924,273 +42924,36 @@
           "moves": {
             "type": "array",
             "items": {
+              "$ref": "#/components/schemas/StockMove"
+            },
+            "description": "Each transfer and order the visits booked ask for, or on its way already, by item."
+          },
+          "refills": {
+            "type": "array",
+            "items": {
               "type": "object",
               "properties": {
-                "id": {
+                "place_id": {
                   "type": "string"
                 },
                 "consumable_code": {
                   "type": "string"
                 },
-                "kind": {
-                  "type": "string",
-                  "enum": [
-                    "transfer",
-                    "order"
-                  ]
-                },
-                "from": {
-                  "anyOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "name": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "name"
-                      ],
-                      "additionalProperties": false
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "Where a transfer leaves; null for an order."
-                },
-                "supplier": {
-                  "anyOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "name": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "name"
-                      ],
-                      "additionalProperties": false
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "Whom an order goes to; null where none lists the item."
-                },
-                "to": {
-                  "anyOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "name": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "name"
-                      ],
-                      "additionalProperties": false
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "Null where the city has no stockroom, hub or technician set."
-                },
-                "amount": {
-                  "type": "integer",
-                  "description": "In units, always whole SKUs where suggested."
-                },
-                "there": {
-                  "anyOf": [
-                    {
-                      "type": "integer"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "What the place it leaves holds when its turn comes."
-                },
-                "needed_on": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "format": "date"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "The first day a city in reach runs short without this; null where none does."
-                },
-                "need": {
-                  "anyOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "of": {
-                          "type": "string",
-                          "enum": [
-                            "place",
-                            "city"
-                          ]
-                        },
-                        "city": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "has": {
-                          "type": "integer"
-                        },
-                        "uses": {
-                          "type": "integer"
-                        }
-                      },
-                      "required": [
-                        "of",
-                        "city",
-                        "has",
-                        "uses"
-                      ],
-                      "additionalProperties": false
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "lead_days": {
-                  "anyOf": [
-                    {
-                      "type": "integer"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "sent": {
-                  "anyOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "transfer_id": {
-                          "type": "string"
-                        },
-                        "at": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "by": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "transfer_id",
-                        "at",
-                        "by"
-                      ],
-                      "additionalProperties": false
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "order": {
-                  "anyOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "number": {
-                          "type": "integer"
-                        },
-                        "state": {
-                          "type": "string",
-                          "enum": [
-                            "drafted",
-                            "approved",
-                            "sent",
-                            "part_received"
-                          ]
-                        },
-                        "expected_on": {
-                          "anyOf": [
-                            {
-                              "type": "string",
-                              "format": "date"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "drafted_by": {
-                          "type": "string"
-                        },
-                        "drafted_at": {
-                          "type": "string",
-                          "format": "date-time"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "number",
-                        "state",
-                        "expected_on",
-                        "drafted_by",
-                        "drafted_at"
-                      ],
-                      "additionalProperties": false
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
+                "moves": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StockMove"
+                  }
                 }
               },
               "required": [
-                "id",
+                "place_id",
                 "consumable_code",
-                "kind",
-                "from",
-                "supplier",
-                "to",
-                "amount",
-                "there",
-                "needed_on",
-                "need",
-                "lead_days",
-                "sent",
-                "order"
+                "moves"
               ],
               "additionalProperties": false
             },
-            "description": "Each transfer and order the visits booked ask for, or on its way already, by item."
+            "description": "For each place low or out of an item, with none on its way: what the visits booked ask for it, else what lifts it above its level."
           },
           "unmatched": {
             "type": "array",
@@ -43256,8 +43019,276 @@
           "read_at",
           "days",
           "moves",
+          "refills",
           "unmatched",
           "enough"
+        ],
+        "additionalProperties": false
+      },
+      "StockMove": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "consumable_code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "transfer",
+              "order"
+            ]
+          },
+          "from": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where a transfer leaves; null for an order."
+          },
+          "supplier": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whom an order goes to; null where none lists the item."
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null where the city has no stockroom, hub or technician set."
+          },
+          "amount": {
+            "type": "integer",
+            "description": "In units, always whole SKUs where suggested."
+          },
+          "there": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the place it leaves holds when its turn comes."
+          },
+          "needed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The first day a city in reach runs short without this; null where none does."
+          },
+          "need": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "of": {
+                    "type": "string",
+                    "enum": [
+                      "place",
+                      "city"
+                    ]
+                  },
+                  "city": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "has": {
+                    "type": "integer"
+                  },
+                  "uses": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "of",
+                  "city",
+                  "has",
+                  "uses"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lead_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sent": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "transfer_id": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "by": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "transfer_id",
+                  "at",
+                  "by"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "order": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "number": {
+                    "type": "integer"
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "drafted",
+                      "approved",
+                      "sent",
+                      "part_received"
+                    ]
+                  },
+                  "expected_on": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "drafted_by": {
+                    "type": "string"
+                  },
+                  "drafted_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "id",
+                  "number",
+                  "state",
+                  "expected_on",
+                  "drafted_by",
+                  "drafted_at"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "consumable_code",
+          "kind",
+          "from",
+          "supplier",
+          "to",
+          "amount",
+          "there",
+          "needed_on",
+          "need",
+          "lead_days",
+          "sent",
+          "order"
         ],
         "additionalProperties": false
       },
