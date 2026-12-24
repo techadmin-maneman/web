@@ -43,7 +43,7 @@ export function fileError(chosen: Chosen): string {
 }
 
 const leftOutWords = (left: LeftOut): string =>
-  left.what === "pages" ? copy.leftOut.pages(left.pages) : copy.leftOut.around;
+  left.what === "parts" ? copy.leftOut.parts(left.parts) : copy.leftOut[left.what](left.pages);
 
 /** Why the file is refused, with the item that has the same words to open. */
 function Refused({ refusal, others }: { refusal: FileRefusal; others: Others }) {
@@ -76,13 +76,13 @@ export function FileField(props: {
   const { chosen, choose, sending } = props.file;
   const refused = chosen.state === "refused" ? <Refused refusal={chosen.refusal} others={props.others} /> : undefined;
   const waits = props.missing === true && chosen.state !== "read" ? fileError(chosen) : undefined;
-  const [leftOut] = chosen.state === "read" ? chosen.leftOut : [];
+  const leftOut = chosen.state === "read" ? chosen.leftOut.map(leftOutWords).join(" ") : "";
   return (
     <Field
       label={copy.file}
       className={classes(form.field, form.wide)}
       box="file"
-      hint={leftOut === undefined ? undefined : <span role="status">{leftOutWords(leftOut)}</span>}
+      hint={leftOut === "" ? undefined : <span role="status">{leftOut}</span>}
       announce={chosen.state === "refused" || waits !== undefined}
       error={refused ?? waits}
     >

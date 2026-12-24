@@ -23,7 +23,7 @@ Settings, and some of what a call should know (prices, script suggestions, the b
    say, at the demo.
 4. **A file is read into text in the browser, and the server trusts none of it.** The file's kind is told by its bytes; its text is cleaned,
    and refused if it is empty or over 40,000 characters. What a reader can't give is said before the file is added: a PDF's pages with
-   no text, and a Word file's headers, footers and footnotes. The reader loads only once a file is chosen, and the Worker stays small.
+   no text and those cut short, and a Word file's headers, footers, footnotes, pictures, formulas and list numbers. The reader loads only once a file is chosen, and the Worker stays small.
    A Word file is a zip the browser inflates and parses by itself, so it needs no library. A PDF needs one: `pdfjs-dist`, Mozilla's own,
    which reads in a worker the console's policy already allows, in its build for older browsers. `unpdf`, the same code in one file, is about 120 KB smaller but has no
    worker, so the page would stand still while it reads. Reading in our Worker would add either to every request's code.

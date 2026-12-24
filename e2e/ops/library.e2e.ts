@@ -170,11 +170,14 @@ test("says which item has the same words, and opens it", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: TONE.name, exact: true })).toBeVisible();
 });
 
-test("names a page with no text before the file is added", async ({ page }) => {
+test("names a page with no text, and one cut short, before the file is added", async ({ page }) => {
   await openLibrary(page);
   const drawer = await adding(page);
-  await choose(drawer, "washing.pdf", pdfOf(pages(["Wash twice a week."], [], ["Pat the hair dry."])));
-  await expect(drawer.getByText(copy.leftOut.pages([2]))).toBeVisible();
+  const cut = [...pages(["Wash twice a week."], [], ["Pat the hair dry."])];
+  const words = "BT /F1 12 Tf 72 720 Td (Pat the hair dry.) Tj 0 -16 Td (Never ru";
+  cut[8] = `<< /Length ${String(words.length)} >>\nstream\n${words}\nendstream`;
+  await choose(drawer, "washing.pdf", pdfOf(cut));
+  await expect(drawer.getByRole("status")).toHaveText(`${copy.leftOut.pages([2])} ${copy.leftOut.cut([3])}`);
   expect(await axeViolations(page)).toEqual([]);
   await button(drawer, copy.add).click();
   await expect(page.getByText(copy.added)).toBeVisible();
@@ -293,9 +296,6 @@ test("shows who replaced a file first, and puts this one in only once theirs is 
   await expect((await openItem(page, TONE.name)).getByText("Say one thing, then listen.")).toBeVisible();
 });
 
-test("says an item is still right only of the text it showed", async ({ page }) => {
-  const library = await openLibrary(page);
-  const drawer = await openItem(page, PRICES.name);
 test("puts a new price list in an item moved out of Prices only once that is said", async ({ page }) => {
   const library = await openLibrary(page);
   await button(await openItem(page, PRICES.name), copy.replace.button).click();
@@ -310,6 +310,9 @@ test("puts a new price list in an item moved out of Prices only once that is sai
   await expect(page.getByText(copy.replace.done)).toBeVisible();
 });
 
+test("says an item is still right only of the text it showed", async ({ page }) => {
+  const library = await openLibrary(page);
+  const drawer = await openItem(page, PRICES.name);
   await expect(drawer.getByText(copy.due)).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
   library.replacedByArjun(PRICES.id, "Every size: ask.");

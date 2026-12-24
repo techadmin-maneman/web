@@ -6,6 +6,10 @@ import {
   Footer,
   FootnoteReferenceRun,
   Header,
+  ImageRun,
+  LevelFormat,
+  Math as Formula,
+  MathRun,
   Packer,
   Paragraph,
   Table,
@@ -39,6 +43,8 @@ function zipOf(name: string, part: string): Uint8Array<ArrayBuffer> {
   end.writeUInt32LE(local.length + title.length + packed.length, 16);
   return new Uint8Array(Buffer.concat([local, title, packed, entry, title, end]));
 }
+const packed = async (options: ConstructorParameters<typeof Document>[0]) =>
+  readWord(new Uint8Array(await Packer.toArrayBuffer(new Document(options))));
 const written = (body: string, name = "word/document.xml") =>
   readWord(zipOf(name, `<w:document ${W}><w:body>${body}</w:body></w:document>`));
 
@@ -81,6 +87,15 @@ describe("a Word file", () => {
     expect(moved.text.trim()).toBe("Kept.\nNever on Sunday.");
   });
 
+  it("leaves out the marks a tracked change took out with its words", async () => {
+    const run = (inside: string) => `<w:r>${inside}</w:r>`;
+    const gone =
+      run("<w:delText>8</w:delText><w:noBreakHyphen/><w:tab/><w:br/>") +
+      run('<w:sym w:font="Symbol" w:char="F0B7"/><w:drawing><a:blip xmlns:a="urn:a"/></w:drawing>');
+    const file = `<w:p>${run("<w:t>Lasts 6</w:t>")}<w:del>${gone}</w:del>${run('<w:t xml:space="preserve"> months</w:t>')}</w:p>`;
+    expect(await written(file)).toEqual({ text: "Lasts 6 months\n", leftOut: [] });
+  });
+
   it("is read where its main part has a number, as some programs name it", async () => {
     const { text } = await written("<w:p><w:r><w:t>Hello.</w:t></w:r></w:p>", "word/document2.xml");
     expect(text.trim()).toBe("Hello.");
@@ -89,17 +104,41 @@ describe("a Word file", () => {
   it("says its headers, footers and footnotes are left out, only where it has words in them", async () => {
     const body = [new Paragraph("Body.")];
     const page = (words: string) => ({ children: [new Paragraph(words)] });
-    const read = async (options: ConstructorParameters<typeof Document>[0]) =>
-      (await readWord(new Uint8Array(await Packer.toArrayBuffer(new Document(options))))).leftOut;
+    const read = async (options: Parameters<typeof packed>[0]) => (await packed(options)).leftOut;
+    const around = [{ what: "parts", parts: ["around"] }];
     expect(await read({ sections: [{ children: body }] })).toEqual([]);
     expect(await read({ sections: [{ headers: { default: new Header(page("")) }, children: body }] })).toEqual([]);
-    expect(await read({ sections: [{ footers: { default: new Footer(page("Page")) }, children: body }] })).toEqual([
-      { what: "around" },
-    ]);
+    expect(await read({ sections: [{ footers: { default: new Footer(page("Page")) }, children: body }] })).toEqual(
+      around,
+    );
     const noted = new Paragraph({ children: [new TextRun("Body."), new FootnoteReferenceRun(1)] });
-    expect(await read({ footnotes: { 1: page("Ask first.") }, sections: [{ children: [noted] }] })).toEqual([
-      { what: "around" },
+    expect(await read({ footnotes: { 1: page("Ask first.") }, sections: [{ children: [noted] }] })).toEqual(around);
+  });
+
+  it("says its pictures, formulas and list numbers are left out, and nothing of a list of points", async () => {
+    const level = { level: 0, format: LevelFormat.DECIMAL, text: "%1." };
+    const read = async (...children: Paragraph[]) =>
+      (await packed({ numbering: { config: [{ reference: "steps", levels: [level] }] }, sections: [{ children }] }))
+        .leftOut;
+    const step = new Paragraph({ text: "Wash it.", numbering: { reference: "steps", level: 0 } });
+    const picture = new ImageRun({ type: "png", data: Buffer.from("a"), transformation: { width: 9, height: 9 } });
+    const formula = new Formula({ children: [new MathRun("2:1")] });
+    expect(await read(new Paragraph({ text: "Wash it.", bullet: { level: 0 } }))).toEqual([]);
+    expect(await read(step)).toEqual([{ what: "parts", parts: ["numbers"] }]);
+    expect(await read(new Paragraph({ children: [picture] }), new Paragraph({ children: [formula] }), step)).toEqual([
+      { what: "parts", parts: ["pictures", "formulas", "numbers"] },
     ]);
+  });
+
+  it("says a list is numbered where its style is what numbers it", async () => {
+    const style = { id: "Step", name: "Step", paragraph: { numbering: { reference: "steps", level: 0 } } };
+    const level = { level: 0, format: LevelFormat.DECIMAL, text: "%1." };
+    const { leftOut } = await packed({
+      styles: { paragraphStyles: [style] },
+      numbering: { config: [{ reference: "steps", levels: [level] }] },
+      sections: [{ children: [new Paragraph({ text: "Wash it.", style: "Step" })] }],
+    });
+    expect(leftOut).toEqual([{ what: "parts", parts: ["numbers"] }]);
   });
 
   it("is damaged where it is cut short, and none of ours where it is a zip of something else", async () => {

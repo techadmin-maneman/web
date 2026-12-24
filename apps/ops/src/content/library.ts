@@ -2,6 +2,7 @@
 
 import { indiaClock, indiaDate, listDate } from "@maneman/web-kit/dates";
 import type { components } from "../api-schema.ts";
+import type { WordPart } from "../library/unreadable.ts";
 import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { atTime } from "./when.ts";
 
@@ -13,6 +14,17 @@ const day = (at: string, today: string): string => {
   return date === today ? "Today" : listDate(date, Number(today.slice(0, 4)));
 };
 const dayWithin = (at: string, today: string): string => day(at, today).replace("Today", "today");
+
+const listed = (words: readonly string[]): string =>
+  new Intl.ListFormat("en-GB", { type: "conjunction" }).format(words);
+const pagesNamed = (pages: readonly number[]): string =>
+  `${pages.length === 1 ? "Page" : "Pages"} ${listed(pages.map(String))}`;
+const PARTS: Readonly<Record<WordPart, readonly string[]>> = {
+  around: ["headers", "footers", "footnotes"],
+  pictures: ["pictures"],
+  formulas: ["formulas"],
+  numbers: ["list numbers"],
+};
 
 export const library = {
   title: "Library",
@@ -66,11 +78,13 @@ export const library = {
   },
   /** What of a file is not in the text shown, before it is added. */
   leftOut: {
-    pages: (pages: readonly number[]) =>
-      pages.length === 1
-        ? `Page ${String(pages[0])} has no text to read.`
-        : `Pages ${new Intl.ListFormat("en-GB", { type: "conjunction" }).format(pages.map(String))} have no text to read.`,
-    around: "Headers, footers and footnotes are left out.",
+    pages: (pages: readonly number[]) => `${pagesNamed(pages)} ${pages.length === 1 ? "has" : "have"} no text to read.`,
+    cut: (pages: readonly number[]) => `${pagesNamed(pages)} can’t be read in full.`,
+    /** What a Word file has that its text has not: "Pictures and list numbers are left out." */
+    parts: (parts: readonly WordPart[]) => {
+      const named = listed(parts.flatMap((part) => PARTS[part]));
+      return `${named.charAt(0).toUpperCase()}${named.slice(1)} are left out.`;
+    },
   },
   reading: "Read its text first.",
   addErrors: {
@@ -148,6 +162,7 @@ export const library = {
     readIt: "Read theirs before you go on.",
     retired: (who: string) => `${who} retired this file first.`,
     prices: "It’s a price file now, for those who may see Prices.",
+    opened: "It isn’t a price file any more. Everyone who sees the library can read it.",
     changed: "Someone changed this first. Look again before you go on.",
   },
   errors: {
@@ -162,7 +177,6 @@ export const library = {
     busy: "That’s as many files as one day takes. Replace it tomorrow.",
     offline: OFFLINE,
     unconfirmed: UNCONFIRMED,
-    opened: "It isn’t a price file any more. Everyone who sees the library can read it.",
     unknown: FAILED,
   } as Readonly<Record<string, string | undefined>>,
 };

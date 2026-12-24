@@ -34,6 +34,7 @@ describe("a file chosen for the library", () => {
   it.each([
     ["locked", olderOffice("EncryptedPackage")],
     ["old", olderOffice("WordDocument")],
+    ["old", bytesOf(String.raw`{\rtf1\ansi Keep it dry.\par}`)],
     ["damaged", [0x50, 0x4b, 0x03, 0x04, 1, 2, 3]],
     ["other", [0x89, 0x50, 0x4e, 0x47, 0, 1]],
     ["other", []],

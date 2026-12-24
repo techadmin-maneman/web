@@ -37,6 +37,16 @@ describe("a PDF chosen for the library", () => {
     });
   });
 
+  it("names a page cut short in the middle of its words, and gives those before the cut", async () => {
+    const cut = [...pages(["One."], ["Keep it dry.", "Never wash it hot."], ["Three."])];
+    const words = "BT /F1 12 Tf 72 720 Td (Keep it dry.) Tj 0 -16 Td (Never wa";
+    cut[6] = `<< /Length ${String(words.length)} >>\nstream\n${words}\nendstream`;
+    expect(await readFile(pdfOf(cut))).toEqual({
+      text: "One.\n\nKeep it dry.\n\nThree.",
+      leftOut: [{ what: "cut", pages: [2] }],
+    });
+  });
+
   it("is refused as locked where it opens with a password", async () => {
     await expect(readFile(pdfOf(pages(["Hidden."]), LOCKED))).rejects.toMatchObject({ why: "locked" });
   });

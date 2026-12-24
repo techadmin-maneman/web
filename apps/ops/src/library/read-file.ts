@@ -8,11 +8,16 @@ import { Unreadable, type ReadText } from "./unreadable.ts";
 const OLDER = [0xd0, 0xcf, 0x11, 0xe0];
 /** The part of it a locked file is in, named in letters of two bytes. */
 const LOCKED_PART = "EncryptedPackage";
+/** How a rich text file begins: text to a program, but its codes stand among its words. */
+const RICH_TEXT = [0x7b, 0x5c, 0x72, 0x74, 0x66];
+const beginsWith = (bytes: Uint8Array, first: readonly number[]): boolean =>
+  first.every((byte, index) => bytes[index] === byte);
 const isLocked = (bytes: Uint8Array): boolean => new TextDecoder("utf-16le").decode(bytes).includes(LOCKED_PART);
 
 /** A file's text; throws `Unreadable`, with why. Each reader is loaded only for a file of its sort. */
 export async function readFile(bytes: Uint8Array<ArrayBuffer>): Promise<ReadText> {
-  if (OLDER.every((byte, index) => bytes[index] === byte)) throw new Unreadable(isLocked(bytes) ? "locked" : "old");
+  if (beginsWith(bytes, OLDER)) throw new Unreadable(isLocked(bytes) ? "locked" : "old");
+  if (beginsWith(bytes, RICH_TEXT)) throw new Unreadable("old");
   switch (kindOfFile(bytes)) {
     case "text":
       return { text: new TextDecoder(encodingOf(bytes) ?? "utf-8").decode(bytes), leftOut: [] };

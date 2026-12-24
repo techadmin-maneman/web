@@ -1,7 +1,7 @@
 // The text of a Word file, read in the browser (docs/decisions/0454-the-call-library.md): a .docx is a zip, whose parts
 // the platform can inflate and parse by itself, so no library is loaded for it.
 
-import { Unreadable, type ReadText } from "./unreadable.ts";
+import { Unreadable, type ReadText, type WordPart } from "./unreadable.ts";
 
 const ENTRY = 0x02014b50;
 const END = 0x06054b50;
@@ -13,6 +13,8 @@ const INFLATED_AT_MOST = 40 * 1024 * 1024;
 /** The part with the words, numbered by some programs, and those around them: a page's top and foot. */
 const WORDS = /^word\/document\d*\.xml$/;
 const AROUND = /^word\/(?:header|footer)\d*\.xml$/;
+/** What a tracked change took out, or moved from here: neither its words nor its marks are the file's any more. */
+const GONE: ReadonlySet<string> = new Set(["w:del", "w:moveFrom"]);
 
 async function inflated(part: Uint8Array<ArrayBuffer>): Promise<string> {
   const { body } = new Response(part);
@@ -73,10 +75,11 @@ function symbolOf(node: Element): string {
 }
 
 /**
- * The words under a node, in order. What a change took out is not a `w:t`; what one moved is given where it went alone,
- * and a drawing's older copy is passed over.
+ * The words under a node, in order. What a change took out is left out, what one moved is given where it went alone, and
+ * a drawing's older copy is passed over.
  */
 function wordsIn(node: Element): string {
+  if (GONE.has(node.nodeName)) return "";
   switch (node.nodeName) {
     case "w:t":
       return node.textContent;
@@ -91,7 +94,6 @@ function wordsIn(node: Element): string {
     case "w:sym":
       return symbolOf(node);
     case "mc:Fallback":
-    case "w:moveFrom":
     case "w:pPr":
       return "";
     default: {
@@ -103,13 +105,60 @@ function wordsIn(node: Element): string {
 
 const hasWords = (part: Element): boolean => /[\p{L}\p{N}]/u.test(wordsIn(part));
 
+type Parts = ReturnType<typeof partsOf>;
+
+/** Each node under one, but what a change took out. */
+const nodesIn = (node: Element): readonly Element[] =>
+  GONE.has(node.nodeName) ? [] : [node, ...Array.from(node.children).flatMap(nodesIn)];
+const childOf = (node: Element | undefined, name: string): Element | undefined =>
+  Array.from(node?.children ?? []).find((child) => child.nodeName === name);
+const valueOf = (node: Element | undefined): string | null => node?.getAttribute("w:val") ?? null;
+
+/** Whether a list its paragraphs name is numbered, as Word counts one itself: one of points has nothing to lose. */
+async function hasNumbers(nodes: readonly Element[], parts: Parts): Promise<boolean> {
+  const styled = Array.from((await parts.get("word/styles.xml")?.())?.children ?? []);
+  const lists = Array.from((await parts.get("word/numbering.xml")?.())?.children ?? []);
+  const named = (name: string, id: string | null) =>
+    lists.find((list) => list.nodeName === `w:${name}` && list.getAttribute(`w:${name}Id`) === id);
+  const isNumbered = (given: Element): boolean => {
+    const list = valueOf(childOf(given, "w:numId"));
+    // Nought takes a paragraph out of the list its style puts it in.
+    if (list === null || list === "0") return false;
+    const kind = named("abstractNum", valueOf(childOf(named("num", list), "w:abstractNumId")));
+    const level = valueOf(childOf(given, "w:ilvl")) ?? "0";
+    const drawn = Array.from(kind?.children ?? []).find((each) => each.getAttribute("w:ilvl") === level);
+    return !["bullet", "none"].includes(valueOf(childOf(drawn, "w:numFmt")) ?? "");
+  };
+  return nodes.some((node) => {
+    if (node.nodeName !== "w:p" || !hasWords(node)) return false;
+    const own = childOf(node, "w:pPr");
+    const style = styled.find((each) => each.getAttribute("w:styleId") === valueOf(childOf(own, "w:pStyle")));
+    const given = childOf(own, "w:numPr") ?? childOf(childOf(style, "w:pPr"), "w:numPr");
+    return given !== undefined && isNumbered(given);
+  });
+}
+
 /** Whether words stand around the text: a note it points to, or a page's top or foot with any in it. */
-async function hasAround(document: Element, parts: ReturnType<typeof partsOf>): Promise<boolean> {
-  if (["w:footnoteReference", "w:endnoteReference"].some((name) => document.getElementsByTagName(name).length > 0)) {
+async function hasAround(nodes: readonly Element[], parts: Parts): Promise<boolean> {
+  if (nodes.some(({ nodeName }) => nodeName === "w:footnoteReference" || nodeName === "w:endnoteReference")) {
     return true;
   }
   const around = [...parts].filter(([name]) => AROUND.test(name));
   return (await Promise.all(around.map(async ([, read]) => hasWords(await read())))).includes(true);
+}
+
+/** A picture, today's or an older one, a chart or a diagram, by its name in whichever part draws it. */
+const PICTURES: ReadonlySet<string> = new Set(["blip", "imagedata", "chart", "relIds"]);
+
+async function leftOutOf(body: Element, parts: Parts): Promise<readonly WordPart[]> {
+  const nodes = nodesIn(body);
+  const has: Readonly<Record<WordPart, boolean>> = {
+    around: await hasAround(nodes, parts),
+    pictures: nodes.some(({ localName }) => PICTURES.has(localName)),
+    formulas: nodes.some(({ nodeName }) => nodeName === "m:oMath"),
+    numbers: await hasNumbers(nodes, parts),
+  };
+  return (["around", "pictures", "formulas", "numbers"] as const).filter((part) => has[part]);
 }
 
 /** The text of a .docx, a line for each paragraph. One a password locks is no zip, and is told apart before this. */
@@ -122,7 +171,8 @@ export async function readWord(bytes: Uint8Array<ArrayBuffer>): Promise<ReadText
     const document = await words();
     const body = Array.from(document.children).find((child) => child.nodeName === "w:body");
     if (body === undefined) throw new Unreadable("damaged");
-    return { text: wordsIn(body), leftOut: (await hasAround(document, parts)) ? [{ what: "around" }] : [] };
+    const left = await leftOutOf(body, parts);
+    return { text: wordsIn(body), leftOut: left.length === 0 ? [] : [{ what: "parts", parts: left }] };
   } catch (error) {
     if (error instanceof Unreadable) throw error;
     // Cut short, or never a Word file: a read past its end, or a part that does not inflate.
