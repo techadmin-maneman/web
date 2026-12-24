@@ -75,7 +75,7 @@ describe("design tokens", () => {
       ["--ink-500", "#5f6670"],
       ["--mist-300", "#a9b2c1"],
       ["--red-700", "#b42318"],
-      ["--red-050", "#fbf1ee"],
+      ["--red-wash", "#fbefec"],
     ]) {
       expect(tokens).toContain(`${name ?? ""}: ${value ?? ""};`);
     }

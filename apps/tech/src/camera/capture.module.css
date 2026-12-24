@@ -18,7 +18,7 @@
   flex-direction: column;
   min-height: 0;
   background: var(--camera-900);
-  color: var(--white-000);
+  color: var(--on-ink);
 }
 
 /* The step's name in the middle of the screen, with a torch beside it or without. */
@@ -34,7 +34,7 @@
 .back {
   --icon-button-size: var(--tech-min);
 
-  color: var(--white-000);
+  color: var(--ui-text);
 }
 
 .titles {
@@ -56,7 +56,7 @@
 .count {
   margin: 0;
   font-size: var(--fs-14);
-  color: var(--mist-300);
+  color: var(--ui-text-muted);
 }
 
 .torch {
@@ -78,8 +78,8 @@
   flex-shrink: 0;
   margin: 0;
   padding: var(--sp-8) var(--sp-16);
-  background: var(--error);
-  color: var(--white-000);
+  background: var(--status-error);
+  color: var(--on-ink);
   font-size: var(--fs-14);
 }
 
@@ -112,19 +112,19 @@
 }
 
 .head {
-  stroke: var(--white-000);
+  stroke: var(--ui-text);
   stroke-width: var(--rule-strong);
 }
 
 .hairline {
   --local-guide-hairline: 2.5;
-  stroke: var(--white-000);
+  stroke: var(--ui-text);
   stroke-width: var(--local-guide-hairline);
 }
 
 .corners {
   --local-guide-corners: 3;
-  stroke: var(--white-000);
+  stroke: var(--ui-text);
   stroke-width: var(--local-guide-corners);
 }
 
@@ -137,7 +137,7 @@
   width: 100%;
   height: 50%;
   object-fit: cover;
-  border-bottom: var(--rule-strong) solid var(--white-000);
+  border-bottom: var(--rule-strong) solid var(--ui-text);
 }
 
 .compareHidden {
@@ -206,7 +206,7 @@
   margin: 0;
   font-size: var(--fs-15);
   line-height: var(--lh-145);
-  color: var(--mist-300);
+  color: var(--ui-text-muted);
 }
 
 .dock {
@@ -234,18 +234,18 @@
   height: var(--sp-64);
   overflow: hidden;
   padding-bottom: var(--sp-4);
-  border: var(--rule-strong) solid var(--navy-700);
+  border: var(--rule-strong) solid var(--ui-line-control);
   border-radius: var(--radius-card);
   background: var(--camera-700);
 }
 
 /* The angle to take now, in the brass the brief keeps for the one thing a screen marks. */
 .tile[data-state="now"] {
-  border-color: var(--brass-500);
+  border-color: var(--ui-accent);
 }
 
 .tile[data-state="done"] {
-  border-color: var(--white-000);
+  border-color: var(--ui-text);
 }
 
 /* A tile's photograph, under its name; the tile's tap takes that angle again. */
@@ -301,6 +301,6 @@
 .saved {
   justify-self: end;
   font-size: var(--fs-13);
-  color: var(--mist-300);
+  color: var(--ui-text-muted);
   text-align: right;
 }

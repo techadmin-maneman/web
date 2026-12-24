@@ -25,7 +25,7 @@
   flex-direction: column;
   min-height: 0;
   background: var(--camera-900);
-  color: var(--white-000);
+  color: var(--on-ink);
 }
 
 .head {
@@ -39,7 +39,7 @@
 .close {
   --icon-button-size: var(--tech-min);
 
-  color: var(--white-000);
+  color: var(--ui-text);
 }
 
 .title {
@@ -82,7 +82,7 @@
   position: relative;
   width: min(60cqw, 42cqh);
   aspect-ratio: 2 / 3;
-  border: var(--rule-strong) dashed var(--white-000);
+  border: var(--rule-strong) dashed var(--ui-text);
   border-radius: var(--radius-card);
 }
 

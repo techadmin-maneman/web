@@ -74,7 +74,7 @@ export function Unsaved() {
   const silent = useSyncExternalStore(onStoreSilent, isStoreSilent);
   if (!silent) return null;
   return (
-    <div className={styles.stopped} role="alert">
+    <div className={styles.stopped} data-ground="ink" role="alert">
       <p className={styles.stoppedLine}>{formLine(unsaved.line)}</p>
       <Button
         variant="outlineOnInk"
@@ -122,7 +122,7 @@ export function Stopped() {
   if (stopped.length === 0) return null;
 
   return (
-    <div className={styles.stopped} role="alert">
+    <div className={styles.stopped} data-ground="ink" role="alert">
       {stopped.map((each) => (
         <p className={styles.stoppedLine} key={each.job}>
           {stoppedLine(each, held.get(each.job))}

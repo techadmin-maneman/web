@@ -49,8 +49,6 @@
      (apps/tech/src/styles/look.css). The rest of the table comes with the screens that draw it: the wash. */
   --navy-900: var(--ink); /* primary buttons, titles, section rules, what is chosen, a job on the day view */
   --navy-700: #33435f; /* the primary action pressed, and edges on the camera's dark */
-  --brass-500: var(--brass); /* the one thing a screen marks: the step under way, the now-line, the wait */
-  --gold-700: #8a6a2f; /* that mark's words on white: "Next · leave in 10 min" */
   --white-000: var(--white); /* every screen's ground */
   --line-200: #d9dce1; /* hairlines */
   --grid-100: #e8eaed; /* a progress bar's track, the day view's hours, a block done */
@@ -58,8 +56,7 @@
   --ink-500: #5f6670; /* words beneath words */
   --stone: #858c96; /* a radio's or a box's edge not chosen, a chevron, a field's edge (3:1, WCAG 1.4.11) */
   --disabled: #eef0f2; /* a button not usable yet */
-  --error: var(--red-700); /* what has expired, the SOS as it is held, the client's alerts */
-  --sos-900: #8e1b12; /* the SOS at rest, before its hold sweeps across it in --error */
+  --sos-900: #8e1b12; /* the SOS at rest, before its hold sweeps across it in the error's red */
   --placeholder: #eceef1; /* where a map or a photograph will be */
   --mist-300: #a9b2c1; /* words beneath words on the camera's dark */
   --camera-900: #0b0f16; /* the camera's chrome: its head and its shutter's bar */
@@ -70,7 +67,6 @@
      does not already hold the colour. Only the client app draws these, through its look's roles
      (apps/app/src/styles/look.css). Its stone is the technician app's: the brief's #b4bac3 is 1.9:1 on white, under the
      3:1 a control's edge needs (WCAG 1.4.11; ADR 0252). */
-  --wash-100: #f4f0e8; /* the client's initials, and the one highlighted row or note on a screen */
   --navy-800: #1f2e49; /* a message on the navy card: the technician's word */
   --red-700: #b42318; /* errors, a missed visit, a late change's warning */
   --green-700: #2f6b4f; /* paid, signed off, refunded */

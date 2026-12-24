@@ -57,7 +57,7 @@
 
 .approved {
   font-weight: var(--weight-semibold);
-  color: var(--navy-900);
+  color: var(--ui-title);
 }
 
 .declined {

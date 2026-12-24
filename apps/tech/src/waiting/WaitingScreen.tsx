@@ -52,7 +52,7 @@ function Stopped(props: {
   const { jobId, stopped } = props;
   const toCorrect = correctable(stopped);
   return (
-    <div className={styles.stopped} role="alert">
+    <div className={styles.stopped} data-ground="ink" role="alert">
       <p className={styles.stoppedLine}>{whatStopped(stopped, apiDate(), props.startsAt)}</p>
       {stopped.requestId !== null && (
         <ErrorRef requestId={stopped.requestId} words={reference} className={styles.reference} />

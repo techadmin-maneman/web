@@ -23,6 +23,10 @@
   --tech-reach-ops: 10em;
   --tech-count-label: 7em; /* the least a consumable's name takes beside its stepper */
 
+  /* The dark a screen stands on before the app has opened, and the line of a job whose work stopped reaching us. */
+  --tech-night: var(--ink-deep);
+  --tech-night-rule: var(--ink-rule);
+
   /* The shared parts' room, as the technician app draws them. */
   --check-row-height: var(--tech-row);
   --day-column-hour: calc(var(--sp-48) + var(--sp-4)); /* Schedule's hours, as the prototype draws them */

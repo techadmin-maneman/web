@@ -165,7 +165,7 @@
 }
 
 .low {
-  color: var(--gold-700);
+  color: var(--status-warning);
 }
 
 .out {
