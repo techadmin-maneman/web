@@ -502,12 +502,12 @@
   gap: var(--sp-8);
 }
 
-/* The board's tiles are ink blocks with the angle lettered on them; these are the photographs. */
+/* A photograph, on a placeholder's fill until it loads. */
 .tile {
   display: block;
   width: 100%;
   aspect-ratio: 3 / 4;
-  background: var(--ui-strong);
+  background: var(--ui-shade);
   object-fit: cover;
 }
 

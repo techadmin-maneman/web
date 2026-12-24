@@ -9,7 +9,7 @@
   .check {
     padding: var(--sp-16) var(--sp-20);
     border: var(--hairline) solid var(--ui-line);
-    border-left: var(--rule-strong) solid var(--ui-strong);
+    border-left: var(--rule-strong) solid var(--ui-title);
     border-radius: var(--radius-card);
     background: var(--ui-raised);
   }

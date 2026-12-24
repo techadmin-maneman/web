@@ -19,7 +19,7 @@
     border: var(--hairline) solid var(--ui-line-control);
     border-radius: var(--radius-control);
     background: var(--ui-box);
-    color: var(--ui-strong);
+    color: var(--ui-title);
     cursor: pointer;
   }
 

@@ -55,7 +55,7 @@
     font-size: var(--fs-20);
     font-weight: var(--title-weight);
     line-height: var(--lh-130);
-    color: var(--ui-strong);
+    color: var(--ui-title);
   }
 
   .paper .body {

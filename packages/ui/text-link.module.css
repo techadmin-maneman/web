@@ -111,7 +111,7 @@
   }
 
   .strong {
-    color: var(--ui-strong);
+    color: var(--ui-title);
     font-weight: var(--weight-medium);
     text-decoration-color: currentcolor;
   }

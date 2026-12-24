@@ -15,7 +15,7 @@
   }
 
   .done {
-    background: var(--progress-done, var(--ui-strong));
+    background: var(--progress-done, var(--ui-title));
   }
 
   .current {

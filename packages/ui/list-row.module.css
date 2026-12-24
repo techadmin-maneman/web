@@ -147,7 +147,7 @@
 
   /* A row whose thing is done with: ruled in the ink, as the technician's closed jobs are. */
   .done {
-    --rule: var(--ui-strong);
+    --rule: var(--ui-title);
   }
 
   /* One width down the list, so the words after it line up; what runs past it is cut short. */
@@ -165,7 +165,7 @@
   /* What the row is, at the start, in the strong colour; and the chevron at the end, in the controls' edge. */
   .icon {
     flex-shrink: 0;
-    color: var(--ui-strong);
+    color: var(--ui-title);
   }
 
   .chevron {

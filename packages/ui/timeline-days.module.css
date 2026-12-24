@@ -79,8 +79,8 @@
   }
 
   .ours {
-    border-color: var(--ui-strong);
-    background: var(--ui-strong);
+    border-color: var(--ui-title);
+    background: var(--ui-title);
     color: var(--ui-raised);
   }
 

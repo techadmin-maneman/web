@@ -111,12 +111,12 @@
     --empty-pad-x: var(--sp-24);
     --empty-ring: var(--sp-40);
     --empty-ring-ground: var(--ui-tint);
-    --empty-ring-ink: var(--ui-strong);
+    --empty-ring-ink: var(--ui-title);
     /* A line filling (./Progress.tsx, ProgressLine): a rule's weight on the tint, in the strong ink, or the
        accent for the one thing a screen marks, unless the app's look gives its own. */
     --meter-height: var(--progress-line);
     --meter-track: var(--ui-tint);
-    --meter-fill: var(--ui-strong);
+    --meter-fill: var(--ui-title);
     --meter-accent: var(--ui-accent);
     --figure-font: initial;
     --figure-weight: initial;

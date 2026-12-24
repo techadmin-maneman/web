@@ -47,4 +47,27 @@ describe("gold", () => {
     const nav = readFileSync("packages/ui/side-nav.module.css", "utf8");
     expect(nav).toMatch(/\.item\[aria-current\] \{[^}]*var\(--nav-mark\)/);
   });
+
+  // The strong role is gold in the console's dark theme, so a word, a tooltip or a mark that is neither pressed nor
+  // chosen takes the title's role, which is the same navy in the light.
+  it("never colours words, a count, a tooltip or a mark in the role of the main button", () => {
+    const words = [...stylesheets("packages/ui"), ...stylesheets("apps/ops/src")].filter((file) =>
+      /[^-]color: var\(--ui-strong\)/.test(readFileSync(file, "utf8")),
+    );
+    expect(words).toEqual([]);
+    const marks = [
+      "action-tips",
+      "icon-link",
+      "progress",
+      "section-head",
+      "spinner",
+      "step-mark",
+      "timeline",
+      "timeline-days",
+    ];
+    const strong = marks.filter((part) =>
+      readFileSync(`packages/ui/${part}.module.css`, "utf8").includes("var(--ui-strong)"),
+    );
+    expect(strong).toEqual([]);
+  });
 });

@@ -287,8 +287,8 @@
 /* The day's key draws a first fit in the fill the day's board does, which turns with the theme. */
 .dayLegend .fit,
 .dayLegend .oneVisit {
-  background: var(--ui-strong);
-  color: var(--ui-on-strong);
+  background: var(--visit-fit-ground);
+  color: var(--visit-fit-text);
 }
 
 /* The day's drives, as the board hatches them. */
