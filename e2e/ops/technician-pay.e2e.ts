@@ -285,6 +285,33 @@ test("asks before a month's pay is sent, and keeps the question open for the peo
   expect(sent).toBe(1);
 });
 
+test("asks to send a month only over its own figures, never those of the month shown before it", async ({ page }) => {
+  await answer(page, {
+    "GET /api/whoami": signedInLocally(PAY.cities),
+    "GET /api/technician-pay": json(PAY),
+    // July's figures never come.
+    "GET /api/technician-pay/statement": (route) =>
+      new URL(route.request().url()).searchParams.get("month") === STATEMENT.month
+        ? json(STATEMENT)(route)
+        : Promise.resolve(),
+  });
+  await page.goto("/technician-pay");
+  const covered = copy.statement.payroll.covers(copy.statement.totalOf(1), "Rs. 4,800");
+  const opener = page.getByRole("button", { name: copy.statement.payroll.send, exact: true });
+  await opener.click();
+  await expect(page.getByRole("dialog", { name: copy.statement.payroll.ask(AUGUST) })).toContainText(covered);
+  await page.keyboard.press("Escape");
+  const july = copy.statement.monthName("2026-07");
+  await page.getByRole("combobox", { name: copy.statement.month }).selectOption("2026-07");
+  await opener.click();
+  const asking = page.getByRole("dialog", { name: copy.statement.payroll.ask(july) });
+  await expect(asking).toBeVisible();
+  await expect(asking).not.toContainText(covered);
+  await expect(
+    asking.getByRole("button", { name: copy.statement.payroll.sendMonth(july), exact: true }),
+  ).toBeDisabled();
+});
+
 // Visit and holiday pay go to Frappe HR's payroll from here (docs/hr/frappe-hr-design.md), once a month has ended.
 test("sends last month to payroll, then says when it went and whose pay was held back", async ({ page }) => {
   const sentAt = "2026-09-01T00:42:00.000Z";

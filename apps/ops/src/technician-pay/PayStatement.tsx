@@ -381,12 +381,16 @@ function SendToPayroll(props: {
 const coveredBy = (lines: readonly Line[]): string =>
   copy.payroll.covers(copy.totalOf(byTechnician(lines).length), rupees(sumOf(lines, (line) => line.amount ?? 0)));
 
+const LOADING = { state: "loading" } as const;
+
 export function PayStatement({ pay }: { pay: Pay }) {
   const months = monthsTo(pay.today);
   // A month's pay is drawn up once it has ended, so the last one is shown first.
   const [month, setMonth] = useState(months[1] ?? pay.today.slice(0, 7));
   const load = useCallback(() => technicianPayApi.payStatement(month), [month]);
   const [loaded, retry] = useLoad(load);
+  // The month shown before stays while the next is read: a month is never sent on another's figures.
+  const ofMonth = loaded.state === "loaded" && loaded.value.month !== month ? LOADING : loaded;
   useHeaderSub(copy.monthHead(month, month === months[0]));
   const lines = loaded.state === "loaded" ? loaded.value.lines : [];
   // Kept in its place while a month loads, so the page's head does not move beneath a finger.
@@ -405,7 +409,7 @@ export function PayStatement({ pay }: { pay: Pay }) {
           {maySend && (
             <SendToPayroll
               month={month}
-              statement={loaded}
+              statement={ofMonth}
               onRetry={retry}
               onSent={(whole) => {
                 setSent(whole);
