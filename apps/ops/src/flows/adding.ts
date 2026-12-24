@@ -40,9 +40,9 @@ export interface AddTo {
 }
 
 /** What a new wait at a place may count from; of a path, by the messages on the way to its branch. */
-export function countsAt({ definition }: FlowRead, place: string): Counted[] {
+export function countsAt(flow: FlowRead, place: string): Counted[] {
   const [, step = place] = /^path:([^:]+):/.exec(place) ?? [];
-  return countedAt(definition, place, step);
+  return countedAt(flow, place, step);
 }
 
 /** Where someone may go whose time had come already: on, and elsewhere only where that is not what comes next anyway. */
@@ -58,7 +58,7 @@ export function pastsAt(flow: FlowRead, place: string): IfPast[] {
 
 /** Every condition a new branch may ask. */
 export const asksOf = (flow: FlowRead): Condition[] =>
-  asksFor(flow.id, { id: "", kind: "branch", paths: [], otherwise: "" }, -1);
+  asksFor(flow, { id: "", kind: "branch", paths: [], otherwise: "" }, -1);
 
 /** The steps a new branch's path may lead to, past the one it would go on to. */
 export function leadsAt(flow: FlowRead, place: string): (readonly [step: string, words: string])[] {
@@ -67,7 +67,7 @@ export function leadsAt(flow: FlowRead, place: string): (readonly [step: string,
 }
 
 /** What a new fall-off of a part of the flow may watch for: what none there does already. */
-export function changesAt({ definition, id }: FlowRead, at: string): Fall["happens"][] {
+export function changesAt({ definition, id, made }: FlowRead, at: string): Fall["happens"][] {
   const [head = "", key = ""] = at.split(":");
   const branch = definition.steps.find((step) => step.id === head);
   const its = (): readonly Fall[] | undefined => {
@@ -77,7 +77,7 @@ export function changesAt({ definition, id }: FlowRead, at: string): Fall["happe
     return key === "else" ? branch.else_falls : branch.paths[Number(key)]?.falls;
   };
   const watched = new Set((its() ?? []).map(({ happens }) => happens));
-  return changesOf(id).filter((change) => !watched.has(change));
+  return changesOf(id, made).filter((change) => !watched.has(change));
 }
 
 /** Where a new fall-off of a part of the flow may lead, by the keys ./flow-edit.ts gives them. */
@@ -138,7 +138,7 @@ export const sendAdded = (
  */
 export function addsAt(to: AddTo, place: string, parts?: readonly string[]): AddKind[] {
   const { flow, editing } = to;
-  if (answersOf(flow.id).length === 0 || openingAt(flow, place) === null) return [];
+  if (answersOf(flow.id, flow.made).length === 0 || openingAt(flow, place) === null) return [];
   return [
     ...(countsOpen(to, place).length > 0 ? (["wait"] as const) : []),
     ...(editing.allows(withBranch(to, place)) ? (["branch"] as const) : []),

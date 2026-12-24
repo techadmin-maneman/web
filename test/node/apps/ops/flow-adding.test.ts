@@ -35,7 +35,11 @@ function addTo(flow: FlowRead, step_locks: StepLocks = {}): AddTo {
   const version = { version: 1, definition, published_at: "2026-12-01T00:00:00Z", published_by: null };
   const versions = [{ ...version, problems: [], swapped: [] }];
   const send = () => Promise.resolve({ ok: true, body: null } as const);
-  const editing = editingOf({ mark: "m", locked: false, step_locks, version: 1, versions }, definition, send);
+  const editing = editingOf(
+    { made: false, mark: "m", locked: false, step_locks, version: 1, versions },
+    definition,
+    send,
+  );
   if (editing === null) throw new Error("nothing may be changed");
   return { flow, tree: treeOf(flow), editing };
 }

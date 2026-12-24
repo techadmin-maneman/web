@@ -20,23 +20,26 @@ const READ: Readonly<Record<string, readonly FlowFact[]>> = {
   credits: ["credits_used"],
 };
 
-/** The facts a branch of a flow may ask; none in a flow whose messages go at once, where nobody waits to be asked of. */
-export const answersOf = (flow: string): readonly FlowFact[] => {
+/**
+ * The facts a branch of a flow may ask: none in a release's whose messages go at once, where nobody waits to be asked
+ * of, and `MADE_FLOW_FACTS` in one ops made.
+ */
+export const answersOf = (flow: string, isMade = false): readonly FlowFact[] => {
+  if (isMade) return MADE_FLOW_FACTS;
   const read = READ[flow];
   return read === undefined ? [] : [...CONSENTS, ...read];
 };
 
 const toldBy = (answers: readonly FlowFact[]): readonly FlowChange[] =>
   FLOW_CHANGES.filter((change) => factsBehind(change).every((fact) => answers.includes(fact)));
+const MADE_FLOW_CHANGES: readonly FlowChange[] = toldBy(MADE_FLOW_FACTS);
 
 /** The changes a fall-off of a flow may watch for: those told by facts it reads. */
-export function changesOf(flow: string): readonly FlowChange[] {
+export function changesOf(flow: string, isMade = false): readonly FlowChange[] {
+  if (isMade) return MADE_FLOW_CHANGES;
   const answers = answersOf(flow);
   return answers.length === 0 ? [] : toldBy(answers);
 }
-
-/** The same of a flow ops made, which asks `MADE_FLOW_FACTS`. */
-const MADE_FLOW_CHANGES: readonly FlowChange[] = toldBy(MADE_FLOW_FACTS);
 
 function conditionsOf(step: FlowStep) {
   if (step.kind === "branch") return step.paths.flatMap(({ when }) => when);

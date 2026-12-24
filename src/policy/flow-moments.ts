@@ -66,12 +66,21 @@ const knownIn = (flow: FlowDefinition, places: ReadonlySet<string>): ReadonlySet
     }),
   );
 
-/** The moments that everyone who may come to a place of a flow has. */
-export function momentsAt(flow: FlowDefinition, place: string): Named[] {
+/** What a start of a flow ops made brings: its own time, and its day where it has one. */
+function broughtBy(event: string): ReadonlySet<Named> {
+  const day = dayOfStart(event);
+  return new Set<Named>(day === null ? ["trigger"] : ["trigger", day]);
+}
+
+/**
+ * The moments that everyone who may come to a place of a flow has: in a release's, those its other waits count from; in
+ * one ops made, those its starts bring, whatever waits it has.
+ */
+export function momentsAt(flow: FlowDefinition, place: string, isMade = false): Named[] {
   const known = flow.starts
-    .map(({ event }) => placesOf(flow, event))
-    .filter((places) => places.has(place))
-    .map((places) => knownIn(flow, places));
+    .map(({ event }) => ({ event, places: placesOf(flow, event) }))
+    .filter(({ places }) => places.has(place))
+    .map(({ event, places }) => (isMade ? broughtBy(event) : knownIn(flow, places)));
   const [first, ...others] = known;
   return [...(first ?? [])].filter((moment) => others.every((each) => each.has(moment)));
 }

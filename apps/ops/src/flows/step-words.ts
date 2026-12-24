@@ -40,6 +40,8 @@ export interface FlowRead {
   readonly reminder_hour: number | null;
   /** As a release last brought it, which the page's own names for its branches were written for. */
   readonly brought?: FlowDefinition | undefined;
+  /** Whether ops made it, rather than a release: it may ask and count from more. */
+  readonly made?: boolean;
   /** What its messages are called where ops wrote them. */
   readonly messages?: readonly { readonly template: string; readonly name: string | null }[];
 }

@@ -173,7 +173,7 @@ export function FallRows({ page, drop, path }: { page: FlowPage; drop: Drop; pat
         wholeLine
         value={fall.happens}
         shown={CHANGES[fall.happens]}
-        picks={changesOf(flow.id).map((each) => [each, CHANGES[each], changed(each, leadsTo(fall))])}
+        picks={changesOf(flow.id, flow.made).map((each) => [each, CHANGES[each], changed(each, leadsTo(fall))])}
       />
       <PickRow
         page={page}

@@ -25,8 +25,8 @@ const ASKED = [
 export const keyOf = (asked: Condition): string => JSON.stringify(asked);
 
 /** What a path of a branch may ask: what it asks now, and what none of the others does. A new path is at -1. */
-export function asksFor(flow: string, { paths }: Branch, at: number): Condition[] {
-  const answers = answersOf(flow);
+export function asksFor({ id, made }: Pick<FlowRead, "id" | "made">, { paths }: Branch, at: number): Condition[] {
+  const answers = answersOf(id, made);
   const now = paths[at]?.when ?? [];
   const taken = new Set(paths.flatMap(({ when }) => when.map(keyOf)));
   const free = ASKED.filter((asked) => answers.includes("fact" in asked ? asked.fact : asked.not));

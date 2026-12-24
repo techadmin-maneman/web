@@ -33,7 +33,7 @@ const versionOf = ({ definition }: FlowRead, version: number, more: object) => (
 const send = () => Promise.resolve({ ok: true, body: null } as const);
 const editing = (flow: FlowRead, more: { locked?: boolean; step_locks?: StepLocks | null } = {}) =>
   editingOf(
-    { mark: "m", locked: false, step_locks: {}, version: 1, versions: [versionOf(flow, 1, {})], ...more },
+    { made: false, mark: "m", locked: false, step_locks: {}, version: 1, versions: [versionOf(flow, 1, {})], ...more },
     flow.definition,
     send,
   );
@@ -57,7 +57,7 @@ describe("what may be changed", () => {
     expect(editing(AFTER)?.allows(messageGoes(AFTER.definition, "nudge", "any_time"))).toBe(false);
     const sent: FlowDefinition[] = [];
     const ours = { ...AFTER, definition: later };
-    const flow = { mark: "m", locked: false, step_locks: {}, version: 1 };
+    const flow = { made: false, mark: "m", locked: false, step_locks: {}, version: 1 };
     const versions = [versionOf(ours, 2, { published_at: null }), versionOf(AFTER, 1, {})];
     const page = editingOf({ ...flow, versions }, later, (_, now) => {
       sent.push(now);
@@ -97,7 +97,11 @@ describe("what may be changed", () => {
     const was = { ...AFTER, definition: calling(AFTER.definition, "Hello, is now a good time?") };
     const drafted = calling(AFTER.definition, "Hello, a word?");
     const versions = [versionOf({ ...AFTER, definition: drafted }, 2, { published_at: null }), versionOf(was, 1, {})];
-    const page = editingOf({ mark: "m", locked: false, step_locks: {}, version: 1, versions }, drafted, send);
+    const page = editingOf(
+      { made: false, mark: "m", locked: false, step_locks: {}, version: 1, versions },
+      drafted,
+      send,
+    );
     expect(page?.allows(messageGoes(drafted, "follow_up", "any_time"))).toBe(true);
     expect(page?.allows(calling(later, "Hello, two words?"))).toBe(false);
   });
@@ -109,7 +113,7 @@ describe("what may be changed", () => {
       versionOf(ours, 2, { published_by: "asha@example.com" }),
       versionOf(AFTER, 1, {}),
     ];
-    const flow = { mark: "m", locked: false, step_locks: {}, version: 2, versions };
+    const flow = { made: false, mark: "m", locked: false, step_locks: {}, version: 2, versions };
     expect(editingOf(flow, later, send)?.release).toEqual(AFTER.definition);
   });
 });
@@ -121,14 +125,14 @@ describe("what a branch may ask", () => {
   const taken = nudge.paths.flatMap(({ when }) => when.map(keyOf));
 
   it("offers a new path only what none of the others asks", () => {
-    const offered = asksFor("after", nudge, -1).map(keyOf);
+    const offered = asksFor(AFTER, nudge, -1).map(keyOf);
     expect(offered.length).toBeGreaterThan(0);
     expect(offered.filter((key) => taken.includes(key))).toEqual([]);
   });
 
   it("offers a path what it asks already, and nothing the flow cannot tell", () => {
     const [first] = nudge.paths;
-    const offered = asksFor("after", nudge, 0).map(keyOf);
+    const offered = asksFor(AFTER, nudge, 0).map(keyOf);
     expect(offered).toEqual(expect.arrayContaining(first?.when.map(keyOf) ?? []));
     expect(offered).not.toContain(keyOf({ fact: "review_asked" }));
   });

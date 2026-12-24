@@ -1,7 +1,8 @@
 // What ops may change on a flow's page, and the keeping of it: each edit is the whole flow as it leaves it
 // (./flow-edit.ts), kept as the flow's draft, which sends nothing until it is published.
 
-import { editProblems, fromTheHour, textOf } from "@rules/policy/flow-edits.ts";
+import { unansweredInMade } from "@rules/policy/flow-answers.ts";
+import { editProblems, fromTheHour, madeEditProblems, textOf } from "@rules/policy/flow-edits.ts";
 import type { FlowDefinition } from "@rules/policy/flows.ts";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { editing as copy, supersededBy } from "../content/flow-drawers.ts";
@@ -32,29 +33,34 @@ export interface Editing {
 
 /** Null for a flow nobody may change, and for one with a version that cannot be read. */
 export function editingOf(
-  flow: Pick<Flow, "mark" | "locked" | "step_locks" | "version" | "versions">,
+  flow: Pick<Flow, "made" | "mark" | "locked" | "step_locks" | "version" | "versions">,
   shown: FlowDefinition,
   /** Sends an edit made from the flow of a mark. */
   send: (mark: string, now: FlowDefinition) => Promise<Sent>,
   /** Who was found to have changed it first, at the last edit refused. */
   first: string | null = null,
 ): Editing | null {
-  const { locked, mark, step_locks: locks, versions } = flow;
+  const { made, locked, mark, step_locks: locks, versions } = flow;
   const inForce = versions.find(({ version }) => version === flow.version)?.definition ?? null;
   // The versions come newest first.
   const brought = versions.find((each) => each.published_at !== null && each.published_by === null)?.definition ?? null;
-  if (locked || mark === null || locks === null || inForce === null || brought === null) return null;
+  // One ops made has none in force before its first publish, and never one of a release's.
+  const from = made && flow.version === null ? shown : inForce;
+  const release = made ? from : brought;
+  if (locked || mark === null || locks === null || from === null || release === null) return null;
   const standing = textOf(shown);
   // A message an edit leaves to go at midnight goes from the reminder hour with it, so "At once" is no choice there.
-  const kept = (now: FlowDefinition): FlowDefinition => fromTheHour(inForce, now);
+  const kept = (now: FlowDefinition): FlowDefinition => fromTheHour(from, now);
   // A call's words are in what stands only once they are approved, so no other edit is refused for them.
   const said = new Map(shown.steps.flatMap((step) => (step.kind === "call" ? [[step.id, [step]] as const] : [])));
+  const problemsOf = (now: FlowDefinition): string[] =>
+    made ? [...madeEditProblems(now, inForce, said), ...unansweredInMade(now)] : editProblems(from, now, locks, said);
   return {
     errors: refusedWords(first),
-    release: brought,
+    release,
     versions: versions.flatMap(({ definition }) => (definition === null ? [] : [definition])),
     allows: (now): now is FlowDefinition =>
-      now !== null && textOf(kept(now)) !== standing && editProblems(inForce, kept(now), locks, said).length === 0,
+      now !== null && textOf(kept(now)) !== standing && problemsOf(kept(now)).length === 0,
     keep: async (now) => {
       const answer = await send(mark, kept(now));
       return answer.ok ? null : errorText(refusedWords(answer.first ?? null), answer);
