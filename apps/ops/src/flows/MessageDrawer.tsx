@@ -204,6 +204,13 @@ function ApproveOne(props: {
 const offers = ({ mayTest, approve, discard, refusal }: Words): boolean =>
   mayTest || approve !== null || discard !== null || refusal !== null;
 
+/** What the foot asks before the new words go; null where there are none to let go. */
+function discardOf({ discard }: Words, message: MessageWords) {
+  if (discard === null) return null;
+  const body = message.standing === "with_whatsapp" ? copy.discard.bodyWith : copy.discard.body;
+  return { body, onYes: () => void discard(message) };
+}
+
 const LockedElsewhere = () => (
   <div className={styles.note}>
     <Notice tone="info">{copy.lockedElsewhere}</Notice>
@@ -261,14 +268,7 @@ export function MessageDrawer({ page, said, title, above, isLocked, rows, remove
   const foot = (
     <SaidFoot
       words={words}
-      discard={
-        message === null || words.discard === null
-          ? null
-          : {
-              body: message.standing === "with_whatsapp" ? copy.discard.bodyWith : copy.discard.body,
-              onYes: () => void words.discard?.(message),
-            }
-      }
+      discard={message === null ? null : discardOf(words, message)}
       sentTo={sentTo}
       remove={remove}
       approver={approver}

@@ -7,7 +7,7 @@ import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import form from "@maneman/ui/forms.module.css";
 import { errorText } from "@maneman/web-kit/refusal";
 import type { FlowStep } from "@rules/policy/flows.ts";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { callSaid } from "../content/call-said.ts";
 import { drawers } from "../content/flow-drawers.ts";
 import { said as copy } from "../content/said.ts";
@@ -152,6 +152,32 @@ function CallBody({ page, step, call, words }: BodyProps) {
   );
 }
 
+/** The approval of this call's new words, in its drawer's place. */
+function ApproveOne(props: {
+  readonly id: string;
+  readonly name: string;
+  readonly call: CallStanding;
+  readonly words: Words;
+  readonly approve: NonNullable<Words["approve"]>;
+  readonly approver: RefObject<HTMLButtonElement | null>;
+}) {
+  const { id, name, call, words, approve, approver } = props;
+  return (
+    <Approval
+      name={name}
+      steps={[{ id, name, said: saidOf(call, null) }]}
+      moved={words.moved}
+      busy={words.busy}
+      refusal={words.refusal}
+      onApprove={() => void approve(call)}
+      onClose={() => {
+        words.openApproval(false);
+        giveBack(approver);
+      }}
+    />
+  );
+}
+
 interface Props {
   readonly page: FlowPage;
   readonly step: Call;
@@ -175,20 +201,7 @@ export function CallDrawer({ page, step, title, above, remove }: Props) {
     giveBack(tester);
   };
   if (call !== null && approve !== null && words.isApproving) {
-    return (
-      <Approval
-        name={title}
-        steps={[{ id: step.id, name: title, said: saidOf(call, null) }]}
-        moved={words.moved}
-        busy={words.busy}
-        refusal={words.refusal}
-        onApprove={() => void approve(call)}
-        onClose={() => {
-          words.openApproval(false);
-          giveBack(approver);
-        }}
-      />
-    );
+    return <ApproveOne id={step.id} name={title} call={call} words={words} approve={approve} approver={approver} />;
   }
   if (call !== null && isTesting) {
     return (

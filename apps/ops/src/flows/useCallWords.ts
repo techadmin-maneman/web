@@ -52,23 +52,28 @@ function mayDo(call: CallStanding | null, mayCall: ReturnType<typeof useAccess>[
   };
 }
 
-/** `reread` reads the flow again, whose steps and checks tell of these words too. */
-export function useCallWords(flow: string, step: string, reread: () => Promise<void>) {
-  const { mayCall } = useAccess();
+/** The words as the server has them. `take` shows what it answered, and `reread` reads their flow again after it. */
+function useRead(flow: string, step: string, reread: () => Promise<void>) {
   const read = useCallback(() => api.words({ id: flow, step }), [flow, step]);
   const [loaded, retry, answered] = useLoad(read, `call words ${flow} ${step}`);
-  const call = valueOfLoad(loaded)?.call ?? null;
-  const [isApproving, setApproving] = useState(false);
-  const { moved, setMoved, late, setLate, refusal, setRefusal, start } = useOutcome();
-  const [busy, once] = useOneAtATime();
-  const at = { id: flow, step };
-
   const take = async (answer: Answered): Promise<CallStanding | null> => {
     if (!answer.ok) return null;
     answered(answer.body);
     await reread();
     return answer.body.call;
   };
+  return { loaded, retry, read, take, call: valueOfLoad(loaded)?.call ?? null };
+}
+
+/** `reread` reads the flow again, whose steps and checks tell of these words too. */
+export function useCallWords(flow: string, step: string, reread: () => Promise<void>) {
+  const { mayCall } = useAccess();
+  const { loaded, retry, read, take, call } = useRead(flow, step, reread);
+  const [isApproving, setApproving] = useState(false);
+  const { moved, setMoved, late, setLate, refusal, setRefusal, start } = useOutcome();
+  const [busy, once] = useOneAtATime();
+  const at = { id: flow, step };
+
   /** Keeps a part of the words, the rest as they stand. */
   const keep = async (part: Partial<CallWords>): Promise<Kept> => {
     const words = call === null ? null : wordsFrom(call);

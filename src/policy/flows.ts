@@ -473,10 +473,7 @@ function fallProblems(flow: FlowDefinition): string[] {
 const byId = (steps: readonly FlowStep[]): Steps => new Map(steps.map((step) => [step.id, step]));
 
 /** What the conditions of a version read that is not there to read, as an answer its call no longer finds out. */
-export const misreadIn = ({ steps }: FlowDefinition): string[] => {
-  const all = byId(steps);
-  return steps.flatMap((step) => misreads(all, step));
-};
+export const misreadIn = ({ steps }: FlowDefinition): string[] => steps.flatMap((step) => misreads(byId(steps), step));
 
 /** A way that leads to no step of the version: the step, fall-off or path aside it is of. */
 export interface Nowhere {
