@@ -146,7 +146,7 @@ export const packagesCopy = {
     takeBack: (from: string) => keptWhole(`Withdraw the price from ${from}`),
     withdraw: "Withdraw",
     /** Why one can be withdrawn no more: a colleague did already, or its day has come. */
-    withdrawErrors: {
+    notWithdrawn: {
       not_found: "Already withdrawn. Here’s the latest.",
       valid_from: "This price is in force now, so it can’t be withdrawn.",
     },

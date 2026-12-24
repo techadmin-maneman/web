@@ -43,13 +43,8 @@ afterEach(() => {
 
 describe("a price to come that can no longer be withdrawn", () => {
   it.each([
-    ["withdrawn already", 404, { code: "not_found" }, packages.price.withdrawErrors.not_found],
-    [
-      "in force now",
-      400,
-      { code: "invalid_request", fields: ["valid_from"] },
-      packages.price.withdrawErrors.valid_from,
-    ],
+    ["withdrawn already", 404, { code: "not_found" }, packages.price.notWithdrawn.not_found],
+    ["in force now", 400, { code: "invalid_request", fields: ["valid_from"] }, packages.price.notWithdrawn.valid_from],
   ])("says it is %s, and reads the prices again", async (_why, status, error, words) => {
     vi.stubGlobal(
       "fetch",

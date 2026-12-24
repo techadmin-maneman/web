@@ -25,7 +25,7 @@ import styles from "./price-row.module.css";
 
 const copy = packagesCopy.price;
 const errors = packagesCopy.errors;
-const withdrawErrors = { ...errors, ...copy.withdrawErrors };
+const withdrawErrors = { ...errors, ...copy.notWithdrawn };
 
 /** "Rs. 2,200", what the client pays, with the GST in it where it has some. */
 export const priceText = (price: { readonly amount: number; readonly gst_percent: number }): string =>
