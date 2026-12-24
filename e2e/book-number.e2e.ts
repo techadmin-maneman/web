@@ -18,6 +18,8 @@ import {
   bookServed,
   openAtPincode,
   openForm,
+  openInvite,
+  timesShown,
   toAddress,
   leadCalls,
   LEAD_PINCODE,
@@ -356,6 +358,28 @@ test("opens the pincode only with the right WhatsApp code", async ({ page }) => 
     { code_id: NUMBER_CODE_ID, code: "111111", ...left },
     { code_id: NUMBER_CODE_ID, code: NUMBER_CODE, ...left },
   ]);
+});
+
+test("a wrong WhatsApp code on a friend's invite is said in the look of the form's other errors", async ({ page }) => {
+  await mockApi(page);
+  await page.route("**/api/number-code/verify", (route) =>
+    route.fulfill({ json: { verified: false, attempts_left: 4 } }),
+  );
+  await openInvite(page);
+  await checkPincode(page, SERVED.pincode);
+  await timesShown(page);
+  const { submit, confirm } = referralCopy.referral.consultation;
+  await page.getByRole("button", { name: submit }).click();
+  const nameError = page.getByText(referralCopy.referral.form.nameError);
+  const errorColour = await nameError.evaluate((line) => getComputedStyle(line).color);
+  await fillAddress(page);
+  await fillFirstStep(page);
+  await page.getByRole("button", { name: submit }).click();
+
+  await page.getByLabel(siteCopy.numberCode.label).fill("111111");
+  await page.getByRole("button", { name: confirm }).click();
+  await expect(page.getByText("That code didn’t match. 4 tries left.")).toHaveCSS("color", errorColour);
+  expect(await axeViolations(page)).toEqual([]);
 });
 
 // Someone who gave their name and number at the try-on was asked for them again, and a booking left them to sign in
