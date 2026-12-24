@@ -38,6 +38,11 @@ export const quality = {
   lotLabel: (name: string, lotCode: string) => keptWhole(`${name} · ${codeWhole(lotCode)}`),
   reason: "Reason",
   confirmRaise: "Recall it",
+  /** Asked before a lot is recalled: "Recall Essential 8x10 · BAD-0921?", by its lotLabel. */
+  askRaise: (lot: string) => keptWhole(`Recall ${lot}?`),
+  raiseMeans: "The lot is blocked.",
+  /** "Recall BAD-0921" */
+  raiseLot: (lotCode: string) => keptWhole(`Recall ${codeWhole(lotCode)}`),
   raisedSaid: "Recalled. Its hair patches are blocked, and their wearers are due a replacement.",
   /** "9 pieces held in 3 places · 4 clients wear it": how far a recall reaches. */
   reach: (held: { amount: string; places: number }, clients: number) =>

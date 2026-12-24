@@ -1,7 +1,7 @@
 // Staff's notes on a client, and the alerts every technician reads before they start, at the right of the client's page.
 
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { changed, FAILED, NOT_PERMITTED, OFFLINE } from "./common.ts";
+import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 
 /** Each with who wrote it and when. */
 export const staffNotes = {
@@ -21,6 +21,7 @@ export const staffNotes = {
   /** "Priya · 12 Oct 2026" */
   by: (name: string, date: string) => keptWhole(`${name} · ${date}`),
   errors: {
+    unconfirmed: UNCONFIRMED,
     not_permitted: NOT_PERMITTED,
     superseded: changed("Someone changed this note first."),
     invalid_request: "Write the note first.",
