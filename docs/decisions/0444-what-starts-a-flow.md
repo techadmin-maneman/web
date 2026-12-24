@@ -49,11 +49,13 @@ promoted to by each.
    that is on takes the move; and so it does where the other's run has ended without telling of the new time, or its
    reminder of that was refused.
    A visit is reminded of once an evening: a message by a wait of days before the visit gives way to another flow's, but
-   only to one that reaches the client, about the same visit on the same day. While the other is still queued it waits;
-   once that has gone it is dropped; where that was refused or skipped it goes. One sent of the day the visit stood on
-   before holds back nothing of the new day. A message by a wait of hours before the visit is no such reminder, so two
-   flows may each send one. Where ops keep both flows on each says its own, but the reminder itself (`visit_reminder`)
-   goes once. A message refused in the one flow that has a visit is told to Care, as in any flow.
+   only to one that reaches the client, about the same visit on the same day. While the other is still queued it waits,
+   and so it does for five minutes after WhatsApp took it, unless its delivery comes first, as WhatsApp may refuse it yet;
+   once that has gone it is dropped; where that was refused or skipped it goes. One refused later than that is Care's to
+   tell. One sent of the day the visit stood on before holds back nothing of the new day. The reminder itself
+   (`visit_reminder`) counts whatever wait leads to it, and goes once though ops keep both flows on; any other message by
+   a wait of hours before the visit is no such reminder, so two flows may each send one. Where ops keep both flows on each
+   says its own of the rest. A message refused in the one flow that has a visit is told to Care, as in any flow.
    A flow switched on again takes whoever started meanwhile, one of ops' own up to 48 hours back, but for those another
    flow took: those in a run of it by the same start, whatever starts it had when (`flows.had_by`). Whoever no other took
    is taken. A service due and free visits ending have a day that is worked out and moves with ops' figures, so for those

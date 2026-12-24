@@ -47,6 +47,11 @@ const STEPS = {
     tell("soon", "second_check_in_v3", "end", "any_time"),
     END,
   ],
+  "twenty hours before, in our reminder's words": [
+    wait("hours", { before: "visit", by: { hours: 20 } }, "tell"),
+    tell("tell", "visit_reminder_v1", "end", "any_time"),
+    END,
+  ],
   "three days before": [...before(3, "first_check_in_v1"), END],
   "three hours after it was booked or moved": [
     wait("hours", { after: "trigger", by: { hours: 3 } }, "tell"),
@@ -119,16 +124,34 @@ async function move(from: number, to: number, minute: number): Promise<void> {
   await run("UPDATE appointments SET window_start = ?1 WHERE id = 'v'", now_start);
 }
 
-/** What becomes of a message of ops' own flow, and how many minutes after it was written. */
-type Fate = readonly ["sent" | "failed" | "skipped", number];
+/** Ops' own took the visit as it was moved, and the Visit day, off by then, has it still as it is moved back. */
+async function bothHold(steps: Told): Promise<void> {
+  await booked(-500);
+  await takesOver(steps);
+  await move(START, START + 3 * DAY, 5);
+  await looks(later(6));
+  await move(START + 3 * DAY, START, 10);
+  await looks(later(11));
+}
+
+/** What becomes of a message of ops' own flow,and how many minutes after it was written. */
+type Fate = readonly ["sent" | "failed" | "skipped" | "refused once sent", number];
 
 /** Each minute from `minute` on, for a while: ops' own flow looks, its messages come to their fate, the Visit day looks. */
 async function evening(minute: number, [state, after]: Fate, order: "two first" | "day first"): Promise<void> {
   for (let at = minute; at < minute + 6; at += 1) {
+    const OF_TWO = "flow_run_id IN (SELECT id FROM flow_runs WHERE flow_id = 'two')";
+    if (state === "refused once sent")
+      await run(
+        `UPDATE outbound_messages SET state = 'failed'
+         WHERE state = 'sent' AND delivered_at IS NULL AND sent_at <= ?1 AND ${OF_TWO}`,
+        later(at - 2).toISOString(),
+      );
     await run(
-      `UPDATE outbound_messages SET state = ?1 WHERE state = 'queued' AND created_at <= ?2
-         AND flow_run_id IN (SELECT id FROM flow_runs WHERE flow_id = 'two')`,
-      ...[state, later(at - after).toISOString()],
+      `UPDATE outbound_messages SET state = ?1, sent_at = IIF(?1 = 'sent', ?3, NULL), delivered_at = IIF(?4, ?3, NULL)
+       WHERE state = 'queued' AND created_at <= ?2 AND ${OF_TWO}`,
+      state === "refused once sent" ? "sent" : state,
+      ...[later(at - after).toISOString(), later(at).toISOString(), state === "sent" ? 1 : 0],
     );
     if (order === "two first") await looks(later(at));
     await serve([EVENING_BEFORE], later(at));
@@ -160,6 +183,7 @@ const FATES: readonly Fate[] = [
   ["sent", 3],
   ["failed", 1],
   ["skipped", 3],
+  ["refused once sent", 1],
 ];
 const ORDERS = ["two first", "day first"] as const;
 /** The evening before the visit's first day, or that of three days before it, which is today. */
@@ -174,6 +198,7 @@ const MOVES: readonly (readonly [string, readonly Told[], (told: Told) => { at: 
       "a day before, and once after it",
       "three days before",
       "three hours after it was booked or moved",
+      "twenty hours before, in our reminder's words",
     ],
     () => ({ at: 5, to: START + 7 * DAY }),
   ],
@@ -184,6 +209,7 @@ const MOVES: readonly (readonly [string, readonly Told[], (told: Told) => { at: 
       "a day before, and once after it",
       "a day before, and two hours before",
       "a day before, in our reminder's words",
+      "twenty hours before, in our reminder's words",
     ],
     (told) => ({ at: reminds(told) + 30, to: START + 4 * DAY }),
   ],
@@ -209,28 +235,38 @@ describe("a visit another flow held as the Visit day went on again", () => {
       if (at > moved.at - HOUR) await evening(Math.max(moved.at + 2, at), fate, order);
     }
     const has = await reached(moved.at);
-    // Ops who keep both on have each say its own.
-    if (other === "on") expect(has.length).toBeGreaterThan(0);
+    // Ops who keep both on have each say its own, but for the reminder itself.
+    if (other === "on" && !told.endsWith("in our reminder's words")) expect(has.length).toBeGreaterThan(0);
     else expect(has).toHaveLength(1);
   });
 
-  // Ops' own took the visit as it was moved, and the Visit day, off by then, has it still as it is moved back.
   it.each(
     (["a day before", "a day before, in our reminder's words"] as const).flatMap((told) =>
       FATES.flatMap((fate) => ORDERS.map((order) => [told, fate, order] as const)),
     ),
   )("is told of once where both hold it: %s, its message %s, %s", async (told, fate, order) => {
-    await booked(-500);
-    await takesOver(told);
-    await move(START, START + 3 * DAY, 5);
-    await looks(later(6));
-    await move(START + 3 * DAY, START, 10);
-    await looks(later(11));
+    await bothHold(told);
     await evening(START - DAY + 4 * HOUR, fate, order);
     expect(await reached(0)).toHaveLength(1);
     // The next evening either still has what may go however late, though the first one's is queued yet.
     await evening(START + 4 * HOUR, fate, order);
     expect(await reached(0)).toHaveLength(1);
+  });
+
+  it("holds the Visit day's back for a phone that is off for some minutes, and no longer", async () => {
+    await bothHold("a day before");
+    const reminder = START - DAY + 4 * HOUR;
+    await looks(later(reminder));
+    await run("UPDATE outbound_messages SET state = 'sent', sent_at = ?1", later(reminder).toISOString());
+    const dropped = async (minute: number) => {
+      await serve([EVENING_BEFORE], later(reminder + minute));
+      const { results } = await env.DB.prepare(
+        `SELECT d.result FROM flow_steps_done d JOIN flow_runs r ON r.id = d.run_id WHERE r.flow_id = 'day'`,
+      ).all<{ result: string }>();
+      return results.map(({ result }) => result);
+    };
+    expect(await dropped(4)).toEqual([]);
+    expect(await dropped(6)).toEqual(["not_sent"]);
   });
 
   // One no other flow would take: a message refused is Care's to see, as it is of any flow.
