@@ -4,6 +4,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
+import { focusRing } from "../focus-ring.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
 import {
   AFTER_THE_DEMO,
@@ -248,6 +249,10 @@ for (const size of [{ width: 1440, height: 900 }, PHONE]) {
     const fold = button(page, copy.fold(ELSE));
     if ((await fold.count()) > 0) await fold.click();
     await at(page, "folded:going_ahead:else").focus();
+    // A card's shadow at rest leaves its ring seen, a step's as a folded path's.
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    expect(await focusRing(page)).toMatch(/^rgb/);
     await page.keyboard.press("Enter");
     await expect(fold).toBeFocused();
   });

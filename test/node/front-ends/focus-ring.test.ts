@@ -42,4 +42,39 @@ describe("the keyboard's ring", () => {
     for (const { path, selector, body } of own)
       expect(body, `${path} ${selector}`).toContain("--focus-ring: var(--no-ring);");
   });
+
+  it("is an outline too on a plain button, whose caller may give it a shadow at rest", () => {
+    const own = focusRules.find(({ path }) => path === "packages/ui/pressable.module.css");
+    expect(own?.body).toContain("outline-color: var(--focus-colour);");
+  });
+
+  it("is never lost to a shadow at rest: only a plain button wears one that leaves the ring out", () => {
+    const shaded = execFileSync("git", ["ls-files", "apps/*.module.css"], { encoding: "utf8" })
+      .split("\n")
+      .filter((path) => path !== "")
+      .flatMap((path) => {
+        const css = readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+        return [...css.matchAll(/([^{};]+)\{([^{}]*)\}/g)]
+          .filter(([, , body = ""]) => /box-shadow: (?!none)/.test(body) && !body.includes("--focus-ring"))
+          .flatMap(([, selector = ""]) => /^\.([\w-]+)$/.exec(selector.trim())?.[1] ?? [])
+          .map((name) => ({ path, name }));
+      });
+    const worn = shaded.flatMap(({ path, name }) => {
+      const folder = path.slice(0, path.lastIndexOf("/"));
+      return execFileSync("git", ["ls-files", `${folder}/*.tsx`], { encoding: "utf8" })
+        .split("\n")
+        .filter((file) => file !== "" && readFileSync(file, "utf8").includes(path.slice(folder.length + 1)))
+        .flatMap((file) =>
+          [
+            ...readFileSync(file, "utf8").matchAll(
+              /<(a|button|input|select|textarea|\w*Link|\w*Button)\b[^<]*?className=\{([^<]*?)\}\s/g,
+            ),
+          ]
+            .filter(([, , className = ""]) => new RegExp(`\\.${name}\\b`).test(className))
+            .map(([, tag = ""]) => `${file}: <${tag}> .${name}`),
+        );
+    });
+    expect(shaded.length).toBeGreaterThan(0);
+    expect(worn).toEqual([]);
+  });
 });
