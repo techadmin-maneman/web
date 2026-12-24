@@ -4,10 +4,11 @@
 
 import { describe, expect, it } from "vitest";
 import { dueFromTheStart } from "../../../src/domain/flows/timed.ts";
-import { unansweredInMade } from "../../../src/policy/flow-answers.ts";
+import { endingAtCode, stepAfterMessage, walkedBy } from "../../../src/policy/flow-after-messages.ts";
+import { unansweredIn, unansweredInMade } from "../../../src/policy/flow-answers.ts";
 import { publishFaults } from "../../../src/policy/flow-checks.ts";
 import { nightProblems } from "../../../src/policy/flow-daytime.ts";
-import { madeEditProblems, type CallsMaySay } from "../../../src/policy/flow-edits.ts";
+import { editProblems, madeEditProblems, type CallsMaySay } from "../../../src/policy/flow-edits.ts";
 import { settle, type Place } from "../../../src/policy/flow-place.ts";
 import { dayOfStart } from "../../../src/policy/flow-starts.ts";
 import { CAME_TO, type FlowFact, type RunNow } from "../../../src/policy/flow-walk.ts";
@@ -46,6 +47,8 @@ class Chance {
 
 const EVENTS = ["number_left", "messaged_us", "visit_booked", "demo_done", "friend_fitted", "visit_cancelled"] as const;
 const FALLS_BY = ["replied", "next_visit_booked", "demo_lost"] as const;
+/** A message ops wrote, by the ID its words have. */
+const OWN_WORDS = `own_${"a1".repeat(12)}`;
 type Kind = "wait" | "branch" | "call" | "message";
 
 /** One flow, each step leading to a later one or the end, as ops may draw it. */
@@ -98,7 +101,7 @@ function drawn(chance: Chance): unknown {
       case "message": {
         const late = chance.of(["any", "same_day", "until_next_wait", "until_moment", { hours: 2 }]);
         const goes = chance.of(["any_time", "from_reminder_hour"]);
-        return { id, kind: "message", template: "own_x", goes, late, next: next(index), ...off };
+        return { id, kind: "message", template: OWN_WORDS, goes, late, next: next(index), ...off };
       }
     }
   });
@@ -125,7 +128,7 @@ function drawn(chance: Chance): unknown {
 
 const END = { id: "end", kind: "end", outcome: "done" };
 const message = (id: string, next: string) => ({
-  ...{ id, kind: "message", template: "own_x", goes: "from_reminder_hour", late: "any", next },
+  ...{ id, kind: "message", template: OWN_WORDS, goes: "from_reminder_hour", late: "any", next },
 });
 const wait = (id: string, after: unknown, days: number, next: string) => ({
   ...{ id, kind: "wait", until: { after, by: { days } }, next },
@@ -152,18 +155,51 @@ function accepted(definition: unknown): FlowDefinition | null {
   const refused = [...madeEditProblems(flow, null, calls), ...unansweredInMade(flow), ...nightProblems(flow)];
   if (refused.length > 0) return null;
   const faults = publishFaults(flow, {
-    ...{ locks: {}, made: true, valueOf: () => null, approved: new Set(["own_x"]), launches: new Set() },
+    ...{ locks: {}, made: true, valueOf: () => null, approved: new Set([OWN_WORDS]), launches: new Set() },
     ...{ standings: new Map(), callsToApprove: new Set(), callsOn: true, times: new Map(), was: null },
   });
   return faults.length === 0 ? flow : null;
 }
 
+const OURS = "ours";
+/** The same steps after a message of ours that goes at once, where the release's flow may have them; null where refused. */
+function afterOurs(definition: unknown): FlowDefinition | null {
+  const parsed = FlowDefinition.safeParse(definition);
+  const first = parsed.data?.steps[0];
+  if (parsed.data === undefined || first === undefined) return null;
+  const ours = (next: string) => ({ ...message(OURS, next), template: "visit_cancelled_v2" });
+  const now = FlowDefinition.parse({ ...parsed.data, steps: [ours(first.id), ...parsed.data.steps] });
+  const was = FlowDefinition.parse({
+    ...{ starts: now.starts, only_for: [], leaves: [], falls: [] },
+    steps: [ours("end"), END],
+  });
+  const locks = { [OURS]: "place" } as const;
+  const calls: CallsMaySay = new Map(now.steps.flatMap((step) => (step.kind === "call" ? [[step.id, [step]]] : [])));
+  if ([...editProblems(was, now, locks, calls), ...unansweredIn("moves", was, now), ...nightProblems(now)].length > 0)
+    return null;
+  const faults = publishFaults(now, {
+    ...{ locks, made: false, valueOf: () => null, approved: new Set([OWN_WORDS, "visit_cancelled_v2"]) },
+    ...{ launches: new Set(), standings: new Map(), callsToApprove: new Set(), callsOn: true, times: new Map(), was },
+  });
+  return faults.length === 0 ? now : null;
+}
+
 /** What may be so of them one hour and not the next, for the first twenty days. */
 const CHANGES: readonly FlowFact[] = ["demo_lost", "own_patch", "on_order", "booked_since"];
 
+/** As the engine walks each: from its start, or from the step after our message. */
+const WALKS = {
+  made: dueFromTheStart,
+  after: (flow: FlowDefinition) => {
+    const walked = walkedBy(new Map([[1, endingAtCode(flow)]]), { afterMessages: true }).get(1);
+    if (walked === undefined) throw new Error("no version");
+    return walked;
+  },
+} as const;
+
 /** Where a run of a flow is a hundred and twenty days on; null for one that ended. */
-function heldAt(flow: FlowDefinition, chance: Chance): string | null {
-  const walked = dueFromTheStart(flow);
+function heldAt(flow: FlowDefinition, chance: Chance, by: keyof typeof WALKS = "made"): string | null {
+  const walked = WALKS[by](flow);
   const placed = { ...walked, falls: walked.falls ?? [] };
   const event = flow.starts.at(0)?.event ?? "number_left";
   const visit = dayOfStart(event) === "visit" ? { visit: later(event === "demo_done" ? -3 : 24 * chance.upTo(8)) } : {};
@@ -172,6 +208,12 @@ function heldAt(flow: FlowDefinition, chance: Chance): string | null {
   const waiting = new Set<string>();
   let wroteAt: Date | null = null;
   let place: Place = { step: null, left: null };
+  if (by === "after") {
+    done.set(OURS, { result: "sent", at: START });
+    place = { step: stepAfterMessage(flow, OURS), left: null };
+    // Nothing to do after it: no run is begun.
+    if (place.step === null) return null;
+  }
   for (let hour = 0; hour <= 24 * 120; hour += 6) {
     const now = later(hour);
     if (hour < 24 * 20) {
@@ -201,22 +243,29 @@ function heldAt(flow: FlowDefinition, chance: Chance): string | null {
   return `${String(place.step)}, left ${String(place.left)}, by ${event}`;
 }
 
-describe("a flow ops made that publishing accepts", () => {
-  it("brings whoever is in it to its end", () => {
-    let flows = 0;
-    const held: string[] = [];
-    for (let seed = 1; flows < 2000; seed += 1) {
-      const chance = new Chance(seed * 7919);
-      const flow = accepted(drawn(chance));
-      if (flow === null) continue;
-      flows += 1;
-      for (let turn = 0; turn < 4; turn += 1) {
-        const at = heldAt(flow, chance);
-        if (at !== null) held.push(`${String(seed)}: ${at}\n${JSON.stringify(flow)}`);
+describe("a flow that publishing accepts", () => {
+  it.each([
+    ["one ops made", "made", accepted],
+    ["steps after a message of ours that goes at once", "after", afterOurs],
+  ] as const)(
+    "brings whoever is in it to its end: %s",
+    (_, by, mayBe) => {
+      let flows = 0;
+      const held: string[] = [];
+      for (let seed = 1; flows < 2000; seed += 1) {
+        const chance = new Chance(seed * 7919);
+        const flow = mayBe(drawn(chance));
+        if (flow === null) continue;
+        flows += 1;
+        for (let turn = 0; turn < 4; turn += 1) {
+          const at = heldAt(flow, chance, by);
+          if (at !== null) held.push(`${String(seed)}: ${at}\n${JSON.stringify(flow)}`);
+        }
       }
-    }
-    expect(held).toEqual([]);
-  }, 30_000);
+      expect(held).toEqual([]);
+    },
+    30_000,
+  );
 
   it.each([
     ["by a way round the message a wait counts from", ROUND, []],

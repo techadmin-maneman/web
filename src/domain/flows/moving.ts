@@ -43,7 +43,7 @@ async function look(pass: Pass, flow: FlowToRun, sources: readonly Source[], whi
       const steps = flow.versions.get(version);
       return steps !== undefined && holdsPlace(steps);
     });
-    await doOpen(pass, flow, { runs, gone: source.gone, serves: () => false });
+    await doOpen(pass, flow, { runs, source, serves: () => false });
     if (source.followsVisits) await followVisits(pass, flow, runs);
   }
 }

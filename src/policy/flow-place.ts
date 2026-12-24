@@ -131,8 +131,8 @@ function sentBefore({ steps }: Placed, wait: Wait, message: string, run: RunNow)
 }
 
 /**
- * Whether a wait counts from a message or call the way they came leads round, and they have not been at it before. In a
- * flow ops made it would hold them for good; those of a flow a release brought are left as they are.
+ * Whether a wait counts from a message or call the way they came leads round, and they have not been at it before. Among
+ * steps of ops' own it would hold them for good; the runs a release's flow enters by its own waits are left as they are.
  */
 function countsFromNone(flow: Placed, wait: Wait, run: RunNow): boolean {
   const from = countsFromStep(wait);

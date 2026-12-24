@@ -1,8 +1,11 @@
 // What follows a message that goes at once, in a flow a release brought: the steps ops added there, and those of the
 // release's own that only its code takes, which no run goes past (src/domain/flows/after-messages.ts).
 
+import { holdsPlace, isTimed } from "./flow-place.ts";
 import type { FlowEvent } from "./flow-starts.ts";
+import type { Wait, Walkable } from "./flow-walk.ts";
 import { reachedFrom, type FlowDefinition, type FlowStep } from "./flows.ts";
+import { isOwnMessage } from "./own-messages.ts";
 
 /** A wait for something only the code is told of, which sends what follows it from a write of its own. */
 const isForCode = (step: FlowStep): boolean => step.kind === "wait" && "events" in step.until;
@@ -38,6 +41,48 @@ export const endingAtCode = <Flow extends FlowDefinition>(flow: Flow): Flow => (
   falls: flow.falls ?? [],
   steps: flow.steps.map((step): FlowStep => (isForCode(step) ? { id: step.id, kind: "end", outcome: "done" } : step)),
 });
+
+/** Before the first step of ops' own a run comes to, by an ID no step of theirs can have. */
+export const AT_THE_START = "_start";
+
+/** A wait that is over as what it counts from is there. */
+export const dueAtOnce = (id: string, after: "trigger" | { readonly step: string }, next: string): Wait => ({
+  ...{ id, kind: "wait", until: { after, by: { minutes: 0 } } },
+  next,
+});
+
+/** The steps, with the way for a wait whose time had gone by as they started due then too. */
+export const withPastsDue = (steps: readonly FlowStep[]): FlowStep[] =>
+  steps.flatMap((step): FlowStep[] => {
+    if (step.kind !== "wait" || "events" in step.until || step.until.if_past === undefined) return [step];
+    const past = `${AT_THE_START}_${step.id}`;
+    return [{ ...step, until: { ...step.until, if_past: past } }, dueAtOnce(past, "trigger", step.until.if_past)];
+  });
+
+type Walked = Walkable & Partial<Pick<FlowDefinition, "falls">>;
+
+/**
+ * A version as a run begun by a message that goes at once walks it: as one of a flow ops made, which no write tells of,
+ * whose start is that message.
+ */
+function fromTheMessage<Version extends Walked>(version: Version): Version {
+  // One that holds no place has no steps of ops' own after such a message.
+  if (!holdsPlace(version)) return version;
+  const flow: Pick<FlowDefinition, "steps"> = version;
+  const steps = flow.steps.flatMap((step): FlowStep[] => {
+    if (step.kind !== "message" || isOwnMessage(step.template) || isTimed(flow, step.id)) return [step];
+    const start = `${AT_THE_START}_${step.id}`;
+    return [{ ...step, next: start }, dueAtOnce(start, { step: step.id }, step.next)];
+  });
+  return { ...version, made: true, steps: withPastsDue(steps) };
+}
+
+/** The versions of a flow as the runs read one way walk them. */
+export const walkedBy = <Version extends Walked>(
+  versions: ReadonlyMap<number, Version>,
+  { afterMessages }: { readonly afterMessages?: true | undefined },
+): ReadonlyMap<number, Version> =>
+  afterMessages === true ? new Map([...versions].map(([id, version]) => [id, fromTheMessage(version)])) : versions;
 
 /**
  * The steps an edit puts after what only the code goes past, with none of the code's messages between: nobody would come

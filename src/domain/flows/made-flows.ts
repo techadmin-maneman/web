@@ -150,7 +150,7 @@ async function serveMade(pass: Pass, { flow, lives }: Loaded & { flow: FlowToRun
   // The message's own send begins those after it.
   if (source.afterMessages !== true) await enterMade(pass, { flow, lives }, lookAt(pass.now));
   const runs = await openRuns(pass, source, { notYet: notYet(flow, pass) });
-  return doOpen(pass, flow, { runs, gone: source.gone, serves: () => true });
+  return doOpen(pass, flow, { runs, source, serves: () => true });
 }
 
 /** What the flows ops made did in a minute, and those it failed in, for the job to fail by once the rest is sent. */

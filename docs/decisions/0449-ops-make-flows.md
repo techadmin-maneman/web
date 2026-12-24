@@ -73,7 +73,8 @@ messages to keep to the day.
 14. **More days ahead, once ops raise them, bring forward whoever had not come by the days before.** Their day would fall
     before the change itself, where no look finds it and a flow begun since leaves them out, so they come as ops change
     the figure. The figure it was is read from the activity log.
-15. **Whoever is in a flow ops made comes to its end.** A wait from a message or call their way led round counts from when
+15. **Whoever is at steps of ops' own comes to their end,** in a flow they made and after a message that goes at once,
+    which is walked from as a flow is from its start. A wait from a message or call their way led round counts from when
     they first came to it, kept as a step of the run, and a message come to by a way out is due where the wait before it
     has no time for them. A wait for a visit that a way out leads someone with none to is refused at publishing.
 

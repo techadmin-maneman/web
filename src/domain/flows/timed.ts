@@ -4,11 +4,11 @@
 
 import { storedJson } from "../../lib/stored-json.ts";
 import type { Rows } from "../../lib/rows.ts";
-import { endingAtCode } from "../../policy/flow-after-messages.ts";
+import { AT_THE_START, dueAtOnce, endingAtCode, withPastsDue } from "../../policy/flow-after-messages.ts";
 import { isLinkedSetting, type LinkedSetting } from "../../policy/flow-lengths.ts";
 import type { ValueOf } from "../../policy/flow-times.ts";
 import type { OwnStep, Walkable } from "../../policy/flow-walk.ts";
-import { ENGINE, FlowDefinition, type FlowStep, problemsOf } from "../../policy/flows.ts";
+import { ENGINE, FlowDefinition, problemsOf } from "../../policy/flows.ts";
 import { isOwnMessage, type OwnMessageId } from "../../policy/own-messages.ts";
 import { ownSteps } from "../messages/own-messages.ts";
 import type { OpsInputs } from "../platform/ops-settings.ts";
@@ -70,9 +70,6 @@ function stepsOf({ version, definition: text }: Omit<VersionRow, "live_at">): Fl
 
 type FlowToWalk = FlowDefinition & Pick<Walkable, "made">;
 
-/** Before the first step of a flow ops made, by an ID no step of theirs can have. */
-const AT_THE_START = "_start";
-
 /**
  * A version ops made, as it is walked. A message no wait is before goes from the write it tells of in a flow a release
  * brought; no write tells of one here, so what its start leads to at once is due as it starts.
@@ -80,15 +77,8 @@ const AT_THE_START = "_start";
 export function dueFromTheStart(version: FlowDefinition): FlowToWalk {
   const [first] = version.steps;
   if (first === undefined) return version;
-  const until = { after: "trigger", by: { minutes: 0 } } as const;
-  const atOnce = (id: string, next: string) => ({ id, kind: "wait", until, next }) as const;
-  // The way for a wait whose time had gone by as they started is due then too.
-  const steps = version.steps.flatMap((step): FlowStep[] => {
-    if (step.kind !== "wait" || "events" in step.until || step.until.if_past === undefined) return [step];
-    const past = `${AT_THE_START}_${step.id}`;
-    return [{ ...step, until: { ...step.until, if_past: past } }, atOnce(past, step.until.if_past)];
-  });
-  return { ...version, made: true, steps: [atOnce(AT_THE_START, first.id), ...steps] };
+  const steps = [dueAtOnce(AT_THE_START, "trigger", first.id), ...withPastsDue(version.steps)];
+  return { ...version, made: true, steps };
 }
 
 /** A version a release brought, as it is walked: where all its messages go at once, only from after one (./after-messages.ts). */

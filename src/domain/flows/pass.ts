@@ -5,6 +5,7 @@
 import type { MessageKind } from "../../config/message-kinds.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import type { Logger } from "../../log.ts";
+import { walkedBy } from "../../policy/flow-after-messages.ts";
 import { cameIfBefore, openSpan, overAt, type Span, type ValueOf } from "../../policy/flow-times.ts";
 import {
   actionsAfter,
@@ -219,19 +220,19 @@ function lookAt(version: Version, open: OpenRun, at: Pass, { place, gone, came, 
 /** Walks each run, does what is open after what `serves` names, and writes it. It answers the messages, for the queue. */
 export async function doOpen(
   pass: Pass,
-  flow: FlowToRun,
+  loaded: FlowToRun,
   given: {
     readonly runs: readonly OpenRun[];
-    readonly gone: Source["gone"];
+    readonly source: Pick<Source, "gone" | "afterMessages">;
     readonly serves: (after: string) => boolean;
     /** What the pass has taken for the waits before this one. */
     readonly taking?: Taking;
   },
 ): Promise<string[]> {
   const { now, kinds, promotionsADay = PERSON_LIMITS.promotions } = pass;
-  const { taking = new Taking() } = given;
-  const promotions = new Promotions(promotionsADay);
-  const reminded = new RemindedToday(pass, flow.id, given.runs);
+  const { source, taking = new Taking() } = given;
+  const flow = { ...loaded, versions: walkedBy(loaded.versions, source) };
+  const [promotions, reminded] = [new Promotions(promotionsADay), new RemindedToday(pass, flow.id, given.runs)];
   const settled: Parameters<typeof writePass>[1]["settled"][number][] = [];
   const begun: (NonNullable<Parameters<typeof writePass>[1]["begun"]>[number] & { readonly madeId: string })[] = [];
   const standing: NonNullable<Parameters<typeof writePass>[1]["standing"]>[number][] = [];
@@ -246,7 +247,7 @@ export async function doOpen(
     const at = own === undefined ? { step: null, left: null } : { step: run.standsAt, left: run.left };
     const place = { ...at, from: run.from };
     const [came, wrote] = [new Map<string, string>(), new Set<string>()];
-    const soFar = { place, gone: given.gone, came, wrote };
+    const soFar = { place, gone: source.gone, came, wrote };
     const first = lookAt(steps, run, pass, soFar);
     const without = (letGo: ReadonlyMap<string, string>) =>
       lookAt(steps, run, pass, { ...soFar, came: new Map([...came, ...letGo]) }).open;
@@ -459,7 +460,7 @@ export async function serve(pass: Pass, flow: FlowToRun, source: Source): Promis
     const moving = later === null ? "every" : { later };
     const within = source.momentMoves !== undefined ? moving : span;
     const runs = await openRuns(pass, source, by === "moment" ? within : { standing: standingAt(flow, wait) });
-    written.push(...(await doOpen(pass, flow, { runs, gone: source.gone, serves: (after) => after === wait, taking })));
+    written.push(...(await doOpen(pass, flow, { runs, source, serves: (after) => after === wait, taking })));
   }
   const before = closingBefore(pass, flow, source);
   if (before !== null) await closeRuns(pass.db, flow.id, before.toISOString(), pass.now);
@@ -488,7 +489,7 @@ async function doFollowing(
   const serves = followsResult(servedByAny(pass, flow, sources));
   for (const source of ways.values()) {
     const runs = await openRuns(pass, source, which);
-    written.push(...(await doOpen(pass, flow, { runs, gone: source.gone, serves })));
+    written.push(...(await doOpen(pass, flow, { runs, source, serves })));
   }
   return written;
 }

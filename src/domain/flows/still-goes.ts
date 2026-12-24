@@ -4,6 +4,7 @@
 // Its reminder hour alone is not asked again. In a flow ops made it is asked too whether a later run has said it since.
 
 import { createLogger } from "../../log.ts";
+import { walkedBy } from "../../policy/flow-after-messages.ts";
 import { holdsPlace, isTakenBack, settle } from "../../policy/flow-place.ts";
 import { walk } from "../../policy/flow-walk.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
@@ -62,9 +63,9 @@ function wouldDo(
   { run, source }: { readonly run: OpenRun; readonly source: Source },
   { step, writtenAt }: Written,
 ): boolean {
+  const versions = walkedBy(flow.versions, source);
   // One on a version of a later release's goes on by the newest here, as in a pass.
-  const version =
-    flow.versions.get(run.version) ?? (run.version > flow.version ? flow.versions.get(flow.version) : null);
+  const version = versions.get(run.version) ?? (run.version > flow.version ? versions.get(flow.version) : null);
   if (version === null || version === undefined) return false;
   const written = new Date(writtenAt);
   const doneBefore = new Map([...run.now.done].filter(([id, { at }]) => id !== step && at <= written));

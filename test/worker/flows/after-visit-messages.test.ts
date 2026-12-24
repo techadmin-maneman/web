@@ -225,6 +225,15 @@ describe("after a visit is called off", () => {
     expect(await minuteAt(2)).toEqual([]);
   });
 
+  it("says nothing the next day of what goes at once after it on that day only", async () => {
+    await adds("moves", "cancelled", [{ ...says(await passed()), late: "same_day" }]);
+    await sent("m1", 4 * HOUR);
+    // Ten at night, when promotional messages wait, then nine in the morning.
+    expect(await minuteAt(4 * HOUR + 1)).toEqual([]);
+    expect(await minuteAt(15 * HOUR + 1)).toEqual([]);
+    expect(await runs()).toMatchObject([{ outcome: "done" }]);
+  });
+
   it("begins once, though its send is told of twice", async () => {
     await adds("moves", "cancelled", [NEXT_DAY, says(await passed())]);
     expect(await sent("m1")).toMatchObject({ state: "sent" });
@@ -389,6 +398,58 @@ describe("after the technician says they are on the way", () => {
     await moveAll({ db: env.DB, now: later(20), log: createLogger() }, FIGURES);
     expect(await minuteAt(31)).toHaveLength(1);
     expect(await minuteAt(32)).toEqual([]);
+  });
+});
+
+describe.each([
+  ["a visit called off", "moves", "cancelled", cancelled],
+  [
+    "a technician's word",
+    "day",
+    "on_the_way",
+    async () => {
+      await visit();
+      await onTheWay();
+    },
+  ],
+] as const)("whoever got %s", (_, flow, message, happens) => {
+  beforeEach(happens);
+
+  it("goes on past a wait that counts from a message their way led round", async () => {
+    const own = await passed();
+    await adds(flow, message, [
+      {
+        ...{ id: "asks", kind: "branch", paths: [{ when: [{ fact: "own_patch" }], next: "first" }] },
+        otherwise: "wait",
+      },
+      { ...says(own, "first"), next: "wait" },
+      { ...{ id: "wait", kind: "wait", until: { after: { step: "first" }, by: { hours: 2 } } }, next: "more" },
+      says(own),
+    ]);
+    await sent("m1");
+    expect(await minuteAt(1)).toEqual([]);
+    expect(await runs()).toMatchObject([{ step: "wait", outcome: null }]);
+    expect(await minuteAt(2 * HOUR - 1)).toEqual([]);
+    const [last] = await minuteAt(2 * HOUR + 2);
+    expect(await runs()).toMatchObject([{ outcome: "done" }]);
+    expect(await sent(last ?? "", 2 * HOUR + 2)).toEqual({ state: "sent", why: null });
+  });
+
+  it("is sent the message a way out leads to, as they come to it", async () => {
+    await adds(flow, message, [{ ...NEXT_DAY, next: "end" }, says(await passed())]);
+    await run(
+      `UPDATE flow_versions SET definition = json_insert(definition, '$.falls[#]',
+         json('{"id":"booked","happens":"next_visit_booked","next":"more"}'))
+       WHERE flow_id = ?1 AND version = (SELECT MAX(version) FROM flow_versions WHERE flow_id = ?1)`,
+      flow,
+    );
+    await sent("m1");
+    expect(await minuteAt(1)).toEqual([]);
+    await visit({ id: "v2", window_start: later(72 * HOUR).toISOString(), first_seen_at: later(5).toISOString() });
+    await moveTold({ db: env.DB, now: later(6), log: createLogger() }, () => Promise.resolve(FIGURES));
+    const [out] = await minuteAt(7);
+    expect(await sent(out ?? "", 7)).toEqual({ state: "sent", why: null });
+    expect(await minuteAt(8)).toEqual([]);
   });
 });
 
