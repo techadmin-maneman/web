@@ -408,7 +408,7 @@ A flow's step that calls someone, whoever places it (docs/decisions/0441-calls-i
 
 - **Database work** (`src/domain/calls/`): `calls` (the writes), `placing-calls` (each minute's work: read back, then place), `call-tasks` (what the calls leave Care), `test-calls` (a call's words tried on one of the team, and what came of it)
 - **Rules** (`src/policy/`): `calls` (what a call can come to, its answers, and which are tried again)
-- **Routes** (`src/routes/`): `hooks/calls`, `ops/call-words`, `ops/call-tests`
+- **Routes** (`src/routes/`): `hooks/calls`, `ops/call-words`, `ops/call-words.tests`
 - **Tests:** `test/worker/calls/`, `test/node/policy/calls.test.ts`
 
 ### Ops' own work

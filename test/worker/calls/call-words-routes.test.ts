@@ -1,4 +1,4 @@
-// A call's words and its test over the console's routes (src/routes/ops/call-words.ts, call-tests.ts), with the provider
+// A call's words and its test over the console's routes (src/routes/ops/call-words.ts, call-words.tests.ts), with the provider
 // faked: what each move answers, what is refused, and that a test leaves nothing but its line in the log. All made up.
 
 import { env } from "cloudflare:workers";
