@@ -15,7 +15,8 @@ import { ENGINE } from "../../../src/policy/flows.ts";
 import { captureLogs, markDatabase } from "../basics.ts";
 import { FLOW, MOBILE, PERSON, after, ended, idOfCall, limits, run, theStep } from "../calls/someone-to-call.ts";
 import { LINES, type Line } from "../calls/two-providers.ts";
-import { aConsent, aLead, aTechnician, aVisit } from "../fixtures/index.ts";
+import { aConsent, aHold, aLead, aTechnician, aVisit } from "../fixtures/index.ts";
+import { writeRow } from "../fixtures/rows.ts";
 import { askToChange, confirmChange } from "../merging/merged.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 import { changedDuring, FIGURES } from "./timed-pass.ts";
@@ -209,6 +210,26 @@ describe("ahead of a visit", () => {
       line.ends(line.asked[0]?.reference ?? "", { result: "done", seconds: 40 });
       await minute(7 * DAY + 4);
       expect(await ended()).toBe("done");
+    });
+
+    it("rings the day before the visit that took its place alone, as a late move is charged", async () => {
+      await look(0);
+      const at = after(1).toISOString();
+      const theirs = { person_id: PERSON, technician_id: "t1" };
+      await aVisit({ ...theirs, id: "visit-2", type: "service", window_start: NEXT, first_seen_at: at });
+      await aHold({ ...theirs, id: "h", appointment_id: "visit-2", state: "booked", move_kind: "replace" });
+      const late = { kind: "replaced", notice: "late", was_start: VISIT, created_at: at } as const;
+      const change = { id: "r", appointment_id: "visit-1", person_id: PERSON, hold_id: "h", ...late };
+      await writeRow("visit_changes", change, {});
+      await run("UPDATE appointments SET status = 'cancelled' WHERE id = 'visit-1'");
+      await run("DELETE FROM flow_events");
+      await look(1);
+      await moveTold({ db: env.DB, now: after(2), log: createLogger() }, () => Promise.resolve(FIGURES));
+      expect(await theStep()).toBeNull();
+      for (const minutes of [2, 12 * 60, DAY, 6 * DAY]) await minute(minutes);
+      expect(line.asked).toEqual([]);
+      for (const minutes of [0, 1]) await minute(7 * DAY + minutes);
+      expect(line.asked).toHaveLength(1);
     });
 
     it("rings that day after all where it is moved back", async () => {
