@@ -15,7 +15,7 @@
 }
 
 .marked del {
-  margin-inline-end: 0.25em;
+  margin-inline-end: var(--sp-4);
   background: var(--console-red-wash);
   color: var(--ui-error);
   text-decoration: line-through;

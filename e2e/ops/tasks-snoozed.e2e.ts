@@ -44,7 +44,7 @@ test("lists the snoozed tasks with when each comes back and who snoozed it, and 
   const line = panel(page).getByRole("row").filter({ hasText: WHO });
   await expect(line).toContainText(opsCopy.tasks.groups[group.group]);
   await expect(line).toContainText(`${copy.tomorrow}, 10 am`);
-  await expect(line).toContainText("Asha");
+  await expect(line).toContainText("Asha Rao");
   expect(await axeViolations(page)).toEqual([]);
 
   await line.getByRole("button", { name: copy.unsnooze }).click();

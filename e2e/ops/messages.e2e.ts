@@ -36,7 +36,7 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
         {
           email: "asha@maneman.test",
           on_team: true,
-          name: "Asha",
+          name: "Kavya",
           clients: 12,
           weekly_off: [0],
           leave: [],
@@ -202,7 +202,7 @@ test("shows the questions before a visit, Answer here pressed, and what it was a
 });
 
 test("names a Care person by the name clients know them by, once a manager has set one", async ({ page }) => {
-  const named = { ...ARJUN, care_name: "Asha" };
+  const named = { ...ARJUN, care_name: "Kavya" };
   await answer(page, {
     "GET /api/conversations": json({
       conversations: [named],
@@ -213,7 +213,7 @@ test("names a Care person by the name clients know them by, once a manager has s
   });
   await page.goto("/messages");
   await chatRow(page, "Arjun Mehta").click();
-  await expect(carePerson(page)).toHaveText("Asha");
+  await expect(carePerson(page)).toHaveText("Kavya");
 });
 
 // The panel beside a chat is a narrow column; every action in it is drawn as its icon, and stays a square in it.
@@ -267,7 +267,7 @@ test("opens the Care team beside the chats, where a member goes on shift without
         {
           email: "asha@maneman.test",
           on_team: true,
-          name: "Asha",
+          name: "Kavya",
           clients: 12,
           weekly_off: [0],
           leave: [],
@@ -305,7 +305,7 @@ test("adds leave for a Care member of the kind chosen", async ({ page }) => {
   const asha = {
     email: "asha@maneman.test",
     on_team: true,
-    name: "Asha",
+    name: "Kavya",
     clients: 12,
     weekly_off: [0],
     leave: [],

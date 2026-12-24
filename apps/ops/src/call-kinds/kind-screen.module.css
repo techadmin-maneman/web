@@ -3,7 +3,7 @@
 
 .page {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 28.5rem);
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--kind-test));
   gap: var(--sp-20);
   align-items: start;
 }
@@ -93,7 +93,7 @@
 }
 
 .words p {
-  max-width: 68ch;
+  max-width: var(--kind-words);
   margin: var(--sp-4) 0 0;
   font-size: var(--fs-15);
   line-height: var(--lh-160);
@@ -108,6 +108,6 @@
 
 @media (max-width: 1419px) {
   .page {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--kind-test-narrow));
   }
 }
