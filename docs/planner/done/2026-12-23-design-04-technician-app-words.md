@@ -56,7 +56,7 @@ Check each by its use: a cut that feeds `unfinished`, `helper` or a line under a
 - Any line not in the list, and the 158 that change.
 - The console's words that show in this app (checklists, reasons, item names).
 - SOS and safety lines (`frame/Safety.tsx`), and WhatsApp messages to clients.
-- Changes 4, 5, 14 and 16: they come with rows 36 and 37.
+- Any change of layout: those come with later pull requests.
 - Keeping a greyed button live.
 
 ## Done when

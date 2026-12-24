@@ -19,7 +19,7 @@ The customer app and the website's notices page say what is true of a client's p
 
 **Drawings**
 
-- D-photos, D-visit, D-review: the exact lines in the app.
+- The exact lines in the app, on Photos, a visit and the review.
 
 **Start from**
 

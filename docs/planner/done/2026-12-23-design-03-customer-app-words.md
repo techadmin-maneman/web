@@ -57,7 +57,7 @@ None. Words only. Where a drawing and the list differ, the list wins.
 
 ### 4. Rows that need care
 
-- **A dispute the client won** (`visits.ts:117`): the list says "Charge refunded". Leave today's line, "We looked at your dispute. The charge doesn’t stand.": it changed after the list was written, because the money may not have gone back yet.
+- **A dispute the client won** (`visits.ts:117`): leave today's line, "We looked at your dispute. The charge doesn’t stand.", whatever the list says: it changed after the list was written, because the money may not have gone back yet.
 
 - **The three credits rows** (`payments.ts:98, 99, 100`): `count()` answers `counted` for every event, so a row reads "1 visit" beside "Covered". The number stays.
 - **Alerts** (`alerts.ts`, 36 rows): `AlertWords.line` becomes optional. `alertWords` and `AlertsScreen.tsx:55` draw a title alone where there is none. In `UPDATES`, an answer with minutes keeps its figure: apply the two rows at `:133` to the answers they quote.
@@ -70,9 +70,9 @@ None. Words only. Where a drawing and the list differ, the list wins.
 
 Leave these eight as they are, and say so in the pull request.
 
-- **How it works** (`refer.ts:33, 98, 101` twice, four rows): the block goes whole with change 15, in ticket 35.
+- **How it works** (`refer.ts:33, 98, 101` twice, four rows): the block goes whole, in a later ticket.
 - **Three hints** (`common.ts:260, 263, 267`): each is the only thing that says why a greyed button is greyed. Ticket 31 takes them out as it keeps the button live. The shorter hints in the same list change now.
-- **Who sees the photos** (`common.ts:194`): "Only you and our team see them." is ticket `2026-12-23-design-01c-photo-notice.md`, after the owner's yes. Leave the whole line.
+- **Who sees the photos** (`common.ts:194`): is ticket `2026-12-23-design-01c-photo-notice.md`, after the owner's yes. Leave the whole line.
 
 ### 6. After the words
 
@@ -87,7 +87,7 @@ One pull request, a commit for each content file.
 
 - Any line not in the list, however long.
 - WhatsApp messages, the consent lines (`profile.referralCards.line`, `booking.pay.remind`), the terms, the privacy policy, safety lines, GST and claims.
-- Buttons, order, sizes or a sentence moved to another place. Changes 1, 2, 12, 13 and 15.
+- Buttons, order, sizes or a sentence moved to another place.
 - The website.
 
 ## Done when
