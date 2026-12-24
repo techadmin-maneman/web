@@ -148,10 +148,9 @@ test("keeps the sign-in and a page without tabs in the phone's column on a lapto
   await expect
     .poll(async () => {
       const box = await main.boundingBox();
-      return box === null ? null : Math.round(box.x * 2 + box.width);
+      return box === null ? null : { across: Math.round(box.x * 2 + box.width), isColumn: box.width <= 480 };
     })
-    .toBe(1440);
-  expect((await main.boundingBox())?.width).toBeLessThanOrEqual(480);
+    .toEqual({ across: 1440, isColumn: true });
 });
 
 test("puts the tabs in a rail down the left on a laptop, each named beside its icon", async ({ page }) => {
