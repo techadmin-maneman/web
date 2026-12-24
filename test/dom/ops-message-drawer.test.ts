@@ -9,6 +9,7 @@ import { said as copy } from "../../apps/ops/src/content/said.ts";
 import type { FlowPage } from "../../apps/ops/src/flows/flow-view.ts";
 import { MessageDrawer } from "../../apps/ops/src/flows/MessageDrawer.tsx";
 import type { MessageWords } from "../../apps/ops/src/flows/message-said.ts";
+import { Remove } from "../../apps/ops/src/flows/Remove.tsx";
 import { CLOSE } from "../../packages/ui/words.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -125,6 +126,13 @@ const FLOW = {
   versions: [{ version: 2, definition: IN_FORCE }],
 };
 
+/** Takes the step out of the flow, where it may be. */
+const REMOVE = "Remove step";
+const remove = createElement(Remove, {
+  page: { editing: { keep: () => Promise.resolve(null) } } as unknown as FlowPage,
+  removing: { now: IN_FORCE as never, button: REMOVE, asks: "Remove it?", body: "" },
+});
+
 const open = async (message: MessageWords, { hi_approved = true, isLocked = false } = {}) => {
   kept = message;
   const shown = { flow: FLOW, reread, choose } as unknown as FlowPage;
@@ -132,7 +140,7 @@ const open = async (message: MessageWords, { hi_approved = true, isLocked = fals
   await act(async () => {
     root.render(
       createElement(MessageDrawer, {
-        ...{ page: shown, said, title: "Follow-up", above: null, isLocked, remove: undefined },
+        ...{ page: shown, said, title: "Follow-up", above: null, isLocked, remove },
         rows: (stands) => stands,
       }),
     );
@@ -252,7 +260,8 @@ describe("a message's words changed in its drawer", () => {
     type("Hi {first name}, thank you all.");
     write = () => new Promise<Response>((resolve) => (answer = resolve));
     await press(EDITING.save);
-    const held = ["English", "Hindi", copy.versions.new, copy.versions.now, copy.approve.title];
+    const foot = [copy.approve.title, copy.discard.button, REMOVE];
+    const held = ["English", "Hindi", copy.versions.new, copy.versions.now, ...foot];
     const areHeld = () => held.map((name) => buttonsOf(name)[0]?.disabled);
     expect(areHeld()).toEqual(held.map(() => true));
     await act(async () => {

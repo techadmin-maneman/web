@@ -163,6 +163,7 @@ function StandingRows({ message, passed }: { message: MessageWords; passed: Said
 /** The new words discarded in both languages, asked once. */
 function Discard({ words, message }: { words: Words; message: MessageWords }) {
   const [isAsked, setAsked] = useState(false);
+  const isHeld = useContext(Held);
   const { busy, discard } = words;
   if (discard === null) return null;
   return (
@@ -172,6 +173,7 @@ function Discard({ words, message }: { words: Words; message: MessageWords }) {
         size="small"
         icon={ACTION_ICONS.undo2}
         busy={busy}
+        disabled={isHeld && !busy}
         onClick={() => {
           setAsked(true);
         }}
