@@ -241,7 +241,9 @@ export function PricesToCome(props: {
           </li>
         ))}
       </ul>
-      {refused !== null && <Refusal said={refused} />}
+      {refused !== null && (
+        <Refusal said={refused} className={classes(styles.refused, onPage && styles.refusedOnPage)} />
+      )}
     </>
   );
 }
