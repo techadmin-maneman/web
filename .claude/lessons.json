@@ -5988,6 +5988,73 @@
    "added": "2026-12-24",
    "ref": "test/worker/calls/asks-over-the-routes.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M539",
+   "class": "layout",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "words that come beside a row's buttons move and cover nothing at the widths between the two designs either (1420, 1280, 1100, 1024), before the buttons load, refused and too late: the row's, the next row's and each button's places are equal before and after",
+   "source": "Review round 2 on b2c2fdaf7",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/tasks-call-asks.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M540",
+   "class": "layout",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "what takes the place of a row's buttons stands in the middle of the row and keeps its height, on every page that shows the row (Tasks and the client's page), one line of words or two",
+   "source": "Review round 2 on b2c2fdaf7",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/tasks-call-asks.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M541",
+   "class": "logic",
+   "triggers": [
+    "code",
+    "data"
+   ],
+   "check": "automated",
+   "text": "whatever ends a thing that never happened (stopped, dropped, passed, refused) gives the result that says it never happened, before and after a yes; no path falls through to the one that says we tried",
+   "source": "Review round 2 on b2c2fdaf7",
+   "added": "2026-12-24",
+   "ref": "test/worker/calls/call-asks.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M542",
+   "class": "state",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "an answer told back as mine or somebody else's is right before who is signed in has been read, too: tested with a late whoami",
+   "source": "Review round 2 on b2c2fdaf7",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/tasks-call-asks.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M543",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a sentence for something gone (a 404) is true of every way it can have gone, somebody's answer an hour ago included",
+   "source": "Review round 2 on b2c2fdaf7",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/tasks-call-asks.e2e.ts",
+   "automate": "test"
   }
  ]
 }
