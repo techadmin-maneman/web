@@ -125,9 +125,9 @@ test("says what an erasure destroys and what it keeps, before it can be sent", a
   await open(page);
   await ask(page);
   const confirm = drawer(page).getByRole("group", { name: CONFIRMING });
-  await expect(confirm).toContainText("It can’t be undone");
+  await expect(confirm).toContainText(words.warning);
   await expect(confirm.getByRole("heading", { name: words.deleted.title })).toBeVisible();
-  await expect(confirm).toContainText("Every photo: visits and try-ons");
+  for (const item of words.deleted.items) await expect(confirm).toContainText(item);
   await expect(confirm.getByRole("heading", { name: words.kept.title })).toBeVisible();
   await expect(confirm).toContainText("Invoices in Books, for 8 years, by law");
 });

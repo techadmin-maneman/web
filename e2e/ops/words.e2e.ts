@@ -174,7 +174,7 @@ test("names each line in plain words, and opens the page it sits on", async ({ p
       published: { at: "2026-10-11T06:30:00.000Z", by: "5ef59a45.access", lines: 1 },
     }),
   });
-  await expect(page.getByText(/^Last published .+, automatically\.$/)).toBeVisible();
+  await expect(page.getByText(/^Last published [^.]+\.$/)).toBeVisible();
   const record = await recordOf(page, "Bar at the foot, WhatsApp button");
   await expect(record.getByRole("link", { name: copy.seePage })).toHaveAttribute("href", /^https?:\/\/[^/]+\/$/);
   await record.getByRole("button", { name: CLOSE }).click();

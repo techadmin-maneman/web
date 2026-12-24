@@ -87,7 +87,7 @@ test("asks what a launch would send before anything goes out", async ({ page }) 
   const panel = page.getByRole("region", { name: "Mark 400050 live" });
   await expect(panel.getByText("Messages 84 people")).toBeVisible();
   await expect(panel.getByText(opsCopy.areas.launch.rows.waiting)).toBeVisible();
-  await expect(panel.getByText(opsCopy.areas.launch.rows.alerts)).toBeVisible();
+  await expect(panel.getByText(opsCopy.areas.launch.rows.alerts, { exact: true })).toBeVisible();
   await expect(panel.getByText(opsCopy.areas.launch.rows.referred)).toBeVisible();
   await expect(panel).toContainText("Mane Man now comes to Bandra W");
   await expect(panel).toContainText(opsCopy.areas.launch.note(33));

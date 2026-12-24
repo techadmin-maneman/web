@@ -290,7 +290,7 @@ test("asks before it revokes a phone, and says what a revoke does", async ({ pag
   await open(page, { [READ_ROSTER]: revoking.read, [REVOKE_IT]: revoking.write });
   const main = await pageOf(page, "Imran Qureshi", "Phones");
   await main.getByRole("button", { name: PHONE }).click();
-  await expect(main.getByText("Signs the phone out.")).toBeVisible();
+  await expect(main.getByText(opsCopy.technicians.phones.warning)).toBeVisible();
   await expect(main.getByRole("group", { name: opsCopy.technicians.phones.confirm })).toBeFocused();
 
   const sent = page.waitForRequest((request) => request.url().endsWith(REVOKE) && request.method() === "POST");

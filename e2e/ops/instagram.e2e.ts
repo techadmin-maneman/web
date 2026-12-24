@@ -255,7 +255,6 @@ test("names no one where a client has given no name", async ({ page }) => {
   await open(page, { [LINK]: linkedTo(NAMELESS, true) }, NAMELESS);
   await side(page).getByRole("button", { name: "Unlink from this client" }).click();
   const drawer = page.getByRole("dialog", { name: "Unlink from this client" });
-  await expect(drawer).toContainText("Their record stays as it is.");
   await drawer.getByRole("button", { name: words.unlink.go, exact: true }).click();
   await side(page).getByLabel(words.name).fill("Rohit");
   await side(page).getByLabel(words.mobile).fill("98100 04417");

@@ -197,7 +197,7 @@ test("says so when the dates do not make a period, and records nothing", async (
   await chooseDays(main, { from: "2027-10-14", to: "2027-10-12" });
   await main.getByRole("button", { name: opsCopy.technicians.leave.save }).click();
 
-  await expect(main.getByRole("alert")).toContainText("The last day must follow the first");
+  await expect(main.getByRole("alert")).toContainText(opsCopy.technicians.leave.errors.invalid_request);
 });
 
 // Part of one day is one day: a last day typed before a time is let go where it reads, not kept and sent as one day.

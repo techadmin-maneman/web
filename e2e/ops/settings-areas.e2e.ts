@@ -507,9 +507,7 @@ test.describe("the service area", () => {
     await page.clock.setFixedTime(new Date("2026-10-04T06:00:00.000Z"));
     await open(page, "/settings/areas");
     await change(page, "110024", { served: true, launchOn: "2026-10-20" });
-    await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
-      "110024: the launch date must be today or earlier",
-    );
+    await expect(page.getByRole("dialog").getByRole("alert")).toContainText("110024: pick today or earlier");
   });
 
   // No screen could add a pincode the reference file does not hold.
