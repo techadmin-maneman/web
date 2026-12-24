@@ -5,6 +5,7 @@ import { AddForm } from "@maneman/ui/AddForm";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { PanelLoading } from "@maneman/ui/States";
 import form from "@maneman/ui/forms.module.css";
+import type { Failure } from "@maneman/web-kit/refusal";
 import { LIBRARY_ROLES, NAME_AT_MOST } from "@rules/policy/library.ts";
 import { useState } from "react";
 import { library as copy } from "../content/library.ts";
@@ -12,6 +13,7 @@ import { nameFrom, useChosenFile, type Chosen } from "./chosen-file.ts";
 import { FileField, refusalWords } from "./FileField.tsx";
 import { FileText } from "./FileText.tsx";
 import { libraryApi, type LibraryList, type Role } from "./library-api.ts";
+import styles from "./library.module.css";
 
 /** The roles a person may give a file: Prices only where they may see one. */
 export const rolesFor = (seesPrices: boolean): readonly Role[] =>
@@ -21,6 +23,12 @@ export const rolesFor = (seesPrices: boolean): readonly Role[] =>
 function fileError(chosen: Chosen): string {
   if (chosen.state === "refused") return refusalWords(chosen.refusal);
   return chosen.state === "reading" ? copy.reading : copy.choose;
+}
+
+/** Which box a refusal is of: the name's, the file's for words the library has already, else the form's as a whole. */
+function refusedBox({ code, fields = [] }: Failure): Failure {
+  if (code !== "invalid_request" || fields.some((field) => field.startsWith("name."))) return { code, fields };
+  return fields.includes("text.twice") ? { code, fields: ["file"] } : { code: "unknown", fields };
 }
 
 export function AddFile(props: {
@@ -49,11 +57,7 @@ export function AddFile(props: {
         // Nothing is sent until its text is read: `missing` holds the form.
         if (read === null) return { ok: false, code: "invalid_request", fields: ["file"] };
         const answer = await file.send(read, (filed) => libraryApi.add({ ...filed, name: name.trim(), role }));
-        if (answer.ok || answer.code !== "invalid_request") return answer;
-        const isNamed = answer.fields.some((field) => field.startsWith("name."));
-        const isTwice = answer.fields.includes("text.twice");
-        if (isNamed) return answer;
-        return isTwice ? { ...answer, fields: ["file"] } : { ...answer, code: "unknown" };
+        return answer.ok ? answer : { ...answer, ...refusedBox(answer) };
       }}
       onAdded={props.onAdded}
       onCancel={props.onCancel}
@@ -98,7 +102,9 @@ export function AddFile(props: {
       {read !== null && (
         <section className={form.group}>
           <h3 className={form.ruleTitle}>{copy.text}</h3>
-          <FileText key={read.key} text={read.text} />
+          <div className={styles.version}>
+            <FileText key={read.key} text={read.text} />
+          </div>
         </section>
       )}
     </AddForm>
