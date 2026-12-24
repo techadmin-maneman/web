@@ -16,7 +16,7 @@
   /* ---- Colour: the brand ------------------------------------------------ */
   --ink: #16233a; /* ink navy */
   --gilt: #c9a363; /* on ink only: the mark, one rule; never text on paper (1.86:1) */
-  --brass: #b98b45; /* on paper only, for rules and marks: never text (2.42:1); --brass-text is its text */
+  --brass: #b98b45; /* on paper only, for rules and marks: never text (2.42:1); --amber-700 is its text */
   --paper: #e9e4d8;
 
   /* ---- Colour: ink grounds, darkest first -------------------------------- */
@@ -35,12 +35,10 @@
   /* ---- Colour: paper grounds --------------------------------------------- */
   --paper-line: #cec6b4; /* rules and borders on paper */
   --amber-700: #7a5b24; /* what waits, is held or is low */
-  --brass-text: var(--amber-700); /* brass for small text on paper: "Prepaid", the busiest day */
   --white: #ffffff;
 
   /* ---- Colour: errors ---------------------------------------------------- */
   --error-on-ink: #e0917f;
-  --error-on-paper: var(--red-700);
 
   /* ---- Colour: the technician app's light ground --------------------------
      The redesign's table (docs/prompts/tech-redesign.md, "Design tokens"), under its own names. Navy and brass are

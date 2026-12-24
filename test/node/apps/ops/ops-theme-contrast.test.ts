@@ -73,15 +73,16 @@ const PAIRS = [
   ),
   ["--ui-on-strong", "--ui-strong"] as const,
   // A first fit's time on the dispatch day, and a late one's (packages/ui/day-timeline.module.css).
-  ["--ui-on-strong-soft", "--ui-strong"] as const,
-  ["--ui-on-strong-warning", "--ui-strong"] as const,
+  ["--visit-fit-text", "--visit-fit-ground"] as const,
+  ["--ui-on-strong-soft", "--visit-fit-ground"] as const,
+  ["--ui-on-strong-warning", "--visit-fit-ground"] as const,
   ["--nav-text", "--nav-ground"] as const,
   ["--nav-label", "--nav-ground"] as const,
   ["--nav-text-current", "--nav-current"] as const,
-  // A count beside a name in the frame, on its own entry and on the chosen one.
-  ["--nav-count-text", "--nav-ground"] as const,
+  // A count on its pill in the frame, and the signed-in person's address on the open menu's ground.
+  ["--nav-count-text", "--nav-count-ground"] as const,
   ["--nav-count-text", "--nav-current"] as const,
-  // The product's name beside the lockup, and a count with some overdue on its pill.
+  // The product's name beside the lockup, and a count with some overdue on its pill, in the frame and on the tab bar.
   ["--nav-product", "--nav-ground"] as const,
   ["--nav-urgent-text", "--nav-urgent-ground"] as const,
   // A count on the phone's tab bar (packages/ui/tab-bar.module.css).

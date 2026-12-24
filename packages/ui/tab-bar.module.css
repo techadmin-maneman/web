@@ -98,7 +98,7 @@
   }
 
   .urgent {
-    background: var(--error-on-ink);
-    color: var(--ink);
+    background: var(--nav-urgent-ground);
+    color: var(--nav-urgent-text);
   }
 }

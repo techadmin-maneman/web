@@ -30,7 +30,7 @@
   }
 
   .neutral {
-    color: var(--on-surface-muted);
+    color: var(--status-note);
   }
 
   .done {

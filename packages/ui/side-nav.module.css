@@ -171,7 +171,7 @@
     white-space: nowrap;
   }
 
-  /* How many wait: in the label's tone, or filled where some are overdue. */
+  /* How many wait: a pill as wide as its figure, in a colour of its own where some are overdue. */
   .count,
   .urgent {
     min-width: var(--sp-20);
@@ -180,15 +180,15 @@
     font-variant-numeric: tabular-nums;
     line-height: var(--lh-145);
     text-align: center;
+    border-radius: var(--radius-pill);
   }
 
   .count {
+    background: var(--nav-count-ground);
     color: var(--nav-count-text);
   }
 
-  /* A pill, as wide as its figure, in its own colour. */
   .urgent {
-    border-radius: var(--radius-pill);
     background: var(--nav-urgent-ground);
     color: var(--nav-urgent-text);
     font-weight: var(--weight-semibold);

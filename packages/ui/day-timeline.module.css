@@ -185,8 +185,8 @@
   .fit,
   .oneVisit {
     border-left-color: var(--ink-line-strong);
-    background: var(--ui-strong);
-    color: var(--ui-on-strong);
+    background: var(--visit-fit-ground);
+    color: var(--visit-fit-text);
   }
 
   .oneVisit {
@@ -197,10 +197,10 @@
      the line beneath it softer, as the redesign draws a first fit. */
   .cell.fit:not(.done),
   .cell.oneVisit:not(.done) {
-    --ui-text: var(--ui-on-strong);
+    --ui-text: var(--visit-fit-text);
     --ui-text-muted: var(--ui-on-strong-soft);
     --visit-warning: var(--ui-on-strong-warning);
-    --focus-colour: var(--ui-on-strong);
+    --focus-colour: var(--visit-fit-text);
   }
 
   /* Done, whatever its kind: set back. A late one keeps its kind's fill on the warning's rule. */

@@ -1,173 +1,131 @@
 /*
- * The console's dark theme, as the November redesign draws it: the canvas, panels and words in its dark palette
- * (./tokens.css), the frame still navy. Its strong role, a filled button's, a ticked box's, a chosen tab's rule and
- * a chosen day, time or card, is drawn light, so each stands out on the dark panels. It follows the computer unless
- * the person has chosen in the account menu, which sets data-theme on <html> (../lib/theme.ts). CSS has no way to
- * write the block once for both, so it is written twice, alike.
+ * The console's dark theme: the shared roles (packages/brand/tokens.css) in its dark palette (./tokens.css), the frame
+ * darker than the page. The main button and what is chosen are gold with navy words. What a part draws from a role
+ * follows it, so only what names a colour of its own is set again here. It follows the computer unless the person has
+ * chosen in the account menu, which sets data-theme on <html> (../lib/theme.ts). CSS has no way to write the block once
+ * for both, so it is written twice, alike.
  */
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --ui-ground: var(--console-dark-canvas);
-  --ui-raised: var(--console-dark-surface);
-  --ui-tint: var(--console-dark-sunk);
-  --ui-wash: var(--console-dark-amber-wash);
-  --notice-info-ground: var(--console-dark-blue-wash);
-  --notice-warning-ground: var(--console-dark-amber-wash);
-  --notice-bad-ground: var(--console-dark-red-wash);
-  --empty-ring-ground: var(--console-dark-sel);
-  --empty-ring-ink: var(--gilt);
-  --meter-track: var(--console-dark-line-2);
-  --meter-fill: var(--gilt);
-  --meter-accent: var(--brass);
-  --ui-shade: var(--console-dark-line-2);
-  --ui-box: var(--console-dark-sunk);
-  --ui-box-off: var(--console-dark-line-2);
-  --ui-text: var(--console-dark-ink);
-  --ui-text-soft: var(--console-dark-ink-2);
-  --ui-text-muted: var(--console-dark-muted);
-  --ui-text-quiet: var(--console-dark-control);
-  --ui-toggle-text: var(--console-dark-muted);
-  --ui-hint: var(--console-dark-muted);
-  --ui-line: var(--console-dark-line);
-  --ui-line-control: var(--console-dark-control);
-  --ui-strong: var(--console-dark-ink);
+  --ui-ground: var(--console-dark-ground);
+  --ui-raised: var(--console-dark-card);
+  --ui-box: var(--console-dark-card);
+  --ui-tint: var(--console-dark-tint);
   --ui-pressed: var(--console-dark-line);
+  --ui-shade: var(--console-dark-tint);
+  --ui-box-off: var(--console-dark-tint);
+  --ui-wash: var(--console-dark-amber-wash);
   --ui-quiet: var(--ui-raised);
-  --ui-title: var(--console-dark-ink);
+  --ui-text: var(--console-dark-text);
+  --ui-title: var(--console-dark-title);
+  --ui-text-soft: var(--console-dark-muted);
+  --ui-text-muted: var(--console-dark-muted);
+  --ui-text-quiet: var(--console-dark-muted);
+  --ui-hint: var(--console-dark-muted);
+  --ui-toggle-text: var(--ui-text);
+  --ui-line: var(--console-dark-line);
+  --ui-line-control: var(--console-dark-edge);
+  --ui-strong: var(--gilt);
   --ui-on-strong: var(--ink);
   --ui-on-strong-soft: var(--ink);
-  --ui-on-strong-warning: var(--error-on-paper);
-  --ui-strong-pressed: var(--console-dark-ink-2);
-  --ui-error: var(--console-dark-red);
-  --ui-attention: var(--console-dark-amber);
+  --ui-on-strong-warning: var(--red-700);
+  --ui-strong-pressed: var(--gilt-pressed);
   --ui-accent: var(--gilt);
-  --surface: var(--console-dark-surface);
-  --on-surface: var(--console-dark-ink);
-  --on-surface-muted: var(--console-dark-muted);
-  --border-subtle: var(--console-dark-line);
-  --border-control: var(--console-dark-control);
-  --ops-untouchable: color-mix(in srgb, var(--console-dark-control) 50%, transparent);
+  --ui-error: var(--status-error);
+  --ui-attention: var(--status-warning);
   --status-error: var(--console-dark-red);
-  --status-warning: var(--console-dark-red);
-  --status-saved: var(--console-dark-green);
-  --status-done: var(--console-dark-green);
-  --status-note: var(--console-dark-muted);
-  --status-attention: var(--console-dark-amber);
   --status-error-wash: var(--console-dark-red-wash);
+  --status-warning: var(--console-dark-amber);
   --status-warning-wash: var(--console-dark-amber-wash);
+  --status-done: var(--console-dark-green);
   --status-done-wash: var(--console-dark-green-wash);
-  --status-note-wash: var(--console-dark-line-2);
-  --focus-colour: var(--brass);
-  --nav-ground: var(--ink);
-  --nav-current: var(--console-navy-3);
-  --link-underline: var(--console-dark-control);
-  --visit-service-edge: var(--console-dark-ink);
-  --visit-service-ground: var(--console-dark-surface);
+  --status-note: var(--console-dark-muted);
+  --status-note-wash: var(--console-dark-tint);
+  --focus-colour: var(--gilt);
+  --scrim: var(--console-dark-scrim);
+  --shadow-float: var(--console-dark-float);
+  --nav-ground: var(--console-dark-nav);
+  --notice-info-ground: var(--console-dark-blue-wash);
+  --ops-untouchable: color-mix(in srgb, var(--ui-line-control) 50%, transparent);
+
+  /* A day, a time or a card to choose, and the one chosen. */
+  --pick-edge: var(--ui-line-control);
+  --pick-on: var(--ui-strong);
+  --pick-on-text: var(--ui-on-strong);
+  --pick-on-muted: var(--ui-on-strong);
+  --choice-edge: var(--ui-line-control);
+  --choice-off: var(--ui-box-off);
+  --choice-on: var(--ui-strong);
+  --choice-on-text: var(--ui-on-strong);
+
+  /* A visit by its kind on the board. A first fit is light, not gold: gold is for what to press and what is chosen. */
+  --visit-fit-ground: var(--ui-text);
+  --visit-fit-text: var(--ink);
+  --visit-service-edge: var(--ui-text);
   --visit-consultation-edge: var(--console-dark-blue);
   --visit-consultation-ground: var(--console-dark-blue-wash);
-  --initials-ground: var(--console-dark-sel);
-  --initials-text: var(--console-dark-ink);
-  --visit-replacement-ground: var(--console-dark-amber-wash);
-  --pick-edge: var(--console-dark-control);
-  --choice-edge: var(--console-dark-control);
-  --time-name-colour: var(--console-dark-muted);
-  --pick-ground: var(--console-dark-sunk);
-  --pick-text: var(--console-dark-ink);
-  --pick-muted: var(--console-dark-muted);
-  --pick-on: var(--console-dark-ink);
-  --pick-on-text: var(--ink);
-  --pick-on-muted: var(--ink-500);
-  --choice-on: var(--console-dark-ink);
-  --choice-on-text: var(--ink);
-  --choice-rule-top: var(--hairline) solid var(--console-dark-ink);
-  --strip-off-ground: var(--console-dark-line-2);
-  --strip-off-text: var(--console-dark-muted);
-  --time-taken-ground: var(--console-dark-line-2);
-  --time-taken-text: var(--console-dark-muted);
-  --scrim: var(--console-dark-scrim);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --ui-ground: var(--console-dark-canvas);
-    --ui-raised: var(--console-dark-surface);
-    --ui-tint: var(--console-dark-sunk);
-    --ui-wash: var(--console-dark-amber-wash);
-    --notice-info-ground: var(--console-dark-blue-wash);
-    --notice-warning-ground: var(--console-dark-amber-wash);
-    --notice-bad-ground: var(--console-dark-red-wash);
-    --empty-ring-ground: var(--console-dark-sel);
-    --empty-ring-ink: var(--gilt);
-    --meter-track: var(--console-dark-line-2);
-    --meter-fill: var(--gilt);
-    --meter-accent: var(--brass);
-    --ui-shade: var(--console-dark-line-2);
-    --ui-box: var(--console-dark-sunk);
-    --ui-box-off: var(--console-dark-line-2);
-    --ui-text: var(--console-dark-ink);
-    --ui-text-soft: var(--console-dark-ink-2);
-    --ui-text-muted: var(--console-dark-muted);
-    --ui-text-quiet: var(--console-dark-control);
-    --ui-toggle-text: var(--console-dark-muted);
-    --ui-hint: var(--console-dark-muted);
-    --ui-line: var(--console-dark-line);
-    --ui-line-control: var(--console-dark-control);
-    --ui-strong: var(--console-dark-ink);
+    --ui-ground: var(--console-dark-ground);
+    --ui-raised: var(--console-dark-card);
+    --ui-box: var(--console-dark-card);
+    --ui-tint: var(--console-dark-tint);
     --ui-pressed: var(--console-dark-line);
+    --ui-shade: var(--console-dark-tint);
+    --ui-box-off: var(--console-dark-tint);
+    --ui-wash: var(--console-dark-amber-wash);
     --ui-quiet: var(--ui-raised);
-    --ui-title: var(--console-dark-ink);
+    --ui-text: var(--console-dark-text);
+    --ui-title: var(--console-dark-title);
+    --ui-text-soft: var(--console-dark-muted);
+    --ui-text-muted: var(--console-dark-muted);
+    --ui-text-quiet: var(--console-dark-muted);
+    --ui-hint: var(--console-dark-muted);
+    --ui-toggle-text: var(--ui-text);
+    --ui-line: var(--console-dark-line);
+    --ui-line-control: var(--console-dark-edge);
+    --ui-strong: var(--gilt);
     --ui-on-strong: var(--ink);
     --ui-on-strong-soft: var(--ink);
-    --ui-on-strong-warning: var(--error-on-paper);
-    --ui-strong-pressed: var(--console-dark-ink-2);
-    --ui-error: var(--console-dark-red);
-    --ui-attention: var(--console-dark-amber);
+    --ui-on-strong-warning: var(--red-700);
+    --ui-strong-pressed: var(--gilt-pressed);
     --ui-accent: var(--gilt);
-    --surface: var(--console-dark-surface);
-    --on-surface: var(--console-dark-ink);
-    --on-surface-muted: var(--console-dark-muted);
-    --border-subtle: var(--console-dark-line);
-    --border-control: var(--console-dark-control);
-    --ops-untouchable: color-mix(in srgb, var(--console-dark-control) 50%, transparent);
+    --ui-error: var(--status-error);
+    --ui-attention: var(--status-warning);
     --status-error: var(--console-dark-red);
-    --status-warning: var(--console-dark-red);
-    --status-saved: var(--console-dark-green);
-    --status-done: var(--console-dark-green);
-    --status-note: var(--console-dark-muted);
-    --status-attention: var(--console-dark-amber);
     --status-error-wash: var(--console-dark-red-wash);
+    --status-warning: var(--console-dark-amber);
     --status-warning-wash: var(--console-dark-amber-wash);
+    --status-done: var(--console-dark-green);
     --status-done-wash: var(--console-dark-green-wash);
-    --status-note-wash: var(--console-dark-line-2);
-    --focus-colour: var(--brass);
-    --nav-ground: var(--ink);
-    --nav-current: var(--console-navy-3);
-    --link-underline: var(--console-dark-control);
-    --visit-service-edge: var(--console-dark-ink);
-    --visit-service-ground: var(--console-dark-surface);
+    --status-note: var(--console-dark-muted);
+    --status-note-wash: var(--console-dark-tint);
+    --focus-colour: var(--gilt);
+    --scrim: var(--console-dark-scrim);
+    --shadow-float: var(--console-dark-float);
+    --nav-ground: var(--console-dark-nav);
+    --notice-info-ground: var(--console-dark-blue-wash);
+    --ops-untouchable: color-mix(in srgb, var(--ui-line-control) 50%, transparent);
+
+    /* A day, a time or a card to choose, and the one chosen. */
+    --pick-edge: var(--ui-line-control);
+    --pick-on: var(--ui-strong);
+    --pick-on-text: var(--ui-on-strong);
+    --pick-on-muted: var(--ui-on-strong);
+    --choice-edge: var(--ui-line-control);
+    --choice-off: var(--ui-box-off);
+    --choice-on: var(--ui-strong);
+    --choice-on-text: var(--ui-on-strong);
+
+    /* A visit by its kind on the board. A first fit is light, not gold: gold is for what to press and what is chosen. */
+    --visit-fit-ground: var(--ui-text);
+    --visit-fit-text: var(--ink);
+    --visit-service-edge: var(--ui-text);
     --visit-consultation-edge: var(--console-dark-blue);
     --visit-consultation-ground: var(--console-dark-blue-wash);
-    --initials-ground: var(--console-dark-sel);
-    --initials-text: var(--console-dark-ink);
-    --visit-replacement-ground: var(--console-dark-amber-wash);
-    --pick-edge: var(--console-dark-control);
-    --choice-edge: var(--console-dark-control);
-    --time-name-colour: var(--console-dark-muted);
-    --pick-ground: var(--console-dark-sunk);
-    --pick-text: var(--console-dark-ink);
-    --pick-muted: var(--console-dark-muted);
-    --pick-on: var(--console-dark-ink);
-    --pick-on-text: var(--ink);
-    --pick-on-muted: var(--ink-500);
-    --choice-on: var(--console-dark-ink);
-    --choice-on-text: var(--ink);
-    --choice-rule-top: var(--hairline) solid var(--console-dark-ink);
-    --strip-off-ground: var(--console-dark-line-2);
-    --strip-off-text: var(--console-dark-muted);
-    --time-taken-ground: var(--console-dark-line-2);
-    --time-taken-text: var(--console-dark-muted);
-    --scrim: var(--console-dark-scrim);
   }
 }
