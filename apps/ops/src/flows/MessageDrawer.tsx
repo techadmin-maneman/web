@@ -25,7 +25,7 @@ import { ApprovedRow, SaidTop } from "./SaidTop.tsx";
 import { LANGUAGES, type Language, type StepSaid, type Version, type Which } from "./said.ts";
 import { TestMessage } from "./TestMessage.tsx";
 import { Told } from "./Told.tsx";
-import { useTyped, useUnsaved } from "./Unsaved.tsx";
+import { useTyped, useUnsaved } from "../lib/Unsaved.tsx";
 import { useMessageWords } from "./useMessageWords.ts";
 import styles from "./said.module.css";
 

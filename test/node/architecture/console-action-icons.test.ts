@@ -68,6 +68,11 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "flows/SwitchFlow.tsx": 1,
   "flows/PublishDrawer.tsx": 1,
   "flows/WayRows.tsx": 2,
+  // A kind of call approved, saved and brought back in words, and a row's name that opens it, as approved.
+  "call-kinds/ApproveKind.tsx": 1,
+  "call-kinds/EditKind.tsx": 1,
+  "call-kinds/KindActions.tsx": 2,
+  "call-kinds/KindRows.tsx": 1,
   // A step's words approved, a missing name put back in them, and a test of them sent, as approved.
   "flows/Approval.tsx": 1,
   "flows/SaidFoot.tsx": 1,
