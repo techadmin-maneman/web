@@ -55,13 +55,16 @@ function world(seed: number): Standing & { readonly size: number } {
   const kits = places.filter((place) => place.kind === "kit" && place.active);
   const uses = Array.from({ length: roll.upTo(12) }, (): Use => {
     const kit = kits.length > 0 && roll.chance(0.6) ? roll.one(kits) : null;
+    const allotted = kit !== null && roll.chance(0.8);
+    // A visit still a draft may be with a technician of another city, or of a city not known.
+    const away = kit !== null && !allotted && roll.chance(0.2);
     return {
       code: CODE,
       day: `2031-03-${String(1 + roll.upTo(27)).padStart(2, "0")}`,
       quantity: 1 + amount(1),
-      city: kit?.city ?? roll.one(CITIES),
+      city: away ? roll.one([...CITIES, null]) : (kit?.city ?? roll.one(CITIES)),
       technicianId: kit?.id ?? null,
-      allotted: kit !== null && roll.chance(0.8),
+      allotted,
     };
   });
   const stores = places.filter((place) => place.kind !== "kit");
@@ -118,8 +121,18 @@ function after(at: Standing, moves: readonly StockMove[]) {
     at.places.filter(
       (place) => place.active && place.city === city && (place.kind === "kit" || place.kind === "stockroom"),
     );
-  const ofKit = (id: string) => at.uses.filter((use) => use.allotted && use.technicianId === id);
-  const ofCity = (city: string) => at.uses.filter((use) => use.city === city);
+  // A visit is met from its technician's kit once allotted, or where its city keeps no stock and they are of another.
+  const kitFor = (use: Use) => {
+    const kit = at.places.find((place) => place.id === use.technicianId);
+    const kept = at.places.some(
+      ({ kind, city, zone }) =>
+        use.city !== null &&
+        ((kind === "stockroom" && city === use.city) || (kind === "hub" && zone === ZONES.get(use.city))),
+    );
+    return kit !== undefined && (use.allotted || (kit.city !== use.city && !kept)) ? kit : null;
+  };
+  const ofKit = (id: string) => at.uses.filter((use) => kitFor(use)?.id === id);
+  const ofCity = (city: string) => at.uses.filter((use) => (kitFor(use)?.city ?? use.city) === city);
   const uses = (rows: readonly Use[]) => total(rows, (use) => use.quantity);
   const kitEnd = (id: string) => heldAt(id) - out(id) + into(id) + comes(id, "transfer") - uses(ofKit(id));
   const cityEnd = (city: string) =>

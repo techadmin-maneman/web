@@ -118,8 +118,10 @@ class Working {
       const usable = whole ? this.wholeOf(each.left) : each.left;
       if (usable === 0 || !places.includes(each.to)) continue;
       const amount = Math.min(usable, whole ? this.upTo(wanted - covered) : wanted - covered);
-      if (!this.cityPlaces(city).some((place) => place.id === each.to))
-        this.shares.push({ row: () => this.listed(each), amount, city, kit: null, inside: false });
+      if (!this.cityPlaces(city).some((place) => place.id === each.to)) {
+        const coming = !each.suggested && cityTo(this.at, city, [], null)?.id === each.to;
+        this.shares.push({ row: () => this.listed(each), amount, coming, city, kit: null, inside: false });
+      }
       each.left -= amount;
       covered += amount;
     }
@@ -188,17 +190,19 @@ class Working {
   }
 
   private readonly kits = new Map<string, PlaceAt>();
+  /** The kit a visit is met from: once allotted, or where its city keeps no stock and its technician is of another. */
   private kitOf(use: Use): PlaceAt | null {
-    if (!use.allotted || use.technicianId === null) return null;
+    if (use.technicianId === null) return null;
     const known = this.kits.get(use.technicianId);
     const kit = known ?? this.at.places.find((place) => place.id === use.technicianId && place.active) ?? null;
     if (kit !== null) this.kits.set(kit.id, kit);
-    return kit;
+    const elsewhere = kit?.city !== use.city && cityTo(this.at, use.city, [], null) === null;
+    return use.allotted || elsewhere ? kit : null;
   }
   private usesOfKit(kit: string): Use[] {
     return this.uses.filter((use) => this.kitOf(use)?.id === kit);
   }
-  /** A visit counts in its technician's city once it is allotted, as their kit does. */
+  /** A visit met from a kit counts in the kit's city. */
   private usesOfCity(city: string | null): Use[] {
     return this.uses.filter((use) => {
       const kit = this.kitOf(use);
@@ -228,7 +232,7 @@ class Working {
       const amount = Math.min(from.spare, rest);
       const row = this.suggest({ kind: "transfer", from: from.place.id, to: to?.id ?? null, amount });
       const inside = from.place.active && isOf(from.place, city);
-      this.shares.push({ row: () => row, amount, city, kit: forKit ? (to?.id ?? null) : null, inside });
+      this.shares.push({ row: () => row, amount, coming: false, city, kit: forKit ? (to?.id ?? null) : null, inside });
       this.give(from.place.id, amount);
       if (to !== null) this.got.set(to.id, (this.got.get(to.id) ?? 0) + amount);
       met += amount;
@@ -352,7 +356,7 @@ class Working {
     const comes = (place: PlaceAt) =>
       this.pool
         .filter((each) => !each.suggested && each.to === place.id && each.free > 0)
-        .map((each) => ({ row: () => this.listed(each), amount: each.free, inside: false }));
+        .map((each) => ({ row: () => this.listed(each), amount: each.free, coming: true, inside: false }));
     const rooms = own.filter((place) => place.kind === "stockroom");
     return {
       size: this.size,
@@ -372,7 +376,7 @@ class Working {
   /** The first day a city is still short, with every row so far counted. */
   private stillShort(city: string | null): string | null {
     const stock = this.stockOf(city);
-    const next = { row: null, amount: 0 };
+    const next = { row: null, amount: 0, coming: false };
     return (
       neededDays<unknown>({ ...stock, brings: [...stock.brings, next] }).find(({ row }) => row === null)?.day ?? null
     );
@@ -409,7 +413,7 @@ class Working {
       amount: (supplier === undefined ? skus : orderQuantity(skus, supplier.packSize, supplier.minimum)) * this.size,
       leadDays: supplier?.leadDays ?? null,
     });
-    this.shares.push({ row: () => row, amount: row.amount, city, kit: null, inside: false });
+    this.shares.push({ row: () => row, amount: row.amount, coming: false, city, kit: null, inside: false });
     // From the warehouse it is sent on in whole SKUs, a part of one with it; a hub's cities are served from the hub.
     this.leaveOver(row, row.amount - (delivered?.kind === "hub" ? wanted : this.upTo(wanted)));
   }

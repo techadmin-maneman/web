@@ -257,6 +257,42 @@ describe("the day it is needed", () => {
     ]);
   });
 
+  it("is in the order they come, for parcels to one kit", () => {
+    const moves = pieces({
+      coming: [
+        ["transfer", "kit-agra", 1],
+        ["transfer", "kit-agra", 1],
+      ],
+      uses: [
+        [3, "Agra", 1],
+        [20, "Agra", 1],
+      ],
+    });
+    expect(said(moves).map((row) => [row[0], row[4]])).toEqual([
+      ["coming-1", 3],
+      ["coming-2", 20],
+    ]);
+  });
+
+  it("is a kit's own for what is still to be sent to it, while what is on its way does for the city", () => {
+    const moves = pieces({
+      places: [...PLACES, at("kit-agra-2", "kit", "Agra")],
+      size: 10,
+      held: { central: 10 },
+      coming: [["transfer", "room-agra", 10]],
+      uses: [
+        [10, "Agra", 3],
+        [12, "Agra", 3],
+        [20, "Agra", 5, "kit-agra"],
+        [25, "Agra", 5, "kit-agra-2"],
+      ],
+    });
+    expect(said(moves)).toEqual([
+      ["coming-1", null, "room-agra", 10, 10],
+      ["transfer", "central", "kit-agra-2", 10, 20],
+    ]);
+  });
+
   it("counts what a kit gives a city met after its own", () => {
     const moves = pieces({
       places: [...PLACES, at("kit-agra-2", "kit", "Agra")],
@@ -333,6 +369,21 @@ describe("what a kit is brought", () => {
     ]);
   });
 
+  it("is needed by nobody, where another kit is short and the stockroom's parcel does for it", () => {
+    const moves = pieces({
+      places: [...PLACES, at("kit-agra-2", "kit", "Agra")],
+      coming: [
+        ["transfer", "kit-agra-2", 1],
+        ["transfer", "room-agra", 1],
+      ],
+      uses: [[5, "Agra", 1, "kit-agra"]],
+    });
+    expect(said(moves)).toEqual([
+      ["coming-2", null, "room-agra", 1, 5],
+      ["coming-1", null, "kit-agra-2", 1, null],
+    ]);
+  });
+
   it("covers its city by all the kit has over, a parcel and a bottle from the stockroom together", () => {
     const moves = pieces({
       size: 100,
@@ -347,6 +398,38 @@ describe("what a kit is brought", () => {
       ["coming-1", null, "kit-agra", 100, 5],
       ["transfer", "room-agra", "kit-agra", 100, 5],
     ]);
+  });
+});
+
+describe("a visit whose city keeps no stock", () => {
+  const places = PLACES.filter((place) => place.id !== "room-agra");
+
+  it("is met from its technician's kit, where that is in another city", () => {
+    const drafted = (held: number) =>
+      asked({ central: 900, "kit-bhopal": held }, { places }, "kit-bhopal").concat(
+        stockToSend({
+          places,
+          zones: new Map(),
+          sizes: new Map([["glue", 100]]),
+          held: [{ code: "glue", place: "kit-bhopal", quantity: held }],
+          coming: [],
+          uses: [
+            { code: "glue", day: "2031-03-05", quantity: 90, city: null, technicianId: "kit-bhopal", allotted: false },
+          ],
+          terms: [],
+        }).map((move) => [move.kind, move.from, move.to, move.amount]),
+      );
+    expect(drafted(100)).toEqual([]);
+    expect(drafted(0)).toHaveLength(2);
+  });
+
+  it("is sent to nobody named, where the first one short has no technician", () => {
+    const draft = { code: "glue", quantity: 90, city: "Agra", allotted: false };
+    const uses = [
+      { ...draft, day: "2031-03-05", technicianId: null },
+      { ...draft, day: "2031-03-20", technicianId: "kit-agra" },
+    ];
+    expect(asked({ central: 900 }, { places, uses })).toEqual([["transfer", "central", null, 200]]);
   });
 });
 

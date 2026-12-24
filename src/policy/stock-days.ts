@@ -8,6 +8,8 @@ import { firstShort, type Use } from "./stock-moves.ts";
 export interface Brings<Row> {
   readonly row: Row;
   readonly amount: number;
+  /** Whether it is on its way to the city already. */
+  readonly coming: boolean;
 }
 export interface KitStock<Row> {
   /** What it holds, once it has given what it gives. */
@@ -50,11 +52,12 @@ function kitDays<Row>({ has, uses, brings }: KitStock<Row>) {
   const spares = dated
     .filter((each) => !each.inside)
     .reverse()
-    .map(({ row, amount, day }) => {
-      const spare = Math.min(over, amount);
+    .map((each) => {
+      const spare = Math.min(over, each.amount);
       over -= spare;
-      return { row, amount: spare, day };
+      return { ...each, amount: spare };
     })
+    .reverse()
     .filter((each) => each.amount > 0);
   return { dated, own, usedBy, cover, spares };
 }
@@ -80,20 +83,24 @@ export function neededDays<Row>({ size, uses, has, kits, brings }: CityStock<Row
     short: sum(uses, (use) => (use.day <= day ? use.quantity : 0)) - sum(each, ({ usedBy }) => usedBy(day)),
   }));
 
-  // What its kits have over comes first, one the kit needs by then before one it needs later, or not at all.
+  // Each time the city is short: what a kit is brought by then already, a parcel on its way, then one still to be sent.
+  // A kit's lack takes a whole SKU from the stockroom, which no other kit's can be.
   const spares = each.flatMap((kit) => kit.spares).sort((a, b) => (a.day ?? "9").localeCompare(b.day ?? "9"));
-  for (const { row, amount } of spares) {
-    const day = days.find(({ short }) => short > units)?.day;
-    if (day === undefined) break;
-    needs.push({ row, of: "city", day });
-    units += amount;
-  }
-  for (const { row, amount } of brings) {
-    const day = days.find(({ lack, short }) => lack > whole || short > units)?.day;
-    if (day === undefined) break;
-    needs.push({ row, of: "city", day });
-    whole += Math.floor(amount / size) * size;
-    units += amount;
+  const rest = [...brings];
+  for (;;) {
+    const next = days.find(({ lack, short }) => lack > whole || short > units);
+    if (next === undefined) break;
+    const due = spares.find((spare) => (spare.day ?? "9") <= next.day);
+    const other = spares.find((spare) => spare.coming) ?? spares[0];
+    const useful = next.short > units;
+    const before = next.lack <= whole && (other?.coming === true || rest[0]?.coming !== true);
+    const spare = useful ? (due ?? (before || rest.length === 0 ? other : undefined)) : undefined;
+    const taken = spare ?? rest.shift();
+    if (taken === undefined) break;
+    needs.push({ row: taken.row, of: "city", day: next.day });
+    units += taken.amount;
+    if (spare === undefined) whole += Math.floor(taken.amount / size) * size;
+    else spares.splice(spares.indexOf(spare), 1);
   }
   return needs;
 }

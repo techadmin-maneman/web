@@ -25,7 +25,7 @@ export function sourcesOf(at: Standing, to: PlaceAt | null, city: string | null,
     .sort((a, b) => rank(a) - rank(b) || byName(a, b));
 }
 
-/** Where a city's stock goes: its stockroom, its zone's hub, else the kit of the technician doing the visit. */
+/** Where a city's stock goes: its stockroom, its zone's hub, else the kit of whoever does the day's visit, if anyone. */
 export function cityTo(at: Standing, city: string | null, uses: readonly Use[], day: string | null): PlaceAt | null {
   const open = at.places.filter((place) => place.active);
   const room = open.filter((place) => place.kind === "stockroom" && place.city === city && city !== null);
@@ -33,7 +33,7 @@ export function cityTo(at: Standing, city: string | null, uses: readonly Use[], 
   const hub = open.filter((place) => place.kind === "hub" && place.zone === zone && zone !== null);
   const [first] = [...room.sort(byName), ...hub.sort(byName)];
   if (first !== undefined) return first;
-  const visit = uses.find((use) => use.technicianId !== null && (day === null || use.day >= day));
+  const visit = uses.find((use) => use.technicianId !== null && (day === null || use.day === day));
   return open.find((place) => place.id === visit?.technicianId) ?? null;
 }
 
