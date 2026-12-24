@@ -246,6 +246,8 @@ export const callKinds = {
     length: "Give it a shorter name.",
     copy_from: "That kind is gone. Choose another.",
     not_permitted: "Another team has these kinds. Ask its manager.",
+    offline: OFFLINE,
+    unknown: FAILED,
   },
   /** Of a change to a kind: by its box and why, "name_twice", else by why alone, "price". */
   changeErrors: {
