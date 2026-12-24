@@ -8,7 +8,7 @@
 .month {
   margin: 0;
   padding: var(--sp-16) 0 var(--sp-8);
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
   font-size: var(--fs-14);
   font-weight: var(--weight-semibold);
 }
@@ -28,7 +28,7 @@
 
 .note {
   margin: var(--sp-20) 0 0;
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
   font-size: var(--fs-13);
   line-height: var(--lh-145);
 }
@@ -47,8 +47,8 @@
   gap: var(--sp-16);
   min-height: var(--tap-row);
   padding: var(--sp-16) 0;
-  border-bottom: var(--hairline) solid var(--line-200);
-  color: var(--ink-900);
+  border-bottom: var(--hairline) solid var(--ui-line);
+  color: var(--ui-text);
   text-decoration: none;
 }
 
@@ -70,7 +70,7 @@
 .meta,
 .status {
   font-size: var(--fs-14);
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 .meta {
@@ -105,7 +105,7 @@
 .owedLabel {
   margin: var(--sp-24) var(--sp-20) 0;
   font-size: var(--fs-15);
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 /* The first entry sits against the top of the page, where a ring drawn outside it would be cut. */
