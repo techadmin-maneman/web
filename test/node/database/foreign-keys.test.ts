@@ -210,6 +210,8 @@ const HANDLED: Readonly<Record<string, string>> = {
     "src/domain/growth/campaign-link-delete.ts refuses to delete a link someone is tagged to",
   "spend_entries.link_id -> campaign_links":
     "src/domain/growth/campaign-links.ts refuses to delete a link a spend entry names",
+  "library_versions.file_id -> library_files":
+    "src/domain/calls/library-files.ts deletes only a file no item took; one an item had keeps its row",
   // Someone who only wrote to us, marked not a client: a WhatsApp lead goes, and a try-on names its own lead.
   "tryon_jobs.lead_id -> leads": "src/domain/clients/not-a-client.ts deletes only a lead whose source is WhatsApp",
   // A member of staff taken off the list.

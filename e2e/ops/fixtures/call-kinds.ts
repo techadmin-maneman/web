@@ -25,6 +25,7 @@ const ON_CALLS: Shape = {
   ],
   voice: "asha",
   books: "demo",
+  library: ["library_questions", "library_tone"],
 };
 
 const DRAFT: Shape = {
@@ -33,6 +34,17 @@ const DRAFT: Shape = {
   brief: `${ON_CALLS.brief} Say the day, the time and the area back to them before you book.`,
   finds: [...ON_CALLS.finds, { key: "time", name: "Time they want", type: "time" }],
 };
+
+const file = (id: string, name: string, role: Kind["files"][number]["role"], own = false) => ({
+  ...{ id, name, role, own, retired: false },
+});
+export const FILES: Kind["files"] = [
+  file("library_care", "Care at home", "knowledge"),
+  file("library_questions", "Demo questions", "script"),
+  file("mane_man", "Mane Man", "knowledge", true),
+  file("library_prices", "Patch prices", "prices"),
+  file("library_tone", "Voice and tone", "tone"),
+];
 
 export const DEMO_BOOKING: Kind = {
   id: "demo_booking",
@@ -45,6 +57,8 @@ export const DEMO_BOOKING: Kind = {
   live: { version: 2, shape: ON_CALLS, set: NEHA, approved: NEHA },
   draft: { version: 3, shape: DRAFT, set: NEHA, approved: null },
   held_by: [],
+  files: FILES,
+  too_long: null,
   revision: "11111111-1111-4111-8111-000000000003",
   history: [
     { version: 2, approved: NEHA, changes: [{ part: "brief" }] },
@@ -78,6 +92,7 @@ const LONG: Shape = {
     ...DRAFT.finds,
   ],
   told: ["first_name", "language", "area_served", "technician_first_name", "patch_range", "hair_profile", "chats"],
+  library: ["library_care", "library_long", "library_questions"],
 };
 
 export const LONG_KIND: Kind = {
@@ -88,4 +103,5 @@ export const LONG_KIND: Kind = {
     { id: "season", name: "The wedding season" },
   ],
   draft: { version: 3, shape: LONG, set: NEHA, approved: null },
+  files: [...FILES, file("library_long", "What people ask us most before a first demo, and what we say", "script")],
 };

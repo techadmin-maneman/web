@@ -18485,6 +18485,1232 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the AI calls answer from: each item, never its text */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The items, A to Z, those retired included */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LibraryList"];
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add an uploaded file to the library, with the text read from it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description The upload's ID.
+                         */
+                        file: string;
+                        /** @description Its text, as the console read it from the file. */
+                        text: string;
+                        name: string;
+                        /**
+                         * @description `script` is suggestions, `tone` the brand's voice.
+                         * @enum {string}
+                         */
+                        role: "knowledge" | "prices" | "script" | "tone";
+                    };
+                };
+            };
+            responses: {
+                /** @description The item as it now stands */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LibraryItemAnswer"];
+                    };
+                };
+                /** @description invalid_request: `name.` or `text.` with `empty`, `too_long`, `taken` or `twice`, the last with `item.` and the ID of the one that has the same words; `file` where it is not the caller's, or has gone */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request" | "taken";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_permitted: it is a price file, or would be, and the caller may not see prices */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description busy: more files were uploaded, or refused as already there, than a day's work makes */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "busy";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/{item}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One item of the call library: its text and its versions */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    item: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The item as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LibraryItemAnswer"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: there is no such item */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename an item, or give it another role */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    item: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        revision: string;
+                        name?: string;
+                        /**
+                         * @description `script` is suggestions, `tone` the brand's voice.
+                         * @enum {string}
+                         */
+                        role?: "knowledge" | "prices" | "script" | "tone";
+                    };
+                };
+            };
+            responses: {
+                /** @description The item as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LibraryItemAnswer"];
+                    };
+                };
+                /** @description invalid_request: `name.` or `text.` with `empty`, `too_long`, `taken` or `twice`, the last with `item.` and the ID of the one that has the same words; `file` where it is not the caller's, or has gone */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request" | "taken";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_permitted: it is a price file, or would be, and the caller may not see prices */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: there is no such item */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_changeable" | "superseded" | "in_use";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description busy: more files were uploaded, or refused as already there, than a day's work makes */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "busy";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/library/{item}/versions/{version}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The original a version was read from */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    item: string;
+                    version: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_permitted: it is a price file, or was replaced as one, and the caller may not see prices */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: there is no such version, or its original is not there */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload a text, Word or PDF file of at most 10 MB, to add to the library; one never added goes within a day or so */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description The file's name on disk, each letter escaped as in an address. */
+                    "x-file-name": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Kept */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LibraryFileKept"];
+                    };
+                };
+                /** @description invalid_request: `file` is over 10 MB, or no text, Word or PDF file */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description busy: more files were uploaded, or refused as already there, than a day's work makes */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "busy";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/{item}/replace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put another file in place of the one in use, for every kind of call that uses it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    item: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        revision: string;
+                        /**
+                         * Format: uuid
+                         * @description The upload's ID.
+                         */
+                        file: string;
+                        /** @description Its text, as the console read it from the file. */
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The item as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LibraryItemAnswer"];
+                    };
+                };
+                /** @description invalid_request: `name.` or `text.` with `empty`, `too_long`, `taken` or `twice`, the last with `item.` and the ID of the one that has the same words; `file` where it is not the caller's, or has gone */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request" | "taken";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_permitted: it is a price file, or would be, and the caller may not see prices */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: there is no such item */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_changeable" | "superseded" | "in_use";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description busy: more files were uploaded, or refused as already there, than a day's work makes */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "busy";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/{item}/go-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Use an older version again */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    item: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        revision: string;
+                        version: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The item as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LibraryItemAnswer"];
+                    };
+                };
+                /** @description invalid_request: `name.` or `text.` with `empty`, `too_long`, `taken` or `twice`, the last with `item.` and the ID of the one that has the same words; `file` where it is not the caller's, or has gone */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request" | "taken";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_permitted: it is a price file, or would be, and the caller may not see prices */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: there is no such item */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_changeable" | "superseded" | "in_use";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description busy: more files were uploaded, or refused as already there, than a day's work makes */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "busy";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/{item}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say an item's text is still right */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    item: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        revision: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The item as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LibraryItemAnswer"];
+                    };
+                };
+                /** @description invalid_request: `name.` or `text.` with `empty`, `too_long`, `taken` or `twice`, the last with `item.` and the ID of the one that has the same words; `file` where it is not the caller's, or has gone */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request" | "taken";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_permitted: it is a price file, or would be, and the caller may not see prices */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: there is no such item */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_changeable" | "superseded" | "in_use";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description busy: more files were uploaded, or refused as already there, than a day's work makes */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "busy";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/{item}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take an item no kind of call uses out of the library, its versions kept */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    item: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        revision: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The item as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LibraryItemAnswer"];
+                    };
+                };
+                /** @description invalid_request: `name.` or `text.` with `empty`, `too_long`, `taken` or `twice`, the last with `item.` and the ID of the one that has the same words; `file` where it is not the caller's, or has gone */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request" | "taken";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_permitted: it is a price file, or would be, and the caller may not see prices */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: there is no such item */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_changeable" | "superseded" | "in_use";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description busy: more files were uploaded, or refused as already there, than a day's work makes */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "busy";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/{item}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bring a retired item back as it was */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    item: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        revision: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The item as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LibraryItemAnswer"];
+                    };
+                };
+                /** @description invalid_request: `name.` or `text.` with `empty`, `too_long`, `taken` or `twice`, the last with `item.` and the ID of the one that has the same words; `file` where it is not the caller's, or has gone */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request" | "taken";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_permitted: it is a price file, or would be, and the caller may not see prices */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: there is no such item */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_changeable" | "superseded" | "in_use";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description busy: more files were uploaded, or refused as already there, than a day's work makes */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "busy";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/flows/{id}/calls/{step}/test": {
         parameters: {
             query?: never;
@@ -18958,7 +20184,7 @@ export interface paths {
                         "application/json": components["schemas"]["CallKindAnswer"];
                     };
                 };
-                /** @description invalid_request: fields names what is wrong, and where: opening_en, opening_hi, brief or never with why, as brief.price; an answer or a line by its place from 0 and its box, as finds.1.choices.twice; finds.too_many; or key, for one the kind never had */
+                /** @description invalid_request: fields names what is wrong, and where: opening_en, opening_hi, brief or never with why, as brief.price; an answer or a line by its place from 0 and its box, as finds.1.choices.twice; finds.too_many; key, for one the kind never had; or library, where a file is retired or not there */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -19068,7 +20294,7 @@ export interface paths {
                         "application/json": components["schemas"]["CallKindAnswer"];
                     };
                 };
-                /** @description invalid_request: fields names each part still missing, as brief or opening_hi */
+                /** @description invalid_request: fields names each part still missing, as brief or opening_hi; or library, where a file it uses is retired, or `too_long` has by how much they are */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -19516,7 +20742,7 @@ export interface paths {
                         "application/json": components["schemas"]["CallKindAnswer"];
                     };
                 };
-                /** @description invalid_request */
+                /** @description invalid_request: library, where its calls would go by a file since retired */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -20115,7 +21341,7 @@ export interface paths {
                     /** @description automatic: what nobody did, a job of ours or another system's token. */
                     actor_kind?: "staff" | "service" | "client" | "technician" | "system" | "automatic";
                     actor?: string;
-                    action?: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "flow_message.add" | "flow_message.set" | "flow_message.copy" | "call_words.set" | "call_words.approve" | "call_words.discard" | "call_words.back" | "call_words.test" | "call_kind.add" | "call_kind.set" | "call_kind.approve" | "call_kind.discard" | "call_kind.back" | "call_kind.retire" | "call_kind.restore" | "message_words.set" | "message_words.approve" | "message_words.give_up" | "message_words.go_back" | "message_words.test" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.unlink" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "call_ask.agree" | "call_ask.decline" | "word.publish" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "lead.contact" | "lead.owner" | "client.city" | "client.birth_year" | "client.service_every" | "client.heard_from" | "client.link_tag" | "client.link_untag" | "client.named" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "add_on.add" | "add_on.change" | "add_on.visit_minutes" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "purchase_order.deliver_to" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "custom_order.payment_record" | "custom_order.refund_record" | "payment.refund" | "payment.refund_unanswered" | "payment.upi_record" | "payment.link_not_sent" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.mobile" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back" | "flow.add" | "flow.copy" | "flow.rename" | "flow.delete" | "flow.draft" | "flow.discard" | "flow.off" | "flow.on" | "flow.publish";
+                    action?: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "flow_message.add" | "flow_message.set" | "flow_message.copy" | "call_words.set" | "call_words.approve" | "call_words.discard" | "call_words.back" | "call_words.test" | "call_kind.add" | "call_kind.set" | "call_kind.approve" | "call_kind.discard" | "call_kind.back" | "call_kind.retire" | "call_kind.restore" | "message_words.set" | "message_words.approve" | "message_words.give_up" | "message_words.go_back" | "message_words.test" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.unlink" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "call_ask.agree" | "call_ask.decline" | "word.publish" | "library.add" | "library.replace" | "library.back" | "library.set" | "library.check" | "library.retire" | "library.restore" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "lead.contact" | "lead.owner" | "client.city" | "client.birth_year" | "client.service_every" | "client.heard_from" | "client.link_tag" | "client.link_untag" | "client.named" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "add_on.add" | "add_on.change" | "add_on.visit_minutes" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "purchase_order.deliver_to" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "custom_order.payment_record" | "custom_order.refund_record" | "payment.refund" | "payment.refund_unanswered" | "payment.upi_record" | "payment.link_not_sent" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.mobile" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back" | "flow.add" | "flow.copy" | "flow.rename" | "flow.delete" | "flow.draft" | "flow.discard" | "flow.off" | "flow.on" | "flow.publish";
                     /** @description The part of the business it is about. */
                     area?: "campaigns" | "cities" | "clients" | "discount_codes" | "messages" | "money" | "prices" | "referrals" | "settings" | "staff" | "stock" | "tasks" | "technicians" | "visits";
                     /** @description What was done. refused: what the API refused, which none of the others holds. */
@@ -26296,7 +27522,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "guarantee_days" | "ratings" | "call_hours" | "promotion_hours" | "person_limits" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_follow_up" | "ad_limits" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
+                    name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "guarantee_days" | "ratings" | "call_hours" | "promotion_hours" | "person_limits" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "library_check_days" | "lead_follow_up" | "ad_limits" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
                 };
                 cookie?: never;
             };
@@ -46669,6 +47895,108 @@ export interface components {
              */
             going_revision: string;
         };
+        LibraryList: {
+            items: {
+                id: string;
+                name: string;
+                /**
+                 * @description `script` is suggestions, `tone` the brand's voice.
+                 * @enum {string}
+                 */
+                role: "knowledge" | "prices" | "script" | "tone";
+                /** @description Whether it is ours, made from the site and Settings: it is not changed here. */
+                own: boolean;
+                /** @description Who last said it is right; `by` is null for our own. */
+                checked: {
+                    by: string | null;
+                    /** Format: date-time */
+                    at: string;
+                };
+                /** @description Whether it is due a check. */
+                due: boolean;
+                retired: {
+                    by: string;
+                    /** Format: date-time */
+                    at: string;
+                } | null;
+                /** @description The kinds of call that use it, by ID, drafts included. */
+                used_by: string[];
+            }[];
+            /** @description The kinds of call not retired, in order. */
+            kinds: {
+                id: string;
+                name: string;
+            }[];
+            may_add: boolean;
+            /** @description Whether the caller may read, add and change a price file. */
+            sees_prices: boolean;
+        };
+        LibraryItemAnswer: {
+            item: components["schemas"]["LibraryItem"];
+        };
+        LibraryItem: {
+            id: string;
+            name: string;
+            /**
+             * @description `script` is suggestions, `tone` the brand's voice.
+             * @enum {string}
+             */
+            role: "knowledge" | "prices" | "script" | "tone";
+            /** @description Whether it is ours, made from the site and Settings: it is not changed here. */
+            own: boolean;
+            /** @description Who last said it is right; `by` is null for our own. */
+            checked: {
+                by: string | null;
+                /** Format: date-time */
+                at: string;
+            };
+            /** @description Whether it is due a check. */
+            due: boolean;
+            retired: {
+                by: string;
+                /** Format: date-time */
+                at: string;
+            } | null;
+            /** @description The item as it stands, which a change names. */
+            revision: string;
+            /** @description When it is next due a check; null for our own, and for one retired. */
+            due_at: string | null;
+            /** @description The kinds of call that use it, drafts included: none may as it is retired. Our own, every kind. */
+            used_by: {
+                id: string;
+                name: string;
+            }[];
+            /** @description Whether the caller may change it. */
+            mine: boolean;
+            /** @description Whether its text and files are kept from the caller, who may not see prices. */
+            hidden: boolean;
+            /** @description Null where hidden, or our own not made yet. */
+            text: string | null;
+            /** @description Newest first. */
+            versions: {
+                version: number;
+                in_use: boolean;
+                /**
+                 * @description `script` is suggestions, `tone` the brand's voice.
+                 * @enum {string}
+                 */
+                role: "knowledge" | "prices" | "script" | "tone";
+                set: {
+                    by: string | null;
+                    /** Format: date-time */
+                    at: string;
+                };
+                /** @description Null where hidden, our own, or replaced as a price file and the caller may not see prices. `kept` is false a year after it was last in use. */
+                file: {
+                    name: string;
+                    kept: boolean;
+                } | null;
+            }[];
+        };
+        LibraryFileKept: {
+            /** Format: uuid */
+            id: string;
+        };
         TestCallPlaced: {
             /**
              * @description not_known: no answer came, so they may be ringing, and it is not placed again.
@@ -46765,6 +48093,24 @@ export interface components {
                 id: string;
                 name: string;
             }[];
+            /** @description What is in the library, A to Z, those retired included: `library` names them by ID. */
+            files: {
+                id: string;
+                name: string;
+                /** @enum {string} */
+                role: "knowledge" | "prices" | "script" | "tone";
+                /** @description Whether it is our own item, which every kind uses. */
+                own: boolean;
+                retired: boolean;
+            }[];
+            /** @description By about how many pages the files its draft uses are too long together, and the longest: it is not approved then. */
+            too_long: {
+                pages: number;
+                longest: {
+                    id: string;
+                    name: string;
+                };
+            } | null;
             /**
              * Format: uuid
              * @description The newest version as it stands, which a change names.
@@ -46781,7 +48127,7 @@ export interface components {
                 /** @description What it changed of the version approved before it; null for the first. */
                 changes: {
                     /** @enum {string} */
-                    part: "opening_en" | "opening_hi" | "brief" | "finds" | "scorecard" | "never" | "low_below" | "told" | "books" | "model" | "voice" | "team";
+                    part: "opening_en" | "opening_hi" | "brief" | "finds" | "scorecard" | "never" | "low_below" | "told" | "library" | "books" | "model" | "voice" | "team";
                     /** @description The answer or the line, for finds and scorecard. */
                     name?: string;
                     /** @enum {string} */
@@ -46831,6 +48177,7 @@ export interface components {
             never: string[];
             low_below: number;
             told: ("first_name" | "full_name" | "language" | "lead_or_client" | "area" | "area_served" | "address" | "visit_day" | "visit_time" | "technician_first_name" | "fit_date" | "patch_range" | "service_due" | "hair_profile" | "amount_due" | "last_payment" | "bought" | "staff_notes" | "chats")[];
+            library: string[];
             /** @enum {string} */
             books: "none" | "demo" | "move";
             model: ("model_1" | "model_2") | null;
@@ -46875,6 +48222,7 @@ export interface components {
             never?: string[];
             low_below?: number;
             told?: ("first_name" | "full_name" | "language" | "lead_or_client" | "area" | "area_served" | "address" | "visit_day" | "visit_time" | "technician_first_name" | "fit_date" | "patch_range" | "service_due" | "hair_profile" | "amount_due" | "last_payment" | "bought" | "staff_notes" | "chats")[];
+            library?: string[];
             /** @enum {string} */
             books?: "none" | "demo" | "move";
             model?: ("model_1" | "model_2") | null;
@@ -46966,7 +48314,7 @@ export interface components {
                 name: string | null;
             };
             /** @enum {string} */
-            action: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "flow_message.add" | "flow_message.set" | "flow_message.copy" | "call_words.set" | "call_words.approve" | "call_words.discard" | "call_words.back" | "call_words.test" | "call_kind.add" | "call_kind.set" | "call_kind.approve" | "call_kind.discard" | "call_kind.back" | "call_kind.retire" | "call_kind.restore" | "message_words.set" | "message_words.approve" | "message_words.give_up" | "message_words.go_back" | "message_words.test" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.unlink" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "call_ask.agree" | "call_ask.decline" | "word.publish" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "lead.contact" | "lead.owner" | "client.city" | "client.birth_year" | "client.service_every" | "client.heard_from" | "client.link_tag" | "client.link_untag" | "client.named" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "add_on.add" | "add_on.change" | "add_on.visit_minutes" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "purchase_order.deliver_to" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "custom_order.payment_record" | "custom_order.refund_record" | "payment.refund" | "payment.refund_unanswered" | "payment.upi_record" | "payment.link_not_sent" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.mobile" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back" | "flow.add" | "flow.copy" | "flow.rename" | "flow.delete" | "flow.draft" | "flow.discard" | "flow.off" | "flow.on" | "flow.publish";
+            action: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "flow_message.add" | "flow_message.set" | "flow_message.copy" | "call_words.set" | "call_words.approve" | "call_words.discard" | "call_words.back" | "call_words.test" | "call_kind.add" | "call_kind.set" | "call_kind.approve" | "call_kind.discard" | "call_kind.back" | "call_kind.retire" | "call_kind.restore" | "message_words.set" | "message_words.approve" | "message_words.give_up" | "message_words.go_back" | "message_words.test" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.unlink" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "call_ask.agree" | "call_ask.decline" | "word.publish" | "library.add" | "library.replace" | "library.back" | "library.set" | "library.check" | "library.retire" | "library.restore" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "lead.contact" | "lead.owner" | "client.city" | "client.birth_year" | "client.service_every" | "client.heard_from" | "client.link_tag" | "client.link_untag" | "client.named" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "add_on.add" | "add_on.change" | "add_on.visit_minutes" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "purchase_order.deliver_to" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "custom_order.payment_record" | "custom_order.refund_record" | "payment.refund" | "payment.refund_unanswered" | "payment.upi_record" | "payment.link_not_sent" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.mobile" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back" | "flow.add" | "flow.copy" | "flow.rename" | "flow.delete" | "flow.draft" | "flow.discard" | "flow.off" | "flow.on" | "flow.publish";
             subject: {
                 kind: string;
                 id: string;
@@ -48823,7 +50171,7 @@ export interface components {
         OpsSetting: components["schemas"]["NumberRule"] | components["schemas"]["ChoiceRule"];
         NumberRule: {
             /** @enum {string} */
-            name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "guarantee_days" | "ratings" | "call_hours" | "promotion_hours" | "person_limits" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_follow_up" | "ad_limits" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
+            name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "guarantee_days" | "ratings" | "call_hours" | "promotion_hours" | "person_limits" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "library_check_days" | "lead_follow_up" | "ad_limits" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
             title: string;
             note: string;
             set_by: string | null;
@@ -48856,7 +50204,7 @@ export interface components {
         };
         ChoiceRule: {
             /** @enum {string} */
-            name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "guarantee_days" | "ratings" | "call_hours" | "promotion_hours" | "person_limits" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_follow_up" | "ad_limits" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
+            name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "guarantee_days" | "ratings" | "call_hours" | "promotion_hours" | "person_limits" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "library_check_days" | "lead_follow_up" | "ad_limits" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
             title: string;
             note: string;
             set_by: string | null;

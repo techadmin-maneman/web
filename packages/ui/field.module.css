@@ -395,8 +395,17 @@
     cursor: pointer;
   }
 
-  .filePick:hover {
+  .filePick:hover:not(:has(:disabled)) {
     border-color: var(--ui-strong);
+  }
+
+  .filePick:has(:disabled) {
+    background: var(--ui-box-off);
+    color: var(--ui-text-muted);
+  }
+
+  .filePickInput:disabled {
+    cursor: default;
   }
 
   .filePick:focus-within {

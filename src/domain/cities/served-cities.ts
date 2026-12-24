@@ -12,6 +12,19 @@ export interface ServedCities {
 /** A pincode's city not switched off in Cities: served and offered, or not a city of ours at all. */
 const SWITCHED_ON = "COALESCE(k.served, 1) = 1 AND COALESCE(k.active, 1) = 1";
 
+/** The pincodes served in each city. */
+export async function servedPincodes(db: D1Database): Promise<Record<string, string[]>> {
+  const { results } = await db
+    .prepare(
+      `SELECT p.city, p.pincode FROM serviceable_pincodes p LEFT JOIN cities k ON k.name = p.city
+       WHERE p.served = 1 AND ${SWITCHED_ON} ORDER BY p.city, p.pincode`,
+    )
+    .all<{ city: string; pincode: string }>();
+  const byCity: Record<string, string[]> = {};
+  for (const { city, pincode } of results) (byCity[city] ??= []).push(pincode);
+  return byCity;
+}
+
 export async function servedCities(db: D1Database): Promise<ServedCities> {
   const [cities, served] = await db.batch<{ city: string; pincode: string; area: string; neighbourhoods: string }>([
     db.prepare(

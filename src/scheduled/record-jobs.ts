@@ -1,8 +1,11 @@
 // The cron's part once a record is gone, each hour: the files an erasure could not delete from R2 at the time
 // (docs/decisions/0066-erasure-all-or-nothing.md), the photographs no reply took and those of chats since deleted
-// (docs/decisions/0410-photos-in-the-chat.md), and what reached a merged record after its merge
+// (docs/decisions/0410-photos-in-the-chat.md), the call library's files nobody added or out of use for a year
+// (docs/decisions/0454-the-call-library.md), and what reached a merged record after its merge
 // (docs/decisions/0397-merging-two-clients.md).
 
+import { deleteOldFiles } from "../domain/calls/library-files.ts";
+import { keepOwnItem } from "../domain/calls/library-own.ts";
 import { deleteLeftPhotos } from "../domain/care/chat-photos.ts";
 import { letLateFilesGo, moveLateRows } from "../domain/merging/late-rows.ts";
 import { deleteLeftFiles } from "../domain/privacy/erasure-files.ts";
@@ -18,6 +21,18 @@ async function leftChatPhotosJob({ env, deps, log }: CronContext): Promise<void>
   if (deleted > 0) log.info("left_chat_photos_deleted", { photos: deleted });
 }
 
+async function libraryFilesJob({ env, deps, log }: CronContext): Promise<void> {
+  const deleted = await deleteOldFiles({ db: env.DB, bucket: env.LIBRARY }, deps.now());
+  if (deleted.untaken + deleted.old > 0) log.info("library_files_deleted", deleted);
+}
+
+/** The library's own item, made again as the site, the areas and Settings now read. */
+async function libraryItemJob({ env, deps, log, inputs }: CronContext): Promise<void> {
+  const { alertOnce, resolveAlert } = deps;
+  const made = await keepOwnItem(env.DB, { inputs: await inputs(), now: deps.now(), alertOnce, resolveAlert });
+  if (made !== "same") log.info("library_item_made", { made });
+}
+
 async function mergedRowsJob({ env, deps, log }: CronContext): Promise<void> {
   const moved = await moveLateRows(env.DB, deps.now(), log);
   if (moved > 0) log.info("merged_rows_moved", { rows: moved });
@@ -28,6 +43,8 @@ const mergedFilesJob = ({ env, deps, log }: CronContext) => letLateFilesGo(env, 
 export const RECORD_JOBS: readonly CronJob[] = [
   { name: "erased_files", needs: "nothing", every: 60, at: 59, run: erasedFilesJob },
   { name: "left_chat_photos", needs: "nothing", every: 60, at: 53, run: leftChatPhotosJob },
+  { name: "library_files", needs: "nothing", every: 60, at: 43, run: libraryFilesJob },
+  { name: "library_item", needs: "nothing", every: 5, at: 4, run: libraryItemJob },
   // The most statements of any job (CRON_STATEMENTS_PER_RUN), so in a minute with the fewest others.
   { name: "merged_rows", needs: "nothing", every: 60, at: 32, run: mergedRowsJob },
   { name: "merged_files", needs: "nothing", every: 60, at: 22, run: mergedFilesJob },

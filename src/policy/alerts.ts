@@ -173,10 +173,14 @@ const OPERATIONS_KINDS = [
   "draft_stranded",
 ];
 
+/** About what calls and campaigns say. */
+const GROWTH_KINDS = ["library_not_made", "library_file_missing"];
+
 const DEPARTMENT_OF_KIND: ReadonlyMap<string, Department> = new Map([
   ...CUSTOMER_CARE_KINDS.map((kind) => [kind, "customer_care"] as const),
   ...FINANCE_KINDS.map((kind) => [kind, "finance"] as const),
   ...OPERATIONS_KINDS.map((kind) => [kind, "operations"] as const),
+  ...GROWTH_KINDS.map((kind) => [kind, "growth"] as const),
 ]);
 
 /**

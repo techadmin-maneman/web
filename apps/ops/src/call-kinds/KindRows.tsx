@@ -12,7 +12,8 @@ import { TextButton } from "@maneman/ui/TextLink";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { saysType } from "./changed-lines.ts";
 import type { Editing } from "./KindEdits.tsx";
-import type { Shape } from "./kinds-api.ts";
+import { filesOf } from "./kind-files.ts";
+import type { KindFile, Shape } from "./kinds-api.ts";
 import styles from "./kind-screen.module.css";
 
 /** Opens what changes a part of the kind; null where the reader may not. */
@@ -172,9 +173,12 @@ export function KindFinds({ shape, added, onEdit }: PartProps & { readonly added
   );
 }
 
-/** What a call is told of the person, and its set up. */
-export function KindKnows({ shape, onEdit }: PartProps) {
+/** What a call is told of the person and answers from, and its set up. */
+export function KindKnows({ shape, files, onEdit }: PartProps & { readonly files: readonly KindFile[] }) {
   const told = shape.told.length === 0 ? copy.told.none : shape.told.map((detail) => copy.details[detail]).join(", ");
+  const uses = filesOf(shape, files)
+    .map(({ name, retired }) => (retired ? copy.library.retired(name) : name))
+    .join(", ");
   return (
     <>
       <Panel titleId="told" title={copy.told.title}>
@@ -182,7 +186,10 @@ export function KindKnows({ shape, onEdit }: PartProps) {
           id="told"
           heads={copy.told.columns}
           onEdit={onEdit}
-          rows={[{ key: "person", name: copy.told.person, value: told, edit: { what: "told" } }]}
+          rows={[
+            { key: "person", name: copy.told.person, value: told, edit: { what: "told" } },
+            { key: "library", name: copy.library.title, value: uses, edit: { what: "library" } },
+          ]}
         />
       </Panel>
       <Panel titleId="set-up" title={copy.setUp.title} titleHidden>

@@ -24,6 +24,7 @@ import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts
 import type { AuditAction } from "../platform/audit-actions.ts";
 import { ITS_OWN } from "../flows/drafts.ts";
 import { callKind, newestOf, type KindVersion } from "./call-kinds.ts";
+import { picksStand, picksStandSql, tooLongTogether } from "./kind-library.ts";
 import { branchesSql, flowsBranchingOn, type FlowNamed } from "./kind-uses.ts";
 
 /** The audit entry of a change of a kind's, written only where the write before it in its batch was made. */
@@ -53,6 +54,8 @@ export type KindMoved =
   | { readonly outcome: "done" | "conflict" | "retired" | "nothing" | "unknown_key" }
   | { readonly outcome: "wrong"; readonly why: KindRefusal }
   | { readonly outcome: "missing"; readonly parts: readonly Needed[] }
+  /** A library file it uses is retired or not there, or they are too long together. */
+  | { readonly outcome: "files" }
   /** Flows use it, or branch on an answer it would lose. */
   | { readonly outcome: "in_use"; readonly flows: readonly FlowNamed[] };
 
@@ -82,6 +85,7 @@ const evened = (given: KindGiven): KindGiven => ({
       : { ...find, name: find.name.trim() },
   ),
   told: given.told && DETAILS.filter((detail) => given.told?.includes(detail)),
+  library: given.library && [...new Set(given.library)].sort(),
   scorecard: given.scorecard?.map((line) => ({
     ...line,
     question: line.question.trim(),
@@ -117,19 +121,25 @@ export async function changeCallKind(
       ? shape.scorecard
       : linesWithKeys(given.scorecard, had.flatMap((each) => each.scorecard).reverse());
   if (finds === null || scorecard === null) return { outcome: "unknown_key" };
+  // One it has already may be a file since retired, which its approval asks about.
+  const picks = (given.library ?? []).filter((id) => !shape.library.includes(id));
+  if (!(await picksStand(db, picks))) return { outcome: "files" };
   const said = Object.fromEntries(Object.entries<unknown>(given).filter(([, value]) => value !== undefined));
-  return keep(db, { ...move, kind, shape: CallKindShape.parse({ ...shape, ...said, finds, scorecard }) }, written);
+  const next = CallKindShape.parse({ ...shape, ...said, finds, scorecard });
+  return keep(db, { ...move, kind, shape: next, picks }, written);
 }
 
 interface Kept extends Move {
   readonly kind: { readonly live: KindVersion | null; readonly draft: KindVersion | null };
   readonly shape: CallKindShape;
+  /** The library files it takes up. */
+  readonly picks?: readonly string[];
   readonly action?: AuditAction;
 }
 /** Writes a shape as the draft: over the one there, or as the next version. */
 async function keep(
   db: D1Database,
-  { id, team, kind, shape, action = "call_kind.set" }: Kept,
+  { id, team, kind, shape, picks = [], action = "call_kind.set" }: Kept,
   written: Written,
 ): Promise<KindMoved> {
   const { live, draft } = kind;
@@ -146,15 +156,16 @@ async function keep(
       ? db
           .prepare(
             `INSERT INTO call_kind_versions (shape, revision, set_by, set_at, id, version, kind_id)
-             SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE ${stillTheirs(7)} ON CONFLICT (kind_id, version) DO NOTHING`,
+             SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE ${stillTheirs(7)} AND ${picksStandSql(9)}
+             ON CONFLICT (kind_id, version) DO NOTHING`,
           )
-          .bind(...values, crypto.randomUUID(), version, id, team)
+          .bind(...values, crypto.randomUUID(), version, id, team, JSON.stringify(picks))
       : db
           .prepare(
             `UPDATE call_kind_versions SET shape = ?1, revision = ?2, set_by = ?3, set_at = ?4
-             WHERE revision = ?5 AND approved_at IS NULL AND ${stillTheirs(6)}`,
+             WHERE revision = ?5 AND approved_at IS NULL AND ${stillTheirs(6)} AND ${picksStandSql(8)}`,
           )
-          .bind(...values, draft.revision, id, team),
+          .bind(...values, draft.revision, id, team, JSON.stringify(picks)),
     entered(db, written, { action, id, version }),
   ]);
   return { outcome: kept?.meta.changes === 1 ? "done" : "conflict" };
@@ -212,15 +223,21 @@ export async function approveCallKind(db: D1Database, move: Move, written: Writt
   const lost = JSON.stringify(live === null ? [] : answersLost(live.shape, draft.shape));
   const flows = await flowsBranchingOn(db, move.id, lost);
   if (flows.length > 0) return { outcome: "in_use", flows };
+  const { library } = draft.shape;
+  if (!(await picksStand(db, library)) || (await tooLongTogether(db, library)) !== null) return { outcome: "files" };
 
   const revision = crypto.randomUUID();
   const [approved] = await db.batch([
     db
       .prepare(
         `UPDATE call_kind_versions SET approved_by = ?1, approved_at = ?2, revision = ?3
-         WHERE revision = ?4 AND approved_at IS NULL AND ${stillTheirs(5)} AND NOT EXISTS (${branchesSql(5, 7)})`,
+         WHERE revision = ?4 AND approved_at IS NULL AND ${stillTheirs(5)} AND NOT EXISTS (${branchesSql(5, 7)})
+           AND ${picksStandSql(8)}`,
       )
-      .bind(written.actor.id, written.now.toISOString(), revision, draft.revision, move.id, move.team, lost),
+      .bind(
+        ...[written.actor.id, written.now.toISOString(), revision, draft.revision],
+        ...[move.id, move.team, lost, JSON.stringify(library)],
+      ),
     entered(db, written, { action: "call_kind.approve", id: move.id, version: draft.version }),
     db
       .prepare(

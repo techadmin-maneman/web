@@ -1,0 +1,370 @@
+[
+  {
+    "title": "What it is",
+    "lines": [
+      "{{site:home/whatItIs.body}}",
+      "{{site:home/whatItIs.statement}}"
+    ]
+  },
+  {
+    "title": "How it works",
+    "lines": [
+      "{{site:home/howItWorks.steps.0.title}}: {{site:home/howItWorks.steps.0.body}} {{site:home/howItWorks.steps.0.meta}}",
+      "{{site:home/howItWorks.steps.1.title}}: {{site:home/howItWorks.steps.1.body}} {{site:home/howItWorks.steps.1.meta}}",
+      "{{site:home/howItWorks.steps.2.title}}: {{site:home/howItWorks.steps.2.body}} {{site:home/howItWorks.steps.2.meta}}"
+    ]
+  },
+  {
+    "title": "Hair loss we fit",
+    "lines": [
+      "{{site:home/norwood.intro}} {{site:home/norwood.label}}"
+    ]
+  },
+  {
+    "title": "Beside a transplant and medication",
+    "lines": [
+      "{{site:home/comparison.rows.1.label}}: {{site:home/comparison.columns.0}}, {{site:home/comparison.rows.1.cells.0}}; {{site:home/comparison.columns.1}}, {{site:home/comparison.rows.1.cells.1}}; {{site:home/comparison.columns.2}}, {{site:home/comparison.rows.1.cells.2}}",
+      "{{site:home/comparison.rows.2.label}}: {{site:home/comparison.columns.0}}, No; {{site:home/comparison.columns.1}}, No; {{site:home/comparison.columns.2}}, Yes",
+      "{{site:home/comparison.rows.3.label}}: {{site:home/comparison.columns.0}}, No; {{site:home/comparison.columns.1}}, Yes; {{site:home/comparison.columns.2}}, Yes",
+      "{{site:home/comparison.rows.4.label}}: {{site:home/comparison.columns.0}}, {{site:home/comparison.rows.4.cells.0}}; {{site:home/comparison.columns.1}}, {{site:home/comparison.rows.4.cells.1}}; {{site:home/comparison.columns.2}}, {{site:home/comparison.rows.4.cells.2}}",
+      "{{site:home/comparison.rows.5.label}}: {{site:home/comparison.columns.0}}, No; {{site:home/comparison.columns.1}}, Yes; {{site:home/comparison.columns.2}}, Yes",
+      "{{site:home/comparison.rows.6.label}}: {{site:home/comparison.columns.0}}, {{site:home/comparison.rows.6.cells.0}}; {{site:home/comparison.columns.1}}, {{site:home/comparison.rows.6.cells.1}}; {{site:home/comparison.columns.2}}, {{site:home/comparison.rows.6.cells.2}}"
+    ]
+  },
+  {
+    "title": "The guarantee",
+    "lines": [
+      "{{site:home/guarantee.text}}"
+    ]
+  },
+  {
+    "title": "Questions",
+    "lines": [
+      "{{site:home/faq.items.0.q}} {{site:home/faq.items.0.a}}",
+      "{{site:home/faq.items.1.q}} {{site:home/faq.items.1.a}}",
+      "{{site:home/faq.items.2.q}} {{site:home/faq.items.2.a}}",
+      "{{site:home/faq.items.3.q}} {{site:home/faq.items.3.a}}",
+      "{{site:home/faq.items.4.q}} {{site:home/faq.items.4.a}}",
+      "{{site:home/faq.items.5.q}} {{site:home/faq.items.5.a}}",
+      "{{site:home/faq.items.6.q}} {{site:home/faq.items.6.a}}",
+      "{{site:home/faq.items.8.q}} {{site:home/faq.items.8.a}}",
+      "{{site:home/faq.items.9.q}} {{site:home/faq.items.9.a}}"
+    ]
+  },
+  {
+    "title": "The four hair patches",
+    "lines": [
+      "{{site:home/range.intro}}",
+      "{{site:hairSystems/hairSystemPage.details.labels.hairline}}: {{site:hairSystems/hairSystemPage.details.everyOne.hairline}}",
+      "{{site:hairSystems/hairSystemPage.details.labels.hair}}: {{site:hairSystems/hairSystemPage.details.everyOne.hair}}",
+      "{{site:hairSystems/hairSystemPage.details.labels.tied}}: {{site:hairSystems/hairSystemPage.details.everyOne.tied}}",
+      "{{site:hairSystems/hairSystemPage.details.labels.colour}}: {{site:hairSystems/hairSystemPage.details.everyOne.colour}}",
+      "{{site:hairSystems/hairSystemPage.details.labels.length}}: {{site:hairSystems/hairSystemPage.details.everyOne.length}}",
+      "{{site:hairSystems/hairSystemPage.details.labels.wave}}: {{site:hairSystems/hairSystemPage.details.everyOne.wave}}"
+    ]
+  },
+  {
+    "title": "Mane Man Essential",
+    "lines": [
+      "{{site:hairSystems/hairSystems.0.lead}}",
+      "{{site:home/range.rows.0.label}}: {{site:home/range.rows.0.cells.0}}",
+      "{{site:home/range.rows.1.label}}: {{site:home/range.rows.1.cells.0}}",
+      "{{site:home/range.rows.2.label}}: {{site:home/range.rows.2.cells.0}}",
+      "{{site:home/range.rows.3.label}}: {{site:home/range.rows.3.cells.0}}",
+      "{{site:home/range.rows.4.label}}: {{site:home/range.rows.4.cells.0}}",
+      "{{site:home/range.rows.5.label}}: {{site:home/range.rows.5.cells.0}}",
+      "{{site:hairSystems/hairSystemPage.details.labels.knots}}: {{site:hairSystems/hairSystems.0.details.knots}}",
+      "{{site:hairSystems/hairSystemPage.details.labels.rim}}: {{site:hairSystems/hairSystems.0.details.rim}}",
+      "{{site:hairSystems/hairSystemPage.details.labels.density}}: {{site:hairSystems/hairSystems.0.details.density}}",
+      "{{site:hairSystems/hairSystemPage.details.labels.weight}}: {{site:hairSystems/hairSystems.0.details.weight}}",
+      "{{site:hairSystems/hairSystemPage.chooseIf}}: {{site:hairSystems/hairSystems.0.chooseIf.0}}",
+      "{{site:hairSystems/hairSystemPage.chooseIf}}: {{site:hairSystems/hairSystems.0.chooseIf.1}}",
+      "{{site:hairSystems/hairSystemPage.chooseIf}}: {{site:hairSystems/hairSystems.0.chooseIf.2}}",
+      "{{site:hairSystems/hairSystems.0.questions.0.q}} {{site:hairSystems/hairSystems.0.questions.0.a}}",
+      "{{site:hairSystems/hairSystems.0.questions.1.q}} {{site:hairSystems/hairSystems.0.questions.1.a}}",
+      "{{site:hairSystems/hairSystems.0.questions.2.q}} {{site:hairSystems/hairSystems.0.questions.2.a}}",
+      "{{site:hairSystems/hairSystems.0.questions.3.q}} {{site:hairSystems/hairSystems.0.questions.3.a}}",
+      "{{site:hairSystems/hairSystems.0.questions.4.q}} {{site:hairSystems/hairSystems.0.questions.4.a}}"
+    ]
+  },
+  {
+    "title": "Mane Man Active",
+    "lines": [
+      "{{site:hairSystems/hairSystems.1.lead}}",
+      "{{site:home/range.rows.0.label}}: {{site:home/range.rows.0.cells.1}}",
+      "{{site:home/range.rows.1.label}}: {{site:home/range.rows.1.cells.1}}",
+      "{{site:home/range.rows.2.label}}: {{site:home/range.rows.2.cells.1}}",
+      "{{site:home/range.rows.3.label}}: {{site:home/range.rows.3.cells.1}}",
+      "{{site:home/range.rows.4.label}}: {{site:home/range.rows.4.cells.1}}",
+      "{{site:hairSystems/hairSystemPage.details.labels.knots}}: {{site:hairSystems/hairSystems.1.details.knots}}",
+      "{{site:hairSystems/hairSystemPage.details.labels.rim}}: {{site:hairSystems/hairSystems.1.details.rim}}",
+      "{{site:hairSystems/hairSystemPage.details.labels.weight}}: {{site:hairSystems/hairSystems.1.details.weight}}",
+      "{{site:hairSystems/hairSystemPage.chooseIf}}: {{site:hairSystems/hairSystems.1.chooseIf.0}}",
+      "{{site:hairSystems/hairSystemPage.chooseIf}}: {{site:hairSystems/hairSystems.1.chooseIf.1}}",
+      "{{site:hairSystems/hairSystemPage.chooseIf}}: {{site:hairSystems/hairSystems.1.chooseIf.2}}",
+      "{{site:hairSystems/hairSystems.1.questions.0.q}} {{site:hairSystems/hairSystems.1.questions.0.a}}",
+      "{{site:hairSystems/hairSystems.1.questions.1.q}} {{site:hairSystems/hairSystems.1.questions.1.a}}",
+      "{{site:hairSystems/hairSystems.1.questions.4.q}} {{site:hairSystems/hairSystems.1.questions.4.a}}"
+    ]
+  },
+  {
+    "title": "Mane Man Natural",
+    "lines": [
+      "{{site:hairSystems/hairSystems.2.lead}}",
+      "{{site:home/range.rows.0.label}}: {{site:home/range.rows.0.cells.2}}",
+      "{{site:home/range.rows.1.label}}: {{site:home/range.rows.1.cells.2}}",
+      "{{site:hairSystems/hairSystemPage.details.labels.knots}}: {{site:hairSystems/hairSystems.2.details.knots}}",
+      "{{site:hairSystems/hairSystemPage.details.labels.rim}}: {{site:hairSystems/hairSystems.2.details.rim}}",
+      "{{site:hairSystems/hairSystemPage.details.labels.density}}: {{site:hairSystems/hairSystems.2.details.density}}",
+      "{{site:hairSystems/hairSystemPage.chooseIf}}: {{site:hairSystems/hairSystems.2.chooseIf.0}}",
+      "{{site:hairSystems/hairSystemPage.chooseIf}}: {{site:hairSystems/hairSystems.2.chooseIf.1}}",
+      "{{site:hairSystems/hairSystemPage.chooseIf}}: {{site:hairSystems/hairSystems.2.chooseIf.2}}",
+      "{{site:hairSystems/hairSystems.2.questions.0.q}} {{site:hairSystems/hairSystems.2.questions.0.a}}",
+      "{{site:hairSystems/hairSystems.2.questions.1.q}} {{site:hairSystems/hairSystems.2.questions.1.a}}",
+      "{{site:hairSystems/hairSystems.2.questions.2.q}} {{site:hairSystems/hairSystems.2.questions.2.a}}"
+    ]
+  },
+  {
+    "title": "Mane Man Celebrity",
+    "lines": [
+      "{{site:hairSystems/hairSystems.3.lead}}",
+      "{{site:home/range.rows.0.label}}: {{site:home/range.rows.0.cells.3}}",
+      "{{site:home/range.rows.1.label}}: {{site:home/range.rows.1.cells.3}}",
+      "{{site:home/range.rows.2.label}}: {{site:home/range.rows.2.cells.3}}",
+      "{{site:home/range.rows.3.label}}: {{site:home/range.rows.3.cells.3}}",
+      "{{site:home/range.rows.4.label}}: {{site:home/range.rows.4.cells.3}}",
+      "{{site:home/range.rows.5.label}}: {{site:home/range.rows.5.cells.3}}",
+      "{{site:hairSystems/hairSystemPage.details.labels.base}}: {{site:hairSystems/hairSystems.3.details.base}}",
+      "{{site:hairSystems/hairSystemPage.details.labels.weight}}: {{site:hairSystems/hairSystems.3.details.weight}}",
+      "{{site:hairSystems/hairSystemPage.chooseIf}}: {{site:hairSystems/hairSystems.3.chooseIf.0}}",
+      "{{site:hairSystems/hairSystemPage.chooseIf}}: {{site:hairSystems/hairSystems.3.chooseIf.1}}",
+      "{{site:hairSystems/hairSystemPage.chooseIf}}: {{site:hairSystems/hairSystems.3.chooseIf.2}}",
+      "{{site:hairSystems/hairSystems.3.questions.0.q}} {{site:hairSystems/hairSystems.3.questions.0.a}}",
+      "{{site:hairSystems/hairSystems.3.questions.2.q}} {{site:hairSystems/hairSystems.3.questions.2.a}}",
+      "{{site:hairSystems/hairSystems.3.questions.3.q}} {{site:hairSystems/hairSystems.3.questions.3.a}}"
+    ]
+  },
+  {
+    "title": "Aftercare: The first 48 hours",
+    "lines": [
+      "Keep the hair patch and your scalp dry for 48 hours after it is bonded, as your technician tells you: no washing, swimming, steam or sauna, and no heavy sweating, such as a workout.",
+      "Do not brush hard at the hairline, or pull at the edges, while the adhesive sets."
+    ]
+  },
+  {
+    "title": "Aftercare: Every day",
+    "lines": [
+      "Wash and style the hair patch like your own hair, gently, with the products your technician recommends, and pat it dry rather than rubbing it.",
+      "In the first week, shampoo it twice at most.",
+      "Brush gently with a wide-tooth comb or a paddle brush, from the ends towards the roots, holding the hair near the base.",
+      "Keep heat low: a hair dryer on a cool or warm setting, and no straightener or curling iron near the base.",
+      "Sleep with the hair patch dry, on a smooth pillowcase."
+    ]
+  },
+  {
+    "title": "Aftercare: Water, sun and products",
+    "lines": [
+      "After a swim in chlorinated or sea water, rinse the hair patch in fresh water as soon as you can: both shorten the life of the base.",
+      "Keep oil-based and alcohol-based products, such as hair oils and some sprays, away from the base and the hairline: they weaken the adhesive.",
+      "Ask your technician before using any product they have not recommended."
+    ]
+  },
+  {
+    "title": "Aftercare: What not to do",
+    "lines": [
+      "Do not remove, lift, re-glue or re-tape the hair patch yourself, or trim or thin it yourself.",
+      "Do not let a barber or salon cut, colour, perm or remove the hair patch. Message us, and your technician will do it.",
+      "Do not colour or bleach the hair patch."
+    ]
+  },
+  {
+    "title": "Aftercare: Service visits",
+    "lines": [
+      "The hair patch needs a service visit about once a month, or every two weeks if your scalp is oily: your technician lifts it, cleans the base and your scalp, bonds it again and refreshes the cut. Book each visit in the Mane Man app."
+    ]
+  },
+  {
+    "title": "Aftercare: When to contact us",
+    "lines": [
+      "Message us at once if the hair patch lifts or loosens, or if your scalp itches, reddens, blisters or is sore. Stop using any product you think may have caused it.",
+      "For redness, burning, swelling or a rash, message us, and see a doctor too."
+    ]
+  },
+  {
+    "title": "Hair patch or hair transplant",
+    "lines": [
+      "{{site:guides/guides.0.sections.0.paragraphs.0}}",
+      "{{site:guides/guides.0.sections.0.paragraphs.1}}",
+      "{{site:guides/guides.0.sections.0.compare.rows.0.label}}: {{site:guides/guides.0.sections.0.compare.columns.0}}, No; {{site:guides/guides.0.sections.0.compare.columns.1}}, Yes",
+      "{{site:guides/guides.0.sections.0.compare.rows.1.label}}: {{site:guides/guides.0.sections.0.compare.columns.0}}, {{site:guides/guides.0.sections.0.compare.rows.1.cells.0}}; {{site:guides/guides.0.sections.0.compare.columns.1}}, {{site:guides/guides.0.sections.0.compare.rows.1.cells.1}}",
+      "{{site:guides/guides.0.sections.0.compare.rows.2.label}}: {{site:guides/guides.0.sections.0.compare.columns.0}}, No; {{site:guides/guides.0.sections.0.compare.columns.1}}, Yes",
+      "{{site:guides/guides.0.sections.0.compare.rows.3.label}}: {{site:guides/guides.0.sections.0.compare.columns.0}}, No; {{site:guides/guides.0.sections.0.compare.columns.1}}, Yes",
+      "{{site:guides/guides.0.sections.0.compare.rows.4.label}}: {{site:guides/guides.0.sections.0.compare.columns.0}}, {{site:guides/guides.0.sections.0.compare.rows.4.cells.0}}; {{site:guides/guides.0.sections.0.compare.columns.1}}, {{site:guides/guides.0.sections.0.compare.rows.4.cells.1}}",
+      "{{site:guides/guides.0.sections.1.paragraphs.0}}",
+      "{{site:guides/guides.0.sections.1.paragraphs.1}}",
+      "{{site:guides/guides.0.sections.2.paragraphs.0}}",
+      "{{site:guides/guides.0.sections.2.paragraphs.1}}",
+      "{{site:guides/guides.0.sections.3.paragraphs.0}}",
+      "{{site:guides/guides.0.sections.3.paragraphs.1}}",
+      "{{site:guides/guides.0.sections.4.paragraphs.0}}",
+      "{{site:guides/guides.0.sections.4.paragraphs.1}}",
+      "{{site:guides/guides.0.sections.5.paragraphs.0}}",
+      "{{site:guides/guides.0.sections.5.paragraphs.1}}",
+      "{{site:guides/guides.0.sections.6.paragraphs.0}}",
+      "{{site:guides/guides.0.sections.6.paragraphs.1}}",
+      "{{site:guides/guides.0.sections.6.paragraphs.2}}",
+      "{{site:guides/guides.0.sections.8.paragraphs.0}}",
+      "{{site:guides/guides.0.sections.8.paragraphs.1}}",
+      "{{site:guides/guides.0.sections.9.paragraphs.0}}",
+      "{{site:guides/guides.0.sections.9.paragraphs.1}}",
+      "{{site:guides/guides.0.sections.9.paragraphs.2}}",
+      "{{site:guides/guides.0.questions.0.q}} {{site:guides/guides.0.questions.0.a}}",
+      "{{site:guides/guides.0.questions.1.q}} {{site:guides/guides.0.questions.1.a}}",
+      "{{site:guides/guides.0.questions.2.q}} {{site:guides/guides.0.questions.2.a}}",
+      "{{site:guides/guides.0.questions.3.q}} {{site:guides/guides.0.questions.3.a}}",
+      "{{site:guides/guides.0.questions.4.q}} {{site:guides/guides.0.questions.4.a}}"
+    ]
+  },
+  {
+    "title": "What a hair patch is",
+    "lines": [
+      "{{site:guides/guides.1.sections.0.paragraphs.0}}",
+      "{{site:guides/guides.1.sections.0.paragraphs.1}}",
+      "{{site:guides/guides.1.sections.1.paragraphs.0}}",
+      "{{site:guides/guides.1.sections.1.paragraphs.1}}",
+      "{{site:guides/guides.1.sections.1.paragraphs.2}}",
+      "{{site:guides/guides.1.sections.1.paragraphs.3}}",
+      "{{site:guides/guides.1.sections.1.paragraphs.4}}",
+      "{{site:guides/guides.1.sections.1.paragraphs.5}}",
+      "{{site:guides/guides.1.sections.2.paragraphs.0}}",
+      "{{site:guides/guides.1.sections.2.paragraphs.1}}",
+      "{{site:guides/guides.1.sections.3.paragraphs.0}}",
+      "{{site:guides/guides.1.sections.3.paragraphs.1}}",
+      "{{site:guides/guides.1.sections.3.paragraphs.2}}",
+      "{{site:guides/guides.1.sections.4.paragraphs.0}}",
+      "{{site:guides/guides.1.sections.4.paragraphs.1}}",
+      "{{site:guides/guides.1.sections.4.paragraphs.2}}",
+      "{{site:guides/guides.1.sections.5.paragraphs.0}}",
+      "{{site:guides/guides.1.sections.5.paragraphs.1}}",
+      "{{site:guides/guides.1.sections.5.paragraphs.2}}",
+      "{{site:guides/guides.1.sections.6.paragraphs.0}}",
+      "{{site:guides/guides.1.sections.6.paragraphs.1}}",
+      "{{site:guides/guides.1.sections.7.paragraphs.0}}",
+      "{{site:guides/guides.1.sections.7.paragraphs.1}}",
+      "{{site:guides/guides.1.sections.7.paragraphs.2}}",
+      "{{site:guides/guides.1.sections.8.paragraphs.0}}",
+      "{{site:guides/guides.1.sections.8.paragraphs.1}}",
+      "{{site:guides/guides.1.sections.8.paragraphs.2}}",
+      "{{site:guides/guides.1.questions.0.q}} {{site:guides/guides.1.questions.0.a}}",
+      "{{site:guides/guides.1.questions.1.q}} {{site:guides/guides.1.questions.1.a}}",
+      "{{site:guides/guides.1.questions.2.q}} {{site:guides/guides.1.questions.2.a}}",
+      "{{site:guides/guides.1.questions.3.q}} {{site:guides/guides.1.questions.3.a}}",
+      "{{site:guides/guides.1.questions.4.q}} {{site:guides/guides.1.questions.4.a}}"
+    ]
+  },
+  {
+    "title": "Materials and construction",
+    "lines": [
+      "{{site:guides/guides.2.sections.0.paragraphs.0}}",
+      "{{site:guides/guides.2.sections.0.paragraphs.1}}",
+      "{{site:guides/guides.2.sections.0.paragraphs.2}}",
+      "{{site:guides/guides.2.sections.0.paragraphs.3}}",
+      "{{site:guides/guides.2.sections.0.paragraphs.4}}",
+      "{{site:guides/guides.2.sections.1.paragraphs.0}}",
+      "{{site:guides/guides.2.sections.1.paragraphs.1}}",
+      "{{site:guides/guides.2.sections.1.paragraphs.2}}",
+      "{{site:guides/guides.2.sections.1.paragraphs.3}}",
+      "{{site:guides/guides.2.sections.1.paragraphs.4}}",
+      "{{site:guides/guides.2.sections.1.paragraphs.5}}",
+      "{{site:guides/guides.2.sections.2.paragraphs.0}}",
+      "{{site:guides/guides.2.sections.2.paragraphs.1}}",
+      "{{site:guides/guides.2.sections.2.paragraphs.2}}",
+      "{{site:guides/guides.2.sections.2.paragraphs.3}}",
+      "{{site:guides/guides.2.sections.3.paragraphs.0}}",
+      "{{site:guides/guides.2.sections.3.paragraphs.1}}",
+      "{{site:guides/guides.2.sections.3.paragraphs.2}}",
+      "{{site:guides/guides.2.sections.3.paragraphs.3}}",
+      "{{site:guides/guides.2.sections.3.paragraphs.4}}",
+      "{{site:guides/guides.2.sections.4.paragraphs.0}}",
+      "{{site:guides/guides.2.sections.4.paragraphs.1}}",
+      "{{site:guides/guides.2.sections.5.paragraphs.0}}",
+      "{{site:guides/guides.2.sections.5.paragraphs.1}}",
+      "{{site:guides/guides.2.sections.5.paragraphs.2}}",
+      "{{site:guides/guides.2.sections.5.paragraphs.3}}",
+      "{{site:guides/guides.2.sections.5.paragraphs.4}}"
+    ]
+  },
+  {
+    "title": "How a hair patch is fitted at home",
+    "lines": [
+      "{{site:guides/guides.3.sections.0.paragraphs.0}}",
+      "{{site:guides/guides.3.sections.1.paragraphs.0}}",
+      "{{site:guides/guides.3.sections.2.paragraphs.0}}"
+    ]
+  },
+  {
+    "title": "Looking after a hair patch",
+    "lines": [
+      "{{site:guides/guides.4.sections.0.paragraphs.0}}",
+      "{{site:guides/guides.4.sections.0.paragraphs.1}}",
+      "{{site:guides/guides.4.sections.1.paragraphs.0}}",
+      "{{site:guides/guides.4.sections.2.paragraphs.0}}"
+    ]
+  },
+  {
+    "title": "How long a hair patch lasts",
+    "lines": [
+      "{{site:guides/guides.5.sections.0.paragraphs.0}}",
+      "{{site:guides/guides.5.sections.1.paragraphs.0}}",
+      "{{site:guides/guides.5.sections.2.paragraphs.0}}"
+    ]
+  },
+  {
+    "title": "Hair patches for men",
+    "lines": [
+      "{{site:guides/guides.7.sections.0.paragraphs.0}}",
+      "{{site:guides/guides.7.sections.0.paragraphs.1}}",
+      "{{site:guides/guides.7.sections.0.paragraphs.2}}",
+      "{{site:guides/guides.7.sections.0.paragraphs.3}}",
+      "{{site:guides/guides.7.sections.0.paragraphs.4}}",
+      "{{site:guides/guides.7.sections.1.paragraphs.0}}",
+      "{{site:guides/guides.7.sections.1.paragraphs.1}}",
+      "{{site:guides/guides.7.sections.1.paragraphs.2}}",
+      "{{site:guides/guides.7.sections.1.paragraphs.3}}",
+      "{{site:guides/guides.7.sections.1.paragraphs.4}}",
+      "{{site:guides/guides.7.sections.2.paragraphs.0}}",
+      "{{site:guides/guides.7.sections.2.paragraphs.1}}",
+      "{{site:guides/guides.7.sections.3.paragraphs.0}}",
+      "{{site:guides/guides.7.sections.3.paragraphs.1}}",
+      "{{site:guides/guides.7.sections.4.paragraphs.0}}",
+      "{{site:guides/guides.7.sections.4.paragraphs.1}}",
+      "{{site:guides/guides.7.questions.0.q}} {{site:guides/guides.7.questions.0.a}}",
+      "{{site:guides/guides.7.questions.1.q}} {{site:guides/guides.7.questions.1.a}}",
+      "{{site:guides/guides.7.questions.2.q}} {{site:guides/guides.7.questions.2.a}}",
+      "{{site:guides/guides.7.questions.3.q}} {{site:guides/guides.7.questions.3.a}}"
+    ]
+  },
+  {
+    "title": "Wig or hair patch",
+    "lines": [
+      "{{site:guides/guides.8.sections.0.paragraphs.0}}",
+      "{{site:guides/guides.8.sections.0.paragraphs.1}}",
+      "{{site:guides/guides.8.sections.0.compare.rows.0.label}}: {{site:guides/guides.8.sections.0.compare.columns.0}}, {{site:guides/guides.8.sections.0.compare.rows.0.cells.0}}; {{site:guides/guides.8.sections.0.compare.columns.1}}, {{site:guides/guides.8.sections.0.compare.rows.0.cells.1}}",
+      "{{site:guides/guides.8.sections.0.compare.rows.1.label}}: {{site:guides/guides.8.sections.0.compare.columns.0}}, {{site:guides/guides.8.sections.0.compare.rows.1.cells.0}}; {{site:guides/guides.8.sections.0.compare.columns.1}}, {{site:guides/guides.8.sections.0.compare.rows.1.cells.1}}",
+      "{{site:guides/guides.8.sections.0.compare.rows.2.label}}: {{site:guides/guides.8.sections.0.compare.columns.0}}, No; {{site:guides/guides.8.sections.0.compare.columns.1}}, Yes",
+      "{{site:guides/guides.8.sections.0.compare.rows.3.label}}: {{site:guides/guides.8.sections.0.compare.columns.0}}, No; {{site:guides/guides.8.sections.0.compare.columns.1}}, Yes",
+      "{{site:guides/guides.8.sections.0.compare.rows.4.label}}: {{site:guides/guides.8.sections.0.compare.columns.0}}, {{site:guides/guides.8.sections.0.compare.rows.4.cells.0}}; {{site:guides/guides.8.sections.0.compare.columns.1}}, {{site:guides/guides.8.sections.0.compare.rows.4.cells.1}}",
+      "{{site:guides/guides.8.sections.1.paragraphs.0}}",
+      "{{site:guides/guides.8.sections.1.paragraphs.1}}",
+      "{{site:guides/guides.8.sections.2.paragraphs.0}}",
+      "{{site:guides/guides.8.sections.2.paragraphs.1}}",
+      "{{site:guides/guides.8.sections.3.paragraphs.0}}",
+      "{{site:guides/guides.8.sections.3.paragraphs.1}}",
+      "{{site:guides/guides.8.sections.4.paragraphs.0}}",
+      "{{site:guides/guides.8.sections.4.paragraphs.1}}",
+      "{{site:guides/guides.8.questions.0.q}} {{site:guides/guides.8.questions.0.a}}",
+      "{{site:guides/guides.8.questions.1.q}} {{site:guides/guides.8.questions.1.a}}",
+      "{{site:guides/guides.8.questions.2.q}} {{site:guides/guides.8.questions.2.a}}"
+    ]
+  }
+]

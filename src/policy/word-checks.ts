@@ -61,6 +61,9 @@ const evened = (text: string): string =>
     .normalize("NFKC")
     .replace(/[\p{Pd}\u2212_]/gu, "-");
 
+/** Whether a text has a sum in rupees written into it, however it is spaced. */
+export const hasTypedPrice = (text: string): boolean => TYPED_PRICE.test(evened(text));
+
 /** A count of visits a referral earns, in figures or in words, which what ops set builds. */
 const TYPED_VISITS =
   /[\d०-९]+ (?:सर्विस )?विज\u093C?िट|\b\d+ (?:service )?visits?\b|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) (?:service )?visits? (?:free|lands?|do(?:es)? not apply)\b/i;

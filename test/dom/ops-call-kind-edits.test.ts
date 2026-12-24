@@ -49,7 +49,7 @@ const version = (number: number, shape: Shape, set: string, approved: string | n
 function kindOf(changes: Partial<Kind> = {}): Kind {
   return {
     ...{ id: "demo_booking", name: "Demo booking", team: "growth", mine: true, retired: null, keeps: false },
-    ...{ used_by: [], held_by: [], history: [], revision: revision() },
+    ...{ used_by: [], held_by: [], history: [], files: [], too_long: null, revision: revision() },
     ...{ live: version(1, LIVE, ASHA, ASHA), draft: version(2, DRAFT, ASHA, null) },
     ...changes,
   };
@@ -74,9 +74,7 @@ const STATUS = new Map([
 const refused = (code: string, fields?: string[]) =>
   Response.json(
     { error: { code, request_id: "r-1", ...(fields === undefined ? {} : { fields }) } },
-    {
-      status: STATUS.get(code) ?? 409,
-    },
+    { status: STATUS.get(code) ?? 409 },
   );
 
 /** The key an answer is kept by: a new one is given none. */
@@ -548,8 +546,11 @@ describe("two people at one kind of call", () => {
     act(at.mine);
     first = discarded;
     await press(copy.save);
-    expect(alerts()).toEqual([`${copy.first.discarded} ${at.again}`]);
-    for (const words of [copy.first.onCalls(at.part), at.reads]) expect(top().textContent).toContain(words);
+    // The draft is gone, so there is nothing for theirs to be in place of, and nothing on calls is new.
+    expect(alerts()).toEqual([`${copy.first.discarded} ${addYours}`]);
+    expect(top().querySelector("section h3")?.textContent).toBe(copy.first.onCalls(at.part));
+    expect(top().textContent).toContain(at.reads);
+    expect(top().querySelector("ins, del")).toBeNull();
   });
 
   it.each(AT_ONCE)("approve only what they read of its $part", async (at) => {
