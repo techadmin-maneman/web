@@ -279,7 +279,7 @@ function OpenedItem(props: Opened & { readonly item: Item; readonly onItem: (ite
           <FileText key={item.versions[0]?.version} text={item.text} look="boxed" />
         )}
         <UsedBy item={item} />
-        <div className={classes(form.group, form.record, styles.rows)}>
+        <div className={classes(form.group, form.record, item.retired === null ? styles.rowsUnder : styles.rows)}>
           <Rows item={item} acts={acts} seesPrices={props.seesPrices} />
         </div>
         {!item.own && !item.hidden && (

@@ -34,6 +34,10 @@
   margin-top: var(--sp-20);
 }
 
+.rowsUnder {
+  margin-top: var(--sp-8);
+}
+
 /* The kinds of call that use an item, in its drawer. */
 .usedBy {
   margin: var(--sp-12) 0 0;
@@ -78,7 +82,7 @@
 }
 
 .last {
-  width: 20%;
+  width: 22%;
 }
 
 /* Under each kind of call, a tick where it uses the item. */
