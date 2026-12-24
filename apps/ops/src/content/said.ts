@@ -34,6 +34,15 @@ export const said = {
       `WhatsApp calls the ${language} promotional, so it isn’t sent. Nothing has changed for clients.`,
     taken: (language: string) => `WhatsApp took back the ${language}. Clients get the old words again.`,
     unread: "The new words can’t be read. Discard them to write others.",
+    /** The same of a message with no words before these, which nobody gets till they pass. */
+    first: {
+      draft: "Nobody gets this message until its words are approved and WhatsApp passes them.",
+      waits: "Nobody gets this message until WhatsApp passes both languages.",
+      refused: (language: string, reason: string | null) =>
+        `WhatsApp refused the ${language}${reason === null ? "" : `: ${reason}`}. Nobody gets this message.`,
+      promotional: (language: string) => `WhatsApp calls the ${language} promotional, so nobody gets this message.`,
+      taken: (language: string) => `WhatsApp took back the ${language}. Nobody gets this message now.`,
+    },
   },
   /** Where a language's words stand with WhatsApp, on its row. */
   stands: {
@@ -86,6 +95,9 @@ export const said = {
     ends_on_detail: "End on words, not a detail.",
     link: "Take the link, number or address out.",
     language: "Keep the English in English and the Hindi in Hindi.",
+    link_space: "Keep {booking link} apart from the words around it.",
+    visit_day: "These words say the visit’s day, and a flow that sends them is about no visit.",
+    stop: "The button that stops messages says that. Call this one something else.",
     locked: "That button can’t be changed.",
     superseded: "Someone changed these words first. Reload to see them as they are now.",
     template_awaiting: "WhatsApp has these words now, so they can’t be changed.",

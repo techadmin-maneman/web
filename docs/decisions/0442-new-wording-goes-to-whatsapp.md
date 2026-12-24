@@ -80,6 +80,10 @@ and the other old.
     others stays in `word_versions` as the record, and no send reads it: MSG91 never did, and the bridge now sends the
     code's text. Growth's cohort messages and the answer to STOP, which are in no flow either, change with a release:
     what was set for them there never reached a client through MSG91.
+14. **A flow is not published while a message in it has new words that are not going out,** a draft and a refusal
+    included ([0444](0444-ops-change-the-flows.md), point 3): what ops read as they publish is what clients get. Giving
+    the words up lets it go. A step whose own words may not go out for another reason too is told of once, by its new
+    words. The version in force goes on sending meanwhile.
 
 ## Consequences
 

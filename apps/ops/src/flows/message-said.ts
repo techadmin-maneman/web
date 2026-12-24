@@ -10,6 +10,9 @@ export type MessageWords = components["schemas"]["MessageWords"];
 
 type Shown = Pick<StepSaid, "look" | "details" | "longest" | "now" | "next" | "changed">;
 
+/** Whether clients get it in any words now: not so one ops wrote until WhatsApp has passed its first. */
+const goesOut = ({ going }: MessageWords): boolean => going.en !== null;
+
 const textIn = (words: MessageWords["going"] | NonNullable<MessageWords["new"]>, language: Language): string | null =>
   words[language]?.text ?? null;
 
@@ -45,21 +48,22 @@ export function standsOf(message: MessageWords): Pick<StepSaid, "note" | "opensO
   const { standing, new: next } = message;
   if (standing === "unreadable") return { note: warning(copy.notes.unread) };
   if (standing === null || next === null) return { note: null };
+  const notes = goesOut(message) ? copy.notes : copy.notes.first;
   const over = overIn(message);
   if (over !== null) {
     const { language, status, reason } = over;
     const name = copy.languages[language];
     const says: Record<Over, string> = {
-      refused: next.went_out === null ? copy.notes.refused(name, reason) : copy.notes.taken(name),
-      promotional: copy.notes.promotional(name),
+      refused: next.went_out === null ? notes.refused(name, reason) : notes.taken(name),
+      promotional: notes.promotional(name),
       not_received: copy.notes.lost(name),
     };
     return { note: warning(says[status]), opensOn: language };
   }
-  if (standing !== "draft") return { note: { tone: "info", words: copy.notes.waits } };
+  if (standing !== "draft") return { note: { tone: "info", words: notes.waits } };
   if (next.hi === null) return { note: warning(copy.approve.missing) };
   const [en, hi] = [changedIn(message, "en"), changedIn(message, "hi")];
-  if (en === hi) return { note: { tone: "info", words: copy.notes.draft } };
+  if (en === hi) return { note: { tone: "info", words: notes.draft } };
   const names = [copy.languages.en, copy.languages.hi] as const;
   return { note: warning(en ? copy.notes.one(names[0], names[1]) : copy.notes.one(names[1], names[0])) };
 }
@@ -99,6 +103,14 @@ export function backAsks({ history, standing }: MessageWords): string {
 
 export const hasBoth = ({ new: next }: MessageWords): boolean =>
   (next?.en ?? null) !== null && (next?.hi ?? null) !== null;
+
+/** Whether its new words may be let go: the only words a message has stay, unless nobody can read them. */
+export const mayLetGo = (message: MessageWords): boolean =>
+  message.standing === "unreadable" || (message.standing !== null && goesOut(message));
+
+/** Whether a test may go, in the words going out: new ones are tried once WhatsApp has passed them. */
+export const mayTry = (message: MessageWords): boolean =>
+  goesOut(message) && (message.standing === null || message.standing === "unreadable");
 
 /** Whether they wait on an approval of ours: a draft, or ones that never reached WhatsApp. */
 export const isToApprove = ({ standing }: MessageWords): boolean => standing === "draft" || standing === "not_received";

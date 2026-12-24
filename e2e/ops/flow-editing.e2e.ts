@@ -2,7 +2,7 @@
 // switched off and on, and what is added to it. Every flow, person and count is made up.
 
 import type { Locator, Page, Route } from "@playwright/test";
-import { fallAdded, fallChanged, fallRemoved, OWN, removed } from "../../apps/ops/src/flows/flow-edit.ts";
+import { fallAdded, fallChanged, fallRemoved, OWN, removed, waitAdded } from "../../apps/ops/src/flows/flow-edit.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, empty, fails, json, type Answers } from "./fixtures.ts";
@@ -12,7 +12,7 @@ import { expectSending, heldBack } from "./form-drawer.ts";
 import { drawers, editing as words, supersededBy } from "../../apps/ops/src/content/flow-drawers.ts";
 import { flowChanges } from "../../src/policy/flow-diff.ts";
 import { FlowDefinition } from "../../src/policy/flows.ts";
-import { flowPage, flows, steps } from "../../apps/ops/src/content/flows.ts";
+import { CHANGES, flowPage, flows, steps } from "../../apps/ops/src/content/flows.ts";
 import { said } from "../../apps/ops/src/content/said.ts";
 import { DISMISS, EDITING } from "../../packages/ui/words.ts";
 
@@ -264,6 +264,27 @@ async function scrollsAround(page: Page): Promise<number> {
 test("fits the window under a draft, so that the canvas alone scrolls", async ({ page }) => {
   await page.setViewportSize(LAPTOP);
   await open(page, drafted());
+  expect(await scrollsAround(page)).toBeLessThanOrEqual(0);
+});
+
+test("fits the window where a wait far down is out of order, which it says aloud alone", async ({ page }) => {
+  await page.setViewportSize(LAPTOP);
+  const flow = drafted();
+  const read = {
+    id: flow.id,
+    definition: FlowDefinition.parse(flow.versions[0]?.definition),
+    links: [],
+    reminder_hour: 18,
+  };
+  // Three more, one under another, on the way everyone goes: a path's own are held by the path.
+  const definition = ["added_wait_1", "added_wait_2", "added_wait_3"].reduce((was, id) => {
+    const wait = { id, counted: { side: "after", moment: "visit" }, past: "on", unit: "days", many: 2 } as const;
+    return waitAdded({ ...read, definition: was }, "two_days", wait) ?? was;
+  }, read.definition);
+  const changed = { definition, swapped: [{ step: "added_wait_1", before: "week_none" }], problems: ["Out of order"] };
+  await open(page, { ...flow, versions: flow.versions.map((each, n) => (n === 0 ? { ...each, ...changed } : each)) });
+  const said = at(page, "added_wait_1").getByText(flowPage.isSwapped);
+  expect(await said.evaluate((words) => words.getBoundingClientRect().top)).toBeGreaterThan(LAPTOP.height);
   expect(await scrollsAround(page)).toBeLessThanOrEqual(0);
 });
 
@@ -549,4 +570,21 @@ test("only reads a message's words, new and past, for a Care manager", async ({ 
   await at(page, "follow_up").click();
   await expect(drawer).toContainText("how was the demo?");
   await expect(drawer.getByRole("button")).toHaveCount(1);
+});
+
+test("offers no two places that read alike to a fall-off, new or there already", async ({ page }) => {
+  const readAlike = async (drawer: Locator) => {
+    const names = (await box(drawer, drawers.theyGoTo).locator("option").allTextContents()).filter(Boolean);
+    expect(names.length).toBeGreaterThan(3);
+    return names.filter((name, at) => names.indexOf(name) !== at);
+  };
+  await open(page, OPEN);
+  await add(page, "fall");
+  expect(await readAlike(drawerOf(page, words.add.fall))).toEqual([]);
+  await page.reload();
+  await at(page, "path:going_ahead:0").getByRole("button").first().click();
+  await drawerOf(page, drawers.titles.path).getByRole("button", { name: CHANGES.own_patch_unmarked }).click();
+  const drawer = drawerOf(page, drawers.titles.fall);
+  await button(drawer, `Change ${drawers.theyGoTo}`).click();
+  expect(await readAlike(drawer)).toEqual([]);
 });

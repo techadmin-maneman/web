@@ -8,7 +8,7 @@ import { useCallback, useState } from "react";
 import { said as copy } from "../content/said.ts";
 import { useAccess } from "../lib/access.ts";
 import { staffName, whoWords } from "../lib/who.ts";
-import { hasBoth, lastSet, type MessageWords } from "./message-said.ts";
+import { hasBoth, lastSet, mayLetGo, mayTry, type MessageWords } from "./message-said.ts";
 import { messageWordsApi as api } from "./message-words-api.ts";
 import type { Language } from "./said.ts";
 import { useOutcome } from "./useOutcome.ts";
@@ -101,12 +101,10 @@ export function useMessageWords(message: string, reread: () => Promise<void>) {
     late,
     keep: mayKeep && mayCall("PATCH /api/message-words/{message}") ? keep : null,
     approve: canApprove ? approve : null,
-    discard: isOpen && standing !== null && mayCall("POST /api/message-words/{message}/give-up") ? discard : null,
+    discard: isOpen && mayLetGo(words) && mayCall("POST /api/message-words/{message}/give-up") ? discard : null,
     goBack:
       isOpen && words.going.revision !== null && mayCall("POST /api/message-words/{message}/go-back") ? goBack : null,
-    // New words are tried once WhatsApp has passed them; till then a test would go in the old.
-    mayTest:
-      isOpen && (standing === null || standing === "unreadable") && mayCall("POST /api/message-words/{message}/test"),
+    mayTest: isOpen && mayTry(words) && mayCall("POST /api/message-words/{message}/test"),
     // Approved or discarded by someone else meanwhile, there is nothing left to approve.
     isApproving: isApproving && canApprove,
     openApproval: (isOn: boolean) => {

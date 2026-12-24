@@ -13,6 +13,7 @@ import type { PublishFault } from "../../../src/policy/flow-checks.ts";
 import type { FlowChange } from "../../../src/policy/flow-diff.ts";
 import type { FlowDefinition, FlowStep } from "../../../src/policy/flows.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { added } from "../messages/own-message-fixtures.ts";
 import { words } from "../messages/wording-fixtures.ts";
 import { post } from "../ops/staff-fixtures.ts";
 import { changedDuring } from "./timed-pass.ts";
@@ -289,6 +290,17 @@ it("is not published with a message ops wrote whose words no one has approved, t
   expect(draft_state).toMatchObject({ faults });
   const by = { id: "after", actor: { kind: "staff", id: "ops@example.com" }, now: NOW, requestId: "test" } as const;
   expect(await publishDraft(env.DB, { ...by, based_on: mark }, createLogger())).toEqual({ kind: "faults", faults });
+});
+
+it("tells once of a step whose own words are new and may not go out yet, by where the new ones stand", async () => {
+  const own = await added();
+  await write("draft", (await read()).mark, waits(definitionOf(await read()), "two_days", 3));
+  await env.DB.prepare(
+    "UPDATE flow_versions SET definition = json_replace(definition, (SELECT fullkey || '.template' FROM json_each(definition, '$.steps') WHERE value ->> '$.id' = 'nudge'), ?1) WHERE flow_id = 'after' AND version >= 2",
+  )
+    .bind(own)
+    .run();
+  expect((await read()).draft_state?.faults).toEqual([{ check: "new_words", step: "nudge", standing: "draft" }]);
 });
 
 describe("a write another came before, between its reads and its own", () => {

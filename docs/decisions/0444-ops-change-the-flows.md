@@ -3,8 +3,9 @@
 - Status: accepted
 - Date: 2026-12-23
 - Topic: Messages and the CRM
-- Amends [0439](0439-the-flow-engine.md) (a flow turned off, the settings its lengths link to, how runs are told apart) and
-  [0440](0440-flows-move-by-events.md) (point 14)
+- Amends [0439](0439-the-flow-engine.md): a flow turned off, the settings its lengths link to, how runs are told apart
+- Amends [0440](0440-flows-move-by-events.md), point 14
+- Amends [0443](0443-messages-and-calls-ops-write.md), point 6, on a flow that is off
 
 ## Context
 
@@ -18,7 +19,8 @@ one, and a mistake must neither send anything nor lose anyone who is part-way.
 2. **Two people cannot write over each other.** Each write names the text it was made from (`based_on`, a hash) and lands
    only while that is still the text; if not, it is refused and the page shows the flow as it now is.
 3. **The server checks again as it publishes:** the waits are in order, launch messages go only to those who said yes, every
-   path and fall-off leads somewhere, WhatsApp has approved every message, and the words ops wrote in it may go out
+   path and fall-off leads somewhere, WhatsApp has approved every message, no message has new words still to go out
+   ([0442](0442-new-wording-goes-to-whatsapp.md), point 14), and the words ops wrote in it may go out
    ([0443](0443-messages-and-calls-ops-write.md)). Nothing is published while one fails.
 4. **What is locked ([0437](0437-locked-flows.md)) is held against the version in force,** at each change and again at
    publishing, and the way to a locked step is locked with it. A message that goes at once may be switched off, never
@@ -33,7 +35,8 @@ one, and a mistake must neither send anything nor lose anyone who is part-way.
    those whose first wait is still to come are in it too: each is entered just before it goes off. On again, it takes
    whoever started meanwhile as well, for the messages still to come, and whom a version published while it was off would
    else pass over (point 15). None goes later than it may, nobody is entered whose run would be closed at once, and nobody
-   stopped starts over. A message that goes at once is asked as it is sent.
+   stopped starts over. A message that goes at once is asked as it is sent. One ops wrote, queued before its flow went off,
+   goes unless ops stopped whoever was in it, by the activity log, though the flow is on again by then.
 9. **A wait is set in its flow and nowhere else.** The check-in days, the credit reminders, the hours to answer a move, the
    own patch nudge and the service reminder's days are gone from Settings; Find a setting leads to the step. The stored
    values stay, as the versions a release brought still link to them. "At risk after the due date" stays in Settings for
@@ -51,7 +54,8 @@ one, and a mistake must neither send anything nor lose anyone who is part-way.
     same way and skips one that is late for them (`src/queues/send-content.ts`). Both read the words themselves, in
     each language, by one list (`src/policy/time-words.ts`), so words that name no time are held to none.
 14. **A run sends one kind of message once a day,** however its steps are ordered. A visit moved has a new run, so the
-    reminder of the evening before is held by the visit: one an evening, whatever hour of the next day it is moved to.
+    reminder of the evening before is held by the visit: one an evening, whatever hour of the next day it is moved to, one
+    ops wrote or the code's. Two on one path are two messages, and both go.
 15. **A longer first wait takes in whoever it makes start before the flow began,** in the one batch that publishes it, so
     both land or neither; for a flow that is off, in the one that switches it on. No other publish does. It takes in
     whoever counts as started at that moment: one who counts again soon after, as a visit booked then is cancelled the

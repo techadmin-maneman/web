@@ -22,7 +22,7 @@ import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
 import { openRuns, type Bind, type Later, type OpenRun, type RunReads } from "./open-runs.ts";
 import { closeRuns, enterRuns, letGoPastLongest, recordResult, writePass, type Starts, type Stood } from "./runs.ts";
 import { servedBy, sourcesOf } from "./served.ts";
-import { messageKindOf, onceBy, type StepKind } from "./step-kinds.ts";
+import { inPlaceOf, messageKindOf, onceBy, type StepKind } from "./step-kinds.ts";
 
 /** How many messages of a kind a pass writes, whichever waits they follow, well inside a cron run's 50 outside calls; one held back takes no place. */
 const PER_PASS = 20;
@@ -99,14 +99,19 @@ export function nowOf(
 ): RunNow {
   const kinds = new Map(flow.steps.map((step) => [step.id, onceBy(step as Action)]));
   const lastOf = (step: string) => run.lastSent.get(kinds.get(step) ?? "") ?? null;
-  // However ops order the steps, a run sends one kind once a day: another step of it wrote the last, today.
-  const wroteToday = (step: string) => {
-    const last = lastOf(step);
-    if (last === null || indiaDate(last) !== indiaDate(now)) return false;
-    if (ONCE_A_VISIT_DAY.has(kinds.get(step) ?? "")) return true;
-    return [...run.now.done].some(
-      ([id, { at }]) => kinds.get(id) === kinds.get(step) && at.getTime() === last.getTime(),
+  const isToday = (at: Date | null) => at !== null && indiaDate(at) === indiaDate(now);
+  /** Whether this run wrote the last of a step's kind. */
+  const isOfRun = (step: string) =>
+    [...run.now.done].some(
+      ([id, { at }]) => kinds.get(id) === kinds.get(step) && at.getTime() === lastOf(step)?.getTime(),
     );
+  const hasAnyToday = [...run.lastSent.values()].some(isToday);
+  const inPlace = hasAnyToday ? inPlaceOf(flow) : new Map<string, readonly string[]>();
+  const wroteToday = (step: string) => {
+    // However ops order the steps, a run sends one kind once a day: another step of it wrote the last, today.
+    if (isToday(lastOf(step)) && (ONCE_A_VISIT_DAY.has(kinds.get(step) ?? "") || isOfRun(step))) return true;
+    // One ops wrote is held by the visit as the code's are: another run, before the visit moved, sent it or one like it.
+    return (inPlace.get(step) ?? []).some((other) => isToday(lastOf(other)) && !isOfRun(other));
   };
   const done = new Map(run.now.done);
   for (const [step, result] of also) done.set(step, { result, at: now });
@@ -116,7 +121,8 @@ export function nowOf(
     sentAt: lastOf,
     gone: (step, came) => {
       const last = lastOf(step);
-      return last !== null && (gone === "ever" || (gone === "since" && last >= came) || wroteToday(step));
+      const isSettled = last !== null && (gone === "ever" || (gone === "since" && last >= came));
+      return isSettled || wroteToday(step);
     },
   };
 }

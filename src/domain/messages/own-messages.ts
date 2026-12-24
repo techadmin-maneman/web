@@ -169,20 +169,21 @@ function inKind(form: TemplateForm | null, kind: OwnMessageKind): TemplateForm |
 export type MessageChanged = { readonly outcome: "changed" | "conflict" | "kind_locked" | "in_use" | "unreadable" };
 
 /**
- * In SQL, whether a flow that is on sends the message ?6, in the version in force or in one before that someone is still
- * in (a run's version is `versionOf`'s, src/domain/flows/runs.ts).
+ * In SQL, whether a flow sends the message ?6: one that is on, in the version in force, or any, in one that someone is
+ * still in, as they finish it though it is off (a run's version is `versionOf`'s, src/domain/flows/runs.ts).
  */
 const IS_SENT_NOW = `EXISTS (SELECT 1 FROM flows f JOIN flow_versions v ON v.flow_id = f.id
     JOIN json_each(v.definition, '$.steps') s
-  WHERE f.is_on = 1 AND s.value ->> '$.template' = ?6 AND s.value ->> '$.off' IS NOT 1
-    AND (v.version = (SELECT MAX(n.version) FROM flow_versions n WHERE n.flow_id = f.id AND n.live_at IS NOT NULL)
+  WHERE s.value ->> '$.template' = ?6 AND s.value ->> '$.off' IS NOT 1
+    AND ((f.is_on = 1 AND v.version = (SELECT MAX(n.version) FROM flow_versions n
+        WHERE n.flow_id = f.id AND n.live_at IS NOT NULL))
       OR EXISTS (SELECT 1 FROM flow_runs r WHERE r.flow_id = f.id AND r.ended_at IS NULL
         AND COALESCE(r.on_version, r.walked_version, r.version) = v.version)))`;
 
 /**
  * Renames a message, or gives it another kind. The kind's consent and WhatsApp's category change with it, so its words
  * of the kind before are let go, those going out included, and stand as a new version, to be approved. A copy of one of
- * the code's keeps that one's kind, and so does one a flow that is on sends: it would have no words to go in.
+ * the code's keeps that one's kind, and so does one a flow still sends: it would have no words to go in.
  */
 export async function changeOwnMessage(
   db: D1Database,
