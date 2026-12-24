@@ -253,6 +253,41 @@ it.each([
   expect(await heard()).toEqual([{ step: "thanks", result: "sent" }]);
 });
 
+const byTheDay = (id: string, after_: string | object) => ({
+  id,
+  kind: "wait",
+  until: { after: after_, by: { days: 1 } },
+  next: "own",
+});
+
+it.each([
+  ["a day after they came", [{ ...first, next: "day" }, byTheDay("day", "trigger")]],
+  [
+    "a day after a message that is off",
+    [
+      { ...first, next: "unsent" },
+      { ...thanks, id: "unsent", off: true, next: "day" },
+      byTheDay("day", { step: "unsent" }),
+    ],
+  ],
+])("has a message on a way that asks nothing of the call, %s", async (_, before) => {
+  const own = {
+    id: "own",
+    kind: "branch",
+    paths: [{ when: [{ fact: "own_patch" }], next: "asked" }],
+    otherwise: "quiet",
+  };
+  await aFlow({ steps: [...before, own, asked, thanks, quiet, end] });
+  await minute(0);
+  await says("dont_call", 1);
+  for (const at of [2, 3, DAY + 1, DAY + 5, 2 * DAY]) await minute(at);
+  expect(line.asked).toEqual([]);
+  expect(await theStep()).toEqual({ state: "done", result: "not_called" });
+  const sent = (await heard()).filter(({ result }) => result === "sent");
+  expect(sent).toEqual([{ step: "quiet", result: "sent" }]);
+  expect(await ended()).toBe("done");
+});
+
 it("goes on by the path a reply takes them to, and has the message both ways come to", async () => {
   const pause = { id: "pause", kind: "wait", until: { after: "trigger", by: { days: 2 } }, next: "quiet" };
   const falls = [{ id: "reply", happens: "replied", next: "pause" }];

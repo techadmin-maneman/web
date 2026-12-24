@@ -340,6 +340,22 @@ describe("a call at a place", () => {
       expect(stands(at("day"), { ...then, steps: oneWay })).toMatchObject({ open: ["write", "day"], ended: null });
     });
 
+    it("goes by a check's way that asks nothing of the call, though its other way does", () => {
+      const patch = { ...asked, id: "patch", paths: [{ when: [{ fact: "own_patch" }], next: "asked" }] };
+      const words = [says("write", "end"), says("tried", "end")];
+      const off = { ...says("day", "from_it"), off: true };
+      const fromIt = { ...day, id: "from_it", until: { after: { step: "day" }, by: { days: 1 } }, next: "patch" };
+      const flows = [
+        { steps: stepsOf({ ...day, next: "patch" }, patch, asked, ...words), by: "day" },
+        { steps: stepsOf(off, fromIt, patch, asked, ...words), by: "from_it" },
+      ];
+      for (const { steps, by } of flows) {
+        const then = { steps, now: later(3000), done: { ...not("first"), day: ["not_sent", later(61)] as const } };
+        expect(stands(at(by), then)).toMatchObject({ open: ["tried", by], ended: null });
+        expect(stands(at(by), { ...then, facts: ["own_patch"] })).toMatchObject({ open: ["write", by], ended: null });
+      }
+    });
+
     it("goes on past a wait to the check that asks it, and by that check's way from there", () => {
       expect(problemsOf(FlowDefinition.parse({ ...LEAD, falls: [], steps: CHECKED }))).toEqual([]);
       const steps = { steps: CHECKED, done: not("first") };
