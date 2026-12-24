@@ -3,7 +3,6 @@
 // only to one that reaches the client, about the same visit on the same day. A flow ops made may start anew as a visit is
 // moved, and then its own earlier run counts too.
 
-import type { MessageKind } from "../../config/message-kinds.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
 import { addDays, indiaDate } from "../../lib/india-time.ts";
 import { offsetOf, type ValueOf } from "../../policy/flow-times.ts";
@@ -12,10 +11,7 @@ import type { OpenRun } from "./open-runs.ts";
 import { isPromotionSql } from "./promotions.ts";
 import { versionOf } from "./runs.ts";
 import { definitionOf } from "./sharing.ts";
-import { isPromotional, messageKindOf } from "./step-kinds.ts";
-
-/** The message that tells of tomorrow's visit: a second says nothing new, though ops keep both flows on. */
-const REMINDER = "visit_reminder" satisfies MessageKind;
+import { messageKindOf, REMINDER, tellsOfVisit } from "./step-kinds.ts";
 
 /** How long one WhatsApp took may still be refused by it, in minutes: until then, or its delivery, it holds as one queued. */
 const REFUSED_WITHIN = 5;
@@ -91,11 +87,14 @@ export class RemindedToday {
     const stands = indiaDate(visit);
     // One that goes late, as the other was still queued, is of the evening it was for.
     const evenings = [indiaDate(now), ...days.map((from) => addDays(stands, from))];
-    // The same step is the same message. Another flow's is as good but for one that promotes, which tells of no visit, and
-    // where ops keep both flows on.
+    // The same step is the same message. Another flow's is as good where both tell of the visit, or are one of the code's,
+    // unless ops keep both flows on.
     const repeats = ({ kind, own, together, promotes, ...told }: Told): boolean => {
       if (kind === REMINDER && reminds) return true;
-      return own === 1 ? told.step === step.id : together === 0 && promotes === 0 && !isPromotional(step);
+      if (own === 1) return told.step === step.id;
+      const tells = kind === REMINDER || (kind === "flow_message" && promotes === 0);
+      const isSame = kind !== "flow_message" && kind === messageKindOf(step);
+      return together === 0 && (isSame || (tells && tellsOfVisit(step)));
     };
     const same = (await this.#told).filter(
       ({ kind, stood, ...told }) =>

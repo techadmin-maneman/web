@@ -10,6 +10,7 @@ import { PERSON_LIMITS } from "../../policy/person-limits.ts";
 import { queueFlowMessages } from "../messages/queued-messages.ts";
 import { promotionsSince, promotionsSql } from "./promotions.ts";
 import { NO_PLACE, placeSet, stepOf, versionOf } from "./run-places.ts";
+import { tellsOfVisitSql } from "./step-kinds.ts";
 
 export { leftOf, NO_PLACE, placeSet, stepOf, versionOf } from "./run-places.ts";
 
@@ -55,16 +56,20 @@ const LEADS_ON = "next.key IN ('next', 'if_past', 'if_none', 'otherwise') AND ne
 /** Whether the step `w` is a wait of days before the visit: one of hours leaves a visit moved to the flow that is on. */
 const DAYS_BEFORE = "(w.value ->> '$.until.before' = 'visit' AND w.value -> '$.until.by.days' IS NOT NULL)";
 
-/** Whether the run `o`, on the version `fv`, is before such a wait still, wherever the visit is moved. */
+/**
+ * Whether the run `o`, on the version `fv`, is before such a wait still, wherever the visit is moved, and that leads at
+ * once to a message that tells of the visit: `eve` is whether the last wait on the way was one.
+ */
 const waitsForVisit = (o: string): string =>
-  `(${o}.ended_at IS NULL AND EXISTS (WITH RECURSIVE ahead (id) AS (
-      SELECT COALESCE(${stepOf(o)}, fv.definition ->> '$.steps[0].id')
-      UNION SELECT next.atom FROM ahead JOIN json_each(fv.definition, '$.steps') stood ON stood.value ->> '$.id' = ahead.id
-        JOIN json_tree(stood.value) next ON ${LEADS_ON})
-    SELECT 1 FROM ahead JOIN json_each(fv.definition, '$.steps') w ON w.value ->> '$.id' = ahead.id
-    WHERE ${DAYS_BEFORE}))`;
+  `(${o}.ended_at IS NULL AND EXISTS (WITH RECURSIVE ahead (id, eve) AS (
+      SELECT COALESCE(${stepOf(o)}, fv.definition ->> '$.steps[0].id'), 0
+      UNION SELECT next.atom, IIF(w.value ->> '$.kind' = 'wait', ${DAYS_BEFORE}, ahead.eve)
+        FROM ahead JOIN json_each(fv.definition, '$.steps') w ON w.value ->> '$.id' = ahead.id
+        JOIN json_tree(w.value) next ON ${LEADS_ON})
+    SELECT 1 FROM ahead JOIN json_each(fv.definition, '$.steps') told ON told.value ->> '$.id' = ahead.id
+    WHERE ahead.eve AND ${tellsOfVisitSql("told")}))`;
 
-/** Whether it has done what such a wait leads to at once since `since`, but for a message that never went. */
+/** Whether it has told of the visit since `since`, by what such a wait leads to at once, but for one that never went. */
 const toldOfVisit = (o: string, since: string): string =>
   `EXISTS (WITH RECURSIVE led (id) AS (
       SELECT w.value ->> '$.next' FROM json_each(fv.definition, '$.steps') w WHERE ${DAYS_BEFORE}
@@ -72,14 +77,15 @@ const toldOfVisit = (o: string, since: string): string =>
           ON went.value ->> '$.id' = led.id AND went.value ->> '$.kind' <> 'wait'
         JOIN json_tree(went.value) next ON ${LEADS_ON})
     SELECT 1 FROM led JOIN flow_steps_done d ON d.run_id = ${o}.id AND d.step = led.id
+      JOIN json_each(fv.definition, '$.steps') told ON told.value ->> '$.id' = led.id AND ${tellsOfVisitSql("told")}
     WHERE d.at >= ${since} AND d.result NOT IN ('not_sent', 'failed') AND NOT EXISTS (
       SELECT 1 FROM outbound_messages m WHERE m.id = d.made_id AND m.state IN ('skipped', 'failed')))`;
 
 /**
- * Whether the start `s` is a visit moved that the run `o` of a flow ops made goes on with: one whose wait before the visit
+ * Whether the start `s` is a visit moved that the run `o` of a flow ops made goes on with: one whose reminder of the visit
  * was still to come as it was moved follows it wherever that is (./following-visits.ts), though it took an earlier move
- * alone. One past that wait tells nothing of the new time, so leaves the move to others, and so does one whose version
- * starts by no move, or one its client was taken out of. A visit moved is one booked to a flow a release brought that has
+ * alone. One past it, or that has none, tells nothing of the new time, so leaves the move to others, and so does one whose
+ * version starts by no move, or one its client was taken out of. A visit moved is one booked to a flow a release brought that has
  * had no run of it (./visit-day.ts).
  */
 const followsMove = (o: string, s: string): string =>

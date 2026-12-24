@@ -36,18 +36,20 @@ const before = (days: number, template: string, next = "end") => [
 /** Where a message ops wrote is named, once it is there to be. */
 const OWN = "own_message";
 const STEPS = {
-  "a day before": [...before(1, "first_check_in_v1"), END],
-  "a day before, in words ops wrote": [...before(1, OWN), END],
+  "a day before": [...before(1, OWN), END],
   "a day before, in words that promote": [...before(1, OWN), END],
   "a day before, in our reminder's words": [...before(1, "visit_reminder_v1"), END],
+  "a day before, asking for a review": [...before(1, "review_request_v1"), END],
+  "a day before, asking them to refer": [...before(1, "referral_nudge_v1"), END],
+  "a day before, asking how it goes": [...before(1, "first_check_in_v1"), END],
   "a day before, and once after it": [
-    ...before(1, "first_check_in_v1", "after"),
+    ...before(1, OWN, "after"),
     wait("after", { after: "visit", by: { days: 1 } }, "thanks"),
     tell("thanks", "second_check_in_v3", "end"),
     END,
   ],
   "a day before, and two hours before": [
-    ...before(1, "first_check_in_v1", "hours"),
+    ...before(1, OWN, "hours"),
     wait("hours", { before: "visit", by: { hours: 2 } }, "soon"),
     tell("soon", "second_check_in_v3", "end", "any_time"),
     END,
@@ -57,7 +59,7 @@ const STEPS = {
     tell("tell", "visit_reminder_v1", "end", "any_time"),
     END,
   ],
-  "three days before": [...before(3, "first_check_in_v1"), END],
+  "three days before": [...before(3, OWN), END],
   "three hours after it was booked or moved": [
     wait("hours", { after: "trigger", by: { hours: 3 } }, "tell"),
     tell("tell", "first_check_in_v1", "end", "any_time"),
@@ -202,7 +204,6 @@ const MOVES: readonly (readonly [string, readonly Told[], (told: Told) => { at: 
     "moved before the other tells of it",
     [
       "a day before",
-      "a day before, in words ops wrote",
       "a day before, and once after it",
       "three days before",
       "three hours after it was booked or moved",
@@ -249,8 +250,8 @@ describe("a visit another flow held as the Visit day went on again", () => {
   });
 
   it.each(
-    (["a day before", "a day before, in our reminder's words", "a day before, in words ops wrote"] as const).flatMap(
-      (told) => FATES.flatMap((fate) => ORDERS.map((order) => [told, fate, order] as const)),
+    (["a day before", "a day before, in our reminder's words"] as const).flatMap((told) =>
+      FATES.flatMap((fate) => ORDERS.map((order) => [told, fate, order] as const)),
     ),
   )("is told of once where both hold it: %s, its message %s, %s", async (told, fate, order) => {
     await bothHold(told);
@@ -277,11 +278,27 @@ describe("a visit another flow held as the Visit day went on again", () => {
     expect(await dropped(6)).toEqual(["not_sent"]);
   });
 
-  it.each(ORDERS)("is told of by the Visit day though the other's promotes that evening, %s", async (order) => {
-    await aConsent(WHO, { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1" });
-    await bothHold("a day before, in words that promote");
-    await evening(START - DAY + 4 * HOUR, ["sent", 1], order);
-    expect((await reached(0)).toSorted()).toEqual(["day", "two"]);
+  describe.each([
+    "a day before, in words that promote",
+    "a day before, asking for a review",
+    "a day before, asking them to refer",
+    "a day before, asking how it goes",
+  ] as const)("is told of by the Visit day though the other has another message that evening: %s", (told) => {
+    beforeEach(() => aConsent(WHO, { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1" }));
+
+    it.each(ORDERS)("where both hold it, %s", async (order) => {
+      await bothHold(told);
+      await evening(START - DAY + 4 * HOUR, ["sent", 1], order);
+      expect((await reached(0)).toSorted()).toEqual(["day", "two"]);
+    });
+
+    it.each(ORDERS)("where the other held it as it was moved, %s", async (order) => {
+      await handedBack(told, "off");
+      await move(START, START + DAY, 5);
+      await looks(later(6));
+      await evening(START + 4 * HOUR, ["sent", 1], order);
+      expect((await reached(5)).toSorted()).toEqual(["day", "two"]);
+    });
   });
 
   // One no other flow would take: a message refused is Care's to see, as it is of any flow.

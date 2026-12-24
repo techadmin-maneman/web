@@ -27,17 +27,18 @@ export const run = (sql: string, ...values: unknown[]) =>
 
 /** What starts a flow while it has not the start both may have: nobody here comes by it. */
 const ANOTHER = "no_show_ruled";
-/** A flow a visit moved starts waits for the visit, so that it follows one moved again. */
+/** A flow a visit moved starts reminds of the visit, so that it follows one moved again. */
 const VISITS = ["visit_moved", ANOTHER];
+const REMINDS = [
+  { id: "day", kind: "wait", until: { before: "visit", by: { days: 1 }, at: "18:00" }, next: "remind" },
+  { id: "remind", kind: "message", template: "visit_reminder_v1", goes: "any_time", late: "any", next: "end" },
+];
 const defined = (event: string, often: Often) => ({
   ...{ starts: [{ event, often }], only_for: [], leaves: [], falls: [] },
   steps: [
-    {
-      ...{ id: "day", kind: "wait", next: "end" },
-      until: VISITS.includes(event)
-        ? { before: "visit", by: { days: 1 }, at: "18:00" }
-        : { after: "trigger", by: { days: 1 } },
-    },
+    ...(VISITS.includes(event)
+      ? REMINDS
+      : [{ id: "day", kind: "wait", until: { after: "trigger", by: { days: 1 } }, next: "end" }]),
     { id: "end", kind: "end", outcome: "done" },
   ],
 });

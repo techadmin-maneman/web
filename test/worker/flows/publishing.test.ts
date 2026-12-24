@@ -17,6 +17,7 @@ import { markDatabase } from "../basics.ts";
 import { aConsent, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { request } from "../helpers.ts";
+import { aboutTheirVisit, added, passAll } from "../messages/own-message-fixtures.ts";
 import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 import { FIGURES, passOf as serve } from "./timed-pass.ts";
 
@@ -253,7 +254,11 @@ describe("two flows with one start", () => {
         ...defined(["visit_moved"]),
         starts: [{ event: "visit_moved", often }],
         steps: [
-          { id: "eve", kind: "wait", until: { before: "visit", by: { days: 1 }, at: "20:00" }, next: "end" },
+          { id: "eve", kind: "wait", until: { before: "visit", by: { days: 1 }, at: "20:00" }, next: "tell" },
+          {
+            ...{ id: "tell", kind: "message", template: "visit_reminder_v1", next: "end" },
+            ...{ goes: "any_time", late: "any" },
+          },
           { id: "end", kind: "end", outcome: "done" },
         ],
       });
@@ -314,12 +319,14 @@ describe("two flows with one start", () => {
       ["by the one in its place, where that does", "off", ["day", "two"], ["day"]],
       ["by each, where ops keep both on", "on", ["two", "day"], ["day", "two"]],
     ] as const)("is reminded of once an evening, %s", async (_, stays, order, reminds) => {
+      const own = await added(aboutTheirVisit());
+      await passAll(own);
       const definition = FlowDefinition.parse({
         ...defined(["visit_booked"]),
         steps: [
           { id: "eve", kind: "wait", until: { before: "visit", by: { days: 1 } }, next: "tell" },
           {
-            ...{ id: "tell", kind: "message", template: "first_check_in_v1", next: "end" },
+            ...{ id: "tell", kind: "message", template: own, next: "end" },
             ...{ goes: "from_reminder_hour", late: "any" },
           },
           { id: "end", kind: "end", outcome: "done" },
@@ -344,7 +351,7 @@ describe("two flows with one start", () => {
         steps: [
           { id: "ahead", kind: "wait", until: { before: "visit", by: { days: 1 } }, next: "tell" },
           {
-            ...{ id: "tell", kind: "message", template: "first_check_in_v1", next: "end" },
+            ...{ id: "tell", kind: "message", template: "visit_reminder_v1", next: "end" },
             ...{ goes: "from_reminder_hour", late: "any" },
           },
           { id: "end", kind: "end", outcome: "done" },
