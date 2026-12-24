@@ -226,6 +226,31 @@ export const ENDS = withVersion({
   definition: { ...DEFINITION, falls: [{ id: "lost", happens: "demo_lost", next: "end" }], asides: [] },
 });
 
+/** The same flow with a check on how its call ended, one person being called and two whose numbers wait for a yes. */
+export const FOR_YES: Flow = {
+  ...withVersion({
+    definition: {
+      ...DEFINITION,
+      steps: [
+        ...DEFINITION.steps.map((step) =>
+          step.id === "ring" && step.kind === "call" ? { ...step, next: "ended", if_none: "ended" } : step,
+        ),
+        {
+          id: "ended",
+          kind: "branch",
+          paths: [
+            { when: [{ step: "ring", result: "done" }], next: "two_days" },
+            { when: [{ step: "ring", result: "not_called" }], next: "end" },
+          ],
+          otherwise: "two_days",
+        },
+      ],
+    },
+  }),
+  waiting: { few_hours: 1, ring: 3, week_none: 2 },
+  awaiting_yes: { ring: 2 },
+};
+
 /** The same flow with the message of its folded path on, and waiting for WhatsApp. */
 export const WITH_WHATSAPP: Flow = {
   ...withVersion({

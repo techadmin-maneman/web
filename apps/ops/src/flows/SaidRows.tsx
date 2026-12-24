@@ -3,7 +3,6 @@
 import { Badge } from "@maneman/ui/Badge";
 import { MessagePreview } from "@maneman/ui/MessagePreview";
 import { ReadRow } from "@maneman/ui/RecordRows";
-import { textLinkLook } from "@maneman/ui/TextLink";
 import form from "@maneman/ui/forms.module.css";
 import type { FlowStep } from "@rules/policy/flows.ts";
 import type { ReactNode } from "react";
@@ -96,14 +95,14 @@ function ForYesRow({ page, id }: { page: FlowPage; id: string }) {
   const people = page.flow.awaiting_yes[id] ?? 0;
   if (people === 0) return null;
   const value = (
-    <span className={styles.over}>
+    <>
       {copy.forYes(people)}
       {mayCall("GET /api/call-asks/{id}") && (
-        <OpsLink to="/tasks" className={textLinkLook({ tight: true })}>
-          {copy.openTasks}
-        </OpsLink>
+        <span className={styles.sub}>
+          <OpsLink to="/tasks">{copy.openTasks}</OpsLink>
+        </span>
       )}
-    </span>
+    </>
   );
   return <ReadRow label={copy.waitingNow} value={value} />;
 }
