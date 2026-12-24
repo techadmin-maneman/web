@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { serveCalls } from "../../../src/domain/calls/placing-calls.ts";
 import { beginAfter } from "../../../src/domain/flows/after-messages.ts";
 import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
+import { moveTold } from "../../../src/domain/flows/moving.ts";
 import { passOf } from "../../../src/domain/flows/timed.ts";
 import { EVENING_BEFORE } from "../../../src/domain/flows/visit-day.ts";
 import type { MessageKind } from "../../../src/config/message-kinds.ts";
@@ -167,6 +168,25 @@ describe("after a visit is called off", () => {
     expect(await runs()).toMatchObject([{ step: "next_day" }]);
     await minuteAt(16 * HOUR + 1);
     expect(await runs()).toMatchObject([{ outcome: "nothing_sent" }]);
+  });
+
+  it("ends by a fall-off of the whole flow, once they book again", async () => {
+    const wait = { ...NEXT_DAY, next: "end" };
+    const falls = [{ id: "fall-1", happens: "next_visit_booked", next: "end_nothing" }] as const;
+    await opsPublish(
+      "moves",
+      (was) => {
+        const now = withSteps(was, "cancelled", [wait, { id: "end_nothing", kind: "end", outcome: "nothing_sent" }]);
+        return FlowDefinition.parse({ ...now, falls });
+      },
+      later(-HOUR),
+    );
+    await sent("m1");
+    await minuteAt(1);
+    expect(await runs()).toMatchObject([{ step: "next_day", outcome: null }]);
+    await visit({ id: "v2", window_start: later(72 * HOUR).toISOString(), first_seen_at: later(5).toISOString() });
+    await moveTold({ db: env.DB, now: later(6), log: createLogger() }, () => Promise.resolve(FIGURES));
+    expect(await runs()).toMatchObject([{ outcome: "left" }]);
   });
 
   it("goes by whether they have booked since", async () => {
