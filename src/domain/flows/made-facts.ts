@@ -5,6 +5,7 @@ import { statusIn, statusNotIn, VISIT_CALLED_OFF, VISIT_LIVE } from "../../confi
 import { indiaDate } from "../../lib/india-time.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import type { MadeFact } from "../../policy/flow-starts.ts";
+import { STARTS_OF_STANDING } from "../../policy/flow-words.ts";
 import type { FLOW_AUDIENCE, OnlyFor } from "../../policy/flows.ts";
 import { peopleOnLinkSql } from "../attribution/person-link.ts";
 import { paidNotBooked } from "../booking/hold-stages.ts";
@@ -32,9 +33,12 @@ export const VISIT_JOIN = `LEFT JOIN appointments a ON a.deleted_at IS NULL AND 
 const isReplacedSql = (a: string): string =>
   `EXISTS (SELECT 1 FROM visit_changes c WHERE c.appointment_id = ${a}.id AND c.kind = 'replaced')`;
 
-/** Whether the run `r` is about a visit ahead that another took the place of: it has nothing more to say or ask. */
+/** Whether what started the run `r` is about a visit that stood then. */
+export const isOfStandingSql = (r: string): string => `${r}.event IN ('${STARTS_OF_STANDING.join("', '")}')`;
+
+/** Whether the run `r` is about a visit that another took the place of: it has nothing more to say or ask. */
 export const isOfReplacedSql = (r: string): string =>
-  `(${r}.event IN ('visit_booked', 'visit_moved', 'move_proposed') AND ${r}.subject_kind = 'appointment'
+  `(${isOfStandingSql(r)} AND ${r}.subject_kind = 'appointment'
     AND EXISTS (SELECT 1 FROM visit_changes c WHERE c.appointment_id = ${r}.subject_id AND c.kind = 'replaced'))`;
 
 /** Another visit of theirs, `o`: still to happen, after the one the run is about, or booked since the run started. */

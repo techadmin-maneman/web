@@ -65,9 +65,10 @@ promoted to by each.
    message is no reminder: it neither counts as another flow's reminder nor gives way to one, and has the day's limit. One
    of the code's messages, whatever it says, gives way to the same one of another flow's that evening.
    As a message ops wrote is sent, it is dropped where a later run of its flow about the same thing has said it since, and
-   where a visit that was booked or moved is called off by then, unless its step is one the flow comes to by that: a
-   fall-off, or the way a check before it takes where the visit was called off. The code's messages in a flow of ops' own
-   are dropped so too.
+   where the visit it is about is called off by then, unless its step is one the flow comes to by that: a fall-off, or the
+   way a check before it takes where the visit was called off, and every later check of the same takes then. A flow that
+   starts from a visit cancelled, a client not home, or a ruling on either is of a visit that did not happen, so nothing
+   of it is dropped for that. The code's messages in a flow of ops' own are dropped so too.
    A visit that takes another's place, as a late move makes, is the same visit: one reminder of the old holds the new. So
    the first is not called off, whatever its row says: in a flow of ops' own its run ends and says nothing more, and the
    new one starts the flow as a visit moved.

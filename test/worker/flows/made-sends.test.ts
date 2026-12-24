@@ -273,6 +273,66 @@ describe("a message ops wrote, in a flow ops made", () => {
       expect(await sent(message, 1)).toMatchObject({ state: "skipped", why: "its visit was called off" });
     });
 
+    it.each(["move_proposed", "technician_running_late"] as const)(
+      "does not go where %s started the flow",
+      async (event) => {
+        await aFlow("ready", event, await passed(aboutTheirVisit()));
+        await booked({ first_seen_at: later(-DAY).toISOString() });
+        const said = { appointment_id: "v", technician_id: "t1", created_at: later(-1).toISOString() };
+        const until = later(TOMORROW).toISOString();
+        const asked = {
+          date: "2026-09-25",
+          window_label: "morning",
+          reason: "client_asked",
+          proposed_by: "ops@localhost",
+        };
+        await (event === "move_proposed"
+          ? writeRow("move_proposals", { id: "m", ...said, ...asked, expected_start: until, expires_at: until }, {})
+          : writeRow(
+              "technician_updates",
+              { id: "w", ...said, written_at: said.created_at, preset: "running_late" },
+              {},
+            ));
+        const [message = ""] = await looks();
+        await calledOff();
+        expect(await sent(message, 1)).toMatchObject({ state: "skipped", why: "its visit was called off" });
+      },
+    );
+
+    const CALLED_OFF = { fact: "visit_cancelled" };
+    const STANDS = { not: "visit_cancelled" };
+    const check = (id: string, paths: readonly (readonly [object, string])[], otherwise: string) => ({
+      ...{ id, kind: "branch", otherwise },
+      paths: paths.map(([when, next]) => ({ when: [when], next })),
+    });
+    // The visit is called off once the message, which is for one that stands, is queued.
+    it.each([
+      ["asks twice", check("asks", [[CALLED_OFF, "again"]], "again"), [check("again", [[CALLED_OFF, "end"]], "say")]],
+      [
+        "asks twice, the second time whether it stands",
+        check("asks", [[CALLED_OFF, "again"]], "again"),
+        [check("again", [[STANDS, "say"]], "end")],
+      ],
+      [
+        "asks something else before whether it stands",
+        check(
+          "asks",
+          [
+            [{ not: "own_patch" }, "say"],
+            [STANDS, "end"],
+          ],
+          "end",
+        ),
+        [],
+      ],
+    ])("does not go where the flow %s", async (_what, first, also) => {
+      await aFlow("ready", "visit_booked", "first_check_in_v1", "the day before", { first, also });
+      await booked();
+      const [message = ""] = await looks();
+      await calledOff();
+      expect(await sent(message, 1)).toMatchObject({ state: "skipped", why: "its visit was called off" });
+    });
+
     it("goes by the way the flow has for one that was not left standing", async () => {
       const first = {
         ...{
