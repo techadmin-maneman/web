@@ -1,4 +1,4 @@
-// What is late, overdue or not done is in the error's red on every console screen, and what waits or runs low in amber:
+// What is late, overdue, not done, expired or below zero is in the error's red on every console screen, and what waits or runs low in amber:
 // the two tones are two colours, so the wrong one tells ops the wrong thing.
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -14,8 +14,10 @@ const lines = readdirSync(SCREENS, { recursive: true, encoding: "utf8" })
       .map((line) => `${file}: ${line.trim()}`),
   );
 
-it("draws nothing late, overdue or not done in the tone of what waits", () => {
-  expect(lines.filter((line) => /\b(is)?(late|overdue|terminated)\b(?!.*"error").*"warning"/i.test(line))).toEqual([]);
+it("draws nothing late, overdue, not done, expired or below zero in the tone of what waits", () => {
+  expect(
+    lines.filter((line) => /\b(is)?(late|overdue|terminated|expired|below)\b(?!.*"error").*"warning"/i.test(line)),
+  ).toEqual([]);
 });
 
 it("draws the shared parts' late marks in the error's red", () => {
