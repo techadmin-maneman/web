@@ -149,6 +149,37 @@ describe("ordered from the list of what to order", () => {
     await env.DB.prepare("UPDATE purchase_orders SET state = 'cancelled'").run();
     expect((await orderAs(second, { listed_at: LISTED })).status).toBe(200);
   });
+
+  it("is answered as drafted, never as failed, where the orders cannot be read after it", async () => {
+    const unread = new Proxy(env.DB, {
+      get: (db, name) => {
+        if (name !== "prepare") return (Reflect.get(db, name) as () => unknown).bind(db);
+        return (sql: string) => {
+          if (sql.includes("COALESCE(sku_cost_paise")) throw new Error("D1_ERROR: Network connection lost.");
+          return db.prepare(sql);
+        };
+      },
+    });
+    const ordered = {
+      supplier_id: supplier,
+      lines: [{ consumable_code: "solvent", quantity: 24 }],
+      expected_on: null,
+      note: null,
+      listed_at: LISTED,
+    };
+    const drafted = await request(
+      job.ops,
+      "/api/purchase-orders",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: "https://maneman.test" },
+        body: JSON.stringify(ordered),
+      },
+      { DB: unread },
+    );
+    expect([drafted.status, await drafted.text()]).toEqual([204, ""]);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM purchase_orders").first("n")).toBe(1);
+  });
 });
 
 describe("an order in SKUs, with GST", () => {

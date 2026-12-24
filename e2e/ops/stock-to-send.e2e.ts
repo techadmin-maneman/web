@@ -310,6 +310,21 @@ test("receives a transfer short, saying what was lost on the way, and why it was
   await expect(drawer).toHaveCount(0);
 });
 
+test("receives a transfer sent since the page's stock was read", async ({ page }) => {
+  await openToSend(page, {
+    "GET /api/stock": json(WITHOUT_LATE),
+    [`POST /api/stock/transfers/${LATE_TRANSFER}/receive`]: json(WITHOUT_LATE),
+  });
+  const what = stockTransit.receiveLabel("Tape strips", "Rohit Sinha");
+  await panel(page).getByRole("button", { name: what }).click();
+  const drawer = page.getByRole("dialog", { name: what });
+  await expect(drawer).toContainText(stockTransit.sentFrom(WAREHOUSE));
+  const received = posted(page, `/${LATE_TRANSFER}/receive`);
+  await drawer.getByRole("button", { name: stockTransit.confirm }).click();
+  expect((await received).postDataJSON()).toEqual({ received: 20 });
+  await expect(drawer).toHaveCount(0);
+});
+
 test("shows the list with no buttons to one who may only look", async ({ page }) => {
   await openToSend(page, { "GET /api/whoami": LOOKS_ONLY });
   await expect(itemRow(page, "Solvent")).toBeVisible();
