@@ -167,7 +167,7 @@ describe.each(FORMS)("a new $kind", ({ kind, Form, fill }) => {
   it("goes nowhere without a name", async () => {
     open(Form);
     await add();
-    expect(page.textContent).toContain(copy.errors.name);
+    expect(page.textContent).toContain(copy.missing.name);
     expect(said).toEqual([]);
     expect(send).not.toHaveBeenCalled();
   });

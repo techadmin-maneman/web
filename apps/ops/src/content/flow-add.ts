@@ -13,7 +13,8 @@ export const adding = {
   /** What the button that stops messages says, as WhatsApp has it. */
   stop: { en: "Stop these messages", hi: "ये मैसेज बंद करें" },
   details: { first_name: "first name", visit_day: "visit day", booking_link: "booking link" },
-  errors: { name: "Give it a name.", kind: "Choose its kind." },
+  /** What a box left empty asks for. */
+  missing: { name: "Give it a name.", kind: "Choose its kind." },
   /** Why a message's kind was not changed. */
   kindErrors: {
     superseded: "Someone changed this message first. Save again to change its kind.",

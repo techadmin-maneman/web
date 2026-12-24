@@ -256,7 +256,7 @@ export function AddMessage({ to, place: first, onDone }: Props) {
       errors={{
         ...said.errors,
         ...editing.errors,
-        ...copy.errors,
+        ...copy.missing,
         held: words.add.held,
         text: said.errors.empty,
         labels: said.errors.empty,

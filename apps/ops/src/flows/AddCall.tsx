@@ -247,7 +247,7 @@ export function AddCall({ to, place: first, onDone }: Props) {
       errors={{
         ...callSaid.errors,
         ...editing.errors,
-        called: copy.errors.name,
+        called: copy.missing.name,
         text: callSaid.errors.empty,
         tries: areHours ? callSaid.tries.notApart(MOST_APART) : callSaid.tries.notTries(MOST_TRIES),
       }}

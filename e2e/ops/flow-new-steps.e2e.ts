@@ -185,10 +185,10 @@ test("asks for what a new message is missing, and sends nothing", async ({ page 
   await open(page, { "POST /api/flow-messages": noting(sent, "words", json(ADDED, 201)) });
   const drawer = await add(page, "message");
   await button(drawer, words.add.message).click();
-  await expect(field(drawer, copy.name)).toHaveAccessibleDescription(copy.errors.name);
+  await expect(field(drawer, copy.name)).toHaveAccessibleDescription(copy.missing.name);
   await field(drawer, copy.name).fill("Pick another day");
   await button(drawer, words.add.message).click();
-  await expect(field(drawer, copy.kind)).toHaveAccessibleDescription(copy.errors.kind);
+  await expect(field(drawer, copy.kind)).toHaveAccessibleDescription(copy.missing.kind);
   await field(drawer, copy.kind).selectOption({ label: copy.kinds.visit });
   await button(drawer, words.add.message).click();
   await expect(field(drawer, copy.words)).toHaveAccessibleDescription(said.errors.empty);
