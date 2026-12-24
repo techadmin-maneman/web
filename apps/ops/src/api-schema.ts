@@ -9442,7 +9442,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_found: nothing asked by that ID in the caller's cities, or their number has gone */
+                /** @description not_found: nothing asked by that ID in the caller's cities, it ended an hour ago or more, or their number has gone */
                 404: {
                     headers: {
                         [name: string]: unknown;

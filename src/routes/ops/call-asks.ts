@@ -44,7 +44,9 @@ const askRoute = opsRoute({
           .openapi("CallAsk"),
       ),
     },
-    404: errorResponse("not_found: nothing asked by that ID in the caller's cities, or their number has gone"),
+    404: errorResponse(
+      "not_found: nothing asked by that ID in the caller's cities, it ended an hour ago or more, or their number has gone",
+    ),
   },
 });
 
@@ -90,7 +92,7 @@ const decisionRoute = opsRoute({
 export function registerOpsCallAsks(app: App): void {
   app.openapi(askRoute, async (c) => {
     const { id } = c.req.valid("param");
-    const shown = (await withinRouteReach(c, "call_ask", id)) ? await askShown(c.env.DB, id) : null;
+    const shown = (await withinRouteReach(c, "call_ask", id)) ? await askShown(c.env.DB, id, c.var.deps.now()) : null;
     return shown === null ? refuse(c, "not_found") : c.json(shown, 200);
   });
 

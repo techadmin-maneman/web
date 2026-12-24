@@ -1,6 +1,7 @@
 // Growth's task for a call that waits for a yes (docs/decisions/0446-who-may-be-called.md): its queue, which holds one
 // from when it is asked about until there is nothing left to decide, and what one decides by, read as it is opened.
 
+import { HOUR_MS } from "../../lib/durations.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import { scriptFor } from "../../policy/call-words.ts";
 import { clientChannelSql, type ChannelCode } from "../../policy/channels.ts";
@@ -57,8 +58,11 @@ type Row = Omit<AskShown, "left" | "says"> & {
 const lastLeft = (column: "loss_extent" | "pincode"): string =>
   `(SELECT l.${column} FROM leads l WHERE l.person_id = p.id AND l.${column} IS NOT NULL ORDER BY l.created_at DESC LIMIT 1)`;
 
-/** An ask as its task shows it; null for none, or one whose person is erased or has another number now. */
-export async function askShown(db: D1Database, id: string): Promise<AskShown | null> {
+/** How long an ask is shown once it has ended, for whoever has its task open or on a list read before. */
+const SHOWN_AFTER_MS = HOUR_MS;
+
+/** An ask as its task shows it; null for none, one ended a while ago, or one whose person is erased or has another number now. */
+export async function askShown(db: D1Database, id: string, now: Date): Promise<AskShown | null> {
   const row = await db
     .prepare(
       `SELECT p.name, p.mobile_e164 AS mobile, ${CHANNEL} AS channel, ${campaignSql("pa")} AS campaign,
@@ -68,9 +72,10 @@ export async function askShown(db: D1Database, id: string): Promise<AskShown | n
          ${stepSql("c")} ->> '$.script' AS script
        FROM call_asks a JOIN calls c ON c.id = a.call_id JOIN people p ON p.id = a.person_id
        LEFT JOIN person_attribution pa ON pa.person_id = p.id
-       WHERE a.id = ?1 AND a.number_left_at IS NULL AND p.erased_at IS NULL`,
+       WHERE a.id = ?1 AND a.number_left_at IS NULL AND p.erased_at IS NULL
+         AND (a.ended_at IS NULL OR a.ended_at > ?2)`,
     )
-    .bind(id)
+    .bind(id, new Date(now.getTime() - SHOWN_AFTER_MS).toISOString())
     .first<Row>();
   if (row === null) return null;
   const { name, last_lead: lead, script, ...shown } = row;

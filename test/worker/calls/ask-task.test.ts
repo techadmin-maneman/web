@@ -3,6 +3,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
 import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
+import { NOW as CLOCK } from "../clock.ts";
 import { request } from "../helpers.ts";
 import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 import { after, MOBILE, NOW, PERSON, proves, run, someoneAskedAbout } from "./someone-to-call.ts";
@@ -103,6 +104,18 @@ it("says who left the number, how, and what the call would say to them", async (
     says: { en: "Hello from Mane Man", hi: "नमस्ते Karan" },
   });
   expect((await reads(CARE, "/api/call-asks/a-1")).status).toBe(403);
+});
+
+it("is shown an hour after it ended to whoever had it open, and no longer", async () => {
+  const endedMinutesAgo = (minutes: number) =>
+    run(
+      "UPDATE call_asks SET outcome = 'dont_call', decided_by = 'neha@example.com', ended_at = ?1",
+      new Date(CLOCK.getTime() - minutes * 60_000).toISOString(),
+    );
+  await endedMinutesAgo(50);
+  expect((await reads(GROWTH, "/api/call-asks/a-1")).status).toBe(200);
+  await endedMinutesAgo(70);
+  expect((await reads(GROWTH, "/api/call-asks/a-1")).status).toBe(404);
 });
 
 it("shows nobody erased, nor the next number of someone who changed theirs", async () => {
