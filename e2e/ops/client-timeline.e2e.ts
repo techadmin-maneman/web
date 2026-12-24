@@ -192,7 +192,7 @@ test("tells the messages our flows sent beside their calls, under the contacts, 
     ],
     ["WhatsApp, Demo booked · New lead9:36 am", `${HERE}/messages`],
   ]);
-  await expect(filter(page, copy.kinds.contact)).toHaveText(/3$/);
+  await expect(filter(page, copy.kinds.contact)).toHaveText(new RegExp(`${String(MESSAGES_STORY.lines.length)}$`));
   expect(await axeViolations(page)).toEqual([]);
 });
 
