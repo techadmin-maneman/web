@@ -30,8 +30,8 @@ Growth.
    hours before it. Nobody deciding by then is the same as a no, a late answer rings nobody, and where the hours leave a
    call no time at all nobody is asked.
 8. A call asked about and never placed comes to "Not called", a result of its own, which a check may send anywhere: turned
-   down, passed over, or given a yes or a proof too late to ring. With no path for it on the way they really take, the
-   flow ends there for them. It never counts as "No answer", whose path says that we tried to call.
+   down, passed over, given a yes or a proof too late to ring, or stopped by their asking not to be called. With no path
+   for it on the way they really take, the flow ends there for them. It never counts as "No answer", whose path says that we tried to call.
 9. Each wait is a row of `call_asks`: who was asked about, for which call, how it ended, who decided and when. It is
    erased, exported, merged and restored with the person.
 10. A check of whether they were not called is of engine 6, as an older Worker cannot read that result.
@@ -40,6 +40,8 @@ Growth.
 
 - Growth have a task for each lead who leaves a number and does nothing else, once a flow that calls is on. Calls stay
   off until the owner switches them on.
-- Someone proved by a booking code alone, with another record merged into theirs, is asked about once more.
+- Someone with another record merged into theirs is asked about, though a code proved their number once: on a booking, on
+  a try-on, or by a sign-in that has lapsed or was signed out. So is one who enters a booking or try-on code after the
+  merge. A yes, a message from the number or a sign-in that stands ends that.
 - Leads and a person's page read the same proof, so such a number is no longer proved there either.
 - A flow with no call in it is unchanged.
