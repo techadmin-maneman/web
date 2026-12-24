@@ -67,12 +67,14 @@ export async function takeOut(
     readonly quantity: number;
     readonly lotId?: string | null;
     readonly units?: readonly string[] | null;
+    /** Of a hair system, only pieces not kept for a client's order or for repair. */
+    readonly freeOnly?: boolean;
   },
   statementsOf: (taken: Taken, leaving: Leaving) => D1PreparedStatement[],
 ): Promise<{ readonly ok: true } | Refusal<"invalid_request">> {
   for (let tries = 0; tries < LEAVING_TRIES; tries += 1) {
     const taken = await takenFrom(db, { ...out, named: out.units ?? null, byOps: true });
-    if (taken === null) return refusal("invalid_request", ["units"]);
+    if (taken === null) return refusal("invalid_request", [(out.units ?? null) === null ? "quantity.held" : "units"]);
     const short = lotShort(out, taken.takes);
     if (short !== null) return refusal("invalid_request", [short]);
     const leaving = leavingCondition({ ...out, units: taken.units, takes: taken.takes });

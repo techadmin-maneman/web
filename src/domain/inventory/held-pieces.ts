@@ -2,7 +2,7 @@
 // (docs/decisions/0161-pieces-as-units.md).
 
 import type { Place } from "./stock-places.ts";
-import type { UnitRow } from "./stock-units.ts";
+import { KEPT, type UnitRow } from "./stock-units.ts";
 
 /** A unit a place holds, to print its label. */
 interface HeldUnit {
@@ -10,6 +10,8 @@ interface HeldUnit {
   readonly lotCode: string | null;
   readonly expiresOn: string | null;
   readonly labelledAt: string;
+  /** Reserved to a client's custom order, or for repair. */
+  readonly kept: boolean;
 }
 
 /** What a place holds of a hair system or a tool: its units, the latest labelled first, and the pieces never labelled. */
@@ -41,7 +43,8 @@ export async function heldPieces(db: D1Database, place: Place): Promise<HeldPiec
   const [units, held, lots] = await Promise.all([
     db
       .prepare(
-        `SELECT u.id, u.code, u.lot_id, u.consumable_code, l.lot_code, l.expires_on, u.labelled_at
+        `SELECT u.id, u.code, u.lot_id, u.consumable_code, l.lot_code, l.expires_on, u.labelled_at,
+           ${KEPT} AS kept
          FROM stock_units u INDEXED BY stock_units_held LEFT JOIN stock_lots l ON l.id = u.lot_id
          WHERE u.place = ?1 AND u.state = 'held'
          ORDER BY u.labelled_at DESC, u.serial`,
@@ -76,6 +79,7 @@ export async function heldPieces(db: D1Database, place: Place): Promise<HeldPiec
         lotCode: row.lot_code,
         expiresOn: row.expires_on,
         labelledAt: row.labelled_at,
+        kept: row.kept === 1,
       })),
       unlabelled: unlabelledOf(totals.get(code) ?? 0, lotsOf.get(code) ?? [], labelled),
     };

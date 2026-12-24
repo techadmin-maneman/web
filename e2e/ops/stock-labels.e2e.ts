@@ -32,9 +32,27 @@ const withPieces = { ...STOCK, consumables: [...STOCK.consumables, HAIR] };
 const HAIR_UNITS = {
   consumable_code: HAIR.code,
   units: [
-    { code: "MM-ESS-0000003-D", lot_code: "HS-1", expires_on: "2028-03-31", labelled_at: "2027-09-21T06:30:00.000Z" },
-    { code: "MM-ESS-0000002-C", lot_code: "HS-1", expires_on: "2028-03-31", labelled_at: "2027-09-21T06:30:00.000Z" },
-    { code: "MM-ESS-0000001-B", lot_code: null, expires_on: null, labelled_at: "2027-09-14T06:30:00.000Z" },
+    {
+      code: "MM-ESS-0000003-D",
+      lot_code: "HS-1",
+      expires_on: "2028-03-31",
+      labelled_at: "2027-09-21T06:30:00.000Z",
+      kept: false,
+    },
+    {
+      code: "MM-ESS-0000002-C",
+      lot_code: "HS-1",
+      expires_on: "2028-03-31",
+      labelled_at: "2027-09-21T06:30:00.000Z",
+      kept: false,
+    },
+    {
+      code: "MM-ESS-0000001-B",
+      lot_code: null,
+      expires_on: null,
+      labelled_at: "2027-09-14T06:30:00.000Z",
+      kept: false,
+    },
   ],
   unlabelled: 0,
 };
@@ -264,7 +282,7 @@ test("offers no lot labels to someone who may not print them", async ({ page }) 
 });
 
 test("prints each tool’s own label, opened from its row on a phone", async ({ page }) => {
-  const piece = { lot_code: null, expires_on: null, labelled_at: "2027-09-21T06:30:00.000Z" };
+  const piece = { lot_code: null, expires_on: null, labelled_at: "2027-09-21T06:30:00.000Z", kept: false };
   const units = [
     { ...piece, code: "T-0002" },
     { ...piece, code: "T-0001" },
@@ -310,7 +328,9 @@ async function brokenAt(page: Page, within: Locator, words: string): Promise<num
 test("keeps a lot whole in a phone’s lines, never broken at its hyphen", async ({ page }) => {
   const batch = "HS-2611";
   const code = "MM-ESS-0000004-E";
-  const units = [{ code, lot_code: batch, expires_on: "2028-03-31", labelled_at: "2027-09-21T06:30:00.000Z" }];
+  const units = [
+    { code, lot_code: batch, expires_on: "2028-03-31", labelled_at: "2027-09-21T06:30:00.000Z", kept: false },
+  ];
   const patch = "Mane Man Essential · 8 × 10 in · #1B";
   const tape = "Front lace tape strips, extra hold";
   const longer = { ...HAIR, code: "hs_essential_grey" };

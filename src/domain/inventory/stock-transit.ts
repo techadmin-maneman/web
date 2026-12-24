@@ -95,7 +95,8 @@ const IN_TRANSIT = ["in_transit"] as const;
 /**
  * Stock moved from one place to another: handed over at once to a kit, or sent to any other place, or to a kit that
  * waits for its technician's scan, leaving its own now and arriving when received. Sent from a list read at `listedAt`,
- * it is refused where somebody else has met the same need since, both pressing at once included.
+ * it is refused where somebody else has met the same need since, both pressing at once included, and takes no piece kept
+ * for a client's order or for repair, which the list never counts.
  */
 export function sendStock(db: D1Database, input: Moving & { listedAt?: never }, written: Written): Promise<Moved>;
 export function sendStock(db: D1Database, input: Moving, written: Written): Promise<Moved | Refusal<"already_sent">>;
@@ -116,7 +117,8 @@ export async function sendStock(
   const movement = { code: input.code, reason: "transferred", transferId, note: null } as const;
   const since =
     input.listedAt === undefined || input.listedAt === null ? null : [input.to, input.listedAt, written.actor.id];
-  const left = await takeOut(db, { ...input, place: input.from }, ({ units, takes }, leaving) => [
+  const leaves = { ...input, place: input.from, freeOnly: since !== null };
+  const left = await takeOut(db, leaves, ({ units, takes }, leaving) => [
     movementStatementWhen(
       db,
       { movement: { ...movement, place: input.from, kind: fromKind, quantity: -input.quantity }, id: out },

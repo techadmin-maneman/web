@@ -40,6 +40,7 @@ const PiecesSchema = z
             lot_code: z.union([z.string(), z.null()]),
             expires_on: z.union([z.iso.date(), z.null()]),
             labelled_at: z.iso.datetime(),
+            kept: z.boolean().openapi({ description: "Reserved to a client's custom order, or for repair." }),
           })
           .strict(),
       )
@@ -183,6 +184,7 @@ async function unitsAnswer(c: Context<AppEnv>, place: string) {
         lot_code: unit.lotCode,
         expires_on: unit.expiresOn,
         labelled_at: unit.labelledAt,
+        kept: unit.kept,
       })),
       unlabelled: item.unlabelled,
     })),

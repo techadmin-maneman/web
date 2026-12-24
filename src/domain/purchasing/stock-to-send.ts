@@ -32,6 +32,7 @@ export interface OpenOrder {
   readonly state: "drafted" | "approved" | "sent" | "part_received";
   readonly expectedOn: string | null;
   readonly draftedBy: string;
+  readonly draftedAt: string;
 }
 
 interface ToSend {
@@ -62,6 +63,7 @@ type OrderLine = {
   state: OpenOrder["state"];
   expected_on: string | null;
   drafted_by: string;
+  drafted_at: string;
   supplier_id: string;
   place: string;
   code: string;
@@ -69,7 +71,7 @@ type OrderLine = {
 };
 
 /** The columns of an open order's lines of stock, still to come, `o` the order; a custom order's are its client's. */
-const ORDER_LINES = `SELECT o.id, o.number, o.state, o.expected_on, o.drafted_by, o.supplier_id,
+const ORDER_LINES = `SELECT o.id, o.number, o.state, o.expected_on, o.drafted_by, o.drafted_at, o.supplier_id,
     COALESCE(o.delivery_place_id, '${WAREHOUSE}') AS place, l.consumable_code AS code,
     SUM((l.quantity - l.received_quantity) * l.sku_size) AS quantity`;
 const STILL_TO_COME = "l.custom_order_id IS NULL AND l.quantity > l.received_quantity";
@@ -211,6 +213,7 @@ export async function toSendAndOrder(db: D1Database, today: string, days: number
           state: row.state,
           expectedOn: row.expected_on,
           draftedBy: row.drafted_by,
+          draftedAt: row.drafted_at,
         },
       ]),
     ),

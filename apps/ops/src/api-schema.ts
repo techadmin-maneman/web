@@ -48848,7 +48848,7 @@ export interface components {
         StockToSend: {
             /**
              * Format: date-time
-             * @description When it was read, for a transfer sent from it (listed_at).
+             * @description When it was read, for a transfer sent or an order drafted from it (listed_at).
              */
             read_at: string;
             /** @description How far ahead the visits booked are read. */
@@ -48901,6 +48901,8 @@ export interface components {
                     state: "drafted" | "approved" | "sent" | "part_received";
                     expected_on: string | null;
                     drafted_by: string;
+                    /** Format: date-time */
+                    drafted_at: string;
                 } | null;
             }[];
             /** @description Fits booked that no stock code is known for. */
@@ -48935,6 +48937,8 @@ export interface components {
                     expires_on: string | null;
                     /** Format: date-time */
                     labelled_at: string;
+                    /** @description Reserved to a client's custom order, or for repair. */
+                    kept: boolean;
                 }[];
                 /** @description Pieces the place holds that were never labelled. */
                 unlabelled: number;

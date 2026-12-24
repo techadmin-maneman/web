@@ -98936,7 +98936,7 @@ Request body:
     "read_at": {
       "type": "string",
       "format": "date-time",
-      "description": "When it was read, for a transfer sent from it (listed_at)."
+      "description": "When it was read, for a transfer sent or an order drafted from it (listed_at)."
     },
     "days": {
       "type": "integer",
@@ -99172,6 +99172,10 @@ Request body:
                   },
                   "drafted_by": {
                     "type": "string"
+                  },
+                  "drafted_at": {
+                    "type": "string",
+                    "format": "date-time"
                   }
                 },
                 "required": [
@@ -99179,7 +99183,8 @@ Request body:
                   "number",
                   "state",
                   "expected_on",
-                  "drafted_by"
+                  "drafted_by",
+                  "drafted_at"
                 ],
                 "additionalProperties": false
               },
@@ -99332,13 +99337,18 @@ Request body:
                 "labelled_at": {
                   "type": "string",
                   "format": "date-time"
+                },
+                "kept": {
+                  "type": "boolean",
+                  "description": "Reserved to a client's custom order, or for repair."
                 }
               },
               "required": [
                 "code",
                 "lot_code",
                 "expires_on",
-                "labelled_at"
+                "labelled_at",
+                "kept"
               ],
               "additionalProperties": false
             },

@@ -142,7 +142,14 @@ export const TO_SEND = {
     sentShampoo,
     move("essential", "gurgaon", 2, "2027-09-27", {
       ...orderFrom(HAIR, null, short(0, 2, "Gurgaon")),
-      order: { id: LATE_ORDER, number: 412, state: "sent", expected_on: "2027-09-17", drafted_by: BY },
+      order: {
+        id: LATE_ORDER,
+        number: 412,
+        state: "sent",
+        expected_on: "2027-09-17",
+        drafted_by: BY,
+        drafted_at: "2027-09-01T06:00:00.000Z",
+      },
     }),
     move("signature", "delhi", 1, "2027-09-29", from("deepak", 1, short(0, 1, "Delhi"))),
     move("conditioner", "gurgaon", 100, "2027-10-01", orderFrom(SALON, 7, short(4, 24, "Gurgaon"))),

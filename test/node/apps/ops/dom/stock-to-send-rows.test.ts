@@ -31,7 +31,11 @@ const move = (change: Partial<Move> = {}): Move => ({
 });
 const sent = { transfer_id: "t", at: "2031-03-05T05:30:00.000Z", by: "asha@example.com" };
 const order = (expected_on: string | null) =>
-  move({ kind: "order", from: null, order: { id: "o", number: 1, state: "sent", expected_on, drafted_by: "x" } });
+  move({
+    kind: "order",
+    from: null,
+    order: { id: "o", number: 1, state: "sent", expected_on, drafted_by: "x", drafted_at: "2031-03-01T06:00:00.000Z" },
+  });
 const plain = (words: string) => words.replaceAll("\u00a0", " ");
 
 describe("what still waits", () => {

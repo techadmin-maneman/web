@@ -102,7 +102,12 @@ export interface UnitRow {
   readonly id: string;
   readonly code: string;
   readonly lot_id: string | null;
+  /** 1 for one kept: reserved to a client's custom order, or for repair. */
+  readonly kept?: number;
 }
+
+/** Whether a unit is kept from anyone else: reserved to a client's custom order, or for repair. */
+export const KEPT = "(custom_order_id IS NOT NULL OR repair_since IS NOT NULL)";
 
 /** What is wrong with a lot named to move: the place holds none of it, or less than is moving; null where neither. */
 export function lotShort(
@@ -147,8 +152,16 @@ function unitsInLots(lots: readonly { id: string; quantity: number }[], units: r
 /** A recalled lot last of all (docs/decisions/0187-recalls.md), then soonest to expire first. */
 const SOONEST_FIRST = "ORDER BY l.recalled_at IS NOT NULL, l.expires_on IS NULL, l.expires_on, l.received_at";
 
-/** The pieces a place holds of a hair system, in the order they leave; `byOps`, as ops take them (unitsInLots). */
-export async function piecesAt(db: D1Database, code: string, place: Place, byOps = false): Promise<Piece[]> {
+/**
+ * The pieces a place holds of a hair system, in the order they leave; `byOps`, as ops take them (unitsInLots);
+ * `freeOnly`, without those kept.
+ */
+export async function piecesAt(
+  db: D1Database,
+  code: string,
+  place: Place,
+  { byOps = false, freeOnly = false } = {},
+): Promise<Piece[]> {
   const [held, lots, units] = await Promise.all([
     db
       .prepare("SELECT quantity FROM stock_balances WHERE consumable_code = ?1 AND place = ?2")
@@ -163,14 +176,15 @@ export async function piecesAt(db: D1Database, code: string, place: Place, byOps
       .all<{ id: string; quantity: number }>(),
     db
       .prepare(
-        `SELECT id, code, lot_id FROM stock_units INDEXED BY stock_units_held
+        `SELECT id, code, lot_id, ${KEPT} AS kept FROM stock_units INDEXED BY stock_units_held
          WHERE place = ?1 AND consumable_code = ?2 AND state = 'held' ORDER BY labelled_at, serial`,
       )
       .bind(place, code)
       .all<UnitRow>(),
   ]);
   const there = byOps ? unitsInLots(lots.results, units.results) : units.results;
-  return piecesOf(held ?? 0, lots.results, there);
+  const kept = new Set(there.filter((unit) => freeOnly && unit.kept === 1).map((unit) => unit.id));
+  return piecesOf(held ?? 0, lots.results, there).filter(({ unit }) => unit === null || !kept.has(unit.id));
 }
 
 /** What a tool is labelled as: no product is in capitals. */
@@ -190,7 +204,7 @@ export async function labelledAs(db: D1Database, code: string): Promise<string |
 /**
  * What `quantity` of a stock code leaving a place takes: of a consumable, the lots that expire soonest, or the lot
  * named; of a hair system or a tool, its pieces, as the units named or in line. Null where a unit named is not held
- * there.
+ * there or, of the free ones alone (`freeOnly`), there are fewer.
  */
 export async function takenFrom(
   db: D1Database,
@@ -202,20 +216,23 @@ export async function takenFrom(
     readonly named?: readonly string[] | null;
     readonly prefer?: Prefer;
     readonly byOps?: boolean;
+    readonly freeOnly?: boolean;
   },
 ): Promise<Taken | null> {
   if ((await labelledAs(db, leaving.code)) === null) {
     if ((leaving.named ?? null) !== null) return null;
     return { units: [], takes: await soonestFirst(db, leaving) };
   }
-  const pieces = await piecesAt(db, leaving.code, leaving.place, leaving.byOps);
+  const { byOps = false, freeOnly = false } = leaving;
+  const pieces = await piecesAt(db, leaving.code, leaving.place, { byOps, freeOnly });
   const lotId = leaving.lotId ?? null;
   const picked = pick(
     lotId === null ? pieces : pieces.filter((piece) => piece.lotId === lotId),
     leaving.quantity,
     leaving,
   );
-  return picked === null ? null : takenOf(picked);
+  if (picked === null || (freeOnly && picked.length < leaving.quantity)) return null;
+  return takenOf(picked);
 }
 
 /** What arrives of a transfer: the units, what it brings of each lot, and the units lost on the way. */

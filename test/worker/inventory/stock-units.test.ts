@@ -119,6 +119,39 @@ describe("units moved", () => {
     await deliver(2, { lot_code: "SOON", expires_on: "2027-06-30" });
   });
 
+  it("kept for a client's order or for repair are never taken by a transfer from the list of what to send", async () => {
+    const soon = (await unitsAt("central")).units.filter((unit) => unit.lot_code === "SOON");
+    const [reserved = "", repaired = ""] = soon.map((unit) => unit.code);
+    await env.DB.prepare("UPDATE stock_units SET repair_since = '2026-09-20T06:00:00.000Z' WHERE code IN (?1, ?2)")
+      .bind(reserved, repaired)
+      .run();
+    const labels = await (
+      await request(job.ops, "/api/stock/units?place_id=central")
+    ).json<{
+      items: { units: { code: string; kept: boolean }[] }[];
+    }>();
+    expect(
+      labels.items[0]?.units
+        .filter((unit) => unit.kept)
+        .map((unit) => unit.code)
+        .sort(),
+    ).toEqual([reserved, repaired].sort());
+    const listed = (quantity: number, units?: string[]) =>
+      job.opsPost("/api/stock/transfers", {
+        consumable_code: code,
+        quantity,
+        from: "central",
+        to: IMRAN,
+        wait_for_scan: true,
+        listed_at: "2026-09-21T06:00:00.000Z",
+        ...(units === undefined ? {} : { units }),
+      });
+    expect((await errorOf(await listed(3))).fields).toEqual(["quantity.held"]);
+    expect((await errorOf(await listed(1, [reserved]))).fields).toEqual(["units"]);
+    expect((await listed(2)).status).toBe(200);
+    expect((await unitsAt("central")).units.map((unit) => unit.code).sort()).toEqual([reserved, repaired].sort());
+  });
+
   it("follow a transfer to a kit, soonest to expire first", async () => {
     await job.opsPost("/api/stock/transfers", { consumable_code: code, quantity: 3, from: "central", to: IMRAN });
     const kit = await unitsAt(IMRAN);

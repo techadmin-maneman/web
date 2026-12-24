@@ -121,7 +121,9 @@ const PlaceNamed = z.union([z.object({ id: z.string(), name: z.string() }).stric
 
 const ToSendSchema = z
   .object({
-    read_at: z.iso.datetime().openapi({ description: "When it was read, for a transfer sent from it (listed_at)." }),
+    read_at: z.iso
+      .datetime()
+      .openapi({ description: "When it was read, for a transfer sent or an order drafted from it (listed_at)." }),
     days: z.number().int().openapi({ description: "How far ahead the visits booked are read." }),
     moves: z
       .array(
@@ -164,6 +166,7 @@ const ToSendSchema = z
                   state: z.enum(["drafted", "approved", "sent", "part_received"]),
                   expected_on: z.union([z.iso.date(), z.null()]),
                   drafted_by: z.string(),
+                  drafted_at: z.iso.datetime(),
                 })
                 .strict(),
               z.null(),
@@ -258,6 +261,7 @@ export function registerOpsStockToSend(app: App): void {
                     state: order.state,
                     expected_on: order.expectedOn,
                     drafted_by: order.draftedBy,
+                    drafted_at: order.draftedAt,
                   },
           };
         }),
