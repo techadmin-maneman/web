@@ -8,8 +8,7 @@ import { keptWhole } from "@maneman/web-kit/kept-whole";
 const ended = (typed: string): string => (/[.!?]$/.test(typed) ? typed : `${typed}.`);
 
 /** What every visit's photographs are. */
-export const VISIT_PHOTOS =
-  "Photos at every visit: five angles, for your record. Only you and your technician see them.";
+export const VISIT_PHOTOS = "Photos at every visit: five angles, for your record. Only you and our team see them.";
 
 /** The profile's list, under the client's initials (design/client-redesign, the profile screen). */
 export const profileMenu = {

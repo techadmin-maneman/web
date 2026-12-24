@@ -54,7 +54,7 @@ export const visits = {
     cancelled: "This visit was cancelled.",
     photographs: "Photos from this visit",
     /** Beneath a visit's photos. */
-    private: "Only you and your technician see these photos.",
+    private: "Only you and our team see these photos.",
     technician: "Technician",
     duration: "Time taken",
     paid: "Paid",

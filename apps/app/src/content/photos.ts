@@ -7,7 +7,7 @@ export const photos = {
   compare: "Before and after",
   angle: "Angle",
   angles: { front: "Front", top: "Top", left: "Left", right: "Right", hair: "Hairline" },
-  private: "Only you and your technician see these.",
+  private: "Only you and our team see these.",
   everyVisit: "Every visit",
   count: (photographs: number) => keptWhole(photographs === 1 ? "1 photo" : `${String(photographs)} photos`),
   // A photo's description for a screen reader.

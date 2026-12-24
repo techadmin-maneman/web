@@ -136,6 +136,26 @@ describe("consent notices", () => {
     }
   });
 
+  // ADR 0455: the photos section's first row says what the photos are for. A yes given before keeps what it was shown.
+  it("keeps photos-referral-cards-v3's words as shown, and changes the one row in v4", () => {
+    const before = findNotice("photos-referral-cards-v3");
+    const now = findNotice("photos-referral-cards-v4");
+    const line = "Your before and after goes on the card your friends see, with your first name.";
+    const kept = [
+      "Referral cards: Your before and after, on the card a friend sees when you send your invite. Anyone you send it to can see your photos, and can forward the card.",
+      "Switching off: Switch cards off in Profile at any time: new opens then show our example card. Cards already delivered stay in people’s chats.",
+      "Your name: Your first name appears on your invite.",
+    ];
+    expect(before?.text).toEqual([
+      line,
+      "Visit photos: Five angles at every visit, for your record. Only you and your technician see them.",
+      ...kept,
+    ]);
+    expect(now?.text).toEqual([line, "Visit photos: Five angles at every visit, for your record.", ...kept]);
+    expect(now?.line).toEqual(before?.line);
+    expect(CURRENT_NOTICE.photos_referral_cards).toBe("photos-referral-cards-v4");
+  });
+
   it("records a consent given by booking on its own purpose's notice, and names a referrer on each card notice that says so", () => {
     for (const notices of Object.values(BOOKING_NOTICES)) {
       for (const [purpose, version] of Object.entries(notices)) expect(findNotice(version)?.purpose).toBe(purpose);
@@ -146,6 +166,7 @@ describe("consent notices", () => {
       "photos-referral-cards-booking-v1",
       BOOKING_NOTICES.alone.photos_referral_cards,
       BOOKING_NOTICES.both.photos_referral_cards,
+      "photos-referral-cards-v3",
       CURRENT_NOTICE.photos_referral_cards,
     ]);
   });

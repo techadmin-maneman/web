@@ -189,10 +189,7 @@ export const messages = {
 export const empty = {
   photos: {
     title: "Photos",
-    lines: [
-      "Your photos start at your first fit",
-      "Five angles at every visit. Only you and your technician see them.",
-    ],
+    lines: ["Your photos start at your first fit", "Only you and our team see them."],
     // A way on while there is nothing to show.
     tryOn: "Try on a look",
   },

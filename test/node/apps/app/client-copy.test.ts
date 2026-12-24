@@ -37,6 +37,7 @@ describe("the client app’s copy", () => {
     ["“Please try again”", /Please try again/],
     ["“You are offline”", /You are offline/],
     ["“Log in” or “Log out”", /\bLog (in|out)\b/],
+    ["photos only the technician sees: our office sees them too", /you and your technician/i],
   ])("says no %s", (_, pattern) => {
     expect(strings.filter((each) => pattern.test(each))).toEqual([]);
   });

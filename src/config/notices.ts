@@ -13,6 +13,7 @@ import {
   BOOKING_REFERRAL_CARDS,
 } from "./booking-photo-lines.ts";
 import { NAMING_LINE, oneLine, type OneLine, wasShown } from "./notice-sections.ts";
+import { PHOTOS_ROWS_V3 } from "./notice-sections-before.ts";
 import { TRY_ON_ROWS_V7, TRY_ON_ROWS_V8 } from "./try-on-notice-before.ts";
 
 export { NOTICE_SECTIONS, type NoticeSection } from "./notice-sections.ts";
@@ -84,6 +85,13 @@ const GATE_LINE = {
   says: "By sending it, you agree to our try-on notice.",
   link: "try-on notice",
   section: "try-on",
+} as const;
+
+/** The referral card's line, the same in photos-referral-cards-v3 and since. */
+const CARDS_LINE = {
+  says: "Your before and after goes on the card your friends see, with your first name.",
+  link: null,
+  section: "photos",
 } as const;
 
 /** The photo's line in Hindi, on the try-on form inside WhatsApp (docs/decisions/0379-the-try-on-inside-whatsapp.md). */
@@ -405,11 +413,9 @@ export const NOTICES = [
   oneLine("whatsapp-look-v2", "result_delivery", PHOTO_LINE),
   oneLine("whatsapp-photo-hi-v2", "tryon_photo", PHOTO_LINE_HINDI),
   oneLine("whatsapp-look-hi-v2", "result_delivery", PHOTO_LINE_HINDI),
-  oneLine("photos-referral-cards-v3", "photos_referral_cards", {
-    says: "Your before and after goes on the card your friends see, with your first name.",
-    link: null,
-    section: "photos",
-  }),
+  wasShown("photos-referral-cards-v3", "photos_referral_cards", CARDS_LINE, PHOTOS_ROWS_V3),
+  // The same line, with the section saying what visit photos are for and no more (ADR 0455).
+  oneLine("photos-referral-cards-v4", "photos_referral_cards", CARDS_LINE),
 ] as const satisfies readonly Notice[];
 
 /** A notice's version: a misspelt one is a type error, never a consent recorded on words nobody was shown. */
@@ -462,7 +468,7 @@ export const CURRENT_NOTICE: Readonly<Record<NoticePurpose, NoticeVersion>> = {
   tryon_photo: "photo-v9",
   result_delivery: "gate-v9",
   photos_own_record: "photos-own-record-v2",
-  photos_referral_cards: "photos-referral-cards-v3",
+  photos_referral_cards: "photos-referral-cards-v4",
   photos_marketing: "photos-marketing-v1",
   whatsapp_visits: "whatsapp-visits-v1",
   whatsapp_launches: "whatsapp-launches-v1",
