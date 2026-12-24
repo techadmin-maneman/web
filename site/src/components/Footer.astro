@@ -144,8 +144,6 @@ const year = new Date().getFullYear();
 <style>
   /* Below a page's words, a gap first; below a band, none. */
   .footer {
-    --reach-y: 0%; /* its links stand a line under a line, each a finger's height */
-
     margin-top: var(--site-foot-gap);
     background: var(--site-navy);
     border-top: var(--hairline) solid var(--site-navy-rule);
@@ -183,6 +181,13 @@ const year = new Date().getFullYear();
     line-height: var(--lh-130);
     text-wrap: balance;
   }
+  /* Links a line under a line, each a finger's height: none is pressed past its own. */
+  .reach,
+  .links,
+  .legal {
+    --reach-y: 0%;
+  }
+
   .reach {
     display: flex;
     flex-direction: column;
