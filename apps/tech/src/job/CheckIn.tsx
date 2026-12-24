@@ -137,7 +137,8 @@ export function useCheckIn(job: Job, queued: readonly Queued[]): CheckIn {
 }
 
 /**
- * The line above Check in: a position the phone would not give, or when it opens; none otherwise. How near it must be made is said once a check-in is refused for it (CheckInFailed).
+ * The line above Check in: a position the phone would not give, or when it opens; none otherwise. How near it must be
+ * made is said once a check-in is refused for it (CheckInFailed).
  */
 function helperOf(job: Job, state: { readonly noPosition: boolean; readonly opens: boolean }): string | null {
   if (state.noPosition) return copy.arrived.noPosition;

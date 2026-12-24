@@ -268,7 +268,8 @@ function linesFromElsewhere(): string[] {
 }
 
 describe("the app's own Hindi", () => {
-  // A line taken out of the app goes from its Hindi too: a key no screen shows is one nobody would ever read.
+  // A line taken out of the app goes from its Hindi too: a key no screen shows is one nobody would ever read. The
+  // patterns are not held here, since the samples above do not write every shape they match.
   it("words only lines the app can show", () => {
     // A line begun in lower case inside another finds the key with its capital.
     const lines = [...new Set([...everyLine(), ...linesFromElsewhere()])].map((line) => plain(line).toLowerCase());
