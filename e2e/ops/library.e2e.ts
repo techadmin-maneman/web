@@ -187,9 +187,9 @@ test("asks before a file leaves Prices, and keeps the price lists it had", async
     await button(page.getByRole("dialog", { name: copy.openUp.asks }), answer).click();
   };
   await move(copy.openUp.no);
-  await expect(drawer.getByText(copy.roles.prices)).toHaveCount(2);
+  await expect(drawer.getByText(copy.roles.prices, { exact: true })).toHaveCount(2);
   await move(copy.openUp.yes);
-  await expect(drawer.getByText(copy.roles.knowledge)).toHaveCount(2);
+  await expect(drawer.getByText(copy.roles.knowledge, { exact: true })).toHaveCount(2);
   await button(drawer, copy.history.useLabel("Arjun Rao, 14 Sep")).click();
   await expect(page.getByText(copy.history.opens)).toBeVisible();
 });
