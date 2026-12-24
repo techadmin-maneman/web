@@ -5,6 +5,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { LOCKED, pages, pdfOf } from "../../test/fixtures/pdf-file.ts";
 import { axeViolations } from "../a11y.ts";
+import { holds, named } from "../holds.ts";
 import { fails } from "./answer.ts";
 import { keptLibrary, LIBRARY, openLibrary } from "./fixtures/library.ts";
 import { library as copy } from "../../apps/ops/src/content/library.ts";
@@ -347,3 +348,39 @@ test("is rows on a phone, each opening its item", async ({ page }) => {
   await expect((await openItem(page, PRICES.name)).getByText("Checked 14 Sep by Arjun Rao")).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 });
+
+/** An item with the longest words it may have: a name of 60 letters and a file's of one unbroken word. */
+const LONGEST = {
+  ...TONE,
+  name: "What people ask us before a first demo, and what we say back",
+  versions: TONE.versions.map((version) => ({
+    ...version,
+    file: version.file && { ...version.file, name: `${"what-people-ask-us-".repeat(5)}.docx` },
+  })),
+};
+
+for (const size of [
+  { width: 320, zoom: 1 },
+  { width: 390, zoom: 1.3 },
+  { width: 1024, zoom: 1 },
+  { width: 1280, zoom: 1 },
+]) {
+  test(`holds the library, an item and a file in its place at ${named(size)}`, async ({ page }) => {
+    await page.setViewportSize({ width: size.width, height: 760 });
+    const screen = "main, dialog";
+    await openLibrary(page, keptLibrary({ items: [LONGEST, PRICES, OWN, OLD_OFFER] }));
+    await page.getByRole("heading", { name: copy.retiredTitle, exact: true }).click();
+    await holds(page, size, "the list", screen);
+    const drawer = await openItem(page, LONGEST.name);
+    await expect(drawer.getByText(copy.history.title, { exact: true })).toBeVisible();
+    await holds(page, size, "an item", screen);
+    await button(drawer, copy.retire.button).click();
+    await expect(drawer.getByText(copy.retire.used(LONGEST.used_by.length))).toBeInViewport({ ratio: 1 });
+    await holds(page, size, "an item in use", screen);
+    await button(drawer, copy.replace.button).click();
+    const replacing = page.getByRole("dialog", { name: copy.replace.title, exact: true });
+    await choose(replacing, `${"what-we-say-now-".repeat(5)}.txt`, "Say one thing, then listen.");
+    await expect(replacing.getByText(copy.replace.new, { exact: true })).toBeVisible();
+    await holds(page, size, "a file in its place", screen);
+  });
+}

@@ -42,7 +42,7 @@ function lastOf({ checked, retired }: Listed): string {
 
 const lastAt = ({ checked, retired }: Listed): string => (retired ?? checked).at;
 
-/** A name longer than this has more of the table's width, so that it takes two lines at most at a desk. */
+/** A name longer than this has more of the table's width, so that a laptop shows it in two lines. */
 const SHORT_NAME = 28;
 
 /** Those due a check first, then our own, then the last checked, or retired, first. */
