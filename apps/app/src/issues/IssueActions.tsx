@@ -2,7 +2,6 @@
 // it is sorted; once resolved, reopen it with what is happening now. Each lands in the same log, which is read again.
 
 import { Button } from "@maneman/ui/Button";
-import { Note } from "@maneman/ui/Note";
 import { PhotoPick } from "@maneman/ui/PhotoPick";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { WordsField } from "@maneman/ui/WordsField";
@@ -58,11 +57,10 @@ function AddPhoto(props: { reference: string; onSent: () => void; onFailed: (cod
   );
 }
 
-/** A report Care resolved: that it is, and the way to say it is happening again. */
+/** A report Care resolved: the way to say it is happening again. */
 function Resolved({ onReopen }: { onReopen: () => void }) {
   return (
     <div className={styles.actions}>
-      <Note>{issues.page.resolved}</Note>
       <Button variant="outline" size="action" onClick={onReopen}>
         {issues.page.again}
       </Button>

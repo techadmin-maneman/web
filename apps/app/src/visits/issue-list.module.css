@@ -3,9 +3,3 @@
 .list {
   padding: 0 var(--screen-gutter) var(--sp-24);
 }
-
-.kept {
-  margin: var(--sp-12) 0 0;
-  color: var(--ink-500);
-  font-size: var(--fs-13);
-}
