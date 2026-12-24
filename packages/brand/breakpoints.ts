@@ -43,7 +43,7 @@ export const CONTAINER = {
   /** Under it the line saying how long a chat has waited has no room beside those actions: beneath them, then. */
   chatWaiting: "(width < 30rem)",
   /** Under it a page's title at a phone's size breaks a long word, as "Technicians": a smaller title, then. */
-  pageTitle: "(width < 8rem)",
+  pageTitle: "(width < 8.5rem)",
   pageTitleShort: "(width < 7rem)",
   /** Under it the door camera's frame no longer clears its prompt: in the middle of the room above it, then. */
   doorView: "(height < 21rem)",
