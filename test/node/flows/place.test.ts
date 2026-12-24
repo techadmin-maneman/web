@@ -333,6 +333,42 @@ describe("a call at a place", () => {
       expect(stands(at("write"), { ...wrote, now: later(1601) })).toMatchObject({ step: "tried", ended: null });
     });
 
+    it("goes to a message by the check that asks it, though another check leads there too", () => {
+      const noAnswer = {
+        id: "tried_check",
+        kind: "branch",
+        paths: [{ when: [{ step: "first", result: "no_answer" }], next: "write" }],
+        otherwise: "asked",
+      };
+      const shared = [{ ...asked, otherwise: "end" }, says("write", "end")];
+      const at_once = { steps: stepsOf({ ...day, next: "tried_check" }, noAnswer, ...shared), now: later(1600) };
+      expect(stands(at("day"), { ...at_once, done: not("first") })).toMatchObject({ open: ["write", "day"] });
+      expect(stands(at("write"), { ...at_once, done: not("first") })).toMatchObject({ open: ["write", "day"] });
+      const waits = { ...day, id: "later", until: { after: { step: "first" }, by: { days: 2 } }, next: "write" };
+      const joined = stepsOf(
+        { ...day, next: "tried_check" },
+        noAnswer,
+        { ...asked, paths: [{ ...asked.paths[0], next: "later" }], otherwise: "end" },
+        waits,
+        says("write", "end"),
+      );
+      const then = { steps: joined, now: later(3000), done: not("first") };
+      expect(stands(at("later"), then)).toMatchObject({ open: ["write", "later"] });
+    });
+
+    it("ends before a message its own way comes to first, though the check that asks leads there too", () => {
+      const facts = {
+        id: "patch",
+        kind: "branch",
+        paths: [{ when: [{ fact: "own_patch" }], next: "write" }],
+        otherwise: "asked",
+      };
+      const steps = stepsOf({ ...day, next: "patch" }, facts, { ...asked, otherwise: "end" }, says("write", "end"));
+      const place = { steps, now: later(1600), done: not("first") };
+      expect(stands(at("day"), { ...place, facts: ["own_patch"] })).toMatchObject({ open: null, ended: "left" });
+      expect(stands(at("day"), place)).toMatchObject({ open: ["write", "day"] });
+    });
+
     it("ends before a message that comes ahead of the check", () => {
       const steps = stepsOf(
         { ...day, next: "tried" },

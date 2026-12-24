@@ -296,20 +296,47 @@ function isCountedFrom(flow: Placed, step: Action, run: RunNow, at: Clock): bool
   return flow.steps.some((each) => isWait(each) && countsFromStep(each) === step.id && after.has(each.id));
 }
 
+type Branch = Extract<FlowStep, { kind: "branch" }>;
+
+/** The step a check sends them to, as things stand. */
+const wayOf = (branch: Branch, run: RunNow, at: Clock): string =>
+  branch.paths.find(({ when }) => when.some((each) => isMet(each, run, at.now)))?.next ?? branch.otherwise;
+
+/** Whether one of these checks is met on their own way from `start`, and leads on to this step from there. */
+function isPastOneOf(
+  checks: readonly Branch[],
+  { start, id }: { readonly start: string; readonly id: string },
+  { flow, run, at }: { readonly flow: Placed; readonly run: RunNow; readonly at: Clock },
+): boolean {
+  const every = new Map(flow.steps.map((step) => [step.id, step]));
+  const theirs = new Map(
+    flow.steps.map((step) => [
+      step.id,
+      isBranch(step) ? { ...step, paths: [], otherwise: wayOf(step, run, at) } : step,
+    ]),
+  );
+  const met = new Set([start, ...reachedFrom(theirs, start)]);
+  return checks.some((check) => {
+    const way = wayOf(check, run, at);
+    return met.has(check.id) && (way === id || reachedFrom(every, way).has(id));
+  });
+}
+
 /**
  * Whether a run ends at this step because they were not called: from such a call on, nothing is done until a check asks
  * whether they were, as what follows a call may say that we rang.
  */
-function endsUncalled(flow: Placed, id: string, run: RunNow): boolean {
+function endsUncalled(flow: Placed, id: string, run: RunNow, at: Clock): boolean {
   return flow.steps.some((call) => {
     if (call.kind !== "call" || run.done.get(call.id)?.result !== NOT_CALLED) return false;
-    const asks = (step: FlowStep) =>
-      step.kind === "branch" &&
+    const asks = (step: FlowStep): step is Branch =>
+      isBranch(step) &&
       conditionsOf(step).some((each) => "result" in each && each.step === call.id && each.result === NOT_CALLED);
     const passable = flow.steps.filter((step) => !asks(step) && !run.done.has(step.id));
     const byId = new Map(passable.map((step) => [step.id, step]));
     const here = byId.get(id);
     if (here === undefined || !(id === call.next || reachedFrom(byId, call.next).has(id))) return false;
+    if (isPastOneOf(flow.steps.filter(asks), { start: call.next, id }, { flow, run, at })) return false;
     if ((here.kind === "message" || here.kind === "call") && here.off !== true) return true;
     const ahead = reachedFrom(byId, id);
     return !flow.steps.some((step) => ahead.has(step.id) && asks(step));
@@ -359,9 +386,9 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reac
       continue;
     }
     fell = false;
-    if (endsUncalled(flow, id, run)) return stop({ step: null, left: null, ended: "left" });
+    if (endsUncalled(flow, id, run, at)) return stop({ step: null, left: null, ended: "left" });
     if (isBranch(step)) {
-      id = step.paths.find(({ when }) => when.some((each) => isMet(each, run, at.now)))?.next ?? step.otherwise;
+      id = wayOf(step, run, at);
       continue;
     }
     if (isWait(step)) {
