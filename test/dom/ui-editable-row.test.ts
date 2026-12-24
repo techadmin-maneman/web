@@ -198,7 +198,7 @@ describe("a value and its Change", () => {
     show({ onPage, mayChange: false });
     expect(box()?.value).toBe("20");
     // Save, which could only be refused, goes, and the keyboard goes to the box; Enter there sends nothing.
-    expect(buttonNamed("Save")).toBeUndefined();
+    expect(buttonNamed("Save")?.disabled).toBe(true);
     expect(document.activeElement).toBe(box());
     await submit();
     expect(sent).toEqual([]);

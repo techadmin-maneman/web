@@ -105,6 +105,9 @@ for (const [why, refusal, says] of [
     const head = await button(page, CLOSE).locator("../..").boundingBox();
     if (notice === null || head === null) throw new Error("the notice or the head is not drawn");
     expect(notice.y).toBeGreaterThanOrEqual(head.y + head.height);
+    // Over the words, as in the foot it would cover the row that was pressed.
+    const words = await page.getByRole("dialog").getByText(said.words, { exact: true }).first().boundingBox();
+    expect(notice.y).toBeLessThan(words?.y ?? 0);
   });
 }
 
@@ -123,6 +126,29 @@ test("says who a test went to in the foot, which stays as tall as it was", async
   await button(drawerOf(page, said.test.title), said.test.send).click();
   await expect(foot.getByText(said.test.sent("Neha Kapoor"))).toBeVisible();
   expect((await foot.boundingBox())?.height).toBe(height);
+});
+
+test("keeps what was typed, and Cancel where it was, as Save goes once WhatsApp has the words", async ({ page }) => {
+  const server = { message: rewritten() };
+  await open(page, OPEN, {
+    "GET /api/message-words/{message}": (route) => json(server)(route),
+    "PATCH /api/message-words/{message}": (route) => {
+      server.message = { ...server.message, standing: "with_whatsapp" };
+      return fails(409, "superseded")(route);
+    },
+  });
+  await at(page, "follow_up").click();
+  await page.getByRole("button", { name: `${EDITING.change} ${said.words}` }).click();
+  const words = page.getByRole("textbox", { name: said.words });
+  await words.fill("Hi {first name}, half a sentence");
+  const cancel = button(page, EDITING.cancel);
+  const place = await cancel.boundingBox();
+  await button(page, EDITING.save).click();
+  await expect(page.getByText(said.errors.template_awaiting, { exact: true })).toBeVisible();
+  await expect(button(page, EDITING.save)).toHaveCount(0);
+  await expect(words).toBeFocused();
+  await expect(words).toHaveValue("Hi {first name}, half a sentence");
+  expect((await cancel.boundingBox())?.x).toBe(place?.x);
 });
 
 test("counts what is left of the words at the box's start, where nothing is missing from it", async ({ page }) => {

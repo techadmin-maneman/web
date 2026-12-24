@@ -255,6 +255,21 @@ function useControl(refused: boolean): { readonly control: FieldControl; readonl
   };
 }
 
+/** Save; gone where the value may no longer be changed, its place kept, or a second press would land on Cancel. */
+const Save = <Draft,>({ row, words }: { row: Editing<Draft>; words: EditingWords }) => (
+  <Button
+    variant="primary"
+    size="small"
+    type="submit"
+    busy={row.busy}
+    disabled={!row.mayChange}
+    className={row.mayChange ? undefined : styles.gone}
+    icon={ACTION_ICONS.check}
+  >
+    {words.save}
+  </Button>
+);
+
 /** The row opened in place: its box beside its name, Save and Cancel, and why a change was refused beneath. */
 function InlineEditing<Draft>(props: OpenProps<Draft> & { readonly id?: string; readonly className?: string }) {
   const { row, words, unit } = props;
@@ -282,11 +297,7 @@ function InlineEditing<Draft>(props: OpenProps<Draft> & { readonly id?: string; 
           {unit !== undefined && <span className={styles.unit}>{unit}</span>}
         </span>
         <span className={styles.actions}>
-          {row.mayChange && (
-            <Button variant="primary" size="small" type="submit" busy={row.busy} icon={ACTION_ICONS.check}>
-              {words.save}
-            </Button>
-          )}
+          <Save row={row} words={words} />
           <Button variant="quiet" size="small" narrow disabled={row.busy} icon={ACTION_ICONS.x} onClick={row.dismiss}>
             {words.cancel}
           </Button>
@@ -337,11 +348,7 @@ function ChangeDialog<Draft>({ label, value, words, unit, row, children }: OpenP
           <Button variant="quiet" size="small" disabled={row.busy} icon={ACTION_ICONS.x} onClick={row.dismiss}>
             {words.cancel}
           </Button>
-          {row.mayChange && (
-            <Button variant="primary" size="small" type="submit" busy={row.busy} icon={ACTION_ICONS.check}>
-              {words.save}
-            </Button>
-          )}
+          <Save row={row} words={words} />
         </span>
       </form>
     </Dialog>
