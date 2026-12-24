@@ -427,6 +427,95 @@ describe("what a kit is brought", () => {
     ]);
   });
 
+  it("gives its city only what it is short by, so the kit's next parcel is no sooner", () => {
+    const parcel = ["transfer", "kit-agra", 4] as const;
+    const moves = pieces({
+      size: 4,
+      coming: [parcel, parcel],
+      uses: [
+        [1, "Agra", 1],
+        [4, "Agra", 3, "kit-agra"],
+        [20, "Agra", 1, "kit-agra"],
+      ],
+    });
+    expect(said(moves).map((row) => [row[0], row[4]])).toEqual([
+      ["coming-1", 1],
+      ["coming-2", 20],
+    ]);
+  });
+
+  it("is the kit's to keep, where the stockroom's parcel does for the city that day", () => {
+    const parcel = ["transfer", "kit-agra", 4] as const;
+    const moves = pieces({
+      size: 4,
+      coming: [parcel, parcel, ["transfer", "room-agra", 8]],
+      uses: [
+        [1, "Agra", 6],
+        [4, "Agra", 3, "kit-agra"],
+        [20, "Agra", 3, "kit-agra"],
+      ],
+    });
+    expect(said(moves).map((row) => [row[0], row[4]])).toEqual([
+      ["coming-3", 1],
+      ["coming-1", 4],
+      ["coming-2", 20],
+    ]);
+  });
+
+  it("is the kit's to keep, where another kit's parcel does for the city that day", () => {
+    const moves = pieces({
+      places: [...PLACES, at("kit-agra-2", "kit", "Agra")],
+      size: 100,
+      held: { central: 200 },
+      uses: [
+        [3, "Agra", 60],
+        [10, "Agra", 90, "kit-agra"],
+        [25, "Agra", 5, "kit-agra-2"],
+      ],
+    });
+    expect(said(moves)).toEqual([
+      ["transfer", "central", "kit-agra-2", 100, 3],
+      ["transfer", "central", "kit-agra", 100, 10],
+    ]);
+  });
+
+  it("is needed when its city would otherwise use what another kit holds for a later visit", () => {
+    const places = [...PLACES, at("kit-agra-2", "kit", "Agra")];
+    const one = pieces({
+      places,
+      held: { "kit-agra": 1 },
+      coming: [["transfer", "kit-agra-2", 1]],
+      uses: [
+        [3, "Agra", 1],
+        [6, "Agra", 1, "kit-agra"],
+      ],
+    });
+    expect(said(one)).toEqual([["coming-1", null, "kit-agra-2", 1, 3]]);
+    const part = pieces({
+      places,
+      size: 4,
+      held: { "room-agra": 2, "kit-agra-2": 5 },
+      coming: [["transfer", "kit-agra", 4]],
+      uses: [
+        [4, "Agra", 4],
+        [6, "Agra", 4, "kit-agra-2"],
+      ],
+    });
+    expect(said(part)).toEqual([["coming-1", null, "kit-agra", 4, 4]]);
+  });
+
+  it("is not asked for that soon from the stockroom, which can send it on to that kit", () => {
+    const moves = pieces({
+      held: { "kit-agra": 1 },
+      coming: [["transfer", "room-agra", 1]],
+      uses: [
+        [3, "Agra", 1],
+        [6, "Agra", 1, "kit-agra"],
+      ],
+    });
+    expect(said(moves)).toEqual([["coming-1", null, "room-agra", 1, 6]]);
+  });
+
   it("covers its city by all the kit has over, a parcel and a bottle from the stockroom together", () => {
     const moves = pieces({
       size: 100,

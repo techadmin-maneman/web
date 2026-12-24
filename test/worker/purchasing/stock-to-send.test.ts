@@ -278,9 +278,13 @@ describe("a city's own staff", () => {
     expect((await read(opsAs(person("west@maneman.in")))).enough).toBe(0);
   });
 
-  it("count a visit where its technician's kit is, once it is allotted to them", async () => {
+  it.each([
+    ["once it is allotted to them", 0],
+    ["and one drafted to them, where its own city keeps no stock", 1],
+  ])("count a visit where its technician's kit is, %s", async (_, draft) => {
     await env.DB.prepare("DELETE FROM appointments").run();
     await visit("v2", "service", "standard", "2026-09-24T05:30:00.000Z", { technician: IMRAN, city: "Mumbai" });
+    await env.DB.prepare("UPDATE appointments SET technician_draft = ?1").bind(draft).run();
     await job.opsPost("/api/stock/deliveries", { consumable_code: "solvent", quantity: 100 });
     await job.opsPost("/api/stock/transfers", { consumable_code: "solvent", quantity: 10, from: "central", to: IMRAN });
     await listStaff("head@maneman.in", ["supply_chain:view:city:Gurgaon"]);

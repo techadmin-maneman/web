@@ -37,6 +37,18 @@ export function cityTo(at: Standing, city: string | null, uses: readonly Use[], 
   return open.find((place) => place.id === visit?.technicianId) ?? null;
 }
 
+/** The kit a visit is met from: once allotted, or where its city keeps no stock and its technician is of another. */
+export function kitOf(at: Standing, use: Use): PlaceAt | null {
+  if (use.technicianId === null) return null;
+  const kit = at.places.find((place) => place.id === use.technicianId && place.active) ?? null;
+  return use.allotted || (kit?.city !== use.city && cityTo(at, use.city, [], null) === null) ? kit : null;
+}
+/** The city a visit counts in: its kit's, where it is met from one. */
+export function cityOf(at: Standing, use: Use): string | null {
+  const kit = kitOf(at, use);
+  return kit === null ? use.city : kit.city;
+}
+
 /**
  * The supplier who lists an item cheapest, one who gives both a price and a lead time first, as the Supply plan chooses
  * among those alone.

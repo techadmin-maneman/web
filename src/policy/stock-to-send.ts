@@ -18,7 +18,7 @@ import {
   type StockMove,
   type Use,
 } from "./stock-moves.ts";
-import { byName, cityTo, isOf, sourcesOf, supplierOf } from "./stock-sources.ts";
+import { byName, cityOf, cityTo, isOf, kitOf, sourcesOf, supplierOf } from "./stock-sources.ts";
 import { orderQuantity } from "./supply-plan.ts";
 
 const sum = <T>(rows: readonly T[], of: (row: T) => number): number => rows.reduce((all, row) => all + of(row), 0);
@@ -32,6 +32,7 @@ type Share = Brings<() => Draft> & {
   readonly city: string | null;
   readonly kit: string | null;
   readonly inside: boolean;
+  readonly toKit: string | null;
 };
 type CityGroup = {
   readonly city: string | null;
@@ -56,6 +57,8 @@ class Working {
   private readonly at: Standing;
   private readonly heldAt: ReadonlyMap<string, number>;
   private readonly uses: readonly Use[];
+  private readonly kitOf: ReadonlyMap<Use, PlaceAt | null>;
+  private readonly cityOf: ReadonlyMap<Use, string | null>;
 
   constructor(code: string, size: number, at: Standing, own: Pick<Standing, "held" | "coming" | "uses">) {
     this.code = code;
@@ -63,6 +66,8 @@ class Working {
     this.at = at;
     this.heldAt = new Map(own.held.map((row) => [row.place, Math.max(0, row.quantity)]));
     this.uses = own.uses;
+    this.kitOf = new Map(own.uses.map((use) => [use, kitOf(at, use)]));
+    this.cityOf = new Map(own.uses.map((use) => [use, cityOf(at, use)]));
     this.pool = own.coming.map((each) => ({ ...each, left: each.free, row: null, suggested: false }));
     // A transfer is listed until it arrives, whether or not anyone is short of it.
     for (const each of this.pool) if (each.kind === "transfer") this.listed(each);
@@ -120,7 +125,7 @@ class Working {
       const amount = Math.min(usable, whole ? this.upTo(wanted - covered) : wanted - covered);
       if (!this.cityPlaces(city).some((place) => place.id === each.to)) {
         const coming = !each.suggested && cityTo(this.at, city, [], null)?.id === each.to;
-        this.shares.push({ row: () => this.listed(each), amount, coming, city, kit: null, inside: false });
+        this.shares.push({ row: () => this.listed(each), amount, coming, city, kit: null, inside: false, toKit: null });
       }
       each.left -= amount;
       covered += amount;
@@ -189,25 +194,11 @@ class Working {
     return sum(this.pool, (each) => (!each.suggested && each.kind === kind && ids.includes(each.to) ? each.free : 0));
   }
 
-  private readonly kits = new Map<string, PlaceAt>();
-  /** The kit a visit is met from: once allotted, or where its city keeps no stock and its technician is of another. */
-  private kitOf(use: Use): PlaceAt | null {
-    if (use.technicianId === null) return null;
-    const known = this.kits.get(use.technicianId);
-    const kit = known ?? this.at.places.find((place) => place.id === use.technicianId && place.active) ?? null;
-    if (kit !== null) this.kits.set(kit.id, kit);
-    const elsewhere = kit?.city !== use.city && cityTo(this.at, use.city, [], null) === null;
-    return use.allotted || elsewhere ? kit : null;
-  }
   private usesOfKit(kit: string): Use[] {
-    return this.uses.filter((use) => this.kitOf(use)?.id === kit);
+    return this.uses.filter((use) => this.kitOf.get(use)?.id === kit);
   }
-  /** A visit met from a kit counts in the kit's city. */
   private usesOfCity(city: string | null): Use[] {
-    return this.uses.filter((use) => {
-      const kit = this.kitOf(use);
-      return (kit === null ? use.city : kit.city) === city;
-    });
+    return this.uses.filter((use) => this.cityOf.get(use) === city);
   }
 
   /** Suggests transfers, for a kit's own visits or a city's, until `wanted` is met or none is left; how much they bring. */
@@ -232,7 +223,16 @@ class Working {
       const amount = Math.min(from.spare, rest);
       const row = this.suggest({ kind: "transfer", from: from.place.id, to: to?.id ?? null, amount });
       const inside = from.place.active && isOf(from.place, city);
-      this.shares.push({ row: () => row, amount, coming: false, city, kit: forKit ? (to?.id ?? null) : null, inside });
+      const kit = forKit ? (to?.id ?? null) : null;
+      this.shares.push({
+        row: () => row,
+        amount,
+        coming: false,
+        city,
+        kit,
+        inside,
+        toKit: to?.kind === "kit" ? to.id : null,
+      });
       this.give(from.place.id, amount);
       if (to !== null) this.got.set(to.id, (this.got.get(to.id) ?? 0) + amount);
       met += amount;
@@ -356,7 +356,7 @@ class Working {
     const comes = (place: PlaceAt) =>
       this.pool
         .filter((each) => !each.suggested && each.to === place.id && each.free > 0)
-        .map((each) => ({ row: () => this.listed(each), amount: each.free, coming: true, inside: false }));
+        .map((each) => ({ row: () => this.listed(each), amount: each.free, coming: true, inside: false, toKit: null }));
     const rooms = own.filter((place) => place.kind === "stockroom");
     return {
       size: this.size,
@@ -365,6 +365,7 @@ class Working {
       kits: own
         .filter((place) => place.kind === "kit")
         .map((kit) => ({
+          id: kit.id,
           has: left(kit),
           uses: this.usesOfKit(kit.id),
           brings: [...comes(kit), ...this.shares.filter((each) => each.kit === kit.id)],
@@ -376,7 +377,7 @@ class Working {
   /** The first day a city is still short, with every row so far counted. */
   private stillShort(city: string | null): string | null {
     const stock = this.stockOf(city);
-    const next = { row: null, amount: 0, coming: false };
+    const next = { row: null, amount: 0, coming: false, toKit: null };
     return (
       neededDays<unknown>({ ...stock, brings: [...stock.brings, next] }).find(({ row }) => row === null)?.day ?? null
     );
@@ -413,20 +414,25 @@ class Working {
       amount: (supplier === undefined ? skus : orderQuantity(skus, supplier.packSize, supplier.minimum)) * this.size,
       leadDays: supplier?.leadDays ?? null,
     });
-    this.shares.push({ row: () => row, amount: row.amount, coming: false, city, kit: null, inside: false });
+    this.shares.push({
+      row: () => row,
+      amount: row.amount,
+      coming: false,
+      city,
+      kit: null,
+      inside: false,
+      toKit: null,
+    });
     // From the warehouse it is sent on in whole SKUs, a part of one with it; a hub's cities are served from the hub.
     this.leaveOver(row, row.amount - (delivered?.kind === "hub" ? wanted : this.upTo(wanted)));
   }
 
   /** The code's cities, each with the kits its allotted visits are met from, the soonest short first. */
   groups(): CityGroup[] {
-    const cities = new Set(
-      this.uses.map((use) => this.kitOf(use)?.city ?? (this.kitOf(use) === null ? use.city : null)),
-    );
-    return [...cities]
+    return [...new Set(this.cityOf.values())]
       .map((city): CityGroup => {
         const uses = this.usesOfCity(city);
-        const kits = [...new Set(uses.flatMap((use) => this.kitOf(use) ?? []))];
+        const kits = [...new Set(uses.flatMap((use) => this.kitOf.get(use) ?? []))];
         return { city, uses, kits: kits.map((kit) => ({ kit, uses: this.usesOfKit(kit.id) })) };
       })
       .map((group) => ({ group, day: this.startsShort(group) ?? "9" }))
