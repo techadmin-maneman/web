@@ -13,7 +13,7 @@ import {
 } from "../../apps/ops/src/flows/flow-edit.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, empty, fails, json, type Answers } from "./fixtures.ts";
+import { answer, fails, json, type Answers } from "./fixtures.ts";
 import { drafted, OPEN, wordsAsked } from "./fixtures/flows.ts";
 import { holding } from "./fixtures/whoami.ts";
 import { expectSending, heldBack } from "./form-drawer.ts";
@@ -22,8 +22,6 @@ import { drawers, editing as words, supersededBy } from "../../apps/ops/src/cont
 import { flowChanges } from "../../src/policy/flow-diff.ts";
 import { FlowDefinition } from "../../src/policy/flows.ts";
 import { CHANGES, flowPage, flows, steps } from "../../apps/ops/src/content/flows.ts";
-import { said } from "../../apps/ops/src/content/said.ts";
-import { DISMISS, EDITING } from "../../packages/ui/words.ts";
 
 type Flow = typeof OPEN;
 
@@ -51,16 +49,6 @@ async function open(page: Page, flow: Flow, extra: (server: Server) => Answers =
   await page.goto("/settings/flows/after");
   await expect(at(page, "follow_up")).toBeVisible();
   return server;
-}
-
-const FOLLOW_UP = "https://ops.maneman.test/api/message-words/consultation_follow_up_v3";
-const MARK = "11111111-1111-4111-8111-000000000001";
-const NEHA = { by: "neha.kapoor@maneman.test", at: "2027-08-31T06:00:00.000Z" };
-/** The follow-up with new words in both languages, nobody having approved them. */
-function rewritten(): ReturnType<typeof wordsAsked>["message"] {
-  const { message } = wordsAsked(FOLLOW_UP);
-  const fresh = { text: "Hi {{1}}, thank you.", buttons: [], status: "draft" as const, reason: null, set: null };
-  return { ...message, standing: "draft", new: { en: fresh, hi: fresh, approved: null, went_out: null } };
 }
 
 /** Takes a write: keeps what it sent, leaves the flow as given, and answers with it, or refuses it by a code. */
@@ -145,102 +133,6 @@ test("publishes nothing while a check is not met, and says which", async ({ page
   await expect(drawer).toContainText(words.faults.approved(OPEN.name));
   await expect(drawer).not.toContainText(words.checks.approved);
   await expect(button(drawer, words.publish.yes)).toHaveCount(0);
-});
-
-test("opens the words to approve from where the flow is published, and comes back to it", async ({ page }) => {
-  await open(page, drafted([{ check: "new_words", step: "follow_up", standing: "draft" }]), () => ({
-    "GET /api/message-words/{message}": json({ message: rewritten() }),
-  }));
-  await button(page, words.publish.button).click();
-  const drawer = drawerOf(page, words.publish.button);
-  await expect(button(drawer, words.publish.yes)).toHaveCount(0);
-  await button(drawer, said.approve.title).click();
-  const approval = drawerOf(page, said.approve.title);
-  await expect(button(approval, said.approve.both)).toBeVisible();
-  await button(approval, DISMISS.cancel).click();
-  await expect(button(drawer, said.approve.title)).toBeFocused();
-});
-
-test("gives the keyboard back to what opened the approval, and the test", async ({ page }) => {
-  const server = { message: rewritten() };
-  await open(page, OPEN, () => ({
-    "GET /api/message-words/{message}": (route) => json(server)(route),
-    "GET /api/step-testers": json({ people: ["neha.kapoor@maneman.test"] }),
-  }));
-  await at(page, "follow_up").click();
-  await button(page, said.approve.title).click();
-  await button(drawerOf(page, said.approve.title), DISMISS.cancel).click();
-  await expect(button(page, said.approve.title)).toBeFocused();
-  // Its foot is always in sight, so the drawer opens at its top, not down by where the foot would stand.
-  expect(await page.getByRole("dialog").evaluate((drawer) => drawer.scrollTop)).toBe(0);
-  server.message = wordsAsked(FOLLOW_UP).message;
-  await page.reload();
-  await at(page, "follow_up").click();
-  await button(page, said.test.title).click();
-  await expect(box(drawerOf(page, said.test.title), said.test.to)).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(button(page, said.test.title)).toBeFocused();
-});
-
-test("says in sight why words were not gone back to, though asked for from the drawer's end", async ({ page }) => {
-  await page.setViewportSize(PHONE);
-  const { message } = wordsAsked(FOLLOW_UP);
-  const { en, hi } = message.going;
-  const history = [NEHA, null, null].map((approved) => ({ en, hi, approved }));
-  await open(page, OPEN, () => ({
-    "GET /api/message-words/{message}": json({
-      message: { ...message, going: { ...message.going, revision: MARK }, history },
-    }),
-    "POST /api/message-words/{message}/go-back": fails(409, "superseded"),
-  }));
-  await at(page, "follow_up").click();
-  const use = page.getByRole("button", { name: /^Use the words of/ });
-  await use.scrollIntoViewIfNeeded();
-  const told = page.getByText(said.discard.moved, { exact: true });
-  await use.click();
-  await button(page, said.history.yes).click();
-  await expect(told).toBeInViewport();
-});
-
-test("says who a test went to in the foot, which stays as tall as it was", async ({ page }) => {
-  await open(page, OPEN, () => ({
-    "GET /api/step-testers": json({ people: ["neha.kapoor@maneman.test"] }),
-    "POST /api/message-words/{message}/test": empty(),
-  }));
-  await at(page, "follow_up").click();
-  const opener = button(page, said.test.title);
-  const foot = opener.locator("..");
-  await expect(opener).toBeVisible();
-  const { height = 0 } = (await foot.boundingBox()) ?? {};
-  await opener.click();
-  const drawer = drawerOf(page, said.test.title);
-  await box(drawer, said.test.to).selectOption("neha.kapoor@maneman.test");
-  await button(drawer, said.test.send).click();
-  await expect(foot.getByText(said.test.sent("Neha Kapoor"))).toBeVisible();
-  expect((await foot.boundingBox())?.height).toBe(height);
-});
-
-test("counts what is left of the words at the box's start, where nothing is missing from it", async ({ page }) => {
-  await open(page, OPEN);
-  await at(page, "follow_up").click();
-  await page.getByRole("button", { name: `${EDITING.change} ${said.words}` }).click();
-  const words = page.getByRole("textbox", { name: said.words });
-  const count = page.getByText(/characters left$/);
-  await expect(count).toBeVisible();
-  expect((await count.boundingBox())?.x).toBe((await words.boundingBox())?.x);
-});
-
-test("warns on the wait that makes a message's words untrue, and on no other step", async ({ page }) => {
-  await open(page, drafted([{ check: "untrue", step: "follow_up", word: "tomorrow", wait: "two_days" }]));
-  const warning = page.getByText(drawers.untrue.change(1));
-  await at(page, "two_days").click();
-  await expect(drawerOf(page, drawers.titles.wait)).toContainText("says “tomorrow”.");
-  await expect(warning).toBeVisible();
-  expect(await axeViolations(page)).toEqual([]);
-  await page.keyboard.press("Escape");
-  await at(page, "few_hours").click();
-  await expect(drawerOf(page, drawers.titles.wait)).toContainText("3 hours after the demo");
-  await expect(warning).toHaveCount(0);
 });
 
 test("shows the changes and checks as they are now where someone changed the flow first", async ({ page }) => {
@@ -617,26 +509,6 @@ test("only reads for a Care manager", async ({ page }) => {
   const drawer = drawerOf(page, drawers.titles.wait);
   await expect(drawer).toContainText("3 hours after the demo");
   // Its Close alone: no row to change, nothing to remove.
-  await expect(drawer.getByRole("button")).toHaveCount(1);
-});
-
-test("only reads a message's words, new and past, for a Care manager", async ({ page }) => {
-  const past = (text: string) => ({ en: { text, buttons: [] }, hi: null, approved: null });
-  const history = [past("Hi {{1}}, your demo is done."), past("Hi {{1}}, how was the demo?")];
-  const server = { message: { ...rewritten(), history } };
-  await open(page, OPEN, () => ({
-    "GET /api/whoami": holding("care_manager"),
-    "GET /api/message-words/{message}": (route) => json(server)(route),
-  }));
-  await at(page, "follow_up").click();
-  const drawer = page.getByRole("dialog");
-  await expect(drawer).toContainText("thank you.");
-  await expect(drawer).toContainText("how was the demo?");
-  await expect(drawer.getByRole("button")).toHaveCount(1);
-  server.message = { ...wordsAsked(FOLLOW_UP).message, history };
-  await page.reload();
-  await at(page, "follow_up").click();
-  await expect(drawer).toContainText("how was the demo?");
   await expect(drawer.getByRole("button")).toHaveCount(1);
 });
 

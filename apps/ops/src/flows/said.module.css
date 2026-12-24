@@ -78,8 +78,10 @@
   color: var(--ui-error);
 }
 
+/* Brought into view, it stands as far under the drawer's head as it does with the drawer at its top. */
 .note {
   margin-bottom: var(--sp-16);
+  scroll-margin-top: var(--sp-16);
 }
 
 .version {

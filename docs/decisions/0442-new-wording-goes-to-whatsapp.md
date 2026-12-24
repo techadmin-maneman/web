@@ -104,4 +104,5 @@ and the other old.
   `test/worker/messages/wordings-let-go.test.ts`, `test/node/policy/word-checks.test.ts`,
   `test/node/policy/message-refusals.test.ts`, `test/worker/messages/template-payload.test.ts`,
   `test/worker/messages/msg91-templates.test.ts`, `test/worker/messages/flow-messages.test.ts`,
-  `test/worker/messages/message-words-routes.test.ts`, `test/worker/messages/step-tests.test.ts`.
+  `test/worker/messages/message-words-routes.test.ts`, `test/worker/messages/step-tests.test.ts`,
+  `test/dom/ops-message-drawer.test.ts`, `e2e/ops/flow-words.e2e.ts`.
