@@ -28,7 +28,7 @@ import type { Stopped } from "./stopped.ts";
 import styles from "./step-frame.module.css";
 import { theirs } from "../lang/index.ts";
 
-/** The slide's 160 ms and a little: a second tap of a gloved double tap lands inside it. */
+/** Longer than the slide: a second tap of a gloved double tap lands inside it. */
 const SETTLE_MS = 350;
 
 const ARRIVING = Symbol("arriving");
