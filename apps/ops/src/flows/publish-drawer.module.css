@@ -1,5 +1,11 @@
 /* The drawer that publishes a flow (PublishDrawer.tsx): what the draft changes, and each check with its mark. */
 
+/* Rows under a heading of the drawer, a rule over the first as there is between them. */
+.rows {
+  margin-top: var(--sp-8);
+  border-top: var(--hairline) solid var(--ui-line);
+}
+
 .changes,
 .checks {
   display: flex;

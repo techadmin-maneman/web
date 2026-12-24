@@ -1,7 +1,11 @@
-/* The box that finds what starts a flow (./FindStart.tsx), as wide as the form's others and as far below its name. */
+/* The box that finds what starts a flow (./FindStart.tsx), as wide as the form's others. */
 .find {
   --search-width: 100%;
 
   width: 100%;
+}
+
+/* In a form it is as far below its name as the others are; in a row its name is beside it. */
+.inForm {
   margin-top: var(--sp-8);
 }

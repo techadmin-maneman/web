@@ -72,10 +72,12 @@ function TheFlow({ draft }: Pick<Props, "draft">) {
   return (
     <section className={form.group}>
       <h3 className={form.ruleTitle}>{firstPublish.flow}</h3>
-      <ReadRow label={drawers.titles.start} value={startsWords({ id, starts: starts.map(({ event }) => event) })} />
-      <ReadRow label={drawers.onlyFor} value={onlyWords(only, links)} />
-      <ReadRow label={firstPublish.reaches} value={flowReaches(steps)} />
-      <ReadRow label={firstPublish.startsFor} value={firstPublish.fromNow} />
+      <div className={styles.rows}>
+        <ReadRow label={drawers.titles.start} value={startsWords({ id, starts: starts.map(({ event }) => event) })} />
+        <ReadRow label={drawers.onlyFor} value={onlyWords(only, links)} />
+        <ReadRow label={firstPublish.reaches} value={flowReaches(steps)} />
+        <ReadRow label={firstPublish.startsFor} value={firstPublish.fromNow} />
+      </div>
     </section>
   );
 }

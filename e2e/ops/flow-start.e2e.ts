@@ -89,8 +89,10 @@ test("adds a start, offering none it has, and takes one out", async ({ page }) =
   await button(drawer, copy.add).click();
   await find(drawer).click();
   await expect(starts(drawer)).toHaveCount(31);
+  await expect(drawer.getByLabel(copy.often)).toHaveValue("once_a_subject");
   await button(drawer, copy.add).click();
   await expect(drawer).toContainText(copy.errors.starts);
+  await drawer.getByLabel(copy.often).selectOption("every_time");
   await find(drawer).fill("cancel");
   await starts(drawer).filter({ hasText: "A visit is cancelled" }).click();
   expect(await axeViolations(page)).toEqual([]);
@@ -98,7 +100,7 @@ test("adds a start, offering none it has, and takes one out", async ({ page }) =
   await expect(drawer).toContainText(copy.orWhen);
   await button(drawer, copy.remove("A demo is done")).click();
   await expect(button(drawer, copy.remove("A visit is cancelled"))).toHaveCount(0);
-  const cancelled = { event: "visit_cancelled", often: "once_a_subject" };
+  const cancelled = { event: "visit_cancelled", often: "every_time" };
   expect(startsOf(sent)).toEqual([[...definition.starts, cancelled], [cancelled]]);
 });
 

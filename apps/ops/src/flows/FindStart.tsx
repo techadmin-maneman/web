@@ -1,5 +1,6 @@
 // The box that finds what starts a flow: every start under its group's name, with the flows that have it already.
 
+import { classes } from "@maneman/ui/classes";
 import type { FieldControl } from "@maneman/ui/Field";
 import { SearchMenu, type SearchGroup } from "@maneman/ui/SearchMenu";
 import type { StartEvent } from "@rules/policy/flow-starts.ts";
@@ -31,9 +32,11 @@ interface Props {
   readonly flows: readonly FlowSummary[];
   /** The starts the flow has already, which are not offered again. */
   readonly taken?: readonly StartEvent[];
+  /** Changed where it reads, not in a form. */
+  readonly inRow?: boolean;
 }
 
-export function FindStart({ control, draft, onDraft, flows, taken = [] }: Props) {
+export function FindStart({ control, draft, onDraft, flows, taken = [], inRow = false }: Props) {
   const sought = draft.text.trim().toLowerCase();
   const groups: SearchGroup[] = GROUPS.map((group) => ({
     key: group,
@@ -61,7 +64,7 @@ export function FindStart({ control, draft, onDraft, flows, taken = [] }: Props)
       inPlace
       {...(draft.event === null ? {} : { open: false })}
       control={control}
-      className={styles.find}
+      className={classes(styles.find, !inRow && styles.inForm)}
     />
   );
 }

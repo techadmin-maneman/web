@@ -93,6 +93,25 @@ export function oftenOf(event: StartEvent): readonly [Often, ...Often[]] {
   return ["once_a_person", "every_time"];
 }
 
+/** How often, as it is chosen beside a start. */
+export interface OftenDraft {
+  readonly often: Often;
+  /** The start chosen last, whose words it is offered in while another is typed. */
+  readonly about: StartEvent;
+  /** Whether it was picked by hand. */
+  readonly isPicked: boolean;
+}
+
+export const NEW_OFTEN: OftenDraft = { often: oftenOf("visit_booked")[0], about: "visit_booked", isPicked: false };
+
+/** Another start takes the likeliest it offers, but one picked by hand stays wherever that start offers it too. */
+export function oftenAfter(draft: OftenDraft, event: StartEvent | null): OftenDraft {
+  if (event === null || event === draft.about) return draft;
+  const offered = oftenOf(event);
+  const stays = draft.isPicked && offered.includes(draft.often);
+  return { about: event, often: stays ? draft.often : offered[0], isPicked: stays };
+}
+
 export interface NamedLink {
   readonly id: string;
   readonly name: string;

@@ -3,6 +3,8 @@
 import { describe, expect, it } from "vitest";
 import {
   asksOfNoVisit,
+  NEW_OFTEN,
+  oftenAfter,
   oftenOf,
   onlyBeside,
   onlyChoices,
@@ -80,6 +82,16 @@ describe("the starts offered", () => {
     expect(oftenOf("visit_booked")[0]).toBe("once_a_subject");
     expect(oftenOf("number_left")[0]).toBe("once_a_person");
     expect(oftenOf("number_left")).not.toContain("once_a_subject");
+  });
+
+  it("keep how often as it was picked by hand, wherever the next start offers it", () => {
+    expect(oftenAfter(NEW_OFTEN, null)).toMatchObject({ about: "visit_booked", often: "once_a_subject" });
+    expect(oftenAfter(NEW_OFTEN, "number_left")).toMatchObject({ about: "number_left", often: "once_a_person" });
+    const picked = { ...NEW_OFTEN, often: "every_time", isPicked: true } as const;
+    expect(oftenAfter(picked, "number_left").often).toBe("every_time");
+    const once = { ...NEW_OFTEN, isPicked: true };
+    expect(oftenAfter(once, "visit_cancelled").often).toBe("once_a_subject");
+    expect(oftenAfter(oftenAfter(once, "number_left"), "visit_moved").often).toBe("anew");
   });
 });
 

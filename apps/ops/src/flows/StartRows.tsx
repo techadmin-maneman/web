@@ -34,6 +34,8 @@ import { flowsApi, type FlowSummary } from "./flows-api.ts";
 import { KeySelect } from "./KeySelect.tsx";
 import {
   asksOfNoVisit,
+  NEW_OFTEN,
+  oftenAfter,
   oftenOf,
   onlyBeside,
   onlyChoices,
@@ -45,6 +47,7 @@ import {
   startName,
   tooWords,
   type NamedLink,
+  type OftenDraft,
 } from "./starts.ts";
 import { lower, oftenWords } from "./step-words.ts";
 import { useAddedBox } from "./useAddedBox.ts";
@@ -59,19 +62,19 @@ function refusedStart(editing: Editing, was: FlowDefinition, now: FlowDefinition
   return editing.allows(now) ? null : copy.errors.asked;
 }
 
-/** The start in its box, held as a start of the flow is. */
-interface Draft {
+/** The start in its box, and how often it may take someone, in the words of the start chosen last. */
+interface Draft extends OftenDraft {
   readonly start: StartDraft;
-  readonly often: Start["often"];
 }
 
-const draftOf = ({ event, often }: Start): Draft => ({ start: startChosen(event as StartEvent), often });
-
-/** Another start takes the likeliest of how often it may take someone; one being typed keeps what it had. */
-const withStart = (draft: Draft, start: StartDraft): Draft => ({
-  start,
-  often: start.event === null || start.event === draft.start.event ? draft.often : oftenOf(start.event)[0],
+const draftOf = ({ event, often }: Start): Draft => ({
+  start: startChosen(event as StartEvent),
+  about: event as StartEvent,
+  often,
+  isPicked: false,
 });
+
+const withStart = (draft: Draft, start: StartDraft): Draft => ({ ...draft, ...oftenAfter(draft, start.event), start });
 
 function OftenBox(props: {
   readonly control: FieldControl | { readonly "aria-label": string };
@@ -79,22 +82,19 @@ function OftenBox(props: {
   readonly onDraft: (next: Draft) => void;
 }) {
   const { control, draft, onDraft } = props;
-  const { event } = draft.start;
-  const offered = event === null ? [draft.often] : oftenOf(event);
+  const { about: event } = draft;
+  const offered = oftenOf(event);
   // One a copy holds stays, though no new start is offered it.
   const all = offered.includes(draft.often) ? offered : [draft.often, ...offered];
   return (
     <Select
       {...control}
       value={draft.often}
-      disabled={event === null}
       onChange={({ target }) => {
-        onDraft({ ...draft, often: target.value as Start["often"] });
+        onDraft({ ...draft, often: target.value as Start["often"], isPicked: true });
       }}
     >
-      <ChoiceOptions
-        choices={all.map((often) => [often, event === null ? "" : oftenWords({ event, often })] as const)}
-      />
+      <ChoiceOptions choices={all.map((often) => [often, oftenWords({ event, often })] as const)} />
     </Select>
   );
 }
@@ -146,6 +146,7 @@ function StartRow({ page: { flow, editing }, flows, at }: StartsProps & { readon
             }}
             flows={flows}
             taken={taken}
+            inRow
           />
           {too(draft.start.event) !== undefined && <span className={styles.sub}>{too(draft.start.event)}</span>}
           <OftenBox control={{ "aria-label": copy.often }} draft={draft} onDraft={type} />
@@ -157,7 +158,7 @@ function StartRow({ page: { flow, editing }, flows, at }: StartsProps & { readon
 
 function AddStart({ page, editing, flows, onDone }: StartsProps & { editing: Editing; onDone: () => void }) {
   const { definition } = page.flow;
-  const [draft, setDraft] = useState<Draft>({ start: NO_START, often: "once_a_person" });
+  const [draft, setDraft] = useState<Draft>({ start: NO_START, ...NEW_OFTEN });
   const [refused, setRefused] = useState<string | null>(null);
   const { event } = draft.start;
   return (

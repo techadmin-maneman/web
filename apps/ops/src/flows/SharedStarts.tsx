@@ -13,6 +13,7 @@ import { sharing as copy } from "../content/flow-making.ts";
 import { EVENTS } from "../content/flows.ts";
 import styles from "./flow-screen.module.css";
 import { flowsApi, type FlowSummary } from "./flows-api.ts";
+import publish from "./publish-drawer.module.css";
 import { sharedWith, type SharedStart } from "./starts.ts";
 import { eitherWords, lower } from "./step-words.ts";
 
@@ -92,7 +93,6 @@ interface RowsProps {
 
 function OtherFlow({ each, others, isMissing, onChoice }: Omit<RowsProps, "shared"> & { readonly each: Shared }) {
   const { id, name, in_it } = each.flow;
-  if (!each.isAsked) return <ReadRow label={name} value={copy.staysOn} />;
   const inIt = in_it ?? 0;
   const stays = others[id];
   return (
@@ -125,14 +125,24 @@ function SharedStarts({ shared, ...rest }: RowsProps) {
     <>
       {named.map((words) => {
         const these = shared.filter((each) => alsoWords(each) === words);
+        const locked = these.filter(({ isAsked }) => !isAsked);
         return (
           <section key={words} className={form.group}>
             <h3 className={form.ruleTitle}>{copy.also(words, these.length)}</h3>
-            {these.map((each) => (
-              <Fragment key={each.flow.id}>
-                <OtherFlow each={each} {...rest} />
-              </Fragment>
-            ))}
+            {these
+              .filter(({ isAsked }) => isAsked)
+              .map((each) => (
+                <Fragment key={each.flow.id}>
+                  <OtherFlow each={each} {...rest} />
+                </Fragment>
+              ))}
+            {locked.length > 0 && (
+              <div className={publish.rows}>
+                {locked.map(({ flow: { id, name } }) => (
+                  <ReadRow key={id} label={name} value={copy.staysOn} />
+                ))}
+              </div>
+            )}
           </section>
         );
       })}

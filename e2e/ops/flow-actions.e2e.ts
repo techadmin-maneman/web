@@ -5,7 +5,7 @@ import type { Page, Route } from "@playwright/test";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
-import { AFTER_THE_DEMO, FLOWS, OPEN } from "./fixtures/flows.ts";
+import { AFTER_THE_DEMO, drafted, FLOWS, OPEN } from "./fixtures/flows.ts";
 import { editing as words } from "../../apps/ops/src/content/flow-drawers.ts";
 import { firstPublish, making, sharing } from "../../apps/ops/src/content/flow-making.ts";
 import { flows as list } from "../../apps/ops/src/content/flows.ts";
@@ -26,6 +26,25 @@ const NEW: Flow = {
   mark: "mark-1",
   versions: [{ ...version, published_at: null }],
   draft_state: { changes: [], faults: [], edited_by: null, edited_at: null },
+};
+
+const [AFTER_LISTED] = FLOWS.flows;
+const DRAFTED = drafted();
+const [draft, inForce] = DRAFTED.versions;
+if (AFTER_LISTED === undefined || !draft?.definition || inForce === undefined) {
+  throw new Error("the fixtures have lost a flow");
+}
+const CANCELLED = { event: "visit_cancelled", often: "once_a_subject" } as const;
+/** One ops made that is in force, with a draft that starts from a cancelled visit too. */
+const OWN_DRAFT: Flow = {
+  ...DRAFTED,
+  id: "second_look",
+  name: "Second look",
+  made: true,
+  versions: [
+    { ...draft, definition: { ...draft.definition, starts: [...draft.definition.starts, CANCELLED] } },
+    inForce,
+  ],
 };
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -72,6 +91,56 @@ test("asks of the other flow with its start before the first publish, and sends 
   expect(sent).toEqual([{ based_on: "mark-1", others: { after: "off" } }]);
 });
 
+test("says of one never published neither a version in force nor who is in it", async ({ page }) => {
+  await open(page, NEW);
+  await expect(page.getByRole("radiogroup", { name: words.version })).toHaveCount(0);
+  await expect(page.getByText(list.inItNow(0, 0))).toHaveCount(0);
+  await open(page, OWN_DRAFT);
+  await expect(page.getByRole("radiogroup", { name: words.version })).toBeVisible();
+  await expect(page.getByText(list.inItNow(6, 0)).first()).toBeVisible();
+});
+
+test("asks at a later publish only of the start it adds, and a locked flow stays on unasked", async ({ page }) => {
+  const sent: unknown[] = [];
+  await open(page, OWN_DRAFT, {
+    "GET /api/flows": json({
+      flows: [
+        AFTER_LISTED,
+        { ...AFTER_LISTED, id: "moves", name: "Moves and cancels", locked: true, starts: ["visit_cancelled"] },
+        { ...AFTER_LISTED, id: "again", name: "Book again", starts: ["visit_cancelled"], in_it: 1 },
+      ],
+    }),
+    "POST /api/flows/{id}/publish": keeps(sent, json({ flow: OWN_DRAFT })),
+  });
+  await button(page, words.publish.button).click();
+  const drawer = drawerOf(page, words.publish.button);
+  await expect(drawer).toContainText(sharing.also("a visit is cancelled", 2));
+  await expect(drawer).toContainText(`Moves and cancels${sharing.staysOn}`);
+  await expect(drawer).not.toContainText("After the demo");
+  await drawer.getByRole("radio", { name: sharing.choices.on }).click();
+  await drawer.getByRole("button", { name: words.publish.yes, exact: true }).click();
+  await expect(page.getByText(words.publish.done, { exact: true })).toBeVisible();
+  expect(sent).toEqual([{ based_on: "mark-2", others: { again: "on" } }]);
+});
+
+test("asks of a flow that came to start then too while the drawer stood open", async ({ page }) => {
+  const sent: unknown[] = [];
+  await open(page, NEW, {
+    "GET /api/flows": (route) => json(sent.length === 0 ? { flows: [] } : FLOWS)(route),
+    "POST /api/flows/{id}/publish": keeps(sent, (route) =>
+      sent.length === 1 ? fails(409, "shares_start")(route) : json({ flow: { ...NEW, version: 1, on: true } })(route),
+    ),
+  });
+  await button(page, words.publish.button).click();
+  const drawer = drawerOf(page, words.publish.button);
+  await drawer.getByRole("button", { name: words.publish.yes, exact: true }).click();
+  await expect(drawer).toContainText(words.errors.shares_start);
+  await drawer.getByRole("radio", { name: sharing.choices.off }).click();
+  await drawer.getByRole("button", { name: words.publish.yes, exact: true }).click();
+  await expect(page.getByText(firstPublish.done, { exact: true })).toBeVisible();
+  expect(sent).toEqual([{ based_on: "mark-1" }, { based_on: "mark-1", others: { after: "off" } }]);
+});
+
 test("asks of the other flow at Switch on only once the server says one starts then too", async ({ page }) => {
   const sent: unknown[] = [];
   const off: Flow = { ...OPEN, id: "second_look", name: "Second look", made: true, on: false, in_it: 0 };
@@ -115,6 +184,31 @@ test("renames a flow, and says a name is taken with what was typed kept", async 
   ]);
 });
 
+test("gives up the name the flow has now, once someone else has renamed it", async ({ page }) => {
+  const sent: unknown[] = [];
+  await open(page, OPEN, {
+    "GET /api/flows/{id}": (route) =>
+      json({ flow: sent.length === 0 ? OPEN : { ...OPEN, name: "Demo aftercare" } })(route),
+    "POST /api/flows/{id}/rename": keeps(sent, (route) =>
+      sent.length === 1 ? fails(409, "superseded")(route) : json({ flow: OPEN })(route),
+    ),
+  });
+  await button(page, making.rename).click();
+  const drawer = drawerOf(page, making.rename);
+  const name = drawer.getByLabel(making.name);
+  await name.fill("After a demo");
+  await name.press("Enter");
+  await expect(drawer).toContainText(making.renameErrors.superseded);
+  await expect(drawer).toContainText("Demo aftercare");
+  await expect(name).toHaveValue("After a demo");
+  await name.press("Enter");
+  await expect(page.getByText(making.renamed)).toBeVisible();
+  expect(sent).toEqual([
+    { was: "After the demo", name: "After a demo" },
+    { was: "Demo aftercare", name: "After a demo" },
+  ]);
+});
+
 test("copies a flow from its page under a name of its own, and opens the copy", async ({ page }) => {
   const sent: { name?: string }[] = [];
   await open(page, OPEN, { "POST /api/flows/{id}/copy": keeps(sent, json({ flow: NEW }, 201)) });
@@ -135,4 +229,20 @@ test("offers no copy of a flow with a locked step, and deletes only one never pu
   await button(page, making.remove.button).last().click();
   await expect(page.getByRole("heading", { name: list.title }).first()).toBeVisible();
   await expect(page.getByText(making.remove.done)).toBeVisible();
+});
+
+test("keeps a flow someone published as it was being deleted, and says it changed", async ({ page }) => {
+  let isPublished = false;
+  await open(page, NEW, {
+    "GET /api/flows/{id}": (route) => json({ flow: isPublished ? { ...OWN_DRAFT, draft_state: null } : NEW })(route),
+    "DELETE /api/flows/{id}": (route) => {
+      isPublished = true;
+      return fails(409, "not_changeable")(route);
+    },
+  });
+  await button(page, making.remove.button).click();
+  await button(page, making.remove.button).last().click();
+  await expect(page.getByText(words.publish.gone)).toBeVisible();
+  await expect(button(page, words.turn.off)).toBeVisible();
+  await expect(button(page, making.remove.button)).toHaveCount(0);
 });

@@ -372,6 +372,11 @@ describe("the checks before publishing", () => {
     expect(checks.every(({ isMet }) => isMet)).toBe(true);
   });
 
+  it("say only that a flow sends nothing where it has nothing to send", () => {
+    const checks = checksOf(AFTER, [{ check: "empty" }]);
+    expect(checks).toEqual([{ isMet: false, words: expect.any(String) as string }]);
+  });
+
   it("say which path to take a message about launches off", () => {
     const [, launches] = checksOf(AFTER, [{ check: "launches", step: "nudge" }])
       .filter(({ isMet }) => !isMet)
