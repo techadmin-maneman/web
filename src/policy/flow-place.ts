@@ -3,6 +3,7 @@
 // that has come, down the path a branch gives it, past a message that went or is too late. It stops at a wait to come, at
 // a message to send or whose hour has not come, or at an end.
 
+import { NOT_CALLED } from "./calls.ts";
 import { cameAt, cameIfBefore, hadCome, openSpan } from "./flow-times.ts";
 import { hasCome } from "./flow-changes.ts";
 import {
@@ -19,7 +20,15 @@ import {
   type Wait,
   type Walkable,
 } from "./flow-walk.ts";
-import { fallsOf, followsOf, reachedFrom, type Fall, type FlowDefinition, type FlowStep } from "./flows.ts";
+import {
+  conditionsOf,
+  fallsOf,
+  followsOf,
+  reachedFrom,
+  type Fall,
+  type FlowDefinition,
+  type FlowStep,
+} from "./flows.ts";
 
 /** A version that holds each run at a place. */
 type Placed = Pick<FlowDefinition, "steps" | "asides"> & { readonly falls: readonly Fall[] };
@@ -273,8 +282,9 @@ function askedFrom(flow: Placed, step: Action, run: RunNow, at: Clock): string {
 
 /** The step after one done already; undefined for one not done. */
 function pastDone(step: Action, run: RunNow): string | undefined {
-  if (step.off === true) return step.if_none ?? step.next;
   const result = run.done.get(step.id)?.result;
+  if (result === NOT_CALLED) return step.next;
+  if (step.off === true) return step.if_none ?? step.next;
   if (result === undefined) return undefined;
   return result === NOTHING_CAME ? (step.if_none ?? step.next) : step.next;
 }
@@ -284,6 +294,26 @@ function isCountedFrom(flow: Placed, step: Action, run: RunNow, at: Clock): bool
   if (run.done.has(step.id) || judgedBy(flow, step, run, at) === undefined) return false;
   const after = reachedFrom(new Map(flow.steps.map((each) => [each.id, each])), step.id);
   return flow.steps.some((each) => isWait(each) && countsFromStep(each) === step.id && after.has(each.id));
+}
+
+/**
+ * Whether a run ends at this step because they were not called: from such a call on, nothing is done until a check asks
+ * whether they were, as what follows a call may say that we rang.
+ */
+function endsUncalled(flow: Placed, id: string, run: RunNow): boolean {
+  return flow.steps.some((call) => {
+    if (call.kind !== "call" || run.done.get(call.id)?.result !== NOT_CALLED) return false;
+    const asks = (step: FlowStep) =>
+      step.kind === "branch" &&
+      conditionsOf(step).some((each) => "result" in each && each.step === call.id && each.result === NOT_CALLED);
+    const passable = flow.steps.filter((step) => !asks(step) && !run.done.has(step.id));
+    const byId = new Map(passable.map((step) => [step.id, step]));
+    const here = byId.get(id);
+    if (here === undefined || !(id === call.next || reachedFrom(byId, call.next).has(id))) return false;
+    if ((here.kind === "message" || here.kind === "call") && here.off !== true) return true;
+    const ahead = reachedFrom(byId, id);
+    return !flow.steps.some((step) => ahead.has(step.id) && asks(step));
+  });
 }
 
 /**
@@ -329,6 +359,7 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reac
       continue;
     }
     fell = false;
+    if (endsUncalled(flow, id, run)) return stop({ step: null, left: null, ended: "left" });
     if (isBranch(step)) {
       id = step.paths.find(({ when }) => when.some((each) => isMet(each, run, at.now)))?.next ?? step.otherwise;
       continue;

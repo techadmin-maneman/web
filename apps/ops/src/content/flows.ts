@@ -209,6 +209,7 @@ export const RESULTS: Readonly<Record<string, string>> = {
   busy: "Busy",
   voicemail: "Went to voicemail",
   failed: "Couldn’t connect",
+  not_called: "Not called",
 };
 
 /** What a branch asks, by flow and step; any other says "Which?". */

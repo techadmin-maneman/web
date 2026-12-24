@@ -301,6 +301,55 @@ describe("a call at a place", () => {
     });
   });
 
+  describe("not made, as nobody said yes to the number", () => {
+    const not = (...steps: string[]) =>
+      Object.fromEntries(steps.map((step) => [step, ["not_called", later(60)] as const]));
+    const day = { id: "day", kind: "wait", until: { after: { step: "first" }, by: { days: 1 } }, next: "asked" };
+    const asked = {
+      id: "asked",
+      kind: "branch",
+      paths: [{ when: [{ step: "first", result: "not_called" }], next: "write" }],
+      otherwise: "tried",
+    };
+    const stepsOf = (...given: object[]) =>
+      FlowDefinition.shape.steps.parse([calls("first", "day"), ...given, says("none", "end"), end("end")]);
+    const CHECKED = stepsOf(day, asked, says("write", "tried"), says("tried", "end"));
+
+    it("ends there for them where no check asks it, with nothing that says we rang", () => {
+      const place = { now: later(61), done: not("first") };
+      expect(stands(at("first"), place)).toEqual({ step: null, open: null, ended: "left" });
+      const unasked = stepsOf({ ...day, next: "tried" }, says("tried", "end"));
+      expect(stands(at("first"), { ...place, steps: unasked })).toEqual({ step: null, open: null, ended: "left" });
+      const off = unasked.map((step) => (step.id === "first" ? { ...step, off: true as const } : step));
+      expect(stands(at("first"), { ...place, steps: off })).toEqual({ step: null, open: null, ended: "left" });
+    });
+
+    it("goes on past a wait to the check that asks it, and by that check's way from there", () => {
+      expect(problemsOf(FlowDefinition.parse({ ...LEAD, falls: [], steps: CHECKED }))).toEqual([]);
+      const steps = { steps: CHECKED, done: not("first") };
+      expect(stands(at("first"), { ...steps, now: later(61) })).toMatchObject({ step: "day", ended: null });
+      expect(stands(at("day"), { ...steps, now: later(1600) })).toMatchObject({ open: ["write", "day"] });
+      const wrote = { ...steps, done: { ...not("first"), write: ["sent", later(1600)] as const } };
+      expect(stands(at("write"), { ...wrote, now: later(1601) })).toMatchObject({ step: "tried", ended: null });
+    });
+
+    it("ends before a message that comes ahead of the check", () => {
+      const steps = stepsOf(
+        { ...day, next: "tried" },
+        says("tried", "asked"),
+        { ...asked, otherwise: "end" },
+        says("write", "end"),
+      );
+      const place = { steps, now: later(1600), done: not("first") };
+      expect(stands(at("day"), place)).toEqual({ step: null, open: null, ended: "left" });
+    });
+
+    it("changes nothing for one who was rung", () => {
+      const rung = { steps: CHECKED, now: later(1600), done: { first: ["no_answer", later(60)] } } as const;
+      expect(stands(at("day"), rung)).toMatchObject({ open: ["tried", "day"] });
+    });
+  });
+
   it("is passed by where it is off", () => {
     const steps = LEAD.steps.map((step) => (step.id === "first" ? { ...step, off: true as const } : step));
     expect(stands(START, { steps })).toMatchObject({ step: "none", open: ["none", "none"] });

@@ -52,6 +52,7 @@ export const STEP_RESULTS = {
   skipped: "Not sent",
   not_sent: "Not sent",
   nothing_came: "No answer",
+  not_called: "Not called",
 } satisfies Readonly<Record<string, string>>;
 
 /** Stored codes that read badly spaced out; every other code reads as its words. */

@@ -17,6 +17,9 @@ export const CALL_RESULTS = [
 ] as const;
 export type CallResult = (typeof CALL_RESULTS)[number];
 
+/** What a step comes to whose call nobody may make (docs/decisions/0447-who-may-be-called.md). No provider's word: they were never rung. */
+export const NOT_CALLED = "not_called";
+
 /** The hours of the day in India any call is placed between, at the widest. */
 export const CALL_HOURS = { from: 9, to: 21 } as const;
 
