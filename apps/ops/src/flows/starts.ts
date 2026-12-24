@@ -5,7 +5,7 @@ import { dayOfStart, mayBothTake, sharedStarts, type FlowEvent, type StartEvent 
 import { FLOW_AUDIENCE, type FlowDefinition, type OnlyFor } from "@rules/policy/flows.ts";
 import { startWords as copy } from "../content/flow-making.ts";
 import { AUDIENCE, EVENTS, FACTS, flowPage, ONCE_FOR } from "../content/flows.ts";
-import { upper } from "./step-words.ts";
+import { eitherWords, upper } from "./step-words.ts";
 
 type Often = FlowDefinition["starts"][number]["often"];
 
@@ -112,6 +112,15 @@ export function onlyName(only: OnlyFor, links: readonly NamedLink[]): string {
   }
   return only in AUDIENCE ? AUDIENCE[only as keyof typeof AUDIENCE] : FACTS[only as keyof typeof FACTS];
 }
+
+/** Whom a flow is for, as one line: all of these at once. */
+export const onlyWords = (only: readonly OnlyFor[], links: readonly NamedLink[]): string =>
+  only.length === 0
+    ? flowPage.everyone
+    : eitherWords(
+        only.map((each) => onlyName(each, links)),
+        "and",
+      );
 
 /** Whom a flow may be for: what a visit is for is asked only where every start is about one. */
 export function onlyChoices(events: readonly StartEvent[], links: readonly NamedLink[]): readonly OnlyFor[] {

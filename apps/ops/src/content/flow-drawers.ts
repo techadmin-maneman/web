@@ -288,7 +288,9 @@ export const editing = {
   errors: {
     superseded: supersededBy("Someone"),
     not_changeable: "This flow can’t be changed.",
+    not_found: "That flow has been deleted.",
     not_ready: "A check isn’t met, so it wasn’t published.",
+    shares_start: "Another flow starts then too. Choose whether it stays on.",
     invalid_request: "That part of the flow is locked.",
     not_permitted: NOT_PERMITTED,
     offline: OFFLINE,

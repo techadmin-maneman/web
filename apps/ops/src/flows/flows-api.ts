@@ -18,8 +18,11 @@ export const flowsApi = {
     client.post("/api/flows/{id}/draft", { path: { id }, body: { based_on, definition } }),
   discard: (id: string, based_on: string) =>
     client.post("/api/flows/{id}/discard", { path: { id }, body: { based_on } }),
-  publish: (id: string, based_on: string) =>
-    client.post("/api/flows/{id}/publish", { path: { id }, body: { based_on } }),
-  turn: (id: string, to: { on: boolean; stop_them: boolean }) =>
+  publish: (id: string, as: Sent<paths["/api/flows/{id}/publish"]["post"]>) =>
+    client.post("/api/flows/{id}/publish", { path: { id }, body: as }),
+  turn: (id: string, to: Sent<paths["/api/flows/{id}/switch"]["post"]>) =>
     client.post("/api/flows/{id}/switch", { path: { id }, body: to }),
+  rename: (id: string, to: Sent<paths["/api/flows/{id}/rename"]["post"]>) =>
+    client.post("/api/flows/{id}/rename", { path: { id }, body: to }),
+  remove: (id: string) => client.delete("/api/flows/{id}", { path: { id } }),
 };

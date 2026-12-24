@@ -21,6 +21,7 @@ import {
   RESULTS,
   STARTS_SHORT,
   flowPage,
+  flows,
   steps as copy,
 } from "../content/flows.ts";
 import { editing } from "../content/flow-drawers.ts";
@@ -242,6 +243,10 @@ export const reachWords = (steps: readonly { readonly kind: string }[]): string 
     steps.filter(({ kind }) => kind === "message").length,
     steps.filter(({ kind }) => kind === "call").length,
   );
+
+/** The same of a whole flow, which one just added does not yet do. */
+export const flowReaches = (steps: readonly { readonly kind: string }[]): string =>
+  steps.some(({ kind }) => kind === "message" || kind === "call") ? reachWords(steps) : flows.firstPublish.empty;
 
 /** What ops call a message they wrote; undefined for a call, and for one of the code's. */
 const ownNameOf = ({ messages }: FlowRead, step: Of<"message"> | Of<"call">): string | undefined =>

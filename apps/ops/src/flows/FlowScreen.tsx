@@ -24,7 +24,7 @@ import { JustMade } from "./JustMade.tsx";
 import { foldable, foldedAtFirst, pathsAround, treeOf } from "./flow-tree.ts";
 import { viewOf, type Chosen, type Flow, type FlowPage, type FlowView, type Shown } from "./flow-view.ts";
 import { flowsApi } from "./flows-api.ts";
-import { reachWords, waitWords } from "./step-words.ts";
+import { flowReaches, waitWords } from "./step-words.ts";
 import { StepDrawer } from "./StepDrawer.tsx";
 import { placesIn } from "./drawer-words.ts";
 import { useEditing } from "./useEditing.ts";
@@ -178,7 +178,7 @@ function FlowRecord({ flow, reread }: { flow: Flow; reread: () => Promise<void> 
           ...(changes === 0 ? [] : [{ words: flows.notPublished(changes), tone: "attention" } as const]),
         ],
         facts: [
-          ...(view === null ? [] : [reachWords(view.definition.steps)]),
+          ...(view === null ? [] : [flowReaches(view.definition.steps)]),
           ...(flow.in_it === null ? [] : [flows.inItNow(flow.in_it, flow.on_older)]),
           ...(flow.locked || published === null ? [] : [flows.published(published)]),
         ],

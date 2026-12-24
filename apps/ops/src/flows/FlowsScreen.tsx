@@ -21,9 +21,10 @@ import { PageActions } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
-import { flowPath } from "../route.ts";
+import { flowPath, settingsPath } from "../route.ts";
 import { AddFlow } from "./AddFlow.tsx";
 import { flowsApi, type FlowSummary } from "./flows-api.ts";
+import { JustMade } from "./JustMade.tsx";
 import styles from "./flows-screen.module.css";
 import { startsWords } from "./step-words.ts";
 
@@ -129,6 +130,7 @@ export function FlowsScreen() {
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   return (
     <>
+      <JustMade path={settingsPath("flows")} />
       {flows
         .filter(({ problems }) => problems.length > 0)
         .map(({ id, name }) => (

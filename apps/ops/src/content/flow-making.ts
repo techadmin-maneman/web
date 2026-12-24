@@ -25,6 +25,41 @@ export const making = {
   empty: "An empty flow",
   starts: drawers.titles.start,
   onlyFor: drawers.onlyFor,
+  copy: "Copy flow",
+  copyName: (name: string) => `${name} (copy)`,
+  rename: "Rename flow",
+  renamed: "Flow renamed.",
+  renameErrors: {
+    ...errors,
+    not_changeable: "This flow can’t be renamed.",
+    superseded: "Someone renamed this flow first.",
+  },
+  remove: {
+    button: "Delete flow",
+    asks: (name: string) => `Delete “${name}”?`,
+    body: "It was never published, so nobody is in it.",
+    keep: "Keep it",
+    done: "Flow deleted.",
+  },
+};
+
+/** The first publish: what the flow is, in place of what changed. */
+export const firstPublish = {
+  flow: "The flow",
+  reaches: "Reaches them by",
+  startsFor: "Starts for",
+  fromNow: "What happens from now on",
+  done: "Published.",
+};
+
+/** The other flows that start from the same thing, and whether each stays on (src/flows/SharedStarts.tsx). */
+export const sharing = {
+  also: (event: string, flows: number) => `Also ${flows === 1 ? "starts" : "start"} when ${event}`,
+  choices: { on: "Keep it on", off: "Switch it off" },
+  choose: "Choose whether it stays on.",
+  staysOn: "Stays on",
+  finish: (clients: number) =>
+    clients === 1 ? "The client in it now finishes it." : `The ${String(clients)} clients in it now finish it.`,
 };
 
 /** What starts a flow, as it is chosen: the box that finds it and its list (src/flows/FindStart.tsx). */
