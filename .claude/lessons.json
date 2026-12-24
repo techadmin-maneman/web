@@ -6364,7 +6364,7 @@
     "form"
    ],
    "check": "automated",
-   "text": "after a save is refused because somebody was first, the drawer shows what they put there, changed or approved since, and pressing again does exactly what its words say, also where what was edited has been taken out",
+   "text": "after a save is refused because somebody was first, the drawer shows what stands there now, changed, approved or its draft discarded since, and pressing again does exactly what its words say, also where what was edited has been taken out",
    "source": "PR 48 round 1 on 3cecdd38c (logic)",
    "added": "2026-12-24",
    "ref": "test/dom/ops-call-kind-edits.test.ts",
@@ -6396,6 +6396,19 @@
    "source": "PR 48 round 2 on 2bae12cd2 (ui, logic)",
    "added": "2026-12-24",
    "ref": "test/dom/ops-call-kind-edits.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M570",
+   "class": "state",
+   "triggers": [
+    "form"
+   ],
+   "check": "automated",
+   "text": "a drawer that adds something asks before what is typed or chosen in it is lost, by its cross and by Cancel, and asks nothing where nothing is",
+   "source": "PR 48, the master's audit of 11fcdfa43",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-call-kinds.test.ts",
    "automate": "test"
   }
  ]
