@@ -115,6 +115,14 @@ it("takes every corner from the shared set", () => {
   ).toEqual([]);
 });
 
+it("takes a button's and a box's height from its surface", () => {
+  const own = /--(?:action|control|small|field)-height:/;
+  expect(
+    screens.filter(({ css }) => own.test(css)).map(({ path }) => path),
+    "Each surface sets these four once, in its styles folder: leave them there.",
+  ).toEqual([]);
+});
+
 it("sets no more of a screen's look by hand than its folder's count", () => {
   const found: Record<string, number> = {};
   for (const { folder, declarations } of screens) {
