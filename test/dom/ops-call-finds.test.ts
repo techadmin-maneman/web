@@ -1,7 +1,7 @@
 // What a call finds out and how often it is tried, in its drawer (apps/ops/src/flows/CallFinds.tsx): what each change
 // keeps, and what is said where it may not be kept. Every word is made up.
 
-import { act, createElement, type ReactElement } from "react";
+import { act, createElement, useState, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Ask, Length } from "@rules/policy/flows.ts";
@@ -45,6 +45,23 @@ const type = (at: number, value: string) =>
     box.dispatchEvent(new Event(box instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
     return Promise.resolve();
   });
+
+/** What each box is refused for, as a screen reader is told it; null where it is not. */
+const marked = () =>
+  [...page.querySelectorAll("input, select")].map((box) =>
+    box.getAttribute("aria-invalid") === "true"
+      ? (document.getElementById(box.getAttribute("aria-describedby") ?? "")?.textContent ?? "")
+      : null,
+  );
+/** The answers, each kept as it is changed. */
+function Answers({ first }: { first: readonly Ask[] }) {
+  const [asks, setAsks] = useState(first);
+  const keep = (next: Ask[]) => {
+    setAsks(next);
+    return Promise.resolve({ ok: true } as const);
+  };
+  return createElement(CallFinds, { asks, used: [], keep });
+}
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -116,6 +133,44 @@ describe("an answer a call finds out", () => {
     expect(page.textContent).toContain(ABOUT.name);
   });
 
+  it("marks the box that was refused: its name, or the choices of a list", async () => {
+    await show(createElement(CallFinds, { asks: [ABOUT], used: [], keep: () => Promise.resolve({ ok: true }) }));
+    await press(`${EDITING.change} ${copy.finds.answer(1)}`);
+    await type(2, "Looks");
+    await press(EDITING.save);
+    expect(marked()).toEqual([null, null, copy.errors.choices]);
+    // Being put right, it is still the one that was refused.
+    await type(2, "Looks, Sport");
+    expect(marked()).toEqual([null, null, copy.errors.choices]);
+    await type(0, " ");
+    await press(EDITING.save);
+    expect(marked()).toEqual([copy.errors.name, null, null]);
+  });
+
+  it("leaves the keyboard on the next one's cross, on the last's, then on Add", async () => {
+    const DAY: Ask = { key: "day", name: "Day that suits", type: "day" };
+    await show(createElement(Answers, { first: [DEMO, ABOUT, DAY] }));
+    const takeOut = async (name: string) => {
+      button(copy.finds.remove(name)).focus();
+      await press(copy.finds.remove(name));
+      return document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent;
+    };
+    expect(await takeOut(DEMO.name)).toBe(copy.finds.remove(ABOUT.name));
+    expect(await takeOut(DAY.name)).toBe(copy.finds.remove(ABOUT.name));
+    expect(await takeOut(ABOUT.name)).toBe(copy.finds.add);
+  });
+
+  it("gives the keyboard back to its own cross where it was not taken out", async () => {
+    const keep = () => Promise.resolve({ ok: false, code: "invalid_request", fields: ["flow"] } as const);
+    await show(createElement(CallFinds, { asks: [DEMO, ABOUT], used: [], keep }));
+    button(copy.finds.remove(ABOUT.name)).focus();
+    const pressed = press(copy.finds.remove(ABOUT.name));
+    // As a browser does with a button out of use, which jsdom leaves the keyboard on.
+    button(copy.finds.remove(ABOUT.name)).blur();
+    await pressed;
+    expect(document.activeElement).toBe(button(copy.finds.remove(ABOUT.name)));
+  });
+
   it("only reads for those who may not change it", async () => {
     await show(createElement(CallFinds, { asks: [DEMO, ABOUT], used: [], keep: null }));
     expect(page.querySelectorAll("button")).toHaveLength(0);
@@ -183,9 +238,10 @@ describe("how often a call is tried", () => {
     await press(EDITING.save);
     expect(page.textContent).toContain(copy.tries.notTries(10));
     await type(0, "4");
+    expect(marked()).toEqual([copy.tries.notTries(10), null]);
     await type(1, "0");
     await press(EDITING.save);
-    expect(page.textContent).toContain(copy.tries.notApart(72));
+    expect(marked()).toEqual([null, copy.tries.notApart(72)]);
     expect(keep).not.toHaveBeenCalled();
     await type(1, "5");
     await press(EDITING.save);

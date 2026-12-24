@@ -5,6 +5,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { callSaid } from "../../apps/ops/src/content/call-said.ts";
+import { flowPage } from "../../apps/ops/src/content/flows.ts";
 import { said as copy } from "../../apps/ops/src/content/said.ts";
 import { ApproveAll } from "../../apps/ops/src/flows/ApproveAll.tsx";
 import type { CallStanding } from "../../apps/ops/src/flows/call-said.ts";
@@ -234,6 +235,24 @@ describe("a flow's new words approved together", () => {
       expect(text()).toContain(`“First call”: ${copy.approve.approved}`);
       expect(text()).toContain("Still thinking?");
       expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("name it changed since it was read, though one before it was what was refused", async () => {
+      ring = callOf("Hello {{1}}, shall we talk?", LATER);
+      isUntrue = true;
+      await press(copy.approve.all);
+      expect(text()).toContain(`“First call”: ${copy.approve.moved}`);
+      expect(text()).not.toContain("“First nudge”:");
+    });
+
+    it("head it by its kind once, where it has no name of its own", async () => {
+      const heads = () => [...document.querySelectorAll("h3")].map((each) => each.textContent);
+      expect(heads()).toContain(`First call${flowPage.kinds.call}`);
+      act(() => {
+        root.render(null);
+      });
+      await open([...STEPS, { ...CALL, name: flowPage.kinds.call }]);
+      expect(heads()).toContain(flowPage.kinds.call);
     });
 
     it("say which was refused and why, in a call's own words", async () => {

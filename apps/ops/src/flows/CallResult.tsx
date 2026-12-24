@@ -39,7 +39,11 @@ export function CallResult({ test, who, at }: { test: TestResult; who: string; a
       <div className={form.record}>
         <ReadRow
           label={copy.rows.result}
-          value={<Badge tone={result === "done" ? "done" : "neutral"}>{copy.cameTo(result, seconds)}</Badge>}
+          value={
+            <span role="status">
+              <Badge tone={result === "done" ? "done" : "neutral"}>{copy.cameTo(result, seconds)}</Badge>
+            </span>
+          }
         />
         <ReadRow label={copy.rows.when} value={`${day}, ${indiaClock(at)}`} />
         {seconds > 0 && <ReadRow label={copy.rows.length} value={copy.length(seconds)} />}

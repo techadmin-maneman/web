@@ -11,11 +11,12 @@ import { Field, NumberInput, Select, TextInput, type FieldControl } from "@manem
 import { IconButton } from "@maneman/ui/IconButton";
 import { ChoiceRow } from "@maneman/ui/RecordRows";
 import { Refusal } from "@maneman/ui/Refusal";
+import { Held } from "@maneman/ui/hold-open";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import form from "@maneman/ui/forms.module.css";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { MOST_TRIES, type Ask, type FlowStep, type Length } from "@rules/policy/flows.ts";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { callSaid as copy } from "../content/call-said.ts";
 import { EDITING } from "../content/common.ts";
 import { said } from "../content/said.ts";
@@ -31,14 +32,27 @@ export type Keep<Part> = (part: Part) => Promise<{ readonly ok: true } | ({ read
 
 const TYPES = new Map<string, Ask["type"]>(copy.finds.types.map(([type]) => [type, type]));
 
+/** A row's control as each of its two boxes takes it: `isSecond` says which of them was refused. */
+function controlsOf({ id, ...refused }: FieldControl, isSecond: boolean) {
+  return isSecond ? [{ id }, refused] : [{ id, ...refused }, {}];
+}
+
+interface AskBoxesProps {
+  readonly control: FieldControl;
+  readonly typed: AskTyped;
+  readonly type: (next: AskTyped) => void;
+  /** Whether it is the choices that were refused, and not the name. */
+  readonly areChoices: boolean;
+}
+
 /** One answer's boxes in its row: its name and its type, and beneath them the choices of a list. */
-function AskBoxes(props: { control: FieldControl; typed: AskTyped; type: (next: AskTyped) => void }) {
-  const { control, typed, type } = props;
+function AskBoxes({ control, typed, type, areChoices }: AskBoxesProps) {
+  const [named, listed] = controlsOf(control, areChoices);
   useTyped("answer", JSON.stringify(typed));
   return (
     <span className={styles.answer}>
       <TextInput
-        {...control}
+        {...named}
         value={typed.name}
         onChange={(event) => {
           type({ ...typed, name: event.target.value });
@@ -59,6 +73,7 @@ function AskBoxes(props: { control: FieldControl; typed: AskTyped; type: (next: 
       </Select>
       {typed.type === "one_of" && (
         <TextInput
+          {...listed}
           aria-label={copy.finds.choices}
           value={typed.choices}
           onChange={(event) => {
@@ -136,7 +151,8 @@ function AddAsk({ asks, used, keep, onDone }: Adding & { readonly onDone: () => 
   );
 }
 
-function AddRow(props: Adding) {
+function AddRow(props: Adding & { readonly isHeld: boolean }) {
+  const { isHeld, ...adds } = props;
   const [adding, setAdding] = useState(false);
   const holder = useRef<HTMLDivElement>(null);
   const wasAdding = useRef(false);
@@ -149,7 +165,7 @@ function AddRow(props: Adding) {
     <div className={styles.addCondition} ref={holder}>
       {adding ? (
         <AddAsk
-          {...props}
+          {...adds}
           onDone={() => {
             setAdding(false);
           }}
@@ -159,6 +175,7 @@ function AddRow(props: Adding) {
           variant="outline"
           size="small"
           icon={ACTION_ICONS.plus}
+          disabled={isHeld}
           onClick={() => {
             setAdding(true);
           }}
@@ -170,24 +187,84 @@ function AddRow(props: Adding) {
   );
 }
 
+interface OneProps {
+  readonly ask: Ask;
+  readonly at: number;
+  readonly keep: Keep<Ask> | null;
+}
+
+/** One answer, changed where it reads. */
+function AskRow({ ask, at, keep }: OneProps) {
+  const [areChoices, setChoices] = useState(false);
+  const save = async (typed: AskTyped): Promise<string | null> => {
+    const missing = missingIn(typed);
+    setChoices(missing === "choices");
+    if (missing !== null) return copy.errors[missing];
+    const answer = await keep?.(askOf(typed, ask.key));
+    return answer?.ok === false ? errorText(copy.errors, answer) : null;
+  };
+  return (
+    <EditableRow<AskTyped>
+      item
+      className={keep === null ? undefined : list.row}
+      label={copy.finds.answer(at + 1)}
+      words={EDITING}
+      mayChange={keep !== null}
+      value={
+        <>
+          {ask.name}
+          <span className={styles.sub}>{saysType(ask)}</span>
+        </>
+      }
+      start={() => typedOf(ask)}
+      save={save}
+    >
+      {(control, typed, type) => <AskBoxes control={control} typed={typed} type={type} areChoices={areChoices} />}
+    </EditableRow>
+  );
+}
+
+/**
+ * The keyboard, once an answer is out: on the cross of the one now in its place, or the last, or on Add with none left;
+ * on its own cross where it was refused.
+ */
+function useCrosses(isHeld: boolean) {
+  const section = useRef<HTMLElement>(null);
+  const pressed = useRef<number | null>(null);
+  useEffect(() => {
+    if (isHeld || pressed.current === null || section.current === null) return;
+    const [at, on] = [pressed.current, document.activeElement];
+    pressed.current = null;
+    // Anything else pressed meanwhile keeps it.
+    if (on !== null && !on.contains(section.current) && !section.current.contains(on)) return;
+    const crosses = section.current.querySelectorAll<HTMLElement>("[data-cross]");
+    const next = crosses[Math.min(at, crosses.length - 1)];
+    (next ?? section.current.querySelector<HTMLElement>("button"))?.focus();
+  }, [isHeld]);
+  return {
+    section,
+    press: (at: number) => {
+      pressed.current = at;
+    },
+  };
+}
+
 /** What the call finds out; `keep` is null where that only reads. */
 export function CallFinds({ asks, used, keep }: Omit<Adding, "keep"> & { readonly keep: Keep<Ask[]> | null }) {
   const [refused, setRefused] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
+  // Whatever is on its way changes the words these would be kept with.
+  const isHeld = useContext(Held) || busy;
+  const { section, press } = useCrosses(isHeld);
   const refusal = useRef<HTMLDivElement>(null);
   // The drawer's foot stands over the end of the list, so what is said there is brought clear of it.
   useEffect(() => {
     if (refused !== null) refusal.current?.scrollIntoView({ block: "center" });
   }, [refused]);
   if (asks.length === 0 && keep === null) return null;
-  const save = async (typed: AskTyped, at: number, key: string): Promise<string | null> => {
-    const missing = missingIn(typed);
-    if (missing !== null) return copy.errors[missing];
-    const answer = await keep?.(asks.with(at, askOf(typed, key)));
-    return answer?.ok === false ? errorText(copy.errors, answer) : null;
-  };
-  const remove = (key: string) =>
+  const remove = (key: string, at: number) =>
     once(async () => {
+      press(at);
       setRefused(null);
       const answer = await keep?.(asks.filter((ask) => ask.key !== key));
       // The list is read again by then, so what is said is what it shows.
@@ -195,28 +272,12 @@ export function CallFinds({ asks, used, keep }: Omit<Adding, "keep"> & { readonl
       if (answer?.ok === false) setRefused(errorText(errors, answer));
     });
   return (
-    <section className={classes(form.group, styles.finds)}>
+    <section ref={section} className={classes(form.group, styles.finds)}>
       <h3 className={form.ruleTitle}>{copy.finds.title}</h3>
       <ol className={styles.items}>
         {asks.map((ask, at) => (
           <li key={ask.key} className={keep === null ? undefined : list.item}>
-            <EditableRow<AskTyped>
-              item
-              className={keep === null ? undefined : list.row}
-              label={copy.finds.answer(at + 1)}
-              words={EDITING}
-              mayChange={keep !== null}
-              value={
-                <>
-                  {ask.name}
-                  <span className={styles.sub}>{saysType(ask)}</span>
-                </>
-              }
-              start={() => typedOf(ask)}
-              save={(typed) => save(typed, at, ask.key)}
-            >
-              {(control, typed, type) => <AskBoxes control={control} typed={typed} type={type} />}
-            </EditableRow>
+            <AskRow ask={ask} at={at} keep={keep === null ? null : (next) => keep(asks.with(at, next))} />
             {keep !== null && (
               <span className={list.moves}>
                 <IconButton
@@ -225,8 +286,9 @@ export function CallFinds({ asks, used, keep }: Omit<Adding, "keep"> & { readonl
                   size="sm"
                   label={copy.finds.remove(ask.name)}
                   title={copy.finds.remove(ask.name)}
-                  disabled={busy}
-                  onClick={() => void remove(ask.key)}
+                  disabled={isHeld}
+                  data-cross=""
+                  onClick={() => void remove(ask.key, at)}
                 />
               </span>
             )}
@@ -238,7 +300,7 @@ export function CallFinds({ asks, used, keep }: Omit<Adding, "keep"> & { readonl
           <Refusal className={form.error} said={refused} />
         </div>
       )}
-      {keep !== null && <AddRow asks={asks} used={used} keep={keep} />}
+      {keep !== null && <AddRow asks={asks} used={used} keep={keep} isHeld={isHeld} />}
     </section>
   );
 }
@@ -252,14 +314,22 @@ const MOST_APART = 72;
 const within = (typed: string, most: number): number | null =>
   /^\d{1,3}$/.test(typed.trim()) && Number(typed) >= 1 && Number(typed) <= most ? Number(typed) : null;
 
-function TriesBoxes(props: { control: FieldControl; typed: TriesTyped; type: (next: TriesTyped) => void }) {
-  const { control, typed, type } = props;
+interface TriesBoxesProps {
+  readonly control: FieldControl;
+  readonly typed: TriesTyped;
+  readonly type: (next: TriesTyped) => void;
+  /** Whether it is the hours apart that were refused, and not the tries. */
+  readonly areHours: boolean;
+}
+
+function TriesBoxes({ control, typed, type, areHours }: TriesBoxesProps) {
+  const [most, apart] = controlsOf(control, areHours);
   useTyped("tries", JSON.stringify(typed));
   return (
     <span className={styles.boxes}>
       <span className={styles.pair}>
         <NumberInput
-          {...control}
+          {...most}
           width="figure"
           value={typed.most}
           onChange={(event) => {
@@ -270,6 +340,7 @@ function TriesBoxes(props: { control: FieldControl; typed: TriesTyped; type: (ne
       </span>
       <span className={styles.pair}>
         <NumberInput
+          {...apart}
           aria-label={copy.tries.apart}
           width="figure"
           value={typed.apart}
@@ -285,8 +356,10 @@ function TriesBoxes(props: { control: FieldControl; typed: TriesTyped; type: (ne
 
 /** How often the call is tried, and how long after a try that reached nobody the next one is due. */
 export function TriesRow({ step, keep }: { step: Tries; keep: Keep<Tries> | null }) {
+  const [areHours, setHours] = useState(false);
   const save = async ({ most, apart }: TriesTyped): Promise<string | null> => {
     const [tries, hours] = [within(most, MOST_TRIES), within(apart, MOST_APART)];
+    setHours(tries !== null && hours === null);
     if (tries === null) return copy.tries.notTries(MOST_TRIES);
     if (hours === null) return copy.tries.notApart(MOST_APART);
     const answer = await keep?.({ tries, hours_apart: hours });
@@ -301,7 +374,7 @@ export function TriesRow({ step, keep }: { step: Tries; keep: Keep<Tries> | null
       start={() => ({ most: String(step.tries), apart: String(step.hours_apart) })}
       save={save}
     >
-      {(control, typed, type) => <TriesBoxes control={control} typed={typed} type={type} />}
+      {(control, typed, type) => <TriesBoxes control={control} typed={typed} type={type} areHours={areHours} />}
     </EditableRow>
   );
 }

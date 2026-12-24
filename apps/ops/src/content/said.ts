@@ -62,7 +62,7 @@ export const said = {
   unsaved: {
     asks: "Leave without saving?",
     body: (typed: readonly string[]) => `The ${listed(typed)} you typed isn’t saved.`,
-    of: { en: "English", hi: "Hindi", answer: "answer", tries: "number of tries" },
+    of: { en: "English", hi: "Hindi", answer: "answer", tries: "change to the tries" },
     yes: "Leave",
     no: "Keep editing",
   },

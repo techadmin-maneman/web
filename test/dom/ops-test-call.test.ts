@@ -129,6 +129,8 @@ describe("a test of a call's words", () => {
     expect(read).toEqual(["test-call-1", "test-call-1"]);
     expect(text()).toContain("Asked for a demo.");
     expect(text()).toContain("Yes, speaking.");
+    // Told to a screen reader too, as nothing was pressed for it to come.
+    expect(document.querySelector("[role=status]")?.textContent).toBe("Spoke to them");
     await press(callSaid.test.again);
     expect(buttonsOf(copy.test.send)).toHaveLength(1);
     expect(text()).not.toContain("Asked for a demo.");

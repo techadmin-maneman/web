@@ -18,7 +18,7 @@ import {
   type CallStanding,
   type CallWords,
 } from "./call-said.ts";
-import { callWordsApi as api } from "./call-words-api.ts";
+import { callWordsApi as api, type CallAt } from "./call-words-api.ts";
 import { useOutcome } from "./useOutcome.ts";
 
 type Answered = Awaited<ReturnType<typeof api.words>>;
@@ -65,12 +65,53 @@ function useRead(flow: string, step: string, reread: () => Promise<void>) {
   return { loaded, retry, read, take, call: valueOfLoad(loaded)?.call ?? null };
 }
 
+interface LettingGo {
+  readonly at: CallAt;
+  readonly outcome: ReturnType<typeof useOutcome>;
+  readonly once: ReturnType<typeof useOneAtATime>[1];
+  readonly take: (answer: Answered) => Promise<CallStanding | null>;
+  readonly readAgain: () => Promise<CallStanding | null>;
+}
+
+/** How words are left for others: the new ones discarded, or those heard now for the ones before. */
+function lettingGo({ at, outcome, once, take, readAgain }: LettingGo) {
+  const { setLate, setRefusal, start } = outcome;
+  /** Lets words go. Refused as others stand there by then, it reads those and says so. */
+  const letGo = (
+    ask: () => Promise<Answered>,
+    late: (now: CallStanding | null) => string | null,
+    refused: (why: string) => void,
+  ) =>
+    once(async () => {
+      start();
+      const answer = await ask();
+      if (answer.ok) await take(answer);
+      else if (answer.code === "superseded") setLate(late(await readAgain()));
+      else refused(errorText(callSaid.errors, answer));
+    });
+  const discard = (seen: CallStanding) =>
+    letGo(
+      () => api.discard(at, seen.revision ?? ""),
+      (now) => lateWords(now, seen),
+      setRefusal,
+    );
+  const goBack = (seen: CallStanding) =>
+    letGo(
+      () => api.goBack(at, { revision: seen.revision ?? "", going_revision: seen.going?.revision ?? "" }),
+      () => copy.discard.moved,
+      // In the foot it would cover the row that was pressed.
+      setLate,
+    );
+  return { discard, goBack };
+}
+
 /** `reread` reads the flow again, whose steps and checks tell of these words too. */
 export function useCallWords(flow: string, step: string, reread: () => Promise<void>) {
   const { mayCall } = useAccess();
   const { loaded, retry, read, take, call } = useRead(flow, step, reread);
   const [isApproving, setApproving] = useState(false);
-  const { moved, setMoved, late, setLate, refusal, setRefusal, start } = useOutcome();
+  const outcome = useOutcome();
+  const { moved, setMoved, late, setLate, refusal, setRefusal, start } = outcome;
   const [busy, once] = useOneAtATime();
   const at = { id: flow, step };
 
@@ -103,25 +144,7 @@ export function useCallWords(flow: string, step: string, reread: () => Promise<v
         }
       } else setRefusal(errorText(callSaid.errors, answer));
     });
-  /** Lets words go. Refused as others stand there by then, it reads those and says so. */
-  const letGo = (ask: () => Promise<Answered>, late: (now: CallStanding | null) => string | null) =>
-    once(async () => {
-      start();
-      const answer = await ask();
-      if (answer.ok) await take(answer);
-      else if (answer.code === "superseded") setLate(late(await take(await read())));
-      else setRefusal(errorText(callSaid.errors, answer));
-    });
-  const discard = (seen: CallStanding) =>
-    letGo(
-      () => api.discard(at, seen.revision ?? ""),
-      (now) => lateWords(now, seen),
-    );
-  const goBack = (seen: CallStanding) =>
-    letGo(
-      () => api.goBack(at, { revision: seen.revision ?? "", going_revision: seen.going?.revision ?? "" }),
-      () => copy.discard.moved,
-    );
+  const { discard, goBack } = lettingGo({ at, outcome, once, readAgain: async () => take(await read()), take });
 
   /** The words changed as a test of them was asked for: read again, for whoever asked to read first. */
   const testMoved = async () => {

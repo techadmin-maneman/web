@@ -78,11 +78,13 @@ const InBoth = ({ said, isNamed }: { said: StepSaid; isNamed: boolean }) =>
 
 function StepName({ name, said }: { name: string; said: StepSaid }) {
   const isRead = said.look === "read";
+  const kind = isRead ? flowPage.kinds.message : flowPage.kinds.call;
   return (
     <h3 className={styles.stepName}>
       <Icon d={isRead ? ACTION_ICONS.send : ACTION_ICONS.phoneOutgoing} size="sm" />
       <span>{name}</span>
-      <span className={styles.tag}>{isRead ? flowPage.kinds.message : flowPage.kinds.call}</span>
+      {/* A step with no name of its own is called by its kind already. */}
+      {name !== kind && <span className={styles.tag}>{kind}</span>}
     </h3>
   );
 }

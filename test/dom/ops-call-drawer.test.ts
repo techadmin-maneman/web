@@ -229,7 +229,7 @@ describe("what is typed in a call's drawer and not saved", () => {
   const BOXES = [
     ["the words", 0, "Hi {first name}, half a sentence", "The English you typed isn’t saved."],
     ["an answer", 1, "Wants to wait", "The answer you typed isn’t saved."],
-    ["the tries", 3, "2", "The number of tries you typed isn’t saved."],
+    ["the tries", 3, "2", "The change to the tries you typed isn’t saved."],
   ] as const;
 
   it.each(BOXES)("is asked about once before the drawer is left: %s", async (_, at, value, asks) => {
@@ -407,6 +407,58 @@ describe("a call's words let go", () => {
     expect(text()).toContain(callSaid.back(false));
     await press(copy.history.yes);
     expect(sent).toEqual([{ call: "POST /words/go-back", body: { revision: GOING, going_revision: GOING } }]);
+  });
+});
+
+describe("the words a call has had", () => {
+  const history = [HEARD, { ...BEFORE, words: { ...BEFORE.words, tries: 2 } }];
+
+  it("tell what else going back would change, in English under either language", async () => {
+    await open({ ...live, history });
+    await press(copy.languages.hi);
+    const versions = [...document.querySelectorAll("ol li")].filter((each) => each.textContent.includes("Tries: "));
+    expect(versions.map((each) => each.querySelector("[lang=hi]")?.textContent)).toEqual([
+      "नमस्ते {first name}, बात करें?",
+      "नमस्ते {first name}।",
+    ]);
+    expect(versions[0]?.textContent).toContain("Tries: 3 at most, 2 hours apart");
+    expect(versions[1]?.textContent).toContain("Tries: 2 at most, 2 hours apart");
+  });
+
+  it("say over the words why they were not gone back to, and nothing in the foot", async () => {
+    await open({ ...live, history });
+    write = () => refused("invalid_request", 400, ["flow"]);
+    await press(
+      [...document.querySelectorAll("button")].find((each) => each.ariaLabel?.startsWith("Use"))?.ariaLabel ?? "",
+    );
+    await press(copy.history.yes);
+    const told = [...document.querySelectorAll("[role=alert]")].filter(
+      (each) => each.textContent === callSaid.errors.flow,
+    );
+    const words = [...document.querySelectorAll("[lang=en]")][0];
+    expect(told).toHaveLength(1);
+    expect(told[0]?.compareDocumentPosition(words as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+});
+
+describe("what a call finds out, while something is sent", () => {
+  it("is neither added to nor taken from, as the words it would be kept with are changing", async () => {
+    await open(draft);
+    let answer: (response: Response) => void = () => undefined;
+    write = () =>
+      new Promise<Response>((resolve) => {
+        answer = resolve;
+      }) as unknown as Response;
+    await press(copy.discard.button);
+    await press(copy.discard.button);
+    const uses = () =>
+      [callSaid.finds.remove("Wants a demo"), callSaid.finds.add].map((name) => buttonsOf(name)[0]?.disabled);
+    expect(uses()).toEqual([true, true]);
+    await act(async () => {
+      answer(takes(live)());
+      await answered();
+    });
+    expect(uses()).toEqual([false, false]);
   });
 });
 
