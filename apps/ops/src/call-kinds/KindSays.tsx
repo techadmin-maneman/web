@@ -2,7 +2,7 @@
 
 import { Panel } from "@maneman/ui/Panel";
 import { Segmented } from "@maneman/ui/Segmented";
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import type { Kind } from "./kinds-api.ts";
 import styles from "./kind-screen.module.css";
@@ -24,8 +24,12 @@ const VERSIONS = [
   ["now", copy.versions.now],
 ] as const;
 
-export function KindSays({ kind: { live, draft } }: { kind: Kind }) {
-  const [version, setVersion] = useState<"new" | "now">("new");
+/** Which version the page shows: the draft, or the one on calls now. */
+export type Shown = "new" | "now";
+
+export function KindSays(props: { kind: Kind; version: Shown; onVersion: (version: Shown) => void }) {
+  const { version, onVersion } = props;
+  const { live, draft } = props.kind;
   const before = draft === null ? null : live;
   const shape = (version === "now" ? before : (draft ?? live))?.shape;
   return (
@@ -33,7 +37,7 @@ export function KindSays({ kind: { live, draft } }: { kind: Kind }) {
       titleId="says"
       title={copy.says}
       actions={
-        before !== null && <Segmented label={copy.version} options={VERSIONS} value={version} onChange={setVersion} />
+        before !== null && <Segmented label={copy.version} options={VERSIONS} value={version} onChange={onVersion} />
       }
     >
       <div className={styles.words}>

@@ -7,6 +7,17 @@
   align-items: start;
 }
 
+.column {
+  display: grid;
+  gap: var(--sp-20);
+  min-width: 0;
+}
+
+.fold,
+.past {
+  padding: var(--sp-16) var(--row-inset);
+}
+
 .words {
   display: grid;
   gap: var(--sp-20);

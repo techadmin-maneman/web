@@ -4,7 +4,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { KindSays } from "../../apps/ops/src/call-kinds/KindSays.tsx";
+import { KindPage } from "../../apps/ops/src/call-kinds/KindScreen.tsx";
 import { KindsScreen } from "../../apps/ops/src/call-kinds/KindsScreen.tsx";
 import { AddKind } from "../../apps/ops/src/call-kinds/AddKind.tsx";
 import type { Kind, KindList } from "../../apps/ops/src/call-kinds/kinds-api.ts";
@@ -102,25 +102,34 @@ describe("the kinds of call", () => {
 
   it("mark what is new in their words, and show those on calls now beside them", () => {
     const by = { by: "asha@team.test", at: "2026-12-20T05:30:00.000Z" };
+    const HISTORY: Kind["history"] = [
+      { version: 2, approved: by, changes: [{ part: "brief" }, { part: "finds", name: "Wants a demo", how: "added" }] },
+      { version: 1, approved: by, changes: null },
+    ];
     const held = (version: number, brief: string, isApproved: boolean) => ({
       ...{ version, set: by, approved: isApproved ? by : null },
       shape: { ...newKind("growth"), opening_en: "Hello {{1}}.", brief },
     });
     const kind: Kind = {
       ...{ id: "demo_booking", name: "Demo booking", team: "growth", mine: true, retired: null, keeps: false },
-      ...{ used_by: [], held_by: [], history: [], revision: "11111111-1111-4111-8111-111111111111" },
+      ...{ used_by: [], held_by: [], history: HISTORY, revision: "11111111-1111-4111-8111-111111111111" },
       live: held(1, "Ask one thing.", true),
       draft: held(2, "Ask one thing. Then stop.", false),
     };
     act(() => {
-      root.render(createElement(KindSays, { kind }));
+      root.render(createElement(KindPage, { kind }));
     });
-    expect([...page.querySelectorAll("p")].map((each) => each.textContent)).toEqual([
+    expect([...page.querySelectorAll("[class*=words] p")].map((each) => each.textContent)).toEqual([
       "Hello {first name}.",
       copy.notWritten,
       "Ask one thing. Then stop.",
     ]);
     expect([...page.querySelectorAll("ins")].map((each) => each.textContent)).toEqual([" Then stop."]);
+    expect(page.textContent).toContain(`${copy.scorecard.low}${copy.lowBelow(70)}`);
+    expect([...page.querySelectorAll("li")].map((each) => each.textContent)).toEqual([
+      `Asha, 20 Dec${copy.parts.brief}\n${copy.parts.finds}: Wants a demo`,
+      `Asha, 20 Dec${copy.history.first}`,
+    ]);
     const now = [...page.querySelectorAll<HTMLElement>("button, input")].find(
       (each) => (each.closest("label") ?? each).textContent === copy.versions.now,
     );

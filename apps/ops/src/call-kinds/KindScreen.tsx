@@ -7,11 +7,13 @@ import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
 import { changesBetween } from "@rules/policy/call-kinds.ts";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { useRecordHead, useRecordTitle, type RecordHead } from "../frame/PageHead.tsx";
 import { useIsPhone } from "../lib/media.ts";
-import { KindSays } from "./KindSays.tsx";
+import { KindHistory } from "./KindHistory.tsx";
+import { KindRows } from "./KindRows.tsx";
+import { KindSays, type Shown } from "./KindSays.tsx";
 import { kindsApi, type Kind } from "./kinds-api.ts";
 import styles from "./kind-screen.module.css";
 
@@ -25,8 +27,10 @@ function badgesOf({ live, draft, retired }: Kind, phone: boolean): Badge[] {
   return [on, { words: phone ? copy.changes(many) : copy.draft(many), tone: "attention" }];
 }
 
-function KindPage({ kind }: { kind: Kind }) {
+export function KindPage({ kind }: { kind: Kind }) {
   const phone = useIsPhone();
+  const [version, setVersion] = useState<Shown>("new");
+  const shape = (version === "now" ? kind.live : (kind.draft ?? kind.live))?.shape;
   useRecordTitle(kind.name);
   useRecordHead(
     useMemo(
@@ -45,7 +49,11 @@ function KindPage({ kind }: { kind: Kind }) {
   );
   return (
     <div className={styles.page}>
-      <KindSays kind={kind} />
+      <div className={styles.column}>
+        <KindSays kind={kind} version={version} onVersion={setVersion} />
+        {shape !== undefined && <KindRows shape={shape} />}
+        <KindHistory history={kind.history} />
+      </div>
       <Panel titleId="test" title={copy.latestTest}>
         <EmptyState look="panel" line={copy.notRung} />
       </Panel>
