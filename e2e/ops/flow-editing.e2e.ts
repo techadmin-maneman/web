@@ -553,6 +553,7 @@ test("names the wait a skip leads to past the next one, and offers the next one"
   } as const;
   const definition = waitAdded({ ...read, definition: skips }, "few_hours", wait);
   if (definition === null) throw new Error("no such edit");
+  await page.setViewportSize(LAPTOP);
   const flow = { ...OPEN, versions: OPEN.versions.map((each) => ({ ...each, definition })) };
   const server = await open(page, flow, (on) => ({ "POST /api/flows/{id}/draft": takes(on, drafted()) }));
   await at(page, "few_hours").click();
@@ -561,6 +562,12 @@ test("names the wait a skip leads to past the next one, and offers the next one"
   await button(drawer, `Change ${drawers.ifPast}`).click();
   const past = box(drawer, drawers.ifPast);
   await expect(past.locator("option:checked")).toHaveText(drawers.skipsTo("2 days after the demo"));
+  // Its box under its name, the whole line wide.
+  const [name, held] = [
+    await drawer.getByText(drawers.ifPast, { exact: true }).boundingBox(),
+    await past.boundingBox(),
+  ];
+  expect(held?.x).toBe(name?.x);
   await past.selectOption({ label: drawers.skips });
   await button(drawer, "Save").click();
   await expect.poll(() => server.sent.length).toBe(1);
