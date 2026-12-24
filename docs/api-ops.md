@@ -98142,13 +98142,18 @@ Request body:
                 },
                 "quantity": {
                   "type": "integer"
+                },
+                "free": {
+                  "type": "integer",
+                  "description": "Of it, what may be sent to a visit."
                 }
               },
               "required": [
                 "id",
                 "lot_code",
                 "expires_on",
-                "quantity"
+                "quantity",
+                "free"
               ],
               "additionalProperties": false
             },
@@ -99224,13 +99229,18 @@ Request body:
                 },
                 "quantity": {
                   "type": "integer"
+                },
+                "free": {
+                  "type": "integer",
+                  "description": "Of it, what may be sent to a visit."
                 }
               },
               "required": [
                 "id",
                 "lot_code",
                 "expires_on",
-                "quantity"
+                "quantity",
+                "free"
               ],
               "additionalProperties": false
             },
@@ -100198,7 +100208,7 @@ Request body:
                 },
                 "kept": {
                   "type": "boolean",
-                  "description": "Not to be sent to a visit: reserved to a client's custom order, for repair, expired or recalled."
+                  "description": "Not to be sent to a visit: reserved to a client's custom order, for repair, expired, recalled, or in use at a visit under way."
                 }
               },
               "required": [

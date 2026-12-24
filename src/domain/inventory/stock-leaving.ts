@@ -5,7 +5,7 @@
 import { type Refusal, refusal } from "../../lib/refusal.ts";
 import type { LotTake } from "./stock-lots.ts";
 import type { Place } from "./stock-places.ts";
-import { lotShort, takenFrom, type Taken } from "./stock-units.ts";
+import { lotShort, takenFrom, type InUse, type Taken } from "./stock-units.ts";
 
 /** What a place holds of one consumable: the sum of its rows, as its balance keeps it. */
 export async function heldOf(db: D1Database, code: string, place: Place): Promise<number> {
@@ -69,6 +69,8 @@ export async function takeOut(
     readonly units?: readonly string[] | null;
     /** Only what is free to send that day (./free-stock.ts); what the place then holds is the caller's to test. */
     readonly freeOn?: string | null;
+    /** What the visits under way there use of it, left out of what is free. */
+    readonly inUse?: InUse | undefined;
   },
   statementsOf: (taken: Taken, leaving: Leaving) => D1PreparedStatement[],
 ): Promise<{ readonly ok: true } | Refusal<"invalid_request">> {

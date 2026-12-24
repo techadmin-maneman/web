@@ -14,8 +14,8 @@ import { stockViews } from "../../apps/ops/src/content/stock-views.ts";
 
 const words = stockViews.expiring;
 
-const AT_IMRAN = { id: "lot-2", lot_code: "SV-0930", expires_on: "2027-09-30", quantity: 150 };
-const AT_WAREHOUSE = { id: "lot-3", lot_code: "TS-0910", expires_on: "2027-09-10", quantity: 40 };
+const AT_IMRAN = { id: "lot-2", lot_code: "SV-0930", expires_on: "2027-09-30", quantity: 150, free: 150 };
+const AT_WAREHOUSE = { id: "lot-3", lot_code: "TS-0910", expires_on: "2027-09-10", quantity: 40, free: 40 };
 
 const EXPIRING = {
   ...STOCK,

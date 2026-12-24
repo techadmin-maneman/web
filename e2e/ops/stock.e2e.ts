@@ -571,7 +571,7 @@ test("counts no technicians’ tool in what is held or recorded, and names one o
 });
 
 test("lists the lots that expire soon", async ({ page }) => {
-  const soon = { id: "lot-2", lot_code: "SV-0930", expires_on: "2027-09-30", quantity: 150 };
+  const soon = { id: "lot-2", lot_code: "SV-0930", expires_on: "2027-09-30", quantity: 150, free: 150 };
   const expiring = {
     ...STOCK,
     holdings: STOCK.holdings.map((holding) =>

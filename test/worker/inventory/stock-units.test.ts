@@ -136,6 +136,16 @@ describe("units moved", () => {
         .map((unit) => unit.code)
         .sort(),
     ).toEqual([reserved, repaired].sort());
+    // Neither is free of its lot, though both are still in it.
+    const read = await request(job.ops, "/api/stock");
+    const { holdings } = await read.json<{
+      holdings: { place_id: string; consumable_code: string; lots: { lot_code: string; free: number }[] }[];
+    }>();
+    const central = holdings.find((each) => each.place_id === "central" && each.consumable_code === code);
+    expect(central?.lots.map((lot) => [lot.lot_code, lot.free])).toEqual([
+      ["SOON", 0],
+      ["LATE", 2],
+    ]);
     const listed = (quantity: number, units?: string[]) =>
       job.opsPost("/api/stock/transfers", {
         consumable_code: code,

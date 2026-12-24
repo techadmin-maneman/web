@@ -18,6 +18,7 @@ import {
   unitFound,
 } from "../../domain/inventory/stock-units.ts";
 import { TOOL_EVENTS, toolById } from "../../domain/inventory/tools.ts";
+import { piecesInUse } from "../../domain/purchasing/pieces-in-use.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { actorOf } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
@@ -43,7 +44,7 @@ const PiecesSchema = z
             labelled_at: z.iso.datetime(),
             kept: z.boolean().openapi({
               description:
-                "Not to be sent to a visit: reserved to a client's custom order, for repair, expired or recalled.",
+                "Not to be sent to a visit: reserved to a client's custom order, for repair, expired, recalled, or in use at a visit under way.",
             }),
           })
           .strict(),
@@ -178,7 +179,8 @@ async function labelledAt(
 }
 
 async function unitsAnswer(c: Context<AppEnv>, place: string) {
-  const held = await heldPieces(c.env.DB, place, indiaDate(c.var.deps.now()));
+  const today = indiaDate(c.var.deps.now());
+  const [held, inUse] = await Promise.all([heldPieces(c.env.DB, place, today), piecesInUse(c.env.DB, today, place)]);
   return {
     place_id: place,
     items: held.map((item) => ({
@@ -188,7 +190,7 @@ async function unitsAnswer(c: Context<AppEnv>, place: string) {
         lot_code: unit.lotCode,
         expires_on: unit.expiresOn,
         labelled_at: unit.labelledAt,
-        kept: unit.kept,
+        kept: unit.kept || inUse.get(item.code)?.labels.has(unit.code) === true,
       })),
       unlabelled: item.unlabelled,
     })),

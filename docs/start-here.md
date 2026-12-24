@@ -125,7 +125,7 @@ this map, or when the map names something that no longer exists.
 - **Database work** (`src/domain/purchasing/`): `suppliers`, `purchase-orders`, `order-drafts`, `letterhead`, `receipts`, `qc-points` (the checks on a hair system that arrives), `supplier-claims`,
   `supplier-scorecard`, `custom-orders`, `custom-order-po`, `order-told` (the flows told of an order called off), `forecast`, `forecast-layers`, `forecast-accuracy`,
   `supply-plan`, `supply-plan-lines`, `lead-horizon` (lead times past the forecast), `demand-events`, `stock-demand`, `kit-shortfalls` (each kit short for its technician's allotted visits),
-  `stock-to-send` (what to send or order for the visits booked)
+  `stock-to-send` (what to send or order for the visits booked), `pieces-in-use` (what the visits under way are using)
 - **Routes** (`src/routes/`): `ops/suppliers`, `ops/purchasing`, `ops/purchasing.schemas`, `ops/purchasing.receipts`,
   `ops/purchasing.claims`, `ops/purchasing.photos`, `ops/purchasing.scorecard`, `ops/custom-orders`, `client/custom-orders`,
   `ops/stock-forecast`, `ops/supply-plan`, `ops/demand-events`

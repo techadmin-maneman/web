@@ -107,6 +107,12 @@ export interface UnitRow {
   readonly kept?: number;
 }
 
+/** What the visits under way use of a hair system at a place: the units, and how many never labelled. */
+export interface InUse {
+  readonly labels: ReadonlySet<string>;
+  readonly unlabelled: number;
+}
+
 /** What is wrong with a lot named to move: the place holds none of it, or less than is moving; null where neither. */
 export function lotShort(
   moving: { readonly quantity: number; readonly lotId?: string | null },
@@ -152,14 +158,15 @@ const SOONEST_FIRST = "ORDER BY l.recalled_at IS NOT NULL, l.expires_on IS NULL,
 
 /**
  * The pieces a place holds of a hair system, in the order they leave; `byOps`, as ops take them (unitsInLots);
- * `freeOn` a day, without those kept, or of a lot unfit by then (./free-stock.ts).
+ * `freeOn` a day, without those kept, or of a lot unfit by then (./free-stock.ts), or `inUse`.
  */
 export async function piecesAt(
   db: D1Database,
   code: string,
   place: Place,
-  { byOps = false, freeOn = null }: { readonly byOps?: boolean; readonly freeOn?: string | null } = {},
+  options: { readonly byOps?: boolean; readonly freeOn?: string | null; readonly inUse?: InUse | undefined } = {},
 ): Promise<Piece[]> {
+  const { byOps = false, freeOn = null, inUse } = options;
   const [held, lots, units] = await Promise.all([
     db
       .prepare("SELECT quantity FROM stock_balances WHERE consumable_code = ?1 AND place = ?2")
@@ -186,9 +193,13 @@ export async function piecesAt(
   if (freeOn === null) return pieces;
   const kept = new Set(there.filter((unit) => unit.kept === 1).map((unit) => unit.id));
   const unfit = new Set(lots.results.filter((lot) => lot.unfit === 1).map((lot) => lot.id));
-  return pieces.filter(
-    ({ unit, lotId }) => !(unit !== null && kept.has(unit.id)) && !(lotId !== null && unfit.has(lotId)),
-  );
+  let using = inUse?.unlabelled ?? 0;
+  return pieces.filter(({ unit, lotId }) => {
+    if (lotId !== null && unfit.has(lotId)) return false;
+    if (unit !== null) return !kept.has(unit.id) && inUse?.labels.has(unit.code) !== true;
+    using -= 1;
+    return using < 0;
+  });
 }
 
 /** What a tool is labelled as: no product is in capitals. */
@@ -221,14 +232,15 @@ export async function takenFrom(
     readonly prefer?: Prefer;
     readonly byOps?: boolean;
     readonly freeOn?: string | null;
+    readonly inUse?: InUse | undefined;
   },
 ): Promise<Taken | null> {
   if ((await labelledAs(db, leaving.code)) === null) {
     if ((leaving.named ?? null) !== null) return null;
     return { units: [], takes: await soonestFirst(db, leaving) };
   }
-  const { byOps = false, freeOn = null } = leaving;
-  const pieces = await piecesAt(db, leaving.code, leaving.place, { byOps, freeOn });
+  const { freeOn = null } = leaving;
+  const pieces = await piecesAt(db, leaving.code, leaving.place, leaving);
   const lotId = leaving.lotId ?? null;
   const picked = pick(
     lotId === null ? pieces : pieces.filter((piece) => piece.lotId === lotId),

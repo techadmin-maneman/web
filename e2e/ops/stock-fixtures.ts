@@ -51,7 +51,7 @@ export async function recording(page: Page) {
   return page.getByRole("dialog", { name: stock.record.title });
 }
 
-const LOT = { id: "lot-1", lot_code: "TS-0901", expires_on: "2027-10-31", quantity: 120 };
+const LOT = { id: "lot-1", lot_code: "TS-0901", expires_on: "2027-10-31", quantity: 120, free: 120 };
 export const withLot = {
   ...STOCK,
   holdings: STOCK.holdings.map((holding) =>

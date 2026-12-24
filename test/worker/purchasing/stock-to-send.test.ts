@@ -164,6 +164,66 @@ describe("a visit under way", () => {
     ]);
   });
 
+  /** Essential patches in a kit, by the day each expires, and a first fit there under way; the patches' stock code. */
+  const fitting = async (...expiring: string[]) => {
+    await env.DB.prepare(
+      `INSERT INTO services (kind, tier, name, minutes, sort, updated_by, updated_at)
+       VALUES ('first_fit', 'essential', 'Mane Man Essential', 120, 1, 'test', ?1)`,
+    )
+      .bind(NOW.toISOString())
+      .run();
+    const spec = { base_width_in: 8, base_length_in: 10, colour: "1B", grey_percent: 20, density_percent: 100 };
+    const added = await job.opsPost("/api/hair-systems", { product: "essential", ...spec, unit_cost: 1_200_000 });
+    const { code } = await added.json<{ code: string }>();
+    for (const expires_on of expiring)
+      await job.opsPost("/api/stock/deliveries", {
+        consumable_code: code,
+        quantity: 1,
+        lot_code: expires_on,
+        expires_on,
+      });
+    const patches = { consumable_code: code, quantity: expiring.length };
+    await job.opsPost("/api/stock/transfers", { ...patches, from: "central", to: IMRAN });
+    await visit("now", "first_fit", "essential", "2026-09-21T05:30:00.000Z");
+    await aHairProfile("person-now");
+    await begin("now");
+    return code;
+  };
+  const labelsIn = async (kit: string) => {
+    const read = await request(job.ops, `/api/stock/units?place_id=${kit}`);
+    const { items } = await read.json<{ items: { units: { code: string; expires_on: string; kept: boolean }[] }[] }>();
+    return (items[0]?.units ?? []).sort((a, b) => a.expires_on.localeCompare(b.expires_on));
+  };
+  const sendFrom = (kit: string, code: string, units?: string[], sent_with = 0) =>
+    job.opsPost("/api/stock/transfers", {
+      ...{ consumable_code: code, quantity: 1, from: kit, to: SAMEER, wait_for_scan: true },
+      ...{ listed_at: NOW.toISOString(), sent_with, ...(units === undefined ? {} : { units }) },
+    });
+
+  it("keeps the label it is fitting, the soonest to expire, from the drawer and from a send", async () => {
+    const code = await fitting("2028-06-30", "2027-06-30");
+    const [first, second] = await labelsIn(IMRAN);
+    expect([first?.kept, second?.kept]).toEqual([true, false]);
+    const refused = await sendFrom(IMRAN, code, [first?.code ?? ""]);
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ error: { fields: ["units"] } });
+    // By number, the other goes; then none is free.
+    expect((await sendFrom(IMRAN, code)).status).toBe(200);
+    expect((await labelsIn(IMRAN)).map((unit) => unit.code)).toEqual([first?.code]);
+    expect((await sendFrom(IMRAN, code, undefined, 1)).status).toBe(400);
+  });
+
+  it("keeps a patch never labelled that it is fitting", async () => {
+    const code = await fitting("2028-06-30");
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM stock_unit_events"),
+      env.DB.prepare("DELETE FROM stock_units WHERE consumable_code = ?1").bind(code),
+    ]);
+    expect((await sendFrom(IMRAN, code)).status).toBe(400);
+    await env.DB.prepare("UPDATE appointments SET status = 'completed' WHERE id = 'now'").run();
+    expect((await sendFrom(IMRAN, code)).status).toBe(200);
+  });
+
   it("keeps the hair patch being fitted", async () => {
     await env.DB.prepare(
       `INSERT INTO services (kind, tier, name, minutes, sort, updated_by, updated_at)

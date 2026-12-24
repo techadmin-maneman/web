@@ -126,7 +126,7 @@ export function goodAt(stock: Stock, move: Move, place: string): number {
   const holding = holdingOf(stock, move.consumable_code, place);
   if (holding === undefined) return 0;
   const past = holding.lots.filter(({ expires_on: on }) => on !== null && on >= stock.today && isPast(on, move));
-  return Math.max(0, holding.free - past.reduce((sum, { quantity }) => sum + quantity, 0));
+  return Math.max(0, holding.free - past.reduce((sum, { free }) => sum + free, 0));
 }
 
 /** The places a transfer could leave, among those they record at: each that holds enough, and the one it leaves now. */
@@ -152,11 +152,18 @@ function askedNow(line: Line, list: StockToSend, others: readonly Line[]): Move 
   const asked = [...listed.values()].filter(
     (move) => canDo(move) && move.consumable_code === line.move.consumable_code && move.to?.id === line.move.to?.id,
   );
-  for (const other of others) {
-    const nth = asked.findIndex((move) => asksSame(other.move, move));
-    if (nth !== -1) asked.splice(nth, 1);
-  }
-  return asked.find((move) => move.kind === line.move.kind) ?? asked[0];
+  // Each by its own ID first: two rows can share both ends, for different amounts.
+  const without = (rest: readonly Line[], isIts: (other: Move, move: Move) => boolean) =>
+    rest.filter((other) => {
+      const nth = asked.findIndex((move) => isIts(other.move, move));
+      if (nth !== -1) asked.splice(nth, 1);
+      return nth === -1;
+    });
+  without(
+    without(others, (other, move) => other.id === move.id),
+    asksSame,
+  );
+  return asked.find(({ id }) => id === line.move.id) ?? asked.find(({ kind }) => kind === line.move.kind) ?? asked[0];
 }
 
 interface Sent {

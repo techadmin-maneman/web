@@ -25,6 +25,7 @@ import { sendStock } from "../../domain/inventory/stock-transit.ts";
 import type { Movements } from "../../domain/inventory/stock-movements.ts";
 import { stockView } from "../../domain/inventory/stock-view.ts";
 import { poLetterhead } from "../../domain/purchasing/letterhead.ts";
+import { piecesInUse } from "../../domain/purchasing/pieces-in-use.ts";
 import {
   isPlaceWithin,
   placeAreas,
@@ -279,6 +280,7 @@ export async function stockAnswer(c: Context<AppEnv>) {
         lot_code: lot.lotCode,
         expires_on: lot.expiresOn,
         quantity: lot.quantity,
+        free: lot.free,
       })),
     })),
     movements: view.movements.map(movementJson),
@@ -313,6 +315,12 @@ const outOfReach = (c: Context<AppEnv>, _fields: string[]) => refuse(c, "not_fou
 /** The last day the list of what to send looks ahead to. */
 const lastDayListed = async (c: Context<AppEnv>) =>
   addDays(indiaDate(c.var.deps.now()), (await opsInputs(c)).stockWatch.demand_days - 1);
+
+/** What the visits under way use of an item at the place a transfer from the list takes it from. */
+const inUseThere = async (c: Context<AppEnv>, body: { from: string; consumable_code: string; listed_at?: string }) =>
+  body.listed_at === undefined
+    ? undefined
+    : (await piecesInUse(c.env.DB, indiaDate(c.var.deps.now()), body.from)).get(body.consumable_code);
 
 /** Pieces named by their labels number the quantity moved. */
 const countsAsScanned = (body: { readonly quantity: number; readonly units?: readonly string[] }) =>
@@ -381,6 +389,7 @@ export function registerOpsStock(app: App): void {
         listedAt: body.listed_at ?? null,
         sentWith: body.sent_with ?? 0,
         goodOn: body.good_on ?? (await lastDayListed(c)),
+        inUse: await inUseThere(c, body),
       },
       written(c),
     );

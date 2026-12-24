@@ -65,7 +65,7 @@ export async function stockView(
     allPlaces(db),
     stockMovements(db, { within }),
     inTransit(db),
-    heldLots(db),
+    heldLots(db, today),
     db
       .prepare(
         `SELECT place, consumable_code, COUNT(*) AS pieces FROM stock_units INDEXED BY stock_units_reserved

@@ -5,7 +5,7 @@
 // those days only for the visits it is good for; a client's next fit asks for no piece but the one made for them. What a
 // visit under way uses stays in its technician's kit until its use is recorded.
 
-import { bookedAhead, statusIn, VISIT_LIVE, VISIT_UNDER_WAY } from "../../config/statuses.ts";
+import { bookedAhead } from "../../config/statuses.ts";
 import { tierOf, type VisitType } from "../../config/visit-types.ts";
 import { addDays, indiaDate } from "../../lib/india-time.ts";
 import { read, readAll } from "../../lib/read-all.ts";
@@ -18,7 +18,8 @@ import type { Levels } from "../../policy/stock.ts";
 import { visitCity } from "../clients/places.ts";
 import { freeStock, freeUntil, isUnfit, KEPT, type Free } from "../inventory/free-stock.ts";
 import { allPlaces, WAREHOUSE, type StockPlace } from "../inventory/stock-places.ts";
-import { codedFits, FIT_COLUMNS, weeksAhead, type FitRow } from "./stock-demand.ts";
+import { ALLOTTED, fitsUnderWay, OWN_PIECES, underWayFor, withoutOwnPieces, type Fit } from "./pieces-in-use.ts";
+import { codedFits, FIT_COLUMNS, weeksAhead } from "./stock-demand.ts";
 
 /** A fit no stock code is known for: its client has no hair profile, or one that no stock code is made to. */
 interface Unmatched {
@@ -64,7 +65,6 @@ type VisitUse = {
   technician_id: string | null;
   allotted: number;
 };
-type Fit = FitRow & { technician_id: string | null; allotted: number; own_pieces: number };
 type Moving = Rows["stock_transfers"] & { kept: number };
 type InUse = { code: string; place: string; quantity: number };
 type Until = { code: string; place: string; until: string; quantity: number };
@@ -104,35 +104,6 @@ const CARRIED_UNTIL = `SELECT t.id AS transfer_id, l.expires_on AS until, -SUM(l
     WHERE t.state = 'in_transit' AND l.expires_on >= ?1 AND l.expires_on < ?2 AND l.recalled_at IS NULL
     GROUP BY t.id, l.expires_on`;
 
-/** The pieces made for the visit's client and not yet fitted, held fit to use or still to come: their custom orders paid for. */
-const OWN_PIECES = `(SELECT COUNT(*) FROM custom_orders k WHERE k.person_id = a.person_id AND k.state = 'paid'
-    AND k.refunded_at IS NULL AND NOT EXISTS (SELECT 1 FROM stock_units u INDEXED BY stock_units_reserved
-      LEFT JOIN stock_lots l ON l.id = u.lot_id
-      WHERE u.custom_order_id = k.id AND (u.state NOT IN ('held', 'in_transit') OR ${isUnfit("l", "?3")})))`;
-
-/** A client's soonest fits are left out, one for each piece made for them; `fits` in the order booked. */
-function withoutOwnPieces(fits: readonly Fit[]): Fit[] {
-  const seen = new Map<string, number>();
-  return fits.filter((fit) => {
-    const nth = seen.get(fit.person_id) ?? 0;
-    seen.set(fit.person_id, nth + 1);
-    return nth >= fit.own_pieces;
-  });
-}
-
-const ALLOTTED = "(a.technician_id IS NOT NULL AND a.technician_draft = 0) AS allotted";
-
-/**
- * A visit `a` begun, starting before `?1`, whose use is not recorded yet: of its hair patch, or of its consumables, as
- * a fit records the one a step before the other.
- */
-const underWayFor = (
-  use: "patch" | "consumables",
-): string => `a.window_start < ?1 AND ${statusIn("a.status", VISIT_LIVE)} AND ${statusIn("a.status", VISIT_UNDER_WAY)}
-    AND a.deleted_at IS NULL AND a.technician_id IS NOT NULL
-    AND NOT EXISTS (SELECT 1 FROM stock_movements used WHERE used.appointment_id = a.id AND used.reason = 'used'
-      AND used.consumable_code ${use === "patch" ? "IN" : "NOT IN"} (SELECT code FROM hair_systems))`;
-
 /** What the visits under way use of the consumables, and the fits among them. */
 const underWay = (db: D1Database, today: string, to: string) => ({
   using: read<InUse>(
@@ -144,14 +115,7 @@ const underWay = (db: D1Database, today: string, to: string) => ({
       )
       .bind(to),
   ),
-  fitting: read<Fit>(
-    db
-      .prepare(
-        `SELECT ${FIT_COLUMNS}, a.technician_id, ${ALLOTTED}, ${OWN_PIECES} AS own_pieces FROM appointments a
-         WHERE ${underWayFor("patch")} AND a.type IN ('first_fit', 'replacement') ORDER BY a.window_start`,
-      )
-      .bind(to, null, today),
-  ),
+  fitting: read<Fit>(fitsUnderWay(db, today, to)),
 });
 
 const standing = (db: D1Database, today: string, days: number, last: string) => {

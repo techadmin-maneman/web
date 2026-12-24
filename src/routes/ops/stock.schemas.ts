@@ -97,6 +97,7 @@ export const StockSchema = z
                     .openapi({ description: "The supplier's lot, or R- and the day it was received." }),
                   expires_on: z.union([z.iso.date(), z.null()]),
                   quantity: z.number().int(),
+                  free: z.number().int().openapi({ description: "Of it, what may be sent to a visit." }),
                 })
                 .strict(),
             )

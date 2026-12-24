@@ -98,7 +98,7 @@ describe("a line", () => {
   });
 
   it("could not come from a place whose stock expires before the last day it is needed", () => {
-    const lots = [{ id: "l", lot_code: "SOON", expires_on: "2031-03-12", quantity: 450 }];
+    const lots = [{ id: "l", lot_code: "SOON", expires_on: "2031-03-12", quantity: 450, free: 450 }];
     const soon = {
       ...STOCK,
       today: "2031-03-10",
@@ -108,6 +108,12 @@ describe("a line", () => {
     expect(from("2031-03-12")).toEqual(["central", "agra"]);
     expect(from(null)).toEqual(["central", "agra"]);
     expect(from("2031-03-13")).toEqual(["agra"]);
+    // What of the lot is kept is not free to begin with, so it is not taken off again.
+    const kept = {
+      ...soon,
+      holdings: [{ ...holding("central", 500, 400), lots: lots.map((lot) => ({ ...lot, quantity: 400, free: 0 })) }],
+    } as unknown as Stock;
+    expect(sourcesOf(kept, line({ good_on: "2031-03-13" }), () => true).map(({ id }) => id)).toContain("central");
   });
 });
 
@@ -228,6 +234,21 @@ describe("a line refused", () => {
       now(move({ id: "9", from: DEPOT }), move({ id: "9/1", from: DEPOT })),
     );
     expect(second).toMatchObject({ over: false, move: { id: "9/1" } });
+  });
+
+  it("each keeps its own amount where two of the same ends are refused", () => {
+    const [one, other] = [move({ id: "g", amount: 100 }), move({ id: "g/1", amount: 300 })];
+    const lines = [one, other].map((each) => lineOf(STOCK, each, LISTED));
+    const left = lines.map((each) =>
+      refusedLine(STOCK, each, MET, {
+        ...{ list: listing(one, other), pieces: null, labels: [] },
+        others: lines.filter((beside) => beside !== each),
+      }),
+    );
+    expect(left.map(({ move: { id }, skus }) => [id, skus])).toEqual([
+      ["g", "1"],
+      ["g/1", "3"],
+    ]);
   });
 
   it("stays as it was with why alone, for any other refusal or where the list did not come", () => {

@@ -48901,6 +48901,8 @@ export interface components {
                     lot_code: string;
                     expires_on: string | null;
                     quantity: number;
+                    /** @description Of it, what may be sent to a visit. */
+                    free: number;
                 }[];
             }[];
             /** @description The latest movements, newest first. */
@@ -49143,6 +49145,8 @@ export interface components {
                     lot_code: string;
                     expires_on: string | null;
                     quantity: number;
+                    /** @description Of it, what may be sent to a visit. */
+                    free: number;
                 }[];
             }[];
             /** @description The latest movements, newest first. */
@@ -49351,7 +49355,7 @@ export interface components {
                     expires_on: string | null;
                     /** Format: date-time */
                     labelled_at: string;
-                    /** @description Not to be sent to a visit: reserved to a client's custom order, for repair, expired or recalled. */
+                    /** @description Not to be sent to a visit: reserved to a client's custom order, for repair, expired, recalled, or in use at a visit under way. */
                     kept: boolean;
                 }[];
                 /** @description Pieces the place holds that were never labelled. */
