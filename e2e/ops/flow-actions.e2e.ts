@@ -116,7 +116,7 @@ test("asks at a later publish only of the start it adds, and a locked flow stays
   const drawer = drawerOf(page, words.publish.button);
   await expect(drawer).toContainText(sharing.also("a visit is cancelled", 2));
   await expect(drawer).toContainText(`Moves and cancels${sharing.staysOn}`);
-  await expect(drawer).not.toContainText("After the demo");
+  await expect(drawer).not.toContainText(OPEN.name);
   await drawer.getByRole("radio", { name: sharing.choices.on }).click();
   await drawer.getByRole("button", { name: words.publish.yes, exact: true }).click();
   await expect(page.getByText(words.publish.done, { exact: true })).toBeVisible();
@@ -170,7 +170,7 @@ test("renames a flow, and says a name is taken with what was typed kept", async 
   await button(page, making.rename).click();
   const drawer = drawerOf(page, making.rename);
   const name = drawer.getByLabel(making.name);
-  await expect(name).toHaveValue("After the demo");
+  await expect(name).toHaveValue(OPEN.name);
   await name.fill("Recall");
   await name.press("Enter");
   await expect(drawer).toContainText(making.renameErrors.name_taken);
@@ -179,8 +179,8 @@ test("renames a flow, and says a name is taken with what was typed kept", async 
   await name.press("Enter");
   await expect(page.getByText(making.renamed)).toBeVisible();
   expect(sent).toEqual([
-    { was: "After the demo", name: "Recall" },
-    { was: "After the demo", name: "After a demo" },
+    { was: OPEN.name, name: "Recall" },
+    { was: OPEN.name, name: "After a demo" },
   ]);
 });
 
@@ -204,7 +204,7 @@ test("gives up the name the flow has now, once someone else has renamed it", asy
   await name.press("Enter");
   await expect(page.getByText(making.renamed)).toBeVisible();
   expect(sent).toEqual([
-    { was: "After the demo", name: "After a demo" },
+    { was: OPEN.name, name: "After a demo" },
     { was: "Demo aftercare", name: "After a demo" },
   ]);
 });
@@ -216,7 +216,7 @@ test("copies a flow from its page under a name of its own, and opens the copy", 
   await drawerOf(page, making.copy).getByRole("button", { name: making.copy, exact: true }).click();
   await expect(page).toHaveURL(/\/settings\/flows\/second_look$/);
   await expect(page.getByText(making.copied)).toBeVisible();
-  expect(sent.map(({ name }) => name)).toEqual(["After the demo (copy)"]);
+  expect(sent.map(({ name }) => name)).toEqual([`${OPEN.name} (copy)`]);
 });
 
 test("offers no copy of a flow with a locked step, and deletes only one never published", async ({ page }) => {

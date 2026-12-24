@@ -6,7 +6,7 @@ import { answer, fails, json } from "./fixtures.ts";
 import { AFTER_THE_DEMO, FLOWS } from "./fixtures/flows.ts";
 import { holding } from "./fixtures/whoami.ts";
 import { making as words, startWords } from "../../apps/ops/src/content/flow-making.ts";
-import { flows as list } from "../../apps/ops/src/content/flows.ts";
+import { flows as list, MESSAGES } from "../../apps/ops/src/content/flows.ts";
 import type { Page, Route } from "@playwright/test";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -46,7 +46,7 @@ test("adds an empty flow with what starts it, asking for each thing missing, and
   expect(sent).toEqual([]);
   await find.fill("demo");
   await starts.filter({ hasText: "A demo is done" }).click();
-  await expect(drawer).toContainText(startWords.too(["After the demo"]));
+  await expect(drawer).toContainText(startWords.too([AFTER_THE_DEMO.name]));
   await add.click();
   await expect(page).toHaveURL(/\/settings\/flows\/after$/);
   await expect(page.getByText(words.added)).toBeVisible();
@@ -65,11 +65,13 @@ test("copies a flow with a name for each of its messages, and says a name is tak
   });
   const drawer = drawerOf(page);
   await drawer.getByLabel(words.name).fill("Recall");
-  await drawer.getByLabel(words.from).selectOption("After the demo");
+  await drawer.getByLabel(words.from).selectOption(AFTER_THE_DEMO.name);
   await expect(drawer.getByRole("combobox", { name: startWords.find })).toHaveCount(0);
   await drawer.getByRole("button", { name: words.add, exact: true }).click();
   await expect(drawer).toContainText(words.errors.name_taken);
-  expect(sent).toEqual([{ name: "Recall", names: { follow_up: "After the demo", last_nudge: "Last fit nudge" } }]);
+  const names = { follow_up: MESSAGES["after.follow_up"], last_nudge: MESSAGES["after.last_nudge"] };
+  expect(names.last_nudge).toBeDefined();
+  expect(sent).toEqual([{ name: "Recall", names }]);
 });
 
 test("offers no way to add a flow to one who may only look", async ({ page }) => {
@@ -79,6 +81,6 @@ test("offers no way to add a flow to one who may only look", async ({ page }) =>
   });
   await page.goto("/settings/flows");
   await expect(page.getByRole("heading", { name: list.title }).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "After the demo" })).toBeVisible();
+  await expect(page.getByRole("link", { name: AFTER_THE_DEMO.name })).toBeVisible();
   await expect(button(page, words.add)).toHaveCount(0);
 });
