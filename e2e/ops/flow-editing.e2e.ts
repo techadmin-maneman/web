@@ -7,6 +7,7 @@ import {
   fallChanged,
   fallRemoved,
   OWN,
+  pathMoved,
   removed,
   waitAdded,
   waitPast,
@@ -278,6 +279,26 @@ test("keeps the key to what changed where a fall-off taken out leaves nothing to
   await open(page, { ...was, versions, draft_state: was.draft_state && { ...was.draft_state, changes } });
   await expect(page.getByText(flowPage.changed, { exact: true })).toBeVisible();
   await expect(page.getByRole("img", { name: flowPage.changed })).toHaveCount(1);
+});
+
+test("keeps the keyboard on a condition as it is moved", async ({ page }) => {
+  const was = drafted();
+  const versions = was.versions.map((version) =>
+    version.published_at === null && version.definition !== null
+      ? { ...version, definition: pathMoved(version.definition, "may_follow", 0, 1) }
+      : version,
+  );
+  await open(page, OPEN, (on) => ({ "POST /api/flows/{id}/draft": takes(on, { ...was, versions }) }));
+  await at(page, "may_follow").click();
+  const down = page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Move down/ })
+    .first();
+  const name = (await down.getAttribute("aria-label")) ?? "";
+  await down.press("Enter");
+  // Last now, it can go down no further.
+  await expect(button(page, name)).toBeDisabled();
+  await expect(button(page, name.replace("Move down", "Move up"))).toBeFocused();
 });
 
 test("gives the keyboard to the heading once a step is removed", async ({ page }) => {
