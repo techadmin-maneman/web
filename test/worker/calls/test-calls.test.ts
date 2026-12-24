@@ -11,6 +11,7 @@ import { createLogger } from "../../../src/log.ts";
 import type { CallWords } from "../../../src/policy/flows.ts";
 import type { CallingProvider, CallNow, CallToPlace } from "../../../src/providers/calling/index.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
+import { aPerson } from "../fixtures/index.ts";
 
 const AT = { flow: "credits", step: "first_call" };
 const NEHA = "neha.kapoor@maneman.test";
@@ -78,11 +79,7 @@ const ended = (reference: string | null, rest: object = {}): CallNow => ({
 });
 const readBack = (at = AT) => readTestCall({ db: env.DB, provider }, { ...at, call: "call-1" });
 const countOf = (table: string) => env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first<number>("n");
-const aClient = (mobile: string) =>
-  env.DB.prepare("INSERT INTO people (id, created_at, mobile_e164, name) VALUES ('p-client', ?2, ?1, 'Karan')").bind(
-    mobile,
-    NOW.toISOString(),
-  );
+const aClient = (mobile: string) => aPerson({ id: "p-client", mobile_e164: mobile });
 
 beforeEach(async () => {
   await markDatabase();
@@ -136,7 +133,7 @@ describe("a test of a call", () => {
   it("goes to nobody without a mobile, to no client, and to no number off the allowlist", async () => {
     expect(await ring({ to: "nobody@maneman.test" })).toEqual({ state: "refused", why: "nobody" });
     expect(await ring({}, { settings: { allowlist: [OTHER] } })).toEqual({ state: "refused", why: "off_allowlist" });
-    await aClient(MOBILE).run();
+    await aClient(MOBILE);
     expect(await ring()).toEqual({ state: "refused", why: "client" });
     expect(rung).toEqual([]);
     expect(await countOf("calls")).toBe(0);
@@ -194,14 +191,14 @@ describe("what a test came to", () => {
   it("is never asked for of a client's call", async () => {
     await ring();
     now = ended(rung[0]?.reference ?? "");
-    await env.DB.batch([
-      aClient(OTHER),
-      env.DB.prepare(
-        `INSERT INTO calls (id, person_id, flow_id, flow_step, flow_version, state, tries, tries_most, due_at, provider,
-           provider_call_id, placed_at, created_at)
-         VALUES ('theirs', 'p-client', 'credits', 'first', 1, 'placed', 1, 2, ?1, 'bolna', 'call-1', ?1, ?1)`,
-      ).bind(NOW.toISOString()),
-    ]);
+    await aClient(OTHER);
+    await env.DB.prepare(
+      `INSERT INTO calls (id, person_id, flow_id, flow_step, flow_version, state, tries, tries_most, due_at, provider,
+         provider_call_id, placed_at, created_at)
+       VALUES ('theirs', 'p-client', 'credits', 'first', 1, 'placed', 1, 2, ?1, 'bolna', 'call-1', ?1, ?1)`,
+    )
+      .bind(NOW.toISOString())
+      .run();
     expect(await readBack()).toBeNull();
     expect(reads).toBe(0);
   });

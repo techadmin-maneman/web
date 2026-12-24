@@ -68,7 +68,7 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "flows/WayRows.tsx": 2,
   // A step's words approved, a missing name put back in them, and a test of them sent, as approved.
   "flows/Approval.tsx": 1,
-  "flows/MessageDrawer.tsx": 1,
+  "flows/SaidFoot.tsx": 1,
   "flows/SaidTop.tsx": 1,
   "flows/SendTest.tsx": 1,
 };

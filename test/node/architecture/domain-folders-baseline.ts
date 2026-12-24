@@ -37,6 +37,7 @@ export const FOLDER_EDGES: readonly string[] = [
   "calls -> flows",
   "calls -> leads",
   "calls -> messages",
+  "calls -> ops",
   "care -> attribution",
   "care -> calls",
   "care -> cities",

@@ -8,7 +8,7 @@ import { said as copy } from "../content/said.ts";
 import { staffName } from "../lib/who.ts";
 import { messageWordsApi as api } from "./message-words-api.ts";
 
-export type People = readonly (readonly [email: string, name: string])[];
+type People = readonly (readonly [email: string, name: string])[];
 
 interface Props {
   /** The step the test is of. */

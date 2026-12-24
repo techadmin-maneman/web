@@ -32,10 +32,6 @@
   margin-top: 0;
 }
 
-.missing {
-  color: var(--ui-text-muted);
-}
-
 .lost {
   color: var(--ui-error);
 }
