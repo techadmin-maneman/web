@@ -27,6 +27,8 @@ export const said = {
     draft: "Clients get the old words until these are approved and WhatsApp passes them.",
     one: (changed: string, not: string) => `The ${changed} has changed and the ${not} hasn’t.`,
     waits: "Clients get the old words until WhatsApp passes both languages.",
+    /** Approved where no words are sent to WhatsApp, as on staging. */
+    stays: "Clients get the old words. Words approved here don’t go to WhatsApp.",
     lost: (language: string) => `The ${language} never reached WhatsApp. Approve the words again to send them.`,
     refused: (language: string, reason: string | null) =>
       `WhatsApp refused the ${language}${reason === null ? "" : `: ${reason}`}. Nothing has changed for clients.`,
@@ -38,6 +40,7 @@ export const said = {
     first: {
       draft: "Nobody gets this message until its words are approved and WhatsApp passes them.",
       waits: "Nobody gets this message until WhatsApp passes both languages.",
+      stays: "Nobody gets this message. Words approved here don’t go to WhatsApp.",
       refused: (language: string, reason: string | null) =>
         `WhatsApp refused the ${language}${reason === null ? "" : `: ${reason}`}. Nobody gets this message.`,
       promotional: (language: string) => `WhatsApp calls the ${language} promotional, so nobody gets this message.`,

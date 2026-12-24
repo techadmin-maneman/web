@@ -63,6 +63,7 @@ export function standsOf(message: MessageWords): Pick<StepSaid, "note" | "opensO
     };
     return { note: warning(says[status]), opensOn: language };
   }
+  if (standing === "approved" && !message.submits) return { note: { tone: "info", words: notes.stays } };
   if (standing !== "draft") return { note: { tone: "info", words: notes.waits } };
   if (next.hi === null) return { note: warning(copy.approve.missing) };
   const [en, hi] = [changedIn(message, "en"), changedIn(message, "hi")];
