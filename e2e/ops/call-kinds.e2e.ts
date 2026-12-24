@@ -1,19 +1,213 @@
-// A kind of call's page (docs/decisions/0453-kinds-of-call.md): what it says, changed in its drawers and approved.
+// Kinds of call (docs/decisions/0453-kinds-of-call.md): one added, written and approved from the list to its page, over
+// the local mm-api and a kind of the test's own; and what its page holds at every size, with a kind made up.
 
+import { randomUUID } from "node:crypto";
+import type { Locator, Page } from "@playwright/test";
+import { holds, named } from "../holds.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, json } from "./fixtures.ts";
-import { DEMO_BOOKING, NOT_WRITTEN } from "./fixtures/call-kinds.ts";
+import { answer, fails, json } from "./fixtures.ts";
+import { DEMO_BOOKING, LONG_KIND, NOT_WRITTEN, type Kind } from "./fixtures/call-kinds.ts";
 import { callKinds as copy } from "../../apps/ops/src/content/call-kinds.ts";
+import { DISMISS } from "../../packages/ui/words.ts";
+
+const LIST = "/settings/kinds-of-call";
+const KIND = "GET /api/call-kinds/{kind}";
+const PHONE = { width: 390, height: 844 };
+/** The page and what opens over it, without the console's own bars. */
+const SCREEN = "main, dialog";
+
+const button = (at: Page | Locator, name: string | RegExp) =>
+  at.getByRole("button", { name, exact: typeof name === "string" });
+const drawerOf = (page: Page, name: string) => page.getByRole("dialog", { name, exact: true });
+const pencil = (page: Page, part: string) => button(page, copy.changeLabel(part));
+const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
+
+/** Writes one of its three texts in the drawer its pencil opens. */
+async function write(page: Page, part: string, text: string): Promise<void> {
+  await pencil(page, part).click();
+  const drawer = drawerOf(page, part);
+  await drawer.getByRole("textbox").fill(text);
+  await button(drawer, copy.save).click();
+  await expect(drawer).toBeHidden();
+}
+
+async function approve(page: Page): Promise<void> {
+  await button(page, copy.approve.button).click();
+  await button(drawerOf(page, copy.approve.title), copy.approve.anyway).click();
+  await expect(page.getByText(copy.approve.done, { exact: true })).toBeVisible();
+}
+
+/** Adds a kind from the list, named as no other test's is, and opens its page. */
+async function added(page: Page): Promise<string> {
+  const name = `Winter offer ${randomUUID().slice(0, 8)}`;
+  await page.goto(LIST);
+  await button(page, copy.add).click();
+  const drawer = drawerOf(page, copy.add);
+  await drawer.getByLabel(copy.name).fill(name);
+  await button(drawer, copy.add).click();
+  await expect(drawer).toBeHidden();
+  await page.getByRole("link", { name, exact: true }).click();
+  await expect(heading(page, name)).toBeVisible();
+  return name;
+}
+
+/** Writes what a kind cannot be approved without: its three texts and its voice. */
+async function written(page: Page): Promise<void> {
+  await write(page, copy.texts.opening_en, "Hi {first name}, this is Asha from Mane Man.");
+  await write(page, copy.texts.opening_hi, "Hi {first name}, मैं Asha बोल रही हूँ, Mane Man से।");
+  await write(page, copy.texts.brief, "Tell them of the offer.");
+  await page.locator("summary", { hasText: copy.setUp.title }).click();
+  await button(page, copy.setUpRows.voice).click();
+  const setUp = drawerOf(page, copy.setUp.title);
+  await setUp.getByLabel(copy.setUpRows.voice).selectOption(copy.voices.asha);
+  await button(setUp, copy.save).click();
+  await expect(setUp).toBeHidden();
+}
+
+test("adds a kind with two answers and three details, approves it, and keeps an edit as a draft", async ({ page }) => {
+  test.slow();
+  const name = await added(page);
+  await written(page);
+
+  for (const [answers, type] of [
+    ["Wants the offer", copy.types.yes_no],
+    ["Day they want", copy.types.day],
+  ] as const) {
+    await button(page, copy.addAnswer).click();
+    const drawer = drawerOf(page, copy.addAnswer);
+    await drawer.getByLabel(copy.answer.name).fill(answers);
+    await drawer.getByLabel(copy.answer.type).selectOption(type);
+    await button(drawer, copy.addAnswer).click();
+    await expect(drawer).toBeHidden();
+    await expect(button(page, answers)).toBeVisible();
+  }
+
+  await button(page, copy.told.person).click();
+  const told = drawerOf(page, copy.told.about);
+  await told.getByLabel(copy.details.area, { exact: true }).check();
+  await button(told, copy.save).click();
+  const { first_name: first, language, area } = copy.details;
+  await expect(page.getByRole("cell", { name: `${first}, ${language}, ${area}`, exact: true })).toBeVisible();
+
+  await approve(page);
+  await expect(page.getByText(copy.status.on, { exact: true })).toBeVisible();
+  await expect(button(page, copy.approve.button)).toHaveCount(0);
+
+  await write(page, copy.texts.brief, "Tell them of the offer, then ask what day suits.");
+  await page.reload();
+  await expect(page.getByText(copy.draft(1), { exact: true })).toBeVisible();
+  await page.getByText(copy.versions.now, { exact: true }).click();
+  await expect(page.getByText("Tell them of the offer.", { exact: true })).toBeVisible();
+  await page.goto(LIST);
+  await expect(page.getByRole("row", { name: new RegExp(name) })).toContainText(copy.toApprove);
+});
+
+test("goes back to the version before, as a draft, and is retired and brought back", async ({ page }) => {
+  test.slow();
+  await added(page);
+  await written(page);
+  await approve(page);
+  await write(page, copy.texts.brief, "Tell them the offer is over.");
+  await approve(page);
+
+  await button(page, new RegExp(`^${copy.history.use}: `)).click();
+  await button(drawerOf(page, copy.history.asks), copy.history.yes).click();
+  await expect(page.getByText(copy.draft(1), { exact: true })).toBeVisible();
+  await expect(page.getByText("Tell them of the offer.")).toBeVisible();
+
+  await button(page, copy.more).click();
+  await button(page, copy.retire.button).click();
+  await button(page.getByRole("dialog"), copy.retire.button).click();
+  await expect(page.getByText(copy.status.retired, { exact: true })).toBeVisible();
+  await expect(pencil(page, copy.texts.brief)).toHaveCount(0);
+  await button(page, copy.restore.button).click();
+  await expect(page.getByText(copy.status.retired, { exact: true })).toHaveCount(0);
+  await expect(pencil(page, copy.texts.brief)).toBeVisible();
+});
+
+test("marks what somebody changed as it was read, and approves it once pressed again", async ({ page }) => {
+  const { draft } = DEMO_BOOKING;
+  if (draft === null) throw new Error("the kind has no draft");
+  const theirs: Kind = {
+    ...DEMO_BOOKING,
+    revision: "11111111-1111-4111-8111-000000000004",
+    draft: {
+      ...draft,
+      shape: { ...draft.shape, brief: "Ask what they want, then book it." },
+      set: { by: "arjun.rao@maneman.test", at: "2027-08-31T06:30:00.000Z" },
+    },
+  };
+  const approved: Kind = { ...theirs, live: theirs.draft, draft: null };
+  const server = { kind: DEMO_BOOKING };
+  const sent: unknown[] = [];
+  await answer(page, {
+    [KIND]: (route) => json(server)(route),
+    "POST /api/call-kinds/{kind}/approve": (route) => {
+      sent.push(route.request().postDataJSON());
+      if (sent.length > 1) return json({ kind: approved })(route);
+      server.kind = theirs;
+      return fails(409, "superseded")(route);
+    },
+  });
+  await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
+  await button(page, copy.approve.button).click();
+  const drawer = drawerOf(page, copy.approve.title);
+  await button(drawer, copy.approve.anyway).click();
+  await expect(drawer.getByRole("alert")).toContainText("Arjun Rao changed the brief");
+  // Said at the drawer's top, in sight, and not only above where it was pressed.
+  await expect(drawer.getByRole("alert")).toBeInViewport();
+  await button(drawer, copy.approve.anyway).click();
+  await expect(page.getByText(copy.approve.done, { exact: true })).toBeVisible();
+  expect(sent).toEqual([{ revision: DEMO_BOOKING.revision }, { revision: theirs.revision }]);
+});
 
 for (const kind of [DEMO_BOOKING, NOT_WRITTEN]) {
-  test(`${kind.name}'s page has its approval in a drawer, and both can be read by anyone`, async ({ page }) => {
-    await answer(page, { "GET /api/call-kinds/{kind}": json({ kind }) });
-    await page.goto(`/settings/kinds-of-call/${kind.id}`);
-    await expect(page.getByRole("heading", { name: kind.name, exact: true })).toBeVisible();
+  test(`${kind.name}'s page and its approval can be read by anyone, and the keyboard comes back`, async ({ page }) => {
+    await answer(page, { [KIND]: json({ kind }) });
+    await page.goto(`${LIST}/${kind.id}`);
+    await expect(heading(page, kind.name)).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
-    await page.getByRole("button", { name: copy.approve.button, exact: true }).click();
-    await expect(page.getByRole("dialog", { name: copy.approve.title })).toBeVisible();
+    await button(page, copy.approve.button).click();
+    const drawer = drawerOf(page, copy.approve.title);
+    await expect(drawer).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
+    await button(drawer, DISMISS.cancel).click();
+    await expect(button(page, copy.approve.button)).toBeFocused();
+  });
+}
+
+test("can be read by anyone a tab at a time on a phone, its buttons clear of the console's own", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await answer(page, { [KIND]: json({ kind: LONG_KIND }) });
+  await page.goto(`${LIST}/${LONG_KIND.id}`);
+  for (const tab of Object.values(copy.tabs)) {
+    await button(page, tab).click();
+    expect(await axeViolations(page), tab).toEqual([]);
+    const foot = await button(page, copy.approve.button).boundingBox();
+    const bar = await page.getByRole("navigation").last().boundingBox();
+    if (foot === null || bar === null) throw new Error("the foot or the console's bar is not drawn");
+    expect(foot.y + foot.height, tab).toBeLessThanOrEqual(bar.y);
+  }
+});
+
+for (const size of [
+  { width: 320, zoom: 1 },
+  { width: 390, zoom: 1.3 },
+  { width: 1024, zoom: 1 },
+  { width: 1280, zoom: 1 },
+]) {
+  test(`holds a kind with long words at ${named(size)}`, async ({ page }) => {
+    await answer(page, { [KIND]: json({ kind: LONG_KIND }) });
+    await page.setViewportSize({ width: size.width, height: 760 });
+    await page.goto(`${LIST}/${LONG_KIND.id}`);
+    await expect(heading(page, LONG_KIND.name)).toBeVisible();
+    for (const tab of size.width < 1280 ? Object.values(copy.tabs) : [""]) {
+      if (tab !== "") await button(page, tab).click();
+      await holds(page, size, `the page ${tab}`, SCREEN);
+    }
+    await button(page, copy.approve.button).click();
+    await expect(drawerOf(page, copy.approve.title)).toBeVisible();
+    await holds(page, size, "its approval", SCREEN);
   });
 }
