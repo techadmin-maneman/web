@@ -77,6 +77,7 @@
   gap: var(--sp-8);
   margin-top: var(--sp-16);
   padding: var(--sp-16);
+  border-radius: var(--radius-card);
   background: var(--ui-raised);
   color: var(--ui-text);
 }
@@ -128,6 +129,7 @@
 .word {
   margin: var(--sp-16) 0 0;
   padding: var(--sp-12);
+  border-radius: var(--radius-control);
   background: var(--ui-tint);
   color: var(--ui-text);
   font-size: var(--fs-14);

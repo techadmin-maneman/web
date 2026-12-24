@@ -19,6 +19,7 @@
 .helpBox {
   margin-top: var(--sp-32);
   padding: var(--sp-32) var(--sp-20) var(--sp-20);
+  border-radius: var(--radius-card);
   border: var(--hairline) solid var(--ui-strong);
   font-size: var(--fs-15);
   line-height: var(--lh-160);

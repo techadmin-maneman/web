@@ -47,6 +47,7 @@
   justify-content: center;
   width: var(--btn-client);
   height: var(--btn-lg);
+  border-radius: var(--radius-control);
   background: var(--ui-strong);
   color: var(--ui-on-strong);
   line-height: var(--lh-115);

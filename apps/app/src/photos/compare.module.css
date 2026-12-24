@@ -42,6 +42,7 @@
   position: absolute;
   bottom: var(--sp-12);
   padding: var(--sp-4) var(--sp-8);
+  border-radius: var(--radius-inner);
   background: var(--ui-strong);
   color: var(--ui-on-strong);
   font-size: var(--fs-13);

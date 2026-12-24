@@ -41,6 +41,7 @@
   display: block;
   aspect-ratio: 3 / 4;
   overflow: hidden;
+  border-radius: var(--radius-card);
   background: var(--ui-shade);
 }
 
@@ -62,5 +63,6 @@ div.cell {
   height: auto;
   max-height: var(--photo-max-h);
   aspect-ratio: 3 / 4;
+  border-radius: var(--radius-card);
   background: var(--ui-shade);
 }

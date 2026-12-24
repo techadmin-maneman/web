@@ -118,6 +118,7 @@
   display: flex;
   gap: var(--sp-12);
   padding: var(--sp-16);
+  border-radius: var(--radius-card);
   background: var(--status-error-wash);
   color: var(--status-error);
   font-size: var(--fs-14);

@@ -22,6 +22,7 @@
   justify-content: center;
   width: calc(var(--sp-28) * 2);
   height: calc(var(--sp-28) * 2);
+  border-radius: 50%;
   background: var(--ui-strong);
   color: var(--ui-on-strong);
   font-size: var(--fs-18);

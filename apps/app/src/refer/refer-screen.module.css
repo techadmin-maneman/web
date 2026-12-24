@@ -10,6 +10,7 @@
 /* The promise on navy, over the two figures in gold beneath a rule. */
 .card {
   padding: var(--sp-20);
+  border-radius: var(--radius-card);
   background: var(--ui-raised);
   color: var(--ui-text);
 }
@@ -74,6 +75,8 @@
 /* The invite as the friend sees it: the picture over its words, edged. */
 .preview {
   margin-top: var(--sp-8);
+  border-radius: var(--radius-card);
+  overflow: hidden;
   border: var(--hairline) solid var(--ui-line);
   background: var(--ui-raised);
 }

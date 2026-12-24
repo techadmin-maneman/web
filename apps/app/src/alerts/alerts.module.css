@@ -33,6 +33,7 @@
   align-self: flex-start;
   width: var(--sp-36);
   height: var(--sp-36);
+  border-radius: var(--radius-control);
   background: var(--ui-tint);
   color: var(--ui-title);
 }

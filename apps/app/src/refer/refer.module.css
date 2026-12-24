@@ -147,6 +147,7 @@
 .panel,
 .failed {
   padding: var(--sp-20);
+  border-radius: var(--radius-card);
   border: var(--hairline) solid var(--ui-line);
   background: var(--ui-raised);
   color: var(--ui-text);
@@ -420,6 +421,7 @@ img.card {
 .bubble {
   max-width: var(--wa-bubble-width);
   padding: var(--sp-8);
+  border-radius: var(--radius-control);
   background: var(--wa-bubble);
   color: var(--ui-text);
 }

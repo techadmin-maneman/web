@@ -71,7 +71,8 @@
   justify-content: center;
   width: var(--tap);
   height: var(--tap);
-  background: linear-gradient(var(--ui-tint), var(--ui-tint)) center / var(--sp-36) var(--sp-36) no-repeat;
+  background: radial-gradient(circle closest-side, var(--ui-tint) 98%, transparent) center / var(--sp-36) var(--sp-36)
+    no-repeat;
   color: var(--ui-title);
   font-size: var(--fs-14);
   font-weight: var(--weight-semibold);

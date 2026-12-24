@@ -28,6 +28,7 @@
 /* The card on navy, its words white, what is beneath them in mist. */
 .card {
   padding: var(--sp-20);
+  border-radius: var(--radius-card);
   background: var(--ui-raised);
   color: var(--ui-text);
 }
@@ -116,6 +117,7 @@
   justify-content: center;
   width: var(--sp-40);
   height: var(--sp-40);
+  border-radius: 50%;
   background: var(--ui-tint);
   color: var(--ui-text);
   font-size: var(--fs-14);
