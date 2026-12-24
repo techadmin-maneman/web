@@ -109,6 +109,11 @@
   width: 100%;
 }
 
+/* What a length counts from, as near its number as the number is to its unit. */
+.boxes > .pair + select {
+  margin-top: 0;
+}
+
 /* What a box's choice means, between it and the next box, as a field's hint reads. */
 .boxes > .hint {
   margin-top: var(--sp-8);
