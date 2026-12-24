@@ -185,11 +185,29 @@ const inTransit = ({ consumable_code, amount, from: left, to, sent }: Move) =>
         },
       ];
 
+/** What each place a transfer leaves holds: what is there at the first one's turn. */
+const holdings = TO_SEND.moves
+  .filter(({ from: left, there }, index, all) =>
+    left === null || there === null
+      ? false
+      : all.findIndex((each) => each.from?.id === left.id && each.consumable_code === all[index]?.consumable_code) ===
+        index,
+  )
+  .map(({ consumable_code, from: left, there }) => ({
+    consumable_code,
+    place_id: left?.id ?? "",
+    quantity: there ?? 0,
+    low: false,
+    counted_at: null,
+    reserved: 0,
+    lots: [],
+  }));
+
 export const SHORT_STOCK = {
   ...STOCK,
   consumables,
   places: Object.values(PLACES),
-  holdings: [],
+  holdings,
   movements: [],
   in_transit: TO_SEND.moves.flatMap(inTransit),
   cities: ["Gurgaon", "Delhi", "Noida"],

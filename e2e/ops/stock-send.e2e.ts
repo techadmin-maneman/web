@@ -1,0 +1,275 @@
+// Sending and ordering from Stock's "To send" (docs/decisions/0451-what-to-send-or-order.md): the drawer filled in, one
+// at a time or several together; and one refused, as somebody else sent it or its place ran out meanwhile.
+
+import type { Page, Request } from "@playwright/test";
+import { expect, test } from "../support.ts";
+import { axeViolations } from "../a11y.ts";
+import { fails, json, type Answers, type OpsReply } from "./fixtures.ts";
+import { BOOK } from "./purchasing-fixtures.ts";
+import { openToSend, SHORT_STOCK, TO_SEND } from "./stock-to-send-fixtures.ts";
+import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
+import { stockToSend as copy } from "../../apps/ops/src/content/stock-to-send.ts";
+import { stock } from "../../apps/ops/src/content/stock.ts";
+import { DISMISS, tables } from "../../packages/ui/words.ts";
+
+type Reply = OpsReply<"/api/stock/to-send">;
+type Move = Reply["moves"][number];
+
+const READ_AGAIN = "2027-09-21T06:40:00.000Z";
+const WAREHOUSE = { id: "central", name: "National warehouse" };
+const TRANSFER = "POST /api/stock/transfers";
+const ORDER = "POST /api/purchase-orders";
+
+const panel = (page: Page) => page.getByRole("region", { name: copy.title });
+const drawer = (page: Page) => page.getByRole("dialog");
+const press = (page: Page, words: string) => drawer(page).getByRole("button", { name: words, exact: true }).click();
+const act = (page: Page, label: string) => panel(page).getByRole("button", { name: label }).click();
+const tick = (page: Page, name: string) =>
+  panel(page)
+    .getByRole("checkbox", { name: tables.choose(name) })
+    .click();
+
+/** The bodies sent to a path, in order. */
+function bodies(page: Page, path: string): unknown[] {
+  const sent: unknown[] = [];
+  page.on("request", (request: Request) => {
+    if (request.method() === "POST" && request.url().endsWith(path)) sent.push(request.postDataJSON());
+  });
+  return sent;
+}
+
+/** Stock opened on a list that reads as `after` gives it once anything was written, or tried. */
+async function openThen(page: Page, after: (moves: readonly Move[]) => readonly Move[], extra: Answers = {}) {
+  let tried = false;
+  const trying = (reply: Answers[keyof Answers]) => (route: Parameters<NonNullable<typeof reply>>[0]) => {
+    tried = true;
+    return reply?.(route) ?? Promise.resolve();
+  };
+  const { [TRANSFER]: transfer = json(SHORT_STOCK), [ORDER]: order = json(BOOK), ...rest } = extra;
+  await openToSend(page, {
+    ...rest,
+    "GET /api/stock/to-send": (route) =>
+      json(tried ? { ...TO_SEND, read_at: READ_AGAIN, moves: [...after(TO_SEND.moves)] } : TO_SEND)(route),
+    [TRANSFER]: trying(transfer),
+    [ORDER]: trying(order),
+  });
+}
+
+const isKarans = (move: Move) => move.consumable_code === "glue" && move.to?.id === "karan";
+const sentBy = (move: Move, by: string): Move => ({
+  ...move,
+  there: null,
+  sent: { transfer_id: "e2e00000-0000-4000-8000-0000000000d9", at: "2027-09-21T06:35:00.000Z", by },
+});
+const TO_KARAN = copy.transferLabel("Bonding glue", "Karan Vohra");
+
+test("sends a transfer as it is filled in, once however it is pressed, and its row then says so", async ({ page }) => {
+  const sent = bodies(page, "/api/stock/transfers");
+  await openThen(page, (moves) =>
+    moves.map((move) => (isKarans(move) ? sentBy(move, "neha.kapoor@example.com") : move)),
+  );
+  await act(page, TO_KARAN);
+  const open = drawer(page);
+  await expect(open).toContainText(copy.drawer.titles.transfer);
+  await expect(open.getByRole("heading", { level: 3 })).toHaveText(
+    copy.drawer.ends("Gurgaon stockroom", "Karan Vohra") + copy.today,
+  );
+  await expect(open).toContainText("Karan Vohra has 10 of 90 ml needed");
+  await expect(open.getByRole("textbox")).toHaveValue("1");
+  expect(await axeViolations(page)).toEqual([]);
+  await open.getByRole("button", { name: copy.drawer.send.transfer, exact: true }).dblclick();
+  await expect(open).toHaveCount(0);
+  await expect(page.getByText(copy.drawer.done({ transfer: 1, order: 0 }))).toBeVisible();
+  // A kit's parcel is on its way until its technician scans it in.
+  const body = { consumable_code: "glue", quantity: 100, from: "gurgaon", to: "karan", wait_for_scan: true };
+  expect(sent).toEqual([{ ...body, listed_at: TO_SEND.read_at }]);
+  const row = panel(page).getByRole("row").filter({ hasText: "Karan Vohra" });
+  await expect(row).toContainText(copy.sentToday);
+  await expect(row).toContainText("Neha Kapoor");
+  await expect(panel(page).getByRole("button", { name: TO_KARAN })).toHaveCount(0);
+  await expect(panel(page).getByRole("heading", { name: copy.title })).toBeFocused();
+});
+
+test("sends another amount from another place", async ({ page }) => {
+  const sent = bodies(page, "/api/stock/transfers");
+  await openThen(page, (moves) => moves);
+  await act(page, TO_KARAN);
+  const from = drawer(page).getByRole("combobox", { name: copy.columns.from });
+  await expect(from.getByRole("option")).toHaveText([
+    copy.drawer.source("National warehouse", "18 bottles"),
+    copy.drawer.source("Gurgaon stockroom", "2 bottles"),
+  ]);
+  await from.selectOption("central");
+  await drawer(page).getByRole("textbox").fill("");
+  await expect(drawer(page).getByRole("button", { name: copy.drawer.send.transfer, exact: true })).toBeDisabled();
+  await drawer(page).getByRole("textbox").fill("3");
+  await press(page, copy.drawer.send.transfer);
+  await expect(drawer(page)).toHaveCount(0);
+  expect(sent).toMatchObject([{ quantity: 300, from: "central", to: "karan" }]);
+});
+
+test("sends a hair patch's pieces by their labels, those soonest to expire and none kept", async ({ page }) => {
+  const unit = (code: string, expires_on: string, kept = false) => ({
+    code,
+    lot_code: "HS-1",
+    expires_on,
+    labelled_at: "2027-09-01T06:00:00.000Z",
+    kept,
+  });
+  const units = [
+    unit("MM-ACT-0000004-D", "2029-01-31"),
+    unit("MM-ACT-0000003-C", "2028-01-31"),
+    unit("MM-ACT-0000002-B", "2027-12-31"),
+    unit("MM-ACT-0000001-A", "2027-10-31", true),
+  ];
+  const sent = bodies(page, "/api/stock/transfers");
+  await openThen(page, (moves) => moves, {
+    "GET /api/stock/units": json({
+      place_id: "central",
+      items: [{ consumable_code: "active", units, unlabelled: 0 }],
+      max_labelled: 500,
+    }),
+  });
+  await panel(page)
+    .getByRole("button", { name: /^Transfer Mane Man Active · 7/ })
+    .click();
+  await expect(drawer(page)).toContainText("MM-ACT-0000002-BMM-ACT-0000003-C");
+  await expect(drawer(page)).not.toContainText("MM-ACT-0000001-A");
+  await press(page, copy.drawer.send.transfer);
+  await expect(drawer(page)).toHaveCount(0);
+  expect(sent).toMatchObject([{ quantity: 2, to: "delhi", units: ["MM-ACT-0000002-B", "MM-ACT-0000003-C"] }]);
+  expect(sent[0]).not.toHaveProperty("wait_for_scan");
+});
+
+test("orders what no place has, saying when the supplier takes too long", async ({ page }) => {
+  const sent = bodies(page, "/api/purchase-orders");
+  await openThen(page, (moves) => moves.filter((move) => move.consumable_code !== "active8"));
+  await panel(page)
+    .getByRole("button", { name: /^Order Mane Man Active · 8/ })
+    .click();
+  const open = drawer(page);
+  await expect(open).toContainText(copy.drawer.titles.order);
+  await expect(open).toContainText(copy.drawer.forPlace("Gurgaon stockroom"));
+  await expect(open).toContainText(copy.drawer.tooLate(21, "2027-10-07"));
+  await press(page, copy.drawer.send.order);
+  await expect(page.getByText(copy.drawer.done({ transfer: 0, order: 1 }))).toBeVisible();
+  expect(sent).toEqual([
+    {
+      supplier_id: "hair",
+      lines: [{ consumable_code: "active8", quantity: 1 }],
+      expected_on: null,
+      note: null,
+      delivery_place_id: "gurgaon",
+      listed_at: TO_SEND.read_at,
+    },
+  ]);
+});
+
+test("sends several at once by parcel: one whose place ran out stays, now from the next, and the rest go", async ({
+  page,
+}) => {
+  const transfers = bodies(page, "/api/stock/transfers");
+  const orders = bodies(page, "/api/purchase-orders");
+  const chosen = (move: Move) => ["solvent", "conditioner"].includes(move.consumable_code);
+  let first = true;
+  await openThen(
+    page,
+    (moves) =>
+      moves
+        .filter((move) => !chosen(move))
+        .map((move) => (isKarans(move) ? { ...move, id: "next", from: WAREHOUSE, there: 1800 } : move)),
+    {
+      [TRANSFER]: (route) => {
+        const glue =
+          first && (route.request().postDataJSON() as { consumable_code: string }).consumable_code === "glue";
+        if (glue) first = false;
+        return glue ? fails(400, "invalid_request", ["quantity.held"])(route) : json(SHORT_STOCK)(route);
+      },
+    },
+  );
+  await tick(page, copy.drawer.ends("Bonding glue", "Karan Vohra"));
+  await expect(
+    panel(page).getByRole("checkbox", { name: tables.choose("Bonding glue"), exact: true }),
+  ).toHaveJSProperty("indeterminate", true);
+  await tick(page, copy.drawer.ends("Solvent", "Rohit Sinha"));
+  await tick(page, copy.drawer.ends("Conditioner sachet", "Gurgaon stockroom"));
+  await act(page, copy.chosen({ transfer: 2, order: 1 }));
+  await expect(drawer(page)).toContainText(copy.drawer.titles.both);
+  await expect(drawer(page).getByRole("group", { name: /./ }).getByRole("heading", { level: 3 })).toHaveCount(3);
+  await expect(drawer(page).getByRole("combobox")).toHaveCount(0);
+  await press(page, copy.drawer.send.both);
+  await expect(drawer(page).getByRole("alert")).toHaveText(copy.ranOut("Gurgaon stockroom", "National warehouse"));
+  await expect(page.getByText(copy.drawer.done({ transfer: 1, order: 1 }))).toBeAttached();
+  await expect(drawer(page).getByRole("heading", { level: 3 })).toHaveCount(1);
+  await expect(drawer(page).getByRole("combobox", { name: copy.columns.from })).toHaveValue("central");
+  await press(page, copy.drawer.send.transfer);
+  await expect(drawer(page)).toHaveCount(0);
+  expect(transfers).toHaveLength(3);
+  expect(transfers[2]).toMatchObject({ consumable_code: "glue", from: "central", listed_at: READ_AGAIN });
+  expect(orders).toHaveLength(1);
+});
+
+test("says who sent it first and when, and has nothing left to send", async ({ page }) => {
+  await openThen(
+    page,
+    (moves) => moves.map((move) => (isKarans(move) ? sentBy(move, "asha.menon@example.com") : move)),
+    {
+      [TRANSFER]: fails(409, "already_sent"),
+    },
+  );
+  await act(page, TO_KARAN);
+  await press(page, copy.drawer.send.transfer);
+  await expect(drawer(page).getByRole("alert")).toHaveText(
+    copy.sentBefore("transfer", "Asha Menon", "2027-09-21", "12:05 pm"),
+  );
+  await expect(drawer(page).getByRole("textbox")).toHaveCount(0);
+  await expect(drawer(page).getByRole("button", { name: copy.drawer.send.transfer, exact: true })).toHaveCount(0);
+  await press(page, DISMISS.cancel);
+  await expect(panel(page).getByRole("row").filter({ hasText: "Karan Vohra" })).toContainText("Asha Menon");
+});
+
+test("keeps all it holds when the API is out of reach, or refuses an order's place", async ({ page }) => {
+  await openThen(page, (moves) => moves, {
+    [TRANSFER]: (route) => route.abort(),
+    [ORDER]: fails(400, "invalid_request", ["delivery_place_id"]),
+  });
+  await act(page, TO_KARAN);
+  await press(page, copy.drawer.send.transfer);
+  await expect(drawer(page).getByRole("alert")).toHaveText(stock.errors.unconfirmed);
+  await expect(drawer(page).getByRole("textbox")).toHaveValue("1");
+  await press(page, DISMISS.cancel);
+  await act(page, copy.orderLabel("Conditioner sachet", "Example Salon Supplies"));
+  await press(page, copy.drawer.send.order);
+  await expect(drawer(page).getByRole("alert")).toHaveText(purchasing.draft.noAddress("Gurgaon stockroom"));
+});
+
+test("asks where to send what its city has nowhere for", async ({ page }) => {
+  const sent = bodies(page, "/api/stock/transfers");
+  const homeless = TO_SEND.moves.filter(isKarans).map((move) => ({ ...move, to: null }));
+  await openToSend(page, {
+    "GET /api/stock/to-send": json({ ...TO_SEND, moves: homeless }),
+    [TRANSFER]: json(SHORT_STOCK),
+  });
+  await act(page, copy.transferLabel("Bonding glue", copy.nobody));
+  const send = drawer(page).getByRole("button", { name: copy.drawer.send.transfer, exact: true });
+  await expect(send).toBeDisabled();
+  await drawer(page).getByRole("combobox", { name: copy.columns.to }).selectOption("vivek");
+  await send.click();
+  await expect(drawer(page)).toHaveCount(0);
+  expect(sent).toMatchObject([{ to: "vivek", wait_for_scan: true }]);
+});
+
+test("opens the same drawer from a card on a phone, all of it inside the screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openThen(page, (moves) => moves);
+  await expect(panel(page).getByRole("checkbox")).toHaveCount(0);
+  await act(page, TO_KARAN);
+  await expect(drawer(page).getByRole("textbox")).toHaveValue("1");
+  const past = await drawer(page).evaluate((open) =>
+    [...open.querySelectorAll("h3, span, input, select, button")]
+      .filter((part) => part.getBoundingClientRect().right > innerWidth)
+      .map((part) => part.outerHTML),
+  );
+  expect(past).toEqual([]);
+  expect(await axeViolations(page)).toEqual([]);
+});

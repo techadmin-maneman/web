@@ -60,7 +60,7 @@ test("is what Stock opens on, its tab counting what still waits, the item with n
 
 test("lists an item with one move as a row, and one with several as a row that opens to them", async ({ page }) => {
   await openToSend(page);
-  const glue = panel(page).getByRole("button", { name: "Bonding glue" });
+  const glue = panel(page).getByRole("button", { name: "Bonding glue", exact: true });
   await expect(glue).toHaveAttribute("aria-expanded", "true");
   await expect(itemRow(page, "Bonding glue")).toContainText("6 bottles");
   const karan = rowTo(page, "Karan Vohra");
@@ -69,12 +69,12 @@ test("lists an item with one move as a row, and one with several as a row that o
   await expect(karan).toContainText(copy.today);
   await expect(rowTo(page, "Gurgaon has 230 of 520 ml needed")).toContainText("3 bottles");
   await expect(itemRow(page, "Solvent")).toContainText("Rohit Sinha");
-  await expect(panel(page).getByRole("button", { name: "Solvent" })).toHaveCount(0);
+  await expect(panel(page).getByRole("button", { name: "Solvent", exact: true })).toHaveCount(0);
 
   await glue.click();
   await expect(karan).toHaveCount(0);
-  await expect(itemRow(page, "Bonding glue").getByRole("cell").nth(0)).toHaveText(copy.places(2));
-  await expect(itemRow(page, "Bonding glue").getByRole("cell").nth(1)).toHaveText(copy.places(4));
+  await expect(itemRow(page, "Bonding glue").getByRole("cell").nth(1)).toHaveText(copy.places(2));
+  await expect(itemRow(page, "Bonding glue").getByRole("cell").nth(2)).toHaveText(copy.places(4));
   await panel(page).getByRole("button", { name: "Tape strips", exact: true }).click();
   await expect(itemRow(page, "Tape strips")).toContainText(copy.onWayOf(1, 2));
   expect(await axeViolations(page)).toEqual([]);

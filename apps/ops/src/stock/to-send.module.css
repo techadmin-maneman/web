@@ -5,16 +5,19 @@
 }
 
 .to {
-  width: 23%;
+  width: 22%;
 }
 
-.amount,
-.day {
+.amount {
   width: 6.5rem;
 }
 
+.day {
+  width: 6rem;
+}
+
 .way {
-  width: 8.5rem;
+  width: 7.75rem;
 }
 
 /* Two buttons, their gap and the room at the row's end, or a link in words. */
@@ -204,9 +207,21 @@ li.beneath {
 
 .skus {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--sp-8);
   font-size: var(--fs-14);
+}
+
+/* As wide as its box, so words about a wrong figure run on beneath the SKU rather than push it along. */
+.skus > :first-child {
+  width: 4.5rem;
+  white-space: nowrap;
+}
+
+.skus input {
+  width: 100%;
+  margin-top: 0;
+  text-align: right;
 }
 
 .sku {
