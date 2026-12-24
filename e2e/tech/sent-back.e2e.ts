@@ -1,5 +1,5 @@
 // A step ops sent back after the close (docs/decisions/0246-closed-and-sent-back.md): Today says so from whatever day,
-// the job offers Put it right, the plan and the step say what ops want fixed, and sending it again closes it as before.
+// the job offers Fix step, the plan and the step say what ops want fixed, and sending it again closes it as before.
 
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";

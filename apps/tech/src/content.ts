@@ -6,6 +6,7 @@
 import type { Moved } from "@maneman/web-kit/api";
 import { shortDate } from "@maneman/web-kit/dates";
 import { amountOf } from "@maneman/web-kit/figures";
+import { codeWhole } from "@maneman/web-kit/kept-whole";
 import { PATCH_NAMES } from "@rules/config/patch-kinds.ts";
 import type { Angle, FitSpec, History } from "./api.ts";
 import { apiDate, clock, dayAfter, dayMonth, todayInIndia } from "./lib/when.ts";
@@ -1909,9 +1910,9 @@ export const kit = localised({
   handedBack: "Handed back.",
 } as const);
 
-/** What stopped the visit, in the language now. */
+/** What stopped the visit, in the language now, "no-show" never broken at its hyphen. */
 export const whatStopped = (why: Why, now: Date = apiDate(), startsNow: string | null = null): string =>
-  sayNow(whatStoppedEn(why, now, startsNow));
+  sayNow(whatStoppedEn(why, now, startsNow)).replace("no-show", codeWhole);
 
 /** Each language by its own name, never said in the other (./lang/Language.tsx). */
 export const languageNames = { en: "English", hi: "हिन्दी" } as const;

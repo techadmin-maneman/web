@@ -11,6 +11,7 @@ import {
   job,
   me,
   notHome,
+  steps,
   tabs,
   today,
   whatStopped,
@@ -118,6 +119,19 @@ describe("a job ops gave to another technician", () => {
     expect(whatStopped({ note: "superseded", fields: ["status", "technician"], moved: null }, NOW)).toBe(
       "Ops cancelled this job.",
     );
+  });
+});
+
+// A step the API stopped holds a visit back too, and nothing of it is then on its way (steps/service-change.ts).
+describe("a visit the phone still holds part of", () => {
+  it("is never said to be sending", () => {
+    expect(steps.serviceInstead.failed.unsent).not.toMatch(/sending/i);
+  });
+});
+
+describe("a no-show refused once the visit has begun", () => {
+  it("is not broken at its hyphen", () => {
+    expect(whatStopped({ note: "already_started", fields: [] })).toContain("no-\u2060show");
   });
 });
 

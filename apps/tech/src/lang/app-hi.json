@@ -578,7 +578,7 @@
     "{day} · was {days} days": "{day} · पहले {days} दिन",
     "{day} · package {days} days": "{day} · पैकेज {days} दिन",
     "{least} to {most} days": "{least} से {most} दिन",
-    "{product} in your kit · from {time}": "{product} आपकी किट में · {time} से",
+    "{product} in your kit · from {time}": "{product} आपकी किट में · {time}\u00a0से",
     "Payment link for {product}.": "{product} का पेमेंट लिंक।",
     "Ends as a demo. Ops book {product}, paid at the fit.": "डेमो बंद होगा। ऑप्स {product} बुक करेंगे, पेमेंट फ़िट पर।",
     "Code {code} applied at booking": "कोड {code} बुकिंग पर लगा",
@@ -748,15 +748,23 @@
     },
     {
       "match": "^([^·]+) photos? and ([^·]+) actions? will be lost\\.$",
-      "hi": "$1 फ़ोटो और $2 एंट्री खो जाएँगे।"
+      "hi": "$1 फ़ोटो और $2 एंट्री खो जाएँगी।"
     },
     {
-      "match": "^([^·]+) photos? will be lost\\.$",
-      "hi": "$1 फ़ोटो खो जाएँगे।"
+      "match": "^1 photo will be lost\\.$",
+      "hi": "1 फ़ोटो खो जाएगी।"
     },
     {
-      "match": "^([^·]+) actions? will be lost\\.$",
-      "hi": "$1 एंट्री खो जाएँगे।"
+      "match": "^([^·]+) photos will be lost\\.$",
+      "hi": "$1 फ़ोटो खो जाएँगी।"
+    },
+    {
+      "match": "^1 action will be lost\\.$",
+      "hi": "1 एंट्री खो जाएगी।"
+    },
+    {
+      "match": "^([^·]+) actions will be lost\\.$",
+      "hi": "$1 एंट्री खो जाएँगी।"
     },
     {
       "match": "^will be lost\\.$",

@@ -74,6 +74,16 @@ describe("a line in Hindi", () => {
     expect(toHindi("Opens at 9 am on Mon 16 Nov.")).toBe("सोम 16 नवं, 9 am खुलेगा।");
   });
 
+  it("says one lost in the singular and more, or both kinds, in the plural", () => {
+    speak("hi");
+    const lost = (photos: number, actions: number) => plain(content.queue.forget.what(photos, actions));
+    expect(lost(1, 0)).toBe("1 फ़ोटो खो जाएगी।");
+    expect(lost(5, 0)).toBe("5 फ़ोटो खो जाएँगी।");
+    expect(lost(0, 1)).toBe("1 एंट्री खो जाएगी।");
+    expect(lost(0, 2)).toBe("2 एंट्री खो जाएँगी।");
+    expect(lost(1, 1)).toBe("1 फ़ोटो और 1 एंट्री खो जाएँगी।");
+  });
+
   it("moves a job named by its time to a time, and keeps a space after a line and a place's own words", () => {
     expect(toHindi("2 pm की सर्विस विज़िट moved to 4:15 pm")).toBe("2 pm की सर्विस विज़िट का समय 4:15 pm हुआ");
     expect(toHindi("Note from Imran: ")).toBe("Imran का नोट: ");

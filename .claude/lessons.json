@@ -6382,6 +6382,32 @@
    "added": "2026-12-24",
    "ref": "e2e/app/refer.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M569",
+   "class": "words-true",
+   "triggers": [
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a shorter line that says what is happening (sending, booked, paid) is held to every path that shows it: one also shown when a stopped step holds a visit back cannot say it is sending",
+   "source": "PR 60 round 1 on 6783fc968 (logic)",
+   "added": "2026-12-24",
+   "ref": "test/node/front-ends/tech-content.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M570",
+   "class": "line-breaks",
+   "triggers": [
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a hyphened word in a line that may wrap (no-show) is kept whole with codeWhole, and a Hindi particle after a value with a no-break space",
+   "source": "PR 60 round 1 on 6783fc968 (ui)",
+   "added": "2026-12-24",
+   "ref": "test/node/front-ends/tech-content.test.ts",
+   "automate": "test"
   }
  ]
 }
