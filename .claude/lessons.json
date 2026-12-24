@@ -5672,6 +5672,72 @@
    "added": "2026-12-24",
    "ref": "e2e/ops/flow-editing.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M516",
+   "class": "logic",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "two things held against each other (a message's words and its wait) are checked from both sides: checking only as the one changes lets the other be changed after it, and nothing says so",
+   "source": "PR-33-round-1",
+   "added": "2026-12-24",
+   "ref": "test/worker/messages/message-words-routes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M517",
+   "class": "ui",
+   "triggers": [
+    "focus"
+   ],
+   "check": "automated",
+   "text": "what is typed in a row's box is lost unsaid where a toggle, or a foot button that opens another drawer in its place, takes the row off the screen: keep the row while it holds something typed, and ask before it goes",
+   "source": "PR-33-round-1",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-message-drawer.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M518",
+   "class": "ui",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "an approval that shows new beside old shows every part that may change, a button's label too: change each part alone and see that the old one can be read",
+   "source": "PR-33-round-1",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-message-drawer.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M519",
+   "class": "ui",
+   "triggers": [
+    "focus"
+   ],
+   "check": "automated",
+   "text": "the answer to a press far down a drawer is drawn at its top, out of sight: bring it into view, and test it from the drawer's end at 390",
+   "source": "PR-33-round-1",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/flow-editing.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M520",
+   "class": "logic",
+   "triggers": [
+    "api",
+    "nav"
+   ],
+   "check": "automated",
+   "text": "a state the screen offers a way out of is walked through the server from that state, in each mix it can stand in: words that never reached WhatsApp offered an approval the server took from a draft alone, so nobody could ever leave it",
+   "source": "PR-33-round-1",
+   "added": "2026-12-24",
+   "ref": "test/worker/messages/message-words-routes.test.ts",
+   "automate": "test"
   }
  ]
 }

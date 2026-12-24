@@ -28,10 +28,11 @@ and the other old.
 2. **One approval of ours covers both languages.** A message with no Hindi cannot be approved, and nothing goes to
    WhatsApp before the approval. The approval gives the version a name of its own at WhatsApp, `<message>_w<version>_`
    and a random end, kept before anything is sent: staging and production may share a number, and a name that could be
-   guessed might find the other's template and take its answer.
+   guessed might find the other's template and take its answer. Words that name a time a flow in force does not send
+   them at are not approved, nor gone back to ([0444](0444-ops-change-the-flows.md), point 13).
 3. **Each language is submitted once.** It is claimed first. Where MSG91's answer is lost it is not sent again: the
    check finds it by its name, and one not found within an hour is told as never received, to be approved again under a
-   new name. So is one MSG91 took and has not listed once in a day. A refused key or a busy MSG91 gives the claim back,
+   new name: that approval begins the next version, of the same words. So is one MSG91 took and has not listed once in a day. A refused key or a busy MSG91 gives the claim back,
    and the job tries again. After an answer that cannot be read, the rest wait for the next run, not claimed.
 4. **A job reads WhatsApp's answers every 15 minutes,** in one request, and only while a text waits or is in force.
    Its calls come out of the cron run's own limit, and it submits nothing where it could not read the list. An answer asked for before the one kept changes nothing; nor does a status we do not know, or a pass that does not
@@ -74,7 +75,8 @@ and the other old.
 12. **A test goes to one of the team,** in the words going out as they were read, with made-up details, to the mobile on
     a staff record and nowhere else: the console names the person, never a number. A client's mobile is refused as it is
     saved and again as a test goes, as whoever holds it may have become a client since. Only the audit log keeps a test,
-    without the number: it is in no chat and in no count. Staging's list of handsets holds for it.
+    without the number: it is in no chat and in no count. One WhatsApp never answered may have gone, so it is told and
+    kept as not confirmed. Staging's list of handsets holds for it.
 13. **The messages leave the Words page.** It keeps the after-hours reply alone, which no flow sends: it answers in an
     open chat, so WhatsApp approves no text of it and new words go from the next reply. What the page once set for the
     others stays in `word_versions` as the record, and no send reads it: MSG91 never did, and the bridge now sends the
