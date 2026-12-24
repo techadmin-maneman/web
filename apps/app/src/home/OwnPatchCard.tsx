@@ -84,7 +84,7 @@ export function ChangedPayment({ servicing }: { readonly servicing: string | nul
     return <p className={live.line}>{changed.payment === "paid" ? copy.paid(servicing) : copy.free(servicing)}</p>;
   }
   return (
-    <div className={live.panel}>
+    <div className={live.panel} data-ground="card">
       <p className={live.panelLine}>{changed.url === null ? copy.noLink(amount) : copy.sent}</p>
       {changed.url !== null && (
         <ButtonLink variant="primary" size="action" href={changed.url} target="_blank" rel="noopener">

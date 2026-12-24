@@ -34,16 +34,54 @@ function bodyOf(sheet: string, name: string): string {
     .join("\n");
 }
 
-function drawnIn(path: string): Drawn[] {
+/** A file read once: its tree, its stylesheets, what it imports from our own code, and what it declares by name. */
+interface Read {
+  readonly path: string;
+  readonly source: ts.SourceFile;
+  readonly sheets: Map<string, string>;
+  readonly imports: Map<string, string>;
+  readonly declared: Map<string, ts.Node>;
+}
+
+const reads = new Map<string, Read>();
+const NAVY = '"ink"';
+
+function readOf(path: string): Read {
+  const known = reads.get(path);
+  if (known !== undefined) return known;
   const source = ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const sheets = new Map<string, string>();
+  const read: Read = { path, source, sheets: new Map(), imports: new Map(), declared: new Map() };
   for (const each of source.statements) {
+    if (ts.isFunctionDeclaration(each) && each.name !== undefined) read.declared.set(each.name.text, each);
+    if (ts.isVariableStatement(each))
+      for (const one of each.declarationList.declarations) read.declared.set(one.name.getText(), one);
     if (!ts.isImportDeclaration(each) || !ts.isStringLiteral(each.moduleSpecifier)) continue;
-    const from = join(dirname(path), each.moduleSpecifier.text).replaceAll("\\", "/");
-    const name = each.importClause?.name?.text;
-    if (name !== undefined && from.endsWith(".module.css") && existsSync(from)) sheets.set(name, from);
+    const said = each.moduleSpecifier.text;
+    const from = said.startsWith("@maneman/ui/")
+      ? `packages/ui/${said.slice("@maneman/ui/".length)}.tsx`
+      : join(dirname(path), said).replaceAll("\\", "/");
+    if (!existsSync(from)) continue;
+    const whole = each.importClause?.name?.text;
+    if (whole !== undefined && from.endsWith(".module.css")) read.sheets.set(whole, from);
+    const named = each.importClause?.namedBindings;
+    if (from.endsWith(".tsx") && named !== undefined && ts.isNamedImports(named))
+      for (const one of named.elements) read.imports.set(one.name.text, from);
   }
+  reads.set(path, read);
+  return read;
+}
+
+/** What a node draws, and, within a navy part, what the components and functions it names draw there. */
+function drawnBy(read: Read, from: ts.Node, ground: string | null, followed: Set<string>): Drawn[] {
   const found: Drawn[] = [];
+  const follow = (name: string): void => {
+    const path = read.imports.get(name) ?? read.path;
+    const there = readOf(path);
+    const body = there.declared.get(name);
+    if (body === undefined || followed.has(`${path} ${name}`)) return;
+    followed.add(`${path} ${name}`);
+    found.push(...drawnBy(there, body, NAVY, followed));
+  };
   const visit = (node: ts.Node, within: string | null): void => {
     let inside = within;
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
@@ -52,19 +90,20 @@ function drawnIn(path: string): Drawn[] {
           .filter(ts.isJsxAttribute)
           .find((each) => each.name.getText() === name)
           ?.initializer?.getText() ?? null;
-      const ground = said("data-ground");
       // The last class named is the one that tells it from its like: classes(styles.screen, styles.inkScreen).
       const [, sheet = "", name = ""] =
         [...(said("className") ?? said("class") ?? "").matchAll(/(\w+)\.(\w+)/g)].at(-1) ?? [];
-      const from = sheets.get(sheet);
-      if (from !== undefined) {
-        const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
+      const css = read.sheets.get(sheet);
+      if (css !== undefined) {
+        const line = read.source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
         found.push({
-          ...{ at: `${path}:${String(line)}`, key: `${from} .${name}` },
-          ...{ body: bodyOf(from, name), ground, within },
+          ...{ at: `${read.path}:${String(line)}`, key: `${css} .${name}` },
+          ...{ body: bodyOf(css, name), ground: said("data-ground"), within },
         });
       }
+      if (within === NAVY && ts.isIdentifier(node.tagName)) follow(node.tagName.text);
     }
+    if (ts.isCallExpression(node) && within === NAVY && ts.isIdentifier(node.expression)) follow(node.expression.text);
     if (ts.isJsxElement(node)) {
       const own = node.openingElement.attributes.properties
         .filter(ts.isJsxAttribute)
@@ -78,13 +117,13 @@ function drawnIn(path: string): Drawn[] {
       visit(child, inside);
     });
   };
-  visit(source, null);
+  visit(from, ground);
   return found;
 }
 
-const drawn = files.flatMap(drawnIn);
-const NAVY = '"ink"';
+const drawn = files.flatMap((path) => drawnBy(readOf(path), readOf(path).source, null, new Set()));
 const ROLES = new Map([
+  ...rolesIn("packages/ui/base.css", ":root"),
   ...rolesIn("site/src/styles/tokens-site.css", ":root"),
   ...rolesIn("apps/app/src/styles/tokens.css", ":root"),
   ...rolesIn("apps/tech/src/styles/tokens.css", ":root"),
@@ -126,6 +165,12 @@ it("a look that is navy somewhere says so everywhere it is worn", () => {
   expect(
     drawn.filter(({ key, ground }) => looks.has(key) && ground === null).map(({ at, key }) => `${at} ${key}`),
   ).toEqual([]);
+});
+
+it("a look that is a white card somewhere says so everywhere it is worn", () => {
+  const looks = new Set(drawn.filter(({ ground }) => ground === '"card"').map(({ key }) => key));
+  const silent = drawn.filter(({ key, ground }) => looks.has(key) && ground === null);
+  expect([...new Set(silent.map(({ at, key }) => `${at} ${key}`))]).toEqual([]);
 });
 
 it("a card within a navy part says it is white", () => {
