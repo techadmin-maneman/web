@@ -18,7 +18,7 @@ import type { Access } from "../lib/access.ts";
 import { staffName } from "../lib/who.ts";
 import { skuOf } from "./holdings.ts";
 import { mayRecordAt } from "./StockForm.tsx";
-import { canDo, comesTooLate, daysTo, isLate, isPlaced, waits, type Move } from "./to-send.ts";
+import { canDo, comesTooLate, daysTo, isLate, isPlaced, isUnlisted, waits, type Move } from "./to-send.ts";
 import styles from "./to-send.module.css";
 
 /** What each row reads of the page, and what its buttons do. */
@@ -56,15 +56,25 @@ export function ItemName({ stock, code }: { readonly stock: Stock; readonly code
   );
 }
 
-export const amountIn = (stock: Stock, moves: readonly Move[]): string =>
-  copy.amount(
-    moves.reduce((sum, move) => sum + move.amount, 0),
+/** What they come to; null where any is out of their reach, whose amount they are not told. */
+export function amountIn(stock: Stock, moves: readonly Move[]): string | null {
+  const amounts = moves.flatMap(({ amount }) => amount ?? []);
+  if (amounts.length < moves.length) return null;
+  return copy.amount(
+    amounts.reduce((sum, amount) => sum + amount, 0),
     skuOf(stock, moves[0]?.consumable_code ?? ""),
   );
+}
+
+/** The same in a table's cell. */
+export const Amount = ({ stock, moves }: { readonly stock: Stock; readonly moves: readonly Move[] }) =>
+  amountIn(stock, moves) ?? <NoValue />;
 
 /** Where a move leaves: a place, or the supplier it is ordered from. */
-export const leaves = (move: Move): string =>
-  (move.kind === "order" ? move.supplier?.name : move.from?.name) ?? copy.unlisted;
+export function leaves(move: Move): string {
+  if (move.kept_back !== null) return copy.keptBack[move.kept_back];
+  return (move.kind === "order" ? move.supplier?.name : move.from?.name) ?? copy.unlisted;
+}
 export const reaches = (move: Move): string => move.to?.name ?? copy.nobody;
 
 /** An order's quiet line: "Order, takes 14 days", in red where that is longer than there is. */
@@ -84,12 +94,13 @@ function OrderLine({ move, today }: { readonly move: Move; readonly today: strin
 
 /** Where it leaves, and what is there and left after it, or how long the supplier takes. */
 export function From({ stock, move }: { readonly stock: Stock; readonly move: Move }) {
-  if (move.kind === "order" && move.supplier === null) return <span className={styles.late}>{copy.unlisted}</span>;
+  if (move.kept_back !== null) return leaves(move);
+  if (isUnlisted(move)) return <span className={styles.late}>{copy.unlisted}</span>;
   return (
     <>
       {leaves(move)}
       {move.kind === "order" && <OrderLine move={move} today={stock.today} />}
-      {move.kind === "transfer" && waits(move) && move.there !== null && (
+      {move.kind === "transfer" && waits(move) && move.there !== null && move.amount !== null && (
         <CellDetail>{copy.there(move.there, move.amount, skuOf(stock, move.consumable_code))}</CellDetail>
       )}
     </>
@@ -148,10 +159,13 @@ function wayOf(move: Move, today: string): Way | null {
   if (move.order !== null) return orderWay(move.order, late, today);
   const day = sentOn(move);
   if (move.sent === null || day === null) return null;
-  const under = staffName(move.sent.by);
+  const under = move.sent.by === null ? null : staffName(move.sent.by);
   if (late) return { said: copy.sentAgo(-daysTo(day, today)), under };
   return { said: day === today ? copy.sentToday : copy.sentOn(day), under };
 }
+
+/** Whether they are told how it is on its way: not of an order out of their reach. */
+export const saysWay = (move: Move): boolean => move.sent !== null || move.order !== null;
 
 /** How it is on its way: when it was sent, or is due, and by whom; in red once it is late. Nothing while it waits. */
 export function OnItsWay({ move, today }: { readonly move: Move; readonly today: string }) {
@@ -209,14 +223,14 @@ function sendAct(list: Listing, move: Move, moves: readonly Move[] = [move]): Ac
  * lists, Suppliers.
  */
 export function actsOf(list: Listing, move: Move): readonly Act[] {
-  if (!mayAct(list)) return [];
+  if (!mayAct(list) || move.kept_back !== null) return [];
   const { mayCall } = list;
   if (move.order !== null) {
     return mayCall("GET /api/purchase-orders")
       ? [{ words: copy.openOrder, to: rowPath("/purchasing", "order", move.order.id) }]
       : [];
   }
-  if (move.kind === "order" && move.supplier === null) {
+  if (isUnlisted(move)) {
     return mayCall("GET /api/suppliers") ? [{ words: copy.suppliers, to: "/suppliers" }] : [];
   }
   if (move.sent === null) return maySend(list, move) ? [sendAct(list, move)] : [];

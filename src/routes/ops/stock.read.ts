@@ -85,12 +85,18 @@ const MoveSchema = z
     consumable_code: z.string(),
     kind: z.enum(["transfer", "order"]),
     from: PlaceNamed.openapi({ description: "Where a transfer leaves; null for an order." }),
-    supplier: PlaceNamed.openapi({ description: "Whom an order goes to; null where none lists the item." }),
+    supplier: PlaceNamed.openapi({
+      description: "Whom an order goes to; null where none lists the item, or kept back.",
+    }),
     to: PlaceNamed.openapi({ description: "Null where the city has no stockroom, hub or technician set." }),
-    amount: z.number().int().openapi({ description: "In units, always whole SKUs where suggested." }),
+    amount: z.union([z.number().int(), z.null()]).openapi({
+      description:
+        "In units, always whole SKUs where suggested; null for an order delivered out of the caller's reach, or a " +
+        "transfer on its way between two places out of it.",
+    }),
     there: z
       .union([z.number().int(), z.null()])
-      .openapi({ description: "What the place it leaves holds when its turn comes." }),
+      .openapi({ description: "What the place it leaves holds when its turn comes; null where out of reach." }),
     needed_on: z
       .union([z.iso.date(), z.null()])
       .openapi({ description: "The first day a city in reach runs short without this; null where none does." }),
@@ -106,7 +112,15 @@ const MoveSchema = z
       z.null(),
     ]),
     lead_days: z.union([z.number().int(), z.null()]),
-    sent: z.union([z.object({ transfer_id: z.string(), at: z.iso.datetime(), by: z.string() }).strict(), z.null()]),
+    sent: z.union([
+      z.object({ transfer_id: z.string(), at: z.iso.datetime(), by: z.union([z.string(), z.null()]) }).strict(),
+      z.null(),
+    ]),
+    kept_back: z.union([z.enum(["to_order", "on_order"]), z.null()]).openapi({
+      description:
+        "An order delivered out of the caller's reach, still to be placed or placed already: whose it is, its number, " +
+        "days and amount are not told.",
+    }),
     order: z.union([
       z
         .object({
@@ -170,28 +184,43 @@ const toSendRoute = opsRoute({
   },
 });
 
-/** The list's transfers and orders as they are served, each with the need of it that is within reach. */
-function servedFrom(list: ToSend, within: (city: string | null) => boolean) {
+/**
+ * The list's transfers and orders as they are served, each with the need of it that is within reach. No order, supplier
+ * or stock figure of a place out of it is told (docs/decisions/0451-what-to-send-or-order.md, point 15).
+ */
+function servedFrom(
+  list: ToSend,
+  within: (city: string | null) => boolean,
+  isReached: (place: string | null) => boolean,
+) {
   const placeNames = new Map(list.places.map((place) => [place.id, place.name]));
   const named = (id: string | null, names: ReadonlyMap<string, string>) =>
     id === null ? null : { id, name: names.get(id) ?? id };
+  let untold = 0;
   return (move: ToSend["moves"][number]): z.infer<typeof MoveSchema> => {
     const need = move.needs.find((each) => within(each.city));
     const sent = move.comingId === null ? undefined : list.sent.get(move.comingId);
-    const order = move.comingId === null ? undefined : list.orders.get(move.comingId);
+    const placed = move.comingId === null ? undefined : list.orders.get(move.comingId);
+    const reached = isReached(move.to) || (move.kind === "transfer" && isReached(move.from));
+    const order = reached ? placed : undefined;
+    const isKeptBack = move.kind === "order" && !reached;
+    const state = placed === undefined ? "to_order" : "on_order";
     return {
-      id: move.id,
+      // The ID of one on its way is its order's.
+      id: isKeptBack && placed !== undefined ? `${move.code}/on order/${String((untold += 1))}` : move.id,
       consumable_code: move.code,
       kind: move.kind,
       from: named(move.from, placeNames),
-      supplier: named(move.supplierId, list.suppliers),
+      supplier: isKeptBack ? null : named(move.supplierId, list.suppliers),
       to: named(move.to, placeNames),
-      amount: move.amount,
-      there: move.there,
+      amount: isKeptBack || (sent !== undefined && !reached) ? null : move.amount,
+      there: isReached(move.from) ? move.there : null,
       needed_on: need?.day ?? null,
       need: need === undefined ? null : { of: need.of, city: need.city, has: need.has, uses: need.uses },
-      lead_days: move.leadDays,
-      sent: sent === undefined ? null : { transfer_id: move.id, at: sent.at, by: sent.by },
+      lead_days: isKeptBack ? null : move.leadDays,
+      sent: sent === undefined ? null : { transfer_id: move.id, at: sent.at, by: reached ? sent.by : null },
+      // An item no supplier lists is said to be so to anyone who needs it.
+      kept_back: isKeptBack && move.supplierId !== null ? state : null,
       order:
         order === undefined
           ? null
@@ -217,14 +246,13 @@ export function registerOpsStockToSend(app: App): void {
     const readAt = c.var.deps.now();
     const list = await toSendAndOrder(c.env.DB, indiaDate(readAt), days);
     const places = await placesWithin(c.env.DB, reached);
-    const served = servedFrom(list, within);
+    const isReached = (place: string | null) => places === null || (place !== null && isPlaceWithin(places, place));
+    const served = servedFrom(list, within, isReached);
     // One order may be for several cities: each city's staff read their own need of it. What is on its way is read by
     // either end's staff too, as every transfer on Stock is.
     const asked = new Set(askedWithin(list.moves, within));
     const moves = list.moves.filter(
-      (move) =>
-        asked.has(move) ||
-        (move.comingId !== null && [move.from, move.to].some((id) => id !== null && isPlaceWithin(places, id))),
+      (move) => asked.has(move) || (move.comingId !== null && [move.from, move.to].some(isReached)),
     );
     const listed = new Set(moves.map((move) => move.code));
     const used = new Set(list.used.filter((use) => within(use.city)).map((use) => use.code));

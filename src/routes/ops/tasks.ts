@@ -214,20 +214,28 @@ export async function taskOnTheBoard(c: Context<AppEnv>, key: TaskKey): Promise<
 }
 
 /**
- * Stock's figures for the cities reached: the places low, and its badge, what "To send" still asks to be sent or
- * ordered. One client's tasks draw no badge.
+ * Stock's badge: what "To send" still asks to be sent or ordered in all the cities reached, as the tab lists, whatever
+ * city the board is narrowed to. Null where it could not be counted: the board does not wait on it.
  */
-async function stockFigures(c: Context<AppEnv>, reached: PlacesReached, badged: boolean) {
-  const today = indiaDate(c.var.deps.now());
+async function stockToSend(c: Context<AppEnv>, reached: PlacesReached): Promise<number | null> {
+  if (reached.kind !== "everywhere" && reached.cities.size === 0) return 0;
   const within = (city: string | null) => reached.kind === "everywhere" || (city !== null && reached.cities.has(city));
-  const waiting = async () => {
-    if (!badged || (reached.kind !== "everywhere" && reached.cities.size === 0)) return 0;
+  try {
     const { stockWatch } = await opsInputs(c);
-    return waitingCount((await toSendAndOrder(c.env.DB, today, stockWatch.demand_days)).moves, within);
-  };
+    const { moves } = await toSendAndOrder(c.env.DB, indiaDate(c.var.deps.now()), stockWatch.demand_days);
+    return waitingCount(moves, within);
+  } catch (error) {
+    c.var.log.error("stock_to_send_not_counted", { error });
+    return null;
+  }
+}
+
+/** Stock's figures: the places low in the city asked for, and its badge. One client's tasks draw no badge. */
+async function stockFigures(c: Context<AppEnv>, reached: PlacesReached, asked: { city?: string; person?: string }) {
+  const places = await placesWithin(c.env.DB, narrowedTo(reached, asked.city));
   const [low, toSend] = await Promise.all([
-    placesWithin(c.env.DB, reached).then((places) => lowStockPlaces(c.env.DB, today, places)),
-    waiting(),
+    lowStockPlaces(c.env.DB, indiaDate(c.var.deps.now()), places),
+    asked.person === undefined ? stockToSend(c, reached) : 0,
   ]);
   return { low_stock_places: low, stock_to_send: toSend };
 }
@@ -241,7 +249,7 @@ export function registerOpsTasks(app: App): void {
       readTheBoard(c, "view", person, city),
       staffNow(c),
       groupsSeenBy(c),
-      stockFigures(c, narrowedTo(stockReach, city), person === undefined),
+      stockFigures(c, stockReach, { city, person }),
       opsInputs(c),
     ]);
     const { tasks, lapsed } = splitLapsed(board.tasks, { seen, asked, now, lapseDays: inputs.taskLapseDays });

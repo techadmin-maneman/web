@@ -32315,7 +32315,7 @@ export interface paths {
                         "application/json": components["schemas"]["Stock"];
                     };
                 };
-                /** @description invalid_request: fields names consumable_code, from, or to for the place it came from, or a place not in the caller's cities, lot_id for a lot the place holds none of, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity */
+                /** @description invalid_request: fields names consumable_code, from, or to for the place it came from, or a place not in the caller's cities, wait_for_scan for one sent to a kit from the list without it, lot_id for a lot the place holds none of, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -46785,8 +46785,8 @@ export interface components {
             staff: string[];
             /** @description How many places in the caller's reach, each kit included, hold something at or below its level. */
             low_stock_places: number;
-            /** @description Stock's badge: how many transfers and orders GET /api/stock/to-send still asks for in the caller's reach; 0 for one client's tasks. */
-            stock_to_send: number;
+            /** @description Stock's badge: how many transfers and orders GET /api/stock/to-send still asks for in the caller's reach, whatever city is asked for; 0 for one client's tasks, null where it could not be counted. */
+            stock_to_send: number | null;
             /** @description How many tasks the board leaves out for having waited past the days ops set; none when asked for. */
             lapsed: number;
             /** @description The tasks snoozed until later, the first to come back first, which no group lists or counts. */
@@ -48919,7 +48919,7 @@ export interface components {
             units?: string[];
             /**
              * Format: date-time
-             * @description When the list of what to send was read (its read_at): refused where somebody else has sent the place the item since.
+             * @description When the list of what to send was read (its read_at): refused where somebody else has sent the place the item since, and to a kit without wait_for_scan.
              */
             listed_at?: string;
             /** @description To a kit: it arrives only once the technician scans it in; by default it arrives at once. */
@@ -49236,7 +49236,7 @@ export interface components {
                 id: string;
                 name: string;
             } | null;
-            /** @description Whom an order goes to; null where none lists the item. */
+            /** @description Whom an order goes to; null where none lists the item, or kept back. */
             supplier: {
                 id: string;
                 name: string;
@@ -49246,9 +49246,9 @@ export interface components {
                 id: string;
                 name: string;
             } | null;
-            /** @description In units, always whole SKUs where suggested. */
-            amount: number;
-            /** @description What the place it leaves holds when its turn comes. */
+            /** @description In units, always whole SKUs where suggested; null for an order delivered out of the caller's reach, or a transfer on its way between two places out of it. */
+            amount: number | null;
+            /** @description What the place it leaves holds when its turn comes; null where out of reach. */
             there: number | null;
             /** @description The first day a city in reach runs short without this; null where none does. */
             needed_on: string | null;
@@ -49264,8 +49264,10 @@ export interface components {
                 transfer_id: string;
                 /** Format: date-time */
                 at: string;
-                by: string;
+                by: string | null;
             } | null;
+            /** @description An order delivered out of the caller's reach, still to be placed or placed already: whose it is, its number, days and amount are not told. */
+            kept_back: ("to_order" | "on_order") | null;
             order: {
                 id: string;
                 number: number;

@@ -5,13 +5,14 @@
 // on its way or on an open order, a draft included, is not asked for again; a retired item is asked for by nobody; a
 // fit no stock code is known for is named apart, with why; stock expired, recalled or reserved to a client's custom order is never offered,
 // on its way or held, nor is one of that client's fits or that order counted with the rest; and a city's staff read their
-// own cities alone, and their own need of an order that serves another too.
+// own cities alone, their own need of an order that serves another too, and no order, supplier or stock figure of a place
+// out of their reach.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { toSendAndOrder } from "../../../src/domain/purchasing/stock-to-send.ts";
 import { aCustomOrder, aHairProfile, aPerson, aVisit } from "../fixtures/index.ts";
-import { NOW, markDatabase, request } from "../helpers.ts";
+import { NOW, markDatabase, request, slowBoards } from "../helpers.ts";
 import { IMRAN, SAMEER, working, type Working } from "../job-fixtures.ts";
 import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 
@@ -319,13 +320,18 @@ describe("a city's own staff", () => {
   it("see beside Stock how many moves still wait in their own cities, none of those on their way", async () => {
     await env.DB.prepare("UPDATE technicians SET city = 'Mumbai' WHERE id = ?1").bind(SAMEER).run();
     await visit("v2", "service", "standard", "2026-09-24T05:30:00.000Z", mumbai);
-    const badge = async (app: Working["ops"], query = "") =>
-      (await (await request(app, `/api/tasks${query}`)).json<{ stock_to_send: number }>()).stock_to_send;
+    const badge = async (app: Working["ops"], query = "", bindings: Partial<Env> = {}) => {
+      const answer = await request(app, `/api/tasks${query}`, undefined, bindings);
+      return (await answer.json<{ stock_to_send: number | null }>()).stock_to_send;
+    };
     expect(await badge(job.ops)).toBe(2);
-    expect(await badge(job.ops, "?city=Mumbai")).toBe(1);
+    // As the tab lists them, whatever city the console is on.
+    expect(await badge(job.ops, "?city=Mumbai")).toBe(2);
     await drafted(4);
     // One is part on order: it waits for the rest alone.
     expect(await badge(job.ops)).toBe((await read(job.ops)).moves.length - 1);
+    // One that cannot be counted leaves the board as it is.
+    expect(await badge(job.ops, "", { DB: slowBoards(env.DB, "FROM supplier_items") })).toBeNull();
     await listStaff("head@maneman.in", ["supply_chain:view:city:Gurgaon"]);
     await listStaff("care@maneman.in", ["customer_care:view:national"]);
     await enforce();
@@ -354,6 +360,93 @@ describe("a city's own staff", () => {
     expect((await read(opsAs(person("west@maneman.in")))).moves).toMatchObject([
       { needed_on: "2026-09-26", need: { city: "Mumbai" } },
     ]);
+  });
+
+  describe("are told no order, supplier or stock figure of a place out of their reach", () => {
+    type Row = Record<string, unknown> & { id: string };
+    const lists = async () => {
+      await listStaff("head@maneman.in", ["supply_chain:view:city:Gurgaon"]);
+      await enforce();
+      const whole = async (app: Working["ops"]) =>
+        (await request(app, "/api/stock/to-send")).json<{ moves: Row[]; refills: { moves: Row[] }[] }>();
+      return { all: await whole(job.ops), own: await whole(opsAs(person("head@maneman.in"))) };
+    };
+    const supplies = () =>
+      env.DB.prepare(
+        `INSERT INTO supplier_items (supplier_id, consumable_code, unit_price, pack_size, minimum_order, lead_time_days,
+           gst_percent, updated_at) VALUES ('sup', 'solvent', 100, 1, 60, 7, 18, ?1)`,
+      )
+        .bind(NOW.toISOString())
+        .run();
+    const need = { city: "Gurgaon", has: 0, uses: 10 };
+    const blank = { supplier: null, amount: null, there: null, lead_days: null, sent: null, order: null };
+
+    it("of an order on its way or still to be placed", async () => {
+      await drafted(4);
+      await supplies();
+      const { all, own } = await lists();
+      expect(all.moves).toMatchObject([
+        { amount: 4, supplier: { id: "sup" }, order: { id: "po", number: 1, drafted_by: "test" }, kept_back: null },
+        { amount: 60, supplier: { id: "sup" }, lead_days: 7, order: null, kept_back: null },
+      ]);
+      const to = { id: "central" };
+      expect(own.moves).toMatchObject([
+        { ...blank, to, needed_on: "2026-09-24", need, kept_back: "on_order" },
+        { ...blank, to, needed_on: "2026-09-24", need, kept_back: "to_order" },
+      ]);
+      expect(JSON.stringify(own)).not.toMatch(/\bsup\b|\bpo\b|Example Supplies/);
+      expect(new Set(own.moves.map(({ id }) => id)).size).toBe(2);
+    });
+
+    it("of an item no supplier lists, but that none does", async () => {
+      const { own } = await lists();
+      expect(own.moves).toMatchObject([{ ...blank, kind: "order", kept_back: null }]);
+    });
+
+    it("of a transfer, but where it leaves and what is on its way to them", async () => {
+      await job.opsPost("/api/stock/deliveries", { consumable_code: "solvent", quantity: 100 });
+      await job.opsPost("/api/consumables", { name: "Spare", unit: "ml", sku_cost: 50 });
+      await onItsWay("theirs", "central", IMRAN);
+      const { all, own } = await lists();
+      const from = { id: "central" };
+      expect(all.moves).toMatchObject([
+        { from, amount: 10, there: 100 },
+        { from, amount: 1 },
+      ]);
+      expect(own.moves).toMatchObject([
+        { from, amount: 10, there: null, need },
+        { id: "theirs", from, amount: 1, sent: { transfer_id: "theirs", by: "test" } },
+      ]);
+    });
+
+    it("of what is on its way between two places that are not theirs", async () => {
+      await job.opsPost("/api/stock/places", { kind: "hub", name: "North hub", parent_id: "central", zone: "NCR" });
+      const hub = await env.DB.prepare("SELECT id FROM stock_places WHERE kind = 'hub'").first<{ id: string }>();
+      await env.DB.prepare(
+        `INSERT INTO stock_transfers (id, consumable_code, quantity, from_place, to_place, state, sent_by, sent_at)
+         VALUES ('hubs', 'solvent', 40, 'central', ?1, 'in_transit', 'test', ?2)`,
+      )
+        .bind(hub?.id, NOW.toISOString())
+        .run();
+      const { all, own } = await lists();
+      expect(all.moves).toMatchObject([{ id: "hubs", amount: 40, sent: { by: "test" } }]);
+      expect(own.moves).toMatchObject([{ id: "hubs", amount: null, sent: { by: null }, need }]);
+    });
+
+    it("of what lifts a low place of theirs", async () => {
+      await env.DB.prepare("DELETE FROM appointments").run();
+      await env.DB.prepare("UPDATE consumables SET reorder_kit = 20 WHERE code = 'solvent'").run();
+      await drafted(1);
+      await env.DB.prepare("DELETE FROM po_lines").run();
+      await supplies();
+      const { all, own } = await lists();
+      const asked = (list: typeof all) => list.refills.flatMap(({ moves }) => moves);
+      expect(asked(all)).toContainEqual(
+        expect.objectContaining({ amount: 60, supplier: expect.anything() as unknown }),
+      );
+      const order = { ...blank, kind: "order", kept_back: "to_order" };
+      expect(asked(own)).toMatchObject([order, order]);
+    });
   });
 
   it("count as enough only what their own visits use", async () => {

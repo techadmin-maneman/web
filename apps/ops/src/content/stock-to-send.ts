@@ -2,7 +2,7 @@
 
 import { shortDate } from "@maneman/web-kit/dates";
 import { amountOf, quantity, skusOf, type Sku } from "@maneman/web-kit/figures";
-import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
+import { codeWhole, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 
 const several = (count: number, one: string): string => amountOf(count, one);
 /** Whole SKUs as SKUs, "2 bottles"; a part of one in its unit, "250 ml". */
@@ -48,6 +48,8 @@ export const stockToSend = {
       `${city === null ? "Has" : `${city} has`} ${quantity(need.has)} of ${amountOf(need.uses, item.unit)}\u00a0needed`,
     ),
   unlisted: "No supplier lists it",
+  /** From, of an order delivered out of their cities, whose supplier they are not told. */
+  keptBack: { to_order: "To order", on_order: "On order" },
   nobody: "Nobody chosen",
   takes: (days: number): string => keptWhole(`takes ${several(days, "day")}`),
   today: "Today",
@@ -102,6 +104,14 @@ export const stockToSend = {
   sentBefore: (kind: "transfer" | "order", who: string, day: string, time: string): string =>
     keptWhole(`${who} ${kind === "order" ? "ordered" : "sent"} this on ${shortDate(day)}, ${time}.`),
   already_sent: "Somebody else has met this need already.",
+  /** "MM-ACT-0000031-K has gone. Now MM-ACT-0000034-R.": the pieces picked, and those picked in their place. */
+  pieceGone: (gone: readonly string[], next: readonly string[]): string =>
+    [
+      `${listed(gone)} ${gone.length === 1 ? "has" : "have"} gone.`,
+      ...(next.length === 0 ? [] : [`Now ${listed(next)}.`]),
+    ]
+      .map(keptWhole)
+      .join(" "),
   /** "Gurgaon stockroom has run out. Now from National warehouse." */
   ranOut: (from: string, next: string | null): string =>
     [`${from} has run out.`, ...(next === null ? [] : [`Now from ${next}.`])].map(keptWhole).join(" "),
@@ -109,10 +119,13 @@ export const stockToSend = {
   openOrder: "Open order",
   suppliers: "Suppliers",
   unmatched: { no_profile: "No hair profile to match", no_code: "No hair patch made to their profile" },
+  failed: "Couldn’t load what to send.",
   none: (days: number): string => keptWhole(`Nothing to send or order for the next ${weeks(days)}.`),
   enough: (items: number, days: number): string =>
     keptWhole(`${several(items, "item")} ${items === 1 ? "has" : "have"} enough for the next ${weeks(days)}`),
 };
+
+const listed = (labels: readonly string[]): string => new Intl.ListFormat("en-IN").format(labels.map(codeWhole));
 
 /** 28 → "4 weeks"; 10 → "10 days". */
 function weeks(days: number): string {

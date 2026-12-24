@@ -6,7 +6,7 @@ import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import type { useOpened } from "@maneman/ui/ExpandRows";
 import { stockToSend as copy } from "../content/stock-to-send.ts";
 import { OpsLink } from "../frame/Shell.tsx";
-import { type ItemMoves, type Move, waits } from "./to-send.ts";
+import type { ItemMoves, Move } from "./to-send.ts";
 import {
   actsOf,
   amountIn,
@@ -16,6 +16,7 @@ import {
   isDue,
   itemName,
   OnItsWay,
+  saysWay,
   To,
   type Act,
   type Listing,
@@ -42,10 +43,11 @@ function Card(props: { readonly list: Listing; readonly move: Move; readonly dat
   const { list, move, dated } = props;
   const { stock } = list;
   const acts = actsOf(list, move);
+  const amount = amountIn(stock, [move]);
   return (
     <li className={styles.card}>
       <p className={styles.cardTop}>
-        <span>{copy.asked(move.kind, amountIn(stock, [move]))}</span>
+        <span>{amount === null ? copy.kinds[move.kind] : copy.asked(move.kind, amount)}</span>
         {dated && <Day day={move.needed_on} today={stock.today} />}
       </p>
       <dl className={styles.ends}>
@@ -58,9 +60,9 @@ function Card(props: { readonly list: Listing; readonly move: Move; readonly dat
           <To stock={stock} move={move} />
         </dd>
       </dl>
-      {(acts.length > 0 || !waits(move)) && (
+      {(acts.length > 0 || saysWay(move)) && (
         <div className={styles.cardFoot}>
-          {!waits(move) && (
+          {saysWay(move) && (
             <div>
               <OnItsWay move={move} today={stock.today} />
             </div>
@@ -91,12 +93,13 @@ export function ToSendCards(props: {
         const { open, onToggle } = opened(code);
         const name = itemName(stock, code);
         const saidByCards = open && moves.length > 1;
+        const amount = amountIn(stock, moves);
         return [
           <ListRow
             key={code}
             title={name}
             wrap
-            {...(open ? {} : { meta: amountIn(stock, moves) })}
+            {...(open || amount === null ? {} : { meta: amount })}
             {...(saidByCards || first === null ? {} : { end: dayWord(first, stock.today) })}
             endTone={isDue(first, stock.today) ? "error" : "plain"}
             opened={open}

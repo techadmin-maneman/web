@@ -10,17 +10,20 @@ const DAY_MS = 86_400_000;
 export const daysTo = (day: string, today: string): number => (Date.parse(day) - Date.parse(today)) / DAY_MS;
 
 /** Still to be sent or ordered: on its way as neither. */
-export const waits = (move: Move): boolean => move.sent === null && move.order === null;
-const unlisted = (move: Move): boolean => waits(move) && move.kind === "order" && move.supplier === null;
-/** One that can be sent or ordered from its row: an item no supplier lists cannot. */
-export const canDo = (move: Move): boolean => waits(move) && !unlisted(move);
+export const waits = (move: Move): boolean =>
+  move.sent === null && move.order === null && move.kept_back !== "on_order";
+/** An order for an item no supplier lists, not one whose supplier is kept back. */
+export const isUnlisted = (move: Move): boolean =>
+  waits(move) && move.kind === "order" && move.supplier === null && move.kept_back === null;
+/** One that can be sent or ordered from its row: an item no supplier lists, or an order out of reach, cannot. */
+export const canDo = (move: Move): boolean => waits(move) && !isUnlisted(move) && move.kept_back === null;
 
 export function countsOf(moves: readonly Move[]) {
   const many = (of: (move: Move) => boolean) => moves.filter(of).length;
   return {
-    transfer: many((move) => canDo(move) && move.kind === "transfer"),
-    order: many((move) => canDo(move) && move.kind === "order"),
-    unlisted: many(unlisted),
+    transfer: many((move) => waits(move) && move.kind === "transfer"),
+    order: many((move) => waits(move) && move.kind === "order" && !isUnlisted(move)),
+    unlisted: many(isUnlisted),
     way: many((move) => !waits(move)),
   };
 }

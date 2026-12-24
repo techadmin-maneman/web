@@ -44124,7 +44124,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names consumable_code, from, or to for the place it came from, or a place not in the caller's cities, lot_id for a lot the place holds none of, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity
+**400**: invalid_request: fields names consumable_code, from, or to for the place it came from, or a place not in the caller's cities, wait_for_scan for one sent to a kit from the list without it, lot_id for a lot the place holds none of, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity
 
 ```json
 {
@@ -88897,8 +88897,15 @@ Request body:
       "description": "How many places in the caller's reach, each kit included, hold something at or below its level."
     },
     "stock_to_send": {
-      "type": "integer",
-      "description": "Stock's badge: how many transfers and orders GET /api/stock/to-send still asks for in the caller's reach; 0 for one client's tasks."
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Stock's badge: how many transfers and orders GET /api/stock/to-send still asks for in the caller's reach, whatever city is asked for; 0 for one client's tasks, null where it could not be counted."
     },
     "lapsed": {
       "type": "integer",
@@ -98413,7 +98420,7 @@ Request body:
     "listed_at": {
       "type": "string",
       "format": "date-time",
-      "description": "When the list of what to send was read (its read_at): refused where somebody else has sent the place the item since."
+      "description": "When the list of what to send was read (its read_at): refused where somebody else has sent the place the item since, and to a kit without wait_for_scan."
     },
     "wait_for_scan": {
       "type": "boolean",
@@ -99860,7 +99867,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "Whom an order goes to; null where none lists the item."
+      "description": "Whom an order goes to; null where none lists the item, or kept back."
     },
     "to": {
       "anyOf": [
@@ -99887,8 +99894,15 @@ Request body:
       "description": "Null where the city has no stockroom, hub or technician set."
     },
     "amount": {
-      "type": "integer",
-      "description": "In units, always whole SKUs where suggested."
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "In units, always whole SKUs where suggested; null for an order delivered out of the caller's reach, or a transfer on its way between two places out of it."
     },
     "there": {
       "anyOf": [
@@ -99899,7 +99913,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "What the place it leaves holds when its turn comes."
+      "description": "What the place it leaves holds when its turn comes; null where out of reach."
     },
     "needed_on": {
       "anyOf": [
@@ -99978,7 +99992,14 @@ Request body:
               "format": "date-time"
             },
             "by": {
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -99992,6 +100013,21 @@ Request body:
           "type": "null"
         }
       ]
+    },
+    "kept_back": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "to_order",
+            "on_order"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "An order delivered out of the caller's reach, still to be placed or placed already: whose it is, its number, days and amount are not told."
     },
     "order": {
       "anyOf": [
@@ -100061,6 +100097,7 @@ Request body:
     "need",
     "lead_days",
     "sent",
+    "kept_back",
     "order"
   ],
   "additionalProperties": false

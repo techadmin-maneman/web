@@ -364,14 +364,11 @@ export const TasksSchema = z
     low_stock_places: z.number().int().openapi({
       description: "How many places in the caller's reach, each kit included, hold something at or below its level.",
     }),
-    stock_to_send: z
-      .number()
-      .int()
-      .openapi({
-        description:
-          "Stock's badge: how many transfers and orders GET /api/stock/to-send still asks for in the caller's reach; " +
-          "0 for one client's tasks.",
-      }),
+    stock_to_send: z.union([z.number().int(), z.null()]).openapi({
+      description:
+        "Stock's badge: how many transfers and orders GET /api/stock/to-send still asks for in the caller's reach, " +
+        "whatever city is asked for; 0 for one client's tasks, null where it could not be counted.",
+    }),
     lapsed: z.number().int().openapi({
       description: "How many tasks the board leaves out for having waited past the days ops set; none when asked for.",
     }),

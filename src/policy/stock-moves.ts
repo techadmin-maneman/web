@@ -101,7 +101,7 @@ export function inTurn(code: string, moves: readonly StockMove[], held: Readonly
     )
     .map((move): StockMove => {
       if (move.comingId !== null) return move;
-      const key = `${code}/${move.from ?? move.supplierId ?? ""}/${move.to ?? ""}`;
+      const key = `${code}/${move.from ?? "order"}/${move.to ?? ""}`;
       const nth = seen.get(key) ?? 0;
       seen.set(key, nth + 1);
       const id = nth === 0 ? key : `${key}/${String(nth)}`;

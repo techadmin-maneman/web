@@ -96,6 +96,7 @@ export const move = (code: string, to: At, amount: number, needed_on: string | n
   lead_days: null,
   sent: null,
   order: null,
+  kept_back: null,
   ...more,
 });
 /** A transfer, with what is there when its turn comes. */
@@ -108,7 +109,7 @@ export const orderFrom = (supplier: Move["supplier"], lead_days: number | null, 
 });
 
 export const LATE_TRANSFER = "e2e00000-0000-4000-8000-0000000000d1";
-const TODAYS_TRANSFER = "e2e00000-0000-4000-8000-0000000000d2";
+export const TODAYS_TRANSFER = "e2e00000-0000-4000-8000-0000000000d2";
 export const LATE_ORDER = "e2e00000-0000-4000-8000-0000000000e1";
 
 const lateTape = move("tape", "rohit", 20, "2027-09-21", {
@@ -170,6 +171,21 @@ export const TO_SEND = {
   enough: 3,
 } satisfies Reply;
 
+/** What one city's staff are told: their own need, and no order, supplier or stock figure of a place out of reach. */
+const KEPT = { from: null, supplier: null, amount: null, there: null, need: short(4, 24, "Gurgaon") };
+export const ONE_CITY = {
+  ...TO_SEND,
+  moves: [
+    move("glue", "karan", 100, "2027-09-21", from("gurgaon", 200, short(10, 90))),
+    move("glue", "gurgaon", 300, "2027-10-02", { from: named("central"), need: short(230, 520, "Gurgaon") }),
+    { ...move("conditioner", "central", 0, "2027-09-22", KEPT), id: "a", kind: "order", kept_back: "on_order" },
+    { ...move("conditioner", "central", 0, "2027-10-01", KEPT), id: "b", kind: "order", kept_back: "to_order" },
+    { ...move("blades", "central", 0, "2027-10-04", KEPT), id: "c", kind: "order", kept_back: "to_order" },
+    { ...move("knot", "central", 0, "2027-10-12", KEPT), id: "d", kind: "order" },
+  ],
+  unmatched: [],
+} satisfies Reply;
+
 const inTransit = ({ consumable_code, amount, from: left, to, sent }: Move) =>
   sent === null || left === null || to === null
     ? []
@@ -177,11 +193,11 @@ const inTransit = ({ consumable_code, amount, from: left, to, sent }: Move) =>
         {
           id: sent.transfer_id,
           consumable_code,
-          quantity: amount,
+          quantity: amount ?? 0,
           from: left.id,
           to: to.id,
           sent_at: sent.at,
-          sent_by: sent.by,
+          sent_by: sent.by ?? "",
         },
       ];
 

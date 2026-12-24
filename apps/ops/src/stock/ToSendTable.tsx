@@ -13,7 +13,7 @@ import { waits, type ItemMoves, type Move } from "./to-send.ts";
 import {
   ActsCell,
   actsOf,
-  amountIn,
+  Amount,
   Day,
   From,
   isBehind,
@@ -23,6 +23,7 @@ import {
   mayAct,
   OnItsWay,
   reaches,
+  saysWay,
   To,
   type Listing,
 } from "./to-send-parts.tsx";
@@ -43,10 +44,12 @@ function MoveCells({ list, move }: { readonly list: Listing; readonly move: Move
       <td>
         <To stock={stock} move={move} />
       </td>
-      <td className={FIGURE}>{amountIn(stock, [move])}</td>
+      <td className={FIGURE}>
+        <Amount stock={stock} moves={[move]} />
+      </td>
       <td>
         <Day day={move.needed_on} today={stock.today} />
-        {!waits(move) && <CellDetail once={WAY}>{way}</CellDetail>}
+        {saysWay(move) && <CellDetail once={WAY}>{way}</CellDetail>}
       </td>
       <td className={givesWay(WAY)}>{way}</td>
       {mayAct(list) && <ActsCell acts={actsOf(list, move)} />}
@@ -60,10 +63,9 @@ function placesOf(names: readonly string[]): string {
   return each.size === 1 ? (names[0] ?? "") : copy.places(each.size);
 }
 
-/** "1 of 2", in red where one of them is late; nothing where none is on its way. */
+/** "1 of 2", in red where one of them is late. */
 function WayOfSeveral({ moves, today }: { readonly moves: readonly Move[]; readonly today: string }) {
   const way = moves.filter((move) => !waits(move));
-  if (way.length === 0) return null;
   const late = way.some((move) => isBehind(move, today));
   return <span className={late ? styles.late : undefined}>{copy.onWayOf(way.length, moves.length)}</span>;
 }
@@ -104,6 +106,7 @@ function SeveralRows({ list, choosing, item, opened }: ItemProps) {
   const { code, moves, first } = item;
   const { stock } = list;
   const { open, onToggle } = opened(code);
+  const way = moves.some((move) => !waits(move)) && <WayOfSeveral moves={moves} today={stock.today} />;
   return (
     <ExpandRows
       open={open}
@@ -119,11 +122,14 @@ function SeveralRows({ list, choosing, item, opened }: ItemProps) {
               <td>{placesOf(moves.map(reaches))}</td>
             </>
           )}
-          <td className={classes(FIGURE, styles.sum)}>{amountIn(stock, moves)}</td>
+          <td className={classes(FIGURE, styles.sum)}>
+            <Amount stock={stock} moves={moves} />
+          </td>
           <td className={styles.sum}>
             <Day day={first} today={stock.today} />
+            {!open && way !== false && <CellDetail once={WAY}>{way}</CellDetail>}
           </td>
-          <td className={givesWay(WAY)}>{!open && <WayOfSeveral moves={moves} today={stock.today} />}</td>
+          <td className={givesWay(WAY)}>{!open && way}</td>
           {mayAct(list) && <td className={ACTIONS} />}
         </>
       }

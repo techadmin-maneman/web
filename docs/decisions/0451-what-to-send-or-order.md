@@ -57,7 +57,8 @@ from where, to whom, how much and by when, and what to order.
 10. A transfer sent from the list carries when the list was read. It is refused where somebody else has sent the same
     item to the same place since, so one need is not met twice; one person may send a place an item from two others.
     An order drafted from it is held the same way, over every item on it.
-    Such a transfer takes only what is free to send, named by its label or not, and goes to no place closed since.
+    Such a transfer takes only what is free to send, named by its label or not, and goes to no place closed since, nor
+    to a kit but for its technician's scan.
     What is sent together goes line by line: one that has run out stays in the drawer with why, and the rest go.
 11. A place On hand says is low or out has a button of its own, `src/policy/stock-refills.ts`. It opens what the visits ask
     for that place, else what lifts it to one above its level, in whole SKUs, or one where it has none, by points 4 to 6,
@@ -68,8 +69,13 @@ from where, to whom, how much and by when, and what to order.
 12. A hair patch's pieces go by their labels: the soonest to expire, or those chosen, each taken off by its bin or added
     by its label. A number typed chooses afresh, so the number and the labels always agree. No two lines take one piece.
 13. A hub or a stockroom is not closed while a transfer is on its way to it, as with an open order.
-14. The number beside Stock counts what still waits to be sent or ordered in the cities reached, as the list does; how
-    many places are low is still on Today.
+14. The number beside Stock counts what still waits to be sent or ordered in every city reached, as the list does,
+    whatever city the console is on; how many places are low is still on Today. One that cannot be counted is left out,
+    and Tasks is read without it.
+15. A login of one city reads its own needs, their days, and what is on its way to or from its places. Of any other place
+    it is told no order, supplier or stock figure, as on Purchasing ([0438](0438-the-buying-screens-by-what-waits.md)): an
+    order delivered there is only "On order" or "To order", with no amount, and a transfer does not say what the place it
+    leaves holds. An item no supplier lists is said to be so to everyone.
 
 ## Consequences
 

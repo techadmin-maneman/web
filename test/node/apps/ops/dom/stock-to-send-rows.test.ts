@@ -27,6 +27,7 @@ const move = (change: Partial<Move> = {}): Move => ({
   lead_days: null,
   sent: null,
   order: null,
+  kept_back: null,
   ...change,
 });
 const sent = { transfer_id: "t", at: "2031-03-05T05:30:00.000Z", by: "asha@example.com" };

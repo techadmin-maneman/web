@@ -58,6 +58,7 @@ export function waitingIn(board: Tasks, now: Date): ReadonlyMap<SectionPath, Wai
     if (decided !== undefined) add(decided.page, group);
   }
   // Stock's badge: what its first tab still asks to be sent or ordered, never overdue and no task.
-  if (board.stock_to_send > 0) waiting.set("/stock", { count: board.stock_to_send, overdue: false, of: "moves" });
+  if (board.stock_to_send !== null && board.stock_to_send > 0)
+    waiting.set("/stock", { count: board.stock_to_send, overdue: false, of: "moves" });
   return waiting;
 }
