@@ -104,10 +104,12 @@ describe("marks", () => {
 describe("every token", () => {
   const files = ["packages/brand/tokens.css", "packages/brand/tokens-apps.css"];
   // A ground's block redefines the colour roles on purpose: each role is counted once, where it is first defined.
+  // A finger's block redefines --press on purpose, and nothing else: that too is counted once.
   const names = files.flatMap((file) =>
     [
       ...readFileSync(file, "utf8")
         .replace(/\[data-ground="(?:ink|card)"\] \{[^}]*\}/g, "")
+        .replace(/@media \(pointer: coarse\) \{\s*:root \{\s*--press: [^;}]*;\s*\}\s*\}/, "")
         .matchAll(/(--[a-z0-9-]+)\s*:/g),
     ].map((match) => match[1] ?? ""),
   );
