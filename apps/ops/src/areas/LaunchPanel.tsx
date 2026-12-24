@@ -11,6 +11,7 @@ import { capsLook } from "@maneman/ui/Caps";
 import { Button } from "@maneman/ui/Button";
 import { type ReactNode } from "react";
 import { areas, BOOKING_URL } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./areas.module.css";
 import styles from "./launch-panel.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -51,7 +52,7 @@ export function LaunchPanel(props: Props) {
       <p className={capsLook(shared.launchLabel)} id="launch">
         {label}
       </p>
-      <p className={shared.launchTitle}>{copy.title(alerts)}</p>
+      <p className={typeLook("section", shared.launchTitle)}>{copy.title(alerts)}</p>
       {lines !== undefined && (
         <ul className={styles.lines}>
           {lines.map((line) => (

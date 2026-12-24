@@ -22,6 +22,7 @@ import { Left } from "../lib/Left.tsx";
 import { clientPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { Distance } from "./Distance.tsx";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./no-shows.module.css";
 import styles from "./disputes.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -129,7 +130,7 @@ function Dispute({ each, now, may, onRuled }: DisputeProps) {
         <p className={capsLook(styles.disputeLabel)}>{copy.label}</p>
         <Left due={each.due} now={now} />
       </div>
-      <h3 className={styles.disputeTitle} id={titleId}>
+      <h3 className={typeLook("section", styles.disputeTitle)} id={titleId}>
         <Title person={each.person} />
       </h3>
       {each.person !== null && <Reach name={each.person.name} mobile={each.person.mobile} />}

@@ -55,7 +55,6 @@
   padding: var(--sp-12) 0;
   border-top: var(--hairline) solid var(--ui-line);
   border-bottom: var(--hairline) solid var(--ui-line);
-  font-family: var(--font-serif);
   font-size: var(--fs-16);
   line-height: var(--lh-145);
 }

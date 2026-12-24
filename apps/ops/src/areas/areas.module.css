@@ -141,9 +141,6 @@
 
 .launchTitle {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: var(--fs-24);
-  line-height: var(--lh-115);
 }
 
 .figures {

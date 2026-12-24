@@ -16,6 +16,7 @@ import { useState } from "react";
 import type { MoveReason } from "../api.ts";
 import type { Sent } from "./useMove.ts";
 import { dispatch } from "../content.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./move-picker.module.css";
 import { phoneWords } from "../lib/phone.ts";
 import {
@@ -157,7 +158,7 @@ export function MovePicker({ job, to, starts, blackout, sending, clearingCheckIn
       canClose={!sending}
       onDismiss={onCancel}
     >
-      <h2 className={styles.pickerTitle} id="move-title">
+      <h2 className={typeLook("section", styles.pickerTitle)} id="move-title">
         {copy.title(fullNameOf(job), to.technician.name)}
       </h2>
       <p className={styles.pickerWhen}>{whenWords(stood, lands)}</p>

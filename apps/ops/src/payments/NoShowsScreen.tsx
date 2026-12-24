@@ -86,18 +86,18 @@ function Money() {
       <dl className={styles.figures}>
         <div className={styles.figure}>
           <dt className={styles.figureName}>{copy.figures.collected(isToday)}</dt>
-          <dd className={styles.amount}>{rupees(day.collected)}</dd>
+          <dd className={typeLook("figure", styles.amount)}>{rupees(day.collected)}</dd>
         </div>
         <div className={styles.figure}>
           <dt className={styles.figureName}>
             {copy.figures.processing}
             {day.refunded > 0 && <span className={styles.aside}>{copy.refunded(rupees(day.refunded), isToday)}</span>}
           </dt>
-          <dd className={styles.amount}>{rupees(day.refunds_processing)}</dd>
+          <dd className={typeLook("figure", styles.amount)}>{rupees(day.refunds_processing)}</dd>
         </div>
         <div className={styles.figure}>
           <dt className={styles.figureName}>{copy.figures.charged}</dt>
-          <dd className={styles.amount}>{rupees(day.charged)}</dd>
+          <dd className={typeLook("figure", styles.amount)}>{rupees(day.charged)}</dd>
         </div>
       </dl>
       <h3 className={typeLook("card", styles.chargesTitle)}>{copy.charges.title}</h3>

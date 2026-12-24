@@ -44,9 +44,6 @@
 
 .missingName {
   margin: 0;
-  font-family: var(--font-serif);
-  font-weight: var(--weight-regular);
-  font-size: var(--fs-30);
 }
 
 .missingBack {

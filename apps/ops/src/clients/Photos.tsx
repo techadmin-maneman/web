@@ -14,6 +14,7 @@ import { type ClientTryOn, type Photo, type PhotoView, type PhotoVisit } from ".
 import { clients } from "../content.ts";
 import { whoWords } from "../lib/who.ts";
 import { PanelLoading } from "@maneman/ui/States";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./clients.module.css";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -257,7 +258,7 @@ export function Photos({ photos, name }: { photos: ReturnType<typeof usePhotos>;
   return (
     <section className={styles.photos} aria-label={copy.title(name)}>
       <p className={capsLook(styles.eyebrow)}>{copy.locked}</p>
-      <h3 className={styles.photosTitle}>{copy.title(name)}</h3>
+      <h3 className={typeLook("section", styles.photosTitle)}>{copy.title(name)}</h3>
       <p className={styles.warning}>{copy.warning(firstNameOf(name))}</p>
       {state.step === "opening" ? (
         <PanelLoading />

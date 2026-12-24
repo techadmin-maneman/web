@@ -38,6 +38,7 @@ import { countryName } from "./country.ts";
 import { SupplierItems } from "./SupplierItems.tsx";
 import { SupplierRecord } from "./SupplierRecord.tsx";
 import { suppliersApi, type Supplier, type Suppliers } from "./suppliers-api.ts";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./supplier-screen.module.css";
 
 const copy = settings.suppliers;
@@ -253,7 +254,7 @@ function SupplierPage({ supplier, suppliers, tab, onSaved: setSuppliers }: PageP
 function NoSupplier() {
   return (
     <section className={styles.missing} aria-label={copy.missing}>
-      <h2 className={styles.missingName}>{copy.missing}</h2>
+      <h2 className={typeLook("page", styles.missingName)}>{copy.missing}</h2>
       <OpsLink className={styles.missingBack} to="/suppliers">
         {copy.find}
       </OpsLink>

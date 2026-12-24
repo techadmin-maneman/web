@@ -8,10 +8,6 @@
 
 .disputeTitle {
   margin: var(--sp-16) 0 0;
-  font-family: var(--font-serif);
-  font-weight: var(--weight-regular);
-  font-size: var(--fs-22);
-  line-height: var(--lh-115);
 }
 
 /* The client's own words, as they wrote them. */
