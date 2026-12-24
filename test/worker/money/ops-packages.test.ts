@@ -264,9 +264,12 @@ describe("retiring and deleting a package", () => {
 });
 
 describe("the booking horizon", () => {
+  // The service reminder's days are the flow's to hold, and Settings refuses them.
+  const { reminder_before_due: _, ...DAYS } = NEXT_VISIT_DAYS;
+
   it("is refused short of a package's service cadence, naming both boxes", async () => {
     await aPackage({ code: "essential", name: "Mane Man Essential", firstFit: 3_200_000, everyDays: 40 });
-    const answer = await send("POST", "/api/settings/booking_days", { value: { ...NEXT_VISIT_DAYS, horizon: 35 } });
+    const answer = await send("POST", "/api/settings/booking_days", { value: { ...DAYS, horizon: 35 } });
     expect(answer.status).toBe(422);
     expect(await answer.json()).toMatchObject({
       error: { code: "figures_conflict", fields: ["booking_days.horizon", "packages.service_every_days"] },
@@ -275,8 +278,7 @@ describe("the booking horizon", () => {
 
   it("is refused short of one client's own interval, naming it and not a package's", async () => {
     await aPerson({ service_every_days: 42 });
-    const horizonOf = (horizon: number) =>
-      send("POST", "/api/settings/booking_days", { value: { ...NEXT_VISIT_DAYS, horizon } });
+    const horizonOf = (horizon: number) => send("POST", "/api/settings/booking_days", { value: { ...DAYS, horizon } });
     const answer = await horizonOf(41);
     expect(answer.status).toBe(422);
     expect(await answer.json()).toMatchObject({
