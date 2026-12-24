@@ -37,7 +37,8 @@ Growth.
    written for the call alone, not from the way they came. One they come to while the call is still to be made holds them
    until it has come to something. A step with no check between it and the call goes to them like to anyone, so its words
    must not say that we called. "Not called" never takes the call's own way for no answer, and a call rung before it was
-   asked about again keeps what that try came to.
+   asked about again keeps what that try came to. A call the provider refused before anybody was asked about it still
+   ends "failed".
 9. Each wait is a row of `call_asks`: who was asked about, for which call, how it ended, who decided and when. It is
    erased, exported, merged and restored with the person.
 10. A check of whether they were not called is of engine 7, as an older Worker cannot read that result.
