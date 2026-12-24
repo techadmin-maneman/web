@@ -21341,6 +21341,544 @@ Request body:
 }
 ```
 
+### GET /api/flows
+
+Every flow of messages to clients, with what starts it and its version in force
+
+**200**: The flows, in the list's order
+
+```json
+{
+  "$ref": "#/components/schemas/Flows"
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/flows
+
+Add a flow, empty but for what starts it and whom it is for; nothing is sent from it until it is published
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/NewFlow"
+}
+```
+
+**201**: The flow
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "flow": {
+      "$ref": "#/components/schemas/Flow"
+    }
+  },
+  "required": [
+    "flow"
+  ],
+  "additionalProperties": false
+}
+```
+
+**400**: invalid_request: something no flow may start from or be only for; fields says what
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: name_taken: another flow has that name
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "name_taken"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/flows/{id}/copy
+
+Copy a flow under a name of its own, never published, with messages of its own from the start
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/FlowCopy"
+}
+```
+
+**201**: The copy
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "flow": {
+      "$ref": "#/components/schemas/Flow"
+    }
+  },
+  "required": [
+    "flow"
+  ],
+  "additionalProperties": false
+}
+```
+
+**400**: invalid_request: fields names the steps whose message has no name
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: name_taken: another flow has that name; not_changeable: some of it is locked, so it is not copied
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "name_taken",
+                "not_changeable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/flows/{id}/rename
+
+Give a flow another name
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/FlowRename"
+}
+```
+
+**200**: The flow as it is now
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "flow": {
+      "$ref": "#/components/schemas/Flow"
+    }
+  },
+  "required": [
+    "flow"
+  ],
+  "additionalProperties": false
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: name_taken: another flow has that name; superseded: someone renamed it since; read the flow again; not_changeable: no one may change it
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "name_taken",
+                "not_changeable",
+                "superseded"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/flows/{id}/switch
 
 Switch a flow on or off; off, whoever is in it finishes, or is stopped too
@@ -21499,55 +22037,6 @@ Request body:
                 "not_changeable",
                 "superseded",
                 "shares_start"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-### GET /api/flows
-
-Every flow of messages to clients, with what starts it and its version in force
-
-**200**: The flows, in the list's order
-
-```json
-{
-  "$ref": "#/components/schemas/Flows"
-}
-```
-
-**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "access_required",
-                "not_permitted"
               ]
             }
           },
@@ -80060,6 +80549,238 @@ Request body:
 }
 ```
 
+### NewFlow
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "starts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "enum": [
+              "number_left",
+              "messaged_us",
+              "tryon_done",
+              "area_not_served",
+              "area_opened",
+              "site_booking_answered",
+              "visit_booked",
+              "visit_moved",
+              "move_proposed",
+              "visit_cancelled",
+              "booking_given_back",
+              "technician_on_the_way",
+              "technician_at_gate",
+              "technician_running_late",
+              "technician_arrived",
+              "client_not_home",
+              "no_show_ruled",
+              "dispute_ruled",
+              "demo_done",
+              "fit_done",
+              "service_done",
+              "own_patch_service_done",
+              "service_due",
+              "payment_asked",
+              "payment_made",
+              "nothing_to_pay",
+              "refund_made",
+              "credits_ending",
+              "friend_fitted",
+              "referral_ruled",
+              "own_patch_marked",
+              "batch_recalled",
+              "code_asked",
+              "concern_raised",
+              "concern_answered",
+              "deletion_asked",
+              "deletion_ruled"
+            ]
+          },
+          "often": {
+            "type": "string",
+            "enum": [
+              "every_time",
+              "anew",
+              "once_a_subject",
+              "once_a_person"
+            ]
+          }
+        },
+        "required": [
+          "event",
+          "often"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "only_for": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "agreed_to_launches",
+              "lets_us_tell_of_launches",
+              "agreed_to_visits",
+              "person_lost",
+              "on_order",
+              "own_patch",
+              "own_patch_welcomed",
+              "questions_left",
+              "review_asked",
+              "fit_booked",
+              "fit_was_booked",
+              "own_service_booked_or_done",
+              "visit_booked_or_own_service_done",
+              "asked_to_be_told",
+              "city_alone",
+              "told_of_opening",
+              "already_booked",
+              "books_in_app",
+              "address_not_served",
+              "address_on_account",
+              "demo",
+              "one_visit",
+              "demo_lost",
+              "pays_in_app",
+              "replacement",
+              "own_patch_service",
+              "second_service",
+              "visit_cancelled",
+              "missed_by_us",
+              "booked_since",
+              "service_overdue",
+              "paid",
+              "paid_by_credit",
+              "covered_by_code",
+              "pays_at_visit",
+              "charged",
+              "refunded",
+              "part_refunded",
+              "credit_back",
+              "credit_kept",
+              "credit_gone",
+              "was_a_move",
+              "advance",
+              "order_payment_recorded",
+              "upi_payment_recorded",
+              "visit_price_paid",
+              "order_refunded",
+              "visit_given_back",
+              "credits_used",
+              "referrer",
+              "referral_held",
+              "referral_refused",
+              "given_nothing",
+              "friend_given_nothing",
+              "both_given_the_same",
+              "deletion_refused"
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "lead",
+              "consulted",
+              "fitted",
+              "active",
+              "a_fit",
+              "a_service"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "came_by": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "required": [
+              "came_by"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "name",
+    "starts",
+    "only_for"
+  ],
+  "additionalProperties": false
+}
+```
+
+### FlowCopy
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "names": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "description": "What to call the copy of each message of the app's own, by the step that sends it."
+    }
+  },
+  "required": [
+    "name",
+    "names"
+  ],
+  "additionalProperties": false
+}
+```
+
+### FlowRename
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "was": {
+      "type": "string",
+      "description": "The name it was read with."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    }
+  },
+  "required": [
+    "was",
+    "name"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### FlowSwitch
 
 ```json
@@ -82371,6 +83092,9 @@ Request body:
         "staff.role_take",
         "access.roles_use",
         "access.roles_back",
+        "flow.add",
+        "flow.copy",
+        "flow.rename",
         "flow.delete",
         "flow.draft",
         "flow.discard",

@@ -23,15 +23,9 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { MESSAGE_PURPOSES } from "../../policy/consents.ts";
 import { isAboutVisit } from "../../policy/flow-words.ts";
 import { consentOfOwn, isOwnMessage, OWN_MESSAGE_KINDS, type OwnMessageId } from "../../policy/own-messages.ts";
+import { nameUpTo } from "./flows.schemas.ts";
 
-/** Marks nobody sees that turn the text after them round, so a name would read as another. */
-const TURNS_TEXT = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/;
-const Name = z
-  .string()
-  .trim()
-  .min(1)
-  .max(100)
-  .refine((name) => /[\p{L}\p{N}]/u.test(name) && !TURNS_TEXT.test(name), "not a name that can be read");
+const Name = nameUpTo(100);
 const Kind = z
   .enum(OWN_MESSAGE_KINDS)
   .openapi({ description: "visit: about their visit. promotional: anything else." });

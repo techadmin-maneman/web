@@ -268,16 +268,17 @@ export type MessageCopied =
   { readonly outcome: "copied"; readonly id: OwnMessageId } | { readonly outcome: "no_source" };
 
 /**
- * Copies a message under a name of its own, with versions of its own from the start. It goes as the template WhatsApp
- * passed the first's words as until its own change; words WhatsApp has not passed in both languages wait to be approved.
+ * What copies a message under a name of its own, with versions of its own from the start; null where it is not copied. It
+ * goes as the template WhatsApp passed the first's words as until its own change; words WhatsApp has not passed in both
+ * languages wait to be approved.
  */
-export async function copyMessage(
+export async function copyingMessage(
   db: D1Database,
   { from, name }: { readonly from: string; readonly name: string },
   written: Written,
-): Promise<MessageCopied> {
+): Promise<{ readonly id: OwnMessageId; readonly statements: readonly D1PreparedStatement[] } | null> {
   const source = await sourceOf(db, from);
-  if (source === null || !(isOwnMessage(from) || isTimed(from))) return { outcome: "no_source" };
+  if (source === null || !(isOwnMessage(from) || isTimed(from))) return null;
   const { kind, aboutVisit, copiedFrom } = source;
   const { going, goingApproved, next } = await messageWords(db, from);
   const forms: Forms =
@@ -290,7 +291,7 @@ export async function copyMessage(
     isPassed && going.en !== null && going.hi !== null
       ? { passed: { as: going.en.name, approved: goingApproved } }
       : {};
-  await db.batch([
+  const statements = [
     inserted(db, { id, name, kind, aboutVisit, copiedFrom, revision }, written),
     ...(forms.en === null && forms.hi === null
       ? []
@@ -299,6 +300,17 @@ export async function copyMessage(
           ...{ ownRevision: revision, ...passed },
         })),
     auditedAt(db, { action: "copy", id, detail: { from } }, revision, written),
-  ]);
-  return { outcome: "copied", id };
+  ];
+  return { id, statements };
+}
+
+export async function copyMessage(
+  db: D1Database,
+  copy: { readonly from: string; readonly name: string },
+  written: Written,
+): Promise<MessageCopied> {
+  const copying = await copyingMessage(db, copy, written);
+  if (copying === null) return { outcome: "no_source" };
+  await db.batch([...copying.statements]);
+  return { outcome: "copied", id: copying.id };
 }

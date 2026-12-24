@@ -1,0 +1,185 @@
+// A flow added, copied and renamed over the console's API (src/domain/flows/making.ts): a draft of its own, from which
+// nothing is sent, and whose words are never the first flow's. Everyone is made up. NOW is Monday 21 September 2026, noon
+// in India.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import type { App } from "../../../src/http/context.ts";
+import type { FlowDefinition } from "../../../src/policy/flows.ts";
+import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { post } from "../ops/staff-fixtures.ts";
+
+interface Shown {
+  readonly id: string;
+  readonly name: string;
+  readonly on: boolean;
+  readonly version: number | null;
+  readonly in_it: number | null;
+  readonly mark: string;
+  readonly versions: readonly { readonly published_at: string | null; readonly definition: FlowDefinition }[];
+  readonly messages: readonly { readonly template: string; readonly name: string | null; readonly approved: boolean }[];
+}
+interface Answer {
+  readonly flow?: Shown;
+  readonly error?: { readonly code: string; readonly fields?: readonly string[] };
+}
+let ops: App;
+const sent = async (path: string, body: object): Promise<Answer & { readonly status: number }> => {
+  const answer = await post(ops, path, body);
+  return { status: answer.status, ...(await answer.json<Answer>()) };
+};
+const read = async (id: string) => (await (await request(ops, `/api/flows/${id}`)).json<{ flow: Shown }>()).flow;
+const count = (table: string) => env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first<number>("n");
+const messagesOf = ({ steps }: FlowDefinition) => steps.filter((step) => step.kind === "message");
+const inForce = async (id: string) => {
+  const flow = await read(id);
+  const definition = flow.versions.find(({ published_at }) => published_at !== null)?.definition;
+  if (definition === undefined) throw new Error(`${id} is not published`);
+  return definition;
+};
+/** What the console calls each message of the code's, by its step. */
+const namesFor = (definition: FlowDefinition) =>
+  Object.fromEntries(messagesOf(definition).map(({ id }) => [id, `Named ${id}`]));
+const CANCELLED = { starts: [{ event: "visit_cancelled", often: "once_a_subject" }], only_for: ["lead"] };
+
+beforeEach(async () => {
+  captureLogs();
+  await markDatabase();
+  ops = appFor("local", { ...fakeDependencies(), now: () => NOW }, {}, "ops");
+});
+
+describe("a flow added", () => {
+  it("is a draft with its end alone, last in the list, on for nobody", async () => {
+    const { status, flow } = await sent("/api/flows", { name: "Rebook after a cancel", ...CANCELLED });
+    expect(status).toBe(201);
+    expect(flow).toMatchObject({ name: "Rebook after a cancel", on: false, version: null, in_it: 0 });
+    expect(flow?.versions).toEqual([
+      expect.objectContaining({
+        published_at: null,
+        definition: { ...CANCELLED, leaves: [], steps: [{ id: "end", kind: "end", outcome: "done" }], falls: [] },
+      }),
+    ]);
+    const { flows } = await (await request(ops, "/api/flows")).json<{ flows: { id: string }[] }>();
+    expect(flows.at(-1)?.id).toBe(flow?.id);
+  });
+
+  it("is refused a name another has, however it is written, and nothing of it is left", async () => {
+    const before = [await count("flows"), await count("flow_versions")];
+    const answer = await sent("/api/flows", { name: "after THE demo", ...CANCELLED });
+    expect([answer.status, answer.error?.code]).toEqual([409, "name_taken"]);
+    expect([await count("flows"), await count("flow_versions")]).toEqual(before);
+    expect(await count("audit_log WHERE action = 'flow.add'")).toBe(0);
+  });
+
+  it("is one, of two people giving the same name at once", async () => {
+    const both = await Promise.all([1, 2].map(() => sent("/api/flows", { name: "Win back", ...CANCELLED })));
+    expect(both.map(({ status }) => status).toSorted()).toEqual([201, 409]);
+    expect(await count("flow_versions WHERE flow_id IN (SELECT id FROM flows WHERE name = 'Win back')")).toBe(1);
+  });
+
+  it("starts from no sign-in code, and is for nobody the engine can't tell", async () => {
+    const code = { starts: [{ event: "code_asked", often: "every_time" }], only_for: [] };
+    expect((await sent("/api/flows", { name: "Codes", ...code })).error?.fields).toEqual(["code_asked starts no flow"]);
+    expect((await sent("/api/flows", { name: "Told", ...CANCELLED, only_for: ["told_of_opening"] })).status).toBe(400);
+  });
+});
+
+describe("a flow copied", () => {
+  it.each(["after", "fit", "service", "credits", "next"])(
+    "%s has the same steps, with messages of its own",
+    async (id) => {
+      const source = await inForce(id);
+      const { status, flow } = await sent(`/api/flows/${id}/copy`, { name: "Sooner", names: namesFor(source) });
+      expect(status).toBe(201);
+      expect(flow).toMatchObject({ on: false, version: null });
+      const definition = flow?.versions[0]?.definition;
+      if (flow === undefined || definition === undefined) throw new Error("no copy");
+      const templates = messagesOf(definition).map(({ template }) => template);
+      expect(templates.every((template) => template.startsWith("own_"))).toBe(true);
+      expect({
+        ...definition,
+        steps: definition.steps.map((step) => (step.kind === "message" ? { ...step, template: "" } : step)),
+      }).toEqual({
+        ...source,
+        steps: source.steps.map((step) => (step.kind === "message" ? { ...step, template: "" } : step)),
+      });
+      expect(flow.messages.every(({ name }) => name?.startsWith("Named ") === true)).toBe(true);
+      expect(await inForce(id)).toEqual(source);
+      // What the page saves next is not refused for what the copy came with.
+      const kept = await sent(`/api/flows/${flow.id}/draft`, { based_on: flow.mark, definition });
+      expect([kept.status, ...(kept.error?.fields ?? [])]).toEqual([200]);
+    },
+  );
+
+  it("asks a name for each message of the code's, and leaves nothing where one is missing", async () => {
+    const before = [await count("flows"), await count("flow_messages")];
+    const { status, error } = await sent("/api/flows/after/copy", { name: "Sooner", names: {} });
+    expect([status, error?.code]).toEqual([400, "invalid_request"]);
+    expect(error?.fields).toEqual(messagesOf(await inForce("after")).map(({ id }) => id));
+    expect([await count("flows"), await count("flow_messages")]).toEqual(before);
+  });
+
+  it.each(["day", "booking", "payments", "recall"])("%s has a locked step, so no copy is made of it", async (id) => {
+    const { status, error } = await sent(`/api/flows/${id}/copy`, { name: "Twice", names: {} });
+    expect([status, error?.code]).toEqual([409, "not_changeable"]);
+  });
+
+  it("is one, with one set of messages, of two people giving the same name at once", async () => {
+    const source = await inForce("after");
+    const copy = () => sent("/api/flows/after/copy", { name: "Sooner", names: namesFor(source) });
+    const both = await Promise.all([copy(), copy()]);
+    expect(both.map(({ status }) => status).toSorted()).toEqual([201, 409]);
+    expect(await count("flow_messages")).toBe(new Set(messagesOf(source).map(({ template }) => template)).size);
+  });
+
+  it("has a call's words to approve again, whatever was approved in the first", async () => {
+    const call = {
+      ...{
+        id: "ring",
+        kind: "call",
+        next: "end",
+        if_none: "end",
+        tries: 1,
+        hours_apart: 1,
+        longest: { days: 1 },
+        asks: [],
+      },
+      ...{
+        script: { en: "Shall we find you another day?", hi: "क्या हम दूसरा दिन ढूँढें?" },
+        hours: { from: 10, to: 18 },
+      },
+    };
+    const first = (await sent("/api/flows", { name: "First", ...CANCELLED })).flow;
+    if (first === undefined) throw new Error("no flow");
+    const definition = { ...first.versions[0]?.definition, steps: [call, { id: "end", kind: "end", outcome: "done" }] };
+    await env.DB.prepare("UPDATE flow_versions SET definition = ?1 WHERE flow_id = ?2")
+      .bind(JSON.stringify(definition), first.id)
+      .run();
+    const copy = (await sent(`/api/flows/${first.id}/copy`, { name: "Second", names: {} })).flow;
+    const { results } = await env.DB.prepare("SELECT step, version, approved_at FROM call_wordings WHERE flow_id = ?1")
+      .bind(copy?.id ?? "")
+      .all();
+    expect(results).toEqual([{ step: "ring", version: 1, approved_at: null }]);
+  });
+});
+
+describe("a flow renamed", () => {
+  const rename = async (id: string, was: string, name: string) => {
+    const { status, error, flow } = await sent(`/api/flows/${id}/rename`, { was, name });
+    return [status, error?.code ?? flow?.name];
+  };
+
+  it("takes a new name, or its own in other letters", async () => {
+    expect(await rename("after", "After the demo", "Demo to fit")).toEqual([200, "Demo to fit"]);
+    expect(await rename("after", "Demo to fit", "Demo to Fit")).toEqual([200, "Demo to Fit"]);
+    expect(await count("audit_log WHERE action = 'flow.rename'")).toBe(2);
+  });
+
+  it("is refused another's name, one read before someone else's, and any for a locked flow", async () => {
+    expect(await rename("after", "After the demo", "recall")).toEqual([409, "name_taken"]);
+    expect(await rename("after", "An older name", "Demo to fit")).toEqual([409, "superseded"]);
+    expect(await rename("payments", "Payments and refunds", "Money")).toEqual([409, "not_changeable"]);
+    expect(await rename("none", "None", "Money")).toEqual([404, "not_found"]);
+    expect(await count("audit_log WHERE action = 'flow.rename'")).toBe(0);
+  });
+});
