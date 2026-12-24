@@ -18,7 +18,8 @@ export function useSendSaid({ flow, editing }: AddTo, reread: () => Promise<void
   return {
     /** Where an earlier press landed though no answer came: added, or in the flow otherwise than it reads now. */
     landed: (as: string): Sent | null => {
-      const one = unsure.current.find(({ isIt }) => flow.definition.steps.some(isIt));
+      // The last of them: a press is sent only where the flow, read again, had none before it.
+      const one = unsure.current.findLast(({ isIt }) => flow.definition.steps.some(isIt));
       if (one === undefined) return null;
       return one.as === as ? { ok: true, body: null } : { ok: false, code: "in_flow" };
     },

@@ -1,12 +1,13 @@
 // The kind of a message ops wrote, in its drawer (apps/ops/src/flows/KindRow.tsx), against the API's own contract.
 
-import { act, createElement } from "react";
+import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { adding as copy } from "../../apps/ops/src/content/flow-add.ts";
 import type { FlowPage } from "../../apps/ops/src/flows/flow-view.ts";
 import { KindRow } from "../../apps/ops/src/flows/KindRow.tsx";
+import { MessageDrawer } from "../../apps/ops/src/flows/MessageDrawer.tsx";
 import { states } from "../../packages/ui/words.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -22,6 +23,7 @@ const PROMOTIONAL = { ...OWN, kind: "promotional", consent: "whatsapp_launches",
 let page: HTMLDivElement;
 let root: Root;
 let sent: unknown[];
+const gets: string[] = [];
 let kept: typeof OWN;
 let isDown: boolean;
 let write: () => Response;
@@ -37,6 +39,7 @@ beforeEach(() => {
   const answers = (url: string, init?: RequestInit) => {
     if (url.includes("/api/whoami")) return refused("internal_error", 500);
     if ((init?.method ?? "GET") === "GET") {
+      gets.push(new URL(url, "https://ops.maneman.test").pathname);
       return isDown ? refused("internal_error", 500) : Response.json({ messages: [kept] });
     }
     sent.push(JSON.parse(typeof init?.body === "string" ? init.body : "null"));
@@ -58,6 +61,19 @@ const open = (mayEdit = true) =>
   act(async () => {
     const said = { template: ID, consent: "whatsapp_visits" } as FlowPage["flow"]["messages"][number];
     root.render(createElement(KindRow, { said, mayEdit, onChanged }));
+    await answered();
+  });
+/** The whole drawer of the message, with every read down, its words' own too. */
+const openDrawer = () =>
+  act(async () => {
+    const said = { template: ID, consent: "whatsapp_visits" } as FlowPage["flow"]["messages"][number];
+    const shown = { flow: { id: "after", name: "After the demo", steps: [] }, editing: {} } as unknown as FlowPage;
+    const rows = (_: ReactNode, kind: ReactNode) => kind;
+    const given = {
+      ...{ page: shown, said, title: OWN.name, above: null },
+      ...{ isLocked: false, rows, remove: null },
+    };
+    root.render(createElement(MessageDrawer, given));
     await answered();
   });
 const press = (name: string) =>
@@ -129,6 +145,16 @@ describe("the kind of a message ops wrote", () => {
     expect(page.textContent).not.toContain(states.failed);
     await press(`${EDITING.change} ${copy.kind}`);
     expect(document.querySelector("select")).not.toBeNull();
+  });
+
+  it("says once that nothing could be read, where its words couldn't be either, and one press reads both", async () => {
+    isDown = true;
+    await openDrawer();
+    expect(document.body.textContent).toContain(copy.kinds.visit);
+    expect(document.body.textContent.split(states.failed)).toHaveLength(2);
+    gets.length = 0;
+    await press(states.retry);
+    expect(gets.toSorted()).toEqual(["/api/flow-messages", `/api/message-words/${ID}`]);
   });
 
   it("is read alone by whoever may not change it, and where it is locked", async () => {

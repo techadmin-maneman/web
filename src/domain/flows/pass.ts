@@ -199,7 +199,7 @@ interface Looked extends Pick<ReturnType<typeof walk>, "open" | "gone" | "stands
 /** What is open for a run and where it comes to stand, as its version is run; one not looked at yet begins at `from`. */
 function lookAt(version: Version, run: RunNow, place: Place & { readonly from: string | undefined }, at: Pass): Looked {
   const { from } = place;
-  const mayGo = (open: Looked["open"]) => open.filter((each) => !isKeptForDay(version, each, run, at));
+  const mayGo = (open: Looked["open"]) => open.filter((each) => !isKeptForDay(version, each.step, run, at));
   if (!holdsPlace(version)) {
     const walked = walk(version, run, at, from);
     return { ...walked, open: mayGo(walked.open), left: null, passed: [] };

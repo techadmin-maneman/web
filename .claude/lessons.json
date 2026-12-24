@@ -6007,8 +6007,8 @@
     "india-day"
    ],
    "check": "automated",
-   "text": "A message set to go at once goes by the hour it is sent, not the hour its wait names: where that time had passed already (booked, or brought forward, late at night), it is kept for the day's hours.",
-   "source": "Audit of 82aa15c72 (WhatsApp flows 7)",
+   "text": "Holding a message until morning holds every step behind it, so a visit's own reminder may never go. Keep one from the night only where nobody just did anything: a call that rang nobody led to it, let go or refused at any hour. Never into the day of the visit ahead. Test the shipped flow with a step added, not a flow of two steps.",
+   "source": "Audits of 82aa15c72 and 0e753cad7 (WhatsApp flows 7)",
    "added": "2026-12-24",
    "ref": "test/worker/flows/made-at-night.test.ts",
    "automate": "test"

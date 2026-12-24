@@ -17,11 +17,13 @@ interface Props {
   readonly said: Flow["messages"][number];
   /** Whether anything of the flow may be changed here. */
   readonly mayEdit: boolean;
+  /** Whether its words couldn't be read, which the drawer says: its "Try again" reads the kind again too. */
+  readonly haveFailed?: boolean;
   /** Reads its words, and the flow, again: both tell of its kind. */
   readonly onChanged: () => Promise<void>;
 }
 
-export function KindRow({ said, mayEdit, onChanged }: Props) {
+export function KindRow({ said, mayEdit, haveFailed = false, onChanged }: Props) {
   const { mayCall } = useAccess();
   const [loaded, retry, , readAgain] = useLoad(api.own, "own messages");
   const own = valueOfLoad(loaded)?.messages.find(({ message }) => message === said.template);
@@ -33,7 +35,9 @@ export function KindRow({ said, mayEdit, onChanged }: Props) {
     return (
       <>
         <ReadRow label={copy.kind} value={copy.kinds[kind]} />
-        {mayChange && loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+        {mayChange && !haveFailed && loaded.state === "failed" && (
+          <PanelFailed onRetry={retry} requestId={loaded.requestId} />
+        )}
       </>
     );
   }

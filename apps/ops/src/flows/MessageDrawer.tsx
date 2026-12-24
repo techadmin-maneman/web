@@ -214,8 +214,10 @@ function discardOf({ discard }: Words, message: MessageWords) {
 }
 
 /** The kind of a message ops wrote; the code's own have none to change. */
-const kindOf = (said: Said, { editing }: FlowPage, { readAgain }: Words) =>
-  isOwnMessage(said.template) && <KindRow said={said} mayEdit={editing !== null} onChanged={readAgain} />;
+const kindOf = (said: Said, { editing }: FlowPage, { loaded, readAgain }: Words) =>
+  isOwnMessage(said.template) && (
+    <KindRow said={said} mayEdit={editing !== null} haveFailed={loaded.state === "failed"} onChanged={readAgain} />
+  );
 
 const LockedElsewhere = () => (
   <div className={styles.note}>

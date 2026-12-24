@@ -224,6 +224,25 @@ describe.each(FORMS)("a new $kind", ({ kind, Form, fill }) => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
+  it("is judged by the press that landed, where one before it was lost on the way", async () => {
+    filled();
+    // Neither came to the flow nor was answered.
+    send.mockImplementationOnce(() => Promise.resolve({ ok: false, code: "unconfirmed" }));
+    await add();
+    type(drawers.comesAfter, "follow_up");
+    lost = true;
+    await add();
+    lost = false;
+    type(drawers.comesAfter, PLACE);
+    await add();
+    expect(page.textContent).toContain(words.errors.in_flow);
+    expect(onDone).not.toHaveBeenCalled();
+    type(drawers.comesAfter, "follow_up");
+    await add();
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(steps).toHaveLength(1);
+  });
+
   it.each([
     ["its name", copy.name, "Third try"],
     ["its words", copy.words, "Hello, a word?"],

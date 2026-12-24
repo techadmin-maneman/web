@@ -199,6 +199,17 @@ function lastCome(waits: readonly Wait[], run: RunNow, at: Clock): Wait | undefi
   return last?.wait ?? came[0]?.wait ?? waits[0];
 }
 
+/** The last call done whose result led at once to a step, with the step after it; undefined where none did. */
+export function lastCall(flow: Pick<Walkable, "steps">, id: string, run: RunNow) {
+  const done = flow.steps.flatMap((each) => {
+    const settled = run.done.get(each.id);
+    const next = "longest" in each ? pastDone(each, run) : undefined;
+    if (settled === undefined || next === undefined || !leadsAtOnce(flow, next, id)) return [];
+    return [{ ...settled, id: each.id, next }];
+  });
+  return done.toSorted((a, b) => b.at.getTime() - a.at.getTime())[0];
+}
+
 /**
  * The wait a step that does something is judged by, its `next` where the checks since begin: none at all from the last
  * call whose result led to it, or the wait before it, however they came to it (`lastCome`). With neither, it goes at
@@ -206,15 +217,8 @@ function lastCome(waits: readonly Wait[], run: RunNow, at: Clock): Wait | undefi
  */
 function judgedBy(flow: Placed, step: Action, run: RunNow, at: Clock): Wait | undefined {
   const { steps } = flow;
-  const [last] = steps
-    .flatMap((each) => {
-      const settled = run.done.get(each.id);
-      const next = "longest" in each ? pastDone(each, run) : undefined;
-      if (settled === undefined || next === undefined || !leadsAtOnce(flow, next, step.id)) return [];
-      return [{ wait: { ...atOnce({ step: each.id }, step.id), next }, at: settled.at.getTime() }];
-    })
-    .toSorted((a, b) => b.at - a.at);
-  if (last !== undefined) return last.wait;
+  const last = lastCall(flow, step.id, run);
+  if (last !== undefined) return { ...atOnce({ step: last.id }, step.id), next: last.next };
   const before = lastCome(waitsBefore(flow, step.id), run, at);
   if (before !== undefined) return before;
   if (step.kind === "message" && !isAfterCall(flow, step.id)) return undefined;

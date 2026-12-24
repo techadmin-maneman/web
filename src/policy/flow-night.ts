@@ -1,43 +1,26 @@
-// What a wait's time of day asks of the message after it (docs/decisions/0448-messages-and-calls-added-to-a-flow.md): one
-// that goes at once goes as that time comes. Where the time had passed as the wait was reached, as for a visit booked or
-// brought forward late in the evening, it goes at once by day alone, and at night as the day's hours open.
+// When a message that goes at once is kept from the night (docs/decisions/0448-messages-and-calls-added-to-a-flow.md):
+// where a call that rang nobody led to it, as one may be let go at any hour. It goes then as the day's hours open.
 
-import { indiaTime } from "../lib/india-time.ts";
+import { addDays, indiaDate, indiaTime } from "../lib/india-time.ts";
 import { inDaytime } from "./flow-daytime.ts";
-import { waitsBefore } from "./flow-place.ts";
-import { cameAt, hadCome } from "./flow-times.ts";
-import { momentOf, type Action, type Clock, type RunNow, type Wait, type Walkable } from "./flow-walk.ts";
-import { reachedFrom, type FlowStep } from "./flows.ts";
+import { lastCall } from "./flow-place.ts";
+import { NOTHING_CAME, type Action, type Clock, type RunNow, type Settled, type Walkable } from "./flow-walk.ts";
 
-/** The longest between two looks at one flow (src/scheduled/nudge-jobs.ts), so a time that came as it should is no older. */
-const BETWEEN_LOOKS_MS = 3_600_000;
-
-const hasTime = ({ until }: Wait): boolean => !("events" in until) && "days" in until.by && until.at !== undefined;
-
-/** Whether a wait's time had passed as it was reached: before what the flow is about was there, or a step before it was done. */
-function hadPassed({ steps }: Walkable, wait: Wait, run: RunNow, at: Clock): boolean {
-  const moment = momentOf(wait, run);
-  const came = moment === null ? null : cameAt(wait, moment, at.valueOf);
-  if (moment === null || came === null) return false;
-  if (at.now.getTime() - came.getTime() > BETWEEN_LOOKS_MS) return true;
-  if (run.since !== null && hadCome(wait, moment, run.since, at.valueOf)) return true;
-  const byId = new Map((steps as readonly FlowStep[]).map((step) => [step.id, step]));
-  return [...run.done].some((settled) => settled[1].at > came && reachedFrom(byId, settled[0]).has(wait.id));
-}
+/** Whether a call was over with nobody rung: never placed, or its time gone by. One nobody took rang them. */
+const rangNobody = ({ result, ranOut = false }: Settled): boolean =>
+  result === NOTHING_CAME || result === "failed" || (result === "no_answer" && ranOut);
 
 /**
- * Whether a message open now is kept until the day's hours. Where several waits lead at once to it, by any of them, as
- * which one the run passed is not kept.
+ * Whether a message open now is kept until the day's hours. Never where those open on the day of the visit it is ahead of
+ * or later: what comes after it would be lost, and words for the day before would come on the day.
  */
-export function isKeptForDay(
-  flow: Walkable,
-  { step, after }: { readonly step: Action; readonly after: string },
-  run: RunNow,
-  at: Clock,
-): boolean {
-  const time = indiaTime(at.now);
-  if (step.kind !== "message" || step.goes !== "any_time" || inDaytime(time) === time) return false;
-  // One a call's result led to goes by that, whatever wait was before the call.
-  if (!flow.steps.some(({ id, kind }) => id === after && kind === "wait")) return false;
-  return waitsBefore(flow, step.id).some((wait) => hasTime(wait) && hadPassed(flow, wait, run, at));
+export function isKeptForDay(flow: Walkable, step: Action, run: RunNow, { now }: Clock): boolean {
+  const time = indiaTime(now);
+  const opens = inDaytime(time);
+  if (step.kind !== "message" || step.goes !== "any_time" || opens === time) return false;
+  const call = lastCall(flow, step.id, run);
+  if (call === undefined || !rangNobody(call)) return false;
+  const { visit } = run.moments;
+  const opensOn = addDays(indiaDate(now), opens > time ? 0 : 1);
+  return visit === undefined || visit <= now || opensOn < indiaDate(visit);
 }

@@ -33,21 +33,24 @@ was refused any text the flow did not have. The two now stand side by side in a 
    hold them.
 9. **A wait in days may have a time, from 9 am to 9 pm.** A message right after one may then go at once, not from the
    reminder hour. A wait with none ends as its day begins, as before.
-10. **A message at once never goes in the night because a wait's time had passed already.** A visit booked, or brought
-    forward, at 11:30 pm is past a wait for 10 am the day before, and its message would go a minute later. It goes at
-    once from 9 am to 9 pm, and at night as those hours open (`src/policy/flow-night.ts`). One whose time comes as it
-    should goes then. A time over an hour old counts as passed, an hour being the longest between two looks at a flow;
-    so does one before the visit was booked or the step before was done. A wait in hours is as it was.
+10. **A message at once is kept from the night where a call that rang nobody led to it.** A call may be over at any hour:
+    let go as its longest ends, its time run out, or its person not to be called. The message after it goes at once from 9
+    am to 9 pm, and at night as those hours open (`src/policy/flow-night.ts`). It is never kept into the day of the visit
+    ahead: the steps after it would come too late, and words for the day before would come on the day. There it goes at
+    once. One after a call that rang, or after a talk, goes as the call ends.
+11. **A wait whose time had passed already keeps nothing back.** A visit booked, or brought forward, at 11:30 pm is past a
+    wait for 10 am the day before, and the message at once after it goes a minute later, as our own reminder does.
+    Holding it until 9 am held every step behind it too, and the visit's reminder was never sent.
 
 ## Consequences
 
 - A draft holding a named call cannot be read by the release before. Going back to that release means discarding the
   draft first.
-- How a step is walked does not change, and point 10 reads only waits with a time of day, which no flow of today has, so
-  the flows there are send what they sent.
-- Ops see nothing of point 10. A message kept until morning may then be too late to go, where it is set to go that day
-  alone.
-- A visit brought forward between 9 and 10 pm, past a time less than an hour old, still has its message at once.
-- Tests: `test/worker/flows/made-at-night.test.ts` and `test/node/flows/night.test.ts` (point 10),
+- How a step is walked does not change, and point 10 reads only what a call came to. No flow of today has a call, so the
+  flows there are send what they sent.
+- Ops see nothing of point 10. A message kept until morning may then be too late to go, and is never sent: one set to go
+  that day alone, or for so many hours, until the next wait or until the visit where that comes before the hours open.
+- Known limit: whoever books or moves a visit late in the evening may have a message ops set to go at once in the night.
+- Tests: `test/worker/flows/made-at-night.test.ts` and `test/node/flows/night.test.ts` (points 10 and 11),
   `test/worker/flows/new-lead.test.ts` (a whole flow written, approved, published and walked),
   `test/node/flows/flow-edits.test.ts`, `test/node/flows/flow-checks.test.ts`, `e2e/ops/flow-new-steps.e2e.ts`.
