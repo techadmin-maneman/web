@@ -96,6 +96,19 @@ describe("a line", () => {
       "kit",
     ]);
   });
+
+  it("could not come from a place whose stock expires before the last day it is needed", () => {
+    const lots = [{ id: "l", lot_code: "SOON", expires_on: "2031-03-12", quantity: 450 }];
+    const soon = {
+      ...STOCK,
+      today: "2031-03-10",
+      holdings: [{ ...holding("central", 500), lots }],
+    } as unknown as Stock;
+    const from = (good_on: string | null) => sourcesOf(soon, line({ good_on }), () => true).map(({ id }) => id);
+    expect(from("2031-03-12")).toEqual(["central", "agra"]);
+    expect(from(null)).toEqual(["central", "agra"]);
+    expect(from("2031-03-13")).toEqual(["agra"]);
+  });
 });
 
 describe("a hair patch's pieces", () => {
@@ -110,6 +123,12 @@ describe("a hair patch's pieces", () => {
   const pieces: Pieces = new Map([["agra", [{ consumable_code: "patch", units, unlabelled: 2 }]]]);
   const patch = (skus: string) => ({ ...line({ consumable_code: "patch" }), skus });
   const labels = (...lines: Line[]) => [...labelsBy(STOCK, lines, pieces).values()];
+
+  it("are never ones that expire before the last day they are needed", () => {
+    const patch = (good_on: string) => ({ ...line({ consumable_code: "patch", good_on }), skus: "1" });
+    expect(labels(patch("2031-06-01"))).toEqual([["B"]]);
+    expect(labels(patch("2031-06-02"))).toEqual([["C"]]);
+  });
 
   it("are those soonest to expire, never one kept, and by number where too few have labels", () => {
     expect(labels(patch("1"))).toEqual([["B"]]);
