@@ -94,7 +94,7 @@ async function sent(id: string, minutes = 0, { db = env.DB, ok = true } = {}) {
     messaging: {
       send: () =>
         Promise.resolve(
-          ok ? { ok: true, providerMessageId: `wa-${id}` } : { ok: false, detail: "refused", retryable: false },
+          ok ? { ok: true, providerMessageId: `wa-${id}` } : { ok: false, detail: "refused", transient: false },
         ),
       connection: () => Promise.resolve({ open: true }),
     },
