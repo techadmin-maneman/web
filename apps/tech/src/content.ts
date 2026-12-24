@@ -1143,9 +1143,7 @@ export const closeOut = localised({
   },
   /** "Rohit M. · service visit · done", beneath the heading; without the name where the card no longer has it. */
   sub: (who: string, kind: string, result: string) => [who, kind, result].filter((part) => part !== "").join(" · "),
-  outcomes: { done: "done", partial: "partly done", no_show: "no-show" },
-  /** The same for one closed before its outcome. */
-  early: { not_fitted: "not fitted", not_serviced: "not serviced" },
+  outcomes: { done: "done", partial: "partly done" },
   /** A patch too worn to service, and what the close gives back by how the visit was paid; nothing for one unpaid. */
   cannotService: "Can’t be serviced",
   givenBack: { prepaid: "Refunded in full", credit: "Free visit given back", free: null, at_visit: null },

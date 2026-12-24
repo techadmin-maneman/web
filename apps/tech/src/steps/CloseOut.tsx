@@ -77,10 +77,11 @@ const whole = (ending: string): string => ending.replaceAll(" ", "\u00a0");
 
 /**
  * How the job closed, in a word: a one visit done once the client declined is a free consultation, and one whose fit
- * was booked for another day a consultation with the fit to book.
+ * was booked for another day a consultation with the fit to book. Nothing for a no-show, or one closed before its
+ * outcome: the heading says it.
  */
 function closedAs(job: Job, outcome: Outcome, queued: readonly Queued[], early: Early | null): string {
-  if (early !== null) return whole(copy.early[early]);
+  if (early !== null || outcome === "no_show") return "";
   if (outcome === "done" && declinedTheFit(job, queued)) return copy.freeConsultation;
   if (outcome === "done" && fitBookedLater(job, queued)) return copy.fitToBook;
   return copy.outcomes[outcome];

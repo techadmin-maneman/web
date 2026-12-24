@@ -216,10 +216,6 @@ export function TodayScreen() {
           cards={round}
         />
       )}
-      {/* Every job closed: said under the title, where the next job would be. */}
-      {day.state === "loaded" && next === undefined && jobs.length > 0 && (
-        <p className={styles.allDone}>{copy.noMore}</p>
-      )}
       {day.state === "loaded" && (
         <LaterToday
           jobs={rest}

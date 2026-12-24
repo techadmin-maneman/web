@@ -55,7 +55,7 @@ const OF_THE_KIT = {
 };
 
 export const WORDS = {
-  unread: { title: "New alert", body: "Open the app to see it." },
+  unread: { title: "New alert", body: "" },
   navigate: "Navigate",
   openJob: "Open job",
 } as const;
