@@ -20,7 +20,16 @@ import {
 import { allBut } from "./fixtures/whoami.ts";
 import { callSaid } from "../../apps/ops/src/content/call-said.ts";
 import { drawers } from "../../apps/ops/src/content/flow-drawers.ts";
-import { CHANGES, flowPage as copy, flows, OFTEN, PLACES, steps, tree } from "../../apps/ops/src/content/flows.ts";
+import {
+  CHANGES,
+  flowPage as copy,
+  flows,
+  OFTEN,
+  PLACES,
+  RESULTS,
+  steps,
+  tree,
+} from "../../apps/ops/src/content/flows.ts";
 import { shell } from "../../apps/ops/src/content.ts";
 import { states } from "../../packages/ui/words.ts";
 
@@ -324,7 +333,7 @@ test("says who waits for a yes with no way to Tasks for those who may not read w
 
 test("says nothing of a yes on a call nobody waits at for one", async ({ page }) => {
   await opened(page);
-  await expect(at(page, "ring")).not.toContainText("yes");
+  await expect(at(page, "ring")).not.toContainText(copy.waitingForYes(0).slice(1));
   await at(page, "ring").click();
   await expect(drawerOf(page, "Call")).toContainText("Hello, this is Mane Man.");
   await expect(drawerOf(page, "Call").getByText(drawers.waitingNow, { exact: true })).toHaveCount(0);
@@ -332,9 +341,9 @@ test("says nothing of a yes on a call nobody waits at for one", async ({ page })
 
 test("draws the path of a call not made, and names it in the check's drawer", async ({ page }) => {
   await open(page, { "GET /api/flows/{id}": json({ flow: FOR_YES }) });
-  await expect(at(page, "path:ended:1")).toContainText("Not called");
+  await expect(at(page, "path:ended:1")).toContainText(RESULTS.not_called);
   await at(page, "ended").click();
-  await expect(page.getByRole("dialog").getByRole("listitem").nth(1)).toContainText("Not called");
+  await expect(page.getByRole("dialog").getByRole("listitem").nth(1)).toContainText(RESULTS.not_called);
 });
 
 test("opens a branch, then a path, and from it the path's fall-off", async ({ page }) => {

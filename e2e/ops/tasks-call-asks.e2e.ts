@@ -13,9 +13,11 @@ import { openClient, openTasks } from "./clients-fixtures.ts";
 import { tasks } from "../../apps/ops/src/content.ts";
 import { callAsks as copy } from "../../apps/ops/src/content/call-asks.ts";
 import { said } from "../../apps/ops/src/content/said.ts";
+import { channelNamed } from "../../src/policy/channels.ts";
 
 const KARAN = "karan.bedi@maneman.test";
 const MINE = "ops@localhost";
+const META = channelNamed("meta_ads");
 
 const callOf = (within: Page | Locator, who: string) =>
   within.getByRole("button", { name: copy.callLabel(who), exact: true });
@@ -38,7 +40,7 @@ test("sends one yes from a row, however often it is pressed, and the task goes",
     [DECIDE]: api.stands({ outcome: "call", decided_by: MINE }, until),
   });
   const rohit = row(page, ROHIT.name);
-  await expect(rohit).toContainText(tasks.subs.call_this_number("Meta Ads"));
+  await expect(rohit).toContainText(tasks.subs.call_this_number(META));
   await expect(rohit).toContainText("New lead, First call");
   await expect(callOf(rohit, ROHIT.name)).toBeVisible();
   const before = await boxOf(rohit);
@@ -65,7 +67,7 @@ test("shows in the drawer what one decides by, and sends a no from it", async ({
       .filter({ hasText: new RegExp(`^${term}$`) })
       .locator("+ dd");
   await expect(factOf(copy.rows.number)).toHaveText(/not proved$/);
-  await expect(factOf(copy.rows.from)).toHaveText("Meta Ads, Gurgaon hair patch");
+  await expect(factOf(copy.rows.from)).toHaveText(`${META}, Gurgaon hair patch`);
   await expect(factOf(copy.rows.left)).toHaveText("Today, 9:35 am, on the booking form");
   await expect(factOf(copy.rows.pincode)).toHaveText("122002, Gurgaon");
   await expect(factOf(copy.rows.flow).getByRole("link", { name: "New lead, First call" })).toHaveAttribute(
@@ -176,7 +178,7 @@ test("is decided on a phone beneath the words, by a finger, with the row as tall
     ...api.answers,
     [DECIDE]: api.stands({ outcome: "call", decided_by: KARAN }),
   });
-  await expect(listed).toContainText(`${ROHIT.name} · ${tasks.subs.call_this_number("Meta Ads")}`);
+  await expect(listed).toContainText(`${ROHIT.name} · ${tasks.subs.call_this_number(META)}`);
   for (const button of [callOf(listed, ROHIT.name), dontCallOf(listed, ROHIT.name)]) {
     const { height, width } = await boxOf(button);
     expect(Math.min(height, width)).toBeGreaterThanOrEqual(44);
@@ -231,7 +233,7 @@ test("reads a dash for what was never kept of them, and one language with nothin
   const drawer = await detail(page, ROHIT.name);
   await expect(drawer.getByText("Would you like a free demo at home?")).toBeVisible();
   await expect(drawer.getByText(said.languages.hi, { exact: true })).toHaveCount(0);
-  await expect(drawer.getByText("Meta Ads", { exact: true })).toBeVisible();
+  await expect(drawer.getByText(META, { exact: true })).toBeVisible();
   for (const term of [copy.rows.left, copy.rows.pincode, copy.rows.hairLoss])
     await expect(
       drawer
