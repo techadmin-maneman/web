@@ -237,6 +237,7 @@ afterEach(() => {
 });
 
 const settle = () => answered();
+const remediesRead = () => asked.filter((path) => path === "/api/remedies").length;
 
 /** What an element says, its kept spaces as any other. */
 const plain = (element: Element | null | undefined): string => element?.textContent.replaceAll("\u00a0", " ") ?? "";
@@ -514,6 +515,8 @@ describe("the Messages page", () => {
       await answered();
     });
     expect(asked).toContain(`/api/remedies/${AWAITING.id}/approve`);
+    // Read as the page opens, as the remedy is decided, and once the write settles, which would else be in the next test.
+    await act(() => vi.waitUntil(() => remediesRead() === 3));
   });
 
   it("says why a remedy could not be decided, for whom, and reads the list again only when it has gone", async () => {
@@ -524,8 +527,6 @@ describe("the Messages page", () => {
         await answered();
       });
     };
-    const reads = () => asked.filter((path) => path === "/api/remedies").length;
-    const before = reads();
 
     decided = () => Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 });
     const brought = vi.spyOn(Element.prototype, "scrollIntoView");
@@ -536,12 +537,12 @@ describe("the Messages page", () => {
     expect(brought.mock.contexts.map((each) => (each as Element).textContent)).toContain(why);
     brought.mockRestore();
     expect(document.body.textContent).toContain(copy.remedy.states.awaiting);
-    expect(reads()).toBe(before);
+    expect(remediesRead()).toBe(1);
 
     decided = () => Response.json({ error: { code: "not_found", request_id: "r-2" } }, { status: 404 });
     await press(copy.remedy.declineLabel("Arjun Mehta"));
     expect(said()).toEqual([copy.remedy.refused("Arjun Mehta", copy.remedy.errors.not_found)]);
-    expect(reads()).toBe(before + 1);
+    expect(remediesRead()).toBe(2);
 
     decided = () => Response.json({ ok: true });
     await press(copy.remedy.approveLabel("Arjun Mehta"));
