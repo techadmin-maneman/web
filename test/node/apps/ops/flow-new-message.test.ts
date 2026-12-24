@@ -9,6 +9,8 @@ import {
   sentOf,
   type MessageTyped,
 } from "../../../../apps/ops/src/flows/new-message.ts";
+import { said } from "../../../../apps/ops/src/content/said.ts";
+import { boxError } from "@maneman/web-kit/refusal";
 import { ownWordRefusal } from "../../../../src/policy/own-messages.ts";
 import { flowRead } from "./flow-reads.ts";
 
@@ -54,5 +56,13 @@ describe("a new message", () => {
     const both = { code: "invalid_request", fields: ["hi.labels.length", "en.text.price"] };
     expect(inItsLanguage(both)).toMatchObject({ refused: { fields: ["text.price"] }, language: "en" });
     expect(inItsLanguage({ code: "offline" })).toEqual({ refused: { code: "offline" }, language: null });
+  });
+
+  it("says what is wrong in a box, and asks for words only where there are none", () => {
+    const errors = { ...said.errors, text: said.errors.empty, labels: said.errors.empty };
+    const saysOf = (field: string, box: string) => boxError(errors, { code: "invalid_request", fields: [field] }, box);
+    expect(saysOf("text.price", "text")).toBe(said.errors.price);
+    expect(saysOf("labels.length", "labels")).toBe(said.errors.length);
+    expect(saysOf("text", "text")).toBe(said.errors.empty);
   });
 });
