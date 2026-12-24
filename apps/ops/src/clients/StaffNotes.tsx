@@ -20,8 +20,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { useCallback, useRef, useState } from "react";
-import { FormRefusal, Refusal } from "@maneman/ui/Refusal";
-import { errorText } from "@maneman/web-kit/refusal";
+import { FormRefusal } from "@maneman/ui/Refusal";
 import { staffNotes } from "../content/client-notes.ts";
 import { useAccess } from "../lib/access.ts";
 import { staffName } from "../lib/who.ts";
@@ -130,12 +129,12 @@ function withChanging(notes: readonly Note[], changing: Changing | null): readon
 
 /** Taking a note off, and why the last one asked for stays. */
 function useTakeOff(clientId: string, onNotes: (notes: readonly Note[]) => void) {
-  const [refused, setRefused] = useState<string | null>(null);
+  const [refused, setRefused] = useState<Failure | null>(null);
   const takeOff = async (note: string) => {
     setRefused(null);
     const answer = await clientsApi.takeOffStaffNote(clientId, note);
     if (answer.ok) onNotes(answer.body.notes);
-    else setRefused(errorText(copy.errors, answer));
+    else setRefused(answer);
   };
   return { refused, takeOff };
 }
@@ -202,7 +201,7 @@ function NoteList(props: {
       </ul>
       {refused !== null && (
         <div className={styles.addNote}>
-          <Refusal said={refused} />
+          <FormRefusal errors={copy.errors} failure={refused} boxes={[]} />
         </div>
       )}
       {props.adding && (

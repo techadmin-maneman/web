@@ -4,7 +4,7 @@
 // a first (src/policy/prices.ts).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { Refusal } from "@maneman/ui/Refusal";
+import { FormRefusal } from "@maneman/ui/Refusal";
 import { TextButton } from "@maneman/ui/TextLink";
 import { DateInput, Field, Label, NumberInput, type FieldControl } from "@maneman/ui/Field";
 import { EditableRow } from "@maneman/ui/EditableRow";
@@ -14,7 +14,7 @@ import { classes } from "@maneman/ui/classes";
 import { useContext, useState } from "react";
 import { addDays, shortDate } from "@maneman/web-kit/dates";
 import { paiseFromRupees, rupees, rupeesTyped } from "@maneman/web-kit/money";
-import { errorText } from "@maneman/web-kit/refusal";
+import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import type { Price } from "../api.ts";
 import { EDITING } from "../content/common.ts";
 import { packagesCopy } from "../content/packages.ts";
@@ -207,7 +207,7 @@ export function PricesToCome(props: {
   readonly onSaved: () => Promise<void>;
 }) {
   const [busy, once] = useOneAtATime();
-  const [refused, setRefused] = useState<string | null>(null);
+  const [refused, setRefused] = useState<Failure | null>(null);
   // On a page the price reads at its row's end, as a setting does; those to come stand beneath it there.
   const onPage = useContext(ChangeInDialog);
   const toCome = props.prices.filter((price) => price.valid_from > props.today).reverse();
@@ -232,7 +232,7 @@ export function PricesToCome(props: {
                     valid_from: price.valid_from,
                   });
                   if (answer.ok) await props.onSaved();
-                  else setRefused(errorText(errors, answer));
+                  else setRefused(answer);
                 })
               }
             >
@@ -242,7 +242,12 @@ export function PricesToCome(props: {
         ))}
       </ul>
       {refused !== null && (
-        <Refusal said={refused} className={classes(styles.refused, onPage && styles.refusedOnPage)} />
+        <FormRefusal
+          errors={errors}
+          failure={refused}
+          boxes={[]}
+          className={classes(styles.refused, onPage && styles.refusedOnPage)}
+        />
       )}
     </>
   );

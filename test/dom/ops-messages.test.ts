@@ -525,8 +525,13 @@ describe("the Messages page", () => {
     const before = reads();
 
     decided = () => Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 });
+    const brought = vi.spyOn(Element.prototype, "scrollIntoView");
     await press(copy.remedy.approveLabel("Arjun Mehta"));
-    expect(said()).toEqual([copy.remedy.refused("Arjun Mehta", copy.remedy.errors.unknown)]);
+    const why = copy.remedy.refused("Arjun Mehta", copy.remedy.errors.unknown);
+    expect(said()).toEqual([why]);
+    // The row pressed may be far beneath it.
+    expect(brought.mock.contexts.map((each) => (each as Element).textContent)).toContain(why);
+    brought.mockRestore();
     expect(document.body.textContent).toContain(copy.remedy.states.awaiting);
     expect(reads()).toBe(before);
 

@@ -27,7 +27,7 @@ import form from "@maneman/ui/forms.module.css";
 import { Field, Select, TextArea } from "@maneman/ui/Field";
 import { shortDate, indiaDate } from "@maneman/web-kit/dates";
 import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { care } from "../content/care.ts";
 import { foundBy } from "../lib/found-by.ts";
 import { calledOf } from "../lib/called.ts";
@@ -220,6 +220,19 @@ const COLUMNS: readonly Column<Remedy>[] = [
 
 type Decide = (remedy: Remedy, approve: boolean) => Promise<void>;
 
+/** Why one could not be decided, brought into view, as the row pressed may be far down the list. */
+function NotDecided({ said }: { said: string }) {
+  const line = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    line.current?.scrollIntoView({ block: "nearest" });
+  }, [said]);
+  return (
+    <div ref={line} className={styles.refused}>
+      <Refusal said={said} />
+    </div>
+  );
+}
+
 /** Approve or decline, one press at a time. */
 function DecideButtons({ remedy, decide }: { remedy: Remedy; decide: Decide }) {
   const [busy, once] = useOneAtATime();
@@ -311,7 +324,7 @@ export function RemediesPanel() {
   return (
     <>
       <Narrowing view={view} label={copy.narrow} search={copy.find} />
-      {refused !== null && <Refusal said={refused} className={styles.refused} />}
+      {refused !== null && <NotDecided said={refused} />}
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {read !== null && (view.asked || view.total > 0) && (
