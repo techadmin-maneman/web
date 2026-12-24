@@ -145,7 +145,7 @@ test("a visit closed done asks nothing of the kind", async ({ page }) => {
   await expect(page.getByRole("region", { name: closeOut.payment.title })).toHaveCount(0);
 });
 
-test("Resend says when the link has been texted as often as today allows, and when there is no signal", async ({
+test("Resend says why the link was not texted, and not sent only where the API says so, until it is", async ({
   page,
   context,
 }) => {
@@ -166,18 +166,28 @@ test("Resend says when the link has been texted as often as today allows, and wh
   await expect(link.getByText(closeOut.payment.notPaid, { exact: true })).toBeVisible();
   await expect(link.getByRole("status")).toHaveCSS("color", await errorColour(link.getByRole("status")));
 
+  // No signal leaves it too: the text may have gone, and the answer been lost.
   fake.online = false;
   await context.setOffline(true);
   await link.getByRole("button", { name: closeOut.payment.resend }).click();
   await expect(link.getByRole("status")).toHaveText(closeOut.payment.failed.offline);
-  await expect(link.getByText(closeOut.advance.notSent, { exact: true })).toBeVisible();
-  await expect(link.getByText(closeOut.payment.notPaid, { exact: true })).toHaveCount(0);
+  await expect(link.getByText(closeOut.payment.notPaid, { exact: true })).toBeVisible();
   await expect(link.getByRole("status")).toHaveCSS("color", await errorColour(link.getByRole("status")));
 
-  // Sent at last, both go back.
+  // Refused, it was not sent, and the day's limit after that does not say it was.
   fake.online = true;
-  fake.resendRefused = null;
   await context.setOffline(false);
+  for (const code of ["unavailable", "rate_limited"] as const) {
+    fake.resendRefused = code;
+    await link.getByRole("button", { name: closeOut.payment.resend }).click();
+    const why = code === "rate_limited" ? closeOut.payment.failed.rate_limited : closeOut.payment.failed.unknown;
+    await expect(link.getByRole("status")).toHaveText(why);
+    await expect(link.getByText(closeOut.advance.notSent, { exact: true })).toBeVisible();
+    await expect(link.getByText(closeOut.payment.notPaid, { exact: true })).toHaveCount(0);
+  }
+
+  // Sent at last, both go back.
+  fake.resendRefused = null;
   await link.getByRole("button", { name: closeOut.payment.resend }).click();
   await expect(link.getByRole("status")).toHaveText(closeOut.payment.said.resent);
   await expect(link.getByText(closeOut.payment.notPaid, { exact: true })).toBeVisible();

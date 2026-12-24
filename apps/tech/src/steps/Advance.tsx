@@ -15,6 +15,7 @@ import { rupees } from "@maneman/web-kit/money";
 import { useId, useState } from "react";
 import { api, type Job } from "../api.ts";
 import { closeOut } from "../content.ts";
+import { afterFailure, NONE_FAILED } from "../lib/link-outcome.ts";
 import sheetLook from "./cannot-service.module.css";
 import styles from "./close-out.module.css";
 
@@ -94,7 +95,7 @@ function SaidLine({
   wrong,
 }: {
   said: { readonly words: string; readonly time: number } | null;
-  shown: string;
+  shown: string | null;
   wrong: boolean;
 }) {
   const quiet = said !== null && said.words === shown;
@@ -159,15 +160,14 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
   const [standing, setStanding] = useState<Standing>(advance.state);
   const [step, setStep] = useState<"offer" | "sure" | null>(null);
   const [said, setSaid] = useState<{ readonly words: string; readonly time: number } | null>(null);
-  /** Why the last press failed; null once one is answered. */
-  const [failure, setFailure] = useState<string | null>(null);
+  const [sends, setSends] = useState(NONE_FAILED);
   const [busy, once] = useOneAtATime();
   const offer = offerOf(card);
   const say = (words: string) => {
     setSaid((last) => ({ words, time: (last?.time ?? 0) + 1 }));
   };
   const failed = (code: string) => {
-    setFailure(code);
+    setSends((was) => afterFailure(was, code));
     say((copy.failed as Partial<Record<string, string>>)[code] ?? copy.failed.unknown);
   };
   const send = () =>
@@ -180,7 +180,7 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
         failed(answer.code);
         return;
       }
-      setFailure(null);
+      setSends(NONE_FAILED);
       const { outcome } = answer.body;
       const standing = outcome === "open" ? "held" : outcome;
       setStanding(standing);
@@ -200,16 +200,16 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
         failed(answer.code);
         return;
       }
-      setFailure(null);
+      setSends(NONE_FAILED);
       say(answer.body.outcome === "resent" ? copy.said.resent : copy.said.not_open);
       if (answer.body.outcome === "not_open") await readAgain();
     });
   // Texting an open link again needs none of the figures; sending one does.
   const button = standing === "sent" || offer !== null ? buttonOf[standing] : undefined;
   const paid = standing === "paid";
-  // Texted as often as today allows: the link did go today, so its state stands.
-  const notSent = standing === "sent" && failure !== null && failure !== "rate_limited";
-  const state = notSent ? copy.notSent : lineOf(standing);
+  // One never sent before that may have gone just now claims neither.
+  const known = standing === "not_sent" && sends.unsure ? null : lineOf(standing);
+  const state = standing === "sent" && sends.notSent ? copy.notSent : known;
   const blocked = standing === "no_system" || standing === "unpriced";
   return (
     <section className={styles.section} aria-labelledby="closed-advance">
@@ -230,7 +230,7 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
           </Button>
         )}
       </div>
-      <SaidLine said={said} shown={state} wrong={failure !== null} />
+      <SaidLine said={said} shown={state} wrong={sends.wrong} />
       {offer !== null && step !== null && (
         <AdvanceAsk step={step} offer={offer} who={who} busy={busy} onStep={setStep} onSend={() => void send()} />
       )}

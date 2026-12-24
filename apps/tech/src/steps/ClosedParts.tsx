@@ -14,7 +14,7 @@ import { useCallback, useState } from "react";
 import { api, unreachable, type FinishAsk, type Job, type JobSummary } from "../api.ts";
 import { closeOut as copy, job as jobCopy } from "../content.ts";
 import { kindName } from "../lib/kind.ts";
-import { linkNotSent } from "../lib/link-outcome.ts";
+import { afterFailure, linkNotSent, NONE_FAILED } from "../lib/link-outcome.ts";
 import { wayTo } from "../lib/navigate.ts";
 import { sameHands } from "../store/db.ts";
 import { dropFinishAsk, keepFinishAsk } from "../store/finish-asks.ts";
@@ -26,13 +26,12 @@ const ASKS: readonly FinishAsk[] = ["tomorrow_morning", "tomorrow_evening", "ops
 
 /**
  * The link of a one visit, or of a demo changed into a service: paid, or sent and not paid, with Resend and what sending
- * it again came to; a changed demo's not made yet, with Send; one the last press could not send, not sent; one closed,
- * as the job says or as sending it again found, says so and offers neither.
+ * it again came to; a changed demo's not made yet, with Send; one the API said did not go, not sent; one closed, as
+ * the job says or as sending it again found, says so and offers neither.
  */
 export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["payment_link"]> }) {
   const [said, setSaid] = useState<{ readonly words: string; readonly time: number } | null>(null);
-  const [wrong, setWrong] = useState(false);
-  const [notSent, setNotSent] = useState(false);
+  const [sends, setSends] = useState(NONE_FAILED);
   const [foundClosed, setFoundClosed] = useState(false);
   const [madeNow, setMadeNow] = useState(false);
   const [busy, once] = useOneAtATime();
@@ -43,20 +42,22 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
   const resend = () =>
     once(async () => {
       const answer = await api.resendLink(job.id);
-      // Texted as often as today allows: the link did go today, so its state stands.
-      const tooOften = !answer.ok && answer.code === "rate_limited";
-      const failed = answer.ok ? linkNotSent(answer.body.outcome) : !tooOften;
-      setNotSent(failed);
-      setWrong(failed || tooOften);
       // A 429 and a 5xx count as unreachable too: what is said turns on the API's own code.
-      if (answer.ok) {
-        setFoundClosed(answer.body.outcome === "closed");
-        // "resent": the cron made the link after this page read the job, so it was made all the same.
-        if (answer.body.outcome === "sent" || answer.body.outcome === "resent") setMadeNow(true);
-        // An outcome this build does not know yet says what no outcome does, never nothing.
-        say((copy.payment.said as Partial<Record<string, string>>)[answer.body.outcome] ?? copy.payment.failed.unknown);
-      } else if (tooOften) say(copy.payment.failed.rate_limited);
-      else say(answer.code === "offline" ? copy.payment.failed.offline : copy.payment.failed.unknown);
+      if (!answer.ok) {
+        setSends((was) => afterFailure(was, answer.code));
+        say((copy.payment.failed as Partial<Record<string, string>>)[answer.code] ?? copy.payment.failed.unknown);
+        return;
+      }
+      const { outcome } = answer.body;
+      // An outcome this build does not know yet says what no outcome does, never nothing.
+      const words = (copy.payment.said as Partial<Record<string, string>>)[outcome];
+      setSends((was) =>
+        linkNotSent(outcome) ? afterFailure(was, words === undefined ? "unknown" : outcome) : NONE_FAILED,
+      );
+      setFoundClosed(outcome === "closed");
+      // "resent": the cron made the link after this page read the job, so it was made all the same.
+      if (outcome === "sent" || outcome === "resent") setMadeNow(true);
+      say(words ?? copy.payment.failed.unknown);
     });
   // Resend goes once sending it again finds the link closed, so the line saying so takes the keyboard it had: a new ref
   // then, which React calls with the line already there.
@@ -66,11 +67,16 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
     },
     [foundClosed],
   );
+  // Read again as paid, a link that could not be sent is no matter any more.
+  const wrong = sends.wrong && !link.paid;
+  const last = sends.wrong && link.paid ? null : said;
   // Opened closed already, it says what to do next too.
-  const told = said ?? (closed && !link.paid ? { words: copy.payment.said.closed, time: 0 } : null);
+  const told = last ?? (closed && !link.paid ? { words: copy.payment.said.closed, time: 0 } : null);
   const notMade = job.own_patch !== null && link.url === null && !madeNow;
-  const made = notMade ? copy.payment.notMade : copy.payment.notPaid;
-  const sent = notSent ? copy.advance.notSent : made;
+  // One never sent before that may have gone just now claims neither.
+  const notYet = sends.unsure ? null : copy.payment.notMade;
+  const made = notMade ? notYet : copy.payment.notPaid;
+  const sent = sends.notSent && !(notMade && sends.unsure) ? copy.advance.notSent : made;
   const unpaid = closed ? copy.payment.closed : sent;
   const again = notMade ? copy.payment.send : copy.payment.resend;
   const state = link.paid ? copy.payment.paid : unpaid;
