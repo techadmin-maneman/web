@@ -67,6 +67,7 @@
     top: var(--heads-top);
     z-index: var(--z-sticky);
     height: var(--sp-40);
+    border-bottom-color: transparent;
     background: var(--ui-ground);
     font-size: var(--fs-13);
     color: var(--ui-text-muted);
@@ -88,6 +89,21 @@
 
   .table thead th:only-child {
     box-shadow: none;
+  }
+
+  /* The heads' rule, in the room of their own border: a border's last pixel would lie under the next head's ground. Each
+     reaches back over the head before it, never on past its own, which would give a scrolled table more to scroll. */
+  .table thead th::after {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: calc(-1 * var(--hairline));
+    border-bottom: var(--hairline) solid var(--ui-line);
+    content: "";
+  }
+
+  .table thead th:first-child::after {
+    left: 0;
   }
 
   /* A table at its panel's edge turns the panel's corners with it (./panel.module.css): its heads, and its last row. */
@@ -680,6 +696,10 @@
     height: auto;
     padding: 0;
     border: 0;
+  }
+
+  .table[data-cards] thead th::after {
+    content: none;
   }
 
   /* The heads are read aloud only on a card, so the box that ticks every card says beside it what it ticks. */

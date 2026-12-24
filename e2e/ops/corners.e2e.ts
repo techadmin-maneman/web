@@ -1,13 +1,15 @@
 // What fills a panel to its edge turns the panel's round corners with it: a table's heads and a phone's rows, under a
-// panel whose title is hidden, as the page says it already. A button at its foot keeps its own four corners.
+// panel whose title is hidden, as the page says it already. A button at its foot keeps its own four corners, and a rule
+// runs unbroken from edge to edge.
 
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import sharp from "sharp";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
 import { states, tables } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
-import { openClient, READ_RECORD } from "./clients-fixtures.ts";
-import { answer, CLIENT, fails, json, RECORD } from "./fixtures.ts";
+import { openClient, openTasks as clientTasks, READ_RECORD } from "./clients-fixtures.ts";
+import { answer, CLIENT, fails, json, RECORD, TASKS, TASKS_READ_ON } from "./fixtures.ts";
 import { KITS } from "./fixtures/kits.ts";
 import { onHand, open as openStock, showView, withLot } from "./stock-fixtures.ts";
 import { open as openTasks } from "./tasks-fixtures.ts";
@@ -24,6 +26,22 @@ const cornersOf = (box: Locator) =>
   });
 
 const SQUARE = ["0px", "0px", "0px", "0px"];
+
+/** The colours along the last line of pixels of a box, past the round of its corners. */
+const coloursAtFoot = async (page: Page, box: Locator) => {
+  const at = await box.boundingBox();
+  if (at === null) throw new Error("The box is not on screen");
+  const strip = await page.screenshot({
+    clip: {
+      x: Math.round(at.x) + 20,
+      y: Math.round(at.y + at.height) - 1,
+      width: Math.round(at.width) - 40,
+      height: 1,
+    },
+  });
+  const { data, info } = await sharp(strip).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  return new Set(Array.from({ length: info.width }, (_, x) => data.subarray(x * 3, x * 3 + 3).join(" ")));
+};
 
 for (const [name, width] of [
   ["a table's heads", 1440],
@@ -100,3 +118,43 @@ test("the bar of chosen rows runs straight from edge to edge of its panel", asyn
   await expect(bar).toBeVisible();
   expect(await cornersOf(bar)).toEqual(SQUARE);
 });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`the rule under a table's heads is whole across its columns, ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 1440, height: 844 });
+    await openTasks(page);
+    const heads = page.getByRole("main").locator("thead > tr").first();
+    await expect(heads).toBeVisible();
+    expect(await heads.locator("th").count()).toBeGreaterThan(2);
+    const line = await page.evaluate(() => {
+      const probe = document.createElement("i");
+      probe.style.color = "var(--ui-line)";
+      document.body.append(probe);
+      const colour = getComputedStyle(probe).color;
+      probe.remove();
+      return (colour.match(/\d+/gu) ?? []).slice(0, 3).join(" ");
+    });
+    expect(await coloursAtFoot(page, heads)).toEqual(new Set([line]));
+  });
+}
+
+for (const width of [390, 1440]) {
+  test(`a row beside its own action leaves the list's corners there to it, at ${String(width)}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.clock.setFixedTime(TASKS_READ_ON);
+    await openClient(page, `/clients/${CLIENT.id}`, { "GET /api/tasks": json(TASKS) });
+    const list = clientTasks(page);
+    const rows = list.getByRole("listitem");
+    await expect(rows.first()).toBeVisible();
+    const [topLeft, topRight, , lowerLeft] = await cornersOf(list);
+    expect(topLeft).not.toBe("0px");
+    for (const each of [rows.first(), rows.last()]) await expect(each.locator("> span").last()).not.toBeEmpty();
+
+    const first = await cornersOf(rows.first().locator("> :first-child"));
+    const last = await cornersOf(rows.last().locator("> :first-child"));
+    const isPhone = width === 390;
+    expect(first, "the first row").toEqual([topLeft, isPhone ? topRight : "0px", "0px", "0px"]);
+    expect(last, "the last row").toEqual(["0px", "0px", "0px", isPhone ? "0px" : lowerLeft]);
+  });
+}

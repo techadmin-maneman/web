@@ -6446,6 +6446,32 @@
    "added": "2026-12-24",
    "ref": "test/node/front-ends/navy-grounds.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M574",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a table's borders changed from collapsed to separate: a head's ground drawn over its neighbour then covers the last pixel of the rule beneath it; a line that must be whole is checked by its pixels across every column edge, light and dark, as sizes and corners do not show it",
+   "source": "PR 62 round 3 on 5139f4a5c (ui)",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/corners.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M575",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a row that takes its list's corners is square wherever something of its own stands after it, beside it at a desk and beneath it on a phone: the corner is the last thing's, not the row's",
+   "source": "PR 62 round 3 on 5139f4a5c (logic, ui)",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/corners.e2e.ts",
+   "automate": "test"
   }
  ]
 }
