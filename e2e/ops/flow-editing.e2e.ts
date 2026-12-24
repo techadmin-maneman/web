@@ -53,6 +53,8 @@ async function open(page: Page, flow: Flow, extra: (server: Server) => Answers =
 }
 
 const FOLLOW_UP = "https://ops.maneman.test/api/message-words/consultation_follow_up_v3";
+const MARK = "11111111-1111-4111-8111-000000000001";
+const NEHA = { by: "neha.kapoor@maneman.test", at: "2027-08-31T06:00:00.000Z" };
 /** The follow-up with new words in both languages, nobody having approved them. */
 function rewritten(): ReturnType<typeof wordsAsked>["message"] {
   const { message } = wordsAsked(FOLLOW_UP);
@@ -177,6 +179,26 @@ test("gives the keyboard back to what opened the approval, and the test", async 
   await expect(box(drawerOf(page, said.test.title), said.test.to)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(button(page, said.test.title)).toBeFocused();
+});
+
+test("says in sight why words were not gone back to, though asked for from the drawer's end", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const { message } = wordsAsked(FOLLOW_UP);
+  const { en, hi } = message.going;
+  const history = [NEHA, null, null].map((approved) => ({ en, hi, approved }));
+  await open(page, OPEN, () => ({
+    "GET /api/message-words/{message}": json({
+      message: { ...message, going: { ...message.going, revision: MARK }, history },
+    }),
+    "POST /api/message-words/{message}/go-back": fails(409, "superseded"),
+  }));
+  await at(page, "follow_up").click();
+  const use = page.getByRole("button", { name: /^Use the words of/ });
+  await use.scrollIntoViewIfNeeded();
+  const told = page.getByText(said.discard.moved, { exact: true });
+  await use.click();
+  await button(page, said.history.yes).click();
+  await expect(told).toBeInViewport();
 });
 
 test("says who a test went to in the foot, which stays as tall as it was", async ({ page }) => {

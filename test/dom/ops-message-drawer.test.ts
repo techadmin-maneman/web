@@ -9,6 +9,7 @@ import { said as copy } from "../../apps/ops/src/content/said.ts";
 import type { FlowPage } from "../../apps/ops/src/flows/flow-view.ts";
 import { MessageDrawer } from "../../apps/ops/src/flows/MessageDrawer.tsx";
 import type { MessageWords } from "../../apps/ops/src/flows/message-said.ts";
+import { CLOSE } from "../../packages/ui/words.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
@@ -64,10 +65,11 @@ let sent: { call: string; body: unknown }[];
 /** The message as the server has it. */
 let kept: MessageWords;
 /** What a write comes to: the message as it leaves it, or its refusal. */
-let write: () => Response;
+let write: () => Response | Promise<Response>;
 /** Who on the team has a mobile. */
 let testers: string[];
 const reread = vi.fn(() => Promise.resolve());
+const choose = vi.fn();
 
 const refused = (code: string, status: number, fields?: string[]) =>
   Response.json({ error: { code, request_id: "r", ...(fields && { fields }) } }, { status });
@@ -82,6 +84,7 @@ beforeEach(() => {
   sent = [];
   testers = ["neha.kapoor@maneman.test"];
   reread.mockClear();
+  choose.mockClear();
   const answers = (url: string, init?: RequestInit) => {
     const { pathname } = new URL(url, "https://ops.maneman.test");
     if (pathname === "/api/whoami") return Promise.resolve(refused("internal_error", 500));
@@ -124,7 +127,7 @@ const FLOW = {
 
 const open = async (message: MessageWords, { hi_approved = true, isLocked = false } = {}) => {
   kept = message;
-  const shown = { flow: FLOW, reread, choose: vi.fn() } as unknown as FlowPage;
+  const shown = { flow: FLOW, reread, choose } as unknown as FlowPage;
   const said = { template: "after_demo_v1", approved: true, hi_approved } as FlowPage["flow"]["messages"][number];
   await act(async () => {
     root.render(
@@ -227,6 +230,36 @@ describe("a message's words changed in its drawer", () => {
     await press(copy.approve.title);
     await press(copy.unsaved.yes);
     expect(buttonsOf(copy.approve.both)).toHaveLength(1);
+  });
+
+  it("are asked about once before the drawer is closed, which closes at once with nothing typed", async () => {
+    await open(draft);
+    await change(0);
+    await press(CLOSE);
+    expect(choose).toHaveBeenCalledExactlyOnceWith(null);
+    choose.mockClear();
+    type("Hi {first name}, half a sentence");
+    await press(CLOSE);
+    expect(choose).not.toHaveBeenCalled();
+    await press(copy.unsaved.yes);
+    expect(choose).toHaveBeenCalledExactlyOnceWith(null);
+  });
+
+  it("hold the languages, the versions and the foot while they are on their way", async () => {
+    let answer: (response: Response) => void = () => undefined;
+    await open(draft);
+    await change(0);
+    type("Hi {first name}, thank you all.");
+    write = () => new Promise<Response>((resolve) => (answer = resolve));
+    await press(EDITING.save);
+    const held = ["English", "Hindi", copy.versions.new, copy.versions.now, copy.approve.title];
+    const areHeld = () => held.map((name) => buttonsOf(name)[0]?.disabled);
+    expect(areHeld()).toEqual(held.map(() => true));
+    await act(async () => {
+      answer(Response.json({ message: draft }));
+      await answered();
+    });
+    expect(areHeld()).toEqual(held.map(() => false));
   });
 
   it("are sent over the words as they now stand, once refused as somebody changed them first", async () => {
