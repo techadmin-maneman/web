@@ -141,4 +141,5 @@ None.
 
 ## Open
 
-- A written rule not listed here that the standard contradicts and that decides more than looks (who may do an act, a price, a message, a consent): leave it as it is, set `Status: question` with the line, and stop.
+- A written rule not listed here that the standard contradicts and that decides more than looks (who may do an act, a price, a message, a consent): none found.
+- For row 20: `0299:46` says one tap books a fit today, with no question after. The approved list makes it ask, so the pull request that builds the question amends that record.
