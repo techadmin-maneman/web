@@ -84,7 +84,7 @@ test("sends a transfer as it is filled in, once however it is pressed, and its r
   await expect(page.getByText(copy.drawer.done({ transfer: 1, order: 0 }))).toBeVisible();
   // A kit's parcel is on its way until its technician scans it in.
   const body = { consumable_code: "glue", quantity: 100, from: "gurgaon", to: "karan", wait_for_scan: true };
-  expect(sent).toEqual([{ ...body, listed_at: TO_SEND.read_at }]);
+  expect(sent).toEqual([{ ...body, listed_at: TO_SEND.read_at, sent_with: 0 }]);
   const row = panel(page).getByRole("row").filter({ hasText: "Karan Vohra" });
   await expect(row).toContainText(copy.sentToday);
   await expect(row).toContainText("Neha Kapoor");
@@ -278,6 +278,7 @@ test("orders what no place has, saying when the supplier takes too long", async 
       note: null,
       delivery_place_id: "gurgaon",
       listed_at: TO_SEND.read_at,
+      sent_with: 0,
     },
   ]);
 });

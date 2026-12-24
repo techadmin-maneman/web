@@ -86,6 +86,7 @@ test("sends what lifts a place above its level, once, and the button goes with i
     from: "central",
     to: "delhi",
     listed_at: REFILLS.read_at,
+    sent_with: 0,
   });
   await expect(drawer(page)).toHaveCount(0);
   await expect(page.getByText(copy.drawer.done({ transfer: 1, order: 0 }))).toBeVisible();
