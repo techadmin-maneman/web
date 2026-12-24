@@ -49,6 +49,8 @@ type Step = Wait | Branch | End | Action;
 
 /** As much of a flow as a walk reads. */
 export interface Walkable {
+  /** Whether ops made it: no write tells of what it says, so a message no wait is before is due once a run comes to it. */
+  readonly made?: true | undefined;
   readonly leaves: readonly FlowFact[];
   readonly steps: readonly Step[];
 }

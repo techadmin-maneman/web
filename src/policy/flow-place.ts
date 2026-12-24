@@ -22,7 +22,7 @@ import {
 import { fallsOf, followsOf, reachedFrom, type Fall, type FlowDefinition, type FlowStep } from "./flows.ts";
 
 /** A version that holds each run at a place. */
-type Placed = Pick<FlowDefinition, "steps" | "asides"> & { readonly falls: readonly Fall[] };
+type Placed = Pick<FlowDefinition, "steps" | "asides"> & Pick<Walkable, "made"> & { readonly falls: readonly Fall[] };
 
 export interface Place {
   /** The step they stand at; null before the first look. */
@@ -202,7 +202,7 @@ function lastCome(waits: readonly Wait[], run: RunNow, at: Clock): Wait | undefi
 /**
  * The wait a step that does something is judged by, its `next` where the checks since begin: none at all from the last
  * call whose result led to it, or the wait before it, however they came to it (`lastCome`). With neither, it goes at
- * once; but a message no call is before goes from the write it tells of, and has none.
+ * once; but a message no call is before goes from the write it tells of, and has none, save in a flow ops made.
  */
 function judgedBy(flow: Placed, step: Action, run: RunNow, at: Clock): Wait | undefined {
   const { steps } = flow;
@@ -217,7 +217,7 @@ function judgedBy(flow: Placed, step: Action, run: RunNow, at: Clock): Wait | un
   if (last !== undefined) return last.wait;
   const before = lastCome(waitsBefore(flow, step.id), run, at);
   if (before !== undefined) return before;
-  if (step.kind === "message" && !isAfterCall(flow, step.id)) return undefined;
+  if (step.kind === "message" && flow.made !== true && !isAfterCall(flow, step.id)) return undefined;
   const first = steps[0]?.id ?? step.id;
   return { ...atOnce("trigger", step.id), next: leadsAtOnce(flow, first, step.id) ? first : step.id };
 }
@@ -235,7 +235,11 @@ function judge(flow: Placed, step: Action, run: RunNow, at: Clock): { readonly i
   if (came !== null && run.gone(step.id, came)) return { is: "gone", after: wait.id };
   const following = flow.steps.find(({ id }) => id === step.next);
   const next = following !== undefined && isWait(following) ? following : undefined;
-  const span = openSpan({ wait, late: step.late ?? "any", next }, at.now, at.valueOf);
+  // Due as they came to it by a way out, and when that was is not kept, so it is never late.
+  const isAsTheyCome =
+    flow.made === true && wait.id === step.id && "after" in wait.until && wait.until.after === "trigger";
+  const late = isAsTheyCome ? "any" : (step.late ?? "any");
+  const span = openSpan({ wait, late, next }, at.now, at.valueOf);
   if (span === null) return { is: "stands", after: wait.id };
   const instant = moment.toISOString();
   if (span.from !== null && instant < span.from) return { is: "past", after: wait.id };

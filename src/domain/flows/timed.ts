@@ -6,7 +6,7 @@ import { storedJson } from "../../lib/stored-json.ts";
 import type { Rows } from "../../lib/rows.ts";
 import { isLinkedSetting, type LinkedSetting } from "../../policy/flow-lengths.ts";
 import type { ValueOf } from "../../policy/flow-times.ts";
-import type { OwnStep } from "../../policy/flow-walk.ts";
+import type { OwnStep, Walkable } from "../../policy/flow-walk.ts";
 import { ENGINE, FlowDefinition, type FlowStep, problemsOf } from "../../policy/flows.ts";
 import { isOwnMessage, type OwnMessageId } from "../../policy/own-messages.ts";
 import { ownSteps } from "../messages/own-messages.ts";
@@ -66,6 +66,8 @@ function stepsOf({ version, definition: text }: Omit<VersionRow, "live_at">): Fl
   return problems.length === 0 ? definition : problems;
 }
 
+type FlowToWalk = FlowDefinition & Pick<Walkable, "made">;
+
 /** Before the first step of a flow ops made, by an ID no step of theirs can have. */
 const AT_THE_START = "_start";
 
@@ -73,7 +75,7 @@ const AT_THE_START = "_start";
  * A version ops made, as it is walked. A message no wait is before goes from the write it tells of in a flow a release
  * brought; no write tells of one here, so what its start leads to at once is due as it starts.
  */
-function dueFromTheStart(version: FlowDefinition): FlowDefinition {
+function dueFromTheStart(version: FlowDefinition): FlowToWalk {
   const [first] = version.steps;
   if (first === undefined) return version;
   const until = { after: "trigger", by: { minutes: 0 } } as const;
@@ -84,7 +86,7 @@ function dueFromTheStart(version: FlowDefinition): FlowDefinition {
     const past = `${AT_THE_START}_${step.id}`;
     return [{ ...step, until: { ...step.until, if_past: past } }, atOnce(past, step.until.if_past)];
   });
-  return { ...version, steps: [atOnce(AT_THE_START, first.id), ...steps] };
+  return { ...version, made: true, steps: [atOnce(AT_THE_START, first.id), ...steps] };
 }
 
 /** A flow from the versions in force that this release can run, the newest first. One in force that cannot be walked stops it whole. */
@@ -94,7 +96,7 @@ function loaded(id: string, found: readonly LoadedRow[]): Loaded {
   const about = { id, name: first?.name ?? id, on: first?.is_on === 1 };
   const [newest] = rows;
   if (newest === undefined) return { ...about, flow: null, lives: [], problems: ["it has no published version"] };
-  const versions = new Map<number, FlowDefinition>();
+  const versions = new Map<number, FlowToWalk>();
   const problems: string[] = [];
   for (const row of rows) {
     const steps = stepsOf(row);
