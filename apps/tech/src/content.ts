@@ -890,7 +890,7 @@ export const steps = localised({
       offline: "No signal. Try again.",
       unknown: "The demo wasn’t changed. Try again.",
       /** Something of the visit the phone holds would not go, as a step to put right. */
-      unsent: "This visit is still sending. Try again soon.",
+      unsent: "Part of this visit hasn’t been sent yet. Try again once it has.",
       no_room: "No time left today. Ops can book another day.",
       not_offered: "This demo can’t be changed now. Call ops.",
     },

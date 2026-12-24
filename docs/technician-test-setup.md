@@ -94,7 +94,7 @@ Work down this list. Most of it you can check yourself.
 2. **Check you typed your own number**, ten digits, no +91 and no spaces.
 3. **Check WhatsApp itself.** The message reads "**NNNNNN is your Mane Man code. It works for ten minutes. We will never ask you for it.**" It arrives from whatever number staging's WhatsApp instance sends on, which is not the published Mane Man number and will not be labelled — so look for an unknown number, not for a name you recognise.
 4. **Ask for one more code.** Tap **Send a new code**, under the code boxes; it comes on 30 seconds after the last code went out. You get **five codes a day** for one number; after that the app says "Too many codes today. Call ops.", and the count resets at midnight India time.
-5. **If the screen says "Codes are not going out just now"**, staging has hit its daily ceiling of 300 codes across all numbers. That resets at midnight too.
+5. **If the screen says "Couldn’t send a code. Try again soon."**, staging has hit its daily ceiling of 300 codes across all numbers. That resets at midnight too.
 6. **If nothing arrives after two tries, stop and tell the developers.** It is one of four things, and one line tells them which:
 
    ```sh

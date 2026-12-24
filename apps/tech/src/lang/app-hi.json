@@ -64,7 +64,7 @@
     "Change this demo to a service?": "इस डेमो को सर्विस में बदलें?",
     "Keep the demo": "डेमो ही रखें",
     "The demo wasn’t changed. Try again.": "डेमो नहीं बदला। फिर से कोशिश करें।",
-    "This visit is still sending. Try again soon.": "विज़िट अभी भेजी जा रही है। थोड़ी देर में कोशिश करें।",
+    "Part of this visit hasn’t been sent yet. Try again once it has.": "इस विज़िट का कुछ हिस्सा अभी भेजा नहीं गया है। भेजे जाने पर फिर से कोशिश करें।",
     "No time left today. Ops can book another day.": "आज समय नहीं बचा। ऑप्स दूसरे दिन बुक कर सकते हैं।",
     "This demo can’t be changed now. Call ops.": "यह डेमो अब नहीं बदला जा सकता। ऑप्स को कॉल करें।",
     "The client agreed": "क्लाइंट ने मंज़ूरी दी",
