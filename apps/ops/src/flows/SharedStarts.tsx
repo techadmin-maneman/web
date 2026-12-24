@@ -50,6 +50,8 @@ export interface Sharing {
   readonly isRead: boolean;
   /** What was chosen, to send; null, and said by each, where one is not chosen yet. */
   readonly choose: () => Others | null;
+  /** The names of those chosen to go off, to say so once they have. */
+  readonly goingOff: readonly string[];
   readonly reread: () => Promise<void>;
 }
 
@@ -73,6 +75,7 @@ export function useSharing({ flow, was, now, goesOn, busy }: Going): Sharing {
   const isRead = !mayShare || loaded.state === "loaded";
   return {
     isRead,
+    goingOff: [...new Set(shared.flatMap((each) => (others[each.flow.id] === "off" ? each.flow.name : [])))],
     choose: () => {
       const isWhole = asked.every((id) => others[id] !== undefined);
       setMissing(!isWhole);

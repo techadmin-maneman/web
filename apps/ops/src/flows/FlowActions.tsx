@@ -10,7 +10,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useMemo, useState } from "react";
 import { editing as words } from "../content/flow-drawers.ts";
-import { firstPublish, making } from "../content/flow-making.ts";
+import { firstPublish, making, sharing } from "../content/flow-making.ts";
 import { PageActions } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
 import { go, settingsPath } from "../route.ts";
@@ -25,6 +25,12 @@ import { SwitchOff, SwitchOn } from "./SwitchFlow.tsx";
 
 type Asked = "rename" | "copy" | "delete" | "on" | "off" | "discard" | "publish";
 type Sent = { readonly ok: true } | ({ readonly ok: false } & Failure);
+
+/** That a flow is published, and which others went off with it. */
+function publishedWords({ version }: Pick<Flow, "version">, goingOff: readonly string[]): string {
+  const done = version === null ? firstPublish.done : words.publish.done;
+  return goingOff.length === 0 ? done : `${done} ${sharing.nowOff(goingOff)}`;
+}
 
 /** What was chosen of the other flows, where any was asked of. */
 const said = (others: Others) => (Object.keys(others).length === 0 ? {} : { others });
@@ -90,10 +96,10 @@ function useAsked(flow: Flow, isPublishable: boolean, reread: () => Promise<void
     await reread();
     return code === moved;
   };
-  const publish = (based_on: string, others: Others) =>
+  const publish = (based_on: string, others: Others, goingOff: readonly string[]) =>
     send(
       () => flowsApi.publish(flow.id, { based_on, ...said(others) }),
-      () => didIt(flow.version === null ? firstPublish.done : words.publish.done),
+      () => didIt(publishedWords(flow, goingOff)),
       rereadAs("superseded"),
     );
   const discard = (mark: string) =>
@@ -243,7 +249,7 @@ export function FlowActions({ flow, reread }: { flow: Flow; reread: () => Promis
           {...drawer}
           isMoved={isMoved}
           reread={reread}
-          onPublish={(others) => publish(mark, others)}
+          onPublish={(others, goingOff) => publish(mark, others, goingOff)}
         />
       )}
       {asked === "rename" && (

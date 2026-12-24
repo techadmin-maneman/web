@@ -87,7 +87,7 @@ test("asks of the other flow with its start before the first publish, and sends 
   await expect(drawer).not.toContainText(sharing.choose);
   expect(await axeViolations(page)).toEqual([]);
   await drawer.getByRole("button", { name: words.publish.yes, exact: true }).click();
-  await expect(page.getByText(firstPublish.done, { exact: true })).toBeVisible();
+  await expect(page.getByText("Published. After the demo is off.", { exact: true })).toBeVisible();
   expect(sent).toEqual([{ based_on: "mark-1", others: { after: "off" } }]);
 });
 
@@ -122,7 +122,7 @@ test("goes to the first flow not chosen, and holds what was chosen while it is s
   await yes.click();
   await expect(choice("Second look", sharing.choices.on)).toBeDisabled();
   answer(undefined);
-  await expect(page.getByText(firstPublish.done, { exact: true })).toBeVisible();
+  await expect(page.getByText(`${firstPublish.done} ${sharing.nowOff(names)}`, { exact: true })).toBeVisible();
   expect(sent).toEqual([{ based_on: "mark-1", others: { beside_0: "off", beside_1: "off", beside_2: "off" } }]);
 });
 
@@ -180,7 +180,7 @@ test("asks of a flow that came to start then too while the drawer stood open", a
   await expect(drawer).toContainText(words.errors.shares_start);
   await drawer.getByRole("radio", { name: sharing.choices.off }).click();
   await drawer.getByRole("button", { name: words.publish.yes, exact: true }).click();
-  await expect(page.getByText(firstPublish.done, { exact: true })).toBeVisible();
+  await expect(page.getByText(`${firstPublish.done} ${sharing.nowOff(["After the demo"])}`)).toBeVisible();
   expect(sent).toEqual([{ based_on: "mark-1" }, { based_on: "mark-1", others: { after: "off" } }]);
 });
 

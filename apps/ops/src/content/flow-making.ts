@@ -58,6 +58,9 @@ export const sharing = {
   also: (event: string, flows: number) => `Also ${flows === 1 ? "starts" : "start"} when ${event}`,
   choices: { on: "Keep it on", off: "Switch it off" },
   choose: "Choose whether it stays on.",
+  /** Said with the publish that switched them off. */
+  nowOff: (names: readonly string[]) =>
+    `${new Intl.ListFormat("en-GB").format(names)} ${names.length === 1 ? "is" : "are"} off.`,
   staysOn: "Stays on",
   finish: (clients: number) =>
     clients === 1 ? "The client in it now finishes it." : `The ${String(clients)} clients in it now finish it.`,

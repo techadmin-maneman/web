@@ -38,7 +38,7 @@ interface Props {
   readonly refusal: string | null;
   readonly reread: () => Promise<void>;
   /** Answers whether it was published. */
-  readonly onPublish: (others: Others) => Promise<boolean>;
+  readonly onPublish: (others: Others, goingOff: readonly string[]) => Promise<boolean>;
   readonly onClose: () => void;
 }
 
@@ -131,7 +131,7 @@ export function PublishDrawer(props: Props) {
   const inIt = draft.in_it ?? 0;
   const publish = async () => {
     const others = sharing.choose();
-    if (others !== null && !(await onPublish(others))) await sharing.reread();
+    if (others !== null && !(await onPublish(others, sharing.goingOff))) await sharing.reread();
   };
   const foot = (
     <>
