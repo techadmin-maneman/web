@@ -14,6 +14,8 @@ import { CLOSE, DISMISS } from "../../packages/ui/words.ts";
 const LIST = "/settings/kinds-of-call";
 const KIND = "GET /api/call-kinds/{kind}";
 const PHONE = { width: 390, height: 844 };
+/** A phone with its browser's own bars drawn. */
+const SHORT_PHONE = { width: 390, height: 664 };
 /** The page and what opens over it, without the console's own bars. */
 const SCREEN = "main, dialog";
 
@@ -24,6 +26,20 @@ const pencil = (page: Page, part: string) => button(page, copy.changeLabel(part)
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
 /** The keyboard is on the page's heading: what was pressed has gone. */
 const keyboardGoesOn = (page: Page) => expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+
+/** The kind as somebody else then has it. */
+const changedBy = (kind: Kind, by: string): Kind => {
+  if (kind.draft === null) throw new Error("the kind has no draft");
+  return {
+    ...kind,
+    revision: "11111111-1111-4111-8111-000000000004",
+    draft: {
+      ...kind.draft,
+      shape: { ...kind.draft.shape, brief: "Ask what they want, then book it." },
+      set: { by, at: "2027-08-31T06:30:00.000Z" },
+    },
+  };
+};
 
 /** Writes one of its three texts in the drawer its pencil opens. */
 async function write(page: Page, part: string, text: string): Promise<void> {
@@ -151,17 +167,7 @@ test("goes back to the version before, as a draft, and is retired and brought ba
 });
 
 test("marks what somebody changed as it was read, and approves it once pressed again", async ({ page }) => {
-  const { draft } = DEMO_BOOKING;
-  if (draft === null) throw new Error("the kind has no draft");
-  const theirs: Kind = {
-    ...DEMO_BOOKING,
-    revision: "11111111-1111-4111-8111-000000000004",
-    draft: {
-      ...draft,
-      shape: { ...draft.shape, brief: "Ask what they want, then book it." },
-      set: { by: "arjun.rao@maneman.test", at: "2027-08-31T06:30:00.000Z" },
-    },
-  };
+  const theirs = changedBy(DEMO_BOOKING, "arjun.rao@maneman.test");
   const approved: Kind = { ...theirs, live: theirs.draft, draft: null };
   const server = { kind: DEMO_BOOKING };
   const sent: unknown[] = [];
@@ -185,6 +191,51 @@ test("marks what somebody changed as it was read, and approves it once pressed a
   await button(drawer, copy.approve.anyway).click();
   await expect(page.getByText(copy.approve.done, { exact: true })).toBeVisible();
   expect(sent).toEqual([{ revision: DEMO_BOOKING.revision }, { revision: theirs.revision }]);
+});
+
+test("says who was first in sight on a short phone, however far down the button was pressed", async ({ page }) => {
+  await page.setViewportSize(SHORT_PHONE);
+  const server = { kind: DEMO_BOOKING };
+  const refused = () => {
+    server.kind = changedBy(DEMO_BOOKING, "arjun.rao@maneman.test");
+    return fails(409, "superseded");
+  };
+  await answer(page, {
+    [KIND]: (route) => json(server)(route),
+    "PATCH /api/call-kinds/{kind}": (route) => refused()(route),
+    "POST /api/call-kinds/{kind}/approve": (route) => refused()(route),
+    "POST /api/call-kinds/{kind}/discard": (route) => refused()(route),
+  });
+  const opened = async () => {
+    server.kind = DEMO_BOOKING;
+    await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
+    await expect(heading(page, DEMO_BOOKING.name)).toBeVisible();
+  };
+  const said = page.getByRole("alert").filter({ hasText: "Arjun Rao changed the brief" });
+
+  await opened();
+  await button(page, copy.approve.button).click();
+  const approval = drawerOf(page, copy.approve.title);
+  await approval.getByRole("heading", { level: 3 }).last().scrollIntoViewIfNeeded();
+  await button(approval, copy.approve.anyway).click();
+  await expect(said).toBeInViewport({ ratio: 1 });
+
+  await opened();
+  await button(page, copy.tabs.knows).click();
+  await button(page, copy.told.person).click();
+  const told = drawerOf(page, copy.told.about);
+  await told.getByRole("checkbox").last().check();
+  await button(told, copy.save).click();
+  await expect(said).toBeInViewport({ ratio: 1 });
+
+  await opened();
+  await page.getByRole("button", { name: copy.changeLabel(copy.texts.brief) }).scrollIntoViewIfNeeded();
+  await page.mouse.move(195, 300);
+  await page.mouse.wheel(0, 2000);
+  await button(page, copy.more).click();
+  await button(page, copy.discard.button).click();
+  await button(page.getByRole("dialog"), copy.discard.button).click();
+  await expect(said).toBeInViewport({ ratio: 1 });
 });
 
 test("keeps the drawer an answer is added in until the answer is in", async ({ page }) => {
