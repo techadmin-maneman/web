@@ -19,7 +19,7 @@ export interface Others {
   readonly over?: string;
 }
 
-export function refusalWords(refusal: FileRefusal): string {
+function refusalWords(refusal: FileRefusal): string {
   switch (refusal.why) {
     case "too_long":
       return copy.refused.too_long(pagesOf(refusal.text), PAGES_AT_MOST);

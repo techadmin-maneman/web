@@ -3,7 +3,7 @@
 
 import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { sendOver } from "../../apps/ops/src/library/changing.ts";
+import { saysFirst, sendOver } from "../../apps/ops/src/library/changing.ts";
 import { useChosenFile, type ChosenFile } from "../../apps/ops/src/library/chosen-file.ts";
 import { libraryApi, type Item } from "../../apps/ops/src/library/library-api.ts";
 import { contractChecked } from "./contract-fetch.ts";
@@ -90,6 +90,10 @@ describe("a change of an item that moved on since it was read", () => {
     expect(await rename("Our voice")).toMatchObject({ ok: false, first: { what: "changed" }, now: held });
     expect(held.name).toBe("How we speak");
     expect(writes).toHaveLength(1);
+  });
+
+  it("is told with the time of it on one line", () => {
+    expect(saysFirst({ what: "replaced", by: ARJUN, at: AT }, "2027-12-19")).toContain("11:30\u00a0am.");
   });
 
   it("is done where somebody gave the same name first", async () => {

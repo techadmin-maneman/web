@@ -1,6 +1,7 @@
 // A change of a library item as it is sent: one refused as the item moved on is told from the item read again, and sent
 // again by itself where what moved is nothing it was made over.
 
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { library as copy } from "../content/library.ts";
 import { staffName, whoWords } from "../lib/who.ts";
@@ -71,7 +72,7 @@ export function saysFirst(first: CameFirst, today: string, then: string = copy.f
     case "retired":
       return copy.first.retired(whoDid(first.by));
     case "replaced":
-      return `${copy.first.replaced(whoDid(first.by), first.at, today)} ${then}`;
+      return `${keptWhole(copy.first.replaced(whoDid(first.by), first.at, today))} ${then}`;
     case "prices":
     case "changed":
       return copy.first[first.what];

@@ -29,7 +29,7 @@ interface LibraryFile {
   readonly kept: boolean;
 }
 
-export interface LibraryVersion {
+interface LibraryVersion {
   readonly version: number;
   readonly inUse: boolean;
   /** The item's role while this was in use: one replaced as a price file stays one. */
