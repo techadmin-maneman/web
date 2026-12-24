@@ -64,6 +64,7 @@ it("draws no screen in a colour of the palette, only in roles", () => {
   const names = new RegExp(`var\\((${palette().join("|")})[,)]`, "g");
   expect(
     screens.flatMap(({ path, css }) => [...css.matchAll(names)].map(([, name = ""]) => `${path}: ${name}`)),
+    "A palette's name says a colour, not what it is for: use the role that does (--ui-text, --ui-raised, --status-error and the rest, under Roles in packages/brand/tokens.css).",
   ).toEqual([]);
 });
 
@@ -110,6 +111,7 @@ it("takes every corner from the shared set", () => {
         .filter(([property, value]) => CORNER.test(property) && !value.split(/\s+/).every((each) => CORNERS.test(each)))
         .map(([property, value]) => `${path}: ${property}: ${value}`),
     ),
+    "A corner typed by hand: use --radius-control (a button, a field), --radius-card, --radius-sheet, --radius-pill, --radius-inner or --radius-tick, or 50% for a circle.",
   ).toEqual([]);
 });
 
