@@ -25,9 +25,20 @@ export const listOf = (typed: string): string[] =>
     .map((each) => each.trim())
     .filter((each) => each !== "");
 
-/** With one in the place of the one it was, or after the rest where that has been taken out since. */
-const placed = <Each extends { readonly key: string | null }>(all: readonly Each[], one: Each): Each[] =>
-  all.some(({ key }) => key === one.key) ? all.map((each) => (each.key === one.key ? one : each)) : [...all, one];
+/**
+ * With one in the place of the one it was. Where that has been taken out since it is after the rest, by its old key only
+ * while calls go by a version that has it: any other may be known no more, and the API gives it one.
+ */
+function placed<Each extends { readonly key: string | null }>(
+  all: readonly Each[],
+  one: Each,
+  live: readonly { readonly key: string }[] = [],
+): Each[] {
+  if (all.some(({ key }) => key === one.key)) return all.map((each) => (each.key === one.key ? one : each));
+  const words = (each: Each) => JSON.stringify({ ...each, key: null });
+  if (all.some((each) => words(each) === words(one))) return [...all];
+  return [...all, live.some(({ key }) => key === one.key) ? one : { ...one, key: null }];
+}
 
 interface FindTyped {
   readonly name: string;
@@ -112,7 +123,11 @@ export function EditFind({ find, ...props }: EditProps & { readonly find: Find }
       boxes={FIND_BOXES}
       change={
         missing === null
-          ? { given: ({ finds }) => ({ finds: placed<FindGiven>(finds, findOf(typed, find.key)) }) }
+          ? {
+              given: ({ finds }, live) => ({
+                finds: placed<FindGiven>(finds, findOf(typed, find.key), live?.finds),
+              }),
+            }
           : { wrong: missing }
       }
       removing={{
@@ -206,7 +221,11 @@ export function EditLine({ line, ...props }: EditProps & { readonly line: Line }
       boxes={LINE_BOXES}
       change={
         missing === null
-          ? { given: ({ scorecard }) => ({ scorecard: placed<LineGiven>(scorecard, lineOf(typed, line.key)) }) }
+          ? {
+              given: ({ scorecard }, live) => ({
+                scorecard: placed<LineGiven>(scorecard, lineOf(typed, line.key), live?.scorecard),
+              }),
+            }
           : { wrong: missing }
       }
       removing={{

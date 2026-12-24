@@ -174,7 +174,7 @@ export function KindFinds({ shape, added, onEdit }: PartProps & { readonly added
 
 /** What a call is told of the person, and its set up. */
 export function KindKnows({ shape, onEdit }: PartProps) {
-  const told = shape.told.map((detail) => copy.details[detail]).join(", ");
+  const told = shape.told.length === 0 ? copy.told.none : shape.told.map((detail) => copy.details[detail]).join(", ");
   return (
     <>
       <Panel titleId="told" title={copy.told.title}>

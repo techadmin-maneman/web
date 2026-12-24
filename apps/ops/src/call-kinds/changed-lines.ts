@@ -75,11 +75,16 @@ function changedLines(part: Exclude<Part, TextPart>, before: Shape | null, now: 
 
 /**
  * A part's lines as its approval has them, each a run of marks: what differs from `before`, or the whole of it where
- * nothing was approved yet. None for a text not written.
+ * nothing was approved yet, or where no line of it differs, as when only its order changed. None for a text not written.
  */
 export function linesToRead(part: Part, before: Shape | null, now: Shape): Mark[][] {
-  if (!isText(part)) return changedLines(part, before, now);
+  if (before !== null) {
+    const lines = isText(part)
+      ? changedParagraphs(readable(before[part]), readable(now[part]))
+      : changedLines(part, before, now);
+    return lines.length > 0 ? lines : linesToRead(part, null, now);
+  }
+  if (!isText(part)) return changedLines(part, null, now);
   const text = readable(now[part]);
-  if (before !== null) return changedParagraphs(readable(before[part]), text);
   return text === "" ? [] : text.split(/\n{2,}/).map((words) => [{ how: "same", words }]);
 }

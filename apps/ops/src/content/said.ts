@@ -76,8 +76,11 @@ export const said = {
       answer: "answer",
       line: "line",
       list: "list",
+      number: "number",
       tries: "change to the tries",
     },
+    /** Of what is chosen, not typed. */
+    choices: "The choices you made aren’t saved.",
     yes: "Leave",
     no: "Keep editing",
   },

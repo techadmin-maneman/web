@@ -15,6 +15,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { answersLost, changesBetween, missingFrom, type KindChange } from "@rules/policy/call-kinds.ts";
 import { useState, type RefObject } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
+import { APPROVE_LOOK } from "./approve-look.ts";
 import { isApprovedAsRead, newestShape, type CameFirst } from "./came-first.ts";
 import type { Part } from "./changed-lines.ts";
 import { FlowLinks } from "./FlowLinks.tsx";
@@ -35,15 +36,25 @@ const PARTS: readonly Part[] = [
 const partsOf = (changes: readonly KindChange[]): Part[] =>
   PARTS.filter((part) => changes.some((change) => change.part === part));
 
+interface BlockedProps {
+  readonly kind: Kind;
+  readonly draft: Draft;
+  readonly line: RefObject<HTMLSpanElement | null>;
+  /** Whether it answers a press, and is told as it comes. */
+  readonly isRefusal: boolean;
+}
+
 /** Why it cannot be approved as it stands; null where it can. */
-function Blocked({ kind, draft, line }: { kind: Kind; draft: Draft; line: RefObject<HTMLSpanElement | null> }) {
+function Blocked(props: BlockedProps) {
+  const { kind, draft, line, isRefusal } = props;
+  const role = isRefusal ? "alert" : undefined;
   const missing = missingFrom(draft.shape);
   const [first] = missing;
   if (first !== undefined) {
     const { needed, missing: several } = copy.approve;
     return (
       <Notice tone="warning">
-        <span ref={line}>
+        <span ref={line} role={role}>
           {missing.length === 1
             ? copy.approve.missingOne(copy.toDo[first])
             : several(missing.map((part) => needed[part]))}
@@ -56,7 +67,7 @@ function Blocked({ kind, draft, line }: { kind: Kind; draft: Draft; line: RefObj
   const name = kind.live.shape.finds.find(({ key }) => key === lost[0]?.key)?.name ?? null;
   return (
     <Notice tone="bad">
-      <span ref={line}>
+      <span ref={line} role={role}>
         <FlowLinks flows={kind.held_by} />
         {copy.approve.held(kind.held_by.length, lost.length === 1 ? name : null)}
       </span>
@@ -117,11 +128,12 @@ function useApprove({ kind, onKind, onApproved, onGone }: Props) {
       else if (now === null || now.held_by.length === 0) setRefusal(errorText(copy.changeErrors, failure));
       if (now !== null) setRead(now);
     });
-  return { read, late, refusal, busy, approve, line: useInSight(read === opened ? null : read) };
+  const isRefused = read !== opened;
+  return { read, late, refusal, busy, approve, isRefused, line: useInSight(isRefused ? read : null) };
 }
 
 export function ApproveKind(props: Props) {
-  const { read, late, refusal, busy, approve, line } = useApprove(props);
+  const { read, late, refusal, busy, approve, isRefused, line } = useApprove(props);
   const { live, draft } = read;
   if (draft === null) return null;
   const before = live?.shape ?? null;
@@ -131,7 +143,7 @@ export function ApproveKind(props: Props) {
   const foot = (
     <>
       {!isBlocked && (
-        <Button variant="outline" size="small" busy={busy} onClick={() => void approve()}>
+        <Button variant={APPROVE_LOOK} size="small" busy={busy} onClick={() => void approve()}>
           {copy.approve.anyway}
         </Button>
       )}
@@ -153,7 +165,7 @@ export function ApproveKind(props: Props) {
           </span>
         </Notice>
       )}
-      <Blocked kind={read} draft={draft} line={line} />
+      <Blocked kind={read} draft={draft} line={line} isRefusal={isRefused && late === null} />
       {draft.set !== null && before !== null && (
         <p className={styles.by}>{copy.approve.by(changes.length, whoDid(draft.set), draft.set.at, today)}</p>
       )}

@@ -16,6 +16,12 @@ import type { Shape } from "./kinds-api.ts";
 
 const wide = classes(form.field, form.wide);
 
+/** Tells the drawer what is changed in it and not saved yet, for boxes with no part of their own. */
+function Typed({ what, typed }: { what: Parameters<typeof useTyped>[0]; typed: string }) {
+  useTyped(what, typed);
+  return null;
+}
+
 type TextPart = "opening_en" | "opening_hi" | "brief";
 const TYPED = { opening_en: "en", opening_hi: "hi", brief: "brief" } as const;
 
@@ -101,6 +107,7 @@ export function EditLow(props: EditProps) {
       boxes={["low_below"]}
       change={low >= 1 && low <= 100 ? { given: () => ({ low_below: low }) } : { wrong: "low_below" }}
     >
+      <Typed what="number" typed={typed} />
       <div className={form.fields}>
         <Field label={copy.scorecard.low} className={form.field} box="low_below">
           {(control) => (
@@ -130,6 +137,7 @@ export function EditTold(props: EditProps) {
       boxes={[]}
       change={{ given: () => ({ told: DETAILS.filter((detail) => told.has(detail)) }) }}
     >
+      <Typed what="choices" typed={DETAILS.filter((detail) => told.has(detail)).join()} />
       <div className={form.fields}>
         {GROUPS.map(([group, details]) => (
           <ChoiceGroup key={group} legend={copy.told.groups[group]} className={wide}>
@@ -199,6 +207,7 @@ export function EditSetUp(props: EditProps) {
       boxes={[]}
       change={{ given: () => Object.fromEntries(parts.map((part) => [part, chosen[part]])) }}
     >
+      <Typed what="choices" typed={JSON.stringify(SET_UP.map((part) => chosen[part]))} />
       <div className={form.fields}>
         <Choice
           label={names.voice}

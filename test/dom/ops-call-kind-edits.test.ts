@@ -7,7 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { KindScreen } from "../../apps/ops/src/call-kinds/KindScreen.tsx";
 import type { Kind, Shape } from "../../apps/ops/src/call-kinds/kinds-api.ts";
 import { callKinds as copy } from "../../apps/ops/src/content/call-kinds.ts";
-import { ANSWERS_OUR_LINE, newKind } from "../../src/policy/call-kinds.ts";
+import { said } from "../../apps/ops/src/content/said.ts";
+import { CLOSE } from "../../packages/ui/words.ts";
+import { ANSWERS_OUR_LINE, newKind, type KindChange } from "../../src/policy/call-kinds.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
@@ -85,8 +87,17 @@ function write(path: string, given: Given): Response {
   const newest = kind.draft ?? kind.live;
   if (newest === null) throw new Error("no version");
   if (act === "change") {
-    const finds = changes.finds?.map((find) => ({ ...find, key: keyOf(find) }));
-    const shape = { ...newest.shape, ...changes, ...(finds === undefined ? {} : { finds }) };
+    const known = new Set<string | null>([null]);
+    for (const { finds, scorecard } of [kind.live?.shape, kind.draft?.shape].flatMap((each) => each ?? [])) {
+      for (const { key } of [...finds, ...scorecard]) known.add(key);
+    }
+    const { finds = newest.shape.finds, scorecard = newest.shape.scorecard } = changes;
+    if ([...finds, ...scorecard].some(({ key }) => !known.has(key))) return refused("invalid_request", ["key"]);
+    const shape = {
+      ...{ ...newest.shape, ...changes },
+      finds: finds.map((find) => ({ ...find, key: keyOf(find) })),
+      scorecard: scorecard.map((line) => ({ ...line, key: keyOf(line) })),
+    };
     kind = { ...kind, draft: version(2, shape, ASHA, null), revision: revision() };
   }
   if (act === "approve") kind = { ...kind, live: version(2, newest.shape, ASHA, ASHA), draft: null };
@@ -139,6 +150,13 @@ async function open(): Promise<void> {
   });
   await settle();
 }
+async function reopen(): Promise<void> {
+  act(() => {
+    root.unmount();
+  });
+  root = createRoot(page);
+  await open();
+}
 /** The question asked over everything, else the drawer, else the page. */
 const top = (): Element => [...document.querySelectorAll("dialog")].at(-1) ?? page;
 const nameOf = (each: Element) => each.getAttribute("aria-label") ?? each.textContent;
@@ -161,6 +179,13 @@ function type(value: string, at = 0): void {
     box.dispatchEvent(new Event("input", { bubbles: true }));
   });
 }
+/** Chooses the option at a place in the drawer's first list. */
+function choose(at: number): void {
+  const list = top().querySelector("select");
+  if (list === null) throw new Error("no list to choose from");
+  list.selectedIndex = at;
+  list.dispatchEvent(new Event("change", { bubbles: true }));
+}
 const alerts = () => [...document.querySelectorAll("[role=alert]")].map((each) => each.textContent);
 const linksIn = (within: Element) =>
   [...within.querySelectorAll("a")].map((each) => [each.textContent, each.getAttribute("href")]);
@@ -170,9 +195,36 @@ const rohitChanges = (changes: Partial<Shape>) => () => {
   const shape = { ...(kind.draft ?? kind.live)?.shape, ...changes } as Shape;
   kind = { ...kind, draft: version(2, shape, ROHIT, null), revision: revision() };
 };
+const rohitChangesAndApproves = (changes: Partial<Shape>) => () => {
+  rohitChanges(changes)();
+  rohitApproves();
+};
 const rohitApproves = () => {
   kind = { ...kind, live: version(2, kind.draft?.shape ?? LIVE, ASHA, ROHIT), draft: null, revision: revision() };
 };
+
+describe("a kind of call's page", () => {
+  it("retired with a draft waiting shows what calls went by, with nothing new and none on calls now", async () => {
+    kind = kindOf({ retired: did(ROHIT) });
+    await open();
+    expect(page.textContent).toContain("End the call kindly.");
+    expect(page.textContent).not.toContain("Say the day back.");
+    expect(page.textContent).not.toContain("Day that suits");
+    expect([...page.querySelectorAll("button")].map(nameOf)).not.toContain(copy.versions.now);
+    expect(page.querySelector("ins")).toBeNull();
+
+    kind = kindOf({ live: null, retired: did(ROHIT) });
+    await reopen();
+    expect(page.textContent).toContain("Say the day back.");
+  });
+
+  it("told nothing of the person says so", async () => {
+    kind = kindOf({ draft: null, live: version(1, { ...LIVE, told: [] }, ASHA, ASHA) });
+    await open();
+    const row = [...page.querySelectorAll("tr")].find((each) => each.textContent.startsWith(copy.told.person));
+    expect(row?.textContent).toBe(`${copy.told.person}${copy.told.none}`);
+  });
+});
 
 describe("a kind of call's change", () => {
   it("is sent as typed, the first name by its place, and the page shows it", async () => {
@@ -198,6 +250,120 @@ describe("a kind of call's change", () => {
     await press(copy.save);
     expect(kind.draft?.shape.brief).toBe("Mine.");
     expect(document.querySelector("dialog")).toBeNull();
+  });
+
+  it("made over words somebody changed and approved shows them, and puts none in their place unread", async () => {
+    await open();
+    await press(copy.changeLabel(copy.texts.brief));
+    type("Mine.");
+    first = rohitChangesAndApproves({ brief: "Rohit wrote this." });
+    await press(copy.save);
+    expect(alerts()).toEqual([
+      `${copy.first.approvedChanged("Rohit", ["brief"], NOW, "2026-12-20")} ${copy.first.replace}`,
+    ]);
+    expect(top().textContent).toContain(`${copy.first.theirs("Rohit", "brief")}Rohit wrote this.`);
+    await press(copy.save);
+    expect(kind.draft?.shape.brief).toBe("Mine.");
+    expect(kind.live?.shape.brief).toBe("Rohit wrote this.");
+  });
+
+  it.each([
+    ["taken out", rohitChanges({ finds: LIVE.finds })],
+    [
+      "discarded with its draft",
+      () => {
+        kind = { ...kind, draft: null, revision: revision() };
+      },
+    ],
+  ])("of an answer %s meanwhile puts it back once pressed again", async (_, theirs) => {
+    await open();
+    await press("Day that suits");
+    type("Day they want");
+    first = theirs;
+    await press(copy.save);
+    expect(alerts()).toHaveLength(1);
+    await press(copy.save);
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(kind.draft?.shape.finds.map(({ name }) => name)).toEqual([
+      ...["Wants a demo", "What holds them back", "Day they want"],
+    ]);
+  });
+
+  it("of a scorecard line taken out meanwhile puts it back once pressed again", async () => {
+    const line = { key: "area", question: "Asked where they live", yes_when: "They asked before the day" };
+    const { scorecard } = LIVE;
+    kind = kindOf({ draft: version(2, { ...DRAFT, scorecard: [...scorecard, line] }, ASHA, null) });
+    await open();
+    await press("Asked where they live");
+    type("Asked their area");
+    first = rohitChanges({ scorecard });
+    await press(copy.save);
+    await press(copy.save);
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(kind.draft?.shape.scorecard.map(({ question }) => question)).toEqual([
+      ...scorecard.map(({ question }) => question),
+      "Asked their area",
+    ]);
+  });
+
+  it("that takes an answer out, refused, says to remove it again, which does and keeps what they changed", async () => {
+    await open();
+    await press("Day that suits");
+    await press(copy.remove);
+    first = rohitChanges({ brief: "Rohit wrote this." });
+    await press(copy.remove);
+    expect(alerts()).toEqual([
+      `${copy.first.changed("Rohit", ["brief"], NOW, "2026-12-20")} ${copy.first.removeAgain}`,
+    ]);
+    await press(copy.remove);
+    await press(copy.remove);
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(kind.draft?.shape).toMatchObject({ brief: "Rohit wrote this.", finds: LIVE.finds });
+  });
+
+  it.each([
+    [
+      "brief",
+      copy.changeLabel(copy.texts.brief),
+      () => {
+        type("Mine.");
+      },
+      said.unsaved.body(["brief"]),
+    ],
+    [
+      "low score",
+      copy.scorecard.low,
+      () => {
+        type("60");
+      },
+      said.unsaved.body(["number"]),
+    ],
+    ["details", copy.told.person, () => top().querySelector<HTMLElement>("input")?.click(), said.unsaved.choices],
+    [
+      "set up",
+      copy.setUpRows.voice,
+      () => {
+        choose(1);
+      },
+      said.unsaved.choices,
+    ],
+  ])("of the %s is not left unsaved without being asked", async (_, opener, changes, words) => {
+    await open();
+    await press(opener);
+    await press(CLOSE);
+    expect(document.querySelector("dialog")).toBeNull();
+    await press(opener);
+    act(() => {
+      changes();
+    });
+    await press(CLOSE);
+    expect(top().textContent).toContain(words);
+    await press(said.unsaved.no);
+    expect(document.querySelectorAll("dialog")).toHaveLength(1);
+    await press(CLOSE);
+    await press(said.unsaved.yes);
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(sent).toEqual([]);
   });
 
   it("of one answer keeps an answer somebody else added meanwhile", async () => {
@@ -275,14 +441,113 @@ describe("a kind of call's change", () => {
     const rows = [...page.querySelectorAll("tbody th")].map((each) => each.textContent);
     expect(rows).toContain(`Day that suits ${copy.new}`);
     expect(rows).toContain("Wants a demo");
-    act(() => {
-      root.unmount();
-    });
     kind = kindOf({ mine: false });
-    root = createRoot(page);
-    await open();
+    await reopen();
     const names = [...page.querySelectorAll("button")].map(nameOf);
     expect(names).toEqual([copy.versions.new, copy.versions.now]);
+  });
+});
+
+/** What two people may be at: how it is opened, what the reader does there, and what somebody else put meanwhile. */
+interface AtOnce {
+  readonly part: KindChange["part"];
+  readonly opener: string;
+  readonly mine: () => void;
+  readonly theirs: Partial<Shape>;
+  /** Their words, as they are read before anything goes over them. */
+  readonly reads: string;
+  /** What pressing again does to them. */
+  readonly again: string;
+}
+const [LINE, ...LINES] = LIVE.scorecard;
+if (LINE === undefined) throw new Error("a kind begins with no line in its scorecard");
+const mine = () => {
+  type("Mine.");
+};
+const { replace, addYours } = copy.first;
+const AT_ONCE: AtOnce[] = [
+  {
+    ...{ part: "brief", opener: copy.changeLabel(copy.texts.brief), mine, reads: "Theirs.", again: replace },
+    theirs: { brief: "Theirs." },
+  },
+  {
+    ...{ part: "finds", opener: "Wants a demo", mine, reads: `Theirs: ${copy.types.yes_no}`, again: replace },
+    theirs: { finds: [{ key: "wants_demo", name: "Theirs", type: "yes_no" }, ...DRAFT.finds.slice(1)] },
+  },
+  {
+    ...{ part: "scorecard", opener: LINE.question, mine, reads: `Theirs ${LINE.yes_when}`, again: replace },
+    theirs: { scorecard: [{ ...LINE, question: "Theirs" }, ...LINES] },
+  },
+  {
+    ...{ part: "told", opener: copy.told.person, reads: copy.details.amount_due, again: replace },
+    mine: () => top().querySelector<HTMLElement>("input")?.click(),
+    theirs: { told: ["amount_due"] },
+  },
+  {
+    ...{ part: "team", opener: copy.setUpRows.team, reads: copy.teams.care, again: addYours },
+    mine: () => {
+      choose(1);
+    },
+    theirs: { team: "care" },
+  },
+];
+
+describe("two people at one kind of call", () => {
+  const today = "2026-12-20";
+
+  it.each(AT_ONCE)("read what the other put in its $part before anything goes over it", async (at) => {
+    for (const isApproved of [false, true]) {
+      kind = kindOf();
+      await reopen();
+      await press(at.opener);
+      act(at.mine);
+      first = (isApproved ? rohitChangesAndApproves : rohitChanges)(at.theirs);
+      await press(copy.save);
+      const says = isApproved ? copy.first.approvedChanged : copy.first.changed;
+      expect(alerts()).toEqual([`${says("Rohit", [at.part], NOW, today)} ${at.again}`]);
+      expect(top().textContent).toContain(at.reads);
+      expect((kind.draft ?? kind.live)?.shape).toMatchObject(at.theirs);
+      await press(copy.save);
+      expect(document.querySelector("dialog")).toBeNull();
+    }
+  });
+
+  it.each(AT_ONCE)("approve only what they read of its $part", async (at) => {
+    onPhone();
+    kind = kindOf();
+    await reopen();
+    await press(copy.approve.button);
+    first = rohitChanges(at.theirs);
+    await press(copy.approve.anyway);
+    expect(alerts()).toEqual([copy.first.whileReading("Rohit", [at.part], NOW, today)]);
+    expect(top().querySelector("ins")?.textContent).toContain(at.reads);
+    expect(kind.live?.version).toBe(1);
+
+    kind = kindOf();
+    await reopen();
+    await press(copy.approve.button);
+    first = rohitChangesAndApproves(at.theirs);
+    await press(copy.approve.anyway);
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(alerts()[0]).toContain(copy.first.approvedChanged("Rohit", [at.part], NOW, today));
+  });
+
+  it("are told where a version is used again over a change made in another tab", async () => {
+    kind = kindOf({
+      draft: null,
+      history: [2, 1].map((number) => ({ version: number, approved: did(ASHA), changes: [] })),
+    });
+    await open();
+    await press(copy.history.useLabel(copy.history.by("Asha", "20 Dec")));
+    first = () => {
+      kind = {
+        ...kind,
+        draft: version(3, { ...LIVE, brief: "From the other tab." }, ASHA, null),
+        revision: revision(),
+      };
+    };
+    await press(copy.history.yes);
+    expect(alerts()[0]).toContain(copy.first.changed("Asha", ["brief"], NOW, today));
   });
 });
 
@@ -333,12 +598,15 @@ describe("a kind of call's approval", () => {
     expect(document.querySelector("dialog")).toBeNull();
     expect(alerts()).toEqual([copy.first.approved("Rohit")]);
 
-    act(() => {
-      root.unmount();
-    });
     kind = kindOf();
-    root = createRoot(page);
-    await open();
+    await reopen();
+    await press(copy.approve.button);
+    first = rohitChangesAndApproves({ brief: "Rohit wrote this." });
+    await press(copy.approve.anyway);
+    expect(alerts()[0]).toContain(copy.first.approvedChanged("Rohit", ["brief"], NOW, "2026-12-20"));
+
+    kind = kindOf();
+    await reopen();
     await press(copy.approve.button);
     isLost = true;
     await press(copy.approve.anyway);

@@ -7,10 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { KindPage } from "../../apps/ops/src/call-kinds/KindScreen.tsx";
 import { KindsScreen } from "../../apps/ops/src/call-kinds/KindsScreen.tsx";
 import { AddKind } from "../../apps/ops/src/call-kinds/AddKind.tsx";
+import { linesToRead, type Part } from "../../apps/ops/src/call-kinds/changed-lines.ts";
 import type { Kind, KindList } from "../../apps/ops/src/call-kinds/kinds-api.ts";
 import { callKinds as copy } from "../../apps/ops/src/content/call-kinds.ts";
+import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
 import { MEDIA } from "../../packages/brand/breakpoints.ts";
-import { newKind } from "../../src/policy/call-kinds.ts";
+import { changesBetween, newKind, type CallKindShape } from "../../src/policy/call-kinds.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
@@ -34,9 +36,10 @@ const LIST: KindList = {
 let page: HTMLDivElement;
 let root: Root;
 let sent: unknown[];
+let isLost: boolean;
 beforeEach(() => {
   openDialogsAsJsdomCan();
-  sent = [];
+  [sent, isLost] = [[], false];
   page = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
   vi.stubGlobal(
@@ -45,6 +48,7 @@ beforeEach(() => {
       if (url.endsWith("/api/whoami")) return Promise.reject(new TypeError("not asked here"));
       if (init?.method !== "POST") return Promise.resolve(Response.json(LIST));
       sent.push(JSON.parse(typeof init.body === "string" ? init.body : "{}"));
+      if (isLost) return Promise.reject(new TypeError("the answer was lost"));
       const error = { code: "invalid_request", request_id: "r-1", fields: ["name.twice"] };
       return Promise.resolve(Response.json({ error }, { status: 400 }));
     }),
@@ -99,6 +103,14 @@ describe("the kinds of call", () => {
     expect(sent).toEqual([{ name: "Service due", team: "growth", copy_from: null }]);
     expect(page.textContent).toContain(copy.errors.twice);
     expect(onAdded).not.toHaveBeenCalled();
+
+    // The kind may have been added, so it is not said to have failed.
+    isLost = true;
+    act(() => {
+      page.querySelector<HTMLButtonElement>("button[type=submit]")?.click();
+    });
+    await answered();
+    expect(page.textContent).toContain(UNCONFIRMED);
   });
 
   it("mark what is new in their words, and show those on calls now beside them", () => {
@@ -157,5 +169,33 @@ describe("the kinds of call", () => {
     });
     expect(page.textContent).toContain(copy.scorecard.title);
     expect(page.textContent).not.toContain(copy.latestTest);
+  });
+});
+
+describe("a part its approval says is changed", () => {
+  const before: CallKindShape = {
+    ...newKind("growth"),
+    brief: "Ask one thing.\n\nEnd kindly.",
+    never: ["Said a price", "Claimed a cure"],
+    scorecard: [{ key: "facts", question: "Were its facts right?", yes_when: "All it said is in its brief" }],
+  };
+  it.each<[string, Part, Partial<CallKindShape>, string]>([
+    ["in the order of its rules", "never", { never: ["Claimed a cure", "Said a price"] }, "Claimed a cure"],
+    ["by a blank line", "brief", { brief: "Ask one thing.\n\n\nEnd kindly." }, "End kindly."],
+    [
+      "by a word moved from one box to the next",
+      "scorecard",
+      { scorecard: [{ key: "facts", question: "Were its facts", yes_when: "right? All it said is in its brief" }] },
+      "Were its facts right?",
+    ],
+  ])("%s alone is shown whole, never as nothing", (_, part, change, words) => {
+    const now = { ...before, ...change };
+    expect(changesBetween(before, now)).toHaveLength(1);
+    expect(
+      linesToRead(part, before, now)
+        .flat()
+        .map((mark) => mark.words)
+        .join(" "),
+    ).toContain(words);
   });
 });

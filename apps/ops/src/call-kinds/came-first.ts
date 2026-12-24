@@ -7,7 +7,9 @@ import type { Kind, Shape } from "./kinds-api.ts";
 type Did = NonNullable<Kind["retired"]>;
 
 export type CameFirst =
-  | { readonly what: "retired" | "approved"; readonly by: Did }
+  | { readonly what: "retired"; readonly by: Did }
+  /** `changes` has what they changed of it before that, which nobody here has read. */
+  | { readonly what: "approved"; readonly by: Did; readonly changes: readonly KindChange[] }
   /** Another team has the kind now, so it is not theirs to change. */
   | { readonly what: "team"; readonly team: Kind["team"] }
   /** Who let a draft go is not told. */
@@ -21,6 +23,9 @@ export function newestShape({ draft, live }: Pick<Kind, "draft" | "live">): Shap
   return newest.shape;
 }
 
+/** What they changed of the kind as it was read; none where they did something else to it. */
+export const changesIn = (first: CameFirst): readonly KindChange[] => ("changes" in first ? first.changes : []);
+
 /** Null where it stands as it was read, so something else refused the change. */
 export function cameFirst(read: Kind, now: Kind): CameFirst | null {
   if (now.retired !== null) return read.retired === null ? { what: "retired", by: now.retired } : null;
@@ -29,10 +34,10 @@ export function cameFirst(read: Kind, now: Kind): CameFirst | null {
   if (now.draft !== null) {
     return { what: "changed", by: now.draft.set, changes: changesBetween(newestShape(read), now.draft.shape) };
   }
-  const approved = now.live?.approved ?? null;
-  return approved === null || now.live?.version === read.live?.version
-    ? { what: "discarded" }
-    : { what: "approved", by: approved };
+  const { live } = now;
+  return live?.approved && live.version !== read.live?.version
+    ? { what: "approved", by: live.approved, changes: changesBetween(newestShape(read), live.shape) }
+    : { what: "discarded" };
 }
 
 /** Whether the draft as it was read is what calls go by now: it was approved, by whoever `by` is. */

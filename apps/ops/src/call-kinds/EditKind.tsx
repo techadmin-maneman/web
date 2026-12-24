@@ -18,7 +18,7 @@ import { boxError, formError, type Failure } from "@maneman/web-kit/refusal";
 import { useId, useState, type ReactNode } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { useUnsaved } from "../lib/Unsaved.tsx";
-import { newestShape, type CameFirst } from "./came-first.ts";
+import { changesIn, newestShape, type CameFirst } from "./came-first.ts";
 import type { Part } from "./changed-lines.ts";
 import { useInSight } from "./in-sight.ts";
 import { Theirs } from "./KindChanges.tsx";
@@ -31,16 +31,19 @@ export interface EditProps {
   readonly onClose: () => void;
 }
 
-/** A change made to a kind as it stands when it is sent, so what somebody else added to a list is kept with it. */
+/**
+ * A change made to a kind as it stands when it is sent, so what somebody else added to a list is kept with it; `live` is
+ * the version calls go by.
+ */
 export interface Change {
-  readonly given: (shape: Shape) => KindGiven;
+  readonly given: (shape: Shape, live: Shape | null) => KindGiven;
   /** Whether a kind holds it already; the parts it gives are held as they are unless this says otherwise. */
   readonly isIn?: (shape: Shape) => boolean;
 }
 
-const holds = ({ given, isIn }: Change, shape: Shape): boolean =>
+const holds = ({ given, isIn }: Change, shape: Shape, live: Shape | null): boolean =>
   isIn?.(shape) ??
-  Object.entries(given(shape)).every(
+  Object.entries(given(shape, live)).every(
     ([part, value]) => JSON.stringify(shape[part as keyof Shape]) === JSON.stringify(value),
   );
 
@@ -58,18 +61,21 @@ function atItsBox(failure: Failure): Failure {
 interface Late {
   readonly first: CameFirst;
   readonly since: Shape;
+  /** Whether it was taking something out that was refused, which Save does not do. */
+  readonly isRemoval: boolean;
 }
 
 /** Saves a change over the kind as the drawer last read it, and closes the drawer once it is kept. */
 function useSave({ kind, onKind, onClose }: EditProps) {
   const [read, setRead] = useState(kind);
   const [late, setLate] = useState<Late | null>(null);
-  const save = async (change: Change): Promise<Failure | null> => {
+  const save = async (change: Change, isRemoval = false): Promise<Failure | null> => {
     setLate(null);
     const since = newestShape(read);
     const sent = await sendOver(read, {
-      write: () => kindsApi.change(read.id, { revision: read.revision, ...change.given(since) }),
-      isIn: (now) => holds(change, newestShape(now)),
+      write: () =>
+        kindsApi.change(read.id, { revision: read.revision, ...change.given(since, read.live?.shape ?? null) }),
+      isIn: (now) => holds(change, newestShape(now), now.live?.shape ?? null),
       onKind,
     });
     if (sent.ok) {
@@ -78,18 +84,19 @@ function useSave({ kind, onKind, onClose }: EditProps) {
     }
     if (sent.now !== null) setRead(sent.now);
     if (sent.first === null) return atItsBox(sent.failure);
-    setLate({ first: sent.first, since });
+    setLate({ first: sent.first, since, isRemoval });
     return { code: "superseded" };
   };
   return { read, late, save };
 }
 
 /** What came first, with what pressing again does to it; `parts` are the drawer's own, null where it only adds. */
-function saysLate({ first }: Late, parts: readonly Part[] | null): string {
+function saysLate({ first, isRemoval }: Late, parts: readonly Part[] | null): string {
   const words = saysFirst(first, todayInIndia(apiNow()));
   if (first.what === "retired" || first.what === "team") return words;
+  if (isRemoval) return `${words} ${copy.first.removeAgain}`;
   if (parts === null) return `${words} ${copy.first.addAgain}`;
-  const isOver = first.what === "changed" && first.changes.some(({ part }) => parts.includes(part));
+  const isOver = changesIn(first).some(({ part }) => parts.includes(part));
   return `${words} ${isOver ? copy.first.replace : copy.first.addYours}`;
 }
 
@@ -157,10 +164,10 @@ export function EditDrawer(
   const { read, late, save } = useSave(props);
   const line = useInSight(late);
   const { close, within, question } = useUnsaved(onClose);
-  const send = (what: Change | { readonly wrong: string }) =>
+  const send = (what: Change | { readonly wrong: string }, isRemoval = false) =>
     once(async () => {
       setFailure(null);
-      setFailure("wrong" in what ? { code: "invalid_request", fields: [what.wrong] } : await save(what));
+      setFailure("wrong" in what ? { code: "invalid_request", fields: [what.wrong] } : await save(what, isRemoval));
     });
   const refusal = late === null ? formError(copy.changeErrors, failure, boxes) : null;
   const foot = (
@@ -169,7 +176,7 @@ export function EditDrawer(
         {copy.save}
       </Button>
       <CancelButton disabled={busy} onClick={close} />
-      {removing !== undefined && <Remove {...removing} busy={busy} onYes={() => void send(removing.change)} />}
+      {removing !== undefined && <Remove {...removing} busy={busy} onYes={() => void send(removing.change, true)} />}
       {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
     </>
   );
