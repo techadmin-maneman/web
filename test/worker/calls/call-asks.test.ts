@@ -2,6 +2,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
+import { z } from "zod";
 import { claimCall } from "../../../src/domain/calls/calls.ts";
 import { serveCalls } from "../../../src/domain/calls/placing-calls.ts";
 import { fileInbound } from "../../../src/domain/care/file-inbound.ts";
@@ -68,6 +69,12 @@ it("waits for a yes, asked for once, and is placed on one", async () => {
   await minute(4);
   expect(line.asked).toHaveLength(1);
   expect(await asks()).toEqual(["call"]);
+});
+
+it("is asked about under an id the console's routes take", async () => {
+  await minute(0);
+  const id = await env.DB.prepare("SELECT id FROM call_asks").first<string>("id");
+  expect(z.uuid().safeParse(id).success).toBe(true);
 });
 
 it("refuses a claim on a number not proved, whoever found the call due", async () => {
