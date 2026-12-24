@@ -10,12 +10,14 @@ import { Icon } from "@maneman/ui/Icon";
 import { Notice } from "@maneman/ui/Notice";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { isOwnMessage } from "@rules/policy/own-messages.ts";
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { EDITING } from "../content/common.ts";
 import { drawers } from "../content/flow-drawers.ts";
 import { said as copy } from "../content/said.ts";
 import { Approval } from "./Approval.tsx";
 import type { Flow, FlowPage } from "./flow-view.ts";
+import { KindRow } from "./KindRow.tsx";
 import { backAsks, pastOf, shownOf, standsIn, standsOf, wordsFrom, type MessageWords } from "./message-said.ts";
 import { giveBack, SaidFoot } from "./SaidFoot.tsx";
 import { SaidHistory } from "./SaidHistory.tsx";
@@ -211,6 +213,10 @@ function discardOf({ discard }: Words, message: MessageWords) {
   return { body, onYes: () => void discard(message) };
 }
 
+/** The kind of a message ops wrote; the code's own have none to change. */
+const kindOf = (said: Said, { editing }: FlowPage, { readAgain }: Words) =>
+  isOwnMessage(said.template) && <KindRow said={said} mayEdit={editing !== null} onChanged={readAgain} />;
+
 const LockedElsewhere = () => (
   <div className={styles.note}>
     <Notice tone="info">{copy.lockedElsewhere}</Notice>
@@ -225,8 +231,8 @@ interface Props {
   readonly above: ReactNode;
   /** Whether this flow locks its words, which `above` then says. */
   readonly isLocked: boolean;
-  /** The step's other rows, around where its words stand with WhatsApp. */
-  readonly rows: (stands: ReactNode) => ReactNode;
+  /** The step's other rows, around where its words stand with WhatsApp and the kind of one ops wrote. */
+  readonly rows: (stands: ReactNode, kind: ReactNode) => ReactNode;
   /** Takes the step out of the flow; undefined where it may not be. */
   readonly remove: ReactNode;
 }
@@ -304,7 +310,8 @@ export function MessageDrawer({ page, said, title, above, isLocked, rows, remove
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={words.retry} requestId={loaded.requestId} />}
       {within(message !== null && <SaidTop said={saidOf(message, words.keep)} onLanguage={setChosen} />)}
-      {loaded.state !== "loading" && rows(message && <StandingRows message={message} passed={said} />)}
+      {loaded.state !== "loading" &&
+        rows(message && <StandingRows message={message} passed={said} />, kindOf(said, page, words))}
       {message !== null && <History words={words} message={message} chosen={chosen} />}
       {question}
     </FormDrawer>

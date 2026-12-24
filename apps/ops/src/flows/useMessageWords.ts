@@ -194,6 +194,11 @@ export function useMessageWords(message: string, { flow, reread }: Pick<FlowPage
     mayTest: isOpen && mayTry(words) && mayCall("POST /api/message-words/{message}/test"),
     startTest: start,
     testMoved,
+    /** Its words read again, once something else of it has changed them. */
+    readAgain: async (): Promise<void> => {
+      setLate(null);
+      await take(await read());
+    },
     // Approved or discarded by someone else meanwhile, there is nothing left to approve.
     isApproving: isApproving && canApprove,
     openApproval: (isOn: boolean) => {
