@@ -73,7 +73,7 @@ test("changes a start where it reads, and says which flow starts then too", asyn
   await change(drawer, copy.when).click();
   await find(drawer).fill("nothing of the kind");
   await button(drawer, EDITING.save).click();
-  await expect(drawer).toContainText(copy.errors.starts);
+  await expect(drawer).toContainText(copy.wrong.starts);
   await find(drawer).fill("cancel");
   await starts(drawer).filter({ hasText: "A visit is cancelled" }).click();
   await drawer.getByLabel(copy.often).selectOption("once_a_person");
@@ -91,7 +91,7 @@ test("adds a start, offering none it has, and takes one out", async ({ page }) =
   await expect(starts(drawer)).toHaveCount(31);
   await expect(drawer.getByLabel(copy.often)).toHaveValue("once_a_subject");
   await button(drawer, copy.add).click();
-  await expect(drawer).toContainText(copy.errors.starts);
+  await expect(drawer).toContainText(copy.wrong.starts);
   await drawer.getByLabel(copy.often).selectOption("every_time");
   await find(drawer).fill("cancel");
   await starts(drawer).filter({ hasText: "A visit is cancelled" }).click();
@@ -112,10 +112,10 @@ test("is only for people of each kind chosen, each box offering what may be true
   const second = drawer.getByLabel(copy.andAnother, { exact: true }).and(drawer.getByRole("combobox"));
   await expect(second).toBeFocused();
   await button(drawer, EDITING.save).click();
-  await expect(drawer).toContainText(copy.errors.who);
+  await expect(drawer).toContainText(copy.wrong.who);
   // The empty one is marked, not the first.
   await expect(second).toHaveAttribute("aria-invalid", "true");
-  await expect(second).toHaveAccessibleDescription(copy.errors.who);
+  await expect(second).toHaveAccessibleDescription(copy.wrong.who);
   await expect(drawer.getByLabel(copy.onlyFor)).not.toHaveAttribute("aria-invalid", "true");
   await second.selectOption(AUDIENCE.lead);
   await button(drawer, EDITING.save).click();
@@ -134,7 +134,7 @@ test("refuses a start about no visit while it is only for people with one", asyn
   await find(drawer).fill("number");
   await starts(drawer).first().click();
   await button(drawer, copy.add).click();
-  await expect(drawer).toContainText(copy.errors.visits);
+  await expect(drawer).toContainText(copy.wrong.visits);
   expect(sent).toEqual([]);
 });
 

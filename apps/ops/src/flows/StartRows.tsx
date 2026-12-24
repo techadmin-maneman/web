@@ -58,8 +58,8 @@ type Start = FlowDefinition["starts"][number];
 
 /** Why a flow may not start so; null where it may. */
 function refusedStart(editing: Editing, was: FlowDefinition, now: FlowDefinition): string | null {
-  if (asksOfNoVisit(now) && !asksOfNoVisit(was)) return copy.errors.visits;
-  return editing.allows(now) ? null : copy.errors.asked;
+  if (asksOfNoVisit(now) && !asksOfNoVisit(was)) return copy.wrong.visits;
+  return editing.allows(now) ? null : copy.wrong.asked;
 }
 
 /** The start in its box, and how often it may take someone, in the words of the start chosen last. */
@@ -130,7 +130,7 @@ function StartRow({ page: { flow, editing }, flows, at }: StartsProps & { readon
       start={() => draftOf(start)}
       save={async (draft) => {
         const { event: chosen } = draft.start;
-        if (chosen === null) return copy.errors.starts;
+        if (chosen === null) return copy.wrong.starts;
         if (editing === null || (chosen === event && draft.often === start.often)) return null;
         const now = startChanged(definition, at, { event: chosen, often: draft.often });
         return refusedStart(editing, definition, now) ?? editing.keep(now);
@@ -165,7 +165,7 @@ function AddStart({ page, editing, flows, onDone }: StartsProps & { editing: Edi
     <AddForm
       title={copy.add}
       words={copy}
-      errors={{ ...editing.errors, starts: refused ?? copy.errors.starts }}
+      errors={{ ...editing.errors, starts: refused ?? copy.wrong.starts }}
       boxes={["starts"]}
       missing={event === null ? "starts" : null}
       send={async () => {
@@ -255,7 +255,7 @@ function Starts({ page, flows }: StartsProps) {
       if (editing === null) return;
       setRefused(null);
       const now = startChanged(flow.definition, at, null);
-      setRefused(editing.allows(now) ? await editing.keep(now) : copy.errors.asked);
+      setRefused(editing.allows(now) ? await editing.keep(now) : copy.wrong.asked);
     });
   return (
     <>
@@ -386,7 +386,7 @@ function OnlyRow({ page: { flow, editing } }: { page: FlowPage }) {
       }
       start={() => (only.length === 0 ? [""] : only.map(onlyKey))}
       save={async (draft) => {
-        if (draft.length > 1 && draft.includes("")) return copy.errors.who;
+        if (draft.length > 1 && draft.includes("")) return copy.wrong.who;
         const now = { ...definition, only_for: draft.filter((key) => key !== "").map(onlyOf) };
         return editing?.allows(now) === true ? editing.keep(now) : null;
       }}

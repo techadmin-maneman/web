@@ -11,7 +11,7 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { unansweredInMade } from "../../policy/flow-answers.ts";
 import { LONGEST_NAME, madeEditProblems } from "../../policy/flow-edits.ts";
 import { FlowDefinition } from "../../policy/flows.ts";
-import { nameUpTo } from "./flows.schemas.ts";
+import { nameUpTo } from "../schemas/names.ts";
 import { answered, flowBody, FlowSchema, params, REFUSALS } from "./flows.ts";
 
 const Name = nameUpTo(LONGEST_NAME);

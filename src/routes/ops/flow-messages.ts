@@ -23,7 +23,7 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { MESSAGE_PURPOSES } from "../../policy/consents.ts";
 import { isAboutVisit } from "../../policy/flow-words.ts";
 import { consentOfOwn, isOwnMessage, OWN_MESSAGE_KINDS, type OwnMessageId } from "../../policy/own-messages.ts";
-import { nameUpTo } from "./flows.schemas.ts";
+import { nameUpTo } from "../schemas/names.ts";
 
 const Name = nameUpTo(100);
 const Kind = z

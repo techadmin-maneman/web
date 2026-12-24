@@ -92,7 +92,7 @@ import { registerOpsSettings } from "./settings.ts";
 import { registerOpsSlotTimes } from "./slot-times.ts";
 import { registerOpsClientExport } from "./client-export.ts";
 import { registerOpsSpend } from "./spend.ts";
-import { registerOpsFlowMaking } from "./flow-making.ts";
+import { registerOpsFlowMaking } from "./flows.making.ts";
 import { registerOpsFlows } from "./flows.ts";
 import { registerOpsFunnel } from "./funnel.ts";
 import { registerOpsMarketing } from "./marketing.ts";

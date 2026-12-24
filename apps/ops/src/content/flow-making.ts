@@ -97,7 +97,8 @@ export const startRows = {
   onlyFor: drawers.onlyFor,
   and: (who: string) => `And ${who}`,
   andAnother: "And another",
-  errors: {
+  /** What a box has wrong with it, said before anything is sent. */
+  wrong: {
     starts: errors.starts,
     who: "Choose who it’s for.",
     asked: "A step asks about the start you’re changing. Change that step first.",
