@@ -394,7 +394,7 @@ docs/tracking.md).
 
 ### The flows of messages
 
-- **Database work** (`src/domain/flows/`): `flows` (each flow with its versions, checked as it is read), `publish-words` (what publishing asks of the words ops wrote), `call-wordings` (a call step's words, their versions and approval), `own-sends` (a queued message ops wrote, looked at again as it goes), `still-goes` (whether its step would still go then), `step-messages` (what each message of a flow says, for the console), `timed` (a job's pass over the timed flows), `pass` (one pass of a flow: who enters, who is walked, what goes), `open-runs` (the runs a pass walks), `runs` (the writes, each once), `placing` (people from before a flow began, put in it by hand), `coming` (who has started a flow and has no run yet, counted for the console), `moving` (clients moved as things change), `sources` (every timed flow's reads in one list),
+- **Database work** (`src/domain/flows/`): `flows` (each flow with its versions, checked as it is read), `publish-words` (what publishing asks of the words ops wrote), `call-wordings` (a call step's words, their versions and approval), `call-standing` (which of them clients hear, and which wait), `call-words-in-flow` (changed, approved, given up or gone back to, with the flow's draft), `own-sends` (a queued message ops wrote, looked at again as it goes), `still-goes` (whether its step would still go then), `step-messages` (what each message of a flow says, for the console), `timed` (a job's pass over the timed flows), `pass` (one pass of a flow: who enters, who is walked, what goes), `open-runs` (the runs a pass walks), `runs` (the writes, each once), `placing` (people from before a flow began, put in it by hand), `coming` (who has started a flow and has no run yet, counted for the console), `moving` (clients moved as things change), `sources` (every timed flow's reads in one list),
   `drafts` (a flow's draft kept, discarded and published), `draft-state` (what a draft changes, and what stops it), `switching` (a flow switched off and on), `switched-off` (whether a message that goes at once is off), `served` (the waits each job serves), `first-wait` (when someone starts a flow that begins ahead of its moment), `wait-ends` (when a wait for an event is over),
   `step-kinds` (what a step can do, and whether it may), and what each timed flow is entered from and reads: `visit-day`, `after-visit`, `own-patch`, `next-service`, `credits-ending`
 - **Rules** (`src/policy/`): `flows` (what a flow may hold, and what is wrong with one), `flow-walk` (what a run does next), `flow-place` (the same for a run that holds a place), `flow-changes` (what may move a client), `flow-lengths` (a wait's length, or its setting), `flow-times` (when a wait has come), `flow-edits` (what an edit may not do), `flow-checks` (what a publish checks), `flow-diff` (what a draft changes), `flow-moments` and `flow-answers` (what is known of who is in a flow), `flow-settings` (the settings a flow holds)
@@ -406,9 +406,9 @@ docs/tracking.md).
 
 A flow's step that calls someone, whoever places it (docs/decisions/0441-calls-in-the-flows.md).
 
-- **Database work** (`src/domain/calls/`): `calls` (the writes), `placing-calls` (each minute's work: read back, then place), `call-tasks` (what the calls leave Care)
+- **Database work** (`src/domain/calls/`): `calls` (the writes), `placing-calls` (each minute's work: read back, then place), `call-tasks` (what the calls leave Care), `test-calls` (a call's words tried on one of the team, and what came of it)
 - **Rules** (`src/policy/`): `calls` (what a call can come to, its answers, and which are tried again)
-- **Routes** (`src/routes/`): `hooks/calls`
+- **Routes** (`src/routes/`): `hooks/calls`, `ops/call-words`, `ops/call-tests`
 - **Tests:** `test/worker/calls/`, `test/node/policy/calls.test.ts`
 
 ### Ops' own work
