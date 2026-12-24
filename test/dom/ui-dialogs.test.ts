@@ -29,12 +29,14 @@ describe("a sheet", () => {
     const still = /class="([^"]*)"/.exec(sheet({ rises: false }))?.[1] ?? "";
     expect(rising.split(" ").length).toBe(still.split(" ").length + 1);
     // The guard is the base stylesheet's, for every animation in the apps.
-    expect(css("base.css")).toMatch(/prefers-reduced-motion: reduce[\s\S]*animation: none !important/);
+    expect(css("base.css")).toMatch(
+      /prefers-reduced-motion: reduce[\s\S]*animation: var\(--less-motion, none\) !important/,
+    );
   });
 
-  it("sits at the foot of the column, over the boards' ink let thin enough to keep the page in sight", () => {
+  it("sits at the foot of the column, over a dark thin enough to keep the page in sight", () => {
     expect(css("sheet.module.css")).toMatch(/justify-content: flex-end/);
-    expect(css("sheet.module.css")).toMatch(/::backdrop \{\s*background: var\(--sheet-scrim\)/);
+    expect(css("sheet.module.css")).toMatch(/::backdrop \{\s*background: var\(--scrim\)/);
   });
 });
 

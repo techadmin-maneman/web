@@ -46,6 +46,8 @@
 
   /* The head and what follows it fill the window's height, so a foot stays at its foot. */
   .drawer[open] {
+    --less-motion: var(--fade);
+
     display: flex;
     flex-direction: column;
     transform: none;
@@ -66,7 +68,7 @@
 
   /* The page stays in view, dimmed a little, so the drawer reads as on top of it. */
   .drawer::backdrop {
-    background: var(--hero-scrim);
+    background: var(--scrim);
   }
 
   .drawer:focus {

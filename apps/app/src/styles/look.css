@@ -173,7 +173,7 @@ body {
  * screen beneath it rather than the dark it stands on. The ground rises with the sheet.
  */
 dialog[open] {
-  background: var(--sheet-scrim);
+  background: var(--scrim);
 }
 
 dialog::backdrop {
@@ -185,7 +185,7 @@ dialog::backdrop {
   dialog[open] {
     --local-scrim-reach: 100vmax;
 
-    box-shadow: 0 0 0 var(--local-scrim-reach) var(--sheet-scrim);
+    box-shadow: 0 0 0 var(--local-scrim-reach) var(--scrim);
   }
 }
 

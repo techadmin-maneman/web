@@ -75,7 +75,7 @@
   }
 
   .frame::backdrop {
-    background: var(--sheet-scrim);
+    background: var(--scrim);
   }
 
   /*
@@ -91,6 +91,8 @@
   }
 
   .rises[open] {
+    --less-motion: var(--fade);
+
     transform: none;
   }
 

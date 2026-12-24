@@ -28,7 +28,7 @@
   }
 
   .frame::backdrop {
-    background: var(--sheet-scrim);
+    background: var(--scrim);
   }
 
   @media (min-width: 761px) {
@@ -113,7 +113,7 @@
     margin: 0 auto;
     padding: var(--sp-8) var(--sp-12);
     border-radius: var(--radius-control);
-    background: var(--sheet-scrim);
+    background: color-mix(in srgb, var(--ink-night) 72%, transparent);
     font-size: var(--fs-14);
     line-height: var(--lh-145);
     text-align: center;
@@ -165,7 +165,7 @@
     top: calc(var(--sp-8) + var(--sp-2) + env(safe-area-inset-top));
     left: calc(var(--sp-8) + var(--sp-2));
     border-radius: var(--radius-control);
-    background: var(--sheet-scrim);
+    background: color-mix(in srgb, var(--ink-night) 72%, transparent);
     color: var(--on-ink);
   }
 

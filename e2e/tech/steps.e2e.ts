@@ -415,7 +415,7 @@ test.describe("with motion", () => {
       return { name: style.animationName, duration: style.animationDuration, curve: style.animationTimingFunction };
     });
     expect(motion.name).not.toBe("none");
-    expect(motion.duration).toBe("0.3s");
+    expect(motion.duration).toBe("0.16s");
     expect(motion.curve).toBe("cubic-bezier(0.22, 0.61, 0.36, 1)");
 
     // "Nothing animates while capturing."

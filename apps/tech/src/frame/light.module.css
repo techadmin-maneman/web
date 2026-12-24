@@ -98,7 +98,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .noSignal {
-    animation: fade-in var(--duration-toast) var(--ease-house);
+    animation: fade-in var(--duration-quick) var(--ease-house);
   }
 }
 

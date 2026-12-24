@@ -13,6 +13,11 @@
 @layer base, ui;
 
 @layer base {
+  @property --less-motion {
+    syntax: "*";
+    inherits: false;
+  }
+
   *,
   *::before,
   *::after {
@@ -385,7 +390,26 @@
 
   /* The page behind a dialog that says nothing of its own, as dark as behind a sheet. */
   dialog::backdrop {
-    background: var(--sheet-scrim);
+    background: var(--scrim);
+  }
+
+  /* The one fade, opacity alone. A module's own keyframes are renamed, so a part names this one through --fade. */
+  @keyframes mm-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes mm-dim {
+    to {
+      opacity: var(--off-opacity);
+    }
+  }
+
+  :root {
+    --less-motion: initial;
+    --fade: mm-fade var(--duration-quick) var(--ease-house);
+    --dim: mm-dim calc(var(--duration-dim) / 2) var(--ease-house) infinite alternate;
   }
 
   /*
@@ -410,12 +434,16 @@
     outline: none;
   }
 
-  /* Nothing moves for someone who has asked for less motion (docs/prompts/phase2-frontend.md, "Motion"). */
+  /*
+   * Nothing moves for someone who has asked for less motion (docs/prompts/phase2-frontend.md, "Motion"). A part that
+   * would slide or turn may name what it does instead in --less-motion, which its children do not take: a fade, or a
+   * spinner's dimming.
+   */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after {
-      animation: none !important;
+      animation: var(--less-motion, none) !important;
       transition: none !important;
     }
   }
