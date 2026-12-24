@@ -66,6 +66,23 @@ export const withRoom = {
   ],
 } satisfies OpsReply<"/api/stock">;
 
+export const SENT = {
+  consumable_code: "solvent",
+  from: "central",
+  to: ROOM,
+  sent_at: "2027-09-20T06:00:00.000Z",
+  sent_by: "ops@maneman.in",
+};
+
+/** Two transfers of solvent on their way to the stockroom. */
+export const ON_THE_WAY = {
+  ...withRoom,
+  in_transit: [
+    { ...SENT, id: "tr-1", quantity: 200 },
+    { ...SENT, id: "tr-2", quantity: 50 },
+  ],
+} satisfies OpsReply<"/api/stock">;
+
 export const CLIPPER = {
   code: "clipper",
   name: "Cordless clipper",

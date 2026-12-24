@@ -12,12 +12,14 @@ import {
   CLIPPER,
   heldRow,
   NO_DEMAND,
+  ON_THE_WAY,
   onHand,
   open,
   openRow,
   posted,
   recording,
   ROOM,
+  SENT,
   showBy,
   showView,
   viewTabs,
@@ -531,22 +533,6 @@ test("keeps a stockroom open while it still holds stock, and says to empty it", 
   await expect(record).toContainText(stockPlaces.errors.active);
   await expect(record).not.toContainText(stockPlaces.closing.awaited);
 });
-
-const SENT = {
-  consumable_code: "solvent",
-  from: "central",
-  to: ROOM,
-  sent_at: "2027-09-20T06:00:00.000Z",
-  sent_by: "ops@maneman.in",
-};
-
-const ON_THE_WAY = {
-  ...withRoom,
-  in_transit: [
-    { ...SENT, id: "tr-1", quantity: 200 },
-    { ...SENT, id: "tr-2", quantity: 50 },
-  ],
-} satisfies OpsReply<"/api/stock">;
 
 test("keeps what is on its way to the page on a narrow screen, where from beneath where to", async ({ page }) => {
   await open(page, { "GET /api/stock": json(ON_THE_WAY) });
