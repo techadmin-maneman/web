@@ -65,7 +65,7 @@ const LIGHT_PAIRINGS: readonly Pairing[] = [
   { text: "--ink-500", ground: "--placeholder", where: "the map’s line beneath its pin" },
   { text: "--ink-900", ground: "--placeholder", where: "the map’s pin" },
   { text: "--white-000", ground: "--camera-700", where: "the camera’s view when it will not open" },
-  { text: "--mist-300", ground: "--camera-900", where: "the camera’s count, its lines beneath, Saved on phone" },
+  { text: "--mist-300", ground: "--camera-900", where: "the camera’s count, its lines beneath" },
 ];
 
 /** The roles the new look gives the shared parts, each as the brief's colour it takes. */

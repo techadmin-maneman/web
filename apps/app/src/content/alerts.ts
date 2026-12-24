@@ -22,7 +22,8 @@ type Alert = ClientAlert;
 
 interface AlertWords {
   readonly title: string;
-  readonly line: string;
+  /** What the title does not say, where there is anything. */
+  readonly line?: string;
   /** Where it opens when it is about no visit. */
   readonly page: string;
 }
@@ -30,56 +31,55 @@ interface AlertWords {
 const PAYMENTS = "/profile/payments";
 
 export const ALERTS: Readonly<Record<string, AlertWords | undefined>> = {
-  tryon_result: { title: "Your try-on is ready", line: "See the look on your own photo.", page: "/photos" },
+  tryon_result: { title: "Your try-on is ready", page: "/photos" },
   consultation_confirmation: {
     title: "Demo booked",
-    line: "We confirm the exact hour on WhatsApp the day before.",
+    line: "Exact hour on WhatsApp the day before.",
     page: "/visits",
   },
-  visit_reminder: { title: "Your visit is tomorrow", line: "See when your technician arrives.", page: "/visits" },
+  visit_reminder: { title: "Your visit is tomorrow", page: "/visits" },
   /** The reminder, while a question is left to answer: its WhatsApp message's words. */
   hair_questions: {
     title: "Your visit is tomorrow",
-    line: "A few questions help your technician prepare.",
+    line: "Answer a few questions.",
     page: "/questions",
   },
-  payment_receipt: { title: "Payment received", line: "Your receipt is in Payments.", page: PAYMENTS },
-  nothing_to_pay: { title: "Nothing to pay", line: "Your visit is covered.", page: "/visits" },
-  link_paid: { title: "Payment received", line: "Thank you. Your receipt is in Payments.", page: PAYMENTS },
-  upi_received: { title: "UPI payment received", line: "Your receipt is in Payments.", page: PAYMENTS },
-  reschedule_confirmation: { title: "Your visit has moved", line: "The new time is on the visit.", page: "/visits" },
+  payment_receipt: { title: "Payment received", page: PAYMENTS },
+  nothing_to_pay: { title: "Nothing to pay", page: "/visits" },
+  link_paid: { title: "Payment received", page: PAYMENTS },
+  upi_received: { title: "UPI payment received", page: PAYMENTS },
+  reschedule_confirmation: { title: "Your visit has moved", page: "/visits" },
   cancel_confirmation: { title: "Visit cancelled", line: "Any refund shows in Payments.", page: "/visits" },
   visit_cancelled: {
     title: "We had to cancel your visit",
     line: "We’ll message you to book another time.",
     page: "/visits",
   },
-  visit_moved: { title: "We moved your visit", line: "The new time is on the visit.", page: "/visits" },
-  move_proposed: { title: "Can we move your visit?", line: "Accept the new time, or pick another.", page: "/visits" },
+  visit_moved: { title: "We moved your visit", page: "/visits" },
+  move_proposed: { title: "Can we move your visit?", page: "/visits" },
   arrival_notice: { title: "Your technician is at your door", line: "They’ll wait a few minutes.", page: "/" },
-  no_show_decided: { title: "About the visit we missed", line: "See what happens next.", page: "/visits" },
-  no_show_dispute_ruled: { title: "Your dispute has an answer", line: "See it on the visit.", page: "/visits" },
+  no_show_decided: { title: "We’ve decided on your missed visit", page: "/visits" },
+  no_show_dispute_ruled: { title: "Your dispute has an answer", page: "/visits" },
   booking_refunded: { title: "Refund started", line: `Banks take ${REFUND_TAKES}.`, page: PAYMENTS },
   fit_refunded: { title: "Refund started", line: `${REFUND_TAKES}.`, page: PAYMENTS },
-  custom_order_paid: { title: "Payment received", line: "Your receipt is in Payments.", page: PAYMENTS },
-  custom_order_refunded: { title: "Your refund is on its way", line: "It shows in Payments.", page: PAYMENTS },
-  next_service_reminder: { title: "Your next service is due", line: "Book it when it suits you.", page: "/" },
+  custom_order_paid: { title: "Payment received", page: PAYMENTS },
+  custom_order_refunded: { title: "Your refund is on its way", page: PAYMENTS },
+  next_service_reminder: { title: "Your next service is due", page: "/" },
   friend_fitted: {
     title: "Your friend was fitted",
     line: "Your free service visits are on their way.",
     page: "/rewards",
   },
   friend_credited: { title: "Free service visits added", line: "They’re applied when you book.", page: "/rewards" },
-  referral_rejected: { title: "About your invite", line: "See Rewards for why.", page: "/rewards" },
-  credits_expiring: { title: "Free service visits ending soon", line: "Use them before they end.", page: "/rewards" },
+  referral_rejected: { title: "Free service visits not added", page: "/rewards" },
+  credits_expiring: { title: "Free service visits ending soon", page: "/rewards" },
   launch_alert: { title: "We’re in your city", line: "Book a free demo.", page: "/" },
-  deletion_rejected: { title: "About your deletion request", line: "See Account for why.", page: "/profile/account" },
+  deletion_rejected: { title: "We didn’t delete your account", page: "/profile/account" },
   concern_received: {
     title: "We have your concern",
-    line: "We’ll reply here and on WhatsApp.",
     page: "/visits/issues",
   },
-  concern_answered: { title: "Your concern has an answer", line: "See it in your issues.", page: "/visits/issues" },
+  concern_answered: { title: "Your concern has an answer", page: "/visits/issues" },
   recall_notice: {
     title: "We’re replacing your hair patch",
     line: "At no cost. We’ll call you to set a day.",
@@ -87,11 +87,11 @@ export const ALERTS: Readonly<Record<string, AlertWords | undefined>> = {
   },
   consultation_follow_up: {
     title: "After your demo",
-    line: "Book your first fit when you’re ready.",
+    line: "Book your first fit.",
     page: "/",
   },
-  fit_aftercare: { title: "Caring for your hair patch", line: "What to do in the first days.", page: "/" },
-  own_patch_care: { title: "Caring for your hair patch", line: "How to look after it.", page: "/" },
+  fit_aftercare: { title: "Caring for your hair patch", page: "/" },
+  own_patch_care: { title: "Caring for your hair patch", page: "/" },
   first_check_in: {
     title: "How is your hair patch?",
     line: "Tell us if anything is off.",
@@ -104,17 +104,16 @@ export const ALERTS: Readonly<Record<string, AlertWords | undefined>> = {
   },
   sign_off_asked: {
     title: "Sign off your fit",
-    line: "Check the fit, then sign off.",
     page: "/",
   },
   fit_approval_asked: {
     title: "Approve your hair patch",
-    line: "Approve and pay before it’s fitted.",
+    line: "Pay before it’s fitted.",
     page: "/",
   },
   own_patch_asked: {
     title: "Your own hair patch",
-    line: "Read one line and agree before we start.",
+    line: "Agree before we start.",
     page: "/",
   },
 };
@@ -124,16 +123,14 @@ const UPDATES = {
   on_the_way: {
     title: "Your technician is on the way",
     line: (minutes: number | null) =>
-      keptWhole(minutes === null ? "On the way to you." : `Arriving in about ${String(minutes)} minutes.`),
+      minutes === null ? undefined : keptWhole(`Arriving in about ${String(minutes)} minutes.`),
   },
   running_late: {
     title: "Your technician is running late",
     line: (minutes: number | null) =>
-      keptWhole(
-        minutes === null ? "Sorry for the wait." : `About ${String(minutes)} minutes late. Sorry for the wait.`,
-      ),
+      minutes === null ? undefined : keptWhole(`About ${String(minutes)} minutes late.`),
   },
-  at_the_gate: { title: "Your technician is at the gate", line: () => "At your door in a minute or two." },
+  at_the_gate: { title: "Your technician is at the gate", line: () => undefined },
 } as const;
 
 /**
@@ -149,24 +146,27 @@ const ON_THEIR_PAGE: ReadonlySet<string> = new Set([
   "hair_questions",
 ]);
 
-/** An alert's title and line, and the page it opens. */
-export function alertWords(alert: Alert): { title: string; line: string; to: string } {
+/** An alert's title, its line where it has one, and the page it opens. */
+export function alertWords(alert: Alert): { title: string; line: string | undefined; to: string } {
   const visit = alert.visit_id === null || ON_THEIR_PAGE.has(alert.kind) ? null : `/visits/${alert.visit_id}`;
   if (alert.kind === "technician_update") {
     const update = UPDATES[alert.update?.kind ?? "on_the_way"];
     return { title: update.title, line: update.line(alert.update?.minutes ?? null), to: "/" };
   }
   // A kind newer than this build reads as the push does, and opens the inbox.
-  const words = ALERTS[alert.kind] ?? { title: alerts.pushed.title, line: alerts.pushed.line, page: "/alerts" };
+  const words: AlertWords = ALERTS[alert.kind] ?? {
+    title: alerts.pushed.title,
+    line: alerts.pushed.line,
+    page: "/alerts",
+  };
   return { title: words.title, line: words.line, to: visit ?? words.page };
 }
 
 export const alerts = {
   today: "Today",
   earlier: "Earlier",
-  none: ["Nothing yet", "Updates on visits, issues and payments."] as const,
+  none: ["Nothing yet"] as const,
   /** Beneath the list, where the same updates' WhatsApp messages are chosen. */
-  whatsapp: "Also on WhatsApp. Choose which in",
   privacy: "Privacy and messages",
   unread: "New",
   /** A push whose alert could not be read, or was shown already. */

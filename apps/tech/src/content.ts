@@ -45,10 +45,6 @@ export const signIn = localised({
   /** "Resend in 0:24" */
   resendIn: (seconds: number) =>
     `Resend in ${String(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, "0")}`,
-  // Neither file draws the app opened from the home screen. An
-  // installed iPhone app has its own cookie jar, so the first sign-in inside it
-  // is a second one and looks like the account has gone (ADR 0053's update).
-  installed: "Sign in here once, then use the home-screen app.",
   notRegistered: "Number not registered?",
   callOps: "Call ops.",
 } as const);
@@ -99,7 +95,6 @@ export const today = localised({
   comeThisEvening: "Jobs come this evening",
   /** Yesterday's jobs not yet closed, as a card at the top: their work can still be finished and sent. */
   leftOpen: (time: string, who: string) => `Still open from yesterday · ${time} · ${who}`,
-  leftOpenBody: "Finish it and send it.",
   /** A visit with steps ops sent back, from whatever day, until they are done again (docs/decisions/0246-closed-and-sent-back.md). */
   toFix: (count: number) => (count === 1 ? "Ops couldn’t accept a step" : `Ops couldn’t accept ${String(count)} steps`),
   toFixBody: (who: string, steps: readonly string[]) => `${who} · ${listed(steps)}. Tap to fix.`,
@@ -114,9 +109,6 @@ export const today = localised({
   },
   offline: {
     title: "No signal",
-    body: "Today’s jobs and cards are on the phone.",
-    /** On a job's step: what the technician does is kept, and goes once the signal is back. */
-    step: "Saved on the phone. Sends when you’re back online.",
     /** At the top of every screen while there is no signal (../frame/Banners.tsx). */
     bar: "No signal · your work is saved on this phone",
   },
@@ -186,7 +178,6 @@ export const me = localised({
   /** The sheet before signing out, which wipes the phone. */
   sheet: {
     title: "Sign out?",
-    uploaded: "Everything is uploaded.",
     /** Work on the phone not yet sent, which signing out would lose: "5 uploads will be lost." */
     lost: (count: number) => `${String(count)} ${count === 1 ? "upload" : "uploads"} will be lost.`,
     /** Where the phone's store has stopped, so what is still on it is not known. */
@@ -294,7 +285,6 @@ export const queue = localised({
   },
   /** Beneath the title: how many jobs still have work on the phone. */
   jobsWaiting: (count: number) => `${String(count)} waiting`,
-  noneWaiting: "None waiting",
   /** A set's row, as the prototype heads it: whose, and which, "Rohit M. · before photos". */
   setOf: (who: string, phase: string) => `${who} · ${phase}`,
   phasesAfter: { before: "before photos", after: "after photos" },
@@ -325,7 +315,6 @@ export const queue = localised({
       if (actions > 0) held.push(counted(actions, "action", "actions"));
       return `This deletes ${held.join(" and ")} from this phone.`;
     },
-    body: "They never reach us. Tell ops if the client should hear about it.",
     keep: "Keep them",
     delete: "Delete them",
   },
@@ -440,12 +429,6 @@ export const interrupted = localised({
   /** From a push, which names no one: given to another technician, or called off. */
   reassignedOf: (name: string) => `${name}’s visit was given to another technician`,
   reassigned: (job: string) => `${job}: given to another technician`,
-  /** When ops did it, where the API says; and, where the phone recorded any of it, that it is kept. */
-  cancelledAt: (time: string | null) => (time === null ? "Ops cancelled this visit." : `Ops cancelled it at ${time}.`),
-  reassignedAt: (time: string | null) =>
-    time === null ? "Ops gave this visit to another technician." : `Ops reassigned it at ${time}.`,
-  closedBody: "This visit was closed.",
-  kept: "What you recorded is kept on this phone, in Pending uploads.",
   today: "Back to Today",
 } as const);
 
@@ -571,7 +554,6 @@ export const job = localised({
   // The board draws what changed on the queue alone.
   changed: {
     title: "This job changed",
-    body: "Nothing more can be sent for it.",
   },
   locked: {
     title: "Not yet",
@@ -579,7 +561,6 @@ export const job = localised({
     opens: opensAt,
     /** A past visit's card, locked again the day after it: a step ops sent back is still put right from it. */
     pastTitle: "Details closed",
-    past: "A visit’s client details close the day after it.",
   },
   // The client block, headed as the prototype heads it for each kind of visit.
   profileTitle: "Hair profile",
@@ -628,15 +609,12 @@ export const notHome = localised({
     action: "Check in",
     opensAt: (time: string) => `Check-in opens at ${time}.`,
     noPosition: "This phone won’t give its position. Check its permissions, then tap again.",
-    // An address Google could not place at all has no pin: the check-in records the time alone.
-    noPin: "No map pin: the check-in records the time only.",
   },
   failed: {
     title: "Check-in failed",
     away: (km: string) => `You are ${km} from the address.`,
     // An address with no coordinates has none (ADR 0036).
     unmeasured: "We couldn’t measure how far you are from the address.",
-    body: "Go to the door and tap again. Still refused? Call ops.",
     action: "Try again",
   },
   /** At the door, after the check-in. */
@@ -672,8 +650,6 @@ export const notHome = localised({
     note: "Note for ops (optional)",
     waitFirst: "Available when the wait ends",
     evidenceFirst: "Call and take the door photo first",
-    /** Beside Close as no-show once it can. */
-    ready: "The wait is over",
     close: "Close as no-show",
     theClient: "the client",
   },
@@ -687,8 +663,6 @@ export const notHome = localised({
   confirm: {
     title: "Close as a no-show?",
     prepaid: (who: string) => `${who} is prepaid. Ops decide on the charge.`,
-    // Nothing was paid ahead, so there is nothing to keep: free, or paid at the visit.
-    bodyNothingPaid: "Close only if no one has answered.",
     yes: "Close as no-show",
     no: "Not yet",
   },
@@ -759,7 +733,6 @@ export const capture = localised({
   /** "1 of 5 · front": the shot being taken, its angle in lower case as the prototype writes it. */
   taking: (shot: number, angle: string) => `${String(shot)} of 5 · ${angle}`,
   close: "Close",
-  saved: "Saved on phone",
   /** Compare: the last visit's after photograph before the visit, this visit's before one after it. */
   compareWith: { before: "Compare with last visit", after: "Compare with today’s before" },
   /** "Compare with 12 Oct, Imran": the visit before photographs are set beside. */
@@ -793,8 +766,6 @@ export const capture = localised({
   blank: "That photo came out blank. Take it again.",
   // A camera that will not open does not stop the job: the set goes without its photographs, and ops look at it.
   withoutPhotos: "Continue without photos",
-  opsTold: "Ops are told the photos are missing.",
-  done: "All five are on the phone.",
   finish: "Done",
   // The board draws no set the API refused.
   refusedPhotos: (angles: readonly string[]) =>
@@ -855,7 +826,6 @@ export const steps = localised({
     // The board draws four steppers and no way to record a fifth consumable.
     add: "Add item",
     addOne: (name: string) => `Add ${name}`,
-    none: "None used",
     // The console holds no consumables yet (docs/decisions/0087-consumables-and-stock.md).
     nothingOffered: "No consumables to record. Tell ops if you used any.",
     /** Less than the service expects, or nothing at all on a visit that always uses something: why, for ops. */
@@ -882,8 +852,6 @@ export const steps = localised({
     body: {
       prepaid: "The visit closes and the client is refunded in full.",
       credit: "The visit closes and the client gets the free visit back.",
-      free: "The visit closes.",
-      at_visit: "The visit closes.",
     },
     /** Where a demo changed into the service has its payment link out, not paid. */
     linkCloses: "The visit closes. The payment link closes with it.",
@@ -915,7 +883,6 @@ export const steps = localised({
     free: "Free, with their free visit",
     payment: "Payment",
     byLink: "By link, when they agree",
-    accepts: "The client accepts our care line and the price in their app before you start.",
     change: "Change to a service",
     changing: "Changing…",
     dismiss: "Close",
@@ -957,8 +924,6 @@ export const steps = localised({
     /** "Your next visit is at 11:30 am"; past the day's end with none after it, that they may be late. */
     late: (next: string | null) =>
       next === null ? "You may be late for your next visit" : `Your next visit is at ${next}`,
-    lateLine: (next: string | null) => (next === null ? "Ops will be told." : "Ops will be told you may be late."),
-    accepts: "The client accepts the price in their app before you start it.",
     waiting: "waiting for the client to accept",
     agreed: "the client agreed",
     booked: "booked with the visit",
@@ -1007,7 +972,6 @@ export const steps = localised({
       action: "Can’t fit today",
       title: "Can’t fit today",
       why: "Why?",
-      body: "The visit closes as not fitted. Ops rebook it.",
       close: "Close and tell ops",
       /** Above the close while it waits for a reason, as a step's foot says what is missing. */
       pickFirst: "Pick a reason",
@@ -1066,10 +1030,7 @@ export const steps = localised({
   outcome: {
     /** What the close leaves on the client's record, for whoever takes their next visit. */
     nextNote: "Note for the next technician",
-    /** Under the note: where it shows. */
-    nextNoteWhere: "Shown on this client’s next job.",
     alert: "Alert for every visit",
-    notePlaceholder: "What should the next technician know?",
     // At a service visit, the client's own days to their next one (docs/decisions/0429-a-clients-own-service-interval.md).
     nextService: "Next service",
     daysFromNow: "Days from now",
@@ -1128,7 +1089,6 @@ export const steps = localised({
     kinds: PATCH_NAMES,
     fitted: "Fitted",
     lastService: "Last service",
-    datesHint: "Leave a date empty if they don’t know it.",
   },
 } as const);
 
@@ -1143,9 +1103,7 @@ export const closeOut = localised({
   },
   /** "Rohit M. · service visit · done", beneath the heading; without the name where the card no longer has it. */
   sub: (who: string, kind: string, result: string) => [who, kind, result].filter((part) => part !== "").join(" · "),
-  outcomes: { done: "done", partial: "partly done", no_show: "no-show" },
-  /** The same for one closed before its outcome. */
-  early: { not_fitted: "not fitted", not_serviced: "not serviced" },
+  outcomes: { done: "done", partial: "partly done" },
   /** A patch too worn to service, and what the close gives back by how the visit was paid; nothing for one unpaid. */
   cannotService: "Can’t be serviced",
   givenBack: { prepaid: "Refunded in full", credit: "Free visit given back", free: null, at_visit: null },
@@ -1255,7 +1213,6 @@ export const closeOut = localised({
     sure: {
       /** "Send Rohit M. a link for Rs. 9,000?" */
       title: (who: string, amount: string) => `Send ${who} a link for ${amount}?`,
-      body: "They get it on WhatsApp now.",
       no: "Not now",
     },
     said: {
@@ -1300,7 +1257,6 @@ export const closeOut = localised({
   lastJob: "Back to today",
   // The evidence chain's close: the evidence summary, and what happens to it.
   noShow: {
-    ops: "This goes to ops.",
     checkedIn: "Checked in",
     /** "9:27 am · 40 m away", or the time alone where nothing was measured. */
     checkedInAt: (time: string, distance: string | null) => (distance === null ? time : `${time} · ${distance} away`),
@@ -1365,7 +1321,6 @@ export const oneVisit = localised({
   // Ops offer no hair system for the visit's day, so there is nothing to choose from.
   noProducts: "No hair patch offered for this visit. Speak to ops.",
   chooseFirst: "Choose the hair patch, or mark it declined",
-  declinedNote: "Nothing is fitted. The visit ends as a free demo.",
   /** When the chosen hair system is fitted: today, or another day ops book (docs/decisions/0247-the-steps-left.md). */
   when: "When",
   fitToday: "Fit today",
@@ -1389,7 +1344,6 @@ export const oneVisit = localised({
   /** Closing as done on a phone that does not know the client's choice, from a card kept by an earlier build. */
   closeNote: "Closing sends the payment link, or ends a declined visit as a free demo.",
   payment: "Payment",
-  linkSent: "Link texted to the client",
   linkPaid: "Paid",
   /**
    * A discount code the client gives the technician before the link goes (docs/decisions/0108-discount-codes.md).
@@ -1597,10 +1551,10 @@ export const alerts = localised({
   dayAheadSub: (hour: number) =>
     `At ${String(hour % 12 === 0 ? 12 : hour % 12)} ${hour < 12 ? "am" : "pm"}, the next day’s jobs`,
   kinds: {
-    time_to_leave: { label: "Time to leave", sub: null },
-    day_ahead: { label: "Day ahead", sub: null },
-    job_changes: { label: "Job changes", sub: "Moved, cancelled or reassigned" },
-    running_over: { label: "Running over", sub: "When a visit will make you late for the next" },
+    time_to_leave: "Time to leave",
+    day_ahead: "Day ahead",
+    job_changes: "Job changes",
+    running_over: "Running over",
   },
   settingFailed: "Not saved. Try again with signal.",
   /** Notifications on this phone, beneath Send me: asked for once the technician taps. */
@@ -1646,19 +1600,14 @@ export const alerts = localised({
 /** Guides, from Me: each kind of visit's steps, and each task read alone (./guides/GuidesScreen.tsx). */
 export const guides = localised({
   title: "Guides",
-  kinds: "4 visit types",
   /** "6 steps" */
   steps: (count: number) => counted(count, "step", "steps"),
-  /** What each step is, beneath its name; a step of tasks lists them instead. */
+  /** What a step is, beneath its name, where the name does not say it; a step of tasks lists them instead. */
   what: {
     before_photos: "Front, top, left, right, hair",
-    tasks: "",
     hair_profile: "Norwood stage and base",
     hair_system: "Scan the new hair patch",
-    consumables: "Record what you used",
     after_photos: "Same 5 shots",
-    sign_off: "The client checks the fit and signs",
-    outcome: "Result and close",
   },
   /** A consultation's outcome, which asks whether the client goes ahead with a fit, and sends no link of its own. */
   consultationOutcome: "Going ahead or not",
@@ -1673,7 +1622,6 @@ export const guides = localised({
 
 /** The client's sign-off of a fit (docs/decisions/0254-client-signs-off-the-fit.md), its step and the decline's sheet. */
 export const signOff = localised({
-  intro: "The client checks the fit, then signs in their app.",
   ask: "Ask for sign-off",
   askAgain: "Fixed. Ask again",
   waiting: "Waiting for the client’s sign-off",
@@ -1787,7 +1735,6 @@ export const options = localised({
   /** The consultation's Options step: the products with their prices, and the client's pick marked. */
   prices: "Products and prices",
   inclGst: "Incl. GST",
-  markPick: "Mark the client’s pick.",
   pricesFailed: "Prices didn’t load.",
   looksTitle: "Their looks",
   /** A look's description for a screen reader: "Look made 20 Sep". */

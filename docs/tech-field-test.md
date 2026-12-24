@@ -79,19 +79,18 @@ The price is one extra sign-in: the home-screen app is a separate app with its o
 3. Close Safari completely.
 4. Open the new **Mane Man** icon from the home screen.
 5. It should open with **no Safari address bar and no browser buttons at all** — just the app.
-6. It should show **Sign in**, and underneath it a line beginning **"This is the app on your home screen."**
+6. It should show **Sign in**.
 7. Sign in again: the ten digits, **Get code**, the six digits, **Sign in**.
 8. From now on, **use this icon and not Safari** for the whole day.
 
-| Question                                                                                        | Write it here |
-| ----------------------------------------------------------------------------------------------- | ------------- |
-| Was **Add to Home Screen** in the share sheet? (yes / no)                                       |               |
-| Did the icon look like the Mane Man mark, or like a screenshot of the page?                     |               |
-| Did it open with no address bar? (yes / no — if no, stop and tell the developers)               |               |
-| Did it ask you to sign in again?                                                                |               |
-| Did you see the line "This is the app on your home screen"? Write down what the rest of it says |               |
-| Did the second code arrive as quickly as the first? How many seconds                            |               |
-| Does the gold button at the bottom sit clear of the thin bar along the screen's bottom edge?    |               |
+| Question                                                                                     | Write it here |
+| -------------------------------------------------------------------------------------------- | ------------- |
+| Was **Add to Home Screen** in the share sheet? (yes / no)                                    |               |
+| Did the icon look like the Mane Man mark, or like a screenshot of the page?                  |               |
+| Did it open with no address bar? (yes / no — if no, stop and tell the developers)            |               |
+| Did it ask you to sign in again?                                                             |               |
+| Did the second code arrive as quickly as the first? How many seconds                         |               |
+| Does the gold button at the bottom sit clear of the thin bar along the screen's bottom edge? |               |
 
 After this, ops check the technician's phones on board D3 and write down what they see:
 
@@ -197,7 +196,7 @@ Do this at every building, and pay attention to the three conditions below.
 1. Tap **Start job**.
 2. You should see **Before photos**, a live picture, **0 of 5**, and the word **Front**.
 3. Tap **Capture** five times, following the label each time.
-4. You should see **1 of 5**, **2 of 5** and so on, and after the fifth, **All five are on the phone.**
+4. You should see **1 of 5**, **2 of 5** and so on, and after the fifth, **5 of 5**.
 5. Tap **Done**.
 
 ### In bright sun

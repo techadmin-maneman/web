@@ -62,7 +62,7 @@ function carriedOver(moving: MoveTerms): string | null {
 /** What a change inside the notice takes, where it takes anything. */
 type Charged = Exclude<AtStake, { readonly kind: "nothing" }>;
 
-/** "Less than 24 hours away: moving or cancelling costs Rs. 1,180 including GST (Rs. 1,000 + Rs. 180 GST)." */
+/** "Under 24 hours away, it costs Rs. 1,180 including GST (Rs. 1,000 + Rs. 180 GST)." */
 function InsideNotice({ stake, hours }: { stake: Charged; hours: number }) {
   const copy = booking.pay.insideNotice;
   if (stake.kind === "credit") return copy.credit(hours);
@@ -76,7 +76,7 @@ function InsideNotice({ stake, hours }: { stake: Charged; hours: number }) {
   );
 }
 
-/** "Free to move or cancel until 9 am, Fri 2 Oct.", and what a change costs after that. */
+/** "Free until 9 am, Fri 2 Oct.", and what a change costs after that. */
 function FreeUntil({ hold, stake }: { hold: Hold; stake: Charged }) {
   const copy = booking.pay;
   const when = copy.freeUntil(`${indiaClock(hold.free_until)}, ${shortDate(indiaDate(hold.free_until))}`);
@@ -119,7 +119,7 @@ function ChangeLine({ hold }: { hold: Hold }) {
 }
 
 /**
- * Changing your plans: what a visit moved in place keeps, where the review's facts have not said it, then, on a line,
+ * Moving or cancelling: what a visit moved in place keeps, where the review's facts have not said it, then, on a line,
  * until when a change is free, and what it costs. `late`: the visit is already inside its notice.
  */
 function ChangingPlans(props: { hold: Hold; moving: MoveTerms | undefined; stake: AtStake; late: boolean }) {
@@ -449,12 +449,6 @@ export function PayStep(
         onChangeAddress={moving === undefined ? props.onChangeAddress : undefined}
       />
       {hold.type === "first_fit" && !inPlace && <p className={styles.line}>{booking.pay.guarantee}</p>}
-      {!paysNothing(hold) && (
-        <p className={styles.razorpay}>
-          <Icon d={CLIENT_ICONS.lock} size="sm" />
-          <span>{booking.pay.razorpay}</span>
-        </p>
-      )}
       {takesACode && (
         <CodeBox
           coded={{ price: hold.price, code: hold.discount?.code ?? null, listPrice: hold.discount?.list_price ?? null }}

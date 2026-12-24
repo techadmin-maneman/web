@@ -304,7 +304,6 @@ function Counting({
           )}
         </div>
       )}
-      {used.length === 0 && <p className={shared.note}>{copy.consumables.none}</p>}
       <WhyShort why={why} />
     </StepFrame>
   );

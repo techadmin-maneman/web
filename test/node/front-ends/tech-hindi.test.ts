@@ -10,7 +10,10 @@ import { hasHindi, readsHindi, toHindi } from "../../../apps/tech/src/lang/hindi
 import { speak } from "../../../apps/tech/src/lang/language.ts";
 import { localised, sayKnown, theirs } from "../../../apps/tech/src/lang/words.ts";
 import { taskFor } from "../../../apps/tech/src/visit/tasks.ts";
-import { CHECKLIST, LOST_REASONS, PARTIAL_REASONS } from "../../../src/config/job-sheet.ts";
+import { DATES } from "../../../packages/ui/date-words.ts";
+import { CLOSE } from "../../../packages/ui/words.ts";
+import { fullMonth, weekdayDate } from "../../../packages/web-kit/dates.ts";
+import { CHECKLIST, FAILURE_REASONS, LOST_REASONS, PARTIAL_REASONS } from "../../../src/config/job-sheet.ts";
 import { plain } from "./plain-text.ts";
 import catalog from "../../../design/tech-redesign/strings-hi.json" with { type: "json" };
 import app from "../../../apps/tech/src/lang/app-hi.json" with { type: "json" };
@@ -173,7 +176,16 @@ function stoppedLines(): string[] {
   const now = new Date("2026-11-12T06:00:00.000Z");
   const codes = ["superseded", "technician", "time", "status", "out_of_order", "not_today", "too_early_to_arrive"];
   const more = ["already_started", "photo_rejected", "stuck", "not_found", "already_closed", "piece_code", "old_piece"];
-  const last = ["product", "done", "reason", "invalid_request", "unknown", "a code not known"];
+  const last = [
+    "product",
+    "done",
+    "reason",
+    "photo",
+    "own_patch_not_accepted",
+    "invalid_request",
+    "unknown",
+    "a code not known",
+  ];
   const moved = [null, "2026-11-12T05:10:00.000Z", "2026-11-10T05:10:00.000Z"].map((at) => ({
     note: null,
     fields: ["technician"],
@@ -241,5 +253,38 @@ describe("the lines still in English", () => {
     const untold = inBoth().filter(([line, hindi]) => !sampled(line) && !readsHindi(hindi, [SAMPLE_NAME]));
     const english = [...new Set(untold.map(([line]) => spaced(line)))].sort();
     expect(listed().sort()).toEqual(english);
+  });
+});
+
+/** The units ops count stock in, which a screen writes after a figure. */
+const UNITS = ["strips", "sachets", "wipes", "pairs", "sheets"];
+
+/** What a screen shows from outside the catalog: the kit's calendar, why a hair patch failed, a unit, one tool to check. */
+function linesFromElsewhere(): string[] {
+  const months = Array.from({ length: 12 }, (_, at) => fullMonth(`2026-${String(at + 1).padStart(2, "0")}`));
+  const week = Array.from({ length: 7 }, (_, at) => weekdayDate(`2026-11-${String(at + 9).padStart(2, "0")}`));
+  const reasons = FAILURE_REASONS.map((reason) => reason.label);
+  return [...shown(DATES, []), CLOSE, ...months, ...week, ...reasons, ...UNITS, content.kit.tools.confirm(1, 0)];
+}
+
+describe("the app's own Hindi", () => {
+  // A line taken out of the app goes from its Hindi too: a key no screen shows is one nobody would ever read. The
+  // patterns are not held here, since the samples above do not write every shape they match.
+  it("words only lines the app can show", () => {
+    // A line begun in lower case inside another finds the key with its capital.
+    const lines = [...new Set([...everyLine(), ...linesFromElsewhere()])].map((line) => plain(line).toLowerCase());
+    const shows = (words: string): boolean => {
+      const parts = words.split(/\{\w+\}/).map((part) => part.toLowerCase());
+      return lines.some((line) => {
+        let from = 0;
+        return parts.every((part) => {
+          const at = line.indexOf(part, from);
+          from = at + part.length;
+          return at !== -1;
+        });
+      });
+    };
+    const words = [...Object.keys(app.strings), ...Object.keys(app.templates)];
+    expect(words.filter((each) => !shows(each))).toEqual([]);
   });
 });

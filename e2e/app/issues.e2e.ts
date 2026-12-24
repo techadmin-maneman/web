@@ -48,7 +48,6 @@ test("raises an issue about a visit, then updates it and says it is sorted, each
   await expect(page.getByText("It is worse at the left temple now.")).toBeVisible();
 
   await page.getByRole("button", { name: copy.page.sorted }).click();
-  await expect(page.getByText(copy.page.resolved)).toBeVisible();
   await expect(page.getByRole("button", { name: copy.page.again })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 

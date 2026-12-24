@@ -77,10 +77,11 @@ const whole = (ending: string): string => ending.replaceAll(" ", "\u00a0");
 
 /**
  * How the job closed, in a word: a one visit done once the client declined is a free consultation, and one whose fit
- * was booked for another day a consultation with the fit to book.
+ * was booked for another day a consultation with the fit to book. Nothing for a no-show, or one closed before its
+ * outcome: the heading says it.
  */
 function closedAs(job: Job, outcome: Outcome, queued: readonly Queued[], early: Early | null): string {
-  if (early !== null) return whole(copy.early[early]);
+  if (early !== null || outcome === "no_show") return "";
   if (outcome === "done" && declinedTheFit(job, queued)) return copy.freeConsultation;
   if (outcome === "done" && fitBookedLater(job, queued)) return copy.fitToBook;
   return copy.outcomes[outcome];
@@ -132,28 +133,25 @@ function Evidence({ job }: { job: Job }) {
   // no record of them here, and the close says only what the API knows.
   const keptHere = kept !== null && (kept.arrival !== null || kept.called !== null || photographed !== null);
   return (
-    <>
-      <dl className={classes(endsLook, shared.rows, styles.rows)}>
-        {checkedIn !== null && (
-          <Row
-            name={copy.noShow.checkedIn}
-            value={copy.noShow.checkedInAt(clock(checkedIn), distance === null ? null : metres(distance))}
-          />
-        )}
-        <Row name={copy.noShow.waited} value={copy.length(waited.hours, waited.minutes)} />
-        <Row name={copy.noShow.whatsApp} value={receiptOf(job)} />
-        {keptHere && job.client !== null && (
-          <Row name={copy.noShow.call} value={kept.called === null ? copy.noShow.notCalled : copy.noShow.noAnswer} />
-        )}
-        {keptHere && (
-          <Row
-            name={copy.noShow.doorPhoto}
-            value={copy.noShow.taken(photographed === null ? null : clock(new Date(photographed).toISOString()))}
-          />
-        )}
-      </dl>
-      <p className={styles.closeNote}>{copy.noShow.ops}</p>
-    </>
+    <dl className={classes(endsLook, shared.rows, styles.rows)}>
+      {checkedIn !== null && (
+        <Row
+          name={copy.noShow.checkedIn}
+          value={copy.noShow.checkedInAt(clock(checkedIn), distance === null ? null : metres(distance))}
+        />
+      )}
+      <Row name={copy.noShow.waited} value={copy.length(waited.hours, waited.minutes)} />
+      <Row name={copy.noShow.whatsApp} value={receiptOf(job)} />
+      {keptHere && job.client !== null && (
+        <Row name={copy.noShow.call} value={kept.called === null ? copy.noShow.notCalled : copy.noShow.noAnswer} />
+      )}
+      {keptHere && (
+        <Row
+          name={copy.noShow.doorPhoto}
+          value={copy.noShow.taken(photographed === null ? null : clock(new Date(photographed).toISOString()))}
+        />
+      )}
+    </dl>
   );
 }
 

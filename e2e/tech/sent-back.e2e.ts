@@ -79,7 +79,6 @@ test("a step sent back on a visit that has locked again is put right from its ca
   await page.goto(`/jobs/${JOB_ID}`);
 
   await expect(page.getByText(job.locked.pastTitle)).toBeVisible();
-  await expect(page.getByText(job.locked.past)).toBeVisible();
   await page.getByRole("button", { name: job.putRight }).click();
   await expect(page.getByText(visit.fixIt("Tick the scalp check."))).toBeVisible();
   await throughTheTasks(page);

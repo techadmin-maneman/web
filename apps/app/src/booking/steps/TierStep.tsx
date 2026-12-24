@@ -64,25 +64,24 @@ export function howItCompares(offered: OfferedService, worn: Worn): string {
   return offered.price.amount > worn.price ? copy.upgrade : copy.downgrade;
 }
 
-/** The service after a change of hair system: the same as the one worn's, or what it changes from and to. */
+/** What the service changes from and to with the hair system; null where it stays the same. */
 function serviceLine(was: Package | undefined, now: Package | undefined): string | null {
   if (was?.service === null || was?.service === undefined || now?.service === null || now?.service === undefined) {
     return null;
   }
   const [before, after] = [rupees(was.service.amount), rupees(now.service.amount)];
   const [wasEvery, nowEvery] = [hairSystems.every(was.service_every_days), hairSystems.every(now.service_every_days)];
-  if (before === after && wasEvery === nowEvery) return copy.serviceStays(after, nowEvery);
+  if (before === after && wasEvery === nowEvery) return null;
   return copy.serviceChanges(before, wasEvery, after, nowEvery);
 }
 
-/** A change of hair system, in words: what it costs and lasts, its service against the one worn's, and the old one's fate. */
+/** A change of hair system, in words: its service where that changes, and the old one's fate. */
 export function changeLine(chosen: OfferedService, worn: Worn, packages: readonly Package[]): string {
   const [was, now] = [
     packages.find((each) => each.code === worn.tier),
     packages.find((each) => each.code === chosen.tier),
   ];
-  const costs = now === undefined ? null : copy.costs(rupees(chosen.price.amount), now.replace_after_months);
-  return [costs, serviceLine(was, now), copy.oldBack(worn.name)].filter((part) => part !== null).join(" ");
+  return [serviceLine(was, now), copy.oldBack(worn.name)].filter((part) => part !== null).join(" ");
 }
 
 /** One hair system on sale, the whole card a choice: its name and how it compares, what it is, and its facts. */

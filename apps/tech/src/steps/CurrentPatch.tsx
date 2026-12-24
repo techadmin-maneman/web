@@ -130,7 +130,6 @@ function Worn({ form, onChange }: { form: PatchForm; onChange: (form: PatchForm)
           />
         )}
       </Field>
-      <p className={shared.fieldLabel}>{copy.datesHint}</p>
     </>
   );
 }

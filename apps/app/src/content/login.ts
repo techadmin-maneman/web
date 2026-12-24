@@ -17,10 +17,10 @@ export const login = {
     /** Beneath Send, for a number with no booking yet. */
     newHere: "New to Mane Man?",
     book: "Book a free demo",
-    ended: "You’ve been signed out. Sign in to continue.",
+    ended: "You’ve been signed out.",
     errors: {
-      invalid: "Enter the 10-digit mobile number you booked with.",
-      rate_limited: "Too many codes for this number today. Try again tomorrow, or message us.",
+      invalid: "Enter a 10-digit mobile number.",
+      rate_limited: "Too many codes today. Try again tomorrow.",
       busy: "We can’t send codes right now. Try again in a few minutes.",
       turnstile_failed: "We couldn’t confirm you’re a person. Try again.",
       offline: "You’re offline. Reconnect and try again.",
@@ -34,12 +34,9 @@ export const login = {
      * Neutral on purpose (ADR 0030): the screen never says whether
      * the number has a booking.
      */
-    sentWhatsapp: (number: string) =>
-      keptWhole(`If ${number} has a visit booked with us, a code is on its way on WhatsApp.`),
-    sentSms: (number: string) => keptWhole(`If ${number} has a visit booked with us, a code is on its way by SMS.`),
+    sentWhatsapp: (number: string) => keptWhole(`If ${number} has a visit booked, we’ve sent a WhatsApp code.`),
+    sentSms: (number: string) => keptWhole(`If ${number} has a visit booked, we’ve sent an SMS code.`),
     label: "The 6-digit code",
-    /** Shown only for a code sent by SMS: WebOTP reads an SMS, and never a WhatsApp message. */
-    automatic: "Read automatically where your phone allows",
     sms: "Send by SMS instead",
     resendIn: "Resend on WhatsApp in",
     resend: "Resend on WhatsApp",
@@ -52,14 +49,13 @@ export const login = {
     expired: "This code no longer works.",
     fresh: "Send a new code",
     failed: "That didn’t go through. Try again.",
-    limited: "We can’t send another code right now. Use the last one we sent, or message us.",
+    limited: "No more codes right now. Use the last one.",
   },
   help: {
     back: "Back",
     // The design's title is "We have no booking on this number"; neutral, it becomes a question.
     title: "No visit booked on this number?",
-    body: "Book a free demo to get started.",
-    hint: "Try the number you gave us, or message us and we’ll link it.",
+    hint: "Try the number you gave us, or message us.",
     book: "Book a free demo",
     message: "Message us",
   },

@@ -71,9 +71,7 @@ test("a double tap on Capture keeps one frame for one angle, and moves on by one
   await expect(page.getByText(techCopy.capture.guides.top)).toBeVisible();
 });
 
-test("takes each angle with the round shutter between Retake and Saved on phone, over the head-shape guide", async ({
-  page,
-}) => {
+test("takes each angle with the round shutter beside Retake, over the head-shape guide", async ({ page }) => {
   await fakeTech(page);
   await page.goto(BEFORE);
   const shutter = page.getByRole("button", { name: techCopy.capture.take });
@@ -83,7 +81,6 @@ test("takes each angle with the round shutter between Retake and Saved on phone,
   const key = await shutter.boundingBox();
   expect(key?.height).toBe(72);
   expect(key?.width).toBe(72);
-  await expect(page.getByText(techCopy.capture.saved)).toBeVisible();
   await expect(page.getByRole("button", { name: techCopy.capture.retake })).toBeDisabled();
   await expect(page.getByRole("button", { name: techCopy.capture.finish })).toHaveCount(0);
   // The head's outline, the hairline and the corners, drawn over the camera and not read out.

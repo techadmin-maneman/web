@@ -1,5 +1,5 @@
 // The alerts' words (apps/app/src/content/alerts.ts), held to the API's published contract (docs/openapi-client.json): a
-// title, a line and a page for every kind of alert the inbox can hold, so a kind added to the API is worded here too.
+// title and a page for every kind of alert the inbox can hold, so a kind added to the API is worded here too.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -27,7 +27,20 @@ describe("the alerts' words", () => {
     const update = { kind: "running_late", minutes: 15 } as const;
     const alert = { id: "a", kind: "technician_update", visit_id: "v1", update, at: "", read: false };
     expect(alertWords(alert)).toMatchObject({ title: "Your technician is running late", to: "/" });
-    expect(plain(alertWords(alert).line)).toContain("15 minutes");
+    expect(plain(alertWords(alert).line ?? "")).toContain("15 minutes");
+    expect(alertWords({ ...alert, update: { ...update, minutes: null } }).line).toBeUndefined();
+  });
+
+  it("give an alert with no line its title and its page alone, never an empty line", () => {
+    const bare = Object.entries(ALERTS).filter(([, words]) => words?.line === undefined);
+    expect(bare.length).toBeGreaterThan(10);
+    for (const [kind, words] of bare) {
+      const said = alertWords({ id: "a", kind, visit_id: null, update: null, at: "", read: false });
+      expect(said, kind).toEqual({ title: words?.title, to: words?.page });
+      expect(said.title, kind).not.toBe("");
+      expect(said.to, kind).toMatch(/^\//);
+    }
+    expect(Object.values(ALERTS).filter((words) => words?.line === "")).toEqual([]);
   });
 
   it("open Home for the visit under way, where its card and the sign-off are, never the visit's page", () => {

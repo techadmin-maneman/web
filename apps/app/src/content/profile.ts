@@ -8,25 +8,19 @@ import { keptWhole } from "@maneman/web-kit/kept-whole";
 const ended = (typed: string): string => (/[.!?]$/.test(typed) ? typed : `${typed}.`);
 
 /** What every visit's photographs are. */
-export const VISIT_PHOTOS =
-  "Photos at every visit: five angles, for your record. Only you and your technician see them.";
+export const VISIT_PHOTOS = "Photos at every visit: five angles, for your record. Only you and our team see them.";
 
 /** The profile's list, under the client's initials (design/client-redesign, the profile screen). */
 export const profileMenu = {
   hairSystem: "Your hair patch",
-  hairSystemMeta: (name: string) => keptWhole(`${name} · every one you’ve worn`),
   payments: "Payments and invoices",
-  paymentsMeta: "Receipts and refunds",
   issues: "Issues",
   issuesMeta: (open: number) => keptWhole(`${String(open)} open`),
-  issuesNone: "Anything off with a visit, your hair patch or a payment",
   address: "Address and access notes",
   addressNone: "Add your address",
   privacy: "Privacy and messages",
-  privacyMeta: "Photos, WhatsApp updates, app use",
   help: "Help on WhatsApp",
   account: "Account",
-  accountMeta: "Mobile number, your data, delete account",
   terms: "Terms",
   privacyPolicy: "Privacy",
 } as const;
@@ -34,7 +28,7 @@ export const profileMenu = {
 /** The profile's own pages' titles. */
 export const profilePages = {
   address: "Address",
-  addressLede: "Your technician sees this before every visit.",
+  addressLede: "Shared with your technician.",
   privacy: "Privacy and messages",
   account: "Account",
   number: "Mobile number",
@@ -53,13 +47,13 @@ export const profile = {
   // The client types the landmark as they like, so it shows as typed.
   landmark: "Landmark",
   // An address the client gave ops on the phone, which ops saved for them (ADR 0092).
-  givenToOps: (date: string) => keptWhole(`You gave us this address by phone on ${date}.`),
+  givenToOps: (date: string) => keptWhole(`Given by phone on ${date}.`),
   form: {
     // The building search (ADR 0054) is an addition to the form and never a gate: every field below still works
     // typed, and an address with no building chosen saves without a pin.
     building: {
       label: "Search for your building or society",
-      unavailable: "Search isn’t available right now. Type your address below instead.",
+      unavailable: "Search isn’t working. Type your address below.",
       found: (count: number) => keptWhole(count === 1 ? "1 building found" : `${String(count)} buildings found`),
       // Google asks for their name against suggestions shown without a map.
       attribution: "Google Maps",
@@ -76,13 +70,13 @@ export const profile = {
     pincode: "Pincode",
     accessNotes: "Access notes (optional)",
     accessHint: CLIENT_WORDS.accessHint,
-    save: "Save",
+    save: "Save address",
     cancel: "Cancel",
-    invalid: "Add your flat or house number, building or street, area, city and 6-digit pincode.",
+    invalid: "Fill in the marked boxes. Pincode is 6 digits.",
     // A pincode we do not come to, and a move to another city while a visit is booked.
     notServed: (pincode: string) => keptWhole(`We don’t come to ${pincode} yet.`),
     waitlist: "Join the waitlist",
-    visitBooked: "You have a visit booked in this city. To move to another, message us first.",
+    visitBooked: "You have a visit booked here. Message us to move.",
     message: "Message us",
   },
   /** The page's two groups of switches, as drawn: the photographs, then WhatsApp. */
@@ -100,8 +94,7 @@ export const profile = {
     whatsapp_visits: "Reminders, confirmations, receipts, replies",
   } as Readonly<Partial<Record<string, string>>>,
   purposeOff: {
-    photos_referral_cards: "Off. Friends see the Mane Man example card",
-    photos_marketing: "Off unless you switch it on",
+    photos_referral_cards: "Friends see the Mane Man example card",
   } as Readonly<Partial<Record<string, string>>>,
   /**
    * Measuring how the app is used, beneath the consents: on until turned off, so not a consent (docs/posthog/DESIGN.md,
@@ -112,13 +105,12 @@ export const profile = {
     group: "This app",
     name: "Help improve the app",
     note: "Screens and taps, and some screen recordings with all text and photos hidden",
-    off: "Off. How you use the app isn’t measured.",
   },
   /** Beneath the switches. */
-  switchingOff: "Switching off a photo choice stops new uses. Invites already sent stay in those chats.",
+  switchingOff: "Invites already sent stay in those chats.",
   given: (date: string) => keptWhole(`Given ${date}`),
   // What switching off visit messages means, since ops then call instead.
-  visitsOff: "No visit updates on WhatsApp. We’ll call you about any change.",
+  visitsOff: "We’ll call you about any change.",
   // Every visit is photographed for the client's record, so there is no switch for it, only this line.
   visitPhotos: VISIT_PHOTOS,
   // A switch the API did not answer stays as it was.
@@ -134,22 +126,20 @@ export const profile = {
   },
   change: {
     label: "Mobile number",
-    body: "We send a code to both numbers, then confirm with you.",
     prefix: "+91",
     placeholder: "New number",
     /** The box's name to a screen reader, which shows none. */
     newNumber: "New mobile number",
     start: "Change number",
-    invalid: "Enter a 10-digit mobile number, not the one you use now.",
-    codes: "Enter the code sent to each number.",
+    invalid: "Enter a new 10-digit number.",
     oldCode: "Code sent to your current number",
     newCode: (number: string) => keptWhole(`Code sent to ${number}`),
     check: "Check the codes",
     proven: "Code accepted.",
-    waiting: (number: string) => keptWhole(`We’ll confirm the change to ${number} with you, then it takes effect.`),
+    waiting: (number: string) => keptWhole(`We’ll confirm ${number} with you first.`),
     withdraw: "Withdraw this change",
     failed: "That didn’t go through. Try again.",
-    limited: "You’ve started three changes today. Try again tomorrow.",
+    limited: "That’s three changes today. Try again tomorrow.",
     // What ops decided about the last change, for 30 days after. The reason is ops' own words.
     confirmed: (number: string, date: string) => keptWhole(`Your number was changed to ${number} on ${date}.`),
     rejected: (number: string, date: string) => keptWhole(`On ${date} we didn’t change your number to ${number}.`),
@@ -170,7 +160,7 @@ export const profile = {
     yes: "Sign out",
     no: "Keep them",
     failed: "That didn’t go through. Try again.",
-    notLoaded: "Where you’re signed in didn’t load.",
+    notLoaded: "Your signed-in devices didn’t load.",
   },
   support: {
     /** "We reply within an hour, 9 am–9 pm daily." */
@@ -198,18 +188,18 @@ export const profile = {
     download: "Download my data",
     raise: "Raise a concern about my data",
     field: "Your concern",
-    send: "Send",
+    send: "Send concern",
     cancel: "Not now",
     // Beside support's "Replies the same day": the 30 days is the most a concern can take, not the usual.
     /** The law's most days for an answer, from the API; none in a Home kept from before it said. */
     sent: (days: number | null) =>
       keptWhole(
         days === null
-          ? "Received. We’ll reply here and on WhatsApp, usually the same day."
-          : `Received. We’ll reply here and on WhatsApp, usually the same day and always within ${String(days)} days.`,
+          ? "Received. We usually reply the same day."
+          : `Received. We reply within ${String(days)} days, usually the same day.`,
       ),
     failed: "That didn’t go through. Try again.",
-    limited: "You’ve reached today’s limit. Send it tomorrow, or message us on WhatsApp.",
+    limited: "That’s today’s limit. Try tomorrow, or WhatsApp us.",
     // The client's latest concerns, each with our answer once given.
     concerns: "Your concerns",
     concern: (date: string, status: string) => keptWhole(`Your concern of ${date} · ${status}`),
@@ -223,11 +213,11 @@ export const profile = {
     body: (law: { readonly days: number; readonly years: number } | null) =>
       keptWhole(
         law === null
-          ? "Visits and payments are settled first, and invoices are kept as the law requires."
-          : `We act on your request within ${String(law.days)} days. Visits and payments are settled first, and invoices are kept for ${String(law.years)} years, as the law requires.`,
+          ? "We settle visits and payments first. Invoices are kept by law."
+          : `We act within ${String(law.days)} days, after settling visits and payments. Invoices are kept ${String(law.years)} years by law.`,
       ),
     request: "Request deletion",
-    confirm: "Ask us to delete your account? We’ll confirm on WhatsApp before anything is deleted.",
+    confirm: "Ask us to delete your account? We’ll confirm on WhatsApp first.",
     yes: "Yes, request deletion",
     no: "Keep my account",
     requested: (date: string) => keptWhole(`Deletion requested on ${date}. We’ll confirm on WhatsApp.`),

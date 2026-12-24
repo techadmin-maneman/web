@@ -23,7 +23,7 @@ export const booking = {
     titleFirstFit: "Choose your hair patch",
     free: "Free",
     /** The consultation and fit in one visit, offered beside the consultation: the line the site's form says. */
-    oneVisitLine: "Choose your hair patch and have it fitted there and then.",
+    oneVisitLine: "Pick a hair patch, fitted the same day.",
     /** A first fit's or a replacement's parts, beneath its price: "Hair patch Rs. 25,000", "Service visit Rs. 1,200". */
     hairSystemPart: (amount: string) => keptWhole(`Hair patch ${amount}`),
     serviceVisitPart: (amount: string) => keptWhole(`Service visit ${amount}`),
@@ -46,21 +46,17 @@ export const booking = {
     /** Once its day has passed: a replacement may still be booked. */
     wasDue: (worn: string, date: string) => keptWhole(`Your ${worn} hair patch was due on ${date}.`),
     /** Under Choose a date, until one is chosen. */
-    missing: "Choose a hair patch first.",
+    missing: "Choose a hair patch",
     keep: "Keep it",
     upgrade: "Upgrade",
     downgrade: "Downgrade",
     change: "Switch",
     /** "Upgrade from Mane Man Active to Mane Man Natural". */
     from: (how: string, worn: string, chosen: string) => keptWhole(`${how} from ${worn} to ${chosen}`),
-    /** "Rs. 18,000 with its service visit. Lasts 6 months." The step says once that prices include GST. */
-    costs: (amount: string, months: number) =>
-      keptWhole(`${amount} with its service visit. Lasts ${String(months)} months.`),
-    serviceStays: (amount: string, every: string) => keptWhole(`Service stays ${amount} ${every}.`),
     serviceChanges: (was: string, wasEvery: string, now: string, nowEvery: string) =>
-      keptWhole(`Service changes from ${was} ${wasEvery} to ${now} ${nowEvery} after the fitting.`),
+      keptWhole(`Service goes from ${was} ${wasEvery} to ${now} ${nowEvery}.`),
     /** The old package's hair system is stock, for any client it fits, and nobody pays for it. */
-    oldBack: (worn: string) => keptWhole(`Any ${worn} hair patch already ordered costs you nothing.`),
+    oldBack: (worn: string) => keptWhole(`No charge for any ${worn} already ordered.`),
     carries: "Your colour and density carry over.",
     ask: "Not sure? Ask us",
     /** The WhatsApp message "Ask us" opens with. */
@@ -70,17 +66,16 @@ export const booking = {
   /** A first fit while ops offer no hair system in the console. */
   firstFitNotYet: "First fits aren’t open to book yet.",
   /**
-   * A paid visit ops book with the client on WhatsApp: what it costs, and that they say how to pay, which differs with
-   * whether online payment is on (ADR 0209, ADR 0272).
+   * A paid visit ops book with the client on WhatsApp, and what it costs: how to pay, which differs with whether online
+   * payment is on, they say there (ADR 0209, ADR 0272).
    */
-  withOps: (price: string) => keptWhole(`We book it with you on WhatsApp, and tell you how to pay ${price}.`),
+  withOps: (price: string) => keptWhole(`${price}. Booked on WhatsApp.`),
   /** Request mode (design/client-redesign, "Ask for a time"): while booking with ops, the pick goes to them on WhatsApp. */
   request: {
     title: "Ask for a time",
-    lede: "We confirm the time on WhatsApp.",
     day: "Day",
     part: "Time of day",
-    note: "Nothing is held or paid until we confirm.",
+    note: "Nothing is booked or paid until we confirm.",
     send: "Send request",
     /** WhatsApp opens with the request written in; it reaches ops once the client sends it there. */
     opening: "Opening WhatsApp",
@@ -102,14 +97,13 @@ export const booking = {
    * ADR 0025, item 60), under Profile's heading, "Your address".
    */
   address: {
-    why: "First, your address. Then pick a time.",
-    refused: "Add your address, then pick a time again.",
+    /** A time was refused for want of one. */
+    refused: "Add your address to book.",
     save: "Save and continue",
   },
   /** The client's address is in a pincode we do not come to, so no day is offered. */
   notServed: {
     line: (pincode: string) => keptWhole(`We don’t come to ${pincode} yet.`),
-    body: "Change your address below, or join the waitlist.",
     waitlist: "Join the waitlist",
   },
   /** A fit whose hair system no stock code is made to the client's size: ops order it and book it on WhatsApp. */
@@ -118,7 +112,6 @@ export const booking = {
     /** Once ops have the ask. */
     ordering: "We’ll message you on WhatsApp to book your fitting.",
     /** Where the ask could not reach us: the client asks on WhatsApp instead. */
-    line: "Ask us and we’ll order it.",
     ask: "Ask us on WhatsApp",
     done: "Done",
     questions: "Questions? Ask us",
@@ -141,7 +134,6 @@ export const booking = {
     earliest: (day: string, time: string) => keptWhole(`Earliest: ${day}, ${time}`),
     /** "Due: Fri 28 Nov, 10:00 am", the day the visit is due on, taken at a tap. */
     dueOn: (day: string, time: string) => keptWhole(`Due: ${day}, ${time}`),
-    tapToChoose: "Tap to choose it",
     full: "Full",
     /** Beneath the figure of the day the visit is due on. */
     due: "Due",
@@ -150,24 +142,20 @@ export const booking = {
     recommended: "Recommended",
     /** Read after a time struck through. */
     taken: "taken",
-    /** The promise of any time picked, whoever comes. */
-    arrival: (minutes: number) =>
-      keptWhole(`The technician arrives within ${String(minutes)} minutes of the time you pick.`),
     /** The visit's time as the payment step states it: "Tue 18 Nov, arrives 9:30–10 am". */
     summary: (day: string, hours: string) => keptWhole(`${day}, arrives ${hours}`),
     /** Above Continue, once a time is picked, as a sentence: "Tue 18 Nov, arrives 9:30–10 am." */
     chosen: (day: string, hours: string) => keptWhole(`${day}, arrives ${hours}.`),
     // A time already inside the notice.
-    within: (hours: number) => keptWhole(`Within ${String(hours)} hours: changes are charged.`),
+    within: (hours: number) => keptWhole(`Under ${String(hours)} hours away, changes are charged.`),
     continue: "Continue",
     // Taken by another booking, or no longer fitting the technician's day once the drives are checked.
-    gone: "That time isn’t free any more. Pick another.",
+    gone: "That time’s gone. Pick another.",
     // The day offered being full, and the days past the first fortnight.
     offeredFull: (day: string) => keptWhole(`${day} is full. We’ve picked the next open day.`),
     offeredFullPickAnother: (day: string) => keptWhole(`${day} is full. Pick another day.`),
     /** A replacement's hair system not held in the client's size: its days open once one can be there. */
-    notInStock: (date: string) =>
-      keptWhole(`Your next hair patch isn’t in stock in your size yet. The earliest fitting is ${date}.`),
+    notInStock: (date: string) => keptWhole(`Your size isn’t in stock. Earliest fitting: ${date}.`),
     later: "Later dates",
     laterFailed: "Those dates didn’t load. Try again.",
   },
@@ -176,7 +164,7 @@ export const booking = {
   pay: {
     title: "Review",
     /** Followed by the minutes and seconds left, in bold. */
-    holding: "We’re holding this time for you for ",
+    holding: "Time held for ",
     visit: "Visit",
     when: "When",
     technician: "Technician",
@@ -188,28 +176,24 @@ export const booking = {
     /** Whatever is to pay, the total says GST is in it. */
     totalWithGst: "Total, including GST",
     payment: "Payment",
-    razorpay: "Pay by UPI, card, net banking or wallet.",
     /** Checkout closed with nothing paid. */
-    notCompleted: "Payment not completed. Your time is still held.",
+    notCompleted: "Payment not completed.",
     /** What changing the visit later costs, and when it starts to. */
-    changing: "Changing your plans",
+    changing: "Moving or cancelling",
     now: "Now",
     theVisit: "Visit",
-    // The pay step says "Free to move until"; cancelling is free until then too.
-    freeUntil: (when: string) => keptWhole(`Free to move or cancel until ${when}.`),
-    afterThat: " After that, changes are charged.",
+    freeUntil: (when: string) => keptWhole(`Free until ${when}.`),
+    afterThat: " Charged after that.",
     /** A visit sold already inside its notice says what a change costs at once. */
     insideNotice: {
       /** Followed by the fee's GST split, where there is one, and a full stop. */
-      lateFee: (hours: number, amount: string) =>
-        keptWhole(`Less than ${String(hours)} hours away: moving or cancelling costs ${amount}`),
+      lateFee: (hours: number, amount: string) => keptWhole(`Under ${String(hours)} hours away, it costs ${amount}`),
       payment: (hours: number, amount: string) =>
-        keptWhole(`Less than ${String(hours)} hours away: move or cancel, and the ${amount} paid isn’t refunded.`),
-      credit: (hours: number) =>
-        keptWhole(`Less than ${String(hours)} hours away: move or cancel, and the free service visit isn’t returned.`),
+        keptWhole(`Under ${String(hours)} hours away, the ${amount} isn’t refunded.`),
+      credit: (hours: number) => keptWhole(`Under ${String(hours)} hours away, the free service visit isn’t returned.`),
     },
     // A booking ops set to cost nothing when changed late (docs/decisions/0088-every-policy-in-the-console.md).
-    freeAnyTime: "Free to move or cancel at any time.",
+    freeAnyTime: "Free at any time.",
     pay: (amount: string) => keptWhole(`Pay ${amount}`),
     guarantee: GUARANTEE,
     // A free consultation has no payment.
@@ -223,7 +207,7 @@ export const booking = {
       used: "1 free service visit used",
       remaining: (left: number) => keptWhole(`${String(left)} remaining`),
       /** The notice the hold is sold under, which ops set: 24 hours to begin with. */
-      note: (hours: number) => keptWhole(`Cancel inside ${String(hours)} hours and the free service visit is gone.`),
+      note: (hours: number) => keptWhole(`Free service visit lost if cancelled under ${String(hours)} hours before.`),
     },
     /**
      * Ticked, it records the client's yes to WhatsApp about their
@@ -263,7 +247,7 @@ export const booking = {
         code_not_applicable: "That code doesn’t apply to this visit.",
         rate_limited: "Too many codes tried. Try again tomorrow.",
         already_discounted: "This visit already has a code.",
-        price_settled: "Payment has started, so the code can no longer change.",
+        price_settled: "Payment has started. The code can’t change.",
         hold_expired: "Your time ran out. Pick a time again.",
         offline: "You’re offline. Reconnect and try again.",
         unknown: "That didn’t go through. Try again.",
@@ -279,14 +263,14 @@ export const booking = {
     costs: (amount: string, hours: number) =>
       keptWhole(`Moving or cancelling inside ${String(hours)} hours costs ${amount}`),
     split: (split: string) => keptWhole(` (${split})`),
-    rest: ". The rest moves with your visit, or comes back to you.",
+    rest: ". The rest is moved or refunded.",
   },
   // Said to a screen reader, once, a minute before the hold lapses.
-  lastMinute: "One minute left to pay. Then the time is released.",
+  lastMinute: "One minute left to pay.",
   /** On the review, over Pay, which tries again: Checkout offers every way to pay. */
   failed: {
     title: "The payment didn’t go through.",
-    line: "Nothing was booked. Any money taken comes back automatically.",
+    line: "Any money taken comes back automatically.",
   },
   expired: {
     title: "That time has been released",
@@ -316,17 +300,14 @@ export const booking = {
     credit: "Free service visit",
     carriedOver: "Carried over",
     free: "Free",
-    /** The reminder is ours, sent automatically, not the technician's. */
-    tellsYou: "We remind you the day before.",
     note: (name: string | null) =>
       keptWhole(name === null ? "Add a note for your technician" : `Add a note for ${name}`),
     close: "Done",
   },
-  /** While Razorpay's word and the booking are awaited: a title, and a line beneath it. */
+  /** While Razorpay's word and the booking are awaited. */
   confirming: {
     paid: "Confirming your payment",
     free: "Confirming your visit",
-    line: "This takes a few seconds.",
   },
   // The hold's time ran out on the phone after Razorpay had taken the payment, which keeps it.
   paidIn: PAID_IN,
@@ -338,12 +319,12 @@ export const booking = {
   },
   refunded: {
     title: "We couldn’t book that visit",
-    line: "We’re refunding your payment in full.",
+    line: "You’re getting a full refund.",
   },
   failedToStart: "That didn’t go through. Try again.",
   /** The times a client may hold in an hour are spent. */
-  heldTooOften: "You’ve held too many times this hour. Try again later, or message us on WhatsApp.",
-  creditGone: "Your free service visit is already used, so this visit is charged.",
+  heldTooOften: "Too many tries this hour. Try again later.",
+  creditGone: "Free service visit already used. This visit is charged.",
   close: "Close",
 } as const;
 
@@ -358,8 +339,8 @@ export const note = {
     keptWhole(technician === null ? "Your note for your technician" : `Your note for ${technician}`),
   /** The note shown back on its visit's card. */
   shown: (text: string) => keptWhole(`Your note: “${text}”`),
-  label: "What should they know at the door?",
-  offline: "No connection. Save once you’re back online.",
+  label: "Note",
+  offline: "No connection.",
   save: "Save note",
   saving: "Saving…",
   saved: "Saved.",
@@ -371,10 +352,10 @@ export const note = {
 export const dispute = {
   title: "Dispute this charge",
   label: "Why is the charge wrong?",
-  send: "Send",
+  send: "Send dispute",
   sending: "Sending…",
-  sent: "Dispute received. We’ll be in touch.",
-  already: "Already disputed. We’ll be in touch.",
+  sent: "Dispute received.",
+  already: "Already disputed.",
   closed: "The time to dispute this charge has passed.",
   failed: "That didn’t go through. Try again.",
   tryAgain: "Try again",
@@ -391,8 +372,7 @@ export const change = {
     /** "Service visit on Thu 19 Nov": what the visit is and its day, over the ways to change it. */
     title: (what: string, date: string) => keptWhole(`${what} on ${date}`),
     free: (amount: string) => keptWhole(`Free to move. Your ${amount} carries over.`),
-    charged: (amount: string) =>
-      keptWhole(`Late change: your ${amount} isn’t refunded, and the new visit is paid separately.`),
+    charged: (amount: string) => keptWhole(`You lose your ${amount} and pay for the new visit.`),
     pick: "Move to another time",
     accept: "Move and accept charge",
     // Nothing paid, and the way to the cancel sheet. A late fee's line is the credit step's (booking.lateFee).
@@ -401,7 +381,7 @@ export const change = {
     carriesOver: (amount: string) => keptWhole(`Your ${amount} carries over.`),
     creditCarriesOver: "Your free service visit carries over.",
     cancelInstead: "Cancel the visit",
-    creditCharged: "Late change: your free service visit isn’t returned, and the new visit is paid separately.",
+    creditCharged: "You lose your free service visit and pay for the new one.",
   },
   cancel: {
     title: (visit: string) => keptWhole(`Cancel ${visit}`),
@@ -410,8 +390,8 @@ export const change = {
     confirm: "Cancel visit",
     keep: "Keep it",
     lessFee: (fee: string, amount: string, destination: string) =>
-      keptWhole(`The late fee of ${fee} is kept. ${amount} back to your ${destination} in ${REFUND_TAKES}.`),
-    charged: (amount: string) => keptWhole(`Late cancellation: your ${amount} isn’t refunded.`),
+      keptWhole(`Late fee ${fee}. ${amount} back to your ${destination} in ${REFUND_TAKES}.`),
+    charged: (amount: string) => keptWhole(`Your ${amount} isn’t refunded.`),
     nothingPaid: "No charge.",
     accept: "Cancel and accept charge",
     creditBack: "Your free service visit comes back.",
@@ -423,13 +403,12 @@ export const change = {
           : `Your free service visit is used. ${left} left, to use by ${expiry}.`,
       ),
     acceptCredit: "Cancel and use it",
-    done: "Cancelled",
     doneLine: (visit: string) => keptWhole(`${visit} is cancelled.`),
     refundPending: (amount: string) => keptWhole(`Your refund of ${amount} is on its way.`),
     close: "Done",
   },
   // What came of a change that did not go through.
-  termsChanged: "The free change has just run out. This is what it costs now.",
+  termsChanged: "Cancelling is no longer free.",
   notChangeable: "This visit can no longer be changed here.",
   message: "Message us",
   failed: "That didn’t go through. Try again.",

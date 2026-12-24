@@ -42,6 +42,10 @@ function usePatchPhoto(jobId: string) {
 export const dropPatchPhoto = (jobId: string): Promise<void> =>
   dropFrame(`${jobId}:${OF_THE_PATCH.phase}:${OF_THE_PATCH.angle}`);
 
+/** What the client gets back as the visit closes; nothing where they paid nothing for it. */
+const givenBack = (badge: Job["badge"]): string | null =>
+  badge === "prepaid" || badge === "credit" ? copy.body[badge] : null;
+
 function CannotServiceSheet(props: {
   readonly job: Job;
   readonly taken: boolean;
@@ -58,6 +62,7 @@ function CannotServiceSheet(props: {
   const { job, taken, problem } = props;
   // Only a demo changed into the service has a link, sent as its client agreed.
   const linkCloses = job.badge === "at_visit" && job.payment_link !== null;
+  const line = linkCloses ? copy.linkCloses : givenBack(job.badge);
   return (
     <Sheet labelledBy={titleId} rises={false} held={busy} onClose={props.onCancel}>
       <SheetClose onClose={props.onCancel}>{copy.dismiss}</SheetClose>
@@ -78,7 +83,7 @@ function CannotServiceSheet(props: {
             </Button>
           )}
         </div>
-        <p className={styles.body}>{linkCloses ? copy.linkCloses : copy.body[job.badge]}</p>
+        {line !== null && <p className={styles.body}>{line}</p>}
         {!taken && <p className={styles.missing}>{copy.photoFirst}</p>}
         <Button variant="primary" size="action" disabled={!taken} busy={busy} onClick={() => void keep(props.onClose)}>
           {copy.close[job.badge]}
