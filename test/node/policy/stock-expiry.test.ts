@@ -130,6 +130,22 @@ describe("a lot that expires before the last visit", () => {
   });
 });
 
+describe("a parcel for a kit that its city's own visit needs sooner", () => {
+  it("shows by the sooner day, and names the city too", () => {
+    const sooner: Use = { ...use(2, "kit-agra", 4), technicianId: null, allotted: false };
+    const moves = stockToSend(world([["central", 100, 9]], [sooner, use(5, "kit-agra", 6)]));
+    expect(moves).toMatchObject([
+      {
+        ...{ from: "central", to: "kit-agra", amount: 10, day: march(2), goodOn: march(5) },
+        needs: [
+          { of: "city", city: "Agra", has: 0, uses: 10, day: march(2) },
+          { of: "place", city: "Agra", has: 0, uses: 6, day: march(5) },
+        ],
+      },
+    ]);
+  });
+});
+
 describe("what a visit under way uses", () => {
   it("stays in its kit, the soonest to expire first, and is offered to nobody", () => {
     const uses = [use(4, "kit-bhopal", 10)];
@@ -217,8 +233,9 @@ interface Batch {
   readonly place: string;
   readonly until: number;
   left: number;
-  /** The cities a parcel is for, where it goes to none of their own places. */
-  readonly cities?: readonly (string | null)[];
+  /** Who a parcel is for, and by when. */
+  readonly needs?: StockMove["needs"];
+  readonly from?: string | null;
 }
 /** What each place holds once the visits under way have used theirs, the soonest to expire first, as a kit is used. */
 function batchesOf(at: Standing): Batch[] {
@@ -249,6 +266,25 @@ const covers = (batches: readonly Batch[], uses: readonly Use[]): boolean =>
     return total(batches, (each) => (each.until >= from ? each.left : 0)) >= wanted;
   });
 
+/** Whether each visit has enough of what is there from a day and good to another, the soonest to expire used first. */
+function isInTime(
+  windows: readonly { readonly from: number; readonly until: number; readonly left: number }[],
+  uses: readonly Use[],
+): boolean {
+  const open = windows.map((each) => ({ ...each })).sort((a, b) => a.until - b.until);
+  return [...uses]
+    .sort((a, b) => a.day.localeCompare(b.day))
+    .every(({ day, quantity }) => {
+      let short = quantity;
+      for (const each of open.filter(({ from, until }) => from <= dayOf(day) && until >= dayOf(day))) {
+        const taken = Math.min(each.left, short);
+        each.left -= taken;
+        short -= taken;
+      }
+      return short === 0;
+    });
+}
+
 /** Every suggestion done, each from the lots the server would take; false where a place has too little of what is good. */
 function done(at: Standing, moves: readonly StockMove[]) {
   const batches = batchesOf(at);
@@ -260,7 +296,7 @@ function done(at: Standing, moves: readonly StockMove[]) {
     .flatMap((move) => {
       const taken = takeFrom(batches, move.from ?? "", move.amount, dayOf(move.goodOn));
       if (total(taken, ({ left }) => left) !== move.amount) isThere = false;
-      return taken.map((batch) => ({ ...batch, place: move.to ?? "", cities: move.needs.map(({ city }) => city) }));
+      return taken.map((batch) => ({ ...batch, place: move.to ?? "", needs: move.needs, from: move.from }));
     });
   const coming = at.coming.flatMap((each): Batch[] => {
     const soon = (each.soon ?? []).map(({ until, quantity }) => ({
@@ -304,7 +340,10 @@ describe("on random stock, much of it to expire inside the weeks ahead", () => {
         const isOwn = (id: string) => own.some((each) => each.id === id);
         const isHubs = (id: string) => id === "hub-north" && city === "Agra";
         const here = end.all.filter(
-          (batch) => isOwn(batch.place) || isHubs(batch.place) || (batch.place === "" && batch.cities?.includes(city)),
+          (batch) =>
+            isOwn(batch.place) ||
+            isHubs(batch.place) ||
+            (batch.place === "" && batch.needs?.some((need) => need.city === city)),
         );
         const uses = at.uses.filter((each) => each.city === city);
         const label = `${String(seed)} ${city}`;
@@ -318,6 +357,33 @@ describe("on random stock, much of it to expire inside the weeks ahead", () => {
         }
       }
     }
+  });
+
+  it("shows each row by the first day a visit needs it, but for a rare world", () => {
+    const late = RUNS.filter(({ at, end, waits }) =>
+      CITIES.some((city) => {
+        const isOwn = (id: string | null | undefined) =>
+          at.places.some((each) => each.id === id && each.city === city) || (id === "hub-north" && city === "Agra");
+        const shown = (needs: StockMove["needs"]) =>
+          Math.min(FAR, ...needs.filter((need) => need.city === city).map(({ day }) => dayOf(day)));
+        const windows = [
+          // What leaves one of the city's places for another is the city's to use until it goes.
+          ...end.all.flatMap(({ place: id, needs, from, until, left }) =>
+            isOwn(id) || needs?.some((need) => need.city === city)
+              ? [{ from: needs === undefined || isOwn(from) ? 0 : shown(needs), until, left }]
+              : [],
+          ),
+          ...waits.flatMap(({ kind, needs, amount }) =>
+            kind === "order" ? [{ from: shown(needs), until: FAR, left: amount }] : [],
+          ),
+        ];
+        return !isInTime(
+          windows,
+          at.uses.filter((each) => each.city === city),
+        );
+      }),
+    ).map(({ seed }) => seed);
+    expect(late.length, late.join(" ")).toBeLessThanOrEqual(1);
   });
 
   it("orders nothing the warehouse has left that is good on the day, but for a bottle in a rare world", () => {

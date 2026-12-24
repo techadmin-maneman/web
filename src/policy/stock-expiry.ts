@@ -71,6 +71,17 @@ const goodOf = (each: Coming, isGood: (until: string) => boolean): number => {
   return sum(soon, ({ until, quantity }) => (isGood(until) ? quantity : 0)) + (isGood(LASTS) ? lasts : 0);
 };
 
+/** Who some uses, in day order, need a move for: the kit it goes to, and each city, from its first day; counted in `told`. */
+function needsOf(uses: readonly Asked[], kit: string | null): Need[] {
+  const needs: Need[] = [];
+  for (const { use, kit: own, city } of uses) {
+    const of = kit !== null && own === kit ? "place" : "city";
+    if (needs.some((need) => need.of === of && need.city === city)) continue;
+    needs.push({ of, city, has: 0, uses: 0, day: use.day });
+  }
+  return needs;
+}
+
 class SoonFirst {
   private readonly at: Standing;
   private readonly size: number;
@@ -251,13 +262,11 @@ class SoonFirst {
         move.amount - sum([...met, ...others], ({ units }) => units),
         (each) => each.use.day <= until && (may(each) || (kit !== undefined && this.isCityUse(each, kit))),
       );
-      const days = [...[...met, ...others].map(({ asked }) => asked), ...more.uses].map(({ use }) => use.day);
-      const goodOn = days.sort().at(-1) ?? until;
-      const needs = move.needs.flatMap((need) => {
-        const day = met.find(({ asked }) => asked.city === need.city)?.asked.use.day;
-        return day === undefined ? [] : [{ ...need, day }];
-      });
-      this.moves.push({ ...move, needs, goodOn });
+      const uses = [...[...met, ...others].map(({ asked }) => asked), ...more.uses].sort((a, b) =>
+        a.use.day.localeCompare(b.use.day),
+      );
+      const goodOn = uses.at(-1)?.use.day ?? until;
+      this.moves.push({ ...move, needs: needsOf(uses, isKits ? move.to : null), goodOn });
     }
   }
 
