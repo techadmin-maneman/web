@@ -31,17 +31,18 @@
 
   /* What stands at the panel's own edge turns its corners with it, as a table's scroller, which clips its rows. The
      panel itself does not clip: a menu opened inside it runs past its edge. A head with nothing to show (./Panel.tsx)
-     leaves the edge to what follows it. */
-  .panel > :first-child,
-  .panel > :first-child > :first-child,
-  .panel > [data-panel-head]:not(.head) + *,
-  .panel > [data-panel-head]:not(.head) + * > :first-child {
+     leaves the edge to what follows it. Weightless, so a button or a box that stands last keeps its own four corners. */
+  :where(
+    .panel > :first-child,
+    .panel > :first-child > :first-child,
+    .panel > [data-panel-head]:not(.head) + *,
+    .panel > [data-panel-head]:not(.head) + * > :first-child
+  ) {
     border-top-left-radius: inherit;
     border-top-right-radius: inherit;
   }
 
-  .panel > :last-child,
-  .panel > :last-child > :last-child {
+  :where(.panel > :last-child, .panel > :last-child > :last-child) {
     border-bottom-right-radius: inherit;
     border-bottom-left-radius: inherit;
   }
