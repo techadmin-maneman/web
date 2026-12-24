@@ -35,7 +35,7 @@ for (const step of [
       "GET /api/purchase-orders": json(step.book),
       [`POST /api/purchase-orders/{id}/${step.to}`]: (route: Route) => {
         sent += 1;
-        return fails(500, "unknown")(route);
+        return fails(503, "unavailable")(route);
       },
     });
     await page.getByRole("button", { name: copy.open("PO-0007") }).click();

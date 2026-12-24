@@ -164,7 +164,7 @@ test("Resend says when the link has been texted as often as today allows, and wh
   await expect(link.getByRole("status")).toHaveText(closeOut.payment.failed.rate_limited);
   // The link did go today, so its state stands.
   await expect(link.getByText(closeOut.payment.notPaid, { exact: true })).toBeVisible();
-  await expect(link.getByRole("status")).toHaveCSS("color", await errorColour(page));
+  await expect(link.getByRole("status")).toHaveCSS("color", await errorColour(link.getByRole("status")));
 
   fake.online = false;
   await context.setOffline(true);
@@ -172,7 +172,7 @@ test("Resend says when the link has been texted as often as today allows, and wh
   await expect(link.getByRole("status")).toHaveText(closeOut.payment.failed.offline);
   await expect(link.getByText(closeOut.advance.notSent, { exact: true })).toBeVisible();
   await expect(link.getByText(closeOut.payment.notPaid, { exact: true })).toHaveCount(0);
-  await expect(link.getByRole("status")).toHaveCSS("color", await errorColour(page));
+  await expect(link.getByRole("status")).toHaveCSS("color", await errorColour(link.getByRole("status")));
 
   // Sent at last, both go back.
   fake.online = true;
@@ -181,7 +181,7 @@ test("Resend says when the link has been texted as often as today allows, and wh
   await link.getByRole("button", { name: closeOut.payment.resend }).click();
   await expect(link.getByRole("status")).toHaveText(closeOut.payment.said.resent);
   await expect(link.getByText(closeOut.payment.notPaid, { exact: true })).toBeVisible();
-  await expect(link.getByRole("status")).not.toHaveCSS("color", await errorColour(page));
+  await expect(link.getByRole("status")).not.toHaveCSS("color", await errorColour(link.getByRole("status")));
 });
 
 test("a way to finish the work chosen with no signal is kept, and goes to ops once there is", async ({
@@ -670,26 +670,26 @@ test("an advance link that could not be texted again says it was not sent, until
   await page.route(`**/api/tech/jobs/${JOB_ID}/advance-link/resend`, (route) =>
     code === null
       ? route.fulfill({ json: { outcome: "resent" } })
-      : route.fulfill({ status: 429, json: { error: { code, request_id: "r-1" } } }),
+      : route.fulfill({ status: code === "rate_limited" ? 429 : 503, json: { error: { code, request_id: "r-1" } } }),
   );
   await closedGoingAhead(page, fake);
   const copy = closeOut.advance;
   const advance = page.getByRole("region", { name: copy.title });
   const resend = advance.getByRole("button", { name: closeOut.payment.resend });
   await resend.click();
-  await expect(advance.getByRole("status")).toHaveCSS("color", await errorColour(page));
+  await expect(advance.getByRole("status")).toHaveCSS("color", await errorColour(advance.getByRole("status")));
   await expect(advance.getByText(closeOut.payment.notPaid, { exact: true })).toBeVisible();
 
   code = "unavailable";
   await resend.click();
   await expect(advance.getByRole("status")).toHaveText(copy.failed.unavailable);
-  await expect(advance.getByRole("status")).toHaveCSS("color", await errorColour(page));
+  await expect(advance.getByRole("status")).toHaveCSS("color", await errorColour(advance.getByRole("status")));
   await expect(advance.getByText(copy.notSent, { exact: true })).toBeVisible();
 
   code = null;
   await resend.click();
   await expect(advance.getByRole("status")).toHaveText(copy.said.resent);
-  await expect(advance.getByRole("status")).not.toHaveCSS("color", await errorColour(page));
+  await expect(advance.getByRole("status")).not.toHaveCSS("color", await errorColour(advance.getByRole("status")));
   await expect(advance.getByText(closeOut.payment.notPaid, { exact: true })).toBeVisible();
 });
 

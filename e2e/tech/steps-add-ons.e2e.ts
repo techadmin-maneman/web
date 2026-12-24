@@ -127,12 +127,12 @@ test("a link that did not go looks like an error, until one does", async ({ page
   state.resent = "not_texted";
   await page.getByRole("button", { name: copy.resendOne(SCALP.name) }).click();
   await expect(said).toHaveText(closeOut.payment.said.not_texted);
-  await expect(said).toHaveCSS("color", await errorColour(page));
+  await expect(said).toHaveCSS("color", await errorColour(said));
 
   state.resent = "resent";
   await page.getByRole("button", { name: copy.resendOne(SCALP.name) }).click();
   await expect(said).toHaveText(closeOut.payment.said.resent);
-  await expect(said).not.toHaveCSS("color", await errorColour(page));
+  await expect(said).not.toHaveCSS("color", await errorColour(said));
 });
 
 test('keeps each row\'s words clear of Resend and Remove at 360 and 390, at 130% text, and "not paid" and "incl. GST" each on one line', async ({
