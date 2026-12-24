@@ -4,7 +4,7 @@
   margin: var(--sp-12) 0 0;
   font-size: var(--fs-15);
   line-height: var(--lh-145);
-  color: var(--error-on-paper);
+  color: var(--status-error);
 }
 
 /* A row as the profile's list draws its rows: the icon, then the words, over a hairline, as the design ends the
@@ -22,5 +22,5 @@
 
 .icon {
   flex-shrink: 0;
-  color: var(--navy-900);
+  color: var(--ui-title);
 }

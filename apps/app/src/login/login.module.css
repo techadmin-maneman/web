@@ -6,8 +6,8 @@
   flex-direction: column;
   /* Clear of an iPhone's home indicator when installed (viewport-fit=cover). */
   padding-bottom: env(safe-area-inset-bottom);
-  background: var(--white-000);
-  color: var(--ink-900);
+  background: var(--ui-ground);
+  color: var(--ui-text);
 }
 
 .top {
@@ -18,7 +18,7 @@
 }
 
 .back {
-  color: var(--ink-900);
+  color: var(--ui-text);
 }
 
 .body {
@@ -35,7 +35,7 @@
 .mark {
   width: var(--tap);
   height: var(--sp-48);
-  color: var(--navy-900);
+  color: var(--ui-title);
   fill: currentColor;
 }
 
@@ -43,7 +43,7 @@
   margin: 0;
   font-size: var(--fs-app-title);
   line-height: var(--lh-115);
-  color: var(--navy-900);
+  color: var(--ui-title);
   font-weight: var(--weight-semibold);
 }
 
@@ -55,12 +55,12 @@
   margin: var(--sp-16) 0 0;
   font-size: var(--fs-16);
   line-height: var(--lh-160);
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 .number {
   font-variant-numeric: tabular-nums;
-  color: var(--ink-900);
+  color: var(--ui-text);
 }
 
 .form {
@@ -82,7 +82,7 @@
   margin: var(--sp-16) 0 0;
   font-size: var(--fs-16);
   line-height: var(--lh-160);
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 .error {
@@ -100,11 +100,11 @@
   gap: var(--sp-8);
   margin-top: var(--sp-24);
   font-size: var(--fs-15);
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 .automatic svg {
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 .links {
@@ -113,7 +113,7 @@
   gap: var(--sp-16);
   margin-top: var(--sp-32);
   padding-top: var(--sp-24);
-  border-top: var(--hairline) solid var(--line-200);
+  border-top: var(--hairline) solid var(--ui-line);
 }
 
 .link {
@@ -124,7 +124,7 @@
   margin: 0;
   font-size: var(--fs-14);
   font-variant-numeric: tabular-nums;
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 .foot {
