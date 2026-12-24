@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0449. 0090 and 0091 and 0356 and 0447 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0451. 0090 and 0091 and 0356 and 0447 and 0449 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -479,6 +479,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0433](0433-a-call-for-whoever-wrote-first.md) Whoever wrote to us first is called, until they write back
 - [0434](0434-task-exits.md) Each task that leaves the board is recorded, with how and who
 - [0438](0438-the-buying-screens-by-what-waits.md) Purchasing, Supply plan, Quality, Usage, Kit templates and Suppliers open on what waits
+- [0450](0450-one-design-standard.md) One design standard
 
 ## Every decision, oldest first
 
@@ -554,13 +555,13 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0068](0068-a-paid-hold-is-kept.md) | A paid hold is kept | 2026-09-25 | accepted | [0095](0095-a-booking-fsm-refuses-is-held.md), [0285](0285-every-site-booking-is-a-sign-in.md) |
 | [0069](0069-dispatch-under-concurrency.md) | Dispatch under concurrency | 2026-09-25 | accepted |  |
 | [0070](0070-vendor-correctness.md) | What we write to Zoho is right, written once, and asked for sparingly | 2026-09-25 | accepted | [0104](0104-the-try-ons-look-on-whatsapp-only.md) |
-| [0071](0071-what-ops-see-before-a-setting-changes.md) | What ops see before a setting changes, and who the console says they are | 2026-09-26 | superseded in part by 0212 on 18 October 2026: a setting or a record now changes where it reads | [0086](0086-the-next-visit-is-offered.md), [0212](0212-editing-in-place.md), [0221](0221-launches-scheduled-paused-and-checked.md) |
+| [0071](0071-what-ops-see-before-a-setting-changes.md) | What ops see before a setting changes, and who the console says they are | 2026-09-26 | superseded in part by 0212 on 18 October 2026: a setting or a record now changes where it reads | [0086](0086-the-next-visit-is-offered.md), [0212](0212-editing-in-place.md), [0221](0221-launches-scheduled-paused-and-checked.md), [0450](0450-one-design-standard.md) |
 | [0072](0072-ops-clients-and-queues.md) | The ops console's clients and queues | 2026-09-26 | accepted | [0092](0092-task-owners.md), [0333](0333-the-last-screens-as-drawn.md) |
 | [0073](0073-prices-from-the-price-book.md) | Prices from the price book, on the site and in FSM's catalogue | 2026-09-26 | accepted | [0085](0085-services-ops-can-edit.md), [0087](0087-consumables-and-stock.md), [0103](0103-the-home-pages-first-copy-round.md), [0204](0204-the-sites-price-pipeline-removed.md), [0274](0274-gst-on.md) |
 | [0074](0074-hand-offs-and-messages.md) | What each person learns when something changes for them | 2026-09-26 | accepted | [0092](0092-task-owners.md), [0096](0096-a-no-shows-charge-and-its-dispute.md), [0099](0099-the-clients-note-in-fsm.md) |
 | [0075](0075-tests-held-to-the-contract-and-the-local-stack.md) | Tests held to the API's contract, and the whole system on a laptop | 2026-09-27 | accepted |  |
 | [0076](0076-one-ui-layer-and-one-api-client.md) | One component layer and one API client for the front ends | 2026-09-27 | accepted | [0121](0121-the-site-and-the-app-book-with-the-same-parts.md) |
-| [0077](0077-a-token-scale-written-once.md) | A token scale written once, and names for what a value is for | 2026-09-27 | accepted | [0262](0262-the-sites-typeface-and-palette.md) |
+| [0077](0077-a-token-scale-written-once.md) | A token scale written once, and names for what a value is for | 2026-09-27 | accepted | [0262](0262-the-sites-typeface-and-palette.md), [0450](0450-one-design-standard.md) |
 | [0078](0078-the-queues-no-board-draws.md) | The console's queues that no board draws | 2026-09-27 | accepted |  |
 | [0079](0079-an-address-before-a-slot.md) | An address before any slot | 2026-09-27 | accepted |  |
 | [0080](0080-consents-given-by-booking.md) | The photograph consents, given by booking | 2026-09-27 | accepted, for counsel to confirm before production | [0094](0094-where-a-consent-was-given.md) |
@@ -693,7 +694,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0209](0209-paid-at-the-visit-by-upi.md) | Paid at the visit by UPI, while online payment is off | 2026-10-15 | accepted | [0257](0257-razorpay-only.md), [0427](0427-free-and-hand-recorded-custom-orders.md) |
 | [0210](0210-booking-by-start-time.md) | Booking by start time | 2026-10-18 | accepted | [0223](0223-reach-from-home.md), [0287](0287-a-start-googles-drive-refused-is-not-offered.md), [0289](0289-who-takes-a-visit.md), [0290](0290-allotted-the-evening-before.md), [0370](0370-the-site-books-only-a-start-time.md) |
 | [0211](0211-packages.md) | Packages | 2026-10-18 | accepted | [0348](0348-a-replacement-is-a-new-hair-system.md), [0361](0361-prices-after-the-consultation.md), [0429](0429-a-clients-own-service-interval.md), [0431](0431-add-ons.md) |
-| [0212](0212-editing-in-place.md) | Editing in place | 2026-10-18 | accepted | [0313](0313-the-settings-screens-to-the-22-november-redesign.md), [0314](0314-change-everywhere-and-forms-in-a-grid.md) |
+| [0212](0212-editing-in-place.md) | Editing in place | 2026-10-18 | accepted | [0313](0313-the-settings-screens-to-the-22-november-redesign.md), [0314](0314-change-everywhere-and-forms-in-a-grid.md), [0450](0450-one-design-standard.md) |
 | [0213](0213-the-sites-second-copy-round.md) | The site's second copy round | 2026-10-19 | accepted | [0263](0263-the-home-pages-order-and-bands.md), [0279](0279-one-rule-for-paying-and-the-tagline-as-written.md), [0346](0346-the-sites-visit-lengths.md) |
 | [0214](0214-from-the-site-into-the-app.md) | From the site into the app, and the look on the page | 2026-10-19 | accepted | [0217](0217-the-try-ons-photo-taken-and-looked-at.md), [0285](0285-every-site-booking-is-a-sign-in.md) |
 | [0215](0215-the-range-as-a-table.md) | The range as a table | 2026-10-19 | accepted | [0373](0373-the-hair-system-pages.md), [0380](0380-the-ranges-cards-and-links.md) |
@@ -720,7 +721,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0236](0236-second-design-pass.md) | The second design pass: heads, folded lists, items, and each thing where it is used | 2026-11-02 | accepted | [0237](0237-every-list-sorts.md), [0238](0238-third-design-pass.md) |
 | [0237](0237-every-list-sorts.md) | Every list sorts, a long one narrows, and its heads stand over their figures | 2026-11-02 | accepted |  |
 | [0238](0238-third-design-pass.md) | Third design pass: one home, the chat's column, a record's facts beside its head, Inventory's one row of tabs | 2026-11-02 | accepted |  |
-| [0239](0239-technician-light-look.md) | The technician app's new look: white, navy and Plex, screen by screen | 2026-11-10 | accepted |  |
+| [0239](0239-technician-light-look.md) | The technician app's new look: white, navy and Plex, screen by screen | 2026-11-10 | accepted | [0450](0450-one-design-standard.md) |
 | [0240](0240-consultation-rules-and-inches.md) | A consultation uses nothing from the kit, a first fit takes the profile, and the head is measured in inches | 2026-11-10 | accepted |  |
 | [0241](0241-tab-shell-today-and-me.md) | The technician app's tab bar, Today redrawn, and Me with sign out | 2026-11-10 | accepted |  |
 | [0242](0242-client-record.md) | A client's record for the technicians: alerts, the handoff note, and their history | 2026-11-11 | accepted | [0397](0397-merging-two-clients.md) |
@@ -733,7 +734,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0249](0249-schedule-kit-and-me.md) | Schedule, Kit and Me | 2026-11-11 | accepted | [0258](0258-the-technician-design-pass.md), [0298](0298-past-weeks-on-schedule.md), [0378](0378-tools-and-kits.md) |
 | [0250](0250-guides-and-alerts.md) | Guides and alerts | 2026-11-11 | accepted | [0378](0378-tools-and-kits.md) |
 | [0251](0251-hindi-and-the-sign-in.md) | Hindi on every screen, and the sign-in redrawn | 2026-11-11 | accepted | [0280](0280-the-technician-apps-hindi-corrected.md) |
-| [0252](0252-client-app-redesign.md) | The client app redrawn: four tabs, the profile, and the client's look | 2026-11-12 | accepted | [0295](0295-the-consoles-first-load.md) |
+| [0252](0252-client-app-redesign.md) | The client app redrawn: four tabs, the profile, and the client's look | 2026-11-12 | accepted | [0295](0295-the-consoles-first-load.md), [0450](0450-one-design-standard.md) |
 | [0253](0253-replacement-when-due-and-change-of-hair-system.md) | Changing hair system at the replacement booking, and when a replacement is booked | 2026-11-12 | accepted | [0348](0348-a-replacement-is-a-new-hair-system.md) |
 | [0254](0254-client-signs-off-the-fit.md) | The client signs off the fit | 2026-11-12 | accepted |  |
 | [0255](0255-client-alerts-and-push.md) | Client alerts and push, and the live visit | 2026-11-12 | accepted |  |
@@ -743,7 +744,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0259](0259-the-issue-log.md) | The issue log | 2026-11-16 | accepted |  |
 | [0260](0260-ratings.md) | Ratings | 2026-11-16 | accepted |  |
 | [0261](0261-razorpay-money-in-books.md) | Razorpay's money in Books, from payment to the bank | 2026-11-17 | accepted | [0274](0274-gst-on.md), [0402](0402-the-fee-read-from-the-payouts-payments.md), [0415](0415-gst-by-what-is-sold.md) |
-| [0262](0262-the-sites-typeface-and-palette.md) | The site's typeface and palette | 2026-11-17 | accepted | [0266](0266-the-sites-header-book-and-focus-ring.md) |
+| [0262](0262-the-sites-typeface-and-palette.md) | The site's typeface and palette | 2026-11-17 | accepted | [0266](0266-the-sites-header-book-and-focus-ring.md), [0450](0450-one-design-standard.md) |
 | [0263](0263-the-home-pages-order-and-bands.md) | The home page's order and bands | 2026-11-17 | accepted | [0344](0344-call-beside-whatsapp-and-careers.md), [0373](0373-the-hair-system-pages.md), [0380](0380-the-ranges-cards-and-links.md), [0386](0386-the-sites-header-menu-and-footer.md) |
 | [0264](0264-the-hero-restyled.md) | The hero, restyled | 2026-11-17 | accepted | [0353](0353-the-gurgaon-heros-wide-cut.md) |
 | [0265](0265-book-and-try-on-the-client-apps-look.md) | `/book` and `/try` on the client app's look | 2026-11-17 | accepted | [0269](0269-the-one-visits-note-on-book.md), [0371](0371-the-try-on-opens-on-one-screen.md) |
@@ -794,10 +795,10 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0310](0310-the-growth-and-reports-screens-to-the-22-november-redesign.md) | The Growth and Reports screens, to the 22 November redesign | 2026-11-24 | accepted |  |
 | [0311](0311-dated-technician-grades.md) | Dated technician grades | 2026-11-24 | accepted |  |
 | [0312](0312-the-consoles-favicon-everywhere.md) | The console's favicon, everywhere | 2026-11-24 | accepted, on the owner's ruling of 24 November 2026 | [0409](0409-the-new-logo.md) |
-| [0313](0313-the-settings-screens-to-the-22-november-redesign.md) | The Settings screens, to the 22 November redesign | 2026-11-24 | accepted | [0374](0374-the-consoles-phone-screens.md) |
-| [0314](0314-change-everywhere-and-forms-in-a-grid.md) | Change everywhere, and forms in a grid | 2026-11-24 | accepted | [0316](0316-every-console-action-an-icon.md), [0374](0374-the-consoles-phone-screens.md) |
+| [0313](0313-the-settings-screens-to-the-22-november-redesign.md) | The Settings screens, to the 22 November redesign | 2026-11-24 | accepted | [0374](0374-the-consoles-phone-screens.md), [0450](0450-one-design-standard.md) |
+| [0314](0314-change-everywhere-and-forms-in-a-grid.md) | Change everywhere, and forms in a grid | 2026-11-24 | accepted | [0316](0316-every-console-action-an-icon.md), [0374](0374-the-consoles-phone-screens.md), [0450](0450-one-design-standard.md) |
 | [0315](0315-a-remedy-past-the-limit-given-by-one-who-may-approve-it.md) | A remedy past the limit, given by one who may approve it | 2026-11-24 | accepted |  |
-| [0316](0316-every-console-action-an-icon.md) | Every console action an icon | 2026-11-25 | accepted, on the owner's ruling of 24 November 2026 |  |
+| [0316](0316-every-console-action-an-icon.md) | Every console action an icon | 2026-11-25 | accepted, on the owner's ruling of 24 November 2026 | [0450](0450-one-design-standard.md) |
 | [0317](0317-targets-progress.md) | Targets progress | 2026-11-25 | accepted |  |
 | [0318](0318-care-team-beside-messages.md) | Care team beside Messages | 2026-11-25 | accepted |  |
 | [0319](0319-rules-that-hold-together.md) | Rules that hold together | 2026-11-25 | accepted | [0439](0439-the-flow-engine.md) |
@@ -814,7 +815,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0330](0330-technicians-and-their-pay-as-drawn.md) | Technicians and their pay, as the redesign draws them | 2026-11-29 | accepted |  |
 | [0331](0331-a-clients-pages-as-drawn.md) | A client's pages, as the redesign draws them | 2026-11-29 | accepted |  |
 | [0332](0332-the-rest-as-drawn.md) | The rest of the screens, as the redesign draws them | 2026-11-29 | accepted |  |
-| [0333](0333-the-last-screens-as-drawn.md) | The last of the screens, as the redesign draws them | 2026-11-29 | accepted |  |
+| [0333](0333-the-last-screens-as-drawn.md) | The last of the screens, as the redesign draws them | 2026-11-29 | accepted | [0450](0450-one-design-standard.md) |
 | [0334](0334-the-areas.md) | The areas: each route, rule, task and alert in one, before roles decide | 2026-11-29 | accepted | [0343](0343-each-route-names-its-area.md) |
 | [0335](0335-roles.md) | Roles: the built-in ones, the business's own, and who holds which | 2026-11-29 | accepted |  |
 | [0336](0336-the-roles-screens.md) | The roles screens: Roles, a person's roles on Staff, and what they'll see | 2026-11-29 | accepted | [0343](0343-each-route-names-its-area.md) |
@@ -928,3 +929,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0445](0445-what-starts-a-flow.md) | What starts a flow, and who it is for | 2026-12-23 | accepted |  |
 | [0446](0446-who-may-be-called.md) | Who our assistant may call | 2026-12-24 | accepted |  |
 | [0448](0448-messages-and-calls-added-to-a-flow.md) | Ops add a message or a call of their own to a flow | 2026-12-24 | accepted |  |
+| [0450](0450-one-design-standard.md) | One design standard | 2026-12-24 | accepted |  |
