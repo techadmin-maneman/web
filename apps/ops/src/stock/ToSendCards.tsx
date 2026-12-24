@@ -25,7 +25,13 @@ import styles from "./to-send.module.css";
 function CardAct({ act }: { readonly act: Act }) {
   if ("to" in act) return <OpsLink to={act.to}>{act.words}</OpsLink>;
   return (
-    <Button variant="outline" size="control" className={styles.full} aria-label={act.label} onClick={act.press}>
+    <Button
+      variant={act.main === true ? "primary" : "outline"}
+      size="control"
+      className={styles.full}
+      aria-label={act.label}
+      onClick={act.press}
+    >
       {act.words}
     </Button>
   );

@@ -65,6 +65,45 @@ export const stockToSend = {
   /** "First fit on Wed 29 Sep, Delhi", before why no hair patch is known for it. */
   fit: (kind: string, day: string, city: string | null): string =>
     keptWhole(`${kind} on ${shortDate(day)}${city === null ? "" : `, ${city}`}`),
+  transferLabel: (what: string, to: string): string => keptWhole(`Transfer ${what} to ${to}`),
+  orderLabel: (what: string, supplier: string): string => keptWhole(`Order ${what} from ${supplier}`),
+  /** Over the table with rows chosen: "Transfer 3, order 1". */
+  chosen: (of: { transfer: number; order: number }): string => {
+    const order = `order ${quantity(of.order)}`;
+    if (of.transfer === 0) return keptWhole(`O${order.slice(1)}`);
+    return keptWhole(`Transfer ${quantity(of.transfer)}${of.order === 0 ? "" : `, ${order}`}`);
+  },
+  /** The drawer a transfer, an order or both open in. */
+  drawer: {
+    titles: { transfer: "Transfer", order: "New purchase order", both: "Transfer and order" },
+    send: { transfer: "Transfer", order: "Draft order", both: "Transfer and draft orders" },
+    ends: (from: string, to: string): string => keptWhole(`${from} to ${to}`),
+    /** "National warehouse, has 18 bottles" */
+    source: (place: string, held: string): string => `${place}, has ${held}`,
+    /** The box's name, read out: "Bonding glue, bottles". */
+    howMany: (item: string, sku: string): string => `${item}, ${sku}`,
+    forPlace: (place: string): string => keptWhole(`For ${place}`),
+    tooLate: (lead: number, day: string): string =>
+      keptWhole(`Takes ${several(lead, "day")}, needed ${shortDate(day)}`),
+    choose: "Choose a place",
+    /** "Transfer sent."; "2 transfers sent, 1 order drafted." */
+    done: ({ transfer, order }: { transfer: number; order: number }): string => {
+      if (transfer + order === 1) return transfer === 1 ? "Transfer sent." : "Order drafted.";
+      const said = [
+        transfer > 0 && `${several(transfer, "transfer")} sent`,
+        order > 0 && `${several(order, "order")} drafted`,
+      ];
+      return `${said.filter((words) => words !== false).join(", ")}.`;
+    },
+  },
+  /** Why one was refused: "Asha Menon sent this on Tue 21 Sep, 11:30 am." */
+  sentBefore: (kind: "transfer" | "order", who: string, day: string, time: string): string =>
+    keptWhole(`${who} ${kind === "order" ? "ordered" : "sent"} this on ${shortDate(day)}, ${time}.`),
+  sentAlready: "Somebody else has met this need already.",
+  /** "Gurgaon stockroom has run out. Now from National warehouse." */
+  ranOut: (from: string, next: string | null): string =>
+    [`${from} has run out.`, ...(next === null ? [] : [`Now from ${next}.`])].map(keptWhole).join(" "),
+  unpriced: "No price from this supplier yet. Set it in Suppliers first.",
   openOrder: "Open order",
   suppliers: "Suppliers",
   unmatched: { no_profile: "No hair profile to match", no_code: "No hair patch made to their profile" },

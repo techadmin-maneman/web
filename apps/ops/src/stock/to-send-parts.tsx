@@ -15,7 +15,7 @@ import type { Access } from "../lib/access.ts";
 import { staffName } from "../lib/who.ts";
 import { skuOf } from "./holdings.ts";
 import { mayRecordAt } from "./StockForm.tsx";
-import { comesTooLate, daysTo, isLate, isPlaced, waits, type Move } from "./to-send.ts";
+import { canDo, comesTooLate, daysTo, isLate, isPlaced, waits, type Move } from "./to-send.ts";
 import styles from "./to-send.module.css";
 
 /** What each row reads of the page, and what its buttons do. */
@@ -24,10 +24,13 @@ export interface Listing {
   readonly mayCall: Access["mayCall"];
   readonly onReceive: (move: Move) => void;
   readonly onSendBack: (move: Move) => void;
+  /** Opens the drawer on these, filled in. */
+  readonly onSend: (moves: readonly Move[]) => void;
 }
 
 /** Whether they may send or order anything, so whether the rows have buttons. */
-export const mayAct = ({ mayCall }: Listing): boolean => mayCall("POST /api/stock/transfers");
+export const mayAct = ({ mayCall }: Listing): boolean =>
+  mayCall("POST /api/stock/transfers") || mayCall("POST /api/purchase-orders");
 
 const nameOf = (stock: Stock, code: string): string =>
   stock.consumables.find((each) => each.code === code)?.name ?? code;
@@ -162,12 +165,45 @@ export function OnItsWay({ move, today }: { readonly move: Move; readonly today:
 /** One thing to do with a move, or a page to do it on. */
 export type Act =
   | { readonly words: string; readonly to: string }
-  | { readonly words: string; readonly label: string; readonly icon: string; readonly press: () => void };
+  | {
+      readonly words: string;
+      readonly label: string;
+      readonly icon: string;
+      /** What the row asks for, not a second thought about what is on its way. */
+      readonly main?: true;
+      readonly press: () => void;
+    };
 
 /** A place their role records stock at: a transfer is received where it goes, and sent back from where it left. */
 const records = (stock: Stock, place: Move["from"]): boolean => place !== null && mayRecordAt(stock, place.id);
 
-/** What they may do with one: receive it or send it back, or open its order; for an item no supplier lists, Suppliers. */
+/** Whether they may send or order one: a transfer between places their role records at, or where its end is to choose. */
+export function maySend({ stock, mayCall }: Listing, move: Move): boolean {
+  if (!canDo(move)) return false;
+  if (move.kind === "order") return mayCall("POST /api/purchase-orders");
+  return (
+    mayCall("POST /api/stock/transfers") && records(stock, move.from) && (move.to === null || records(stock, move.to))
+  );
+}
+
+function sendAct(list: Listing, move: Move): Act {
+  const what = itemName(list.stock, move.consumable_code);
+  const order = move.kind === "order";
+  return {
+    words: copy.kinds[move.kind],
+    label: order ? copy.orderLabel(what, leaves(move)) : copy.transferLabel(what, reaches(move)),
+    icon: order ? ACTION_ICONS.shoppingCart : ACTION_ICONS.arrowRightLeft,
+    main: true,
+    press: () => {
+      list.onSend([move]);
+    },
+  };
+}
+
+/**
+ * What they may do with one: send or order it; receive it or send it back, or open its order; for an item no supplier
+ * lists, Suppliers.
+ */
 export function actsOf(list: Listing, move: Move): readonly Act[] {
   if (!mayAct(list)) return [];
   const { mayCall } = list;
@@ -179,7 +215,7 @@ export function actsOf(list: Listing, move: Move): readonly Act[] {
   if (move.kind === "order" && move.supplier === null) {
     return mayCall("GET /api/suppliers") ? [{ words: copy.suppliers, to: "/suppliers" }] : [];
   }
-  if (move.sent === null) return [];
+  if (move.sent === null) return maySend(list, move) ? [sendAct(list, move)] : [];
   const what = itemName(list.stock, move.consumable_code);
   const acts: Act[] = [];
   if (mayCall("POST /api/stock/transfers/{id}/receive") && records(list.stock, move.to)) {

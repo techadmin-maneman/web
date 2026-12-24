@@ -1,0 +1,161 @@
+// What the drawer of "To send" holds (apps/ops/src/stock/send-lines.ts): its parcels, the pieces a hair patch's line
+// sends, where it could come from, and what a refused line asks once the list is read again.
+
+import { describe, expect, it } from "vitest";
+import type { Stock, StockToSend } from "../../../../../apps/ops/src/api.ts";
+import { purchasing } from "../../../../../apps/ops/src/content/purchasing.ts";
+import { stock as stockWords } from "../../../../../apps/ops/src/content/stock.ts";
+import { stockToSend as copy } from "../../../../../apps/ops/src/content/stock-to-send.ts";
+import {
+  isReady,
+  labelsOf,
+  lineOf,
+  parcelsOf,
+  refusedLine,
+  sourcesOf,
+  unitsOf,
+  type Pieces,
+} from "../../../../../apps/ops/src/stock/send-lines.ts";
+import type { Move } from "../../../../../apps/ops/src/stock/to-send.ts";
+
+const LISTED = "2031-03-10T05:00:00.000Z";
+const AGAIN = "2031-03-10T06:10:00.000Z";
+const place = (id: string, name: string) => ({ id, name });
+const AGRA = place("agra", "Agra stockroom");
+const DEPOT = place("central", "National warehouse");
+const KIT = place("kit", "Rohan Pillai");
+
+const holding = (place_id: string, quantity: number, reserved = 0) => ({
+  consumable_code: "glue",
+  place_id,
+  quantity,
+  reserved,
+});
+const STOCK = {
+  consumables: [{ code: "glue", name: "Bonding glue", unit: "ml", sku: "bottle", sku_size: 100, hair_system: false }],
+  places: [DEPOT, AGRA, KIT],
+  other_places: [],
+  holdings: [holding("central", 500), holding("agra", 200, 100), holding("kit", 300)],
+} as unknown as Stock;
+
+const move = (change: Partial<Move> = {}): Move => ({
+  id: "1",
+  consumable_code: "glue",
+  kind: "transfer",
+  from: AGRA,
+  supplier: null,
+  to: KIT,
+  amount: 100,
+  there: 200,
+  needed_on: "2031-03-11",
+  need: null,
+  lead_days: null,
+  sent: null,
+  order: null,
+  ...change,
+});
+const line = (change: Partial<Move> = {}) => lineOf(STOCK, move(change), LISTED);
+const listing = (...moves: Move[]) => ({ read_at: AGAIN, moves }) as unknown as StockToSend;
+const plain = (words: string | null) => words?.replaceAll("\u00a0", " ");
+const refuse = (failure: { code: string; fields?: string[] }, list: StockToSend | null, of = line()) =>
+  refusedLine(STOCK, of, failure, { list, others: [] });
+
+describe("a line", () => {
+  it("asks whole SKUs, at least one, and is ready once it has a number and a place", () => {
+    expect([line().skus, line({ amount: 250 }).skus, line({ amount: 0 }).skus]).toEqual(["1", "3", "1"]);
+    expect(unitsOf(STOCK, { ...line(), skus: " 4 " })).toBe(400);
+    const typed = ["", "0", "1.5", "two", "2"].map((skus) => isReady(STOCK, { ...line(), skus }));
+    expect(typed).toEqual([false, false, false, false, true]);
+    expect(isReady(STOCK, line({ to: null }))).toBe(false);
+  });
+
+  it("is in one parcel with those from the same place to the same place, an order with its supplier's", () => {
+    const supplier = place("s", "Example Supplies");
+    const order = { kind: "order" as const, from: null, supplier, to: AGRA };
+    const parcels = parcelsOf([line(), line({ ...order, id: "2" }), line({ id: "3" }), line({ ...order, id: "4" })]);
+    expect(parcels.map((parcel) => parcel.map(({ key }) => key))).toEqual([
+      ["1", "3"],
+      ["2", "4"],
+    ]);
+  });
+
+  it("could come from each place with enough that is reserved to nobody, never where it goes", () => {
+    const from = (skus: string, records = true) =>
+      sourcesOf(STOCK, { ...line(), skus }, () => records).map(({ id }) => id);
+    expect(from("1")).toEqual(["central", "agra"]);
+    // The one it leaves now stays, for its own figure to say it is short.
+    expect(from("5")).toEqual(["central", "agra"]);
+    expect(from("1", false)).toEqual(["agra"]);
+    expect(sourcesOf(STOCK, line({ from: DEPOT, to: null, amount: 200 }), () => true).map(({ id }) => id)).toEqual([
+      "central",
+      "kit",
+    ]);
+  });
+});
+
+describe("a hair patch's pieces", () => {
+  const unit = (code: string, expires_on: string | null, kept = false) => ({
+    code,
+    lot_code: null,
+    expires_on,
+    labelled_at: LISTED,
+    kept,
+  });
+  const units = [unit("D", null), unit("C", "2032-01-01"), unit("A", "2031-06-01", true), unit("B", "2031-06-01")];
+  const pieces: Pieces = new Map([["agra", [{ consumable_code: "patch", units, unlabelled: 2 }]]]);
+  const patch = (skus: string) => ({ ...line({ consumable_code: "patch" }), skus });
+
+  it("are those soonest to expire, never one kept, and by number where too few have labels", () => {
+    expect(labelsOf(STOCK, patch("1"), pieces)).toEqual(["B"]);
+    expect(labelsOf(STOCK, patch("3"), pieces)).toEqual(["B", "C", "D"]);
+    expect(labelsOf(STOCK, patch("4"), pieces)).toEqual([]);
+    expect(labelsOf(STOCK, { ...patch("1"), move: move({ consumable_code: "patch", from: DEPOT }) }, pieces)).toEqual(
+      [],
+    );
+  });
+});
+
+describe("a line refused", () => {
+  const sent = (at: string, by = "asha.menon@example.com") => move({ id: "t", sent: { transfer_id: "t", at, by } });
+  const MET = { code: "already_sent" };
+  const SHORT = { code: "invalid_request", fields: ["quantity.held"] };
+
+  it("says who met the need and when, and asks what is left of it", () => {
+    const early = sent("2031-03-10T04:00:00.000Z", "neha.kapoor@example.com");
+    const over = refuse(MET, listing(early, sent("2031-03-10T06:00:00.000Z")));
+    expect(plain(over.refused)).toBe("Asha Menon sent this on Mon 10 Mar, 11:30 am.");
+    expect(over.over).toBe(true);
+    const left = refuse(MET, listing(sent("2031-03-10T06:00:00.000Z"), move({ id: "9", amount: 200, from: DEPOT })));
+    expect(left).toMatchObject({ over: false, skus: "2", listedAt: AGAIN, move: { id: "9", from: DEPOT } });
+    expect(refuse(MET, listing()).refused).toBe(copy.sentAlready);
+  });
+
+  it("goes on to the next place where its own has run out, or to a supplier", () => {
+    const next = refuse(SHORT, listing(move({ id: "9", from: DEPOT })));
+    expect(plain(next.refused)).toBe("Agra stockroom has run out. Now from National warehouse.");
+    expect(next).toMatchObject({ move: { from: DEPOT }, listedAt: AGAIN, over: false });
+    const supplier = place("s", "Example Supplies");
+    const order = refuse(SHORT, listing(move({ id: "9", kind: "order", from: null, supplier })));
+    expect(plain(order.refused)).toBe("Agra stockroom has run out. Now from Example Supplies.");
+    const none = refuse(SHORT, listing());
+    expect([plain(none.refused), none.over]).toEqual(["Agra stockroom has run out.", true]);
+  });
+
+  it("keeps the figure typed where its place still has some, and never takes another line's move", () => {
+    const many = { ...line(), skus: "9" };
+    const same = refuse(SHORT, listing(move({ id: "9" })), many);
+    expect(same).toMatchObject({ skus: "9", refused: stockWords.errors.held, over: false });
+    const others = [lineOf(STOCK, move({ id: "2", from: DEPOT }), LISTED)];
+    const taken = refusedLine(STOCK, line(), SHORT, { list: listing(move({ id: "9", from: DEPOT })), others });
+    expect(taken.over).toBe(true);
+  });
+
+  it("stays as it was with why alone, for any other refusal or where the list did not come", () => {
+    expect(refuse(SHORT, null)).toMatchObject({ over: false, refused: stockWords.errors.held, listedAt: LISTED });
+    expect(refuse(MET, null).refused).toBe(copy.sentAlready);
+    const order = line({ kind: "order", from: null, supplier: place("s", "Example Supplies"), to: AGRA });
+    const words = (field: string) => refuse({ code: "invalid_request", fields: [field] }, listing(), order).refused;
+    expect(words("lines.0.unit_price")).toBe(copy.unpriced);
+    expect(words("delivery_place_id")).toBe(purchasing.draft.noAddress(AGRA.name));
+  });
+});

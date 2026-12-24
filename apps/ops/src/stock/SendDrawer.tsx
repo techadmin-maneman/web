@@ -1,0 +1,304 @@
+// The drawer that sends or orders what "To send" asks for (docs/decisions/0451-what-to-send-or-order.md), filled in: a
+// group a parcel, its items each with how many. One refused stays with why, and what it asks now; the rest go.
+
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { Button } from "@maneman/ui/Button";
+import { CancelButton } from "@maneman/ui/CancelButton";
+import { Field, Fieldset, NumberInput } from "@maneman/ui/Field";
+import { FormActions } from "@maneman/ui/FormActions";
+import { FormDrawer } from "@maneman/ui/FormDrawer";
+import form from "@maneman/ui/forms.module.css";
+import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { PanelFailed } from "@maneman/ui/States";
+import { CellDetail } from "@maneman/ui/Table";
+import { useLoad } from "@maneman/ui/useLoad";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { pluralOf, skusOf } from "@maneman/web-kit/figures";
+import { errorText, type Failure } from "@maneman/web-kit/refusal";
+import { useCallback, useId, useState } from "react";
+import type { Stock } from "../api.ts";
+import { stock as stockWords } from "../content/stock.ts";
+import { stockToSend } from "../content/stock-to-send.ts";
+import { useAccess } from "../lib/access.ts";
+import { notWhole } from "../lib/whole.ts";
+import { skuOf } from "./holdings.ts";
+import { freeAt, isPatch, isReady, labelsOf, lineOf, parcelsOf, sourcesOf, unitsOf } from "./send-lines.ts";
+import type { Line, Pieces } from "./send-lines.ts";
+import { sendLines, type Ran } from "./send-run.ts";
+import { StockChoice } from "./StockBoxes.tsx";
+import { stockApi } from "./stock-api.ts";
+import { mayRecordAt, recordablePlaces } from "./StockForm.tsx";
+import { comesTooLate, type Move } from "./to-send.ts";
+import { Day, itemName, leaves, reaches } from "./to-send-parts.tsx";
+import styles from "./to-send.module.css";
+
+const copy = stockToSend.drawer;
+
+interface Drawn {
+  readonly stock: Stock;
+  readonly pieces: Pieces;
+  readonly onLine: (line: Line) => void;
+}
+
+function kindOf(lines: readonly Line[]): "transfer" | "order" | "both" {
+  const kinds = new Set(lines.map(({ move }) => move.kind));
+  return kinds.size === 2 ? "both" : ([...kinds][0] ?? "transfer");
+}
+
+/** Beneath a line's item: the labels it sends, whom an order is for, or what is held of what visits need. */
+function LineDetail({ stock, pieces, line }: Omit<Drawn, "onLine"> & { readonly line: Line }) {
+  const { move } = line;
+  const { need, lead_days: lead, needed_on: day } = move;
+  const labels = labelsOf(stock, line, pieces);
+  if (move.kind === "order") {
+    return (
+      <>
+        <CellDetail>{copy.forPlace(reaches(move))}</CellDetail>
+        {lead !== null && day !== null && comesTooLate(move, stock.today) && (
+          <CellDetail>
+            <span className={styles.late}>{copy.tooLate(lead, day)}</span>
+          </CellDetail>
+        )}
+      </>
+    );
+  }
+  if (labels.length > 0) {
+    return (
+      <CellDetail>
+        {labels.map((label) => (
+          <span key={label} className={styles.label}>
+            {label}
+          </span>
+        ))}
+      </CellDetail>
+    );
+  }
+  if (need === null) return null;
+  const whose = need.of === "city" ? need.city : reaches(move);
+  return <CellDetail>{stockToSend.has(need, whose, skuOf(stock, move.consumable_code))}</CellDetail>;
+}
+
+function LineBox({ line, onLine, ...drawn }: Drawn & { readonly line: Line }) {
+  const { stock } = drawn;
+  const item = skuOf(stock, line.move.consumable_code);
+  const name = itemName(stock, line.move.consumable_code);
+  const many = unitsOf(stock, line) / item.sku_size;
+  return (
+    <div className={styles.line}>
+      <div>
+        {name}
+        {!line.over && <LineDetail {...drawn} line={line} />}
+      </div>
+      {!line.over && (
+        <div className={styles.skus}>
+          <Field label={copy.howMany(name, pluralOf(item.sku))} labelHidden error={notWhole(line.skus)}>
+            {(control) => (
+              <NumberInput
+                {...control}
+                width="figure"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={line.skus}
+                onChange={(event) => {
+                  onLine({ ...line, skus: event.target.value });
+                }}
+              />
+            )}
+          </Field>
+          <span className={styles.sku}>{skusOf(many, item).replace(/^[\d,]+\s*/, "")}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Where a transfer sent alone leaves, among the places that hold enough. */
+function FromChoice({ stock, line, onLine }: Omit<Drawn, "pieces"> & { readonly line: Line }) {
+  const { move } = line;
+  const places = sourcesOf(stock, line, (place) => mayRecordAt(stock, place));
+  const held = (place: string) =>
+    stockToSend.amount(freeAt(stock, move.consumable_code, place), skuOf(stock, move.consumable_code));
+  return (
+    <StockChoice
+      label={stockToSend.columns.from}
+      value={move.from?.id ?? ""}
+      options={places.map(({ id, name }) => [id, copy.source(name, held(id))])}
+      onChange={(id) => {
+        const from = places.find((place) => place.id === id);
+        if (from !== undefined) onLine({ ...line, move: { ...move, from: { id, name: from.name } } });
+      }}
+      error={null}
+    />
+  );
+}
+
+/** Where it goes, where its city has no stockroom, hub or technician to send it to. */
+function ToChoice({ stock, line, onLine }: Omit<Drawn, "pieces"> & { readonly line: Line }) {
+  const { move } = line;
+  const places = recordablePlaces(stock).filter(({ id }) => id !== move.from?.id);
+  return (
+    <StockChoice
+      label={stockToSend.columns.to}
+      value={move.to?.id ?? ""}
+      options={[["", copy.choose], ...places.map(({ id, name }) => [id, name] as const)]}
+      onChange={(id) => {
+        const to = places.find((place) => place.id === id);
+        onLine({ ...line, move: { ...move, to: to === undefined ? null : { id, name: to.name } } });
+      }}
+      error={null}
+    />
+  );
+}
+
+function Parcel({ lines, alone, ...drawn }: Drawn & { readonly lines: readonly Line[]; readonly alone: boolean }) {
+  const id = useId();
+  const [first] = lines;
+  if (first === undefined) return null;
+  const { move } = first;
+  const day = lines.flatMap((line) => line.move.needed_on ?? []).sort()[0] ?? null;
+  return (
+    <div role="group" aria-labelledby={id} className={styles.parcel}>
+      <h3 id={id} className={styles.parcelHead}>
+        <span>{move.kind === "order" ? leaves(move) : copy.ends(leaves(move), reaches(move))}</span>
+        {day !== null && (
+          <span className={styles.parcelDay}>
+            <Day day={day} today={drawn.stock.today} />
+          </span>
+        )}
+      </h3>
+      {lines.map((line) => (
+        <div key={line.key}>
+          {line.refused !== null && (
+            <InlineMessage tone="error" className={styles.refused}>
+              {line.refused}
+            </InlineMessage>
+          )}
+          {alone && !line.over && move.kind === "transfer" && <FromChoice {...drawn} line={line} />}
+          {line.choosesTo && !line.over && <ToChoice {...drawn} line={line} />}
+          <LineBox {...drawn} line={line} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const NO_PIECES: Pieces = new Map();
+
+/** The labelled pieces at each of the places, by their IDs joined. */
+async function piecesAt(places: string) {
+  const ids = places === "" ? [] : places.split(" ");
+  const answers = await Promise.all(ids.map((place_id) => stockApi.units({ place_id })));
+  const pieces = new Map<string, Pieces extends ReadonlyMap<string, infer Items> ? Items : never>();
+  for (const answer of answers) {
+    if (!answer.ok) return answer;
+    pieces.set(answer.body.place_id, answer.body.items);
+  }
+  return { ok: true as const, body: pieces };
+}
+
+/** The pieces the lines' hair patches are chosen from; by number, unlabelled, for one who may not read them. */
+function usePieces(stock: Stock, lines: readonly Line[]) {
+  const reads = useAccess().mayCall("GET /api/stock/units");
+  const patches = lines.filter(({ move, over }) => reads && !over && isPatch(stock, move.consumable_code));
+  const places = [...new Set(patches.flatMap(({ move }) => move.from?.id ?? []))].sort().join(" ");
+  return useLoad(useCallback(() => piecesAt(places), [places]));
+}
+
+const ICONS = {
+  transfer: ACTION_ICONS.arrowRightLeft,
+  order: ACTION_ICONS.shoppingCart,
+  both: ACTION_ICONS.arrowRightLeft,
+};
+
+function SendForm(props: {
+  readonly stock: Stock;
+  readonly lines: readonly Line[];
+  readonly onLines: (lines: readonly Line[]) => void;
+  readonly onRan: (ran: Ran) => void;
+  readonly onClose: () => void;
+}) {
+  const { stock, lines, onLines, onRan, onClose } = props;
+  const [busy, once] = useOneAtATime();
+  const [stopped, setStopped] = useState<Failure | null>(null);
+  const [read, retry] = usePieces(stock, lines);
+  const pieces = read.state === "loaded" ? read.value : NO_PIECES;
+  const asks = lines.filter((line) => !line.over);
+  const ready = read.state === "loaded" && asks.every((line) => isReady(stock, line));
+  const send = async () => {
+    setStopped(null);
+    const ran = await sendLines(stock, asks, pieces);
+    setStopped(ran.stopped);
+    onRan(ran);
+  };
+  const kind = kindOf(asks.length === 0 ? lines : asks);
+  return (
+    <div>
+      <Fieldset className={form.inDrawer} legend={copy.titles[kind]} legendLook="hidden" disabled={busy}>
+        <div>
+          {parcelsOf(lines).map((parcel) => (
+            <Parcel
+              key={parcel[0]?.key}
+              stock={stock}
+              pieces={pieces}
+              lines={parcel}
+              alone={lines.length === 1}
+              onLine={(next) => {
+                onLines(lines.map((line) => (line.key === next.key ? next : line)));
+              }}
+            />
+          ))}
+        </div>
+      </Fieldset>
+      {read.state === "failed" && <PanelFailed onRetry={retry} requestId={read.requestId} />}
+      <div className={form.inDrawer}>
+        <FormActions>
+          {asks.length > 0 && (
+            <Button
+              icon={ICONS[kind]}
+              variant="primary"
+              size="small"
+              busy={busy}
+              disabled={!ready}
+              onClick={() => void once(send)}
+            >
+              {copy.send[kind]}
+            </Button>
+          )}
+          <CancelButton onClick={onClose} />
+        </FormActions>
+      </div>
+      {stopped !== null && (
+        <InlineMessage tone="error" className={styles.refused}>
+          {errorText(stockWords.errors, stopped)}
+        </InlineMessage>
+      )}
+    </div>
+  );
+}
+
+/** `onRan`: what each press came to; it closes itself once nothing is left. */
+export function SendDrawer(props: {
+  readonly stock: Stock;
+  readonly moves: readonly Move[];
+  readonly listedAt: string;
+  readonly onRan: (ran: Ran) => void;
+  readonly onClose: () => void;
+}) {
+  const { stock, moves, listedAt, onRan, onClose } = props;
+  const [lines, setLines] = useState<readonly Line[]>(() => moves.map((move) => lineOf(stock, move, listedAt)));
+  return (
+    <FormDrawer title={copy.titles[kindOf(lines)]} onClose={onClose}>
+      <SendForm
+        stock={stock}
+        lines={lines}
+        onLines={setLines}
+        onRan={(ran) => {
+          if (ran.left.length > 0) setLines(ran.left);
+          onRan(ran);
+        }}
+        onClose={onClose}
+      />
+    </FormDrawer>
+  );
+}

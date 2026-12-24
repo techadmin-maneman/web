@@ -166,3 +166,54 @@ li.beneath {
     grid-template-columns: 3rem 1fr 2rem 1fr;
   }
 }
+
+/* The drawer (./SendDrawer.tsx): a group a parcel, a line an item with its amount at the end. */
+.parcel + .parcel {
+  margin-top: var(--sp-24);
+  padding-top: var(--sp-20);
+  border-top: var(--hairline) solid var(--ui-line);
+}
+
+.parcelHead {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-12);
+  margin: 0 0 var(--sp-8);
+  font-size: var(--fs-16);
+  font-weight: var(--weight-semibold);
+}
+
+.parcelDay {
+  flex: none;
+  color: var(--ui-text-muted);
+  font-size: var(--fs-14);
+  font-weight: var(--weight-regular);
+}
+
+.refused {
+  margin: var(--sp-4) 0 var(--sp-16);
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--sp-4) var(--sp-16);
+  align-items: center;
+  padding-block: var(--sp-8);
+}
+
+.skus {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  font-size: var(--fs-14);
+}
+
+.sku {
+  min-width: 3.5rem;
+}
+
+.label {
+  display: block;
+  white-space: nowrap;
+}
