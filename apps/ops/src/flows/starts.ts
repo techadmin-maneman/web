@@ -1,7 +1,7 @@
 // What a flow may start from and be only for, as ops choose them: the starts by group, which flows have each already,
 // how often each may take someone, and whom a flow may be for (docs/decisions/0436-flows-as-data.md).
 
-import { dayOfStart, mayBothTake, type FlowEvent, type StartEvent } from "@rules/policy/flow-starts.ts";
+import { dayOfStart, mayBothTake, sharedStarts, type FlowEvent, type StartEvent } from "@rules/policy/flow-starts.ts";
 import { FLOW_AUDIENCE, type FlowDefinition, type OnlyFor } from "@rules/policy/flows.ts";
 import { startWords as copy } from "../content/flow-making.ts";
 import { AUDIENCE, EVENTS, FACTS, flowPage, ONCE_FOR } from "../content/flows.ts";
@@ -48,6 +48,39 @@ export function tooWords(flows: readonly Started[], event: StartEvent, only: rea
     .filter((flow) => mayBothTake(only, flow.only_for))
     .map(({ name }) => name);
   return names.length === 0 ? undefined : copy.too(names);
+}
+
+interface Beside extends Started {
+  readonly locked: boolean;
+  readonly made: boolean;
+}
+
+/** What decides whom a flow takes. */
+type Taking = Pick<FlowDefinition, "starts" | "only_for">;
+
+export interface SharedStart<Other extends Beside> {
+  readonly flow: Other;
+  readonly events: readonly FlowEvent[];
+  /** Whether it is chosen if the other stays on; a locked one always does. */
+  readonly isAsked: boolean;
+}
+
+/**
+ * The flows on that come to share a start with one as it goes on or is published, as the server asks of them
+ * (src/domain/flows/sharing.ts): none it shared already with `was`, and no two that a release brought.
+ */
+export function sharedWith<Other extends Beside>(
+  flows: readonly Other[],
+  { id, made }: { readonly id: string; readonly made: boolean },
+  { was, now }: { readonly was: Taking | null; readonly now: Taking },
+): SharedStart<Other>[] {
+  return flows.flatMap((flow) => {
+    if (!flow.on || flow.id === id || (!made && !flow.made)) return [];
+    const other = { starts: flow.starts.map((event) => ({ event })), only_for: flow.only_for };
+    const before = was === null ? [] : sharedStarts(was, other);
+    const events = sharedStarts(now, other).filter((event) => !before.includes(event));
+    return events.length === 0 ? [] : [{ flow, events, isAsked: !flow.locked }];
+  });
 }
 
 /** How often a start may take someone, the likeliest first: a visit moved a second time starts its flow again. */

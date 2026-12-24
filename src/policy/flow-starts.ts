@@ -84,7 +84,10 @@ export function mayBothTake(one: readonly OnlyFor[], other: readonly OnlyFor[]):
   return ONE_OF.every((group) => new Set(all.filter((each) => group.includes(each))).size <= 1);
 }
 
-type Started = Pick<FlowDefinition, "starts" | "only_for">;
+interface Started {
+  readonly starts: readonly Pick<FlowDefinition["starts"][number], "event">[];
+  readonly only_for: readonly OnlyFor[];
+}
 
 /** The events that start both of two flows for the same person; none where nobody can be both they are for. */
 export function sharedStarts(one: Started, other: Started): FlowEvent[] {

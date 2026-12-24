@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   oftenOf,
   onlyChoices,
+  sharedWith,
   START_GROUPS,
   startedBy,
   startName,
@@ -19,6 +20,48 @@ const flow = (name: string, more: { on?: boolean; only_for?: OnlyFor[] } = {}) =
   starts: ["visit_booked" as const],
   only_for: [] as OnlyFor[],
   ...more,
+});
+
+describe("the flows that come to share a start as one is published", () => {
+  const beside = (
+    name: string,
+    more: { on?: boolean; locked?: boolean; made?: boolean; only_for?: OnlyFor[] } = {},
+  ) => ({
+    ...flow(name),
+    ...{ locked: false, made: false },
+    ...more,
+  });
+  const taking = (...events: ("visit_booked" | "demo_done")[]) => ({
+    starts: events.map((event) => ({ event, often: "once_a_subject" as const })),
+    only_for: ["lead" as const],
+  });
+  const names = (shared: ReturnType<typeof sharedWith>) => shared.map(({ flow: { name }, isAsked }) => [name, isAsked]);
+  const one = { id: "one", made: true };
+  const now = taking("visit_booked");
+
+  it("are those on for the same people, each asked of but a locked one", () => {
+    const flows = [
+      beside("Recall"),
+      beside("Visit day", { locked: true }),
+      beside("Off", { on: false }),
+      beside("Fitted", { only_for: ["fitted"] }),
+      { ...beside("Itself"), id: "one" },
+    ];
+    expect(names(sharedWith(flows, one, { was: null, now }))).toEqual([
+      ["Recall", true],
+      ["Visit day", false],
+    ]);
+  });
+
+  it("are none it shared already, and none where a release brought both", () => {
+    const flows = [beside("Recall")];
+    expect(sharedWith(flows, one, { was: now, now: taking("visit_booked", "demo_done") })).toEqual([]);
+    expect(names(sharedWith(flows, one, { was: taking("demo_done"), now }))).toEqual([["Recall", true]]);
+    expect(sharedWith(flows, { id: "one", made: false }, { was: null, now })).toEqual([]);
+    expect(names(sharedWith([beside("Ours", { made: true })], { id: "one", made: false }, { was: null, now }))).toEqual(
+      [["Ours", true]],
+    );
+  });
 });
 
 describe("the starts offered", () => {
