@@ -45,7 +45,8 @@
 
   .table :where(tbody > tr) > th:where(:has(a, button)),
   .table :where(tbody > tr) > td:where(:has(a, button)) {
-    padding-block: var(--sp-4);
+    /* The row's rule comes out of the room beneath, so a small button leaves the row as tall as the others. */
+    padding-block: var(--sp-4) calc(var(--sp-4) - var(--hairline));
   }
 
   /* The first and last columns sit in from the panel's edge, as its title does. */
