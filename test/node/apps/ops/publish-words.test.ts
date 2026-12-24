@@ -191,6 +191,41 @@ describe("a draft's changes beside each other", () => {
     expect(line).toMatch(/^3 days before .+: after “.+”, now after “.+past.*”$/i);
   });
 
+  it("say that a wait in force still skips past a step put between, and where to", () => {
+    const fit = pastSent(flowRead("fit"), "few_hours", "first_days");
+    const credits = flowRead("credits");
+    const asks = {
+      id: "branch_1",
+      paths: [{ when: [{ fact: "replacement" } as const], to: "end" }],
+      otherwise: ON,
+    };
+    const linesOf = (flow: typeof fit, now: FlowDefinition | null) => {
+      if (now === null) throw new Error("no such edit");
+      return changesSaid(flow, readAs(flow, now), flowChanges(flow.definition, now));
+    };
+    // Another wait of it comes 3 days after too.
+    for (const [place, follows] of [
+      ["few_hours", "Aftercare guide"],
+      ["aftercare", "3 hours after the fit"],
+    ] as const)
+      expect(linesOf(fit, branchAdded(fit, place, asks))).toEqual([
+        expect.stringMatching(/^Added after /),
+        `“3 hours after the fit”, if it’s already past: still skips to “3 days after the fit, after ${follows}”`,
+      ]);
+    // One that skips elsewhere now, to a wait that comes at the same time, says which.
+    const other = linesOf(fit, moved(fit, "few_hours", "path:may_ask:else"));
+    expect(other.filter((line) => line.includes("already past: ") && line.endsWith("changed"))).toEqual([]);
+    const demo = pastSent(AFTER, "few_hours", "two_days");
+    expect(linesOf(demo, branchAdded(demo, "few_hours", asks))).toContain(
+      "“3 hours after the demo”, if it’s already past: still skips to “2 days after the demo”",
+    );
+    expect(linesOf(credits, branchAdded(credits, "first_days", asks))).toContainEqual(
+      expect.stringMatching(/^“3 days before .+”, if it’s already past: still skips to “.+”$/),
+    );
+    // Past the wait it skips to, nothing it passes over is another's.
+    expect(linesOf(fit, branchAdded(fit, "first_days", asks))).toEqual([expect.stringMatching(/^Added after /)]);
+  });
+
   it("say where a step added sends whoever it is past for, and tell apart those that go", () => {
     const counted = { side: "after", moment: "trigger" } as const;
     const wait = waitAdded(AFTER, "start", { id: "wait_1", counted, past: "end", unit: "days", many: 4 });
