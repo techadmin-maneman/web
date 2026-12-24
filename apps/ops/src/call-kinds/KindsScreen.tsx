@@ -14,6 +14,7 @@ import { useRef, useState } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { PageActions } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
+import { focusHead } from "../lib/focus-head.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { kindPath } from "../route.ts";
 import { AddKind } from "./AddKind.tsx";
@@ -66,10 +67,6 @@ function KindTable({ kinds }: { kinds: readonly KindListed[] }) {
 function Add({ list, onAdded }: { list: KindList; onAdded: () => void }) {
   const [isOpen, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
-  const close = () => {
-    setOpen(false);
-    requestAnimationFrame(() => button.current?.focus());
-  };
   return (
     <PageActions>
       <Button
@@ -88,10 +85,15 @@ function Add({ list, onAdded }: { list: KindList; onAdded: () => void }) {
         <AddKind
           list={list}
           onAdded={() => {
+            setOpen(false);
             onAdded();
-            close();
+            // The list is read again, and this button is gone while it is.
+            focusHead();
           }}
-          onClose={close}
+          onClose={() => {
+            setOpen(false);
+            requestAnimationFrame(() => button.current?.focus());
+          }}
         />
       )}
     </PageActions>
