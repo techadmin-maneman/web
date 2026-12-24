@@ -104,7 +104,6 @@ export function PhotoSheet({ photo, onClose, relink }: { photo: OpenPhoto; onClo
             <Download url={photo.link.url} name={photo.fileName} />
           )}
         </div>
-        <p className={styles.gallery}>{photos.downloaded}</p>
         <Button variant="quiet" size="control" className={styles.close} onClick={() => dialog.current?.close()}>
           {photos.close}
         </Button>

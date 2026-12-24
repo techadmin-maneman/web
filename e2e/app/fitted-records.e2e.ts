@@ -85,7 +85,8 @@ test("Photos: before and after at the top, every visit, and a photograph saved t
   // Opened, it is the whole photograph.
   await expect(sheet.locator("img")).toHaveAttribute("src", /\/api\/photos\/file\//);
   await expect.poll(() => sheet.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(600);
-  await expect(sheet.getByText(appCopy.photos.downloaded)).toBeVisible();
+  // The app cannot know whether the phone kept a photograph, so it never says one is saved.
+  await expect(sheet).not.toContainText(/saved/i);
   const download = page.waitForEvent("download");
   await sheet.getByRole("link", { name: appCopy.photos.download }).click();
   expect((await download).suggestedFilename()).toBe(`mane-man-${client.service.date}-after-front.jpg`);
