@@ -74,9 +74,7 @@ export function AskDecision({ task, subject, me, asked, onDecided, inDrawer = fa
       else if (answer.code === "not_found") late({ outcome: "let_go", decided_by: null });
       else setRefused(errorText(copy.errors, answer));
     });
-  const why = refused !== null && (
-    <Refusal said={refused} {...(inDrawer ? {} : { inline: true, className: shared.askedWords })} />
-  );
+  const why = refused !== null && <Refusal said={refused} inline className={shared.askedWords} />;
   if (inDrawer)
     return (
       <div className={shared.cardActions}>

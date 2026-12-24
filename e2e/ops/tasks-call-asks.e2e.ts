@@ -5,8 +5,8 @@
 import type { Locator, Page } from "@playwright/test";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
-import { CLIENT, fails, json } from "./fixtures.ts";
-import { asking, ASKS, DECIDE, ROHIT, ROHITS, VIKRAM, type Stands } from "./fixtures/call-asks.ts";
+import { CLIENT, fails, json, type Answer } from "./fixtures.ts";
+import { ASK, asking, ASKS, DECIDE, ROHIT, ROHITS, VIKRAM, type Stands } from "./fixtures/call-asks.ts";
 import { holding } from "./fixtures/whoami.ts";
 import { detail, list, NO_ALERTS, open, row, rows } from "./tasks-fixtures.ts";
 import { openClient, openTasks } from "./clients-fixtures.ts";
@@ -153,12 +153,57 @@ test("keeps both answers after one that did not get through, and says so", async
   await expect(rohit).toHaveCount(0);
 });
 
-test("leaves the task to try again where the server fails", async ({ page }) => {
-  await open(page, ASKS, NO_ALERTS, { ...asking().answers, [DECIDE]: fails(500, "internal_error") });
+const REFUSALS = {
+  "the server fails": [fails(500, "internal_error"), copy.errors.unknown],
+  "a Wi-Fi's own page answers": [
+    (route) => route.fulfill({ contentType: "text/html", body: "<p>Sign in</p>" }),
+    copy.errors.offline,
+  ],
+  "their access has changed": [fails(403, "not_permitted"), copy.errors.not_permitted],
+} satisfies Record<string, [Answer, string]>;
+
+for (const [why, [refusal, words]] of Object.entries(REFUSALS))
+  for (const width of [1440, 390])
+    test(`moves nothing as ${why}, and leaves both answers to press again, at ${String(width)}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, ASKS, NO_ALERTS, { ...asking().answers, [DECIDE]: refusal });
+      const listed = list(page)
+        .locator("tr, li")
+        .filter({ has: callOf(page, ROHIT.name) });
+      const next = callOf(list(page), VIKRAM.name);
+      const ofRow = [listed, callOf(listed, ROHIT.name), dontCallOf(listed, ROHIT.name), next];
+      const places = (parts: readonly Locator[]) => Promise.all(parts.map((part) => part.boundingBox()));
+      await expect(callOf(listed, ROHIT.name)).toBeVisible();
+      const before = await places(ofRow);
+      await callOf(listed, ROHIT.name).click();
+      await expect(listed.getByRole("alert")).toHaveText(words);
+      expect(await places(ofRow)).toEqual(before);
+      await page.getByRole("button").filter({ hasText: tasks.groups.call_this_number }).first().click();
+      const drawer = page.getByRole("dialog");
+      const yes = drawer.getByRole("button", { name: copy.call, exact: true });
+      const ofDrawer = [
+        yes,
+        drawer.getByRole("button", { name: copy.dontCall, exact: true }),
+        drawer.getByText(copy.says),
+      ];
+      await expect(yes).toBeVisible();
+      await expect.poll(async () => (await yes.boundingBox())?.x).toBeLessThan(width);
+      const opened = await places(ofDrawer);
+      await yes.click();
+      await expect(drawer.getByRole("alert")).toHaveText(words);
+      expect(await places(ofDrawer)).toEqual(opened);
+      await expect(yes).toBeEnabled();
+    });
+
+test("leaves nothing to do with a task whose number went before it was opened", async ({ page }) => {
+  await open(page, ASKS, NO_ALERTS, { ...asking().answers, [ASK]: fails(404, "not_found") });
   const drawer = await detail(page, ROHIT.name);
-  await drawer.getByRole("button", { name: copy.call, exact: true }).click();
-  await expect(drawer.getByRole("alert")).toHaveText(copy.errors.unknown);
-  await expect(drawer.getByRole("button", { name: copy.call, exact: true })).toBeEnabled();
+  await expect(drawer.getByRole("status")).toHaveText(copy.ended.let_go);
+  await expect(drawer.getByRole("button")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(row(page, ROHIT.name)).toContainText(copy.ended.let_go);
+  await expect(callOf(list(page), ROHIT.name)).toHaveCount(0);
+  await expect(callOf(list(page), VIKRAM.name)).toBeVisible();
 });
 
 test("gives no answer to one who only sees it", async ({ page }) => {

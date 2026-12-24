@@ -11,7 +11,7 @@ import form from "@maneman/ui/forms.module.css";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { channelNamed } from "@rules/policy/channels.ts";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { Task } from "../api.ts";
 import { callAsks as copy } from "../content/call-asks.ts";
 import { said } from "../content/said.ts";
@@ -22,7 +22,7 @@ import { useMayCall } from "../lib/access.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { flowPath, mayFollow } from "../route.ts";
 import { Late } from "./AskDecision.tsx";
-import { AskStep, type AskStepProps } from "./AskStep.tsx";
+import { AskStep, type AskStands, type AskStepProps } from "./AskStep.tsx";
 import { tasksApi, type CallAsk } from "./tasks-api.ts";
 import shared from "./tasks.module.css";
 
@@ -87,6 +87,8 @@ function Says({ says }: Pick<CallAsk, "says">) {
   );
 }
 
+const LET_GO: AskStands = { outcome: "let_go", decided_by: null };
+
 interface Props extends Omit<AskStepProps, "inDrawer"> {
   readonly facts: Facts;
   /** The facts any task has, with these between its client and whose it is. */
@@ -95,18 +97,23 @@ interface Props extends Omit<AskStepProps, "inDrawer"> {
 
 export function AskDetail({ facts, draw, ...step }: Props) {
   const { task, me } = step;
-  const { stands } = step.asked;
+  const { stands, onStands } = step.asked;
   const [loaded, retry] = useLoad(useCallback(() => tasksApi.callAsk(task.id), [task.id]));
+  // Their number has gone since the list was read, and with it whatever there was to decide by: nothing is left to do
+  // with the task, here or on its row.
+  const isLetGo = loaded.state === "failed" && loaded.notFound && stands === null;
+  useEffect(() => {
+    if (isLetGo) onStands(LET_GO);
+  }, [isLetGo, onStands]);
   const flow = { term: copy.rows.flow, details: <FlowLink {...facts} /> };
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed" && !loaded.notFound)
     return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  // Their number has gone since the list was read, and with it whatever there was to decide by.
   if (loaded.state === "failed")
     return (
       <>
         {draw([flow])}
-        <Late stands={stands ?? { outcome: "let_go", decided_by: null }} me={me} inDrawer />
+        <Late stands={stands ?? LET_GO} me={me} inDrawer />
       </>
     );
   return (

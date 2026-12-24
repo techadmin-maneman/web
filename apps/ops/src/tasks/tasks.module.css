@@ -52,13 +52,21 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--sp-8);
+  /* Where it stands never hangs on whether words or a button come first in it. */
+  vertical-align: top;
 }
 
-/* Its words, two lines of them within the table's row: at the table's own leading, and into the room a cell without a
-   button keeps above and below. */
+/* Its words, up to three lines of them within the table's row: at the table's own leading, and into the room a cell
+   without a button keeps above and below. */
 .askedWords {
-  margin-block: calc(-1 * var(--sp-4));
+  margin-block: calc(-1 * var(--sp-8));
   line-height: var(--lh-115);
+}
+
+/* In the drawer, beside the buttons at any width, so neither they nor the script beneath them move. */
+.cardActions > .askedWords {
+  flex: 1 1 0;
+  align-self: center;
 }
 
 @media (max-width: 760px), (pointer: coarse) {
