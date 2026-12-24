@@ -112,25 +112,30 @@ function writesOf({ message, flow, outcome, take, readAgain, closeApproval }: Wr
   const letGo = async (
     ask: () => Promise<Answered>,
     late: (now: MessageWords | null) => string | null,
-    refusal: (answer: Refused) => string,
+    refused: (answer: Refused) => void,
   ) => {
     start();
     const answer = await ask();
     if (answer.ok) await take(answer);
     else if (answer.code === "superseded") setLate(late(await readAgain()));
-    else setRefusal(refusal(answer));
+    else refused(answer);
   };
   const discard = (seen: MessageWords) =>
     letGo(
       () => api.discard(message, seen.revision ?? ""),
       (now) => lateWords(now, seen),
-      (answer) => errorText(copy.errors, answer),
+      (answer) => {
+        setRefusal(errorText(copy.errors, answer));
+      },
     );
   const goBack = (seen: MessageWords) =>
     letGo(
       () => api.goBack(message, seen.going.revision ?? ""),
       () => copy.discard.moved,
-      (answer) => refusedBack(answer, flow, message, seen.history[1] ?? null),
+      // In the foot it would cover the row that was pressed.
+      (answer) => {
+        setLate(refusedBack(answer, flow, message, seen.history[1] ?? null));
+      },
     );
   return { approve, discard, goBack };
 }

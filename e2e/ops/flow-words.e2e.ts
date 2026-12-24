@@ -76,30 +76,37 @@ test("gives the keyboard back to what opened the approval, and the test", async 
   await expect(button(page, said.test.title)).toBeFocused();
 });
 
-test("says in sight why words were not gone back to, though asked for from the drawer's end", async ({ page }) => {
-  await page.setViewportSize(PHONE);
-  const { message } = wordsAsked(FOLLOW_UP);
-  const { en, hi } = message.going;
-  const history = [NEHA, null, null].map((approved) => ({ en, hi, approved }));
-  await open(page, OPEN, {
-    "GET /api/message-words/{message}": json({
-      message: { ...message, going: { ...message.going, revision: MARK }, history },
-    }),
-    "POST /api/message-words/{message}/go-back": fails(409, "superseded"),
+for (const [why, refusal, says] of [
+  ["somebody changed them first", fails(409, "superseded"), said.discard.moved],
+  ["a wait denies them", fails(400, "invalid_request", ["text.untrue"]), said.history.untrueElsewhere],
+] as const) {
+  test(`says in sight why words were not gone back to, asked for from the drawer's end, as ${why}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    const { message } = wordsAsked(FOLLOW_UP);
+    const { en, hi } = message.going;
+    const history = [NEHA, null, null].map((approved) => ({ en, hi, approved }));
+    await open(page, OPEN, {
+      "GET /api/message-words/{message}": json({
+        message: { ...message, going: { ...message.going, revision: MARK }, history },
+      }),
+      "POST /api/message-words/{message}/go-back": refusal,
+    });
+    await at(page, "follow_up").click();
+    const use = page.getByRole("button", { name: /^Use the words of/ });
+    await use.scrollIntoViewIfNeeded();
+    const told = page.getByText(says, { exact: true });
+    await use.click();
+    await button(page, said.history.yes).click();
+    await expect(told).toBeInViewport();
+    // The whole of its box, clear of the head pinned over the drawer's top.
+    const notice = await told.locator("../..").boundingBox();
+    const head = await button(page, CLOSE).locator("../..").boundingBox();
+    if (notice === null || head === null) throw new Error("the notice or the head is not drawn");
+    expect(notice.y).toBeGreaterThanOrEqual(head.y + head.height);
   });
-  await at(page, "follow_up").click();
-  const use = page.getByRole("button", { name: /^Use the words of/ });
-  await use.scrollIntoViewIfNeeded();
-  const told = page.getByText(said.discard.moved, { exact: true });
-  await use.click();
-  await button(page, said.history.yes).click();
-  await expect(told).toBeInViewport();
-  // The whole of its box, clear of the head pinned over the drawer's top.
-  const notice = await told.locator("../..").boundingBox();
-  const head = await button(page, CLOSE).locator("../..").boundingBox();
-  if (notice === null || head === null) throw new Error("the notice or the head is not drawn");
-  expect(notice.y).toBeGreaterThanOrEqual(head.y + head.height);
-});
+}
 
 test("says who a test went to in the foot, which stays as tall as it was", async ({ page }) => {
   await open(page, OPEN, {
