@@ -132,13 +132,13 @@ function Stage({ client }: { client: Listed["clients"][number] }) {
 const isOverdue = (client: Listed["clients"][number], today: string): boolean =>
   !client.under_way && client.next_visit !== null && indiaDate(client.next_visit) < today;
 
-/** A row's rule: an overdue visit in the error's tone, else how late their oldest task is, or brass for one open. */
+/** A row's rule: an overdue visit in the error's tone, else how late their oldest task is, or amber for one open. */
 function ruleOf(client: Listed["clients"][number], need: Need | undefined, now: Date): RuleTone | undefined {
   if (isOverdue(client, todayInIndia(now.getTime()))) return "error";
   return need === undefined ? undefined : (dueRule(need.due, now) ?? "attention");
 }
 
-/** A row's end on a phone: late in the error's red, a task in brass, a next visit muted. */
+/** A row's end on a phone: late in the error's red, a task in amber, a next visit muted. */
 function endToneOf(rule: RuleTone | undefined, need: Need | undefined): EndTone {
   if (rule === "error") return "error";
   return need === undefined ? "muted" : "attention";

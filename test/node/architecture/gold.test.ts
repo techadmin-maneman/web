@@ -70,4 +70,16 @@ describe("gold", () => {
     );
     expect(strong).toEqual([]);
   });
+
+  // Waiting, low and to look at are amber wherever they stand: a row's rule says the same as the badge beside it.
+  it("never draws a state's rule or mark", () => {
+    const states = stylesheets("packages/ui").flatMap((file) =>
+      [...readFileSync(file, "utf8").matchAll(/(\.[\w.: -]+)\{([^{}]*)\}/g)]
+        .filter(([, selector = ""]) => /attention|warning|error|waiting|late|low/i.test(selector))
+        .filter(([, , body = ""]) => /var\(--(ui-accent|gilt|brass)\)/.test(body))
+        .map(([, selector = ""]) => `${file} ${selector.trim()}`),
+    );
+    expect(states).toEqual([]);
+    expect(readFileSync("apps/ops/src/styles/tokens.css", "utf8")).toContain("--meter-accent: var(--status-warning);");
+  });
 });

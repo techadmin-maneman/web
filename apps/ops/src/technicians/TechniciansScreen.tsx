@@ -206,7 +206,7 @@ function TechnicianRows({
   );
 }
 
-/** Their grade; "No grade" in brass, since one without is not paid; nothing where it is not the person's to see. */
+/** Their grade; "No grade" in amber, since one without is not paid; nothing where it is not the person's to see. */
 function GradeCell({ grade }: { grade: string | null | undefined }) {
   const words = grade === undefined ? <NoValue /> : (grade ?? technicians.noGrade);
   return <td className={classes(givesWay(GRADE), grade === null && styles.noGrade)}>{words}</td>;

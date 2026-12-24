@@ -134,7 +134,7 @@
   }
 
   .attention {
-    --rule: var(--ui-accent);
+    --rule: var(--status-attention);
   }
 
   .warning {

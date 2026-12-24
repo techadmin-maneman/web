@@ -90,7 +90,7 @@
     color: var(--pick-on-text);
   }
 
-  /* A word beneath the time, as "Recommended": small, in brass on paper, the chip's own colour once chosen. */
+  /* A word beneath the time, as "Recommended": small, in amber on the box, the chip's own colour once chosen. */
   .note {
     font-size: var(--fs-13);
     font-weight: var(--weight-regular);

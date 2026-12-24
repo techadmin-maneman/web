@@ -171,10 +171,10 @@
   --empty-ring: var(--tap);
   --empty-pad-y: var(--empty-ring);
   --empty-pad-x: var(--sp-24);
-  /* A meter: 6 px, its ends rounded, on the shade, the brass where it is behind. */
+  /* A meter: 6 px, its ends rounded, on the shade, amber where it is behind. */
   --meter-height: calc(var(--sp-4) + var(--sp-2));
   --meter-track: var(--ui-shade);
-  --meter-accent: var(--brass);
+  --meter-accent: var(--status-warning);
   --visit-replacement-ground: var(--status-warning-wash);
   /* A state's badge is a pill 22 px high, its words 12 px after a dot in its colour. */
   --badge-height: calc(var(--sp-20) + var(--sp-2));

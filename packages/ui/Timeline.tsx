@@ -1,6 +1,6 @@
 // A log down the page, oldest first: each line when it was, who, and what, on a thread of dots (design/client-redesign,
 // an issue's log and every hair system worn). A dot is ringed for the client's own line, filled in navy for ours, in
-// green for the line that ended it, and dashed in brass for what is still waited on.
+// green for the line that ended it, and dashed in amber for what is still waited on.
 //
 //   <Timeline items={[{ key: "1", when: "14 Nov, 3:42 pm", who: "You", text: "The front lifts." }]} />
 

@@ -285,7 +285,7 @@
   grid-column: 1 / -1;
 }
 
-/* When a change starts to cost, beside the visit, as near the line's brass as the width allows. */
+/* When a change starts to cost, at the line's end. */
 .changeFrom {
   justify-self: end;
 }
@@ -480,7 +480,7 @@
   margin-top: 0;
 }
 
-/* A time inside the notice: a change is charged, said in oxblood. */
+/* A time inside the notice: a change is charged, said in red. */
 .late {
   color: var(--status-error);
 }

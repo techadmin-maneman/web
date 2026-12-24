@@ -74,7 +74,7 @@
   color: var(--ui-text-muted);
 }
 
-/* The day the week turns on, which the board letters in brass so the peak reads without a chart. */
+/* The day the week turns on, lettered in amber so the peak reads without a chart. */
 .peak {
   color: var(--status-attention);
 }

@@ -233,7 +233,7 @@ td:has(.base) {
   font-size: var(--fs-14);
 }
 
-/* Today's name, in brass, as the redesign draws it. */
+/* Today's name, in amber. */
 .today {
   color: var(--status-attention);
 }

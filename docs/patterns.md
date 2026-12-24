@@ -56,7 +56,7 @@ An item logged during a visit goes at once, and does not ask.
 - **A note** is an `InlineMessage` with the `note` tone.
 - **Nothing to show** is an `EmptyState`: on a page, a line and one beneath it, in IBM Plex Sans as every line is; in a console panel or table, a glyph in a ring and one line (`look="panel"`); in a narrow card at a page's side, one muted line (`look="line"`). Say the state, never how the system works: "Nothing to count today", not "Tasks come round each morning".
 - **Loading and a failed load** are `Loading` and `Failed` (`packages/ui/States.tsx`, through each app's `frame/`), with the call's reference beneath a failure.
-- **A state beside what it is about** ("Prepaid", "At visit") is a badge in the colour of its state, the same on every screen: red for wrong, green for done, amber for waiting, grey for nothing to do, never gold. Until the shared tones change, use `Badge` with `attention` for waiting, which still draws brass on the console and navy in the apps, and `done`, which is not yet green in the technician app.
+- **A state beside what it is about** ("Prepaid", "At visit") is a badge in the colour of its state, the same on every screen: red for wrong, green for done, amber for waiting, grey for nothing to do, never gold. Use `Badge`: `error`, `done`, `attention` or `warning`, and `neutral`.
 
 ## Console pages
 

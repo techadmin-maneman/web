@@ -1,6 +1,6 @@
 // Words that act or go somewhere, among other words: underlined, never boxed. Their tone is the ground they stand on
-// and what they say: plain on paper, muted beside a row's figures, on the ink, in brass for Home's prompt, in
-// oxblood for a figure that warns, or strong, in the strong colour underlined in its own, as the site's pages of text
+// and what they say: plain on paper, muted beside a row's figures, on the ink, over a brass line for Home's prompt, in
+// red for a figure that warns, or strong, in the strong colour underlined in its own, as the site's pages of text
 // draw a link. `TextButton` does something; `TextLink` goes somewhere; an in-app link is the
 // router's `Link`, given `textLinkLook()`.
 

@@ -55,7 +55,7 @@
 
   .waiting::before {
     border-style: dashed;
-    border-color: var(--ui-accent);
+    border-color: var(--ui-attention);
   }
 
   .when {

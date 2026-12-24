@@ -1,5 +1,5 @@
-/* Five stars (./StarRating.tsx): a 44 px target each, outlined in the muted words' colour, filled in brass up to the
-   rating, the darker brass a mark needs to stand at 3:1 against paper. */
+/* Five stars (./StarRating.tsx): a 44 px target each, outlined in the muted words' colour, filled in amber up to the
+   rating, which stands at 3:1 or more on a card. */
 
 @layer base, ui;
 

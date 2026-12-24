@@ -31,7 +31,7 @@ type Targets = Success<paths["/api/targets"]["get"]>;
 type Measure = Targets["measures"][number];
 type Progress = Success<paths["/api/targets/progress"]["get"]>["progress"];
 
-/** Below half its target, a line in the accent, as the design marks one behind. */
+/** Below half its target, a line in amber, as one behind. */
 const BEHIND = 0.5;
 
 /**
