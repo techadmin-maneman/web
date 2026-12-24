@@ -11,6 +11,8 @@ import { untoldMoveOf } from "./untold-move.ts";
 import { care } from "../content/care.ts";
 import { messageKindName } from "../lib/message-kind.ts";
 import { customOrderNumber } from "../lib/task-links.ts";
+import { timeline } from "../content/timeline.ts";
+import { channelNamed } from "@rules/policy/channels.ts";
 
 type Facts = Task["facts"];
 type Group = Facts["group"];
@@ -156,6 +158,8 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
   // The assistant's note is sentences; a line under a task ends with no full stop.
   asked_for_person: (facts) => facts.note?.replace(/\.$/, "") ?? copy.asked_for_person,
   call_not_known: () => copy.call_not_known,
+  call_this_number: (facts) =>
+    copy.call_this_number(timeline.call.step(facts.flow_name, facts.nth), channelNamed(facts.channel)),
   // Which message, and WhatsApp's code for why it refused.
   message_undelivered: (facts) => copy.message_undelivered(messageKindName(facts.kind), facts.code),
   // The stars, the visit and its day, and whose job.

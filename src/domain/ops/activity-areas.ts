@@ -39,6 +39,7 @@ const GROUP_AREAS: Readonly<Record<GroupOf<OwnAction>, ActivityArea>> = {
   alert: "tasks",
   blackout: "settings",
   booking: "visits",
+  call_ask: "clients",
   campaign_link: "campaigns",
   care_leave: "staff",
   care_name: "staff",

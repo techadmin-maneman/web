@@ -82,6 +82,7 @@ describe("tasks", () => {
       // Someone waiting on the person they asked our assistant for: the same day (ADR 0441).
       asked_for_person: 4,
       call_not_known: 24,
+      call_this_number: 24,
       // A client waiting on their city: within the day (ADR 0135).
       city_matter: 24,
       // A remedy awaiting a manager: within the day (ADR 0143).

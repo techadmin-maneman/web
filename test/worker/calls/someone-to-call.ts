@@ -105,3 +105,27 @@ export async function someoneNotProved(): Promise<void> {
     after(-180).toISOString(),
   );
 }
+
+/** The same, whether to call them asked as `a-1`, for a day from now. */
+export async function someoneAskedAbout(): Promise<void> {
+  await someoneNotProved();
+  await run("UPDATE flow_runs SET on_step = 'first'");
+  await run(
+    `INSERT INTO flow_steps_done (run_id, step, kind, state, made_id, at, due_at)
+     VALUES ('run-1', 'first', 'call', 'waiting', 'c-1', ?1, ?2)`,
+    NOW.toISOString(),
+    after(24 * 60).toISOString(),
+  );
+  await run(
+    `INSERT INTO calls (id, person_id, flow_run_id, flow_id, flow_step, flow_version, state, tries_most, due_at, created_at)
+     VALUES ('c-1', ?1, 'run-1', 'credits', 'first', 3, 'due', 2, ?2, ?2)`,
+    PERSON,
+    NOW.toISOString(),
+  );
+  await run(
+    `INSERT INTO call_asks (id, call_id, person_id, flow_id, flow_step, asked_at)
+     VALUES ('a-1', 'c-1', ?1, 'credits', 'first', ?2)`,
+    PERSON,
+    NOW.toISOString(),
+  );
+}

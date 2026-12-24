@@ -264,6 +264,8 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "GET /api/growth/acquisition": need("growth", "view"),
   "GET /api/growth/marketing": need("growth", "view"),
   "GET /api/growth/marketing/people": need("growth", "view"),
+  // Whether a number nobody has proved is called (docs/decisions/0447-who-may-be-called.md).
+  "GET /api/call-asks/{id}": need("growth", "view"),
   "POST /api/call-asks/{id}/decision": need("growth", "manage"),
   "POST /api/spend": need("growth", "manage"),
   "POST /api/spend/import": need("growth", "manage"),

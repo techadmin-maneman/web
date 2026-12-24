@@ -12588,6 +12588,127 @@ Request body:
 }
 ```
 
+### GET /api/call-asks/{id}
+
+What Growth decide by, of a call to a number nobody has proved
+
+**200**: Who left the number, how, and what the call would say to them
+
+```json
+{
+  "$ref": "#/components/schemas/CallAsk"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: nothing asked by that ID in the caller's cities, or their number has gone
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/call-asks/{id}/decision
 
 Say whether our assistant may call a number nobody has proved: the first answer stands
@@ -59075,6 +59196,7 @@ Request body:
             "message_undelivered",
             "asked_for_person",
             "call_not_known",
+            "call_this_number",
             "city_matter",
             "remedy_approval",
             "leave_conflict",
@@ -68396,6 +68518,131 @@ Request body:
   "required": [
     "decision",
     "reason"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallAsk
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "mobile": {
+      "type": "string"
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "google_ads",
+        "meta_ads",
+        "chatgpt_ads",
+        "reddit_ads",
+        "other_ads",
+        "referral",
+        "organic_search",
+        "business_profile",
+        "direct",
+        "partner",
+        "society",
+        "organic_social",
+        "referral_site",
+        "whatsapp",
+        "phone",
+        "email"
+      ]
+    },
+    "campaign": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "left": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "form",
+                "waitlist",
+                "tryon",
+                "whatsapp",
+                "phone",
+                "instagram"
+              ]
+            }
+          },
+          "required": [
+            "at",
+            "source"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When they last left their details with us, and where; null for never."
+    },
+    "pincode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "city": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "loss_extent": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "says": {
+      "type": "object",
+      "properties": {
+        "en": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "hi": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "en",
+        "hi"
+      ],
+      "additionalProperties": false,
+      "description": "The call's script in each language as they would hear it; null for none."
+    }
+  },
+  "required": [
+    "mobile",
+    "channel",
+    "campaign",
+    "left",
+    "pincode",
+    "city",
+    "loss_extent",
+    "says"
   ],
   "additionalProperties": false
 }
@@ -87600,6 +87847,7 @@ Request body:
               "message_undelivered",
               "asked_for_person",
               "call_not_known",
+              "call_this_number",
               "city_matter",
               "remedy_approval",
               "leave_conflict",
@@ -87727,6 +87975,7 @@ Request body:
         "message_undelivered",
         "asked_for_person",
         "call_not_known",
+        "call_this_number",
         "city_matter",
         "remedy_approval",
         "leave_conflict",
@@ -89355,6 +89604,62 @@ Request body:
         "group": {
           "type": "string",
           "enum": [
+            "call_this_number"
+          ]
+        },
+        "flow": {
+          "type": "string"
+        },
+        "flow_name": {
+          "type": "string"
+        },
+        "step": {
+          "type": "string",
+          "description": "The call's step in the flow."
+        },
+        "nth": {
+          "type": "integer",
+          "description": "Which of the flow's calls it is, from 1."
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "google_ads",
+            "meta_ads",
+            "chatgpt_ads",
+            "reddit_ads",
+            "other_ads",
+            "referral",
+            "organic_search",
+            "business_profile",
+            "direct",
+            "partner",
+            "society",
+            "organic_social",
+            "referral_site",
+            "whatsapp",
+            "phone",
+            "email"
+          ],
+          "description": "How they found us."
+        }
+      },
+      "required": [
+        "group",
+        "flow",
+        "flow_name",
+        "step",
+        "nth",
+        "channel"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
             "message_undelivered"
           ]
         },
@@ -89988,6 +90293,7 @@ Request body:
           "message_undelivered",
           "asked_for_person",
           "call_not_known",
+          "call_this_number",
           "city_matter",
           "remedy_approval",
           "leave_conflict",
@@ -90078,6 +90384,7 @@ Request body:
         "message_undelivered",
         "asked_for_person",
         "call_not_known",
+        "call_this_number",
         "city_matter",
         "remedy_approval",
         "leave_conflict",

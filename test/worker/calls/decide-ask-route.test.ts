@@ -4,36 +4,18 @@ import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
 import { request } from "../helpers.ts";
 import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
-import { idOfCall, NOW, PERSON, run, someoneNotProved } from "./someone-to-call.ts";
+import { someoneAskedAbout } from "./someone-to-call.ts";
 
 const MANAGES = "growth.lead@maneman.test";
 const ACTS = "growth@maneman.test";
 const CARE = "care@maneman.test";
 
 beforeEach(async () => {
-  await someoneNotProved();
+  await someoneAskedAbout();
   await listStaff(MANAGES, ["growth:manage:national"]);
   await listStaff(ACTS, ["growth:act:national"]);
   await listStaff(CARE, ["customer_care:manage:national"]);
   await enforce();
-  await run(
-    `INSERT INTO flow_steps_done (run_id, step, kind, state, made_id, at, due_at) VALUES ('run-1', 'first', 'call', 'waiting', 'c-1', ?1, ?2)`,
-    NOW.toISOString(),
-    "2026-10-06T06:00:00.000Z",
-  );
-  await run("UPDATE flow_runs SET on_step = 'first'");
-  await run(
-    `INSERT INTO calls (id, person_id, flow_run_id, flow_id, flow_step, flow_version, state, tries_most, due_at, created_at)
-     VALUES ('c-1', ?1, 'run-1', 'credits', 'first', 3, 'due', 2, ?2, ?2)`,
-    PERSON,
-    NOW.toISOString(),
-  );
-  await run(
-    `INSERT INTO call_asks (id, call_id, person_id, flow_id, flow_step, asked_at) VALUES ('a-1', ?1, ?2, 'credits', 'first', ?3)`,
-    await idOfCall(),
-    PERSON,
-    NOW.toISOString(),
-  );
 });
 
 const decides = (email: string, decision: string, id = "a-1") =>

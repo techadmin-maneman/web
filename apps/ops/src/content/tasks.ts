@@ -146,6 +146,7 @@ export const tasks = {
     message_undelivered: "Message not delivered",
     asked_for_person: "Asked for a person",
     call_not_known: "Call not confirmed",
+    call_this_number: "Call this number?",
     erasure_follow_up: "Erased: finish by hand",
     // Not drawn: a matter Care sent to the city (docs/decisions/0135-city-matters.md).
     city_matter: "City matter",
@@ -222,6 +223,7 @@ export const tasks = {
     message_undelivered: "WhatsApp refused a message",
     asked_for_person: "Asked our assistant for a person",
     call_not_known: "We don’t know how our assistant’s call went",
+    call_this_number: "Number not proved",
     erasure_follow_up: "Erased here, still to finish by hand",
     city_matter: "Sent to the city by Care",
     remedy_approval: "Over the Care limit",
@@ -586,6 +588,8 @@ export const tasks = {
       ].join(" "),
     asked_for_person: "On a call from our assistant",
     call_not_known: "We don’t know how our assistant’s call went",
+    /** "New lead, First call · Not proved · Meta Ads". */
+    call_this_number: (step: string, channel: string) => `${step} · Not proved · ${channel}`,
     /** "Visit cancelled · WhatsApp refused it (131049)". */
     message_undelivered: (kind: string, code: string | null) =>
       keptWhole(`${kind} · WhatsApp refused it${code === null ? "" : ` (${code})`}`),
