@@ -2,6 +2,7 @@
 // another kind lets the words it had go, and they stand as new ones to approve.
 
 import { ChoiceRow, ReadRow } from "@maneman/ui/RecordRows";
+import { PanelFailed } from "@maneman/ui/States";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { errorText } from "@maneman/web-kit/refusal";
 import { consentOfOwn, OWN_MESSAGE_KINDS } from "@rules/policy/own-messages.ts";
@@ -22,14 +23,20 @@ interface Props {
 
 export function KindRow({ said, mayEdit, onChanged }: Props) {
   const { mayCall } = useAccess();
-  const [loaded, , , readAgain] = useLoad(api.own, "own messages");
+  const [loaded, retry, , readAgain] = useLoad(api.own, "own messages");
   const own = valueOfLoad(loaded)?.messages.find(({ message }) => message === said.template);
   // The flow has its consent already, which only one kind brings.
   const kind = own?.kind ?? OWN_MESSAGE_KINDS.find((each) => consentOfOwn(each) === said.consent);
   if (kind === undefined) return null;
-  const mayChange =
-    mayEdit && own !== undefined && !own.locked && !own.kind_locked && mayCall("PATCH /api/flow-messages/{message}");
-  if (!mayChange) return <ReadRow label={copy.kind} value={copy.kinds[kind]} />;
+  const mayChange = mayEdit && mayCall("PATCH /api/flow-messages/{message}");
+  if (!mayChange || own === undefined || own.locked || own.kind_locked) {
+    return (
+      <>
+        <ReadRow label={copy.kind} value={copy.kinds[kind]} />
+        {mayChange && loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+      </>
+    );
+  }
   const save = async (chosen: string): Promise<string | null> => {
     const next = OWN_MESSAGE_KINDS.find((each) => each === chosen) ?? kind;
     if (next === kind) return null;

@@ -5972,6 +5972,32 @@
    "added": "2026-12-24",
    "ref": "test/dom/ops-flow-add-drawers.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M538",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "A row whose own data failed to load says so with a retry to whoever may change it; a row that only loses its pencil reads as view only.",
+   "source": "Third review of 82aa15c72 (WhatsApp flows 7)",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-message-kind.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M539",
+   "class": "form",
+   "triggers": [
+    "form"
+   ],
+   "check": "automated",
+   "text": "A choice that depends on another box is chosen again when that box changes to one that does not offer it, and is kept where it does; the form refuses it while it is empty.",
+   "source": "Third review of 82aa15c72 (WhatsApp flows 7)",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/flow-editing.e2e.ts",
+   "automate": "test"
   }
  ]
 }

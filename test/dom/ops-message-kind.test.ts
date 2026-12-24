@@ -7,6 +7,7 @@ import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { adding as copy } from "../../apps/ops/src/content/flow-add.ts";
 import type { FlowPage } from "../../apps/ops/src/flows/flow-view.ts";
 import { KindRow } from "../../apps/ops/src/flows/KindRow.tsx";
+import { states } from "../../packages/ui/words.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
@@ -22,6 +23,7 @@ let page: HTMLDivElement;
 let root: Root;
 let sent: unknown[];
 let kept: typeof OWN;
+let isDown: boolean;
 let write: () => Response;
 const onChanged = vi.fn(() => Promise.resolve());
 
@@ -30,11 +32,13 @@ const refused = (code: string, status: number) => Response.json({ error: { code,
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   openDialogsAsJsdomCan();
-  [sent, kept] = [[], OWN];
+  [sent, kept, isDown] = [[], OWN, false];
   onChanged.mockClear();
   const answers = (url: string, init?: RequestInit) => {
     if (url.includes("/api/whoami")) return refused("internal_error", 500);
-    if ((init?.method ?? "GET") === "GET") return Response.json({ messages: [kept] });
+    if ((init?.method ?? "GET") === "GET") {
+      return isDown ? refused("internal_error", 500) : Response.json({ messages: [kept] });
+    }
     sent.push(JSON.parse(typeof init?.body === "string" ? init.body : "null"));
     return write();
   };
@@ -107,6 +111,24 @@ describe("the kind of a message ops wrote", () => {
     expect(document.body.textContent).toContain(copy.kindErrors.superseded);
     await press(EDITING.save);
     expect(sent.at(-1)).toMatchObject({ kind: "promotional", revision: "theirs" });
+  });
+
+  it("says that it couldn't be read to whoever may change it, and is changed once it is", async () => {
+    isDown = true;
+    await open(false);
+    expect(page.textContent).not.toContain(states.failed);
+    act(() => {
+      root.unmount();
+    });
+    root = createRoot(page);
+    await open();
+    expect(page.textContent).toContain(copy.kinds.visit);
+    expect(page.textContent).toContain(states.failed);
+    isDown = false;
+    await press(states.retry);
+    expect(page.textContent).not.toContain(states.failed);
+    await press(`${EDITING.change} ${copy.kind}`);
+    expect(document.querySelector("select")).not.toBeNull();
   });
 
   it("is read alone by whoever may not change it, and where it is locked", async () => {

@@ -402,6 +402,27 @@ test("offers another condition before the first is chosen, and asks for the firs
   expect(server.sent).toEqual([]);
 });
 
+test("asks for a branch's condition again where its new place has not had the step it reads", async ({ page }) => {
+  const server = await open(page, OPEN);
+  await add(page, "branch");
+  const drawer = drawerOf(page, words.add.branch);
+  const [place, asks] = [box(drawer, drawers.comesAfter), box(drawer, drawers.if)];
+  const ofTheCall = JSON.stringify({ result: "asked_for_person", step: "ring" });
+  const ofThePerson = JSON.stringify({ fact: "own_patch" });
+  for (const [chosen, left] of [
+    [ofThePerson, ofThePerson],
+    [ofTheCall, ""],
+  ] as const) {
+    await place.selectOption("ring");
+    await asks.selectOption(chosen);
+    await place.selectOption({ label: drawers.theStart });
+    await expect(asks).toHaveValue(left);
+  }
+  await button(drawer, words.add.branch).click();
+  await expect(asks).toHaveAttribute("aria-invalid", "true");
+  expect(server.sent).toEqual([]);
+});
+
 test("says why a branch that nobody goes on from is not added", async ({ page }) => {
   const server = await open(page, OPEN);
   await add(page, "branch");
