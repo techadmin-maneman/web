@@ -93,7 +93,7 @@ const goesOnSql = (c: string, served: Served, bind: Bind): string =>
      AND ((r.ended_at IS NULL AND ${stepOf("r")} IS ${c}.flow_step)
        OR ${wroteAtSql("r")} >= strftime('%Y-%m-%dT%H:%M:%fZ', ${c}.placed_at, '-10 minutes'))
      AND NOT EXISTS (SELECT 1 FROM audit_log a WHERE a.subject_kind = 'flow' AND a.subject_id = r.flow_id
-       AND a.action = 'flow.off' AND a.detail ->> '$.stopped' = 1 AND a.at >= ${c}.placed_at))
+       AND a.action = 'flow.off' AND a.detail ->> '$.stopped' = 1 AND (a.at >= ${c}.placed_at OR a.at = r.ended_at)))
    AND ${runStandsSql(c, served, bind)}`;
 
 /** That it may be placed as things stand: what started its run still does, and the run is at its step. */

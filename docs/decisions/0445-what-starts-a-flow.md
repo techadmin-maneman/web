@@ -60,7 +60,9 @@ promoted to by each.
    A flow of ops' own that starts anew as a visit is moved counts its own earlier run too, by the same step. A promotional
    message is no reminder: it neither counts as another flow's nor gives way to one, and has the day's limit alone.
    As a message ops wrote is sent, it is dropped where a later run of its flow about the same thing has said it since, and
-   where a visit that was booked or moved is called off by then and the flow says nothing of that.
+   where a visit that was booked or moved is called off by then, unless its step is one the flow comes to by that: a
+   fall-off, or a check before it. The code's messages in a flow of ops' own are dropped so too.
+   A visit that takes another's place, as a late move makes, is the same visit: one reminder of the old holds the new.
    A flow switched on again takes whoever started meanwhile, one of ops' own up to 48 hours back, but for those another
    flow took: those in a run of it by the same start, whatever starts it had when (`flows.had_by`). Whoever no other took
    is taken. A service due and free visits ending have a day that is worked out and moves with ops' figures, so for those
@@ -104,7 +106,8 @@ promoted to by each.
     kinds are those WhatsApp files as marketing that a flow sends, with the messages ops wrote and say are promotional
     ([0443](0443-messages-and-calls-ops-write.md)). The own-patch welcome is never held, but counts.
     Growth's cohort messages do not.
-19. A day is the date in India, of when a message went. One still waiting to go counts the day after too.
+19. A day is the date in India, of when a message went. One still waiting to go counts the day after too, and
+    another then waits until that has gone or been refused.
 20. One over the limit is dropped as it comes up: its step is settled as not sent, no message is written, and the run
     goes on.
 21. The write holds the limit as well as the look, so two passes at once send one; the other is dropped at the next look.

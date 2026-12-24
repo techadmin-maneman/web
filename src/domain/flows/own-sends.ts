@@ -10,12 +10,14 @@ import { askedNotSql } from "../../lib/asked-not.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import { type FlowEvent, startsAboutVisit } from "../../policy/flow-words.ts";
+import { fallsOf, followsOf, reachedFrom, type FlowDefinition } from "../../policy/flows.ts";
 import { hindiDate } from "../../policy/hindi-dates.ts";
 import type { HindiParams } from "../../policy/hindi-messages.ts";
 import { consentOfOwn, isOwnMessage, type OwnMessageId, type OwnMessageKind } from "../../policy/own-messages.ts";
 import { isTimed } from "../../policy/timed-messages.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import { versionOf } from "./runs.ts";
+import { definitionOf } from "./sharing.ts";
 import { messageKindOf } from "./step-kinds.ts";
 import { stillGoes } from "./still-goes.ts";
 
@@ -52,6 +54,34 @@ interface StepRow {
   readonly off: number | null;
   readonly kind: OwnMessageKind | null;
   readonly copied_from: string | null;
+  /** Whether ops made the flow. */
+  readonly is_made: number;
+  /** Its version, where the visit that started it was called off since; null elsewhere. */
+  readonly called_off: string | null;
+}
+
+/** Whether a step is one a version comes to as a visit is called off: by a fall-off, or after a check of it. */
+function isForCalledOff(flow: FlowDefinition, step: string): boolean {
+  const steps = new Map(flow.steps.map((each) => [each.id, each]));
+  const leadsTo = (id: string) => id === step || reachedFrom(steps, id).has(step);
+  const asks = (when: object) =>
+    ("fact" in when && when.fact === "visit_cancelled") || ("not" in when && when.not === "visit_cancelled");
+  return (
+    fallsOf(flow).some((fall) => fall.happens === "visit_called_off" && "next" in fall && leadsTo(fall.next)) ||
+    flow.steps.some(
+      (each) =>
+        each.kind === "branch" &&
+        each.paths.some(({ when }) => when.some(asks)) &&
+        followsOf(each).some((next) => leadsTo(next)),
+    )
+  );
+}
+
+const CALLED_OFF = "its visit was called off";
+/** Whether the visit a message's run is about was called off since, and its step is not for that. */
+function isCalledOff({ called_off: version }: StepRow, step: string): boolean {
+  const flow = version === null ? null : definitionOf(version);
+  return version !== null && (flow === null || !isForCalledOff(flow, step));
 }
 
 /** The step a queued message is of, in the version its run is on now, with the message ops wrote that the step names. */
@@ -61,7 +91,10 @@ const stepOfRun = (db: D1Database, runId: string, { flow_step, created_at }: Que
       `SELECT EXISTS (SELECT 1 FROM audit_log a WHERE a.subject_kind = 'flow' AND a.subject_id = r.flow_id
            AND a.action = 'flow.off' AND a.detail ->> '$.stopped' = 1 AND (a.at >= ?3 OR a.at = r.ended_at)) AS stopped,
          r.flow_id, r.event, r.subject_kind, r.subject_id, s.value ->> '$.template' AS template,
-         s.value ->> '$.off' AS off, m.kind, m.copied_from
+         s.value ->> '$.off' AS off, m.kind, m.copied_from,
+         (SELECT f.made_at IS NOT NULL FROM flows f WHERE f.id = r.flow_id) AS is_made,
+         CASE WHEN r.event IN ('visit_booked', 'visit_moved') AND r.subject_kind = 'appointment' AND EXISTS (
+           SELECT 1 FROM appointments a WHERE a.id = r.subject_id AND a.status = 'cancelled') THEN v.definition END AS called_off
        FROM flow_runs r JOIN flow_versions v ON v.flow_id = r.flow_id AND v.version = ${versionOf("r")}
          LEFT JOIN json_each(v.definition, '$.steps') s ON s.value ->> '$.id' = ?2
          LEFT JOIN flow_messages m ON m.id = s.value ->> '$.template'
@@ -80,6 +113,9 @@ export async function ownSendOf(db: D1Database, queued: Queued, now: Date): Prom
   if (runId === null) return isOwnKind ? { skip: "no flow sends it" } : null;
   const found = await stepOfRun(db, runId, queued);
   const id = found?.template ?? "";
+  const isOff = found !== null && isCalledOff(found, queued.flow_step ?? "");
+  // The code's own in a flow a release brought is held by what the message says, where it is composed.
+  if (isOff && found.is_made === 1 && !isOwnMessage(id)) return { skip: CALLED_OFF };
   if (found === null || !isOwnMessage(id)) return isOwnKind ? { skip: "its flow no longer sends it" } : null;
   if (found.stopped === 1) return { skip: "they were stopped with its flow" };
   if (found.off !== null) return { skip: "its step is off" };
@@ -95,6 +131,7 @@ export async function ownSendOf(db: D1Database, queued: Queued, now: Date): Prom
     const refused = await stillGoes(db, message, now);
     if (refused !== null) return { skip: refused };
   }
+  if (isOff) return { skip: CALLED_OFF };
   const isAboutVisit = found.subject_kind === "appointment" && startsAboutVisit(found.event);
   return { id, ...own, visitId: isAboutVisit ? found.subject_id : null };
 }

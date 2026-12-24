@@ -175,9 +175,14 @@ class Promotions {
     this.#aDay = aDay;
   }
 
-  /** Whether a step is one too many for its person today. */
-  holds({ personId, promotions }: OpenRun, step: Action): boolean {
-    return isPromotional(step) && promotions + (this.#taken.get(personId) ?? 0) >= this.#aDay;
+  /**
+   * Whether a step is one too many for its person today, and dropped with no message at all, as one written would go; or
+   * waits, as one from the day before may never go. Null for neither.
+   */
+  over({ personId, promotions, promotionsWaiting }: OpenRun, step: Action): "over" | "waits" | null {
+    const count = promotions + (this.#taken.get(personId) ?? 0);
+    if (!isPromotional(step) || count < this.#aDay) return null;
+    return count - promotionsWaiting < this.#aDay ? "waits" : "over";
   }
 
   add({ personId }: OpenRun, step: Action): void {
@@ -231,8 +236,7 @@ export async function doOpen(
     };
     const first = lookAt(steps, nowOf(run, { flow: steps, gone: given.gone, now }), place, pass);
     const { open, gone, passed } = first;
-    const came = new Map<string, string>();
-    const wrote = new Set<string>();
+    const [came, wrote] = [new Map<string, string>(), new Set<string>()];
     // Another pass may have promoted to them since this one read, and then the step is still to do.
     const once: string[] = [];
     type Settled = (typeof settled)[number];
@@ -248,10 +252,9 @@ export async function doOpen(
       const answer = (await kinds[step.kind]?.ask(step, run.reach)) ?? "held";
       if (answer === "held") continue;
       const said = answer === "goes" ? await reminded.by(run, step, steps.steps) : null;
-      // It may yet be refused, and then this is what tells them: the next look asks again.
-      if (said === "queued") continue;
-      if (answer === "goes" && (promotions.holds(run, step) || said === "sent")) {
-        // Dropped with no message at all: one written would go.
+      const over = answer === "goes" ? promotions.over(run, step) : null;
+      if (said === "queued" || (said === null && over === "waits")) continue;
+      if (over !== null || said === "sent") {
         settles(step.id, "message", "not_sent");
         continue;
       }

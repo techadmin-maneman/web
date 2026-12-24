@@ -20,7 +20,8 @@ import {
 } from "../fixtures/index.ts";
 import { writeRow, type RowOf } from "../fixtures/rows.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
-import { added } from "../messages/own-message-fixtures.ts";
+import { copyMessage } from "../../../src/domain/messages/own-messages.ts";
+import { added, ASHA } from "../messages/own-message-fixtures.ts";
 import { MOBILE, OTHER, person, PERSON, UNKNOWN } from "./ops-clients-fixtures.ts";
 import { enforce, holdRole, listStaff, opsAs, person as staffPerson } from "./staff-fixtures.ts";
 
@@ -192,7 +193,9 @@ describe("GET /api/clients/{id}/timeline", () => {
     await run(
       `INSERT INTO flows (id, name, position, is_on, locked, step_locks) VALUES ('f-1', 'New lead', 90, 0, 0, '{}')`,
     );
-    await writeRow("flow_versions", { flow_id: "f-1", version: 1, definition: '{"steps":[]}' }, {});
+    const own = await added();
+    const steps = [{ id: "m-5", kind: "message", template: own }];
+    await writeRow("flow_versions", { flow_id: "f-1", version: 1, definition: JSON.stringify({ steps }) }, {});
     await run(
       `INSERT INTO flow_runs (id, flow_id, version, person_id, subject_kind, subject_id, event, counted_from, moment_at, started_at)
        VALUES ('r-1', 'f-1', 1, ?1, 'person', ?1, 'came', ?2, ?2, ?2)`,
@@ -214,9 +217,7 @@ describe("GET /api/clients/{id}/timeline", () => {
     await aMessage("m-3", { state: "failed" });
     await aMessage("m-4", { flow_run_id: null, flow_step: null });
     // One ops wrote goes by the name they gave it.
-    const own = await added();
-    await run("UPDATE message_wordings SET name = 'own_w1' WHERE message = ?1", own);
-    await aMessage("m-5", { kind: "flow_message", template_version: "own_w1", sent_at: "2026-09-02T04:07:00.000Z" });
+    await aMessage("m-5", { kind: "flow_message", sent_at: "2026-09-02T04:07:00.000Z" });
 
     expect(await of("message")).toEqual([
       {
@@ -228,6 +229,41 @@ describe("GET /api/clients/{id}/timeline", () => {
         ...{ message: "fit_nudge", called: null, flow: "New lead", text: "Pick a day." },
       },
     ]);
+  });
+
+  it("tells a copied message by the copy's name, though it goes under the first's at WhatsApp", async () => {
+    const first = await added();
+    const named = async (from: string, name: string) => {
+      const copied = await copyMessage(env.DB, { from, name }, ASHA);
+      if (copied.outcome !== "copied") throw new Error(copied.outcome);
+      return copied.id;
+    };
+    const steps = [
+      { id: "one", kind: "message", template: await named(first, "Pick a new time") },
+      { id: "two", kind: "message", template: await named("fit_nudge_v1", "Our own nudge") },
+    ];
+    await run("UPDATE message_wordings SET name = 'first_w1' WHERE message = ?1", first);
+    await run(
+      `INSERT INTO flows (id, name, position, is_on, locked, step_locks) VALUES ('f-1', 'New lead', 90, 0, 0, '{}')`,
+    );
+    await writeRow("flow_versions", { flow_id: "f-1", version: 1, definition: JSON.stringify({ steps }) }, {});
+    await run(
+      `INSERT INTO flow_runs (id, flow_id, version, person_id, subject_kind, subject_id, event, counted_from, moment_at, started_at)
+       VALUES ('r-1', 'f-1', 1, ?1, 'person', ?1, 'came', ?2, ?2, ?2)`,
+      ...[PERSON, "2026-09-02T04:00:00.000Z"],
+    );
+    for (const { id } of steps)
+      await writeRow(
+        "outbound_messages",
+        {
+          ...{ id, person_id: PERSON, kind: id === "one" ? "flow_message" : "fit_nudge", state: "sent" },
+          ...{ subject_kind: "person", subject_id: PERSON, created_at: "2026-09-02T04:05:00.000Z" },
+          ...{ sent_at: "2026-09-02T04:06:00.000Z", flow_run_id: "r-1", flow_step: id, template_version: "first_w1" },
+        },
+        {},
+      );
+    const called = (await of("message")).map((line) => (line as { called?: string }).called);
+    expect(called.toSorted()).toEqual(["Our own nudge", "Pick a new time"]);
   });
 
   it("keeps every follow-up set, with when each was for, once a later one has taken its place", async () => {

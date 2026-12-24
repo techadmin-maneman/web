@@ -60,7 +60,10 @@ interface Reads {
   readonly valueOf: ValueOf;
 }
 
-/** What other flows have said of the visits a pass is about, read once and only as a reminder is about to go. */
+/**
+ * What other flows have said of the visits a pass is about, read once and only as a reminder is about to go. One that took
+ * another's place, as a late move makes, is the same visit, by the day the other stood on.
+ */
 export class RemindedToday {
   readonly #reads: Reads;
   readonly #flow: string;
@@ -112,11 +115,15 @@ export class RemindedToday {
     const visits = this.#runs.flatMap(({ about }) => (about.kind === "appointment" ? [about.id] : []));
     const { results } = await db
       .prepare(
-        `SELECT o.id AS run, o.flow_id = ?2 AS own, m.subject_id AS visit, m.kind, m.flow_step AS step, v.definition, m.created_at AS at,
+        `WITH RECURSIVE same (visit, id) AS (
+           SELECT given.value, given.value FROM json_each(?1) given
+           UNION SELECT same.visit, c.appointment_id FROM same JOIN slot_holds h ON h.appointment_id = same.id
+             JOIN visit_changes c ON c.person_id = h.person_id AND c.hold_id = h.id AND c.kind = 'replaced')
+         SELECT o.id AS run, o.flow_id = ?2 AS own, same.visit, m.kind, m.flow_step AS step, v.definition, m.created_at AS at,
            CASE WHEN m.state = 'sent' AND m.delivered_at IS NULL AND m.sent_at > ?3 THEN 'queued' ELSE m.state END AS state,
            ${stoodAt("m.created_at")} AS stood, ${isPromotionSql("m")} AS promotes,
            f.is_on = 1 AND (SELECT me.is_on FROM flows me WHERE me.id = ?2) = 1 AS together
-         FROM json_each(?1) given JOIN outbound_messages m ON m.subject_id = given.value AND m.subject_kind = 'appointment'
+         FROM same JOIN outbound_messages m ON m.subject_id = same.id AND m.subject_kind = 'appointment'
            JOIN appointments a ON a.id = m.subject_id
            JOIN flow_runs o ON o.id = m.flow_run_id
            JOIN flows f ON f.id = o.flow_id AND (o.flow_id <> ?2 OR f.made_at IS NOT NULL)

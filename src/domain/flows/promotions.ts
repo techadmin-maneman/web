@@ -31,4 +31,11 @@ export const promotionsSql = (person: string, since: string): string =>
   `(SELECT COUNT(*) FROM outbound_messages promo INDEXED BY outbound_messages_by_person WHERE promo.person_id = ${person}
      AND promo.state NOT IN ('skipped', 'failed')
      AND (COALESCE(promo.sent_at, promo.created_at) >= ${since}
-       OR (promo.state = 'queued' AND promo.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', ${since}, '-1 day'))) AND ${isPromotionSql("promo")})`;
+       OR (promo.state = 'queued' AND COALESCE(promo.queued_at, promo.created_at) >= strftime('%Y-%m-%dT%H:%M:%fZ', ${since}, '-1 day'))) AND ${isPromotionSql("promo")})`;
+
+/** How many of those wait from before `since`: each may yet be refused, and then takes no place of the day's. */
+export const promotionsWaitingSql = (person: string, since: string): string =>
+  `(SELECT COUNT(*) FROM outbound_messages promo INDEXED BY outbound_messages_by_person WHERE promo.person_id = ${person}
+     AND promo.state = 'queued' AND promo.created_at < ${since}
+     AND COALESCE(promo.queued_at, promo.created_at) >= strftime('%Y-%m-%dT%H:%M:%fZ', ${since}, '-1 day')
+     AND ${isPromotionSql("promo")})`;

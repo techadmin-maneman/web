@@ -11,7 +11,7 @@ import { mayBeCalledSql } from "../messages/call-stops.ts";
 import { reminderHourCame } from "../cities/city-rules.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import type { Pass, Source } from "./pass.ts";
-import { promotionsSince, promotionsSql } from "./promotions.ts";
+import { promotionsSince, promotionsSql, promotionsWaitingSql } from "./promotions.ts";
 import { leftOf, stepOf, versionOf } from "./runs.ts";
 import { onceBySql, type StepKind } from "./step-kinds.ts";
 
@@ -59,6 +59,8 @@ export interface OpenRun {
   readonly lastSent: ReadonlyMap<string, Date>;
   /** How many promotional messages of any flow they were sent in the last day. */
   readonly promotions: number;
+  /** Those of them that wait to go since the day before. */
+  readonly promotionsWaiting: number;
   readonly reach: Parameters<StepKind["ask"]>[1];
 }
 
@@ -116,6 +118,7 @@ function runOf(row: Row, reads: RunReads): OpenRun {
     },
     lastSent: new Map(Object.entries(sent).map(([kind, last]) => [kind, new Date(last)])),
     promotions: Number(row.promotions),
+    promotionsWaiting: Number(row.promotions_waiting),
     reach: {
       erased: row.erased === 1,
       hasNumber: row.has_number === 1,
@@ -245,6 +248,7 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
            FROM outbound_messages m WHERE (${sent})${sentBefore} AND (m.kind <> 'flow_message' OR EXISTS (
              SELECT 1 FROM flow_runs o WHERE o.id = m.flow_run_id AND o.flow_id = r.flow_id)) GROUP BY once) each) AS sent,
          ${wroteAtSql("r")} AS wrote_at, ${promotionsSql("r.person_id", bind(promotionsSince(pass.now)))} AS promotions,
+         ${promotionsWaitingSql("r.person_id", bind(promotionsSince(pass.now)))} AS promotions_waiting,
          p.erased_at IS NOT NULL AS erased, ${hasNumberSql("p.mobile_e164")} AS has_number,
          ${askedNotSql("p.id")} AS asked_not, ${mayBeCalledSql("p.id")} AS may_be_called,
          ${latestConsentSql("p.id", "whatsapp_visits")} AS visits_agreed,
