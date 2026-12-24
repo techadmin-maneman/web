@@ -59,7 +59,7 @@ function headOf(visit: VisitSummary, state: LiveState, technician: string): { ti
   const arriving = around === null ? null : live.arrivingAround(around);
   switch (state) {
     case "today":
-      return { title: live.visitToday(summaryName(visit)), line: whenText(visit) };
+      return { title: summaryName(visit), line: whenText(visit) };
     case "proposal":
       return { title: live.moveAsked, line: whenText(visit) };
     case "on_the_way":
@@ -84,7 +84,7 @@ function headOf(visit: VisitSummary, state: LiveState, technician: string): { ti
     case "sign_off":
       return { title: live.signOff.title, line: null };
     case "done":
-      return { title: live.done, line: signedLine(visit) ?? live.doneLine };
+      return { title: live.done, line: signedLine(visit) };
     case "closing":
       return { title: live.closing, line: null };
     case "not_home":
@@ -192,8 +192,6 @@ function Body({
   ownPatch: OwnPatchAsk | null;
 }): ReactNode {
   switch (state) {
-    case "today":
-      return <p className={styles.line}>{live.setsOff(technician)}</p>;
     case "proposal":
       return visit.proposed_move === null ? null : <ProposedMove visitId={visit.id} proposal={visit.proposed_move} />;
     case "on_the_way":
@@ -232,6 +230,7 @@ function Body({
       return <p className={styles.line}>{live.notHomeLine}</p>;
     case "closing":
       return <ChangedPayment servicing={null} />;
+    case "today":
     case "missed":
       return null;
   }

@@ -7,9 +7,6 @@ export const live = {
   today: "Today",
   /** Where no technician has the visit yet. */
   yourTechnician: "Your technician",
-  /** "Service visit today". */
-  visitToday: (what: string) => keptWhole(`${what} today`),
-  setsOff: (technician: string) => keptWhole(`We’ll tell you when ${technician} sets off.`),
   onTheWay: (technician: string) => keptWhole(`${technician} is on the way`),
   runningLate: (technician: string) => keptWhole(`${technician} is running late`),
   atTheGate: (technician: string) => keptWhole(`${technician} is at the gate`),
@@ -27,7 +24,7 @@ export const live = {
   messageUs: "Message us",
   /** The message WhatsApp opens with. */
   aboutToday: (what: string) => `About my ${what.toLowerCase()} today: `,
-  waits: (until: string) => keptWhole(`They wait until ${until}. If nobody answers, the visit is marked missed.`),
+  waits: (until: string) => keptWhole(`Waiting until ${until}, then marked missed.`),
   inProgress: "Visit in progress",
   /** "Step 2 of 5: Hair patch". */
   step: (index: number, of: number, name: string) => keptWhole(`Step ${String(index)} of ${String(of)}: ${name}`),
@@ -48,11 +45,10 @@ export const live = {
   closing: "Wrapping up",
   /** The technician marked the client not home. */
   notHome: "Missed visit",
-  notHomeLine: "We’ll decide on the missed-visit charge. If we charge you, you can dispute it.",
+  notHomeLine: "We’ll decide on the charge. You can dispute it.",
   /** Past its window with nobody arriving. */
   missed: "We’ll be in touch about this visit",
   done: "Visit done",
-  doneLine: "Your photos are in.",
   seePhotos: "See photos and the visit",
   /**
    * The hair system the technician sent, for the client to approve and pay for in their own app before the fit
@@ -70,9 +66,9 @@ export const live = {
     approve: "Approve",
     /** Where the hair system has no price that day. */
     unpriced: "Not available today.",
-    refund: "Not fitted today? Full refund.",
+    refund: "Full refund if it isn’t fitted today.",
     notThisOne: "Not this one",
-    sent: (technician: string) => keptWhole(`Sent to ${technician}. Choose again together.`),
+    sent: (technician: string) => keptWhole(`Choose another with ${technician}.`),
     paid: (technician: string) => keptWhole(`Paid. ${technician} starts your fit.`),
     /** Approved where a code left nothing to pay. */
     approved: (technician: string) => keptWhole(`Approved. ${technician} starts your fit.`),
@@ -82,7 +78,7 @@ export const live = {
   signOff: {
     title: "Your sign-off",
     check: (technician: string) => keptWhole(`Check the fit before ${technician} leaves`),
-    photos: "Today’s after photos.",
+    photos: "After photos",
     checks: {
       hairline: "The hairline sits where we agreed",
       blend: "The colour and the blend look right",
@@ -94,13 +90,8 @@ export const live = {
     send: (technician: string) => keptWhole(`Send to ${technician}`),
     cancel: "Back",
     sent: (technician: string) => keptWhole(`Sent to ${technician}`),
-    sentLine: (technician: string) => keptWhole(`${technician} will put it right, then ask you again.`),
     signed: (time: string) => keptWhole(`Signed off by you, ${time}`),
-    guarantee: (days: number) =>
-      keptWhole(
-        `Signing off doesn’t end your guarantee: if the fit isn’t right, tell us within ${String(days)} days of today and we refit it free or refund you in full.`,
-      ),
-    recorded: "Signing off records that you saw the fit before the technician left.",
+    guarantee: (days: number) => keptWhole(`Your ${String(days)}-day fit guarantee still applies.`),
     failed: "That didn’t go through. Try again.",
   },
 } as const;
