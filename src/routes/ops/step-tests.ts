@@ -63,6 +63,7 @@ const testRoute = opsRoute({
         "not_changeable: the message is locked",
     ),
     503: errorResponse("whatsapp_unavailable: messages are off, or WhatsApp did not take it"),
+    504: errorResponse("unconfirmed: WhatsApp did not answer in time, so it may have gone"),
   },
 });
 
@@ -74,6 +75,7 @@ const REFUSED = {
   no_language: { code: "invalid_request", fields: ["language"] },
   off_allowlist: { code: "not_ready" },
   whatsapp_unavailable: { code: "whatsapp_unavailable" },
+  unconfirmed: { code: "unconfirmed" },
 } as const satisfies Record<
   Exclude<TestOutcome, "sent">,
   { readonly code: ErrorCode; readonly fields?: readonly string[] }
@@ -99,14 +101,15 @@ export function registerOpsStepTests(app: App): void {
     const { message, own } = held;
     const test = { message, copiedFrom: own?.copiedFrom ?? null, language, to, goingRevision };
     const outcome = await sendTest(context, test);
-    if (outcome !== "sent") {
-      const refused = REFUSED[outcome];
-      return refuse(c, refused.code, "fields" in refused ? refused.fields : undefined);
+    // The log is the one place a test is kept, so one that may have gone is in it too.
+    if (outcome === "sent" || outcome === "unconfirmed") {
+      const written = writtenBy(c);
+      const subject = { kind: "message_words", id: held.message };
+      const detail = { ...idsOf(held.sentBy), to, language, ...(outcome === "sent" ? {} : { delivery: outcome }) };
+      await recordAudit(c.env.DB, opsEntry(written, "message_words.test", subject, detail), written.now);
     }
-    const written = writtenBy(c);
-    const subject = { kind: "message_words", id: held.message };
-    const detail = { ...idsOf(held.sentBy), to, language };
-    await recordAudit(c.env.DB, opsEntry(written, "message_words.test", subject, detail), written.now);
-    return c.body(null, 204);
+    if (outcome === "sent") return c.body(null, 204);
+    const refused = REFUSED[outcome];
+    return refuse(c, refused.code, "fields" in refused ? refused.fields : undefined);
   });
 }

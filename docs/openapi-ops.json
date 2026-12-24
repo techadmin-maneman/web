@@ -45,6 +45,7 @@
                   "look_limit_reached",
                   "claim_required",
                   "whatsapp_unavailable",
+                  "unconfirmed",
                   "window_closed",
                   "number_not_proved",
                   "unauthorized",
@@ -9164,6 +9165,7 @@
                   "look_limit_reached",
                   "claim_required",
                   "whatsapp_unavailable",
+                  "unconfirmed",
                   "window_closed",
                   "number_not_proved",
                   "unauthorized",
@@ -73519,6 +73521,44 @@
                               "type": "string",
                               "enum": [
                                 "whatsapp_unavailable"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "unconfirmed: WhatsApp did not answer in time, so it may have gone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "unconfirmed"
                               ]
                             }
                           },

@@ -22769,6 +22769,42 @@ Request body:
 }
 ```
 
+**504**: unconfirmed: WhatsApp did not answer in time, so it may have gone
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "unconfirmed"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/flow-messages
 
 Every message ops wrote themselves for a flow, with its kind and the consent that brings
@@ -52556,6 +52592,7 @@ Request body:
             "look_limit_reached",
             "claim_required",
             "whatsapp_unavailable",
+            "unconfirmed",
             "window_closed",
             "number_not_proved",
             "unauthorized",
@@ -62125,6 +62162,7 @@ Request body:
             "look_limit_reached",
             "claim_required",
             "whatsapp_unavailable",
+            "unconfirmed",
             "window_closed",
             "number_not_proved",
             "unauthorized",

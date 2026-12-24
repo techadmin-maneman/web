@@ -32,10 +32,11 @@ interface Sent {
 let sent: Sent[];
 let ops: App;
 
-function opsWith(messaging: object = {}): App {
+function opsWith(messaging: object = {}, answers = true): App {
   const { fetch } = fakeFetch({
     [SEND_URL]: ({ body }) => {
       sent.push(JSON.parse(body) as Sent);
+      if (!answers) throw new DOMException("no answer", "TimeoutError");
       return json({ status: "success", hasError: false, request_id: "made-up" });
     },
   });
@@ -187,6 +188,20 @@ describe("a test of a message", () => {
     await addClient(`+91${MOBILE}`);
     expect(await errorOf(await test())).toEqual(["number_in_use"]);
     expect(sent).toEqual([]);
+  });
+
+  it("is told as unconfirmed where WhatsApp never answered, sent once, and is in the log as that", async () => {
+    await saveMobile(MOBILE);
+    ops = opsWith({}, false);
+    const answer = await test();
+    expect([answer.status, await errorOf(answer)]).toEqual([504, ["unconfirmed"]]);
+    expect(sent).toHaveLength(1);
+    const { results } = await env.DB.prepare("SELECT detail FROM audit_log WHERE action = 'message_words.test'").all<{
+      detail: string;
+    }>();
+    expect(results.map(({ detail }) => JSON.parse(detail) as unknown)).toMatchObject([
+      { to: NEHA, language: "en", delivery: "unconfirmed" },
+    ]);
   });
 
   it("keeps to staging's list, waits for messages to be on, and leaves a locked message alone", async () => {

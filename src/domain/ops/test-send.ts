@@ -22,8 +22,17 @@ interface Context {
   readonly origin: string;
 }
 
+/** `unconfirmed`: no answer came in time, so it may have gone. */
 export type TestOutcome =
-  "sent" | "conflict" | "nobody" | "client" | "not_passed" | "no_language" | "off_allowlist" | "whatsapp_unavailable";
+  | "sent"
+  | "unconfirmed"
+  | "conflict"
+  | "nobody"
+  | "client"
+  | "not_passed"
+  | "no_language"
+  | "off_allowlist"
+  | "whatsapp_unavailable";
 
 /**
  * Sends the words going out, as `goingRevision` names the ones read, to the member of staff by their record's mobile
@@ -61,5 +70,5 @@ export async function sendTest(
   });
   if (result.ok) return "sent";
   log.warn("message_test_failed", { template: form.name, detail: result.detail });
-  return "whatsapp_unavailable";
+  return result.unconfirmed === true ? "unconfirmed" : "whatsapp_unavailable";
 }

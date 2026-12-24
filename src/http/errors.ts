@@ -30,6 +30,8 @@ export const ERROR_CODES = [
   // gate's claim, and no try-on runs while WhatsApp cannot send its look.
   "claim_required",
   "whatsapp_unavailable",
+  // WhatsApp never answered, so what was sent may have gone: the console says so as it does of any answer it never got.
+  "unconfirmed",
   // A Care reply past WhatsApp's 24-hour window from the client's last message.
   "window_closed",
   // A site form that acts on a number only once its WhatsApp code was entered: every booking, and the try-on's gate.
@@ -307,6 +309,7 @@ export const ERROR_STATUS = {
   look_limit_reached: 403,
   claim_required: 409,
   whatsapp_unavailable: 503,
+  unconfirmed: 504,
   number_not_proved: 403,
   unauthorized: 401,
   visit_booked: 409,
