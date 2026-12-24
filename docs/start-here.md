@@ -407,7 +407,7 @@ docs/tracking.md).
 
 A flow's step that calls someone, whoever places it (docs/decisions/0441-calls-in-the-flows.md).
 
-- **Database work** (`src/domain/calls/`): `calls` (the writes), `who-may-be-called` (someone not stopped, on a number they proved or Growth said yes to), `call-asks` (the calls that wait for a yes, asked and ended), `ask-task` (Growth's task for one, and what it is decided by), `decide-ask` (Growth's answer; the first stands), `placing-calls` (each minute's work: read back, then place), `call-tasks` (what the calls leave Care), `test-calls` (a call's words tried on one of the team, and what came of it), `calls-never-rung` (the flows whose call the hours leave no time for)
+- **Database work** (`src/domain/calls/`): `calls` (the writes), `who-may-be-called` (someone not stopped, on a number they proved or Growth said yes to), `call-asks` (the calls that wait for a yes, asked and ended), `ask-task` (Growth's task for one, and what it is decided by), `decide-ask` (Growth's answer; the first stands), `placing-calls` (each minute's work: read back, then place), `ending-calls` (a call that can ring nobody any more, ended), `call-tasks` (what the calls leave Care), `test-calls` (a call's words tried on one of the team, and what came of it), `calls-never-rung` (the flows whose call the hours leave no time for)
 - **Rules** (`src/policy/`): `calls` (what a call can come to, its answers, and which are tried again)
 - **Routes** (`src/routes/`): `hooks/calls`, `ops/call-words`, `ops/call-words.tests`
 - **Tests:** `test/worker/calls/`, `test/node/policy/calls.test.ts`

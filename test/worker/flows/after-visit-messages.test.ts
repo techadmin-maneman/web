@@ -16,7 +16,7 @@ import { createLogger } from "../../../src/log.ts";
 import { ENGINE, FlowDefinition } from "../../../src/policy/flows.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { captureLogs, fakeDependencies, markDatabase } from "../basics.ts";
-import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { aConsent, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { aboutTheirVisit, added, passAll, promotional } from "../messages/own-message-fixtures.ts";
 import { config, log } from "../messages/visit-messages-fixtures.ts";
@@ -205,6 +205,7 @@ describe("after a visit is called off", () => {
 
   it("rings them where a call comes next", async () => {
     const [call] = FLOW.steps;
+    await aLead(CLIENT, { number_proved_at: NOW.toISOString() });
     await adds("moves", "cancelled", [{ ...call, id: "ring", if_none: "end", next: "end" }]);
     await sent("m1");
     await minuteAt(1);
