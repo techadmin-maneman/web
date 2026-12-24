@@ -93,14 +93,20 @@
     max-width: var(--small-height);
   }
 
-  .iconOnly.compact {
-    min-width: var(--compact-height);
-    max-width: var(--compact-height);
-  }
-
-  /* Under a finger, every icon is at least a finger's square, and a long press shows its words (./ActionTips.tsx)
-     without selecting anything. A phone's sizes are already a finger's (the console's global.css). */
+  /* Under a finger, every icon is drawn at least a small button's square, and a long press shows its words
+     (./ActionTips.tsx) without selecting anything. Whatever is drawn lower than a finger's reach answers across it. */
   @media (pointer: coarse) {
+    /* Not a row's own name, whose reach is the whole row's (./table.module.css). */
+    :where(.button:not(th *)) {
+      position: relative;
+    }
+
+    .button:not(th *)::after {
+      content: "";
+      position: absolute;
+      inset: min(0%, calc((100% - var(--touch)) / 2));
+    }
+
     .button.iconOnly {
       min-width: var(--tap);
       min-height: var(--tap);
@@ -109,12 +115,9 @@
   }
 
   /* Among a row's words, so it sits in the line as they do. */
-  .compact {
+  .inRow {
     display: inline-flex;
     vertical-align: middle;
-    min-height: var(--compact-height);
-    padding: 0 var(--sp-8);
-    font-size: var(--compact-text);
   }
 
   /* ---- Filled ----------------------------------------------------------------- */

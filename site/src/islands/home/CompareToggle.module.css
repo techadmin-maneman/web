@@ -1,8 +1,5 @@
 /* A phone's comparison or range (./CompareToggle.tsx): the toggles, then the rows. */
 .toggle {
-  /* Each choice a finger's 44 px, inside the track's 2 px either side. */
-  --control-height: calc(var(--tap) + 2 * var(--sp-2));
-
   margin-top: var(--site-gap-list);
 }
 

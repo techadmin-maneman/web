@@ -96,9 +96,9 @@
     padding-left: var(--sp-48);
   }
 
-  /* The same line inside a table row, as tall as the row allows. */
+  /* The same line inside a table row, as tall as the small button beside it. */
   .compact {
-    height: var(--compact-height);
+    height: var(--small-height);
     margin-top: 0;
     padding: 0 var(--sp-8);
     font-size: var(--fs-14);
@@ -262,7 +262,7 @@
   .checkLine::before {
     content: "";
     position: absolute;
-    inset: min(0%, calc((100% - var(--tap)) / 2)) 0;
+    inset: min(0%, calc((100% - var(--touch)) / 2)) 0;
   }
 
   .check,
@@ -497,7 +497,7 @@
   /* Unruled lines a gap apart: each line's press stops halfway to the next one's, so a press picks the line nearest it.
      A ruled list's rows are each the tap's height already. */
   .unruled .checkLine::before {
-    inset-block: max(calc(var(--sp-8) / -2), min(0%, calc((100% - var(--tap)) / 2)));
+    inset-block: max(calc(var(--sp-8) / -2), min(0%, calc((100% - var(--touch)) / 2)));
   }
 
   /* On a touch screen each unruled line is a finger's height, its words at the middle, and is pressed anywhere in it. */

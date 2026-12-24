@@ -43,10 +43,9 @@ export const BUTTON_VARIANTS = [
 export type ButtonVariant = (typeof BUTTON_VARIANTS)[number];
 
 /**
- * The screen's primary action, any other action, a small one inline, such as "Try again", and a compact one inside a
- * table row, which keeps the row at its height.
+ * The screen's primary action, any other action, and a small one in a row or a card, such as "Try again".
  */
-export type ButtonSize = "action" | "control" | "small" | "compact";
+export type ButtonSize = "action" | "control" | "small";
 
 interface Look {
   readonly variant: ButtonVariant;
@@ -55,6 +54,8 @@ interface Look {
   readonly narrow?: boolean;
   /** Its icon alone, a square of its size's height: an action in the console (./icon-actions.ts). */
   readonly iconOnly?: boolean;
+  /** Among a row's words, sitting in their line rather than on one of its own. */
+  readonly inRow?: boolean;
   readonly className?: string | undefined;
 }
 
@@ -68,13 +69,21 @@ interface Leading {
 }
 
 /** A button's classes, for a link the app draws with its own link component, as an in-app link drawn as a button. */
-export function buttonLook({ variant, size, narrow = false, iconOnly = false, className }: Look): string {
+export function buttonLook({
+  variant,
+  size,
+  narrow = false,
+  iconOnly = false,
+  inRow = false,
+  className,
+}: Look): string {
   return classes(
     styles.button,
     styles[variant],
     styles[size],
     narrow && styles.narrow,
     iconOnly && styles.iconOnly,
+    inRow && styles.inRow,
     className,
   );
 }
@@ -96,6 +105,7 @@ export function Button({
   variant,
   size,
   narrow,
+  inRow,
   className,
   busy = false,
   settling = false,
@@ -124,7 +134,7 @@ export function Button({
       {...rest}
       type={type}
       disabled={waiting ? undefined : rest.disabled}
-      className={buttonLook({ variant, size, narrow, iconOnly, className })}
+      className={buttonLook({ variant, size, narrow, iconOnly, inRow, className })}
       aria-busy={busy ? true : undefined}
       data-tip={iconOnly ? (rest["aria-label"] ?? textOf(children)) : undefined}
       {...(waiting ? { "aria-disabled": true } : {})}
@@ -138,7 +148,7 @@ export function Button({
 }
 
 /**
- * An action inside a table row, beside the row's words: compact and outlined, so the row keeps its height. `beside`
+ * An action inside a table row, beside the row's words: small and quiet. `beside`
  * sets it off from the words before it on the same line.
  */
 export function RowButton({
@@ -146,7 +156,9 @@ export function RowButton({
   className,
   ...props
 }: Omit<ButtonProps, "variant" | "size"> & { readonly beside?: boolean }) {
-  return <Button {...props} variant="outline" size="compact" className={classes(beside && styles.beside, className)} />;
+  return (
+    <Button {...props} variant="outline" size="small" inRow className={classes(beside && styles.beside, className)} />
+  );
 }
 
 type ButtonLinkProps = Look &

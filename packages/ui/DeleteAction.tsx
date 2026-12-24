@@ -106,7 +106,8 @@ function Opener(props: {
       ref={props.focus.opener}
       disabled={props.disabled}
       variant={props.tone === "primary" ? "outline" : "danger"}
-      size={props.beside ? "compact" : "small"}
+      size="small"
+      inRow={props.beside}
       className={classes(styles.quiet, props.beside && styles.beside)}
       icon={props.icon}
       aria-label={props.label}

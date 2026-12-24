@@ -88,15 +88,12 @@
   }
 }
 
-/* The site's buttons are 52 px tall, as the redesign's brief draws them, and wider than the apps', the words further
-   from the edges; its fields are as tall as its buttons (packages/ui/base.css); its lines of what went wrong are in
+/* The site's buttons are wider than the apps', the words further from the edges (packages/ui/base.css); its lines of what went wrong are in
    its 14 px small size. */
 :root {
-  --action-height: var(--site-button-h);
   --action-pad: var(--sp-32);
   --control-pad: var(--sp-24);
   --small-pad: var(--sp-20);
-  --field-height: var(--site-button-h);
   --field-text: var(--fs-16);
   --message-size: var(--fs-14);
 }

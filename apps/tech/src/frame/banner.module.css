@@ -5,7 +5,6 @@
 .stopped {
   --focus-colour: var(--paper);
   --control-weight: var(--weight-regular);
-  --small-height: var(--tech-min);
   --small-text: var(--fs-17);
 
   flex-shrink: 0;

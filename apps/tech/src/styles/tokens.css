@@ -3,9 +3,9 @@
    app's alone, and set the shared parts' room where it needs its own (packages/ui/base.css). */
 
 :root {
-  --tech-primary: var(--sp-64); /* the one primary action, bottom of every screen, and the fields beside it */
+  --tech-primary: var(--sp-64); /* a choice in a step, a full-width row for a glove */
   --tech-row: 88px; /* a job row, a checklist line */
-  --tech-stepper: var(--btn-lg); /* a stepper's square, and the buttons that are not the primary one */
+  --tech-stepper: var(--btn-lg); /* a stepper's square */
   --tech-min: var(--sp-48); /* nothing under this: the initials chip, Retry */
   --copy-target: var(--tech-min); /* an error's reference, copied (packages/ui/error-ref.module.css) */
   --tech-time: 76px; /* the time column down the left of a job row, "12:30 pm" on one line */
@@ -26,7 +26,7 @@
   /* The shared parts' room, as the technician app draws them. */
   --check-row-height: var(--tech-row);
   --day-column-hour: calc(var(--sp-48) + var(--sp-4)); /* Schedule's hours, as the prototype draws them */
-  /* A toast just over a job's action bar: its 64 px button and 12 px above and below, as the prototype sets it. */
+  /* A toast just over a job's action bar: 88 px and the home indicator, as the prototype sets it. */
   --toast-lift: calc(var(--tech-primary) + var(--sp-24) + env(safe-area-inset-bottom));
   --check-box-size: var(--tech-box);
 }

@@ -48,6 +48,16 @@
       min-height: var(--tap);
       user-select: none;
     }
+
+    :where(.iconOnly:not(th *)) {
+      position: relative;
+    }
+
+    .iconOnly:not(th *)::after {
+      content: "";
+      position: absolute;
+      inset: min(0%, calc((100% - var(--touch)) / 2));
+    }
   }
 
   /* Lit as an icon button is (./button.module.css), on white and on the canvas alike: under a pointer that rests, so a
@@ -133,11 +143,11 @@
   .tight::after {
     content: "";
     position: absolute;
-    inset: min(0%, calc((100% - var(--tap)) / 2)) 0;
+    inset: min(0%, calc((100% - var(--touch)) / 2)) 0;
   }
 
   .figure::after {
-    inset-inline: min(0%, calc((100% - var(--tap)) / 2));
+    inset-inline: min(0%, calc((100% - var(--touch)) / 2));
   }
 
   /* In a table a row's name reads as its name, not as a link: no line until the pointer is on it. */

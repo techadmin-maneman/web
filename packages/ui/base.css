@@ -39,13 +39,12 @@
   }
 
   /*
-   * Each app's sizes for a button, by what it is for (./Button.tsx): the
-   * screen's primary action, any other, and a small one inline. These are the
-   * client app's and the console's; the technician app sets its own on its
-   * body, larger for a gloved hand in the sun.
+   * A button's height by what it is for (./Button.tsx): the screen's main action, any other, and a small one in a row
+   * or a card. These are the client app's and the site's. The technician app sets its own, larger for a gloved hand,
+   * and the console a desk's and a phone's.
    */
   :root {
-    --action-height: var(--btn-lg);
+    --action-height: var(--btn-client);
     --action-text: var(--fs-16);
     --control-height: var(--btn-md);
     --control-text: var(--fs-15);
@@ -118,8 +117,8 @@
     --figure-weight: initial;
     --figure-size: var(--fs-24);
     --figure-label-size: var(--fs-13);
-    /* A field's box: the tap's height, which the technician app raises on its body. */
-    --field-height: var(--tap);
+    /* A field's box, as tall as the main action beneath it. */
+    --field-height: var(--btn-client);
     --field-text: var(--fs-15);
     /* A box of several lines: the room around its words, and their size. */
     --area-pad: var(--sp-12) var(--sp-16);
@@ -139,11 +138,8 @@
     /* A line of what just happened: the body's 15 px, which the console and the site set smaller and the technician
        app larger. */
     --message-size: var(--fs-15);
-    /* Inside a table row, which keeps the row at the console's row height. */
     /* How far above the window's foot a toast sits (./Toast.tsx): an app with a bar there sets it higher. */
     --toast-lift: var(--sp-24);
-    --compact-height: var(--sp-28);
-    --compact-text: var(--fs-13);
     /* A filled button's edge: none, unless the app draws its filled buttons edged as its outlined ones are. */
     --filled-edge: 0;
     /* A title's face and weight (./type.module.css), an action's weight (./button.module.css), and a choice's round

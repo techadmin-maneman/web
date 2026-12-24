@@ -18,11 +18,11 @@
     cursor: pointer;
   }
 
-  /* The tap's height, though the switch is drawn smaller. */
+  /* A finger's reach, though the switch is drawn smaller. */
   .switch::after {
     content: "";
     position: absolute;
-    inset: calc((var(--sp-24) - var(--tap)) / 2 - var(--hairline)) 0;
+    inset: calc((var(--sp-24) - var(--touch)) / 2 - var(--hairline)) 0;
   }
 
   /* Off, the knob in a control's edge colour, 3:1 against the box, so off reads as off and not as unusable. */

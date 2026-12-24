@@ -185,7 +185,7 @@ Every write runs through `useOneAtATime`, so a second tap inside the first's rou
 
 ## Sizes by app
 
-A button's size is what it is for, and each app says how big that is. The three are `--action-height`, `--control-height` and `--small-height`: 52, 44 and 44 px in the client app (`apps/app/src/styles/look.css`); 56, 48 and 44 on the technician app's white screens (`apps/tech/src/styles/look.css`), and 64, 56 and 48 on its dark ones (`global.css` beside it); 40, 34 and 28 on the console at a desk, and 44 on a phone (`apps/ops/src/styles/global.css`). `base.css` holds what an app that sets none gets. The standard's least on a phone is 48 px: until the shared sizes change, each 44 falls short of it.
+A button's size is what it is for, and each app says how big that is. The three are `--action-height`, `--control-height` and `--small-height`: 52, 48 and 44 px in the client app and on the site, which take what `base.css` holds; 56, 48 and 48 in the technician app (`apps/tech/src/styles/global.css`); 40, 40 and 32 on the console at a desk, and 48, 48 and 44 on a phone (`apps/ops/src/styles/global.css`). A field is as tall as the main action. The least a finger gets is 48 px, `--touch`: a button drawn lower answers across it.
 
 ## Rules
 

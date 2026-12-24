@@ -1,8 +1,5 @@
 /* A phone's Norwood picker (./NorwoodPicker.tsx): the choice of stage, then its picture beside the restored hairline. */
 .picker {
-  /* Each choice a finger's 44 px, inside the track's 2 px either side. */
-  --control-height: calc(var(--tap) + 2 * var(--sp-2));
-
   margin-top: var(--site-gap-list);
 }
 .tiles {

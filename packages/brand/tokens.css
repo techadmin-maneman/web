@@ -181,10 +181,11 @@
   /* The technician app's progress, 3 px: a visit's steps, pieces scanned, the wait. */
   --progress-line: var(--focus-offset-wide);
   --focus-inset: calc(-1 * var(--focus-width)); /* a ring drawn inside a row or a cell, which would clip one outside */
-  --tap: 44px; /* the smallest touch target; also the small button's height */
+  --tap: 44px; /* a small button, a line that is pressed: the least a control is drawn */
+  --touch: var(--sp-48); /* the least a finger gets: a control drawn lower reaches it with ::after */
   --btn-lg: var(--sp-56);
   --btn-md: var(--sp-48);
-  --btn-client: 52px; /* the client app's primary button and its fields (docs/prompts/client-redesign.md) */
+  --btn-client: 52px; /* the client app's and the site's main button, and their fields */
   --tap-row: var(--sp-64); /* rows, tabs, the code's boxes, a visit's times */
   --tracking-number: 0.04em; /* a mobile number, spaced for reading */
   --note-h: 80px; /* a short note's box, as a no-show's reason is drawn */

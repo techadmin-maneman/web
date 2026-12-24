@@ -139,7 +139,7 @@
     text-decoration: none;
   }
 
-  /* A block's own link fills it, its words cut where it ends, and answers a tap a thumb's 44 px tall however short the
+  /* A block's own link fills it, its words cut where it ends, and answers a tap a finger's reach tall however short the
      visit: the reach runs on below a short block, where a block after it, drawn later, keeps its own. */
   .words > .label:only-child {
     flex: 1;
@@ -151,7 +151,7 @@
     content: "";
     position: absolute;
     inset: 0 0 auto;
-    height: max(100%, var(--tap));
+    height: max(100%, var(--touch));
   }
 
   .drive .words,

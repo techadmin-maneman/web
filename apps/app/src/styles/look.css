@@ -46,25 +46,20 @@
   /* Gold's words are for white alone; on a badge's tint they fall under 4.5:1, so a state to look at is navy. */
   --status-attention: var(--navy-900);
 
-  /* Plex's semibold for titles and actions, the brief's sizes: a 52 px primary button and field. */
+  /* Plex's semibold for titles and actions, the brief's sizes. */
   --title-font: var(--font-plex);
   --title-weight: var(--weight-semibold);
   --action-weight: var(--weight-semibold);
   --focus-colour: var(--navy-900);
   --screen-gutter: var(--sp-20);
-  --action-height: var(--btn-client);
   --action-text: var(--fs-16);
   /* A section's title in Plex's semibold, as written: sentence case, no capitals or letter-spacing. */
   --caps-font: var(--font-plex);
   --caps-weight: var(--weight-semibold);
   --caps-variant: normal;
   --caps-tracking: normal;
-  --control-height: var(--tap);
   --control-text: var(--fs-15);
   --control-weight: var(--weight-medium);
-  --small-height: var(--tap);
-  --small-text: var(--fs-15);
-  --field-height: var(--btn-client);
   --field-text: var(--fs-16);
   --message-size: var(--fs-14);
   --radio-size: var(--sp-20);

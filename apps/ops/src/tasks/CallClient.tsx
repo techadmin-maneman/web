@@ -30,7 +30,8 @@ export function CallClient({ task, subject, primary = false }: { task: Task; sub
     <ButtonLink
       icon={ACTION_ICONS.phone}
       variant={primary ? "primary" : "outline"}
-      size="compact"
+      size="small"
+      inRow
       href={`tel:${mobile}`}
       aria-label={clients.callLabel(subject, words)}
     >

@@ -209,15 +209,13 @@
 
 /*
  * The booking pages take the client app's look for every shared part (ADR 0265; apps/app/src/styles/look.css): labels in
- * the words' ink and medium weight, 52 px fields and buttons, 24 px boxes and 20 px radios, the day strip's figures and
+ * the words' ink and medium weight, 24 px boxes and 20 px radios, the day strip's figures and
  * three start times to a row in Plex's semibold, a step bar's track in grid grey. Site.astro marks their body.
  */
 .app-look {
   --ui-tint: var(--grid-100);
   --label-text: var(--site-text);
   --label-weight: var(--weight-medium);
-  --action-height: var(--btn-client);
-  --control-height: var(--tap);
   --control-text: var(--fs-15);
   --control-weight: var(--weight-medium);
   --radio-size: var(--sp-20);

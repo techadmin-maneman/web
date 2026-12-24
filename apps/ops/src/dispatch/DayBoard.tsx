@@ -123,7 +123,8 @@ function rowCells(props: Props, row: BoardRow, steps: readonly number[], visits:
         children: (
           <Button
             variant="outline"
-            size="compact"
+            size="small"
+            inRow
             icon={ACTION_ICONS.plus}
             onClick={() => {
               props.onLand(to);
