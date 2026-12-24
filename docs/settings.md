@@ -252,7 +252,7 @@ In the console, Settings · Rules: kept in D1 (`ops_settings`), in force from th
 | `forecast_assumptions` | Forecast assumptions | days | `{"baseline_periods":8,"learning_days":180,"enough_to_learn":10,"due_booking_percent":80,"consultation_fit_percent":50,"consultation_to_fit_days":14}` |
 | `daily_ceilings` | Daily ceilings | a day | `{"upload":80,"render":40,"result_read":800,"login_code":300,"tech_code":100,"form_code":1000,"geocode":200,"route":1000,"route_map":300}` |
 
-A flow's own waits are not set there but on the flow's page, Settings · Flows (docs/decisions/0443-ops-change-the-flows.md): `booking_days.reminder_before_due`, `move_proposal_hours`, `credit_reminder_days`, `check_in_days`, `own_patch_nudge_days`. A wait not changed there yet still reads the figure last set here.
+A flow's own waits are not set there but on the flow's page, Settings · Flows (docs/decisions/0444-ops-change-the-flows.md): `booking_days.reminder_before_due`, `move_proposal_hours`, `credit_reminder_days`, `check_in_days`, `own_patch_nudge_days`. A wait not changed there yet still reads the figure last set here.
 
 ## Dated tables
 

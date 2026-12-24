@@ -1,6 +1,6 @@
 // The Visit day beside a flow of ops' own that held a visit as the Visit day went on again: whatever becomes of the other's
 // message, of the visit or of the other flow, one reminder reaches the client of the day that stands
-// (docs/decisions/0444, point 9). Everyone is made up.
+// (docs/decisions/0445, point 9). Everyone is made up.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -13,6 +13,7 @@ import { createLogger } from "../../../src/log.ts";
 import { FlowDefinition } from "../../../src/policy/flows.ts";
 import { aTechnician, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
+import { aboutTheirVisit, added, passAll } from "../messages/own-message-fixtures.ts";
 import { passOf as serve } from "./timed-pass.ts";
 import { begin, brought, later, looks, personAt, run } from "./two-flows.ts";
 
@@ -32,8 +33,11 @@ const before = (days: number, template: string, next = "end") => [
   wait("eve", { before: "visit", by: { days } }, "tell"),
   tell("tell", template, next),
 ];
+/** Where a message ops wrote is named, once it is there to be. */
+const OWN = "own_message";
 const STEPS = {
   "a day before": [...before(1, "first_check_in_v1"), END],
+  "a day before, in words ops wrote": [...before(1, OWN), END],
   "a day before, in our reminder's words": [...before(1, "visit_reminder_v1"), END],
   "a day before, and once after it": [
     ...before(1, "first_check_in_v1", "after"),
@@ -81,8 +85,10 @@ const booked = (minute: number) =>
 /** Ops' own flow takes over from the Visit day. */
 async function takesOver(steps: Told): Promise<void> {
   const starts = ["visit_booked", "visit_moved"].map((event) => ({ event, often: "anew" }));
-  const definition = FlowDefinition.parse({ starts, only_for: [], leaves: [], steps: STEPS[steps], falls: [] });
-  const text = JSON.stringify(definition);
+  const own = await added(aboutTheirVisit());
+  await passAll(own);
+  const text = JSON.stringify({ starts, only_for: [], leaves: [], steps: STEPS[steps], falls: [] }).replace(OWN, own);
+  const definition = FlowDefinition.parse(JSON.parse(text));
   await run(
     `INSERT INTO flows (id, name, position, is_on, locked, step_locks, made_at) VALUES ('two', 'two', 90, 0, 0, '{}', ?1)`,
     later(-600).toISOString(),
@@ -195,6 +201,7 @@ const MOVES: readonly (readonly [string, readonly Told[], (told: Told) => { at: 
     "moved before the other tells of it",
     [
       "a day before",
+      "a day before, in words ops wrote",
       "a day before, and once after it",
       "three days before",
       "three hours after it was booked or moved",
@@ -241,8 +248,8 @@ describe("a visit another flow held as the Visit day went on again", () => {
   });
 
   it.each(
-    (["a day before", "a day before, in our reminder's words"] as const).flatMap((told) =>
-      FATES.flatMap((fate) => ORDERS.map((order) => [told, fate, order] as const)),
+    (["a day before", "a day before, in our reminder's words", "a day before, in words ops wrote"] as const).flatMap(
+      (told) => FATES.flatMap((fate) => ORDERS.map((order) => [told, fate, order] as const)),
     ),
   )("is told of once where both hold it: %s, its message %s, %s", async (told, fate, order) => {
     await bothHold(told);

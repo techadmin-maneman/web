@@ -6,9 +6,12 @@ import type { MessageKind } from "../../config/message-kinds.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import { NOTHING_CAME } from "../../policy/flow-walk.ts";
 import { ENGINE_BEFORE, type FlowDefinition, type FlowStep } from "../../policy/flows.ts";
-import { PROMOTIONAL_STEPS, promotionsSince, promotionsSql } from "../messages/promotions.ts";
+import { promotionsSince, promotionsSql } from "../messages/promotions.ts";
 import { PERSON_LIMITS } from "../../policy/person-limits.ts";
 import { queueFlowMessages } from "../messages/queued-messages.ts";
+import { NO_PLACE, placeSet, stepOf, versionOf } from "./run-places.ts";
+
+export { leftOf, NO_PLACE, placeSet, stepOf, versionOf } from "./run-places.ts";
 
 /** How many runs a pass enters; the next pass takes the rest. */
 export const ENTERED_PER_PASS = 500;
@@ -27,17 +30,6 @@ type EnteredFlow = { readonly id: string; readonly version: number };
 /** The newest version of flow ?1 the release before can run, or the one entered, ?2, where it can run none. */
 const READABLE = `(SELECT COALESCE(MAX(v.version), ?2) FROM flow_versions v
   WHERE v.flow_id = ?1 AND v.live_at IS NOT NULL AND v.version <= ?2 AND v.engine <= ${String(ENGINE_BEFORE)})`;
-
-/** The version run `r` is on, and its place there, whichever release can run it (migrations/0320_flow_engines.sql). */
-export const versionOf = (r: string): string => `COALESCE(${r}.on_version, ${r}.walked_version, ${r}.version)`;
-export const stepOf = (r: string): string => `IIF(${r}.on_version IS NULL, ${r}.step, ${r}.on_step)`;
-export const leftOf = (r: string): string => `IIF(${r}.on_version IS NULL, ${r}.step_left, ${r}.on_left)`;
-/** What an UPDATE sets a run's place to: in its own columns, or in the release before's where that runs its version. */
-export const placeSet = (step: string, left: string): string =>
-  `step = IIF(on_version IS NULL, ${step}, NULL), step_left = IIF(on_version IS NULL, ${left}, NULL),
-   on_step = IIF(on_version IS NULL, NULL, ${step}), on_left = IIF(on_version IS NULL, NULL, ${left})`;
-/** What an ended run's place is set to. */
-export const NO_PLACE = "step = NULL, step_left = NULL, on_step = NULL, on_left = NULL, step_since = NULL";
 
 /**
  * A flow whose people by a start are left to it, as `flows.had_by` keeps it: those it took, or who came, from `from`, when
@@ -231,6 +223,8 @@ interface Settled extends OfRun {
     readonly id: string;
     readonly kind: MessageKind;
     readonly subject: { readonly kind: string; readonly id: string };
+    /** Whether it is held to the day's limit of promotional ones. */
+    readonly promotes?: boolean;
   } | null;
 }
 
@@ -271,7 +265,7 @@ export async function writePass(db: D1Database, pass: PassWrites, now: Date): Pr
   const at = now.toISOString();
   const steps = [
     ...settled.map(({ message, ...each }) => {
-      const promotes = message !== null && each.result === "sent" && PROMOTIONAL_STEPS.has(message.kind);
+      const promotes = message?.promotes === true && each.result === "sent";
       return { ...each, state: "done", madeId: message?.id ?? null, dueAt: null, promotes };
     }),
     ...begun.map((each) => ({ ...each, state: "waiting", result: null })),

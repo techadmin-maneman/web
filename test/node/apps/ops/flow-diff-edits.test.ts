@@ -222,9 +222,6 @@ function unlisted(was: FlowDefinition, now: FlowDefinition, changes: readonly Fl
   for (const [id, { kind }] of old)
     need(held.has(id) || kind === "end" || has("removed", { step: id }), `${id} removed`);
 
-  /** Whether a branch's path, by its place, is one the list says came, went, or asks another thing. */
-  const isPathTold = (step: string, path: number, change: "path_added" | "path_removed") => has(change, { step, path });
-
   for (const [step, to] of held) {
     const from = old.get(step);
     if (from === undefined) continue;
@@ -278,7 +275,7 @@ function unlisted(was: FlowDefinition, now: FlowDefinition, changes: readonly Fl
       const [isMoved, isTold, what] = [has("moved", { step }), has("past", { step }), `${step} past`];
       const on = { step, path: "past" } as const;
       // Those who went on as all did and do not now, or whose wait moved as well, go another way wherever that leads.
-      const isOther = (isNowApart && a === undefined) || (isMoved && isApart !== isNowApart);
+      const isOther = (isNowApart && !isApart) || (isMoved && isApart !== isNowApart);
       if (isMoved) need(isTold || (!isOther && isSame(a ?? from.next, b ?? to.next)), what);
       else if (!isOther) lead(a ?? from.next, b ?? to.next, isTold, on, what);
       else if (!isTold && b !== undefined && isNew(b)) silent.set(b, [...(silent.get(b) ?? []), on]);
@@ -311,25 +308,16 @@ function unlisted(was: FlowDefinition, now: FlowDefinition, changes: readonly Fl
     const there = [...all].filter(([id, each]) => each.on === on && isShared(id)).map(([id]) => id);
     return there.slice(0, there.indexOf(fall)).join(" ");
   };
-  /** Whether what a fall-off watches came or went with it, and is told of itself. */
-  const isWithIts = (
-    { of }: Watching,
-    steps: ReadonlyMap<string, FlowStep>,
-    asides: ReadonlyMap<string, unknown>,
-    from: FlowDefinition,
-    change: "path_added" | "path_removed",
-  ) => {
-    if (of.aside !== undefined) {
-      const next = from.asides?.find(({ id }) => id === of.aside)?.next ?? "";
-      return !asides.has(of.aside) && !steps.has(next);
-    }
+  /** Whether what a fall-off watched went with it, and is told of itself. */
+  const wentWith = ({ of }: Watching) => {
+    if (of.aside !== undefined) return !asidesNow.has(of.aside) && !held.has(asidesWas.get(of.aside)?.next ?? "");
     if (of.branch === undefined) return false;
-    return !steps.has(of.branch) || (of.at !== undefined && isPathTold(of.branch, of.at, change));
+    return !held.has(of.branch) || (of.at !== undefined && has("path_removed", { step: of.branch, path: of.at }));
   };
   for (const [fall, to] of areOn) {
     const from = wereOn.get(fall);
     if (from === undefined) {
-      need(has("fall_added", { fall }) || isWithIts(to, old, asidesWas, now, "path_added"), `${fall} added`);
+      need(has("fall_added", { fall }), `${fall} added`);
       continue;
     }
     const [a, b] = [from.fall, to.fall];
@@ -348,10 +336,7 @@ function unlisted(was: FlowDefinition, now: FlowDefinition, changes: readonly Fl
     need((a.happens === b.happens && isThere) || isTold, `${fall} changed`);
   }
   for (const [fall, from] of wereOn)
-    need(
-      areOn.has(fall) || has("fall_removed", { fall }) || isWithIts(from, held, asidesNow, was, "path_removed"),
-      `${fall} removed`,
-    );
+    need(areOn.has(fall) || has("fall_removed", { fall }) || wentWith(from), `${fall} removed`);
 
   /** Whether a way only the draft has, or one of a step moved, leads to a step as if that were put on it. */
   const isOnNewWay = (step: string) => {

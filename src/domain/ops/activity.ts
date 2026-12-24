@@ -221,6 +221,9 @@ const ACTIVITY_SQL = `
       WHEN 'spend' THEN (SELECT channel FROM spend_entries WHERE id = a.subject_id)
       WHEN 'flow' THEN COALESCE((SELECT name FROM flows WHERE id = a.subject_id), ${KEPT_NAME})
       WHEN 'quick_reply' THEN (SELECT title FROM quick_replies WHERE id = a.subject_id)
+      WHEN 'flow_message' THEN (SELECT name FROM flow_messages WHERE id = a.subject_id)
+      WHEN 'message_words' THEN (SELECT name FROM flow_messages WHERE id = a.subject_id)
+      WHEN 'call_words' THEN (SELECT name FROM flows WHERE id = a.subject_id)
       WHEN 'recall' THEN (SELECT 'RC-' || printf('%04d', number) FROM recalls WHERE id = a.subject_id)
       WHEN 'supplier_claim' THEN (SELECT 'CL-' || printf('%04d', number) FROM supplier_claims WHERE id = a.subject_id)
       WHEN 'custom_order' THEN (SELECT 'CU-' || printf('%04d', number) FROM custom_orders WHERE id = a.subject_id)
@@ -349,7 +352,7 @@ function labelOf(
   if (kind === "city") return cityLabel(id, read, detail);
   if (kind === "spend") return read === null ? null : channelNamed(read);
   if (kind === "word") return wordsPlace(id);
-  if (kind === "message_words") return messagePlace(id);
+  if (kind === "message_words") return messagePlace(id) ?? read;
   return read;
 }
 

@@ -40,6 +40,8 @@ export interface FlowRead {
   readonly reminder_hour: number | null;
   /** As a release last brought it, which the page's own names for its branches were written for. */
   readonly brought?: FlowDefinition | undefined;
+  /** What its messages are called where ops wrote them. */
+  readonly messages?: readonly { readonly template: string; readonly name: string | null }[];
 }
 
 /** For the start of a line. */
@@ -239,19 +241,35 @@ export const reachWords = (steps: readonly { readonly kind: string }[]): string 
     steps.filter(({ kind }) => kind === "call").length,
   );
 
+/** What ops call a message they wrote; undefined for a call, and for one of the code's. */
+const ownNameOf = ({ messages }: FlowRead, step: Of<"message"> | Of<"call">): string | undefined =>
+  step.kind === "message"
+    ? (messages?.find(({ template }) => template === step.template)?.name ?? undefined)
+    : undefined;
+
 /** A message's or a call's name; a step added since has none in the page's words, so its kind stands for it. */
 export const nameWords = (flow: FlowRead, step: Of<"message"> | Of<"call">): string =>
-  MESSAGES[`${flow.id}.${step.id}`] ?? copy.unnamed[step.kind];
+  ownNameOf(flow, step) ?? MESSAGES[`${flow.id}.${step.id}`] ?? copy.unnamed[step.kind];
 
-/** Where a line leads, as a person would say it: a path's first wait by the path's own name. */
+/** Whether a step is the first on a branch's path of these words: ops may have moved it since a release put it there. */
+const isFirstOn = (flow: FlowRead, id: string, words: string): boolean =>
+  flow.definition.steps.some(
+    (step) =>
+      step.kind === "branch" && step.paths.some(({ next, when }) => next === id && whenWords(flow, when) === words),
+  );
+
+/** Where a line leads, as a person would say it: a path's first wait by the path's own name, while it is that. */
 export function placeWords(flow: FlowRead, id: string): string {
   const step = flow.definition.steps.find((each) => each.id === id);
   if (step === undefined) return copy.nowhere;
+  if (step.kind === "end") return copy.ends[step.outcome];
+  const aside = flow.definition.asides?.find(({ next }) => next === id);
+  if (aside !== undefined) return aside.name;
   const named = PLACES[`${flow.id}.${id}`];
-  if (named !== undefined) return named;
+  if (named !== undefined && isFirstOn(flow, id, named)) return named;
   if (step.kind === "wait") return waitWords(flow, step);
   if (step.kind === "branch") return askWords(flow, id);
-  return step.kind === "end" ? copy.ends[step.outcome] : nameWords(flow, step);
+  return nameWords(flow, step);
 }
 
 /** What starts a flow, short enough for a row of the list. */

@@ -95,6 +95,16 @@ function backTo(paths: readonly Path[], left: string | null, step: string): stri
   return paths.find(({ own, check }) => check !== null && own.has(were))?.check ?? were;
 }
 
+/**
+ * Whether something has come that takes someone at this step off a path aside, back to the step a fall-off took them from,
+ * which only their place says. A path under a check needs none, as it asks that check again.
+ */
+export function isTakenBack(flow: Placed, step: string, run: RunNow): boolean {
+  const fall = fallAt(flow, step, run, new Set());
+  if (fall === undefined || !("back" in fall)) return false;
+  return pathsOf(flow).some(({ falls, check }) => check === null && falls.includes(fall));
+}
+
 /** Whether something may take a run at this step back to a check, and so to a message before it. */
 export const mayReturn = (flow: Placed, step: string): boolean =>
   pathsOf(flow)

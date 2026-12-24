@@ -53,6 +53,8 @@ export const CREDITS_ENDING: Source = {
     city: "NULL",
     about: ofThoseLeft("MIN(g.id)"),
     moment: { name: "credits_end" },
+    // A reminder already written goes on by the days as they now are: its row counts as sent, so no other would follow.
+    asSent: { stands: "p.erased_at IS NULL", moment: { name: "credits_end" } },
     since: ofThoseLeft("MIN(g.created_at)"),
     sent: `m.subject_id IN (SELECT s.id FROM credit_ledger s WHERE ${endingWith("s")})`,
     facts: { credits_used: `${ofThoseLeft("MIN(g.id)")} IS NULL` },

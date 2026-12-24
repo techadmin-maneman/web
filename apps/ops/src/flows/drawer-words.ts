@@ -2,10 +2,12 @@
 // (../content/flow-drawers.ts): why it is locked, what it comes after and where it leads.
 
 import { isHeldToWords, NAMES_A_TIME } from "@rules/policy/flow-edits.ts";
+import type { PutOn } from "@rules/policy/flow-diff.ts";
 import { fallsOf, reachedFrom, type Fall, type FlowDefinition, type FlowStep } from "@rules/policy/flows.ts";
 import { CHANGES } from "../content/flows.ts";
 import { drawers as copy, editing } from "../content/flow-drawers.ts";
 import { allPaths, otherWay, stepsIn, stopsHere, treeOf, type Drop, type FlowTree, type Path } from "./flow-tree.ts";
+import { standsAt } from "./flow-ways.ts";
 import { lockOf, type FlowView } from "./flow-view.ts";
 import { askWords, lateWords, lower, nameWords, placeWords, upper, waitWords, type FlowRead } from "./step-words.ts";
 
@@ -90,7 +92,18 @@ export function afterWhat(flow: FlowRead, id: string): string {
  * of a fall-off's own steps.
  */
 export function placesIn(flow: FlowRead, tree: FlowTree): (readonly [place: string, words: string])[] {
-  const onPath = (path: Path) => [`path:${path.id}`, watchedWords(flow, path)] as const;
+  const steps = flow.definition.steps.filter(({ kind }) => kind !== "end");
+  const names = new Map(
+    tellApart(
+      flow,
+      steps.map((step) => [step.id, stepName(flow, step)] as const),
+    ),
+  );
+  /** A path by its step's name as that is told from another's. */
+  const onPath = (path: Path) => {
+    const name = names.get(path.id.split(":")[0] ?? "");
+    return [`path:${path.id}`, name === undefined ? watchedWords(flow, path) : `${name} ${path.label}`] as const;
+  };
   const paths = allPaths(tree);
   const falls = [...tree.falls, ...paths.flatMap((path) => path.falls)].filter(({ steps }) => steps !== null);
   return tellApart(flow, [
@@ -108,32 +121,112 @@ export function placesIn(flow: FlowRead, tree: FlowTree): (readonly [place: stri
   ]);
 }
 
-/** Steps with their words, those that read the same each with the path it is first on, or the step it follows. */
+/**
+ * Steps with their words, those that read the same each with the path it is first on, by the path's own name where it
+ * is on several, or the step it follows; and those that still do with the branch that path is of.
+ */
 export function tellApart<Told extends readonly [step: string | null, words: string]>(
   flow: FlowRead,
   said: readonly Told[],
 ): (readonly [Told[0], string])[] {
-  const times = Map.groupBy(said, ([, words]) => words);
-  const twins = said.filter(([, words]) => (times.get(words)?.length ?? 0) > 1);
-  if (twins.length === 0) return [...said];
-  const firstOn = new Map(allPaths(treeOf(flow)).map((path) => [path.to, path.label]));
+  const isAlone = (all: readonly (readonly [unknown, string])[]) => {
+    const times = Map.groupBy(all, ([, words]) => words);
+    return (words: string) => times.get(words)?.length === 1;
+  };
+  const isTold = isAlone(said);
+  if (said.every(([, words]) => isTold(words))) return [...said];
+  const firstOn = Map.groupBy(allPaths(treeOf(flow)), ({ to }) => to);
   const kinds = new Map(flow.definition.steps.map((step) => [step.id, step.kind]));
-  return said.map(([id, words]) => {
-    const isStep = id !== null && kinds.has(id) && kinds.get(id) !== "end";
-    if (!isStep || (times.get(words)?.length ?? 0) < 2) return [id, words];
-    const path = firstOn.get(id);
-    return [id, copy.told(words, path === undefined || path === words ? afterWhat(flow, id) : path)];
-  });
+  const by = (watched: (path: Path) => string) =>
+    said.map(([id, words]) => {
+      const isStep = id !== null && kinds.has(id) && kinds.get(id) !== "end";
+      if (!isStep || isTold(words)) return [id, words] as const;
+      const paths = firstOn.get(id) ?? [];
+      const path = paths.find(({ label }) => label === placeWords(flow, id)) ?? paths.at(-1);
+      return [id, copy.told(words, path === undefined ? afterWhat(flow, id) : watched(path))] as const;
+    });
+  const told = by(({ label }) => label);
+  const isToldNow = isAlone(told);
+  if (told.every(([, words]) => isToldNow(words))) return told;
+  const whole = by((path) => watchedWords(flow, path));
+  return told.map((each, at) => (isToldNow(each[1]) ? each : (whole[at] ?? each)));
 }
 
-/** The steps after one, each by its words: a flow never goes back. */
-export function laterThan(flow: FlowRead, from: string): (readonly [step: string, words: string])[] {
-  const { steps } = flow.definition;
-  const later = reachedFrom(new Map(steps.map((step) => [step.id, step])), from);
-  return tellApart(
-    flow,
-    steps.filter(({ id }) => later.has(id)).map(({ id }) => [id, placeWords(flow, id)] as const),
+const PLACES = new WeakMap<FlowRead, ReadonlyMap<string, string>>();
+
+function placesCalled(flow: FlowRead): ReadonlyMap<string, string> {
+  const places = PLACES.get(flow) ?? new Map(placesIn(flow, treeOf(flow)));
+  PLACES.set(flow, places);
+  return places;
+}
+
+/** A place a step can be put, by the words it is chosen by: a step by its id, those that read the same told apart. */
+export const placeCalled = (flow: FlowRead, place: string): string | undefined => placesCalled(flow).get(place);
+
+/** The place a step was put on, as its drawer names it. */
+export function putWords(flow: FlowRead, on: PutOn): string | undefined {
+  if ("aside" in on) return placeCalled(flow, `path:aside:${on.aside}`);
+  if ("fall" in on) return placeCalled(flow, `fall:${on.fall}`);
+  if (on.step === null) return placeCalled(flow, "start");
+  const path = on.path ?? (flow.definition.steps.find(({ id }) => id === on.step)?.kind === "branch" ? "else" : null);
+  return placeCalled(flow, path === null ? on.step : `path:${on.step}:${String(path)}`);
+}
+
+/** Every way to a step, that of whoever a wait is past for included. */
+function placesOf({ definition: { steps, asides = [] } }: FlowRead, id: string): PutOn[] {
+  return [
+    ...(steps[0]?.id === id ? [{ step: null, path: null }] : []),
+    ...steps.flatMap((step): PutOn[] => {
+      if (step.kind === "end") return [];
+      if (step.kind !== "branch") {
+        return [
+          ...(step.next === id ? [{ step: step.id, path: null }] : []),
+          ...(otherWay(step) === id ? [{ step: step.id, path: "past" as const }] : []),
+        ];
+      }
+      const paths = step.paths.flatMap(({ next }, path) => (next === id ? [{ step: step.id, path }] : []));
+      return [...paths, ...(step.otherwise === id ? [{ step: step.id, path: null }] : [])];
+    }),
+    ...asides.flatMap(({ id: aside, next }) => (next === id ? [{ aside }] : [])),
+  ];
+}
+
+/**
+ * What a step comes after, by the name that place is chosen by: the place all who come to it come by, or, where that is
+ * no one place, each way there, in quotes as the names hold commas of their own.
+ */
+export function comesAfter(flow: FlowRead, id: string): string {
+  const place = [...placesCalled(flow)].find(([each]) => standsAt(flow, id, each));
+  if (place !== undefined) return place[1];
+  const ways = placesOf(flow, id).flatMap((on) => putWords(flow, on) ?? []);
+  return ways.length > 1 ? copy.each(ways) : afterWhat(flow, id);
+}
+
+/** Where a way leads: by the path it is first on, or, where that or its own words are another's too, as a place is. */
+export function goalWords(flow: FlowRead, id: string): string {
+  const words = placeWords(flow, id);
+  const isAlike = flow.definition.steps.some(
+    (step) => step.id !== id && [placeWords(flow, step.id), stepName(flow, step)].includes(words),
   );
+  return (isAlike ? placeCalled(flow, id) : undefined) ?? words;
+}
+
+/** The steps a way may lead to: of the ends of one outcome, which all do the same, the one it leads to now or the first. */
+export function goals(steps: readonly FlowStep[], now?: string): FlowStep[] {
+  const ends = steps
+    .filter((step) => step.kind === "end")
+    .toSorted((a, b) => Number(b.id === now) - Number(a.id === now));
+  return steps.filter(
+    (step) => step.kind !== "end" || ends.find(({ outcome }) => outcome === step.outcome)?.id === step.id,
+  );
+}
+
+/** The steps after one, each by its words: a flow never goes back. `now` is the one led to now. */
+export function laterThan(flow: FlowRead, from: string, now?: string): (readonly [step: string, words: string])[] {
+  const later = reachedFrom(new Map(flow.definition.steps.map((step) => [step.id, step])), from);
+  // Those ahead first: among a fall-off's own steps the end ahead is its own, not the flow's.
+  const ahead = flow.definition.steps.filter(({ id }) => later.has(id));
+  return goals(ahead, now).map(({ id }) => [id, goalWords(flow, id)]);
 }
 
 /** How late a message may still go, as a row of its own. */
@@ -156,7 +249,7 @@ export function ifPast(flow: FlowRead, step: Of<"wait">): string | null {
 function onwards(flow: FlowRead, { steps }: Path): string {
   const last = steps.at(-1);
   if (last === undefined || !stopsHere(steps)) return copy.goesOn;
-  if (last.kind === "jump") return copy.goesTo(placeWords(flow, last.id));
+  if (last.kind === "jump") return copy.goesTo(goalWords(flow, last.id));
   if (last.kind === "step") return copy.splitsAgain;
   const isDone = flow.definition.steps.some(
     (step) => step.id === last.id && step.kind === "end" && step.outcome === "done",
@@ -178,7 +271,7 @@ export function pathLine(flow: FlowRead, path: Path): string {
 export function thenWords(flow: FlowRead, path: Path): string {
   const last = path.steps.at(-1);
   if (last?.kind === "end") return last.words;
-  return last?.kind === "jump" ? placeWords(flow, last.id) : upper(onwards(flow, path));
+  return last?.kind === "jump" ? goalWords(flow, last.id) : upper(onwards(flow, path));
 }
 
 /** What a fall-off watches: the whole flow, a path aside, or a branch's path by its question. */
@@ -192,13 +285,13 @@ export function watchedWords(flow: FlowRead, path: Path | null): string {
 /** Where a fall-off leads, by the drawer that says it. */
 export function fallTo(flow: FlowRead, { fall, steps }: Drop): string {
   if (steps !== null) return copy.ownSteps;
-  return "back" in fall ? copy.whereTheyWere : placeWords(flow, fall.next);
+  return "back" in fall ? copy.whereTheyWere : goalWords(flow, fall.next);
 }
 
 /** The same, under a fall-off's name in its path's drawer. */
 export function fallLine(flow: FlowRead, drop: Drop): string {
   if (drop.steps !== null) return copy.ownSteps;
-  return "back" in drop.fall ? copy.goBack : copy.goTo(placeWords(flow, drop.fall.next));
+  return "back" in drop.fall ? copy.goBack : copy.goTo(goalWords(flow, drop.fall.next));
 }
 
 /** What ends the flow wherever someone stands in it. */

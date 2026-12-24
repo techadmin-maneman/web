@@ -1,10 +1,11 @@
-# 0444. What starts a flow, and who it is for
+# 0445. What starts a flow, and who it is for
 
 - Status: accepted
 - Date: 2026-12-23
 - Topic: Messages and the CRM
 - Amends [0439](0439-the-flow-engine.md): how often one person is promoted to (points 18 to 21).
 - Amends [0441](0441-calls-in-the-flows.md): when a call is dropped, and when Care's no-calls tick ends (points 11 to 17).
+- Amends [0444](0444-ops-change-the-flows.md): what ops publish is of engine 5.
 
 ## Context
 
@@ -96,7 +97,8 @@ promoted to by each.
 ### Promotional messages
 
 18. Ops set how many a person gets in a day, across every flow (`person_limits.promotions`, 1 to 5, 1 to begin with). The
-    kinds are those WhatsApp files as marketing that a flow sends. The own-patch welcome is never held, but counts.
+    kinds are those WhatsApp files as marketing that a flow sends, with the messages ops wrote and say are promotional
+    ([0443](0443-messages-and-calls-ops-write.md)). The own-patch welcome is never held, but counts.
     Growth's cohort messages do not.
 19. A day is the date in India.
 20. One over the limit is dropped as it comes up: its step is settled as not sent, no message is written, and the run
@@ -108,7 +110,7 @@ promoted to by each.
 22. A wait in days may end at a time of day, from 9 am to 9 pm in India. One outside those hours is refused as a draft is
     saved and as it is published; one already stored is run at the nearest hour within them, not stopped.
 23. A draft of a flow ops made is held to an edit's limits on size, names, longest waits and messages at night
-    ([0443](0443-ops-change-the-flows.md)); its starts, whom it is for and its words are theirs to change.
+    ([0444](0444-ops-change-the-flows.md)); its starts, whom it is for and its words are theirs to change.
 
 ## Consequences
 
@@ -117,4 +119,7 @@ promoted to by each.
 - A start by day may come up to an hour late, and a city's own reminder hour is not used for it.
 - A new event needs its record's SQL (`src/domain/flows/event-records.ts`) and an index on its time. Leaving either out
   fails the typecheck or the plan test.
-- A version that uses a reply or a time of day is passed over by the release before, as 0441 point 1 has it.
+- What ops publish is of engine 5, as it may use a reply or a time of day: the release before, which runs up to 4
+  ([0444](0444-ops-change-the-flows.md), point 6), passes over it, as 0441 point 1 has it.
+- That release knows no flow ops made: it starts nobody in one, moves nobody in one, and skips a message of one that was
+  queued.

@@ -26,12 +26,12 @@ import {
   type Adding,
   type AddTo,
 } from "./adding.ts";
-import { stepsGone, watchedWords } from "./drawer-words.ts";
+import { goalWords, stepsGone, watchedWords } from "./drawer-words.ts";
 import { BACK, fallAdded, freshId, OWN, waitAdded, type IfPast } from "./flow-edit.ts";
 import { pathOf } from "./flow-tree.ts";
 import type { FlowPage } from "./flow-view.ts";
 import { KeySelect } from "./KeySelect.tsx";
-import { countedWords, placeWords } from "./step-words.ts";
+import { countedWords } from "./step-words.ts";
 import { LengthBoxes } from "./WaitRows.tsx";
 import { focusHead } from "./focus-head.ts";
 import { manyIn, MOST, unitsWith, type LengthDraft } from "./wait-length.ts";
@@ -127,7 +127,7 @@ function AddFall({ to, place, onDone }: FormProps) {
   );
   const goesWords = (key: string): string => {
     if (key === BACK) return copy.whereTheyWere;
-    return key === OWN ? copy.ownSteps : placeWords(flow, key);
+    return key === OWN ? copy.ownSteps : goalWords(flow, key);
   };
   const missing = typed.to === "" ? "to" : null;
   return (

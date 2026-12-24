@@ -8,7 +8,7 @@ A flow can call a person beside messaging them ([ADR 0441](../decisions/0441-cal
 
 It is off (`CALLING_PROVIDER` is `none` in `wrangler.jsonc`) in every environment. While it is off nobody is called: a flow's call step waits its longest and goes on as if nobody answered.
 
-1. **The agent, in Bolna.** Make one agent for each environment. It holds no words of ours. Its prompt is four variables, which each call brings: `{reference}`, `{language}`, `{script}` and `{questions}`. Tell it to follow the script in that language and to ask the questions, one a line.
+1. **The agent, in Bolna.** Make one agent for each environment. It holds no words of ours. Its prompt is four variables, which each call brings: `{reference}`, `{language}`, `{script}` and `{questions}`. The script holds the person's first name where ops wrote it in. Tell it to follow the script in that language and to ask the questions, one a line.
 2. **What it hands back.** Set its extracted data to two fields: `result`, one of the words in `SAID_RESULTS` (`src/policy/calls.ts`), and `answers`, an object with a key for each question, as `{questions}` names them. Turn the call summary on: it is the note on the Timeline. Leave recording off, for we keep none.
 3. **Its webhook.** `https://<the environment's API>/api/hooks/calls`, with the header `Authorization: Bearer <CALLING_WEBHOOK_TOKEN>`. Bolna does not sign what it sends, so this token is the only proof, and the webhook only says that there is news: the call is then read back from Bolna.
 4. **The secrets**, as [provisioning.md](../provisioning.md) sets any other:
@@ -61,13 +61,29 @@ It is off (`CALLING_PROVIDER` is `none` in `wrangler.jsonc`) in every environmen
    - **"rescheduled":** whether Bolna rings again by itself. If it does, turn its retries off: how often we call is the step's own.
    - **The shared number:** that it refuses to call a number not verified in the dashboard, and with which status.
 
-7. **Before production, agree with Bolna how long it keeps a call.** It holds the number, the transcript and its summary. Its documentation gives no period and no way to delete one call, and says to ask support@bolna.ai. Agree there too that it deletes the calls an erasure names ([erasure.md](erasure.md)).
+7. **Before production, agree with Bolna how long it keeps a call.** It holds the number, the first name where the script says it, the transcript and its summary. Its documentation gives no period and no way to delete one call, and says to ask support@bolna.ai. Agree there too that it deletes the calls an erasure names ([erasure.md](erasure.md)).
 
 Bolna's shared number may call only numbers verified by a code in its dashboard. A number of our own lifts that.
 
 ## Switching it off
 
 Set `CALLING_PROVIDER` to `none` and release. Calls under way are not cut short, and their results are not read. Each becomes a **Call not confirmed** task for Care a day later. To stop one flow alone, switch that flow off.
+
+## Rolling back past the scripts that say a name
+
+A release from before migration 0326 places a call that is already waiting and says "{{1}}" where the first name belongs ([ADR 0443](../decisions/0443-messages-and-calls-ops-write.md)). `CALLING_PROVIDER` does not stop it: it is part of a release, so the older one brings its own. Before the rollback, switch off each flow this names, and on again only once the newer release is back:
+
+```sql
+SELECT DISTINCT v.flow_id
+FROM flow_versions v JOIN json_each(v.definition, '$.steps') s
+WHERE v.engine >= 3 AND s.value ->> '$.kind' = 'call' AND instr(s.value ->> '$.script', '{{1}}') > 0;
+```
+
+```sql
+UPDATE flows SET is_on = 0 WHERE id = '<the flow>';
+```
+
+A flow that is off sends its messages no more either. Where production went back by itself, do this at once.
 
 ## Rolling back past the calls
 

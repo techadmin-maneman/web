@@ -71,7 +71,14 @@ describe("what may be added at a place", () => {
 
   it("starts on a phone after the last message that takes it, whatever paths aside the flow has", () => {
     const { definition } = AFTER.flow;
-    const adds = addsIn(AFTER);
+    let asked = 0;
+    const allows: typeof AFTER.editing.allows = (now) => {
+      asked += 1;
+      return AFTER.editing.allows(now);
+    };
+    const adds = addsIn({ ...AFTER, editing: { ...AFTER.editing, allows } });
+    // The parts that take a fall-off are tried once, not again at each place.
+    expect(asked).toBeLessThan(200);
     expect((["wait", "branch", "fall"] as const).map((kind) => firstPlaceFor(kind, adds, definition))).toEqual([
       "last_nudge",
       "last_nudge",

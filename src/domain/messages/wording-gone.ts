@@ -20,7 +20,7 @@ export async function endWording(db: D1Database, { name, language, reason }: Gon
   const ended = await db
     .prepare(
       `UPDATE message_wording_texts SET status = 'refused', reason = ?3
-       WHERE wording_id = (SELECT id FROM message_wordings WHERE name = ?1) AND (?2 IS NULL OR language = ?2)
+       WHERE wording_id IN (SELECT id FROM message_wordings WHERE name = ?1 OR sent_as = ?1) AND (?2 IS NULL OR language = ?2)
          AND status = 'passed'`,
     )
     .bind(name, language, reason)

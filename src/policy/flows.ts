@@ -189,9 +189,9 @@ const STEP_RESULTS = {
 
 /**
  * What this release can run, and what any release still in use can: 1 is messages, waits, checks and fall-offs, 2 calls
- * too, 3 what ops publish, with waits of their own, 4 a reply and a time of day too.
+ * too, 3 the messages ops write themselves, 4 what ops publish, with waits of their own, 5 a reply and a time of day too.
  */
-export const ENGINE = 4;
+export const ENGINE = 5;
 export const ENGINE_BEFORE = 1;
 /** The first that has calls. */
 export const ENGINE_OF_CALLS = 2;
@@ -249,6 +249,9 @@ const Call = z.strictObject({
 });
 /** A time of day in India, "HH:MM". */
 const TimeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+/** What of a call is approved: all that its person hears or is asked, how often they are rung and how long it waits. */
+export const CallWords = Call.pick({ script: true, asks: true, tries: true, hours_apart: true, longest: true });
+export type CallWords = z.infer<typeof CallWords>;
 const Wait = z.strictObject({
   id: Id,
   kind: z.literal("wait"),
@@ -481,13 +484,12 @@ export interface Nowhere {
 
 /** The ways of a version that lead nowhere, as where the step they led to was taken out. */
 export function nowhereIn(flow: FlowDefinition): Nowhere[] {
-  const steps = byId(flow.steps);
   const ways: Nowhere[] = [
     ...flow.steps.flatMap((step) => followsOf(step).map((to) => ({ of: "step" as const, id: step.id, to }))),
     ...fallsOf(flow).flatMap((fall) => ("next" in fall ? [{ of: "fall" as const, id: fall.id, to: fall.next }] : [])),
     ...(flow.asides ?? []).map(({ id, next }) => ({ of: "aside" as const, id, to: next })),
   ];
-  return ways.filter(({ to }) => !steps.has(to));
+  return ways.filter(({ to }) => !flow.steps.some(({ id }) => id === to));
 }
 
 const nowhereWords = ({ of, id, to }: Nowhere): string =>
@@ -516,9 +518,7 @@ function otherProblemsOf(flow: FlowDefinition, locks: StepLocks = {}): string[] 
     ...(steps.size === list.length ? [] : ["two steps have one ID"]),
     ...list.flatMap((step) => [...stepProblems(steps, step), ...neverProblems(steps, starts, step)]),
     ...fallProblems(flow),
-    ...Object.keys(locks)
-      .filter((id) => !steps.has(id))
-      .map((id) => `${id} is locked and missing`),
+    ...Object.keys(locks).flatMap((id) => (steps.has(id) ? [] : [`${id} is locked and missing`])),
   ];
 }
 

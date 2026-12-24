@@ -114,7 +114,8 @@ export async function deleteFlow(
   const { id, now } = change;
   const name = await db.prepare("SELECT name FROM flows WHERE id = ?1").bind(id).first<string>("name");
   if (name === null) return "gone";
-  const [, deleted] = await db.batch([
+  const [, , deleted] = await db.batch([
+    db.prepare(`DELETE FROM call_wordings WHERE flow_id = ?1 AND ${NEVER_PUBLISHED}`).bind(id),
     db.prepare(`DELETE FROM flow_versions WHERE flow_id = ?1 AND ${NEVER_PUBLISHED}`).bind(id),
     db.prepare(`DELETE FROM flows WHERE id = ?1 AND ${NEVER_PUBLISHED}`).bind(id),
     auditStatementWhen(db, opsEntry(change, "flow.delete", { kind: "flow", id }, { name }), now, {

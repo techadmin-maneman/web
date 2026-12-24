@@ -13,7 +13,7 @@ import { reminderHourCame } from "../cities/city-rules.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import type { Pass, Source } from "./pass.ts";
 import { leftOf, stepOf, versionOf } from "./runs.ts";
-import type { StepKind } from "./step-kinds.ts";
+import { onceBySql, type StepKind } from "./step-kinds.ts";
 
 /** Binds a value, and answers its placeholder. */
 export type Bind = (value: SqlValue) => string;
@@ -37,6 +37,8 @@ export interface RunReads {
   readonly facts: Readonly<Partial<Record<FlowFact, string>>>;
   /** A step done by the write that started the run, where the walk begins. */
   readonly known?: { readonly step: string; readonly result: string; readonly at: string };
+  /** What a message already written still stands by, and counts from, where that is not what a new one would. */
+  readonly asSent?: Pick<RunReads, "stands" | "moment">;
 }
 
 type Row = Readonly<Record<string, string | number | null>>;
@@ -142,8 +144,10 @@ export interface NotYet {
 
 /**
  * Which of a flow's open runs are read: those whose moment is in a span, every one but those at a later wait, or at one
- * whose time has not come, one by its ID, some people's, those that stand at some steps, or those a result may move on: all but a run whose own step still waits, or that no result has
- * moved and that stands at one of the waits given.
+ * whose time has not come, one by its ID, some people's, those that stand at some steps, or those a result may move on:
+ * all but a run whose own step still waits, or that no result has moved and that stands at one of the waits given. One
+ * whose message is being sent is read ended or not, as the pass that wrote it may have ended it, and with only what was
+ * sent before that message.
  */
 export type Which =
   | Span
@@ -153,6 +157,7 @@ export type Which =
   | { readonly later: Later }
   | { readonly notYet: readonly NotYet[] }
   | { readonly afterResults: readonly string[] }
+  | { readonly sending: string; readonly writtenAt: string }
   | "every";
 
 /** The run's own moment, the one its flow is read with, or an earlier step, as the SQL below tells them apart. */
@@ -183,6 +188,7 @@ function whichSql(which: Which, moment: string, bind: Bind): string {
           END >= w.value ->> '$.before')`;
   }
   if ("run" in which) return `r.id = ${bind(which.run)}`;
+  if ("sending" in which) return `r.id = ${bind(which.sending)}`;
   if ("people" in which) return `r.person_id IN (SELECT value FROM json_each(${bind(JSON.stringify(which.people))}))`;
   if ("standing" in which)
     return `${stepOf("r")} IN (SELECT value FROM json_each(${bind(JSON.stringify(which.standing))}))`;
@@ -217,10 +223,13 @@ export const wroteAtSql = (r: string): string =>
 export async function openRuns(pass: Pass, source: Source, which: Which): Promise<OpenRun[]> {
   const values: SqlValue[] = [];
   const bind: Bind = (value) => `?${String(values.push(value))}`;
-  const reads = source.reads(pass, bind);
+  const each = source.reads(pass, bind);
+  const isSending = which !== "every" && "sending" in which;
+  const reads = isSending ? { ...each, ...each.asSent } : each;
   const came = reminderHourCame(reads.city, values.length + 1, pass.hours, pass.now);
   values.push(...(came?.values ?? []));
   const { known, sent = "m.subject_id = r.subject_id" } = reads;
+  const sentBefore = isSending ? ` AND m.created_at < ${bind(which.writtenAt)}` : "";
   const facts = Object.entries(reads.facts).map(([fact, sql]) => `, ${sql} AS is_${fact}`);
   const { results } = await pass.db
     .prepare(
@@ -232,8 +241,9 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
          (SELECT json_group_object(c.flow_step, json(c.answers)) FROM calls c
            WHERE c.flow_run_id = r.id AND c.answers IS NOT NULL) AS answers,
          (SELECT json_group_array(e.id) FROM flow_events e WHERE e.person_id = r.person_id) AS told,
-         (SELECT json_group_object(each.kind, each.at) FROM (SELECT m.kind, MAX(m.created_at) AS at
-           FROM outbound_messages m WHERE ${sent} GROUP BY m.kind) each) AS sent,
+         (SELECT json_group_object(each.once, each.at) FROM (SELECT ${onceBySql("m")} AS once, MAX(m.created_at) AS at
+           FROM outbound_messages m WHERE (${sent})${sentBefore} AND (m.kind <> 'flow_message' OR EXISTS (
+             SELECT 1 FROM flow_runs o WHERE o.id = m.flow_run_id AND o.flow_id = r.flow_id)) GROUP BY once) each) AS sent,
          ${wroteAtSql("r")} AS wrote_at, ${promotionsSql("r.person_id", bind(promotionsSince(pass.now)))} AS promotions,
          p.erased_at IS NOT NULL AS erased, ${hasNumberSql("p.mobile_e164")} AS has_number,
          ${askedNotSql("p.id")} AS asked_not, ${mayBeCalledSql("p.id")} AS may_be_called,
@@ -241,7 +251,7 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
          ${latestConsentSql("p.id", "whatsapp_launches")} AS launches_agreed, ${came?.sql ?? "0"} AS hour_came
          ${facts.join("")}
        FROM flow_runs r JOIN people p ON p.id = r.person_id ${reads.joins ?? ""}
-       WHERE r.flow_id = ${bind(source.flow)} AND r.ended_at IS NULL AND ${whichSql(which, reads.moment.sql ?? "r.moment_at", bind)} AND ${reads.stands}
+       WHERE r.flow_id = ${bind(source.flow)} ${isSending ? "" : "AND r.ended_at IS NULL "}AND ${whichSql(which, reads.moment.sql ?? "r.moment_at", bind)} AND ${reads.stands}
        ORDER BY r.counted_from, r.person_id, r.id`,
     )
     .bind(...values)

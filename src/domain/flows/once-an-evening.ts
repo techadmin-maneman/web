@@ -1,4 +1,4 @@
-// One reminder of a visit a day, whichever flow sends it (docs/decisions/0444-what-starts-a-flow.md, point 9): a flow that
+// One reminder of a visit a day, whichever flow sends it (docs/decisions/0445-what-starts-a-flow.md, point 9): a flow that
 // went off finishes with whoever it has, and the one in its place takes their visit as it is moved. A message gives way
 // only to one that reaches the client, about the same visit on the same day.
 

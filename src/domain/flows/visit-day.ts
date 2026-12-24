@@ -41,6 +41,12 @@ const READS: RunReads = {
   // What another flow said of the visit is asked as a reminder is about to go (./once-an-evening.ts).
   sent: `m.subject_id = r.subject_id
     AND (m.flow_run_id IS NULL OR (SELECT o.flow_id FROM flow_runs o WHERE o.id = m.flow_run_id) = r.flow_id)`,
+  // A reminder already written goes for a visit moved within its day, by its time as it now stands.
+  asSent: {
+    stands: `${STILL_BOOKED} AND a.deleted_at IS NULL AND p.erased_at IS NULL
+      AND date(a.window_start, '+330 minutes') = date(r.counted_from, '+330 minutes')`,
+    moment: { name: "visit", sql: "a.window_start" },
+  },
   facts: {
     demo: A_DEMO,
     own_patch_service: firstOwnPatchSql("a"),

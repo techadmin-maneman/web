@@ -4,7 +4,9 @@
 
 import { mayCallNumber, type CallingSettings } from "../../config/calling-settings.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";
+import { firstNameOf } from "../../lib/names.ts";
 import { standingRecord } from "../../lib/second-numbers.ts";
+import { scriptFor } from "../../policy/call-words.ts";
 import { answersOf, isTriedAgain, keptNote, type CallResult } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
 import type { FlowStep } from "../../policy/flows.ts";
@@ -101,7 +103,8 @@ async function place(served: Served, calling: Calling & { readonly provider: Cal
   const language = script[theirs].trim() === "" ? other : theirs;
   const end = (again: number | null) =>
     endTry(db, { ...call, from: "placing" }, { ...REACHED_NOBODY, again }, now).run();
-  if (script[language].trim() === "" || !mayCallNumber(settings, call.mobile_e164)) {
+  const said = scriptFor(script[language], firstNameOf(call.name));
+  if (said === null || said.trim() === "" || !mayCallNumber(settings, call.mobile_e164)) {
     await end(null);
     return;
   }
@@ -109,7 +112,7 @@ async function place(served: Served, calling: Calling & { readonly provider: Cal
     reference: referenceOf(call),
     mobileE164: call.mobile_e164,
     language,
-    script: script[language],
+    script: said,
     asks,
   });
   if (placed.state === "placed" && !(await callPlaced(db, call, placed.id, now))) await provider.stop(placed.id);

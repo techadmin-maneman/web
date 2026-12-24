@@ -1,5 +1,5 @@
 // Next service beside a flow of ops' own that a service due starts, whatever is done to them, and once ops bring its
-// reminder nearer the day after that: each client is reminded by one of them alone (docs/decisions/0444, point 9). Everyone
+// reminder nearer the day after that: each client is reminded by one of them alone (docs/decisions/0445, point 9). Everyone
 // is made up.
 
 import { beforeEach, describe, expect, it } from "vitest";

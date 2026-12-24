@@ -12,6 +12,7 @@ import { createLogger } from "../../../src/log.ts";
 import { aPerson, aVisit } from "../fixtures/index.ts";
 import { fakeDependencies, LOCAL_CONFIG, markDatabase, NOW } from "../basics.ts";
 import { FLOW } from "../calls/someone-to-call.ts";
+import { added, passAll, promotional, standAll } from "../messages/own-message-fixtures.ts";
 import { FIGURES } from "./timed-pass.ts";
 
 /** Two hours past the evening's reminder hour, on the day of the fit. */
@@ -161,4 +162,61 @@ it("tells ops of a flow whose call the calling hours leave no time for, until th
   alertOnce.mockClear();
   await minuteWith(1140);
   expect(alertOnce).toHaveBeenLastCalledWith(told);
+});
+
+it("tells ops where WhatsApp ends the words of a flow that is on, and closes the alert once new ones pass", async () => {
+  const id = await added(promotional());
+  await env.DB.prepare(
+    `INSERT INTO flow_versions (flow_id, version, live_at, engine, definition)
+     SELECT flow_id, version + 1, live_at, ?1, replace(definition, '"consultation_follow_up_v3"', ?2)
+     FROM flow_versions WHERE flow_id = 'after' ORDER BY version DESC LIMIT 1`,
+  )
+    .bind(ENGINE, `"${id}"`)
+    .run();
+  const alertOnce = vi.fn(() => Promise.resolve());
+  const resolveAlert = vi.fn(() => Promise.resolve());
+  const context = {
+    env,
+    log: createLogger(),
+    deps: { now: () => EVENING, alertOnce, resolveAlert },
+    inputs: () => Promise.resolve(FIGURES),
+  } as unknown as Parameters<typeof sendDue>[0];
+  const serve = () => sendDue(context, [AFTER_DEMO], { hours: DAY_BEFORE_REMINDER_HOUR, requestId: "test" });
+
+  await passAll(id);
+  await serve();
+  expect(alertOnce).not.toHaveBeenCalled();
+  await standAll(id, "refused");
+  await serve();
+  expect(alertOnce).toHaveBeenCalledExactlyOnceWith({
+    key: "flow_stopped:after",
+    message: expect.stringContaining('the words of "follow_up" are not passed by WhatsApp') as string,
+  });
+  await passAll(id);
+  resolveAlert.mockClear();
+  await serve();
+  expect(resolveAlert.mock.calls).toEqual([["flow_stopped:after"]]);
+
+  // Out of the version in force, the message still goes to whoever is in the one before.
+  await env.DB.prepare(
+    `INSERT INTO flow_versions (flow_id, version, live_at, engine, definition)
+     SELECT flow_id, version + 1, live_at, engine, replace(definition, ?1, '"consultation_follow_up_v3"')
+     FROM flow_versions WHERE flow_id = 'after' ORDER BY version DESC LIMIT 1`,
+  )
+    .bind(`"${id}"`)
+    .run();
+  await standAll(id, "refused");
+  resolveAlert.mockClear();
+  await serve();
+  expect(resolveAlert.mock.calls).toEqual([["flow_stopped:after"]]);
+  await aPerson({ id: "asha" });
+  await env.DB.prepare(
+    `INSERT INTO flow_runs (id, flow_id, version, person_id, subject_kind, subject_id, event, counted_from, moment_at, started_at)
+     SELECT 'run-1', 'after', MAX(version) - 1, 'asha', 'appointment', 'gone', 'demo_done', ?1, ?1, ?1
+     FROM flow_versions WHERE flow_id = 'after'`,
+  )
+    .bind(NOW.toISOString())
+    .run();
+  await serve();
+  expect(alertOnce).toHaveBeenCalledTimes(2);
 });

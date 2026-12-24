@@ -7,9 +7,8 @@ import { holdsPlace } from "../../policy/flow-place.ts";
 import { bringBack, followVisits } from "./following-visits.ts";
 import { openRuns, type Which } from "./open-runs.ts";
 import { closingBefore, doOpen, type FlowToRun, type Pass, type Source } from "./pass.ts";
-import { madeSources } from "./made-flows.ts";
+import { allSources } from "./made-flows.ts";
 import { closeRuns } from "./runs.ts";
-import { TIMED_SOURCES } from "./sources.ts";
 import { figuresOf, loadFlows, type TimedFigures } from "./timed.ts";
 
 /** How many changes a minute looks at; the next takes the rest. */
@@ -34,8 +33,6 @@ const passOf = ({ db, now, log }: Moving, figures: TimedFigures): Pass => ({
   valueOf: figuresOf(figures),
   kinds: {},
 });
-
-const allSources = async (db: D1Database): Promise<Source[]> => [...TIMED_SOURCES, ...(await madeSources(db))];
 
 /** Takes a flow's runs on from where they stand, each way they are read; one walked from its start has no place to move. */
 async function look(pass: Pass, flow: FlowToRun, sources: readonly Source[], which: Which): Promise<void> {

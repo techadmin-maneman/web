@@ -10,13 +10,13 @@ import type { ReactNode } from "react";
 import { drawers as copy } from "../content/flow-drawers.ts";
 import { CHANGES } from "../content/flows.ts";
 import { useIsPhone } from "../lib/media.ts";
-import { comingTo, fallLine, fallTo, laterThan, thenWords, watchedWords } from "./drawer-words.ts";
+import { comingTo, fallLine, fallTo, goalWords, goals, laterThan, thenWords, watchedWords } from "./drawer-words.ts";
 import { PickRow, type Pick } from "./EditRows.tsx";
 import { asideNamed, BACK, fallChanged, freshId, ON, OWN, pathThen } from "./flow-edit.ts";
 import { isLost, pathOf, placeOf, stepsIn, type Drop, type Path } from "./flow-tree.ts";
 import type { FlowPage } from "./flow-view.ts";
 import { comesByFall, fallMoved, watchable } from "./flow-ways.ts";
-import { placeWords, upper } from "./step-words.ts";
+import { upper } from "./step-words.ts";
 import styles from "./step-drawer.module.css";
 
 /** A fall-off by its name, which opens it, and one line under it. */
@@ -47,11 +47,12 @@ function ThenRow({ page, path }: { page: FlowPage; path: Path }) {
     <PickRow
       page={page}
       label={copy.then}
+      wholeLine
       value={last === undefined || last.kind === "step" ? ON : last.id}
       shown={thenWords(flow, path)}
       picks={[
         [ON, upper(copy.goesOn), pathThen(flow, path, ON)],
-        ...laterThan(flow, from).map(([id, words]): Pick => [id, words, pathThen(flow, path, id)]),
+        ...laterThan(flow, from, last?.id).map(([id, words]): Pick => [id, words, pathThen(flow, path, id)]),
       ]}
     />
   );
@@ -157,14 +158,19 @@ export function FallRows({ page, drop, path }: { page: FlowPage; drop: Drop; pat
   const goes: Pick[] = [
     ...(comesByFall(definition, at) ? [[BACK, copy.whereTheyWere, changed(fall.happens, BACK)] as const] : []),
     [OWN, copy.ownSteps, changed(fall.happens, OWN)],
-    ...definition.steps.map((step): Pick => [step.id, placeWords(flow, step.id), changed(fall.happens, step.id)]),
+    ...goals(definition.steps, drop.steps === null ? leadsTo(fall) : undefined).map(({ id }): Pick => [
+      id,
+      goalWords(flow, id),
+      changed(fall.happens, id),
+    ]),
   ];
   return (
     <div className={form.record}>
-      <PickRow page={page} label={copy.whileOn} value={at} shown={watchedWords(flow, path)} picks={places} />
+      <PickRow page={page} label={copy.whileOn} wholeLine value={at} shown={watchedWords(flow, path)} picks={places} />
       <PickRow
         page={page}
         label={copy.if}
+        wholeLine
         value={fall.happens}
         shown={CHANGES[fall.happens]}
         picks={changesOf(flow.id).map((each) => [each, CHANGES[each], changed(each, leadsTo(fall))])}
@@ -172,6 +178,7 @@ export function FallRows({ page, drop, path }: { page: FlowPage; drop: Drop; pat
       <PickRow
         page={page}
         label={copy.theyGoTo}
+        wholeLine
         value={drop.steps === null ? leadsTo(fall) : OWN}
         shown={fallTo(flow, drop)}
         read={<FallToWords page={page} drop={drop} />}

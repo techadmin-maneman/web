@@ -8,6 +8,8 @@ import { cameAt, cameIfBefore, hadCome, openSpan, type Late, type Length, type V
 import type { Answers } from "./calls.ts";
 import { hasReplied } from "./flow-changes.ts";
 import type { FLOW_EVENTS, FLOW_FACTS, FlowStep } from "./flows.ts";
+import type { OwnMessageKind } from "./own-messages.ts";
+import type { TimedTemplate } from "./timed-messages.ts";
 
 type Of<Kind extends FlowStep["kind"]> = Extract<FlowStep, { kind: Kind }>;
 export type Wait = Of<"wait">;
@@ -16,12 +18,23 @@ type End = Of<"end">;
 type Condition = Branch["paths"][number]["when"][number];
 export type FlowFact = (typeof FLOW_FACTS)[number];
 
+/** What a step's message is, where ops wrote it. */
+export interface OwnStep {
+  readonly kind: OwnMessageKind;
+  /** The timed message it was copied from, whose kind it goes as; null for one of ops' own. */
+  readonly copiedFrom: TimedTemplate | null;
+  /** Whether WhatsApp has passed its words in both languages. */
+  readonly hasWords: boolean;
+}
+
 /** A step that does something: a message, a call, or any other kind. One with `longest` waits for what comes of it. */
 export interface Action {
   readonly id: string;
   readonly kind: string;
   /** A message's text, and the hours it goes in. */
   readonly template?: string | undefined;
+  /** Put on the step as its flow is loaded (src/domain/flows/timed.ts). */
+  readonly own?: OwnStep | undefined;
   readonly goes?: string | undefined;
   readonly late?: Late | undefined;
   readonly unless?: readonly Condition[] | undefined;

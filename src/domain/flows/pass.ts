@@ -25,7 +25,7 @@ import { RemindedToday } from "./once-an-evening.ts";
 import { openRuns, type Bind, type Later, type OpenRun, type RunReads } from "./open-runs.ts";
 import { closeRuns, enterRuns, letGoPastLongest, recordResult, writePass, type Starts } from "./runs.ts";
 import { servedBy, sourcesOf } from "./served.ts";
-import { isPromotional, messageKindOf, type StepKind } from "./step-kinds.ts";
+import { inPlaceOf, isPromotional, messageKindOf, onceBy, type StepKind } from "./step-kinds.ts";
 
 /** How many messages of a kind a pass writes, whichever waits they follow, well inside a cron run's 50 outside calls; one held back takes no place. */
 const PER_PASS = 20;
@@ -38,6 +38,11 @@ const ONE_A_PASS: ReadonlySet<MessageKind> = new Set<MessageKind>([
   "referral_nudge",
   "own_patch_nudge",
 ]);
+/** Ops' own promotional ones too, each by its step. */
+function isOneAPass(step: Action): boolean {
+  const kind = messageKindOf(step);
+  return kind === "flow_message" ? step.own?.kind === "promotional" : kind !== null && ONE_A_PASS.has(kind);
+}
 
 /** The messages about tomorrow's visit: one of them holds back any other that day, though a visit moved has another run. */
 const ONCE_A_VISIT_DAY: ReadonlySet<string> = new Set<MessageKind>(["visit_reminder"]);
@@ -93,23 +98,31 @@ interface Taken {
   readonly answer: "goes" | "not";
 }
 
-/** What a run's walk reads, `also` the steps this pass has done for it, and `wrote` the messages it wrote for them. */
-function nowOf(
+/**
+ * What a run's walk reads, `also` the steps this pass has done for it, and `wrote` the messages it wrote for them, by what
+ * each is once by.
+ */
+export function nowOf(
   run: OpenRun,
   { flow, gone, now }: { readonly flow: Walkable; readonly gone: Source["gone"]; readonly now: Date },
   also: ReadonlyMap<string, string> = new Map(),
   wrote: ReadonlySet<string> = new Set(),
 ): RunNow {
-  const kinds = new Map(flow.steps.map((step) => [step.id, messageKindOf(step as Action)]));
+  const kinds = new Map(flow.steps.map((step) => [step.id, onceBy(step as Action)]));
   const lastOf = (step: string) => run.lastSent.get(kinds.get(step) ?? "") ?? null;
-  // However ops order the steps, a run sends one kind once a day: another step of it wrote the last, today.
-  const wroteToday = (step: string) => {
-    const last = lastOf(step);
-    if (last === null || indiaDate(last) !== indiaDate(now)) return false;
-    if (ONCE_A_VISIT_DAY.has(kinds.get(step) ?? "")) return true;
-    return [...run.now.done].some(
-      ([id, { at }]) => kinds.get(id) === kinds.get(step) && at.getTime() === last.getTime(),
+  const isToday = (at: Date | null) => at !== null && indiaDate(at) === indiaDate(now);
+  /** Whether this run wrote the last of a step's kind. */
+  const isOfRun = (step: string) =>
+    [...run.now.done].some(
+      ([id, { at }]) => kinds.get(id) === kinds.get(step) && at.getTime() === lastOf(step)?.getTime(),
     );
+  const hasAnyToday = [...run.lastSent.values()].some(isToday);
+  const inPlace = hasAnyToday ? inPlaceOf(flow) : new Map<string, readonly string[]>();
+  const wroteToday = (step: string) => {
+    // However ops order the steps, a run sends one kind once a day: another step of it wrote the last, today.
+    if (isToday(lastOf(step)) && (ONCE_A_VISIT_DAY.has(kinds.get(step) ?? "") || isOfRun(step))) return true;
+    // One ops wrote is held by the visit as the code's are: another run, before the visit moved, sent it or one like it.
+    return (inPlace.get(step) ?? []).some((other) => isToday(lastOf(other)) && !isOfRun(other));
   };
   const done = new Map(run.now.done);
   for (const [step, result] of also) done.set(step, { result, at: now });
@@ -119,7 +132,8 @@ function nowOf(
     sentAt: (step) => (wrote.has(kinds.get(step) ?? "") ? now : lastOf(step)),
     gone: (step, came) => {
       const last = lastOf(step);
-      return last !== null && (gone === "ever" || (gone === "since" && last >= came) || wroteToday(step));
+      const isSettled = last !== null && (gone === "ever" || (gone === "since" && last >= came));
+      return isSettled || wroteToday(step);
     },
   };
 }
@@ -134,18 +148,18 @@ class Taking {
   readonly #once = new Set<string>();
 
   hasRoom(step: Action): boolean {
-    return (this.#count.get(messageKindOf(step) ?? step.id) ?? 0) < PER_PASS;
+    return (this.#count.get(onceBy(step) ?? step.id) ?? 0) < PER_PASS;
   }
 
   /** Whether it was taken. */
   add(taken: Taken): boolean {
-    const kind = messageKindOf(taken.step);
-    if (kind !== null) {
-      const key = `${kind} ${ONE_A_PASS.has(kind) ? taken.run.personId : taken.run.about.id}`;
+    const once = onceBy(taken.step);
+    if (once !== null) {
+      const key = `${once} ${isOneAPass(taken.step) ? taken.run.personId : taken.run.about.id}`;
       if (this.#once.has(key)) return false;
       this.#once.add(key);
     }
-    const counted = kind ?? taken.step.id;
+    const counted = once ?? taken.step.id;
     this.#count.set(counted, (this.#count.get(counted) ?? 0) + 1);
     this.taken.push(taken);
     return true;
@@ -250,10 +264,10 @@ export async function doOpen(
         begun.push({ runId: run.id, step: step.id, kind: step.kind, madeId: id, ...times, ...stood });
         continue;
       }
-      const message = started.message === null ? null : { id, kind: started.message, subject: run.about };
+      const message = messageOf({ run, step, id }, started.message);
       settles(step.id, step.kind as FlowStep["kind"], started.result, message);
       if (answer === "goes" && isPromotional(step)) once.push(step.id);
-      if (message !== null) wrote.add(message.kind);
+      if (message !== null) wrote.add(onceBy(step) ?? message.kind);
     }
     const reached = { step: first.standsAt, left: first.left, from: run.from };
     const after = lookAt(steps, nowOf(run, { flow: steps, gone: given.gone, now }, came, wrote), reached, pass);
@@ -271,6 +285,10 @@ export async function doOpen(
   for (const each of begun) if (made.has(each.madeId)) await kinds[each.kind]?.begun?.(each);
   return messages;
 }
+
+/** The message a step taken writes; null for one that writes none. */
+const messageOf = ({ run, step, id }: Omit<Taken, "answer">, kind: MessageKind | null) =>
+  kind === null ? null : { id, kind, subject: run.about, promotes: isPromotional(step) };
 
 /** When a run goes on without a step's result. */
 const dueAt = (step: Action, { now, valueOf }: Pass): string =>

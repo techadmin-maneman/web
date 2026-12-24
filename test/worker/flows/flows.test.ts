@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { aPerson } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { added, passAll } from "../messages/own-message-fixtures.ts";
 import { enforce, listStaff, opsAs, person, post } from "../ops/staff-fixtures.ts";
 
 interface Summary {
@@ -44,6 +45,7 @@ interface Flow extends Omit<
   waiting: Record<string, number>;
   messages: {
     template: string;
+    name: string | null;
     approved: boolean;
     consent: string | null;
     en: { body: string; buttons: string[]; stop: string | null } | null;
@@ -324,6 +326,29 @@ describe("the flows", () => {
     expect((await flows()).find(({ id }) => id === "recall")?.awaiting).toBe(0);
   });
 
+  it("gives a message ops wrote by its name, its words before WhatsApp has passed them too", async () => {
+    const id = await added();
+    await run(
+      `UPDATE flow_versions SET definition = json_replace(definition, (SELECT fullkey || '.template'
+         FROM json_each(definition, '$.steps') WHERE value ->> '$.id' = 'nudge'), ?1) WHERE flow_id = 'after'`,
+      id,
+    );
+    const read = async () => (await flow("after")).messages.find(({ template }) => template === id);
+    const awaiting = async () => (await flows()).find((each) => each.id === "after")?.awaiting;
+    const said = {
+      name: "Pick another day",
+      consent: "whatsapp_launches",
+      en: { body: expect.stringMatching(/^Hi Rohit, sorry this day went\./) as string, stop: "Stop these messages" },
+      hi: { body: expect.stringMatching(/^नमस्ते Rohit/) as string },
+    };
+    expect(await read()).toMatchObject({ ...said, approved: false, hi_approved: false });
+    expect(await awaiting()).toBe(1);
+    await passAll(id);
+    expect(await read()).toMatchObject({ ...said, approved: true, hi_approved: true });
+    expect(await awaiting()).toBe(0);
+    expect((await flow("fit")).messages.map(({ name }) => name).filter((name) => name !== null)).toEqual([]);
+  });
+
   it("refuses a flow there is not", async () => {
     expect((await request(ops, "/api/flows/nothing")).status).toBe(404);
   });
@@ -340,9 +365,14 @@ describe("the flows", () => {
       ["care-agent@maneman.in", 403],
       ["finance@maneman.in", 403],
     ] as const) {
-      for (const path of ["/api/flows", "/api/flows/tryon"]) {
-        expect((await request(opsAs(person(email)), path)).status).toBe(status);
+      const paths = ["/api/flows", "/api/flows/tryon", "/api/flow-messages", "/api/flows/after/calls/ring/words"];
+      for (const path of paths) {
+        expect([path, (await request(opsAs(person(email)), path)).status]).toEqual([path, status]);
       }
+    }
+    for (const path of ["/api/flow-messages", "/api/flow-messages/copy", "/api/flows/after/calls/ring/words/approve"]) {
+      const refused = await post(opsAs(person("care-manager@maneman.in")), path, {});
+      expect([path, refused.status]).toEqual([path, 403]);
     }
     for (const act of ["draft", "discard", "publish", "switch"]) {
       const refused = await post(opsAs(person("care-manager@maneman.in")), `/api/flows/after/${act}`, {});

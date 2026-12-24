@@ -480,8 +480,14 @@ describe("deleting a flow", () => {
 
   it("takes one never published away whole, once, and keeps its name in the log", async () => {
     await drafted("one", defined(["number_left"]));
+    await run(
+      `INSERT INTO call_wordings (id, flow_id, step, version, words, revision, set_by, set_at)
+       VALUES ('said', 'one', 'ring', 1, '{}', 'r1', 'asha@maneman.test', ?1)`,
+      NOW.toISOString(),
+    );
     expect((await Promise.all([remove("one"), remove("one")])).toSorted()).toEqual(["deleted", "gone"]);
     expect(await on()).toEqual([]);
+    expect(await rows("SELECT 1 FROM call_wordings")).toEqual([]);
     expect(await rows("SELECT 1 FROM flow_versions WHERE flow_id = 'one'")).toEqual([]);
     expect(await rows("SELECT action, detail FROM audit_log WHERE subject_kind = 'flow'")).toEqual([
       { action: "flow.delete", detail: '{"name":"one"}' },

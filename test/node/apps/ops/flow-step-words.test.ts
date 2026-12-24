@@ -15,7 +15,7 @@ import {
   whoWords,
 } from "../../../../apps/ops/src/flows/step-words.ts";
 import { drawers } from "../../../../apps/ops/src/content/flow-drawers.ts";
-import { flowPage, flows, steps } from "../../../../apps/ops/src/content/flows.ts";
+import { flowPage, flows, PLACES, steps } from "../../../../apps/ops/src/content/flows.ts";
 import { FLOW_READS as FLOWS, flowRead } from "./flow-reads.ts";
 
 function stepOf(name: string) {
@@ -80,6 +80,13 @@ describe("the Flows page's words for a step", () => {
           "Nowhere",
         );
       }
+  });
+
+  it("names each step by the path a release put it first on", () => {
+    for (const [place, words] of Object.entries(PLACES)) {
+      const [id = "", step = ""] = place.split(".");
+      expect(placeWords(flowRead(id), step), place).toBe(words);
+    }
   });
 
   it("has words of its own for every wait, path and question", () => {

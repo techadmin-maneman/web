@@ -159,7 +159,7 @@ function waysOfStep(step: FlowStep, { before, after, moved, paired }: Both): Way
   const [wasApart, nowApart] = [isApart(before, pastFrom, from), isApart(after, pastTo, to)];
   if (!wasApart && !nowApart) return [straight];
   // They went on as all do and do not now, though it be past a step taken out; or, for a step moved, the other way about.
-  const isOther = (nowApart && pastFrom === undefined) || (moved.has(id) && wasApart !== nowApart);
+  const isOther = wasApart !== nowApart && (nowApart || moved.has(id));
   const put = { step: id, path: "past" } as const;
   return [straight, { told: { change: "past", step: id }, put, from: pastFrom ?? from, to: pastTo ?? to, isOther }];
 }
@@ -377,7 +377,7 @@ function inTurn(watched: Watched, other: Watched) {
 }
 
 /** What the fall-offs that came, went or changed are told as; `led` are those that lead elsewhere. */
-function fallChanges({ was, now, before, after, paired }: Both, led: ReadonlySet<string>): FlowChange[] {
+function fallChanges({ was, now, after, paired }: Both, led: ReadonlySet<string>): FlowChange[] {
   const oldPaths = watchedIn(was);
   // A path that asks something else now is still the one it was.
   const newPaths = watchedIn(now, (branch, at) => {
@@ -387,21 +387,20 @@ function fallChanges({ was, now, before, after, paired }: Both, led: ReadonlySet
   const [old, held] = [inTurn(oldPaths, newPaths), inTurn(newPaths, oldPaths)];
   /** All a fall-off says but the step it leads to. */
   const saysOf = (fall: Fall): string => textOf({ ...fall, ...("next" in fall ? { next: true } : {}) });
-  // One that came or went with its path is told of with it, but for a path aside whose steps still stand: nothing else tells.
-  const isTold = (on: string, paths: Watched, { asides = [] }: FlowDefinition, steps: Read["steps"]): boolean =>
-    paths.has(on) || asides.some(({ id, next }) => on === `aside:${id}` && steps.has(next));
+  // One that went with its path is told of with it, but for a path aside whose steps still stand: nothing else tells.
+  // One that came with its path is told itself, as the path's own line does not say it.
+  const isToldGone = (on: string): boolean =>
+    newPaths.has(on) || (was.asides ?? []).some(({ id, next }) => on === `aside:${id}` && after.steps.has(next));
   return [
     ...[...held].flatMap(([id, each]): FlowChange[] => {
       const from = old.get(id);
-      if (from === undefined) {
-        return isTold(each.on, oldPaths, now, before.steps) ? [{ change: "fall_added", fall: id }] : [];
-      }
+      if (from === undefined) return [{ change: "fall_added", fall: id }];
       const isWatching = from.on === each.on && from.first === each.first;
       const isSame = !led.has(id) && isWatching && saysOf(from.fall) === saysOf(each.fall);
       return isSame ? [] : [{ change: "fall_changed", fall: id }];
     }),
     ...[...old].flatMap(([id, each]): FlowChange[] =>
-      held.has(id) || !isTold(each.on, newPaths, was, after.steps) ? [] : [{ change: "fall_removed", fall: id }],
+      held.has(id) || !isToldGone(each.on) ? [] : [{ change: "fall_removed", fall: id }],
     ),
   ];
 }

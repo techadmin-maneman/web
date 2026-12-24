@@ -439,7 +439,8 @@ describe("promotional messages of the flows", () => {
     const { results } = await env.DB.prepare("SELECT id FROM flow_runs").all<{ id: string }>();
     expect(results).toHaveLength(2);
     const choices = results.map(({ id: runId }) => {
-      const message = { id: `m-${runId}`, kind: "own_patch_nudge", subject: { kind: "person", id: ONE } } as const;
+      const about = { subject: { kind: "person", id: ONE }, promotes: true };
+      const message = { id: `m-${runId}`, kind: "own_patch_nudge", ...about } as const;
       const settled = [{ runId, step: "offer", kind: "message", result: "sent", message } as const];
       return { settled, ended: [{ runId, outcome: "done", once: ["offer"] } as const] };
     });

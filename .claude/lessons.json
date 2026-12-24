@@ -5473,6 +5473,153 @@
    "added": "2026-12-23",
    "ref": "test/node/apps/ops/publish-words.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M500",
+   "class": "data",
+   "triggers": [
+    "write",
+    "list"
+   ],
+   "check": "automated",
+   "text": "what is put inside something just added has a line of its own, and the added thing says its place and where it leads: excused as told with the thing around it, a fall-off on a new path and a new path asked first went live unsaid, the test excusing them as the code did",
+   "source": "PR-32-round-5",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/flow-diff-edits.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M501",
+   "class": "data",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "a rule kept by a list of the code's own kinds, or by a source's own figure, is asked of what ops add and change too: ops' own message skipped the once-an-evening hold, was dropped behind a longer wait and never reached whoever was let finish",
+   "source": "PR-32-master-23-dec",
+   "added": "2026-12-23",
+   "ref": "test/worker/flows/still-goes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M503",
+   "class": "ui",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "a name kept by a thing's ID for where it stood holds only while it stands there, and two things of one name are told apart in every place that names one: each box's choices, the value once picked, and the line that says the change. The line alone was mended, and the box still offered three names twice",
+   "source": "PR-32-round-6",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/flow-drawer-words.test.ts",
+   "automate": "test",
+   "merged": [
+    "M502"
+   ]
+  },
+  {
+   "id": "M504",
+   "class": "data",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "whether someone did a thing is read from the record of it, not from a state other things leave too: a run left, with its flow off, stood for 'ops stopped them', and missed one already finished and a flow switched on again",
+   "source": "PR-32-round-6",
+   "added": "2026-12-23",
+   "ref": "test/worker/flows/own-sends.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M505",
+   "class": "ui",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "words said aloud alone are placed against the nearest positioned part, so a box that scrolls and holds any is positioned itself: far down the canvas they lengthened the page, a second scroll bar the picture script measured and only printed, so a measurement is asserted, never logged",
+   "source": "PR-32-round-6",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/flow-editing.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M506",
+   "class": "ui",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "a long choice is measured in the closed box once picked, not read from its option: what tells two apart stood at the end of the words, where the box cut it, so they were confirmed unseen",
+   "source": "PR-32-round-7",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/flow-editing.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M507",
+   "class": "ui",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "a step named for the path it begins may be one that every path shares: with the path emptied the flow's End took the path's name everywhere, so each naming rule is tried on the last step taken out",
+   "source": "PR-32-round-7",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/flow-drawer-words.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M508",
+   "class": "ui",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "a look given to a shared part for the rows that need it is asked for by each, never on unless refused: a wide box meant for five rows changed three more that no list, picture or description named",
+   "source": "PR-32-round-8",
+   "added": "2026-12-23",
+   "ref": "e2e/ops/flow-editing.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M509",
+   "class": "data",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "choices are narrowed to those that may be taken before they are thinned to one of each kind: thinned first, the one kept was not ahead, and the end was offered nowhere",
+   "source": "PR-32-round-8",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/flow-drawer-words.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M510",
+   "class": "data",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "an edit offered from a list is tried at every choice of that list, and held to what it must not do, not only listed after: a branch put on a path of its own took itself and its steps out of the flow, where the test tried other places alone and another held only that the loss was said",
+   "source": "PR-32-round-9",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/flow-edit.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M511",
+   "class": "ui",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "a test over what an edit may touch asks every part of the flow after it, not the part added and the next: a wait that skips changes a step further on, whose place then read as another's, and the test of two parts passed",
+   "source": "PR-32-round-10",
+   "added": "2026-12-23",
+   "ref": "test/node/apps/ops/flow-drawer-words.test.ts",
+   "automate": "test"
   }
  ]
 }

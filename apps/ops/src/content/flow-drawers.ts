@@ -100,6 +100,8 @@ export const drawers = {
   nothing: "Nothing",
   /** One of several that read the same, by what it follows. */
   told: (what: string, place: string) => `${what}, after ${place}`,
+  /** Several places, each a name of its own. */
+  each: (places: readonly string[]) => places.map((place) => `“${place}”`).join(" or "),
   inItNow: "In it now",
 };
 
@@ -150,20 +152,28 @@ export const editing = {
       end: (end: string) => end,
     },
     now: (what: string, before: string, now: string) => `${what}: ${before}, now ${now}`,
-    after: (place: string) => `after “${place}”`,
+    /** Several places have quotes of their own. */
+    after: (place: string) => (place.startsWith("“") ? `after ${place}` : `after “${place}”`),
     /** Which of a flow's waits one is, by the times they come at. */
     nth: ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth"].map((nth) => `${nth} wait`),
-    fallTo: (change: string, before: string, now: string) => `Fall-off “${change}”: to “${before}”, now ${now}`,
+    fallTo: (change: string, on: string, before: string, now: string) =>
+      `Fall-off “${change}”, on “${on}”: to “${before}”, now ${now}`,
     to: (place: string) => `to “${place}”`,
     path: "Path",
     asideLeads: (path: string, to: string) => `Path “${path}”: now begins with “${to}”`,
     past: (wait: string) => `“${wait}”, if it’s already past`,
+    /** The same of a wait for something, or of a call, by the name of that path. */
+    unanswered: (wait: string, path: string) => `“${wait}”, ${path}`,
     changed: (what: string) => `${what}: changed`,
     aside: (path: string) => `Path, ${path}`,
     leads: (what: string, to: string) => `“${what}”: now goes to “${to}”`,
     starts: (first: string) => `Now starts with “${first}”`,
     pathLeads: (asks: string, path: string, to: string) => `“${asks}”, “${path}”: now goes to “${to}”`,
     pathAdded: (asks: string, path: string, to: string) => `“${asks}”: path “${path}” added, to “${to}”`,
+    pathAddedBefore: (asks: string, path: string, before: string, to: string) =>
+      `“${asks}”: path “${path}” added before “${before}”, to “${to}”`,
+    pathsTo: (branch: string, paths: readonly (readonly [path: string, to: string])[]) =>
+      `${branch}: ${paths.map(([path, to]) => `“${path}” to “${to}”`).join(", ")}`,
     pathRemoved: (asks: string, path: string) => `“${asks}”: path “${path}” removed`,
     pathAsks: (asks: string, path: string) => `“${asks}”: a path now asks “${path}”`,
     order: (asks: string) => `“${asks}”: its paths in a new order`,
@@ -186,6 +196,7 @@ export const editing = {
     fall: (on: string, change: string) => `On “${on}”, the fall-off “${change}” leads nowhere. Choose where they go.`,
     unreached: (step: string) => `Nothing leads to “${step}”. Remove it.`,
     approved: (message: string) => `WhatsApp hasn’t approved “${message}” yet.`,
+    words: (step: string) => `“${step}” has words that can’t go out yet.`,
     whole: "The flow doesn’t join up. Discard the changes and start again.",
   },
   publish: {

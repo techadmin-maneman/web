@@ -1,9 +1,27 @@
-// What the routes of the site's words, and of the messages' new ones, ask of their caller (./console-routes.ts;
-// docs/decisions/0126-the-words-page.md, docs/decisions/0442-new-wording-goes-to-whatsapp.md).
+// What the routes of the site's words, and of the flows with their messages and calls, ask of their caller
+// (./console-routes.ts; docs/decisions/0126-the-words-page.md, docs/decisions/0436-flows-as-data.md,
+// docs/decisions/0442-new-wording-goes-to-whatsapp.md).
 
-import { need } from "./route-need.ts";
+import { need, type RouteNeed } from "./route-need.ts";
+
+/** Growth's to read, and a Care manager's, who may change nothing of them; never a Care agent's (ADR 0444). */
+const READING_FLOWS: RouteNeed = { ...need(["growth", "clients_care"], "view"), levelIn: { clients_care: "manage" } };
 
 export const WORDS_ROUTES = {
+  "GET /api/flows": READING_FLOWS,
+  "GET /api/flows/{id}": READING_FLOWS,
+  "POST /api/flows/{id}/draft": need("growth", "manage"),
+  "POST /api/flows/{id}/discard": need("growth", "manage"),
+  "POST /api/flows/{id}/switch": need("growth", "manage"),
+  "POST /api/flows/{id}/publish": need("growth", "manage"),
+  "DELETE /api/flows/{id}": need("growth", "manage"),
+  "GET /api/flow-messages": READING_FLOWS,
+  "POST /api/flow-messages": need("growth", "manage"),
+  "POST /api/flow-messages/copy": need("growth", "manage"),
+  "PATCH /api/flow-messages/{message}": need("growth", "manage"),
+  "GET /api/flows/{id}/calls/{step}/words": READING_FLOWS,
+  "PATCH /api/flows/{id}/calls/{step}/words": need("growth", "manage"),
+  "POST /api/flows/{id}/calls/{step}/words/approve": need("growth", "manage"),
   "GET /api/message-words": need("growth", "view"),
   "GET /api/message-words/{message}": need("growth", "view"),
   "PATCH /api/message-words/{message}": need("growth", "manage"),

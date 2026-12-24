@@ -2,7 +2,7 @@
 // switched off and on, and what is added to it. Every flow, person and count is made up.
 
 import type { Locator, Page, Route } from "@playwright/test";
-import { fallAdded, fallChanged, fallRemoved, OWN, removed } from "../../apps/ops/src/flows/flow-edit.ts";
+import { fallAdded, fallChanged, fallRemoved, OWN, removed, waitAdded } from "../../apps/ops/src/flows/flow-edit.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
@@ -12,7 +12,7 @@ import { expectSending, heldBack } from "./form-drawer.ts";
 import { drawers, editing as words, supersededBy } from "../../apps/ops/src/content/flow-drawers.ts";
 import { flowChanges } from "../../src/policy/flow-diff.ts";
 import { FlowDefinition } from "../../src/policy/flows.ts";
-import { flowPage, flows, steps } from "../../apps/ops/src/content/flows.ts";
+import { CHANGES, flowPage, flows, steps } from "../../apps/ops/src/content/flows.ts";
 
 type Flow = typeof OPEN;
 
@@ -46,6 +46,35 @@ const takes =
     server.flow = now;
     return (refused === undefined ? json({ flow: now }) : fails(409, refused))(route);
   };
+
+/** Whether a closed box cuts the words of what is chosen in it. */
+const isCut = (box: Locator): Promise<boolean> =>
+  box.evaluate((drawn: HTMLSelectElement) => {
+    const probe = document.createElement("span");
+    probe.style.cssText = `position:absolute;white-space:nowrap;font:${getComputedStyle(drawn).font}`;
+    probe.textContent = drawn.selectedOptions[0]?.text ?? "";
+    drawn.after(probe);
+    const { width } = probe.getBoundingClientRect();
+    probe.remove();
+    return width > drawn.clientWidth - 40;
+  });
+
+/** What a closed box shows of each of its choices, in whole words: no two may read the same, though a long one is cut. */
+async function tellsApart(select: Locator): Promise<void> {
+  const shown = await select.evaluate((drawn: HTMLSelectElement) => {
+    const pen = document.createElement("canvas").getContext("2d");
+    if (pen === null) throw new Error("nothing to measure with");
+    pen.font = getComputedStyle(drawn).font;
+    const fits = (words: string) => pen.measureText(words).width <= drawn.clientWidth - 40;
+    return [...drawn.options].map(({ text }) => {
+      const words = text.split(" ");
+      while (words.length > 1 && !fits(words.join(" "))) words.pop();
+      return words.join(" ");
+    });
+  });
+  expect(shown.length).toBeGreaterThan(1);
+  expect(shown.filter((words, at) => shown.indexOf(words) !== at)).toEqual([]);
+}
 
 async function add(page: Page, kind: keyof typeof words.add.kinds): Promise<void> {
   const opener = page.getByRole("button", { name: new RegExp(`^(${words.add.here}: .+|${words.add.step})$`) }).first();
@@ -176,6 +205,27 @@ async function scrollsAround(page: Page): Promise<number> {
 test("fits the window under a draft, so that the canvas alone scrolls", async ({ page }) => {
   await page.setViewportSize(LAPTOP);
   await open(page, drafted());
+  expect(await scrollsAround(page)).toBeLessThanOrEqual(0);
+});
+
+test("fits the window where a wait far down is out of order, which it says aloud alone", async ({ page }) => {
+  await page.setViewportSize(LAPTOP);
+  const flow = drafted();
+  const read = {
+    id: flow.id,
+    definition: FlowDefinition.parse(flow.versions[0]?.definition),
+    links: [],
+    reminder_hour: 18,
+  };
+  // Three more, one under another, on the way everyone goes: a path's own are held by the path.
+  const definition = ["added_wait_1", "added_wait_2", "added_wait_3"].reduce((was, id) => {
+    const wait = { id, counted: { side: "after", moment: "visit" }, past: "on", unit: "days", many: 2 } as const;
+    return waitAdded({ ...read, definition: was }, "two_days", wait) ?? was;
+  }, read.definition);
+  const changed = { definition, swapped: [{ step: "added_wait_1", before: "week_none" }], problems: ["Out of order"] };
+  await open(page, { ...flow, versions: flow.versions.map((each, n) => (n === 0 ? { ...each, ...changed } : each)) });
+  const said = at(page, "added_wait_1").getByText(flowPage.isSwapped);
+  expect(await said.evaluate((words) => words.getBoundingClientRect().top)).toBeGreaterThan(LAPTOP.height);
   expect(await scrollsAround(page)).toBeLessThanOrEqual(0);
 });
 
@@ -318,16 +368,7 @@ for (const size of [LAPTOP, PHONE]) {
     expect(await middle(cross)).toBe(await middle(asks));
     expect(await middle(leads)).toBeGreaterThan(await middle(asks));
     await second.selectOption({ label: "WhatsApp about launches not given" });
-    const cut = await asks.evaluate((drawn: HTMLSelectElement) => {
-      const probe = document.createElement("span");
-      probe.style.cssText = `position:absolute;white-space:nowrap;font:${getComputedStyle(drawn).font}`;
-      probe.textContent = drawn.selectedOptions[0]?.text ?? "";
-      drawn.after(probe);
-      const { width } = probe.getBoundingClientRect();
-      probe.remove();
-      return width > drawn.clientWidth - 40;
-    });
-    expect(cut).toBe(false);
+    expect(await isCut(asks)).toBe(false);
     expect(await axeViolations(page)).toEqual([]);
     await cross.click();
     await expect(second).toHaveCount(0);
@@ -441,4 +482,82 @@ test("only reads for a Care manager", async ({ page }) => {
   await expect(drawer).toContainText("3 hours after the demo");
   // Its Close alone: no row to change, nothing to remove.
   await expect(drawer.getByRole("button")).toHaveCount(1);
+});
+
+test("offers no two places that read alike to a fall-off, new or there already", async ({ page }) => {
+  const readAlike = async (drawer: Locator) => {
+    const names = (await box(drawer, drawers.theyGoTo).locator("option").allTextContents()).filter(Boolean);
+    expect(names.length).toBeGreaterThan(3);
+    return names.filter((name, at) => names.indexOf(name) !== at);
+  };
+  await open(page, OPEN);
+  await add(page, "fall");
+  expect(await readAlike(drawerOf(page, words.add.fall))).toEqual([]);
+  await page.reload();
+  await at(page, "path:going_ahead:0").getByRole("button").first().click();
+  await drawerOf(page, drawers.titles.path).getByRole("button", { name: CHANGES.own_patch_unmarked }).click();
+  const drawer = drawerOf(page, drawers.titles.fall);
+  await button(drawer, `Change ${drawers.theyGoTo}`).click();
+  expect(await readAlike(drawer)).toEqual([]);
+  await tellsApart(box(drawer, drawers.theyGoTo));
+});
+
+test("offers a fall-off with steps of its own the flow's one end, once", async ({ page }) => {
+  const read = FlowDefinition.parse(OPEN.versions[0]?.definition);
+  const own = { at: "going_ahead:0", happens: "own_patch_unmarked", to: OWN } as const;
+  const definition = fallChanged(read, "going_ahead.unmarked", own, "added_end_1");
+  await open(page, { ...OPEN, versions: OPEN.versions.map((each) => ({ ...each, definition })) });
+  await at(page, "path:going_ahead:0").getByRole("button").first().click();
+  await drawerOf(page, drawers.titles.path).getByRole("button", { name: CHANGES.own_patch_unmarked }).click();
+  const drawer = drawerOf(page, drawers.titles.fall);
+  await button(drawer, `Change ${drawers.theyGoTo}`).click();
+  const ends = box(drawer, drawers.theyGoTo).locator("option", { hasText: new RegExp(`^${steps.ends.done}$`) });
+  await expect(ends).toHaveCount(1);
+  await expect(ends).toHaveAttribute("value", "end");
+});
+
+test("gives a row's long choices its whole line while it is changed, and leaves short ones beside the name", async ({
+  page,
+}) => {
+  await page.setViewportSize(LAPTOP);
+  await open(page, OPEN);
+  const changing = async (drawer: Locator, label: string) => {
+    await button(drawer, `Change ${label}`).click();
+    const select = box(drawer, label);
+    // The name's words, without the room its own padding gives beneath them.
+    const words = drawer.getByText(label, { exact: true });
+    const under = await words.evaluate((each) => parseFloat(getComputedStyle(each).paddingBottom));
+    const [name, held] = [await words.boundingBox(), await select.boundingBox()];
+    if (name === null || held === null) throw new Error(`no box for ${label}`);
+    return { select, below: Math.round(held.y - (name.y + name.height - under)), beside: Math.round(held.x - name.x) };
+  };
+  await at(page, "follow_up").click();
+  const message = drawerOf(page, "After the demo");
+  for (const label of [drawers.goes, drawers.howLate]) {
+    expect((await changing(message, label)).beside, label).toBeGreaterThan(100);
+    await page.keyboard.press("Escape");
+  }
+  const after = await changing(message, drawers.comesAfter);
+  // As far beneath its name as any field's box.
+  expect([after.beside, after.below]).toEqual([0, 8]);
+  await tellsApart(after.select);
+  await page.reload();
+  await at(page, "few_hours").click();
+  expect((await changing(drawerOf(page, drawers.titles.wait), drawers.ifPast)).beside).toBeGreaterThan(100);
+  await page.reload();
+  await button(page, flowPage.openAll).click();
+  await at(page, "path:may_follow:0").getByRole("button").first().click();
+  const path = drawerOf(page, drawers.titles.path);
+  const then = await changing(path, drawers.then);
+  expect(then.beside).toBe(0);
+  await tellsApart(then.select);
+  await page.reload();
+  await at(page, "path:going_ahead:0").getByRole("button").first().click();
+  await path.getByRole("button", { name: CHANGES.own_patch_unmarked }).click();
+  for (const label of [drawers.whileOn, drawers.if, drawers.theyGoTo]) {
+    const { select, beside } = await changing(drawerOf(page, drawers.titles.fall), label);
+    expect(beside, label).toBe(0);
+    await tellsApart(select);
+    await page.keyboard.press("Escape");
+  }
 });

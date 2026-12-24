@@ -304,6 +304,7 @@ export interface Claimed extends Try {
   readonly tries_most: number;
   readonly person_id: string;
   readonly mobile_e164: string;
+  readonly name: string;
   /** Its step, as JSON. */
   readonly step: string;
 }
@@ -327,7 +328,7 @@ export async function claimCall(served: Served, call: Try, provider: string): Pr
       .bind(...values),
     db
       .prepare(
-        `SELECT c.id, c.tries, c.tries_most, c.person_id, p.mobile_e164, ${stepSql("c")} AS step
+        `SELECT c.id, c.tries, c.tries_most, c.person_id, p.mobile_e164, p.name, ${stepSql("c")} AS step
          FROM calls c JOIN people p ON p.id = c.person_id WHERE c.id = ?1`,
       )
       .bind(call.id),

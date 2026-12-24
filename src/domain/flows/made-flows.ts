@@ -11,6 +11,7 @@ import { MADE_FACTS, VISIT_JOIN } from "./made-facts.ts";
 import { openRuns, type NotYet, type RunReads } from "./open-runs.ts";
 import { doOpen, type FlowToRun, type Pass, type Source } from "./pass.ts";
 import { enterRuns } from "./runs.ts";
+import { TIMED_SOURCES } from "./sources.ts";
 import { loadFlows, type Loaded, type TimedDone } from "./timed.ts";
 
 const HOUR_MS = 3_600_000;
@@ -58,6 +59,9 @@ export async function madeSources(db: D1Database): Promise<Source[]> {
     .all<{ id: string; had_until: string }>();
   return results.toSorted((one, other) => (one.had_until < other.had_until ? -1 : 1)).map(({ id }) => sourceOf(id));
 }
+
+/** Every way a flow's runs are read: of those a release brought, and of those ops made. */
+export const allSources = async (db: D1Database): Promise<Source[]> => [...TIMED_SOURCES, ...(await madeSources(db))];
 
 /** The waits of every version whose time cannot have come, by what each counts from. */
 function notYet(flow: FlowToRun, { now, valueOf }: Pass): NotYet[] {

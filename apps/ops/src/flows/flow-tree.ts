@@ -133,7 +133,16 @@ function waysThrough(flow: FlowRead) {
   return { byId, waysOf, reachOf, meetingOf };
 }
 
+const TREES = new WeakMap<FlowRead, FlowTree>();
+
+/** A flow as its page draws it, worked out once: what a step may be moved to asks it many times over. */
 export function treeOf(flow: FlowRead): FlowTree {
+  const tree = TREES.get(flow) ?? treeIn(flow);
+  TREES.set(flow, tree);
+  return tree;
+}
+
+function treeIn(flow: FlowRead): FlowTree {
   const { steps, falls = [], asides = [] }: FlowDefinition = flow.definition;
   const { byId, waysOf, reachOf, meetingOf } = waysThrough(flow);
   const main = reachOf(steps[0]?.id ?? "");

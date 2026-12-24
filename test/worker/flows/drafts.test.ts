@@ -239,6 +239,22 @@ describe("publishing", () => {
   });
 });
 
+it("is not published with a message ops wrote whose words no one has approved, though the one in force has it", async () => {
+  await write("draft", (await read()).mark, waits(definitionOf(await read()), "two_days", 3));
+  const own = `own_${"0a".repeat(12)}`;
+  await env.DB.prepare(
+    "UPDATE flow_versions SET definition = json_replace(definition, (SELECT fullkey || '.template' FROM json_each(definition, '$.steps') WHERE value ->> '$.id' = 'nudge'), ?1) WHERE flow_id = 'after' AND version >= 2",
+  )
+    .bind(own)
+    .run();
+  const { mark, draft_state } = await read();
+  const faults = [{ check: "words", step: "nudge", problem: expect.stringMatching(/^nudge /) as string }];
+  expect(draft_state).toMatchObject({ faults });
+  const by = { id: "after", actor: { kind: "staff", id: "ops@example.com" }, now: NOW, requestId: "test" } as const;
+  const publish = { ...by, based_on: mark, others: {} };
+  expect(await publishDraft(env.DB, publish, createLogger())).toEqual({ kind: "faults", faults });
+});
+
 describe("a write another came before, between its reads and its own", () => {
   const edit = { id: "after", actor: { kind: "staff", id: "ops@example.com" }, now: NOW, requestId: "test" } as const;
   const text = (days: number, flow: FlowDefinition) => JSON.stringify(waits(flow, "two_days", days));
