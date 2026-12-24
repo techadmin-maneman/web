@@ -67,6 +67,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | The database's identity, and the restore's own switch | `deployment_identity`, `maintenance` | The identity is the same at every minute. Going back undoes the switch, so the steps turn it on again | Nothing |
 | The words ops gave the messages | `message_wordings`, `message_wording_texts` | Words given a message since are lost, and one WhatsApp passed since goes in the words before; one sent to WhatsApp since is known by a name we no longer hold | Giving the words and approving them again, which sends them to WhatsApp under a new name |
 | The messages and calls ops wrote for the flows | `flow_messages`, `call_wordings` | One written since is gone, and what was approved of a call since is as it was; a flow published since goes back with it | Writing it and approving it again |
+| The kinds of call ops set up | `call_kinds`, `call_kind_versions` | A kind added since is gone, and one changed, approved or retired since is as it was | Setting it up again on the console and approving it |
 | The call library | `library_items`, `library_versions`, `library_files` | A file added or replaced since is as it was, and its original waits in the bucket under a name we no longer hold; our own item is made again by itself | Adding or replacing the file again |
 
 ## Tables
@@ -87,6 +88,8 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [audit_log](#audit_log): Every ops action that reads or changes a client's data, and who took it. An entry is never changed (ADR 0031).
 - [board_version](#board_version): One row: a number that triggers raise whenever a visit, a move, leave, a technician or the day's slot times change, so the open dispatch board reads itself again only then (ADR 0069).
 - [call_asks](#call_asks): Each time a call waited for Growth to say whether a number nobody has proved may be rung, how that ended and who decided (ADR 0446).
+- [call_kind_versions](#call_kind_versions): Each version of a kind of call: what it says, finds out and is told, how its calls are scored, and who approved it; the newest approved is the one calls go by (ADR 0453).
+- [call_kinds](#call_kinds): Each kind of AI call: its name, the team that reviews its calls, and whether it is retired (ADR 0453).
 - [call_stops](#call_stops): Each time someone asked us not to call them, which stands until they agree anew to be contacted, inside WhatsApp (ADR 0441).
 - [call_wordings](#call_wordings): Each version of what a flow's call says and finds out, how often it tries and how long it waits, and who approved it.
 - [calls](#calls): Each AI call a flow makes: its tries, what it came to, what was said, the note and the answers asked for; no recording and no number (ADR 0441).
@@ -712,6 +715,49 @@ Indexes:
 - `call_asks_open`: unique on (`call_id`), where `outcome IS NULL`
 
 Triggers: `call_asks_left_with_their_record`.
+
+## call_kind_versions
+
+Each version of a kind of call: what it says, finds out and is told, how its calls are scored, and who approved it; the newest approved is the one calls go by (ADR 0453).
+
+Made by `0332_call_kinds.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `kind_id` | TEXT | no |  | → `call_kinds.id` |  |
+| `version` | INTEGER | no |  |  |  |
+| `shape` | TEXT | no |  |  | Its team, opening lines, brief, answers, scorecard, details and picks (JSON). |
+| `revision` | TEXT | no |  |  | New at each change, so a change or an approval made over an older one is refused. |
+| `set_by` | TEXT | yes |  |  | NULL until someone changes a kind that came ready. |
+| `set_at` | TEXT | no |  |  |  |
+| `approved_by` | TEXT | yes |  |  | NULL until someone approves it. |
+| `approved_at` | TEXT | yes |  |  |  |
+
+Indexes:
+
+- A `UNIQUE` constraint: unique on (`kind_id`, `version`)
+
+## call_kinds
+
+Each kind of AI call: its name, the team that reviews its calls, and whether it is retired (ADR 0453).
+
+Made by `0332_call_kinds.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `name` | TEXT | no |  |  |  |
+| `position` | INTEGER | no |  |  | Its order in the list. |
+| `team` | TEXT | no |  |  | Who reviews its calls and changes it: its last approved version's team, or the one it was added with. |
+| `added_by` | TEXT | yes |  |  | NULL for the kinds that came ready. |
+| `added_at` | TEXT | no |  |  |  |
+| `retired_by` | TEXT | yes |  |  | NULL while it can be chosen for a call. |
+| `retired_at` | TEXT | yes |  |  |  |
+
+Indexes:
+
+- `call_kinds_by_name`: unique on (`name`)
 
 ## call_stops
 

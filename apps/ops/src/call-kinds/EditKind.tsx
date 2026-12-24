@@ -1,0 +1,230 @@
+// A drawer that changes one part of a kind of call, or adds to it. It is saved over the kind as it was read: where
+// somebody else changed that first, the drawer says who and shows what they put there, and saves over it only when
+// pressed again.
+
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { AddForm } from "@maneman/ui/AddForm";
+import { Button } from "@maneman/ui/Button";
+import { CancelButton } from "@maneman/ui/CancelButton";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
+import { RefusedBoxes } from "@maneman/ui/Field";
+import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { Notice } from "@maneman/ui/Notice";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { apiNow } from "@maneman/web-kit/clock";
+import { todayInIndia } from "@maneman/web-kit/dates";
+import { boxError, formError, type Failure } from "@maneman/web-kit/refusal";
+import { useId, useState, type ReactNode } from "react";
+import { callKinds as copy } from "../content/call-kinds.ts";
+import { useUnsaved } from "../lib/Unsaved.tsx";
+import { newestShape, type CameFirst } from "./came-first.ts";
+import type { Part } from "./changed-lines.ts";
+import { Theirs } from "./KindChanges.tsx";
+import { kindsApi, type Kind, type KindGiven, type Shape } from "./kinds-api.ts";
+import { saysFirst, sendOver } from "./sending.ts";
+
+export interface EditProps {
+  readonly kind: Kind;
+  readonly onKind: (kind: Kind) => void;
+  readonly onClose: () => void;
+}
+
+/** A change made to a kind as it stands when it is sent, so what somebody else added to a list is kept with it. */
+export interface Change {
+  readonly given: (shape: Shape) => KindGiven;
+  /** Whether a kind holds it already; the parts it gives are held as they are unless this says otherwise. */
+  readonly isIn?: (shape: Shape) => boolean;
+}
+
+const holds = ({ given, isIn }: Change, shape: Shape): boolean =>
+  isIn?.(shape) ??
+  Object.entries(given(shape)).every(
+    ([part, value]) => JSON.stringify(shape[part as keyof Shape]) === JSON.stringify(value),
+  );
+
+/** A refusal at the box it names: "finds.1.name.twice" is "name.name_twice", whose words are that box's own. */
+function atItsBox(failure: Failure): Failure {
+  const fields = failure.fields?.map((field) => {
+    const parts = field.split(".");
+    const [box, why] = [parts.at(-2) ?? field, parts.at(-1) ?? field];
+    const own = `${box}_${why}`;
+    return `${box}.${own in copy.changeErrors ? own : why}`;
+  });
+  return { ...failure, ...(fields === undefined ? {} : { fields }) };
+}
+
+interface Late {
+  readonly first: CameFirst;
+  readonly since: Shape;
+}
+
+/** Saves a change over the kind as the drawer last read it, and closes the drawer once it is kept. */
+function useSave({ kind, onKind, onClose }: EditProps) {
+  const [read, setRead] = useState(kind);
+  const [late, setLate] = useState<Late | null>(null);
+  const save = async (change: Change): Promise<Failure | null> => {
+    setLate(null);
+    const since = newestShape(read);
+    const sent = await sendOver(read, {
+      write: () => kindsApi.change(read.id, { revision: read.revision, ...change.given(since) }),
+      isIn: (now) => holds(change, newestShape(now)),
+      onKind,
+    });
+    if (sent.ok) {
+      onClose();
+      return null;
+    }
+    if (sent.now !== null) setRead(sent.now);
+    if (sent.first === null) return atItsBox(sent.failure);
+    setLate({ first: sent.first, since });
+    return { code: "superseded" };
+  };
+  return { read, late, save };
+}
+
+/** What came first, with what pressing again does to it; `parts` are the drawer's own, null where it only adds. */
+function saysLate({ first }: Late, parts: readonly Part[] | null): string {
+  const words = saysFirst(first, todayInIndia(apiNow()));
+  if (first.what === "retired" || first.what === "team") return words;
+  if (parts === null) return `${words} ${copy.first.addAgain}`;
+  const isOver = first.what === "changed" && first.changes.some(({ part }) => parts.includes(part));
+  return `${words} ${isOver ? copy.first.replace : copy.first.addYours}`;
+}
+
+interface DrawerProps extends EditProps {
+  readonly title: string;
+  /** The names the API refuses its boxes by. */
+  readonly boxes: readonly string[];
+  readonly children: ReactNode;
+}
+
+/** An answer or a line taken out, asked once. */
+interface Removing {
+  readonly asks: string;
+  readonly body: string;
+  readonly change: Change;
+}
+
+function Remove({ asks, body, busy, onYes }: Omit<Removing, "change"> & { busy: boolean; onYes: () => void }) {
+  const [isAsked, setAsked] = useState(false);
+  return (
+    <>
+      <Button
+        variant="outline"
+        size="small"
+        icon={ACTION_ICONS.trash}
+        disabled={busy}
+        onClick={() => {
+          setAsked(true);
+        }}
+      >
+        {copy.remove}
+      </Button>
+      {isAsked && (
+        <ConfirmSheet
+          title={asks}
+          body={body}
+          yes={copy.remove}
+          no={copy.removing.no}
+          onYes={() => {
+            setAsked(false);
+            onYes();
+          }}
+          onNo={() => {
+            setAsked(false);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+export function EditDrawer(
+  props: DrawerProps & {
+    /** The parts it changes. */
+    readonly parts: readonly Part[];
+    /** What is typed; else the box that cannot be sent as it is, "low_below". */
+    readonly change: Change | { readonly wrong: string };
+    readonly removing?: Removing;
+  },
+) {
+  const { kind, title, parts, boxes, change, removing, onClose, children } = props;
+  const formId = useId();
+  const [busy, once] = useOneAtATime();
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const { read, late, save } = useSave(props);
+  const { close, within, question } = useUnsaved(onClose);
+  const send = (what: Change | { readonly wrong: string }) =>
+    once(async () => {
+      setFailure(null);
+      setFailure("wrong" in what ? { code: "invalid_request", fields: [what.wrong] } : await save(what));
+    });
+  const refusal = late === null ? formError(copy.changeErrors, failure, boxes) : null;
+  const foot = (
+    <>
+      <Button variant="primary" size="small" type="submit" form={formId} busy={busy}>
+        {copy.save}
+      </Button>
+      <CancelButton disabled={busy} onClick={close} />
+      {removing !== undefined && <Remove {...removing} busy={busy} onYes={() => void send(removing.change)} />}
+      {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
+    </>
+  );
+  return (
+    <FormDrawer title={title} sub={kind.name} busy={busy} foot={foot} onClose={close}>
+      {late !== null && (
+        <Notice tone="bad">
+          <span role="alert">{saysLate(late, parts)}</span>
+        </Notice>
+      )}
+      <form
+        id={formId}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          void send(change);
+        }}
+      >
+        <RefusedBoxes.Provider value={(box) => boxError(copy.changeErrors, failure, box)}>
+          {within(children)}
+        </RefusedBoxes.Provider>
+      </form>
+      {late !== null && <Theirs {...late} now={newestShape(read)} />}
+      {question}
+    </FormDrawer>
+  );
+}
+
+export function AddDrawer(
+  props: DrawerProps & {
+    readonly change: Change;
+    /** The box with no answer yet that it cannot go without, as AddForm has it. */
+    readonly missing: string | null;
+  },
+) {
+  const { kind, title, boxes, change, missing, onClose, children } = props;
+  const { read, late, save } = useSave(props);
+  const { close, within, question } = useUnsaved(onClose);
+  return (
+    <FormDrawer title={title} sub={kind.name} onClose={close}>
+      <AddForm
+        title={title}
+        words={{ add: title }}
+        errors={{ ...copy.changeErrors, ...(late === null ? {} : { superseded: saysLate(late, null) }) }}
+        boxes={boxes}
+        missing={missing}
+        send={async () => {
+          const failure = await save(change);
+          return failure === null ? { ok: true, body: null } : { ok: false, ...failure };
+        }}
+        onAdded={() => undefined}
+        onCancel={close}
+      >
+        {within(children)}
+      </AddForm>
+      {late !== null && <Theirs {...late} now={newestShape(read)} />}
+      {question}
+    </FormDrawer>
+  );
+}

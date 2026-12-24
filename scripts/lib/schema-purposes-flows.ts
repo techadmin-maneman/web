@@ -30,4 +30,7 @@ export const FLOW_PURPOSES = {
     "Each file uploaded to the call library, kept in the LIBRARY bucket under its ID, and when its original was deleted (ADR 0454).",
   call_asks:
     "Each time a call waited for Growth to say whether a number nobody has proved may be rung, how that ended and who decided (ADR 0446).",
+  call_kinds: "Each kind of AI call: its name, the team that reviews its calls, and whether it is retired (ADR 0453).",
+  call_kind_versions:
+    "Each version of a kind of call: what it says, finds out and is told, how its calls are scored, and who approved it; the newest approved is the one calls go by (ADR 0453).",
 } as const;

@@ -1,8 +1,8 @@
-# 0454: The call library
+# 0454. A private library that calls answer from
 
-Date: 25 December 2026
-
-Status: accepted
+- Status: accepted
+- Date: 2026-12-25
+- Topic: Messages and the CRM
 
 ## Context
 

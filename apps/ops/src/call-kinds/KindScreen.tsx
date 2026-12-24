@@ -1,0 +1,180 @@
+// A kind of call's own page (docs/decisions/0453-kinds-of-call.md), beneath the list in Settings: what it says, with
+// its latest test call beside it, each part changed in the drawer its pencil or its name opens.
+
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { EmptyState } from "@maneman/ui/EmptyState";
+import { Panel } from "@maneman/ui/Panel";
+import { PanelFailed, PanelLoading, PanelMissing } from "@maneman/ui/States";
+import { TabButton, Tabs } from "@maneman/ui/Tabs";
+import { useLoad } from "@maneman/ui/useLoad";
+import { changesBetween } from "@rules/policy/call-kinds.ts";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { callKinds as copy } from "../content/call-kinds.ts";
+import { useRecordHead, useRecordTitle, type RecordHead } from "../frame/PageHead.tsx";
+import { useIsBelowDesk, useIsPhone } from "../lib/media.ts";
+import { KindAsked, KindButtons, KindCame, useKindActs } from "./KindActions.tsx";
+import { KindEdits, type Editing } from "./KindEdits.tsx";
+import { KindHistory } from "./KindHistory.tsx";
+import { KindFinds, KindKnows } from "./KindRows.tsx";
+import { KindSays, type Shown } from "./KindSays.tsx";
+import { kindsApi, type Kind } from "./kinds-api.ts";
+import styles from "./kind-screen.module.css";
+
+const TABS = ["says", "finds", "knows", "test"] as const;
+type Tab = (typeof TABS)[number];
+
+type Badge = RecordHead["badges"][number];
+function badgesOf({ live, draft, retired }: Kind, phone: boolean): Badge[] {
+  if (retired !== null) return [{ words: copy.status.retired, tone: "neutral" }];
+  if (live === null) return [{ words: copy.status.notApproved, tone: "neutral" }];
+  const on: Badge = { words: copy.status.on, tone: "done" };
+  if (draft === null) return [on];
+  const many = changesBetween(live.shape, draft.shape).length;
+  return [on, { words: phone ? copy.changes(many) : copy.draft(many), tone: "attention" }];
+}
+
+function useKindHead(kind: Kind, phone: boolean): void {
+  useRecordTitle(kind.name);
+  useRecordHead(
+    useMemo(
+      () => ({
+        icon: ACTION_ICONS.phone,
+        badges: badgesOf(kind, phone),
+        facts: phone
+          ? []
+          : [
+              copy.reviews(copy.teams[kind.team]),
+              ...(kind.used_by.length === 0 ? [] : [copy.usedBy(kind.used_by.map(({ name }) => name))]),
+            ],
+      }),
+      [kind, phone],
+    ),
+  );
+}
+
+/** The answers and lines the draft added, for the page to mark: none where nothing was approved before. */
+function addedIn({ live, draft }: Kind): ReadonlySet<string> {
+  const changes = live === null || draft === null ? [] : changesBetween(live.shape, draft.shape);
+  return new Set(
+    changes.flatMap((change) => ("key" in change && change.how === "added" ? [`${change.part} ${change.key}`] : [])),
+  );
+}
+const NONE: ReadonlySet<string> = new Set();
+
+/** The parts side by side at a desk; short of one, a tab at a time. */
+function Parts({ name, parts }: { name: string; parts: Readonly<Record<Tab, ReactNode>> }) {
+  const isNarrow = useIsBelowDesk();
+  const [tab, setTab] = useState<Tab>("says");
+  if (isNarrow) {
+    return (
+      <>
+        <Tabs label={name}>
+          {TABS.map((each) => (
+            <TabButton
+              key={each}
+              current={each === tab}
+              onClick={() => {
+                setTab(each);
+              }}
+            >
+              {copy.tabs[each]}
+            </TabButton>
+          ))}
+        </Tabs>
+        {parts[tab]}
+      </>
+    );
+  }
+  return (
+    <div className={styles.page}>
+      <div className={styles.column}>
+        {parts.says}
+        {parts.finds}
+        {parts.knows}
+      </div>
+      <div className={styles.stay}>{parts.test}</div>
+    </div>
+  );
+}
+
+export function KindPage({ kind, onKind }: { kind: Kind; onKind: (kind: Kind) => void }) {
+  const phone = useIsPhone();
+  const [version, setVersion] = useState<Shown>("new");
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const acts = useKindActs(kind, onKind);
+  useKindHead(kind, phone);
+  // With no draft there is one version to see, so a draft made next, by anyone, is what the page goes on to show.
+  if (kind.draft === null && version === "now") setVersion("new");
+  const isNew = version === "new";
+  const onEdit = kind.mine && kind.retired === null && isNew ? setEditing : null;
+  const shape = (isNew ? (kind.draft ?? kind.live) : kind.live)?.shape;
+  const back = (before: number) => {
+    acts.ask({ what: "back", version: before });
+  };
+  const parts = {
+    says: (
+      <KindSays
+        kind={kind}
+        version={version}
+        onVersion={setVersion}
+        onEdit={
+          onEdit &&
+          ((what) => {
+            onEdit({ what });
+          })
+        }
+      />
+    ),
+    finds: shape !== undefined && <KindFinds shape={shape} added={isNew ? addedIn(kind) : NONE} onEdit={onEdit} />,
+    knows: (
+      <>
+        {shape !== undefined && <KindKnows shape={shape} onEdit={onEdit} />}
+        <KindHistory history={kind.history} onBack={onEdit === null ? null : back} />
+      </>
+    ),
+    test: (
+      <Panel titleId="test" title={copy.latestTest}>
+        <div className={styles.inset}>
+          <EmptyState look="line" line={copy.notRung} />
+        </div>
+      </Panel>
+    ),
+  };
+  return (
+    <div className={styles.column}>
+      <KindCame {...acts} />
+      <Parts name={kind.name} parts={parts} />
+      <KindButtons kind={kind} acts={acts} phone={phone} />
+      <KindAsked kind={kind} acts={acts} onKind={onKind} />
+      {editing !== null && (
+        <KindEdits
+          kind={kind}
+          editing={editing}
+          onKind={onKind}
+          onClose={() => {
+            setEditing(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+export function KindScreen({ kindId }: { kindId: string }) {
+  const [loaded, retry, answered] = useLoad(
+    useCallback(() => kindsApi.kind(kindId), [kindId]),
+    `kind of call ${kindId}`,
+  );
+  const onKind = useCallback(
+    (kind: Kind) => {
+      answered({ kind });
+    },
+    [answered],
+  );
+  if (loaded.state === "loading") return <PanelLoading />;
+  if (loaded.state === "failed") {
+    if (loaded.notFound) return <PanelMissing line={copy.missing} />;
+    return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  }
+  return <KindPage kind={loaded.value.kind} onKind={onKind} />;
+}

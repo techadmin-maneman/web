@@ -26,7 +26,7 @@ import { KeySelect } from "./KeySelect.tsx";
 import { askBox, inItsBoxes, missingOf, NEW_CALL, wordsOf, wrongTries, type CallTyped } from "./new-call.ts";
 import { LANGUAGES, type Language } from "./said.ts";
 import { WordsBox } from "./SaidTop.tsx";
-import { useTyped } from "./Unsaved.tsx";
+import { useTyped } from "../lib/Unsaved.tsx";
 import { useAddedBox } from "./useAddedBox.ts";
 import { useSendSaid } from "./useSendSaid.ts";
 import add from "./add-said.module.css";

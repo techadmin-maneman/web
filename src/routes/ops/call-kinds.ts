@@ -1,0 +1,254 @@
+// The kinds of call, behind Access: what each says, finds out and is told, given and approved a version at a time
+// (docs/decisions/0453-kinds-of-call.md). Growth's are changed by whoever manages Growth and Care's by whoever manages
+// clients and care, which each route that changes one asks, of the team the kind has (./call-kinds.updates.ts).
+
+import { z } from "@hono/zod-openapi";
+import type { Context } from "hono";
+import { addCallKind } from "../../domain/calls/call-kind-record.ts";
+import { callKind, listCallKinds, newestOf, type KindVersion } from "../../domain/calls/call-kinds.ts";
+import { flowsBranchingOn, flowsUsing } from "../../domain/calls/kind-uses.ts";
+import { actorOf } from "../../http/audit.ts";
+import type { App, AppEnv } from "../../http/context.ts";
+import { errorResponse, refuse } from "../../http/errors.ts";
+import { json } from "../../http/openapi.ts";
+import { opsRoute } from "../../http/session-routes.ts";
+import { permits, wouldPermit } from "../../http/staff-access.ts";
+import {
+  answersLost,
+  ANSWERS_OUR_LINE,
+  CallKindShape,
+  changesBetween,
+  managingKindsOf,
+  missingFrom,
+  NEEDED,
+  TEAMS,
+} from "../../policy/call-kinds.ts";
+
+const DidSchema = z.object({ by: z.string(), at: z.iso.datetime() }).strict();
+const DidOrNull = z.union([DidSchema, z.null()]);
+const FlowsSchema = z.array(z.object({ id: z.string(), name: z.string() }).strict());
+const TeamSchema = z.enum(TEAMS);
+
+const ShapeSchema = z
+  .object(CallKindShape.shape)
+  .strict()
+  .openapi("CallKindShape", {
+    description:
+      "What a version of a kind holds. A text is empty, and the voice null, until someone gives it. The opening lines say " +
+      "the first name as {{1}}. A flow and a past call read an answer by its key, which stays as its name changes.",
+  });
+const VersionSchema = z
+  .object({
+    version: z.number().int(),
+    shape: ShapeSchema,
+    set: DidOrNull.openapi({ description: "Who last changed it; null for one that came ready." }),
+    approved: DidOrNull,
+  })
+  .strict()
+  .openapi("CallKindVersion");
+
+const ChangeSchema = z
+  .object({
+    part: z.enum([
+      ...(["opening_en", "opening_hi", "brief", "finds", "scorecard"] as const),
+      ...(["never", "low_below", "told", "books", "model", "voice", "team"] as const),
+    ]),
+    name: z.string().optional().openapi({ description: "The answer or the line, for finds and scorecard." }),
+    how: z.enum(["added", "changed", "removed"]).optional(),
+  })
+  .strict();
+
+const KindSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    team: TeamSchema.openapi({ description: "Who reviews its calls, and changes and approves it." }),
+    mine: z.boolean().openapi({ description: "Whether the caller may change and approve it." }),
+    retired: DidOrNull,
+    keeps: z.boolean().openapi({ description: "Whether it answers our line, so it is never retired." }),
+    used_by: FlowsSchema.openapi({ description: "The flows that use it, drafts included: none may as it is retired." }),
+    live: z.union([VersionSchema, z.null()]).openapi({ description: "What calls go by; null until one is approved." }),
+    draft: z.union([VersionSchema, z.null()]).openapi({ description: "The changes after it, not approved yet." }),
+    held_by: FlowsSchema.openapi({
+      description:
+        "The flows that branch on an answer or a choice the draft takes out: it is not approved until they do not.",
+    }),
+    revision: z.uuid().openapi({ description: "The newest version as it stands, which a change names." }),
+    history: z
+      .array(
+        z
+          .object({
+            version: z.number().int(),
+            approved: DidSchema,
+            changes: z.union([z.array(ChangeSchema), z.null()]).openapi({
+              description: "What it changed of the version approved before it; null for the first.",
+            }),
+          })
+          .strict(),
+      )
+      .openapi({ description: "Every version approved, newest first." }),
+  })
+  .strict()
+  .openapi("CallKind");
+
+export const answer = {
+  description: "The kind as it now stands",
+  ...json(z.object({ kind: KindSchema }).strict().openapi("CallKindAnswer")),
+};
+export const params = z.object({ kind: z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/) });
+export const PATH = "/api/call-kinds/{kind}";
+export const NO_KIND = errorResponse("not_found: there is no such kind");
+export const NOT_THEIRS = errorResponse("not_permitted: another team has this kind");
+const listRoute = opsRoute({
+  method: "get",
+  path: "/api/call-kinds",
+  summary: "The kinds of call: whether each is approved, and what it waits for",
+  responses: {
+    200: {
+      description: "The kinds, in order",
+      ...json(
+        z
+          .object({
+            kinds: z.array(
+              z
+                .object({
+                  id: z.string(),
+                  name: z.string(),
+                  team: TeamSchema,
+                  retired: z.boolean(),
+                  approved: z.boolean().openapi({ description: "Whether calls have a version to go by." }),
+                  changed: z.boolean().openapi({ description: "Whether a draft waits to be approved." }),
+                  missing: z
+                    .array(z.enum(NEEDED))
+                    .openapi({ description: "What its draft cannot be approved without." }),
+                })
+                .strict(),
+            ),
+            teams: z.array(TeamSchema).openapi({ description: "The teams whose kinds the caller may add and change." }),
+          })
+          .strict()
+          .openapi("CallKindList"),
+      ),
+    },
+  },
+});
+
+const oneRoute = opsRoute({
+  method: "get",
+  path: PATH,
+  summary: "A kind of call: what calls go by, its draft, and the versions before",
+  request: { params },
+  responses: { 200: answer, 404: NO_KIND },
+});
+
+const addRoute = opsRoute({
+  method: "post",
+  path: "/api/call-kinds",
+  summary: "Add a kind of call, as a draft",
+  request: {
+    body: {
+      required: true,
+      ...json(
+        z
+          .object({
+            name: z.string(),
+            team: TeamSchema,
+            copy_from: z.union([z.string(), z.null()]).openapi({ description: "The kind it begins as a copy of." }),
+          })
+          .strict()
+          .openapi("CallKindAdd"),
+      ),
+    },
+  },
+  responses: {
+    201: { ...answer, description: "The kind as it was added" },
+    400: errorResponse(
+      "invalid_request: fields names what is wrong: name with why, as name.twice where a kind has it already, or " +
+        "copy_from where there is no such kind",
+    ),
+    403: NOT_THEIRS,
+  },
+});
+
+export type Ops = Context<AppEnv>;
+export const writtenBy = (c: Ops) => ({ actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() });
+const versionShown = ({ version, shape, set, approved }: KindVersion) => ({ version, shape, set, approved });
+
+/** A kind as its page shows it; null where there is none. */
+export async function asItStands(c: Ops, id: string) {
+  const db = c.env.DB;
+  const kind = await callKind(db, id);
+  if (kind === null) return null;
+  const { live, draft } = kind;
+  const lost = live === null || draft === null ? [] : answersLost(live.shape, draft.shape);
+  const approved = kind.versions.filter((version) => version.approved !== null);
+  return {
+    kind: {
+      id,
+      name: kind.name,
+      team: kind.team,
+      mine: await wouldPermit(c, managingKindsOf(kind.team)),
+      retired: kind.retired,
+      keeps: id === ANSWERS_OUR_LINE,
+      used_by: [...(await flowsUsing(db, id))],
+      live: live === null ? null : versionShown(live),
+      draft: draft === null ? null : versionShown(draft),
+      held_by: lost.length === 0 ? [] : [...(await flowsBranchingOn(db, id, JSON.stringify(lost)))],
+      revision: newestOf(kind).revision,
+      history: approved.flatMap(({ version, approved: did, shape }, at) => {
+        const before = approved[at + 1];
+        const changes = before === undefined ? null : changesBetween(before.shape, shape);
+        return did === null
+          ? []
+          : [
+              {
+                version,
+                approved: did,
+                changes:
+                  changes?.map((change) =>
+                    "name" in change ? { part: change.part, name: change.name, how: change.how } : change,
+                  ) ?? null,
+              },
+            ];
+      }),
+    },
+  };
+}
+
+export function registerOpsCallKinds(app: App): void {
+  app.openapi(listRoute, async (c) => {
+    const kinds = await listCallKinds(c.env.DB);
+    const mayChange = await Promise.all(TEAMS.map((team) => wouldPermit(c, managingKindsOf(team))));
+    return c.json(
+      {
+        kinds: kinds.map(({ id, name, team, retired, live, draft }) => ({
+          id,
+          name,
+          team,
+          retired: retired !== null,
+          approved: live !== null,
+          changed: draft !== null,
+          missing: draft === null ? [] : missingFrom(draft.shape),
+        })),
+        teams: TEAMS.filter((_, at) => mayChange[at]),
+      },
+      200,
+    );
+  });
+
+  app.openapi(oneRoute, async (c) => {
+    const stands = await asItStands(c, c.req.valid("param").kind);
+    return stands === null ? refuse(c, "not_found") : c.json(stands, 200);
+  });
+
+  app.openapi(addRoute, async (c) => {
+    const { name, team, copy_from: copyFrom } = c.req.valid("json");
+    if (!(await permits(c, managingKindsOf(team)))) return refuse(c, "not_permitted");
+    const added = await addCallKind(c.env.DB, { name, team, copyFrom }, writtenBy(c));
+    if (added.outcome === "refused") return refuse(c, "invalid_request", [`name.${added.why}`]);
+    if (added.outcome === "no_copy") return refuse(c, "invalid_request", ["copy_from"]);
+    const stands = await asItStands(c, added.id);
+    if (stands === null) throw new Error("a kind just added is not there");
+    return c.json(stands, 201);
+  });
+}

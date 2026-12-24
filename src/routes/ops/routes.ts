@@ -7,6 +7,8 @@ import { registerOpsActivity } from "./activity.ts";
 import { registerOpsAlerts } from "./alerts.ts";
 import { registerOpsBlackouts } from "./blackouts.ts";
 import { registerOpsCareNumbers } from "./care-numbers.ts";
+import { registerOpsCallKindUpdates } from "./call-kinds.updates.ts";
+import { registerOpsCallKinds } from "./call-kinds.ts";
 import { registerOpsCallTests } from "./call-words.tests.ts";
 import { registerOpsLibrary } from "./library.ts";
 import { registerOpsCallWords } from "./call-words.ts";
@@ -234,6 +236,8 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   registerOpsCallWords,
   registerOpsLibrary,
   registerOpsCallTests,
+  registerOpsCallKinds,
+  registerOpsCallKindUpdates,
   registerOpsWords,
   registerOpsGrievances,
   registerOpsActivity,

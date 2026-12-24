@@ -125,6 +125,12 @@ export const MORE_GROUPS: readonly RestoreGroup[] = [
     putBackBy: "Writing it and approving it again",
   },
   {
+    what: "The kinds of call ops set up",
+    tables: ["call_kinds", "call_kind_versions"],
+    leftAtT: "A kind added since is gone, and one changed, approved or retired since is as it was",
+    putBackBy: "Setting it up again on the console and approving it",
+  },
+  {
     what: "The call library",
     tables: ["library_items", "library_versions", "library_files"],
     leftAtT:

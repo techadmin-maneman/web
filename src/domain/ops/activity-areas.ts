@@ -77,6 +77,7 @@ const GROUP_AREAS: Readonly<Record<GroupOf<OwnAction>, ActivityArea>> = {
   lead: "clients",
   flow_message: "settings",
   call_words: "settings",
+  call_kind: "settings",
   message_words: "settings",
   library: "settings",
   no_show: "visits",
