@@ -37,6 +37,16 @@ for (const path of [
   });
 }
 
+// Opened in the same tab, either would take the visitor off a form half filled in, or off a photograph kept only there.
+for (const path of ["/book?state=served", "/r/ROHIT123", "/try?state=gate"]) {
+  test(`${path} opens the terms and the privacy notice in a new tab`, async ({ page }) => {
+    await page.goto(path);
+    const links = page.locator("main").locator('a[href^="/terms"], a[href^="/privacy"]');
+    await expect(links.first()).toBeAttached();
+    for (const link of await links.all()) await expect(link).toHaveAttribute("target", "_blank");
+  });
+}
+
 test("the booking form asks the visitor to agree to the terms and the privacy policy, each a link", async ({
   page,
 }) => {

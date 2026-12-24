@@ -70,14 +70,14 @@ test("releases a reward in one press, with no reason asked", async ({ page }) =>
   await expect(page.getByRole("heading", { name: opsCopy.referrals.queue.title })).toBeFocused();
 });
 
-test("asks why before it keeps one held, and will not send an empty reason", async ({ page }) => {
+test("asks why before it refuses one, and will not send an empty reason", async ({ page }) => {
   await open(page, json({ state: "rejected" }));
   const grant = page.getByRole("listitem").filter({ hasText: FIRST });
-  await grant.getByRole("button", { name: opsCopy.referrals.queue.keepHeld, exact: true }).click();
+  await grant.getByRole("button", { name: opsCopy.referrals.queue.refuse, exact: true }).click();
 
   // The field takes the keyboard as it opens, where the button stood.
   await expect(grant.getByLabel(opsCopy.referrals.queue.reason.label)).toBeFocused();
-  // It says what keeping it held does, and what the button waits for.
+  // It says what refusing does, and what the button waits for.
   await expect(grant.getByLabel(opsCopy.referrals.queue.reason.label)).toHaveAccessibleDescription(
     opsCopy.referrals.queue.reason.final,
   );
@@ -91,12 +91,12 @@ test("asks why before it keeps one held, and will not send an empty reason", asy
   await expect(page.getByText(FIRST)).toBeHidden();
 });
 
-test("hands the keyboard back to Keep held when the reason is not given", async ({ page }) => {
+test("hands the keyboard back to Refuse when the reason is not given", async ({ page }) => {
   await open(page);
   const grant = page.getByRole("listitem").filter({ hasText: FIRST });
-  await grant.getByRole("button", { name: opsCopy.referrals.queue.keepHeld, exact: true }).click();
+  await grant.getByRole("button", { name: opsCopy.referrals.queue.refuse, exact: true }).click();
   await grant.getByRole("button", { name: DISMISS.cancel }).click();
-  await expect(grant.getByRole("button", { name: opsCopy.referrals.queue.keepHeld, exact: true })).toBeFocused();
+  await expect(grant.getByRole("button", { name: opsCopy.referrals.queue.refuse, exact: true })).toBeFocused();
 });
 
 test("says so when someone else has decided the grant already", async ({ page }) => {
@@ -107,7 +107,7 @@ test("says so when someone else has decided the grant already", async ({ page })
   await expect(page.getByText(FIRST)).toBeVisible();
 });
 
-// A grant held for a consultation and fit not yet paid can be kept held, and released once it is paid.
+// A grant held for a consultation and fit not yet paid can be refused, and released once it is paid.
 test("says a release waits for the friend’s payment, and keeps the grant held", async ({ page }) => {
   await open(page, fails(409, "not_paid"));
   const grant = page.getByRole("listitem").filter({ hasText: FIRST });
@@ -243,14 +243,14 @@ test("says so when the queue cannot be loaded, and loads it on Try again", async
   await expect(page.getByText(FIRST)).toBeVisible();
 });
 
-test("meets WCAG 2.2 AA with a queue, and with Keep held's reason open", async ({ page }) => {
+test("meets WCAG 2.2 AA with a queue, and with Refuse's reason open", async ({ page }) => {
   await open(page, json({ state: "rejected" }));
   expect(await axeViolations(page)).toEqual([]);
 
   await page
     .getByRole("listitem")
     .filter({ hasText: FIRST })
-    .getByRole("button", { name: opsCopy.referrals.queue.keepHeld, exact: true })
+    .getByRole("button", { name: opsCopy.referrals.queue.refuse, exact: true })
     .click();
   expect(await axeViolations(page)).toEqual([]);
 });

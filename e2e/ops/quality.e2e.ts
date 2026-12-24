@@ -13,7 +13,7 @@ import { quality as copy } from "../../apps/ops/src/content/quality.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockPlaces } from "../../apps/ops/src/content/stock-places.ts";
 import { stockViews } from "../../apps/ops/src/content/stock-views.ts";
-import { states, tables } from "../../packages/ui/words.ts";
+import { DISMISS, states, tables } from "../../packages/ui/words.ts";
 import { expectDaysNarrow } from "./period.ts";
 import { expectRowsAlike, expectTableFits, expectTotals } from "./table-fits.ts";
 
@@ -90,6 +90,7 @@ const show = (page: Page, words: string) =>
     .getByRole("radio", { name: new RegExp(`^${words}`) })
     .click();
 
+const LOT = copy.lotLabel("Essential 8x10", "BAD-0921");
 const TITLE = `${copy.number(1)} · ${copy.lotLabel("Essential 8x10", "BAD-0921")}`;
 
 test("says why a recall was refused in its drawer, and waits, saying why, with no lot to recall", async ({ page }) => {
@@ -104,7 +105,18 @@ test("says why a recall was refused in its drawer, and waits, saying why, with n
   const raising = page.getByRole("dialog", { name: copy.raise });
   await raising.getByLabel(copy.reason).fill("Supplier warned of shedding");
   await raising.getByRole("button", { name: copy.confirmRaise }).click();
-  await expect(raising.getByText(copy.errors.not_permitted, { exact: true })).toBeVisible();
+  const asking = page.getByRole("dialog", { name: copy.askRaise(LOT) });
+  await expect(asking).toBeFocused();
+  await asking.getByRole("button", { name: copy.raiseLot("BAD-0921"), exact: true }).click();
+  await expect(asking.getByText(copy.errors.not_permitted, { exact: true })).toBeVisible();
+  // Back keeps what was typed, and leaves the refusal behind.
+  await asking.getByRole("button", { name: DISMISS.back, exact: true }).click();
+  await expect(raising).toBeFocused();
+  await expect(raising.getByLabel(copy.reason)).toHaveValue("Supplier warned of shedding");
+  await raising.getByRole("button", { name: copy.confirmRaise }).click();
+  await expect(asking.getByRole("alert")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: copy.raise })).toBeFocused();
 
   await answer(page, { "GET /api/recalls": json({ ...BOOK, lots: [] }) });
   await page.reload();
@@ -130,10 +142,16 @@ test("recalls a lot with why, and shows where it is and who wears it", async ({ 
   await page.getByRole("button", { name: copy.raise }).click();
   const raising = page.getByRole("dialog", { name: copy.raise });
   await raising.getByLabel(copy.reason).fill("Supplier warned of shedding");
-  const request = page.waitForRequest((sent) => sent.url().endsWith("/api/recalls") && sent.method() === "POST");
   await raising.getByRole("button", { name: copy.confirmRaise }).click();
+  const asking = page.getByRole("dialog", { name: copy.askRaise(LOT) });
+  await expect(asking).toContainText(copy.raiseMeans);
+  await expect(asking).toContainText("Supplier warned of shedding");
+  const request = page.waitForRequest((sent) => sent.url().endsWith("/api/recalls") && sent.method() === "POST");
+  await asking.getByRole("button", { name: copy.raiseLot("BAD-0921"), exact: true }).click();
   expect((await request).postDataJSON()).toEqual({ lot_id: "lot-1", reason: "Supplier warned of shedding" });
   const detail = page.getByRole("dialog", { name: TITLE });
+  // Said over the recall it opens, which would cover the page's own message.
+  await expect(detail.getByText(copy.raisedSaid, { exact: true })).toBeVisible();
   await expect(detail).toContainText(stockPlaces.kinds.warehouse);
   await expect(detail).toContainText("Rohit Malhotra");
   await expect(detail).toContainText(copy.reach({ amount: "2 pieces", places: 1 }, 1));

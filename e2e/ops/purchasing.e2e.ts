@@ -268,7 +268,10 @@ test("lists each order, opens one, and approves it, awaiting a second approver",
   await expect(panel).toContainText(copy.order.total("Rs. 2,160", "Rs. 388.80", "Rs. 2,548.80"));
   const approved = posted(page, "/api/purchase-orders/po-1/approve");
   await panel.getByRole("button", { name: copy.order.approve }).click();
+  const asking = page.getByRole("dialog", { name: copy.order.askApprove("PO-0007") });
+  await asking.getByRole("button", { name: copy.order.approveTotal("Rs. 2,548.80"), exact: true }).click();
   await approved;
+  await expect(asking).toHaveCount(0);
   await expect(panel).toContainText(copy.awaitingSecond);
   await expect(panel.getByRole("button", { name: copy.order.secondApprove })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);

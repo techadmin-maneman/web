@@ -27,14 +27,14 @@ export const referrals = {
       // The friend did not sign off their fit.
       fit_not_signed: "Fit not signed off",
     },
-    /** A held reward released at once; or kept held, with why, as the redesign draws them. */
+    /** A held reward released at once; or refused, with why. */
     release: "Release",
-    keepHeld: "Keep held",
+    refuse: "Refuse",
     reason: {
-      label: "Why keep it held",
-      /** Beneath the box: keeping it held is the reward refused, for good, and both clients are told. */
+      label: "Why refuse",
+      /** Beneath the box: the reward is refused for good, and both clients are told. */
       final: "This refuses the reward for good, and both clients are told.",
-      confirm: "Keep it held",
+      confirm: "Refuse",
     },
     /** The board draws no empty queue. */
     empty: "Nothing held for review.",

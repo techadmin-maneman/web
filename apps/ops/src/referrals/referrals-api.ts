@@ -5,7 +5,7 @@ import { client, type PartnerTerms } from "../api.ts";
 
 export const referralsApi = {
   held: () => client.get("/api/referrals/held"),
-  /** Released, with no reason; or kept held, with one the server keeps (src/policy/decision-reasons.ts). */
+  /** Released, with no reason; or refused, with one the server keeps (src/policy/decision-reasons.ts). */
   decideReferral: (id: string, decision: "approve" | "reject", reason: string | null) =>
     client.post("/api/referrals/{id}/decision", { path: { id }, body: { decision, reason } }),
   /** A page of referrers, the busiest first: the first, or the one `cursor` names. */

@@ -1,4 +1,4 @@
-// Referrals: the grants the fraud rules held, released here in one press, or kept held, which refuses them, with a
+// Referrals: the grants the fraud rules held, released here in one press, or refused for good, with a
 // reason (docs/decisions/0048-referrals.md, src/policy/decision-reasons.ts), over every referrer's figures. The
 // partners who refer on their own code are Settings' (./Partners.tsx). Releasing a grant gives its credits.
 
@@ -38,7 +38,7 @@ import { quantity, sumOf } from "@maneman/web-kit/figures";
 
 type Choice = "approve" | "reject";
 
-/** Where a row is in its decision: waiting, asked why it is kept held, sending, or refused by the API. */
+/** Where a row is in its decision: waiting, asked why it is refused, sending, or refused by the API. */
 type Decision =
   | { readonly step: "open" }
   | { readonly step: "asking" }
@@ -81,9 +81,9 @@ function GrantHead({ grant, now }: { grant: Held; now: Date }) {
   );
 }
 
-/** Why it is kept held, asked for where Keep held stood; Cancel hands the keyboard back to it. */
-function KeepHeldReason(props: {
-  /** The grant's, so the line saying what Keep it held waits for is its own. */
+/** Why it is refused, asked for where Refuse stood; Cancel hands the keyboard back to it. */
+function RefuseReason(props: {
+  /** The grant's, so the line saying what Refuse waits for is its own. */
   readonly id: string;
   readonly reason: string;
   readonly onReason: (reason: string) => void;
@@ -133,7 +133,7 @@ function KeepHeldReason(props: {
 function HeldGrant({ grant, now, mayDecide, onDecided }: HeldGrantProps) {
   const [decision, setDecision] = useState<Decision>({ step: "open" });
   const [reason, setReason] = useState("");
-  const keepButton = useRef<HTMLButtonElement>(null);
+  const refuseButton = useRef<HTMLButtonElement>(null);
   const copy = referrals.queue;
 
   const decide = async (choice: Choice) => {
@@ -143,7 +143,7 @@ function HeldGrant({ grant, now, mayDecide, onDecided }: HeldGrantProps) {
     else setDecision({ step: "failed", code: answer.code });
   };
 
-  // Released at once, as the redesign draws it; kept held only once ops have said why.
+  // Released at once; refused only once ops have said why.
   const asking = decision.step === "asking" || (decision.step === "sending" && decision.choice === "reject");
   const sending = decision.step === "sending";
   return (
@@ -157,7 +157,7 @@ function HeldGrant({ grant, now, mayDecide, onDecided }: HeldGrantProps) {
         ))}
       </ul>
       {asking && (
-        <KeepHeldReason
+        <RefuseReason
           id={grant.id}
           reason={reason}
           onReason={setReason}
@@ -165,7 +165,7 @@ function HeldGrant({ grant, now, mayDecide, onDecided }: HeldGrantProps) {
           onKeep={() => void decide("reject")}
           onCancel={() => {
             setDecision({ step: "open" });
-            requestAnimationFrame(() => keepButton.current?.focus());
+            requestAnimationFrame(() => refuseButton.current?.focus());
           }}
         />
       )}
@@ -184,13 +184,13 @@ function HeldGrant({ grant, now, mayDecide, onDecided }: HeldGrantProps) {
             icon={ACTION_ICONS.circleX}
             variant="outline"
             size="small"
-            ref={keepButton}
+            ref={refuseButton}
             disabled={sending}
             onClick={() => {
               setDecision({ step: "asking" });
             }}
           >
-            {copy.keepHeld}
+            {copy.refuse}
           </Button>
         </div>
       )}

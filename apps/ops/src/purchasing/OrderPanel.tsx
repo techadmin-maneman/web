@@ -23,6 +23,7 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { useAccess, whoami } from "../lib/access.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { lineName, totalWords } from "./order-words.ts";
+import { OrderActs } from "./OrderActs.tsx";
 import { OrderSheet } from "./OrderSheet.tsx";
 import { ReceiveButtons, Receiving } from "./Receiving.tsx";
 import type { Order, Orders } from "./types.ts";
@@ -108,14 +109,16 @@ function CancelOrder({
   );
 }
 
-/** The steps the order can take now, and who may take them. */
+/** The order's total, the steps it can take now, and who may take them. */
 function Steps({
   order,
+  supplier,
   onAnswer,
   receive,
   children,
 }: {
   order: Order;
+  supplier: string;
   onAnswer: (answer: Answer, said: string) => void;
   /** Receiving it, beside its other steps (./Receiving.tsx). */
   receive: ReactNode;
@@ -128,34 +131,13 @@ function Steps({
   const keep = () => {
     setCancelling(false);
   };
-  const step = async (to: "approve" | "send", said: string) => {
-    onAnswer(await (to === "approve" ? purchasingApi.approveOrder(order.id) : purchasingApi.sendOrder(order.id)), said);
-  };
   const cancellable =
     ["drafted", "approved", "sent"].includes(order.state) && access.mayCall("POST /api/purchase-orders/{id}/cancel");
   return (
     <>
+      <Note>{totalWords(order.total - order.gst, order.gst, order.currency)}</Note>
       <FormActions>
-        {approvable && (
-          <Button
-            icon={ACTION_ICONS.circleCheck}
-            variant="primary"
-            size="small"
-            onClick={() => void step("approve", copy.order.approved)}
-          >
-            {order.approved_by === null ? copy.order.approve : copy.order.secondApprove}
-          </Button>
-        )}
-        {order.state === "approved" && access.mayCall("POST /api/purchase-orders/{id}/send") && (
-          <Button
-            icon={ACTION_ICONS.send}
-            variant="primary"
-            size="small"
-            onClick={() => void step("send", copy.order.sent)}
-          >
-            {copy.order.send}
-          </Button>
-        )}
+        <OrderActs order={order} supplier={supplier} approvable={approvable} onAnswer={onAnswer} />
         {receive}
         {cancellable && (
           <Button
@@ -295,10 +277,8 @@ function DeliveredTo(props: { order: Order; orders: Orders; onRead: (orders: Ord
   );
 }
 
-const titleOf = (orders: Orders, order: Order): string => {
-  const supplier = orders.suppliers.find((each) => each.id === order.supplier_id)?.name ?? order.supplier_id;
-  return `${copy.number(order.number)} · ${supplier}`;
-};
+const supplierOf = (orders: Orders, order: Order): string =>
+  orders.suppliers.find((each) => each.id === order.supplier_id)?.name ?? order.supplier_id;
 
 /** The order's own heading, by its id. */
 const HEADING = "order-panel";
@@ -332,13 +312,13 @@ export function OrderPanel({
     } else setFailure({ code: answer.code, fields: answer.fields });
   };
   return (
-    <Panel id={id} opened titleId={HEADING} title={titleOf(orders, order)}>
+    <Panel id={id} opened titleId={HEADING} title={`${copy.number(order.number)} · ${supplierOf(orders, order)}`}>
       <Standing order={order} />
       <DeliveredTo order={order} orders={orders} onRead={onRead} />
       <LinesTable orders={orders} order={order} />
-      <Note>{totalWords(order.total - order.gst, order.gst, order.currency)}</Note>
       <Steps
         order={order}
+        supplier={supplierOf(orders, order)}
         onAnswer={answered}
         receive={
           <ReceiveButtons
