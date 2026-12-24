@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { kindsApi, type Kind } from "../../apps/ops/src/call-kinds/kinds-api.ts";
 import { sendOver, type Sent } from "../../apps/ops/src/call-kinds/sending.ts";
 import { newKind } from "../../src/policy/call-kinds.ts";
-import { contractChecked } from "./contract-fetch.ts";
+import { contractChecked, notTheApi } from "./contract-fetch.ts";
 
 const did = { by: "asha@team.test", at: "2026-12-20T11:02:00.000Z" };
 const REVISION = "11111111-1111-4111-8111-000000000001";
@@ -65,7 +65,7 @@ describe("a change of a kind of call whose answer was lost", () => {
   });
 
   it("is told to be checked, not to have failed, where the kind cannot be read again either", async () => {
-    vi.stubGlobal("fetch", () => Promise.resolve(new Response("", { status: 502 })));
+    vi.stubGlobal("fetch", contractChecked("ops", notTheApi));
     expect(await retire()).toMatchObject({ ok: false, failure: { code: "unconfirmed" }, now: null, first: null });
   });
 });

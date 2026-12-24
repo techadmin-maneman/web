@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { saysFirst, sendOver } from "../../apps/ops/src/library/changing.ts";
 import { useChosenFile, type ChosenFile } from "../../apps/ops/src/library/chosen-file.ts";
 import { libraryApi, type Item } from "../../apps/ops/src/library/library-api.ts";
-import { contractChecked } from "./contract-fetch.ts";
+import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { answered, renderHook, type Rendered } from "./render-hook.ts";
 
 const ARJUN = "arjun.rao@maneman.test";
@@ -150,9 +150,9 @@ describe("a change of an item that moved on since it was read", () => {
 
   it.each([
     ["failed", () => refusal(500, "internal_error")],
-    ["had no code of ours", () => new Response("", { status: 502 })],
+    ["had no code of ours", notTheApi],
   ])("may have been made where its answer %s, so it is not said to have failed", async (_, answer) => {
-    vi.stubGlobal("fetch", () => Promise.resolve(answer()));
+    vi.stubGlobal("fetch", contractChecked("ops", answer));
     expect(await replace()).toMatchObject({ ok: false, failure: { code: "unconfirmed" }, now: null, first: null });
   });
 });

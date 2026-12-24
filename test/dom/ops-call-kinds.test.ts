@@ -15,7 +15,7 @@ import { said } from "../../apps/ops/src/content/said.ts";
 import { MEDIA } from "../../packages/brand/breakpoints.ts";
 import { CLOSE } from "../../packages/ui/words.ts";
 import { changesBetween, newKind, type CallKindShape } from "../../src/policy/call-kinds.ts";
-import { contractChecked } from "./contract-fetch.ts";
+import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
 
@@ -48,19 +48,20 @@ beforeEach(() => {
   [sent, isLost, isCodeless, reads] = [[], false, false, 0];
   page = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
-  const api = contractChecked("ops", (url: string, init?: RequestInit) => {
-    if (url.endsWith("/api/whoami")) return Promise.reject(new TypeError("not asked here"));
-    if (init?.method !== "POST") {
-      reads += 1;
-      return Promise.resolve(Response.json(LIST));
-    }
-    sent.push(JSON.parse(typeof init.body === "string" ? init.body : "{}"));
-    if (isLost) return Promise.reject(new TypeError("the answer was lost"));
-    const error = { code: "invalid_request", request_id: "r-1", fields: ["name.twice"] };
-    return Promise.resolve(Response.json({ error }, { status: 400 }));
-  });
-  vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
-    isCodeless && init?.method === "POST" ? Promise.resolve(new Response("", { status: 502 })) : api(url, init),
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", (url: string, init?: RequestInit) => {
+      if (url.endsWith("/api/whoami")) return Promise.reject(new TypeError("not asked here"));
+      if (init?.method !== "POST") {
+        reads += 1;
+        return Promise.resolve(Response.json(LIST));
+      }
+      sent.push(JSON.parse(typeof init.body === "string" ? init.body : "{}"));
+      if (isCodeless) return Promise.resolve(notTheApi());
+      if (isLost) return Promise.reject(new TypeError("the answer was lost"));
+      const error = { code: "invalid_request", request_id: "r-1", fields: ["name.twice"] };
+      return Promise.resolve(Response.json({ error }, { status: 400 }));
+    }),
   );
 });
 afterEach(() => {
