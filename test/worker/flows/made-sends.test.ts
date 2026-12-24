@@ -30,8 +30,8 @@ const run = (sql: string, ...values: unknown[]) =>
   env.DB.prepare(sql)
     .bind(...values)
     .run();
-const looks = async (now = NOW) => {
-  const pass = passOf({ db: env.DB, now, log: createLogger(), hours: 18, figures: FIGURES });
+const looks = async (now = NOW, figures = FIGURES) => {
+  const pass = passOf({ db: env.DB, now, log: createLogger(), hours: 18, figures });
   return (await serveMadeFlows(env.DB, () => Promise.resolve(pass), await madeSources(env.DB))).messages;
 };
 
@@ -571,25 +571,28 @@ describe("the day's limit of promotional messages", () => {
 
   it("counts one still waiting from the day before, and the day it went as its day", async () => {
     const midnight = 6 * HOUR;
+    // No hours hold them here, so that the day turns between two looks (./promotion-hours.test.ts has the hours).
+    const allDay = { ...FIGURES, promotionTimes: { opens: 0, closes: 24 * HOUR } };
+    const looksAt = (minute: number) => looks(later(minute), allDay);
     await aFlow("one", "number_left", await passed(promotional()));
     await aLead(CLIENT, { source: "form", created_at: later(midnight - 6).toISOString() });
-    await looks(later(midnight - 5));
+    await looksAt(midnight - 5);
     await aFlow("two", "number_left", "own_patch_nudge_v1");
-    await looks(later(midnight + 1));
+    await looksAt(midnight + 1);
     expect(await written()).toEqual(["flow_message"]);
     // Held, not dropped: the one before may never go, and then this one has its place.
     await run("UPDATE outbound_messages SET state = 'failed'");
-    await looks(later(midnight + 2));
+    await looksAt(midnight + 2);
     expect(await written()).toEqual(["flow_message", "own_patch_nudge"]);
     await run("DELETE FROM outbound_messages WHERE kind = 'own_patch_nudge'");
     await run("UPDATE outbound_messages SET state = 'sent', sent_at = ?1", later(midnight + 2).toISOString());
     await aFlow("three", "number_left", "own_patch_nudge_v1");
-    await looks(later(midnight + 3));
+    await looksAt(midnight + 3);
     expect(await written()).toEqual(["flow_message"]);
     // The next day has its own place.
     await aFlow("four", "number_left", "own_patch_nudge_v1");
     await run("UPDATE outbound_messages SET sent_at = ?1", later(midnight - 1).toISOString());
-    await looks(later(midnight + 4));
+    await looksAt(midnight + 4);
     expect(await written()).toEqual(["flow_message", "own_patch_nudge"]);
   });
 
