@@ -10,6 +10,7 @@ import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flow
 import { moveTold } from "../../../src/domain/flows/moving.ts";
 import { switchFlow } from "../../../src/domain/flows/switching.ts";
 import { passOf } from "../../../src/domain/flows/timed.ts";
+import { callLines } from "../../../src/domain/timeline/call-lines.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { ENGINE } from "../../../src/policy/flows.ts";
@@ -218,6 +219,44 @@ it("is asked about anew where the visit is moved, and comes to not called", asyn
   expect(line.asked).toEqual([]);
   expect(await theStep()).toEqual({ state: "done", result: "not_called" });
   expect(await heard()).toEqual([{ step: "thanks", result: "sent" }]);
+});
+
+it("is asked about anew where the visit is moved once its check has ended their run", async () => {
+  const ahead = { id: "day_before", kind: "wait", until: { before: "visit", by: { days: 1 } }, next: "first" };
+  const spoke = { ...asked, paths: [{ when: [{ step: "first", result: "done" }], next: "thanks" }] };
+  await aFlow({
+    starts: [{ event: "visit_booked", often: "once_a_person" }],
+    steps: [ahead, { ...first, next: "asked" }, spoke, thanks, quiet, end],
+  });
+  await aTechnician({ id: "t1" });
+  const visit = { id: "visit-1", person_id: PERSON, type: "service", status: "scheduled" } as const;
+  const starts = { window_start: after(DAY + 210).toISOString(), first_seen_at: after(-1).toISOString() };
+  await aVisit({ ...visit, ...starts, technician_id: "t1" });
+  for (const at of [0, DAY + 1, DAY + 2]) await minute(at);
+  expect(await theStep()).toEqual({ state: "done", result: "not_called" });
+  expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM flow_runs WHERE ended_at IS NULL").first("n")).toBe(0);
+  await run("UPDATE appointments SET window_start = ?1", after(5 * DAY + 210).toISOString());
+  for (const at of [DAY + 3, DAY + 4, 4 * DAY]) await minute(at);
+  const { results } = await env.DB.prepare("SELECT outcome FROM call_asks ORDER BY asked_at").all();
+  expect(results).toEqual([{ outcome: "passed" }, { outcome: null }]);
+  expect(await heard()).toEqual([]);
+  expect(line.asked).toEqual([]);
+});
+
+it("tells of the try that rang, and when, where the provider refuses the next", async () => {
+  await aFlow({ steps: [{ ...first, next: "asked" }, asked, thanks, quiet, end] });
+  await minute(0);
+  await says("call", 1);
+  await minute(2);
+  line.ends(`${await idOfCall()}.1`, { result: "voicemail", seconds: 20, note: "Reached a voicemail" });
+  await minute(5);
+  const told = { at: after(5).toISOString(), result: "voicemail", seconds: 20, text: "Reached a voicemail" };
+  line.answers = "refused";
+  await minute(126);
+  expect(await env.DB.prepare("SELECT state, tries FROM calls").first()).toEqual({ state: "ended", tries: 2 });
+  expect(await callLines(env.DB, PERSON)).toMatchObject([told]);
+  await minute(127);
+  expect(await theStep()).toEqual({ state: "done", result: "voicemail" });
 });
 
 it("hears nothing that says we rang where a reply takes them straight to the call's own check", async () => {

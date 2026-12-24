@@ -77,7 +77,7 @@ it("is never rung on Don't call, and hears nothing that says we tried", async ()
   for (const at of [2, 3, 4]) await minute(at);
   expect(line.asked).toEqual([]);
   expect(await theCall()).toMatchObject({ state: "dropped", tries: 0 });
-  expect(await ended()).toBe("left");
+  expect(await ended()).toBe("done");
   expect((await env.DB.prepare("SELECT 1 FROM outbound_messages").all()).results).toEqual([]);
 });
 

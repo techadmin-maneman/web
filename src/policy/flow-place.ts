@@ -363,7 +363,8 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reac
     if (isBranch(step)) {
       const way = wayOf(flow, step, run, at);
       if (way === "waits") return stop();
-      if (way === "ends") return stop({ step: null, left: null, ended: "left" });
+      // Come to its end, not taken out of: a visit moved since may still bring them back to the call.
+      if (way === "ends") return stop({ step: null, left: null, ended: "done" });
       id = way.next;
       continue;
     }

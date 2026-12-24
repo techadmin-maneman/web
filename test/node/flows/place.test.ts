@@ -378,7 +378,7 @@ describe("a call at a place", () => {
         says("write", "end"),
         says("tried", "end"),
       );
-      const ends = { step: null, open: null, ended: "left" };
+      const ends = { step: null, open: null, ended: "done" };
       expect(stands(at("day"), { steps, now: later(1600), done: not("first") })).toEqual(ends);
       expect(stands(at("first"), { now: later(61), done: not("first") })).toEqual(ends);
     });
@@ -388,7 +388,7 @@ describe("a call at a place", () => {
       const steps = stepsOf({ ...asked, id: "day", paths: [own] }, says("write", "end"), says("tried", "end"));
       const place = { steps, now: later(61), done: not("first") };
       expect(stands(at("first"), { ...place, facts: ["own_patch"] })).toMatchObject({ step: "write", ended: null });
-      expect(stands(at("first"), place)).toMatchObject({ step: null, ended: "left" });
+      expect(stands(at("first"), place)).toMatchObject({ step: null, ended: "done" });
     });
 
     describe("as a fall-off took them off the call before anybody rang", () => {
@@ -420,7 +420,7 @@ describe("a call at a place", () => {
           step.id === "first" ? { ...step, next: "heard" } : step,
         );
         const place = { steps, now, done: not("first") };
-        expect(stands(at("tried"), place)).toEqual({ step: null, open: null, ended: "left" });
+        expect(stands(at("tried"), place)).toEqual({ step: null, open: null, ended: "done" });
       });
     });
 
@@ -468,10 +468,10 @@ describe("a call at a place", () => {
       const steps = stepsOf(says("day", "heard"), heard, pause, says("tried", "end"));
       const gone = { steps, now: later(3000), done: { ...not("first"), day: ["sent", later(2900)] as const } };
       for (const place of ["day", "heard"])
-        expect(stands(at(place), gone)).toEqual({ step: null, open: null, ended: "left" });
+        expect(stands(at(place), gone)).toEqual({ step: null, open: null, ended: "done" });
       const waits = { ...pause, id: "wait", until: { after: "trigger", by: { days: 3 } }, next: "tried" };
       const slow = stepsOf(says("day", "heard"), { ...heard, otherwise: "wait" }, pause, waits, says("tried", "end"));
-      expect(stands(at("day"), { ...gone, steps: slow })).toEqual({ step: null, open: null, ended: "left" });
+      expect(stands(at("day"), { ...gone, steps: slow })).toEqual({ step: null, open: null, ended: "done" });
     });
 
     it("waits at a check of the call until what it came to is known, for one a fall-off brings there", () => {
