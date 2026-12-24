@@ -109,6 +109,13 @@
   width: 100%;
 }
 
+/* What a box's choice means, between it and the next box, as a field's hint reads. */
+.boxes > .hint {
+  margin-top: var(--sp-8);
+  color: var(--ui-text-muted);
+  font-size: var(--fs-14);
+}
+
 .pair {
   display: flex;
   align-items: center;

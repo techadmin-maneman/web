@@ -148,7 +148,7 @@ function StartRow({ page: { flow, editing }, flows, at }: StartsProps & { readon
             taken={taken}
             inRow
           />
-          {too(draft.start.event) !== undefined && <span className={styles.sub}>{too(draft.start.event)}</span>}
+          {too(draft.start.event) !== undefined && <span className={styles.hint}>{too(draft.start.event)}</span>}
           <OftenBox control={{ "aria-label": copy.often }} draft={draft} onDraft={type} />
         </span>
       )}

@@ -1,6 +1,7 @@
 // The other flows that start from the same thing as one about to go live, and whether each stays on: asked where it is
 // published (./PublishDrawer.tsx) or switched on (./SwitchFlow.tsx), and written with it (docs/decisions/0436-flows-as-data.md).
 
+import { classes } from "@maneman/ui/classes";
 import { Field } from "@maneman/ui/Field";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { Segmented } from "@maneman/ui/Segmented";
@@ -127,7 +128,7 @@ function SharedStarts({ shared, ...rest }: RowsProps) {
         const these = shared.filter((each) => alsoWords(each) === words);
         const locked = these.filter(({ isAsked }) => !isAsked);
         return (
-          <section key={words} className={form.group}>
+          <section key={words} className={classes(form.group, publish.also)}>
             <h3 className={form.ruleTitle}>{copy.also(words, these.length)}</h3>
             {these
               .filter(({ isAsked }) => isAsked)
