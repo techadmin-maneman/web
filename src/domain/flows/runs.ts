@@ -6,9 +6,9 @@ import type { MessageKind } from "../../config/message-kinds.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import { NOTHING_CAME } from "../../policy/flow-walk.ts";
 import { ENGINE_BEFORE, type FlowDefinition, type FlowStep } from "../../policy/flows.ts";
-import { promotionsSince, promotionsSql } from "../messages/promotions.ts";
 import { PERSON_LIMITS } from "../../policy/person-limits.ts";
 import { queueFlowMessages } from "../messages/queued-messages.ts";
+import { promotionsSince, promotionsSql } from "./promotions.ts";
 import { NO_PLACE, placeSet, stepOf, versionOf } from "./run-places.ts";
 
 export { leftOf, NO_PLACE, placeSet, stepOf, versionOf } from "./run-places.ts";

@@ -31,7 +31,7 @@ import { owed, unsettled } from "../../../src/domain/money/refunds-owed.ts";
 import { attributionStatements } from "../../../src/domain/merging/merge-attribution.ts";
 import { endStatements, moveStatements, upkeepStatements } from "../../../src/domain/merging/merge-records.ts";
 import { openRuns } from "../../../src/domain/flows/open-runs.ts";
-import { placeSet, stepOf } from "../../../src/domain/flows/runs.ts";
+import { NO_PLACE, placeSet, stepOf } from "../../../src/domain/flows/run-places.ts";
 import { figuresOf, serveTimed } from "../../../src/domain/flows/timed.ts";
 import { hasHairQuestionsSql } from "../../../src/domain/clients/hair-profiles.ts";
 import { notAClientSql, onlyWroteSql } from "../../../src/domain/clients/not-a-client.ts";
@@ -384,6 +384,9 @@ const FRAGMENTS: Readonly<Record<string, (...names: never[]) => string>> = {
   wroteSince,
 };
 
+/** The SQL constants a file imports, by name: those it declares are read where they stand. */
+const IMPORTED = new Map<string, string>(Object.entries({ NO_PLACE }));
+
 /** A status set a fragment is handed, by its name in src/config/statuses.ts. */
 const STATUS_SETS = new Map<string, unknown>(Object.entries(STATUSES));
 
@@ -396,7 +399,7 @@ function statementsIn(file: string): Statement[] {
   const textOf = (node: ts.Node | undefined): string | null => {
     if (node === undefined) return null;
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
-    if (ts.isIdentifier(node)) return textOf(constants.get(node.text));
+    if (ts.isIdentifier(node)) return textOf(constants.get(node.text)) ?? IMPORTED.get(node.text) ?? null;
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
       const fragment = FRAGMENTS[node.expression.text];
       // A name passed at run time, as `now`, plans the same as a parameter.

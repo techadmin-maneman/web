@@ -1,5 +1,5 @@
 // A message ops wrote in a flow ops made, through to the send (src/domain/flows/still-goes.ts), and held to the day's limit
-// of promotional ones (src/domain/messages/promotions.ts). Everyone is made up. NOW is Monday 21 September 2026, 6 pm in
+// of promotional ones (src/domain/flows/promotions.ts). Everyone is made up. NOW is Monday 21 September 2026, 6 pm in
 // India.
 
 import { env } from "cloudflare:workers";

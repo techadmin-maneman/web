@@ -4,7 +4,7 @@
 
 import { indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { UNDER_LAUNCHES } from "../../policy/timed-messages.ts";
-import { versionOf } from "../flows/run-places.ts";
+import { versionOf } from "./run-places.ts";
 
 /** Those a flow's step sends, with the one that goes at once, whatever went before it. */
 const PROMOTIONAL = [...UNDER_LAUNCHES, "own_patch_welcome"].map((kind) => `'${kind}'`).join(", ");
