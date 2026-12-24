@@ -88,7 +88,7 @@ owns its kind sees the score and can review it. A change to a kind or the librar
   due, their hair profile except skin and allergies, money (amount due, their last payment, what they bought; never a card or bank detail; the agent may say what is due and when they last paid, answer 14, and never a patch's price), staff notes, and
   their last 50 chat messages that are not from "system". Each kind sends only its own picks; a test fails a kind that names a detail not on the list.
 - **The step's words still belong to the flow** (22 December 2026, answer 2): the script ops wrote for that step goes to the agent as this call's purpose.
-- **What somebody calling us is told** is settled with the pull request that answers calls. An unknown number is treated as a new lead.
+- **A call to us from an unknown number** is treated as a new lead's.
 - The checks before a call stay where they are, and run again as each call is claimed.
 
 ### After each call
@@ -120,8 +120,7 @@ owns its kind sees the score and can review it. A change to a kind or the librar
 
 ### Calls made to us (answer 5)
 
-- **The main line is forwarded to a number linked to the incoming agent,** which looks the caller up by number before it speaks (the provider gives it three
-  seconds).
+- **The main line is forwarded to a number linked to the incoming agent.** The rest is written with the pull request that answers calls.
 - **Kept like a placed call,** marked as made to us, on the person's Timeline, a new lead made where the number is new and they spoke, and a task for Care where
   they asked for a person or reported a problem with their patch.
 
@@ -167,12 +166,12 @@ Each with a suggestion, all on 24 December 2026.
 8. Which chats? Options: 1. The last 20 messages from the past 30 days (suggested); 2. A summary, which needs an AI provider of our own; 3. Something else.
    **Answer:** "chat - ~50 non-system chats"
 9. May an agent say a price from the library? Options: 1. Background only (suggested); 2. When asked; 3. Something else. **Answer:** "Ok with your choices"
-10. What may be said to someone calling us? **Answer:** settled with the pull request that answers calls.
+10. Kept for the pull request that answers calls.
 11. Said back: each kind of call has its own agent, set up and approved on the console with its fields, the person's details it is told and its reviewing team;
     a private knowledge library on the console feeds every agent and syncs by itself; every call is scored and reviewed by its team, a change is scored on
     staging before production, and each kind has a weekly view; agents book on the call, and the main line is forwarded to the incoming agent. Is that right?
     **Answer:** "yes that's what has to be built"
-12. How is somebody calling us greeted? **Answer:** settled with the pull request that answers calls.
+12. Kept for the pull request that answers calls.
 13. Where is a change tried first? Options: 1. On production, as a version saved but not live, with a scored call to a staff phone (suggested: a kind edited on
     production never reaches staging, whose database is its own); 2. On staging. **Answer:** "production"
 14. May the agent tell someone how much they owe and when they last paid? Options: 1. Yes, never a patch's price (suggested); 2. No. **Answer:** "yes"
