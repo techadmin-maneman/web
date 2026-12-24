@@ -150,7 +150,9 @@ describe("words about to be approved", () => {
     "2 hours from now",
     "दो घंटे के भीतर",
     "डेढ़ घंटे में",
+    "डेढ घंटे में",
     "ढाई घंटे में",
+    "ढ़ाई घंटे में",
   ])("are denied four hours before a visit where they count two or so, and let be two hours before: %s", (word) => {
     expect(denied(hoursBefore(4), `${word}, see you.`)).toMatchObject({ word: word.normalize("NFC") });
     expect(denied(hoursBefore(2), `${word}, see you.`)).toBeNull();
