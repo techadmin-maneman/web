@@ -1,21 +1,18 @@
 // The language a WhatsApp message goes in (docs/decisions/0377-messages-in-hindi.md): Hindi for someone who chose it from
-// the menu, up to the end of their consultation, and English for everyone else.
+// the menu, and English for everyone else.
 
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
 import { hindiParams, type HindiParams } from "../../policy/hindi-messages.ts";
 import { numbersOfSql } from "../../lib/second-numbers.ts";
 
-/** Whether they chose Hindi, in the chat they last wrote in, and no visit of theirs is past the consultation: a fit, or what follows one. */
+/** Whether they chose Hindi, in the chat they last wrote in. */
 export async function readsHindi(db: D1Database, personId: string): Promise<boolean> {
   const chose = await db
     .prepare(
       `SELECT 1 FROM people p
        WHERE p.id = ?1
          AND (SELECT c.language FROM conversations c WHERE c.mobile_e164 IN ${numbersOfSql("p.id")} AND c.language IS NOT NULL
-                ORDER BY c.last_inbound_at DESC LIMIT 1) = 'hi'
-         AND NOT EXISTS (
-           SELECT 1 FROM appointments a WHERE a.person_id = p.id AND a.deleted_at IS NULL AND a.status <> 'cancelled'
-             AND (a.one_visit = 'fitted' OR (a.type <> 'consultation' AND a.one_visit IS NULL)))`,
+                ORDER BY c.last_inbound_at DESC LIMIT 1) = 'hi'`,
     )
     .bind(personId)
     .first();

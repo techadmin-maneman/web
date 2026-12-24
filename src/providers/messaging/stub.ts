@@ -29,10 +29,10 @@ export function createStubMessaging(log: Logger): MessagingProvider {
       });
       return Promise.resolve({ ok: true, providerMessageId: `stub-${crypto.randomUUID()}` });
     },
-    send: ({ template, params, form, media, stopLink, wording, appLink }) => {
+    send: ({ template, params, form, media, stopLink, appLink }) => {
       const filled = isOwnMessage(template)
         ? form && approvedParams(form, params)
-        : renderWithStopLink(template, params, { stopLink, wording, appLink });
+        : renderWithStopLink(template, params, { stopLink, appLink });
       if (filled === undefined || filled === null) {
         return Promise.resolve({ ok: false, transient: false, detail: `template ${template} is missing a param` });
       }

@@ -136,6 +136,7 @@ describe("a recall", () => {
     expect(await composeRecallNotice(env.DB, raised.id, PERSON)).toEqual({
       template: "recall_notice_v2",
       params: ["Rohit"],
+      hindi: {},
     });
 
     const board = await (

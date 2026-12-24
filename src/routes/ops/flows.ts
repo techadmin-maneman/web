@@ -14,7 +14,9 @@ import { FIRST_PUBLISH, firstPublishes, type FirstPublish } from "../../domain/f
 import { changesIn, flowInFull, listFlows, settingValues, type Flow } from "../../domain/flows/flows.ts";
 import { mayCopy } from "../../domain/flows/making.ts";
 import { stepMessages } from "../../domain/flows/step-messages.ts";
+import { wordingStandings } from "../../domain/messages/wordings.ts";
 import { FLOW_EVENTS, FlowDefinition, StepLocks } from "../../policy/flows.ts";
+import { mostPressing, WORDING_STANDINGS, type WordingStanding } from "../../policy/wording-standings.ts";
 import { DraftStateSchema, StepMessageSchema } from "./flows.schemas.ts";
 
 const ProblemsSchema = z.array(z.string()).openapi({
@@ -51,6 +53,9 @@ const FlowSummarySchema = z
     messages: z.array(z.string()).openapi({ description: "The message each step sends, in the order of the steps." }),
     calls: z.number().int().openapi({ description: "How many of its steps call the client." }),
     awaiting: z.number().int().openapi({ description: "How many of its messages WhatsApp has not approved." }),
+    new_words: z.union([z.enum(WORDING_STANDINGS), z.null()]).openapi({
+      description: "Where its messages' new words stand, the most pressing of them; null where none has any.",
+    }),
     version: z.union([z.number().int(), z.null()]).openapi({ description: "The version in force, if any." }),
     ...publishedFields,
     made: z.boolean().openapi({ description: "Whether ops made it, rather than a release." }),
@@ -262,10 +267,20 @@ const deleteRoute = opsRoute({
 
 const shownOf = ({ in_force, draft }: Flow): FlowDefinition | null => (in_force ?? draft)?.definition ?? null;
 
-function summaryOf(flow: Flow, unapproved: ReadonlySet<string>, first: FirstPublish | null) {
+interface Standings {
+  readonly unapproved: ReadonlySet<string>;
+  readonly newWords: ReadonlyMap<string, WordingStanding>;
+  readonly firsts: ReadonlyMap<string, FirstPublish>;
+}
+
+function summaryOf(flow: Flow, { unapproved, newWords, firsts }: Standings) {
   const { id, name, on, locked, in_force, draft, problems, in_it, made } = flow;
   const definition = shownOf(flow);
   const messages = definition?.steps.flatMap((step) => (step.kind === "message" ? [step.template] : [])) ?? [];
+  // One switched off waits on nobody: its card says nothing of its new words, and publishing asks nothing of them.
+  const going = definition?.steps.flatMap((step) =>
+    step.kind === "message" && step.off !== true ? [step.template] : [],
+  );
   return {
     id,
     name,
@@ -277,13 +292,14 @@ function summaryOf(flow: Flow, unapproved: ReadonlySet<string>, first: FirstPubl
     only_for: definition?.only_for ?? [],
     messages,
     awaiting: messages.filter((template) => unapproved.has(template)).length,
+    new_words: mostPressing((going ?? []).flatMap((template) => newWords.get(template) ?? [])),
     calls: definition?.steps.filter(({ kind }) => kind === "call").length ?? 0,
     version: in_force?.version ?? null,
     published_at: in_force?.published_at ?? null,
     published_by: in_force?.published_by ?? null,
     made,
     copyable: mayCopy(flow),
-    first_publish: first,
+    first_publish: firsts.get(id) ?? null,
     draft: draft?.version ?? null,
     draft_changes: changesIn(flow),
   };
@@ -356,15 +372,14 @@ export function registerOpsFlows(app: App): void {
 
   app.openapi(listRoute, async (c) => {
     const flows = await listFlows(c.env.DB, c.var.deps.now(), c.var.log);
-    const [said, first] = await Promise.all([
-      stepMessages(
-        c.env.DB,
-        flows.flatMap((flow) => shownOf(flow) ?? []),
-      ),
+    const definitions = flows.flatMap((flow) => shownOf(flow) ?? []);
+    const [{ messages: said }, newWords, firsts] = await Promise.all([
+      stepMessages(c.env.DB, definitions),
+      wordingStandings(c.env.DB),
       firstPublishes(c.env.DB, flows, () => settingValues(c.env.DB)),
     ]);
     const unapproved = new Set(said.flatMap(({ template, approved }) => (approved ? [] : [template])));
-    return c.json({ flows: flows.map((flow) => summaryOf(flow, unapproved, first.get(flow.id) ?? null)) }, 200);
+    return c.json({ flows: flows.map((flow) => summaryOf(flow, { unapproved, newWords, firsts })) }, 200);
   });
 
   app.openapi(flowRoute, async (c) => {

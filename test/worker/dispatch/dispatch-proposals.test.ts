@@ -113,6 +113,13 @@ describe("a move to another day ops ask the client to confirm", () => {
       template: "move_proposed_v1",
       // The morning's first start, and the arrival window after it.
       params: ["Rohit", "service visit", "Tue 22 Sep", "Wed 23 Sep", "9–9:30 am", "your technician"],
+      hindi: {
+        2: "सर्विस अपॉइंटमेंट",
+        3: "मंगल 22 सितंबर",
+        4: "बुध 23 सितंबर",
+        5: "सुबह 9 से 9:30",
+        6: "आपके टेक्नीशियन",
+      },
     });
   });
 

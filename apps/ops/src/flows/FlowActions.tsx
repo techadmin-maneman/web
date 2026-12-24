@@ -212,6 +212,7 @@ export function FlowActions({ flow, reread }: { flow: Flow; reread: () => Promis
           isMoved={isMoved}
           busy={busy}
           refusal={refusal}
+          reread={reread}
           onPublish={() => {
             publish(mark);
           }}

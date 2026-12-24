@@ -2,8 +2,9 @@
 // params in our order (src/config/message-templates.ts), which each approved template puts in its own. Every name and
 // number is made up.
 
-import { approvedTemplate, inForce, type TemplateForm } from "../../config/approved-templates.ts";
+import { inForce, type TemplateForm } from "../../config/approved-templates.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
+import type { VisitType } from "../../config/visit-types.ts";
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
 import { isOwnMessage, OWN_DETAILS, type WordedMessage } from "../../policy/own-messages.ts";
 import { hindiParams, hindiVisitParams } from "../../policy/hindi-messages.ts";
@@ -133,23 +134,51 @@ const NAMES: Partial<Record<TemplateName, readonly string[]>> = {
   own_patch_care_v1: ["first name", "link"],
 };
 
-/** A visit's params in Hindi, which says one up to the consultation alone. */
-const HINDI_VISIT = hindiParams({
-  params: withVisit({ 2: "demo" }),
-  hindi: hindiVisitParams({
-    oneVisit: false,
-    date: "2026-09-24",
-    hours: { start: "11:30", end: "12:00" },
-  }),
-});
+/** A visit's params in Hindi. */
+const hindiVisitOf = (type: VisitType): readonly string[] =>
+  hindiParams({
+    params: VISIT,
+    hindi: hindiVisitParams({
+      type,
+      oneVisit: false,
+      date: "2026-09-24",
+      hours: { start: "11:30", end: "12:00" },
+    }),
+  });
+const HINDI_VISIT = hindiVisitOf("service");
+const HINDI_DEMO = hindiVisitOf("consultation");
 
 /** The order's number and its sum are the English's. */
 const HINDI_CUSTOM_ORDER = HINDI_VISIT.map((value, index) =>
   index === 1 || index === 5 ? (CUSTOM_ORDER[index] ?? value) : value,
 );
 
-/** Each Hindi template's samples that differ from a visit's, or from the English. */
+/** A hair patch's receipt or refund: its name and its sum are the English's. */
+const HINDI_HAIR_PATCH = HINDI_VISIT.with(1, "Mane Man Essential हेयर पैच").with(5, "Rs. 25,000");
+
+const HINDI_REFERRAL = ["Rohit", "Karan", "3 सर्विस विज़िट", "31 दिसंबर 2026", "3 सर्विस विज़िट"] as const;
+
+/** A payment link says what it pays for as it was when the link was made, in English. */
+const hindiPayLink = (amount: string, what: string): readonly string[] =>
+  payLink(amount, what).map((value, index) => (index === 3 ? "गुरु 24 सितंबर, शाम 6" : value));
+
+/** Each Hindi template's samples that differ from the English, where its params are not a service visit's. */
 const HINDI_SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
+  consultation_booked_v1: HINDI_DEMO,
+  consultation_booked_v2: HINDI_DEMO,
+  consultation_exists_v2: HINDI_DEMO,
+  consultation_soon_v1: HINDI_DEMO,
+  visit_reminder_questions_v1: HINDI_DEMO,
+  link_paid_v1: HINDI_HAIR_PATCH,
+  fit_refunded_v1: HINDI_HAIR_PATCH,
+  payment_link_v1: hindiPayLink("Rs. 2,000", "service visit"),
+  advance_link_v1: hindiPayLink("Rs. 5,000", "Essential fit"),
+  friend_fitted_v2: HINDI_REFERRAL,
+  friend_fitted_each_v1: HINDI_REFERRAL,
+  friend_fitted_yours_v1: HINDI_REFERRAL,
+  friend_fitted_thanks_v1: HINDI_REFERRAL,
+  friend_credited_v2: ["Karan", "3 सर्विस विज़िट", "31 दिसंबर 2026"],
+  credits_expiring_v2: ["Rohit", "2 सर्विस विज़िट", "31 दिसंबर 2026"],
   move_proposed_v1: ["Rohit", "डेमो", "गुरु 24 सितंबर", "शुक्र 25 सितंबर", "सुबह 11:30 से दोपहर 12", "आपके टेक्नीशियन"],
   waitlist_listed_v1: ["Rohit", "फ़रीदाबाद"],
   waitlist_listed_alert_v1: ["Rohit", "फ़रीदाबाद"],
@@ -157,26 +186,20 @@ const HINDI_SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
   launch_alert_v2: ["Rohit", "फ़रीदाबाद", "https://maneman.in/book"],
   custom_order_paid_v1: HINDI_CUSTOM_ORDER,
   custom_order_refunded_v1: HINDI_CUSTOM_ORDER,
-  tryon_result_v1: SAMPLES.tryon_result_v1,
-  tryon_result_v2: SAMPLES.tryon_result_v2,
-  address_not_served_v3: SAMPLES.address_not_served_v3,
 };
 
-/** The template's samples, in our params' order. */
+/** The template's samples, in our params' order: in Hindi the English ones, where they are names, sums and links. */
 export const samplesOf = (name: TemplateName, language: ChatLanguage): readonly string[] =>
-  language === "hi" ? (HINDI_SAMPLES[name] ?? HINDI_VISIT) : (SAMPLES[name] ?? VISIT);
+  language === "hi" ? (HINDI_SAMPLES[name] ?? SAMPLES[name] ?? HINDI_VISIT) : (SAMPLES[name] ?? VISIT);
 
 const LINK = "https://maneman.in/book";
 /** What the details of a message ops wrote might say, and what ops call them, by their numbers (OWN_DETAILS). */
 const OWN_SAMPLES = { en: ["Rohit", "Thu 24 Sep", LINK], hi: ["Rohit", "गुरु 24 सितंबर", LINK] } as const;
 const OWN_NAMES = Object.keys(OWN_DETAILS).map((name) => name.replaceAll("_", " "));
 
-/** The samples of a message's new words: the English ones in both languages where the code has no Hindi of it. */
-export function wordedSamplesOf(message: WordedMessage, language: ChatLanguage): readonly string[] {
-  if (isOwnMessage(message)) return OWN_SAMPLES[language];
-  const known = inForce(message);
-  return samplesOf(known, approvedTemplate(known, language) === null ? "en" : language);
-}
+/** The samples of a message's words, as the version of it in force has them. */
+export const wordedSamplesOf = (message: WordedMessage, language: ChatLanguage): readonly string[] =>
+  isOwnMessage(message) ? OWN_SAMPLES[language] : samplesOf(inForce(message), language);
 
 /** A detail a message's words say, by its number in them: what ops call it, and what it might say in each language. */
 export interface Detail {

@@ -15,6 +15,7 @@ import { failedUniqueOn } from "../../lib/d1-errors.ts";
 import { MANUAL_MARK, UPI_MARK } from "../../policy/upi.ts";
 import { queueMessageWhere } from "../messages/queued-messages.ts";
 import type { Composed } from "../messages/visit-message-text.ts";
+import { hindiVisit } from "../../policy/hindi-messages.ts";
 
 export type UpiRecorded =
   | { readonly kind: "recorded"; readonly paymentId: string }
@@ -158,5 +159,6 @@ export async function composeUpiReceived(db: D1Database, paymentId: string, pers
       rupees(paid.amount),
       paid.reference,
     ],
+    hindi: { 2: hindiVisit(paid.type) },
   };
 }

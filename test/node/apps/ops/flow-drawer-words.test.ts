@@ -17,6 +17,7 @@ import {
   pathLine,
   placesIn,
   thenWords,
+  untrueNote,
   watchedWords,
 } from "../../../../apps/ops/src/flows/drawer-words.ts";
 import {
@@ -289,10 +290,31 @@ describe("the drawers of a flow", () => {
     expect(note("arrived", { arrived: "all" })).toBe("Locked: a no-show ruling relies on this message.");
     expect(note("in_time", { in_time: "all" })).toBe("Locked: a message that goes at once depends on it.");
     expect(note("at_gate", { at_gate: "place" })).toBe("Goes the moment it happens, so its time and place are locked.");
-    expect(note("arrived", {})).toBeNull();
-    expect(note("evening_before", {})).toBe("Locked: the message after it says when it goes.");
-    expect(note("soon", {})).toBe("Its words say when it goes, so its time is locked.");
+    expect(note("soon", {})).toBeNull();
+    expect(note("evening_before", {})).toBeNull();
     expect(note("soon", {}, true)).toBe("Everything in Visit day is locked.");
     expect(note("soon", null)).toBe("Everything in Visit day is locked.");
+  });
+
+  it("say on a wait which messages it makes untrue, and on no other", () => {
+    const untrue = (step: string) => ({ check: "untrue", step, word: "tomorrow", wait: "evening_before" }) as const;
+    const { definition } = flowRead("day");
+    const note = (steps: readonly string[], wait = "evening_before") =>
+      untrueNote({ ...flowRead("day"), definition, draft_state: { faults: steps.map(untrue) } } as FlowView, wait);
+    expect(note(["reminder"])).toMatch(/^“[^”]+” says “tomorrow”\. Change its words before you publish\.$/);
+    expect(note(["reminder_questions", "reminder"])).toMatch(
+      /^(“[^”]+” says “tomorrow”\. ){2}Change their words before you publish\.$/,
+    );
+    expect(note(["reminder"], "two_hours_before")).toBeNull();
+    expect(note([])).toBeNull();
+  });
+
+  it("say on a message that its own hour, or how late it may go, makes its words untrue", () => {
+    const faults = [{ check: "untrue", step: "reminder", word: "tomorrow", wait: null }];
+    const { definition } = flowRead("day");
+    const note = (step: string) =>
+      untrueNote({ ...flowRead("day"), definition, draft_state: { faults } } as unknown as FlowView, step);
+    expect(note("reminder")).toMatch(/^“[^”]+” says “tomorrow”\. Change its words before you publish\.$/);
+    expect(note("evening_before")).toBeNull();
   });
 });

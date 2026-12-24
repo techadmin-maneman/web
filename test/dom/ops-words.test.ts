@@ -16,16 +16,16 @@ import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
-const REMINDER: Word = {
-  key: "message:visit_reminder_v1",
+const REPLY: Word = {
+  key: "message:care_after_hours_v1",
   surface: "message",
   group: "Messages",
-  where: "visit_reminder_v1",
-  text: "Hi {{1}}, see you tomorrow.\nYour {{2}} is {{3}}, {{4}}, with {{5}}.",
+  where: "care_after_hours_v1",
+  text: "Thank you for your message.\nWe're back at {{1}} and will reply by {{2}}.",
   reviewed: true,
-  now: "Hi {{1}}, see you tomorrow.\nYour {{2}} is {{3}}, {{4}}, with {{5}}.",
+  now: "Thank you for your message.\nWe're back at {{1}} and will reply by {{2}}.",
   changed: null,
-  longest: 94,
+  longest: 108,
   on_site: null,
 };
 const HERO: Word = {
@@ -50,7 +50,7 @@ beforeEach(() => {
   // The drawers open beside the page, as modal dialogs (../../packages/ui/FormDrawer.tsx).
   openDialogsAsJsdomCan();
   answers = new Map([
-    ["GET /api/words", () => Response.json({ words: [REMINDER, HERO], published: null, messages: "at_once" })],
+    ["GET /api/words", () => Response.json({ words: [REPLY, HERO], published: null })],
     ["GET /api/words/history", () => Response.json({ versions: [] })],
   ]);
   sent = [];
@@ -124,8 +124,8 @@ describe("the Words page", () => {
     await show();
     expect(document.body.textContent).toContain("Hair, fitted at home.");
     expect(document.body.textContent).toContain(copy.changed("growth@maneman.test", "Mon 5 Oct"));
-    expect(document.body.textContent).toContain("Visit reminder");
-    expect(document.body.textContent).not.toContain("visit_reminder_v1");
+    expect(document.body.textContent).toContain("Care after hours");
+    expect(document.body.textContent).not.toContain("care_after_hours_v1");
   });
 
   // Half the client's copy was written in code and never read in a copy review, with nothing to say which.
@@ -133,7 +133,7 @@ describe("the Words page", () => {
     await show();
     const rows = [...document.body.querySelectorAll("tbody tr")].map((row) => row.textContent);
     expect(rows.find((row) => row.includes("Hair, fitted at home."))).toContain(copy.review.notReviewed);
-    expect(rows.find((row) => row.includes("Visit reminder"))).not.toContain(copy.review.notReviewed);
+    expect(rows.find((row) => row.includes("Care after hours"))).not.toContain(copy.review.notReviewed);
     // Find words lists those lines alone.
     const find = document.body.querySelector<HTMLInputElement>(
       `input[aria-label="${copy.narrow}"], input[type="search"]`,
@@ -146,25 +146,25 @@ describe("the Words page", () => {
     await settle();
     const found = [...document.body.querySelectorAll("tbody tr")].map((row) => row.textContent);
     expect(found.some((row) => row.includes("Hair, fitted at home."))).toBe(true);
-    expect(found.some((row) => row.includes("Visit reminder"))).toBe(false);
+    expect(found.some((row) => row.includes("Care after hours"))).toBe(false);
   });
 
   it("saves a line's wording where it reads", async () => {
-    const reworded = "Hi {{1}}, see you tomorrow.\n{{2}}: {{3}}, {{4}}, with {{5}}.";
+    const reworded = "Thank you for writing.\nWe're back at {{1}} and will reply by {{2}}.";
     answers.set("POST /api/words", () =>
       Response.json({
-        word: { ...REMINDER, now: reworded, changed: { by: "growth@maneman.test", at: "2026-10-11T06:30:00.000Z" } },
+        word: { ...REPLY, now: reworded, changed: { by: "growth@maneman.test", at: "2026-10-11T06:30:00.000Z" } },
       }),
     );
     await show();
-    await press(copy.open("Visit reminder"));
+    await press(copy.open("Care after hours"));
     expect(document.body.textContent).toContain(copy.form.code);
     expect(document.body.textContent).toContain(copy.form.atOnce);
     await press(`${EDITING.change} ${copy.form.wording}`);
     type(reworded);
     expect(sent).toEqual([]);
     await press(EDITING.save);
-    expect(sent).toEqual([{ key: REMINDER.key, text: reworded }]);
+    expect(sent).toEqual([{ key: REPLY.key, text: reworded }]);
     expect(document.body.querySelector('[role="status"]')?.textContent).toBe(EDITING.saved);
   });
 
@@ -173,9 +173,9 @@ describe("the Words page", () => {
       Response.json({ error: { code: "invalid_request", fields: ["text.holes"], request_id: "r-1" } }, { status: 400 }),
     );
     await show();
-    await press(copy.open("Visit reminder"));
+    await press(copy.open("Care after hours"));
     await press(`${EDITING.change} ${copy.form.wording}`);
-    type("Hi {{1}}, see you tomorrow.");
+    type("Thank you for writing.");
     await press(EDITING.save);
     expect(document.body.querySelector('[role="alert"]')?.textContent).toBe(copy.errors.holes);
     // Said on the box it names, which is marked as refused and described by it.

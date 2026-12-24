@@ -3,6 +3,8 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { inForce } from "../../../src/config/approved-templates.ts";
+import { HINDI_APPROVED } from "../../../src/config/hindi-templates.ts";
 import { inTheirLanguage } from "../../../src/domain/messages/message-language.ts";
 import { visitMessage } from "../../../src/domain/messages/visit-messages.ts";
 import type { MessagingProvider, OutboundMessage } from "../../../src/providers/messaging/index.ts";
@@ -70,20 +72,45 @@ describe("the language a message goes in", () => {
     ["a consultation and fit booked", { type: "first_fit", one_visit: "booked" }],
     ["a consultation and fit done, with no fit", { type: "first_fit", one_visit: "declined", status: "completed" }],
     ["a fit cancelled", { type: "first_fit", status: "cancelled" }],
+    ["a fit booked", { type: "first_fit" }],
+    ["a consultation and fit done", { type: "first_fit", one_visit: "fitted", status: "completed" }],
+    ["a service visit done", { type: "service", status: "completed" }],
   ])("is Hindi with %s", async (_what, row) => {
     await chose("hi");
     await aVisit({ person_id: PERSON, ...row });
     expect(await goesIn()).toEqual(HINDI);
   });
 
-  it.each([
-    ["a fit booked", { type: "first_fit" }],
-    ["a consultation and fit done", { type: "first_fit", one_visit: "fitted", status: "completed" }],
-    ["a service visit done", { type: "service", status: "completed" }],
-  ])("is English with %s", async (_what, row) => {
-    await chose("hi");
-    await aVisit({ person_id: PERSON, ...row });
-    expect(await goesIn()).toEqual(ENGLISH);
+  it("is Hindi after the demo for these messages, whose Hindi WhatsApp has approved, and English for the rest", () => {
+    expect([...new Set([...HINDI_APPROVED].map((name) => inForce(name).replace(/_v\d+$/, "")))].sort()).toEqual([
+      "address_not_served",
+      "address_on_account",
+      "book_in_app",
+      "booking_not_made",
+      "consultation_booked",
+      "consultation_exists",
+      "consultation_follow_up",
+      "consultation_soon",
+      "hair_questions",
+      "launch_alert",
+      "move_not_made",
+      "move_proposed",
+      "no_show_missed",
+      "no_show_waived",
+      "one_visit_booked",
+      "technician_arrived",
+      "technician_at_gate",
+      "technician_on_the_way",
+      "technician_running_late",
+      "tryon_result",
+      "visit_cancelled",
+      "visit_missed_by_us",
+      "visit_moved",
+      "visit_reminder",
+      "visit_reminder_questions",
+      "waitlist_listed",
+      "waitlist_listed_alert",
+    ]);
   });
 });
 

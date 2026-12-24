@@ -107,7 +107,7 @@ export async function composeConcernReceived(db: D1Database, grievanceId: string
     .bind(grievanceId, personId)
     .first<{ name: string }>();
   if (row === null) return { skip: "the concern is not there" };
-  return { template: "concern_received_v1", params: [firstNameOf(row.name)] };
+  return { template: "concern_received_v1", params: [firstNameOf(row.name)], hindi: {} };
 }
 
 /** The message that tells the client their concern is answered; for the batch that records the answer. */
@@ -139,7 +139,7 @@ export async function composeConcernAnswered(db: D1Database, grievanceId: string
     .bind(grievanceId, personId)
     .first<{ name: string }>();
   if (row === null) return { skip: "the concern was not answered" };
-  return { template: "concern_answered_v1", params: [firstNameOf(row.name)] };
+  return { template: "concern_answered_v1", params: [firstNameOf(row.name)], hindi: {} };
 }
 
 /** A concern still open, as the console lists it. */

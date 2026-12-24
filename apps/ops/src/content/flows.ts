@@ -457,6 +457,9 @@ export const steps = {
 };
 
 /** The list of flows, and what stands at the head of one. */
+const WORDS_TO_APPROVE = "New words to approve";
+const WORDS_ON_THEIR_WAY = "New words with WhatsApp";
+
 export const flows = {
   title: "Flows",
   find: "Find flows",
@@ -483,6 +486,13 @@ export const flows = {
   notPublished: (changes: number) => `${counted(changes, "change", "changes")} not published`,
   published: (at: string) => `Published ${dayMonth(indiaDate(at))}, ${indiaClock(at)}`,
   withWhatsApp: (messages: number) => `${String(messages)} with WhatsApp`,
+  /** What is to see to in a flow whose messages have new words, by where they stand. */
+  newWords: {
+    ...{ draft: WORDS_TO_APPROVE, not_received: WORDS_TO_APPROVE },
+    ...{ approved: WORDS_ON_THEIR_WAY, with_whatsapp: WORDS_ON_THEIR_WAY },
+    refused: "New words refused by WhatsApp",
+    unreadable: "New words can’t be read",
+  },
   inItNow: (clients: number, older: number) =>
     `${counted(clients, "client", "clients")} in it now${older === 0 ? "" : `, ${String(older)} on an older version`}`,
   inItShort: (clients: number) => `${String(clients)} in it now`,
@@ -527,6 +537,10 @@ export const flowPage = {
   changed: "Changed, not published",
   off: "Off",
   withWhatsApp: "With WhatsApp",
+  /** A message's new words, on its card, but for those on their way to WhatsApp. */
+  toApprove: "Words to approve",
+  refused: "Refused",
+  unread: "Can’t be read",
   inIt: (clients: number) => `· ${String(clients)} in it now`,
   beingCalled: (clients: number) => `${String(clients)} being called`,
   tries: (many: number, from: string, to: string) => `Up to ${counted(many, "try", "tries")}, ${from} to ${to}`,

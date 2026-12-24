@@ -4563,7 +4563,7 @@ Indexes:
 
 Each member of staff on the console's Staff list, by their Access e-mail, and whether they are let in (ADR 0109).
 
-Made by `0069_staff_and_access.sql`; changed by `0121_care_shifts.sql`.
+Made by `0069_staff_and_access.sql`; changed by `0121_care_shifts.sql`, `0329_staff_mobile.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4574,6 +4574,7 @@ Made by `0069_staff_and_access.sql`; changed by `0121_care_shifts.sql`.
 | `changed_by` | TEXT | yes |  |  |  |
 | `changed_at` | TEXT | yes |  |  |  |
 | `on_shift_since` | TEXT | yes |  |  | When each of the Care team went on shift, as they mark it themselves on the Messages page (docs/decisions/0139-care-shifts.md); NULL while off shift. A Care person off shift has their chats covered. |
+| `mobile_e164` | TEXT | yes |  |  |  |
 
 ## staff_access_mode
 

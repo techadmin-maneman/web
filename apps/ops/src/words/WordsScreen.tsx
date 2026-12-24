@@ -1,6 +1,6 @@
-// Growth · Words (docs/decisions/0126-the-words-page.md): every line of the site and every WhatsApp message to a
-// client, found by page or by what it says. A row opens the line's record beside the table, where its wording changes
-// where it reads, with its history beneath it (docs/decisions/0212-editing-in-place.md).
+// Growth · Words (docs/decisions/0126-the-words-page.md): every line of the site and the after-hours reply, found by
+// page or by what it says. A row opens the line's record beside the table, where its wording changes where it reads,
+// with its history beneath it (docs/decisions/0212-editing-in-place.md). The other messages change in their flows.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { PageActions } from "../frame/PageHead.tsx";
@@ -167,7 +167,7 @@ function Words() {
               setOpen(null);
             }}
           >
-            <WordRecord word={opened} messages={loaded.value.messages} onSaved={keep} />
+            <WordRecord word={opened} onSaved={keep} />
           </FormDrawer>
         )}
       </Panel>

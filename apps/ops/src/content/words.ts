@@ -45,8 +45,6 @@ export const words = {
     meta: "Detail",
     cells: "Cell",
     q: "Question",
-    one_visit_booked_v4: "One visit booked, paid in the app",
-    one_visit_booked_v6: "One visit booked, paid in the app",
     a: "Answer",
     lead: "Opening line",
     titleOneVisit: "Title, demo and fit",
@@ -65,8 +63,6 @@ export const words = {
     rateLimited: "Out of tries",
     turnstile: "Robot check failed",
     noFace: "No face found",
-    first_check_in_v1: "First follow-up",
-    second_check_in_v3: "Second follow-up",
   } as Readonly<Record<string, string | undefined>>,
   /** The site's page a line sits on, opened beside the console to see it in place. */
   seePage: "See it on the site",
@@ -80,7 +76,6 @@ export const words = {
     longest: (count: number) => keptWhole(`Up to ${String(count)} characters.`),
     toCode: "Back to the code’s wording",
     atOnce: "Sends in these words from the next message.",
-    afterApproval: "Changes go live once WhatsApp approves them.",
   },
   versions: {
     title: (where: string) => keptWhole(`History: ${where}`),

@@ -47,8 +47,14 @@ export const hindiTimeAfter = (first: number, then: number): string =>
 /** "सुबह 11:30 से दोपहर 12", "सुबह 10 से 10:30". */
 export const hindiTimeRange = (from: number, to: number): string => `${hindiTime(from)} से ${hindiTimeAfter(from, to)}`;
 
-/** "2026-12-10" → "गुरु 10 दिसंबर". */
-export function hindiDate(isoDate: string): string {
+/** "2026-12-10" → "10 दिसंबर". */
+function dayMonth(isoDate: string): string {
   const [, month = 1, day = 1] = isoDate.split("-").map(Number);
-  return `${WEEKDAYS[weekdayOf(isoDate)] ?? ""} ${String(day)} ${MONTHS[month - 1] ?? ""}`;
+  return `${String(day)} ${MONTHS[month - 1] ?? ""}`;
 }
+
+/** "2026-12-10" → "गुरु 10 दिसंबर". */
+export const hindiDate = (isoDate: string): string => `${WEEKDAYS[weekdayOf(isoDate)] ?? ""} ${dayMonth(isoDate)}`;
+
+/** "2026-12-10" → "10 दिसंबर 2026". */
+export const hindiFullDate = (isoDate: string): string => `${dayMonth(isoDate)} ${isoDate.slice(0, 4)}`;

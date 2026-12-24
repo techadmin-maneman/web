@@ -1,5 +1,5 @@
-// The WhatsApp texts in Hindi (docs/decisions/0377-messages-in-hindi.md), for someone who chose Hindi from the menu, up to
-// the end of their consultation. Each is a text of ./message-templates.ts under the same name and with the same params,
+// The WhatsApp texts in Hindi (docs/decisions/0377-messages-in-hindi.md), for someone who chose Hindi from the menu, before
+// their consultation and after it. Each is a text of ./message-templates.ts under the same name and with the same params,
 // as WhatsApp approves it: a link is a button.
 
 import type { TemplateName } from "./message-templates.ts";
@@ -68,16 +68,19 @@ export const HINDI_TEXTS: Partial<Record<TemplateName, string>> = {
     "नमस्ते {{1}}, आपका रिफ़ंड भेज दिया गया है।\nआपके कस्टम हेयर पैच, ऑर्डर {{2}}, के {{6}} आपके {{8}} में वापस भेजे गए हैं।",
 };
 
-/** What a button to book says in Hindi, by its English. */
+/** What a button to book or pay says in Hindi, by its English. */
 export const HINDI_LINKS: Readonly<Partial<Record<string, string>>> = {
   "Book a consultation": "कंसल्टेशन बुक करें",
   "Book a demo": "डेमो बुक करें",
+  "Book a service": "सर्विस बुक करें",
+  "Pay now": "पेमेंट करें",
 };
 
 /** What any other button of an English template says in Hindi. */
 export const HINDI_BUTTONS = {
   stop: "ये मैसेज बंद करें",
   app: "ऐप खोलें",
+  review: "रिव्यू लिखें",
   reply: QUESTIONS_WORDS.hi.answerHere,
 } as const;
 

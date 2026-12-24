@@ -64,8 +64,8 @@ export async function composeCohortMessage(
   // WhatsApp refuses a template with an empty word in it.
   const name = hasName(row.name) ? firstNameOf(row.name) : "there";
   return row.template === "cohort_consultation_v1"
-    ? { template: row.template, params: [name, `${PUBLIC_ORIGIN[environment]}/book`] }
-    : { template: row.template, params: [name] };
+    ? { template: row.template, params: [name, `${PUBLIC_ORIGIN[environment]}/book`], hindi: {} }
+    : { template: row.template, params: [name], hindi: {} };
 }
 
 /**

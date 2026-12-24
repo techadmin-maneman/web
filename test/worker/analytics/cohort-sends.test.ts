@@ -78,6 +78,7 @@ describe("a cohort's message, when its turn comes", () => {
     expect(await saidTo(asha, send)).toEqual({
       template: "cohort_consultation_v1",
       params: ["Asha", `${PUBLIC_ORIGIN.staging}/book`],
+      hindi: {},
     });
   });
 
@@ -99,6 +100,7 @@ describe("a cohort's message, when its turn comes", () => {
     expect(await saidTo(ravi, send, "production")).toEqual({
       template: "cohort_app_v1",
       params: ["Ravi"],
+      hindi: {},
     });
   });
 

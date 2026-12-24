@@ -190,6 +190,54 @@ describe("a value and its Change", () => {
     expect(box()?.getAttribute("aria-describedby")).toBe(refusal?.id);
   });
 
+  it.each([false, true])("keeps an open box once its value may no longer be changed, on a page: %s", async (onPage) => {
+    show({ onPage });
+    act(() => change()?.click());
+    type("20");
+    buttonNamed("Save")?.focus();
+    show({ onPage, mayChange: false });
+    expect(box()?.value).toBe("20");
+    // Save, which could only be refused, goes, and the keyboard goes to the box; Enter there sends nothing.
+    expect(buttonNamed("Save")?.disabled).toBe(true);
+    expect(document.activeElement).toBe(box());
+    await submit();
+    expect(sent).toEqual([]);
+    act(() => buttonNamed("Cancel")?.click());
+    expect([box(), change()]).toEqual([null, null]);
+    expect(document.activeElement?.textContent).toContain("Length");
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
+  it.each([0, 1])("keeps the keyboard in the row it was in as two open boxes lose their Save: row %i", (at) => {
+    const both = (mayChange: boolean) => {
+      const row = (label: string) =>
+        createElement(EditableRow<string>, {
+          key: label,
+          label,
+          value: "90",
+          words: WORDS,
+          mayChange,
+          start: () => "90",
+          save: () => Promise.resolve(null),
+          children: (control, typed) => createElement("input", { ...control, value: typed, readOnly: true }),
+        });
+      act(() => {
+        root.render([row("Length"), row("Gap")]);
+      });
+    };
+    both(true);
+    for (const label of ["Length", "Gap"]) {
+      act(() => page.querySelector<HTMLButtonElement>(`button[aria-label="Change ${label}"]`)?.click());
+    }
+    const form = page.querySelectorAll("form")[at];
+    const save = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+    save?.focus();
+    // The browser drops the keyboard to the page as the button under it goes.
+    save?.blur();
+    both(false);
+    expect(document.activeElement).toBe(form?.querySelector("input"));
+  });
+
   // A city switched off asks first, beneath the rows: its row said Saved while nothing was (ADR 0327).
   it("closes, saying nothing, where a question of its own asks before anything is kept", async () => {
     answer = HANDED_ON;

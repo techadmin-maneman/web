@@ -2,7 +2,9 @@
 
 import type { PublishFault } from "@rules/policy/flow-checks.ts";
 import type { FlowChange, PutOn } from "@rules/policy/flow-diff.ts";
+import { deniedIn } from "@rules/policy/flow-timing.ts";
 import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
+import { timesNamed } from "@rules/policy/time-words.ts";
 import { drawers, editing } from "../content/flow-drawers.ts";
 import { CHANGES, steps, tree } from "../content/flows.ts";
 import {
@@ -19,9 +21,10 @@ import {
   watchedWords,
 } from "./drawer-words.ts";
 import { allPaths, dropOf, otherWay, pathOf, stepsIn, treeOf } from "./flow-tree.ts";
+import type { FlowView } from "./flow-view.ts";
 import { goesWords, lower, placeWords, waitWords, type FlowRead } from "./step-words.ts";
 
-const { changes: copy, faults: wrong, checks: right } = editing;
+const { changes: copy, faults: wrong, checks: right, ours } = editing;
 
 interface StepChange {
   readonly change: "until" | "goes" | "late" | "off";
@@ -239,7 +242,29 @@ export const changesSaid = (was: FlowRead, now: FlowRead, changes: readonly Flow
 const pathAround = (flow: FlowRead, id: string) =>
   allPaths(treeOf(flow)).findLast((path) => stepsIn(path.steps).some((step) => step.id === id));
 
-function faultWords(flow: FlowRead, fault: PublishFault): string {
+export interface MessageStep {
+  readonly template: string;
+  readonly name: string;
+}
+
+/** Every message whose words are ours to approve, each once: a draft, or ones that never reached WhatsApp. */
+export function stepsToApprove(flow: FlowRead, faults: readonly PublishFault[]): MessageStep[] {
+  const found = faults.flatMap((fault) => {
+    if (fault.check !== "new_words" || (fault.standing !== "draft" && fault.standing !== "not_received")) return [];
+    const step = stepIn(flow, fault.step);
+    return step?.kind === "message" ? [{ template: step.template, name: named(flow, step.id) }] : [];
+  });
+  return found.filter(({ template }, at) => found.findIndex((each) => each.template === template) === at);
+}
+
+/** The messages with a draft of ours, by name: one approval takes them all, so one line tells of them. */
+const drafted = (flow: FlowRead, faults: readonly PublishFault[]): string[] => [
+  ...new Set(
+    faults.flatMap((each) => (each.check === "new_words" && each.standing === "draft" ? [named(flow, each.step)] : [])),
+  ),
+];
+
+function faultWords(flow: FlowRead, fault: PublishFault, all: readonly PublishFault[] = []): string {
   switch (fault.check) {
     case "launches": {
       const path = pathAround(flow, fault.step);
@@ -258,6 +283,14 @@ function faultWords(flow: FlowRead, fault: PublishFault): string {
         ? wrong.whole
         : wrong.fall(watchedWords(flow, found.path), CHANGES[found.drop.fall.happens]);
     }
+    case "new_words":
+      if (fault.standing === "draft") return wrong.newWords.draft(drafted(flow, all));
+      return wrong.newWords[fault.standing](named(flow, fault.step));
+    case "untrue": {
+      const message = named(flow, fault.step);
+      if (fault.wait === null) return wrong.untrueNow(message, fault.word);
+      return wrong.untrue(message, fault.word, lower(named(flow, fault.wait)));
+    }
     case "whole":
       return wrong.whole;
     case "empty":
@@ -270,7 +303,26 @@ function faultWords(flow: FlowRead, fault: PublishFault): string {
   }
 }
 
-/** Which of the checks a fault fails. */
+/**
+ * Why the flow open denies words to be approved, as its publish check says it, or, of ones to be gone back to, as `tell`
+ * says it; null where another flow does.
+ */
+export function deniedWords(
+  flow: FlowView,
+  message: string,
+  texts: readonly string[],
+  tell?: (word: string, goes: string) => string,
+): string | null {
+  const inForce = flow.versions.find(({ version }) => version === flow.version)?.definition ?? null;
+  if (inForce === null) return null;
+  const denied = deniedIn(inForce, message, texts.flatMap(timesNamed));
+  if (denied === null) return null;
+  const shown = readAs(flow, inForce);
+  if (tell !== undefined && denied.wait !== null) return tell(denied.word, lower(named(shown, denied.wait)));
+  return faultWords(shown, { check: "untrue", ...denied });
+}
+
+/** Which of the checks a fault fails; null for one that is only told where it is wrong. */
 const CHECK_OF = {
   empty: "leads",
   day: "waits",
@@ -281,7 +333,9 @@ const CHECK_OF = {
   whole: "leads",
   approved: "approved",
   words: "approved",
-} as const satisfies Record<PublishFault["check"], keyof typeof right>;
+  new_words: "approved",
+  untrue: null,
+} as const satisfies Record<PublishFault["check"], keyof typeof right | null>;
 
 export interface Check {
   readonly isMet: boolean;
@@ -290,10 +344,13 @@ export interface Check {
 
 /** Every check in words: what is wrong first, then each that is met. */
 export function checksOf(flow: FlowRead, faults: readonly PublishFault[]): Check[] {
-  const failed = new Set<string>(faults.map(({ check }) => CHECK_OF[check]));
-  const bad = [...new Set(faults.map((fault) => faultWords(flow, fault)))];
+  const failed = new Set<string | null>(faults.map(({ check }) => CHECK_OF[check]));
+  const bad = [...new Set(faults.map((fault) => faultWords(flow, fault, faults)))];
+  const held = faults.flatMap((fault) => (fault.check === "new_words" ? [fault.standing] : []));
+  const isWithWhatsApp = held.length > 0 && held.every((each) => each === "approved" || each === "with_whatsapp");
   return [
     ...bad.map((words) => ({ isMet: false, words })),
+    ...(isWithWhatsApp ? [{ isMet: true, words: ours }] : []),
     ...Object.entries(right).flatMap(([check, words]) => (failed.has(check) ? [] : [{ isMet: true, words }])),
   ];
 }

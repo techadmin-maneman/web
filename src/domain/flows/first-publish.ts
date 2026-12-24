@@ -4,7 +4,8 @@
 import type { PublishFault } from "../../policy/flow-checks.ts";
 import type { SettingLink } from "../../policy/flow-lengths.ts";
 import type { FlowDefinition } from "../../policy/flows.ts";
-import { wordingStandings, type WordingStanding } from "../messages/wordings.ts";
+import type { WordingStanding } from "../../policy/wording-standings.ts";
+import { wordingStandings } from "../messages/wordings.ts";
 import { faultsNow } from "./draft-state.ts";
 import type { Flow } from "./flows.ts";
 
@@ -12,7 +13,10 @@ import type { Flow } from "./flows.ts";
 export const FIRST_PUBLISH = ["empty", "steps", "words", "whatsapp", "ready"] as const;
 export type FirstPublish = (typeof FIRST_PUBLISH)[number];
 
-const isOfWords = ({ check }: PublishFault): boolean => check === "words" || check === "approved";
+const isOfWords = ({ check }: PublishFault): boolean =>
+  check === "words" || check === "approved" || check === "new_words";
+/** Where words need nothing more of us: WhatsApp has them, or they are on their way to it. */
+const ON_THEIR_WAY: ReadonlySet<WordingStanding | undefined> = new Set(["approved", "with_whatsapp"]);
 
 /** Whether WhatsApp has the words of every step at fault: a message of the code's, or one ops wrote and sent it. */
 function areWithWhatsApp(
@@ -24,7 +28,7 @@ function areWithWhatsApp(
   return faults.every((fault) => {
     if (fault.check === "approved") return true;
     const template = "step" in fault ? templates.get(fault.step) : undefined;
-    return template !== undefined && standings.get(template) === "with_whatsapp";
+    return template !== undefined && ON_THEIR_WAY.has(standings.get(template));
   });
 }
 
@@ -51,7 +55,7 @@ export async function firstPublishes(
   if (waiting.length === 0) return new Map();
   const [standings, values] = await Promise.all([wordingStandings(db), valueOf()]);
   const next = waiting.map(async ({ id, definition, step_locks: locks, made }) => {
-    const faults = await faultsNow(db, id, definition, { locks, made, valueOf: values });
+    const faults = await faultsNow(db, id, definition, { locks, made, valueOf: values, was: null });
     return [id, nextOf(definition, faults, standings)] as const;
   });
   return new Map(await Promise.all(next));

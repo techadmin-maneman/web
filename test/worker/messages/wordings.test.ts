@@ -28,11 +28,12 @@ beforeEach(async () => {
 
 /** The words a message has in a language, the next ones where there are any, as an edit of them would give them. */
 async function wordsIn(message: TemplateName, language: ChatLanguage): Promise<WordsGiven> {
-  const { going, next } = await messageWords(env.DB, message);
+  const { going, goingRevision, next } = await messageWords(env.DB, message);
   const form = next?.texts[language]?.form ?? going[language] ?? going.en;
   if (form === null) throw new Error(`${message} has no words`);
   const labels = form.buttons.map((button) => ("label" in button ? button.label : ""));
-  return { message, language, text: inParams(form), labels, revision: next?.revision ?? null, sentBy: AT };
+  const revision = next?.revision ?? null;
+  return { message, language, text: inParams(form), labels, revision, goingRevision, sentBy: AT };
 }
 
 async function edit(message: TemplateName, language: ChatLanguage, changes: Partial<WordsGiven> = {}, who = ASHA) {
@@ -42,17 +43,16 @@ async function edit(message: TemplateName, language: ChatLanguage, changes: Part
 
 async function approve(message: TemplateName, who = ASHA) {
   const { next } = await messageWords(env.DB, message);
-  return approveWording(env.DB, { message, revision: next?.revision ?? "none", sentBy: AT }, who);
+  return approveWording(env.DB, { message, revision: next?.revision ?? "none", sentBy: AT, flows: [] }, who);
 }
 
 /** A language put back to the words clients get. */
 async function putBack(message: TemplateName, language: ChatLanguage, who = ASHA) {
-  const { going, next } = await messageWords(env.DB, message);
+  const { going } = await messageWords(env.DB, message);
   const form = going[language];
   if (form === null) throw new Error(`${message} has no words going out`);
   const labels = form.buttons.map((button) => ("label" in button ? button.label : ""));
-  const words = { message, language, text: inParams(form), labels, revision: next?.revision ?? null, sentBy: AT };
-  return setWording(env.DB, words, who);
+  return setWording(env.DB, { ...(await wordsIn(message, language)), text: inParams(form), labels }, who);
 }
 
 /** Whether a message has no new words, in its own answer and in the list's. */
@@ -199,6 +199,7 @@ describe("an edit", () => {
     ["length", { text: `Hi {{1}},\n${"a".repeat(550)}` }],
     ["button_locked", { labels: ["Book now"] }],
     ["button_locked", { labels: [] }],
+    ["conflict", { goingRevision: "others" }],
   ] as const)("is refused for %s", async (outcome, changes) => {
     expect(await edit(NUDGE, "en", changes)).toEqual({ outcome });
     expect(await wordingsOf(env.DB, NUDGE)).toEqual([]);
@@ -366,10 +367,17 @@ describe("the approval", () => {
   it("by two people at once is one approval", async () => {
     await edit(DEMO, "en");
     const { next } = await messageWords(env.DB, DEMO);
-    const given = { message: DEMO, revision: next?.revision ?? "", sentBy: AT };
+    const given = { message: DEMO, revision: next?.revision ?? "", sentBy: AT, flows: [] };
     const both = await Promise.all([ASHA, VIKRAM].map((who) => approveWording(env.DB, given, who)));
     expect(both.map(({ outcome }) => outcome).sort()).toEqual(["approved", "conflict"]);
     expect(await audits()).toEqual(["message_words.set", "message_words.approve"]);
+    // And again, once those never reached WhatsApp.
+    await env.DB.prepare("UPDATE message_wording_texts SET status = 'refused', reason = 'NOT_RECEIVED'").run();
+    const lost = { ...given, revision: (await messageWords(env.DB, DEMO)).next?.revision ?? "" };
+    const again = await Promise.all([ASHA, VIKRAM].map((who) => approveWording(env.DB, lost, who)));
+    expect(again.map(({ outcome }) => outcome).sort()).toEqual(["approved", "conflict"]);
+    expect(await audits()).toEqual(["message_words.set", "message_words.approve", "message_words.approve"]);
+    expect(await wordingsOf(env.DB, DEMO)).toHaveLength(2);
   });
 
   it("is refused of words since changed, of none, and of a message with no Hindi", async () => {
@@ -377,7 +385,7 @@ describe("the approval", () => {
     await edit(DEMO, "en");
     const { next } = await messageWords(env.DB, DEMO);
     await edit(DEMO, "hi", {}, VIKRAM);
-    const stale = { message: DEMO, revision: next?.revision ?? "", sentBy: AT };
+    const stale = { message: DEMO, revision: next?.revision ?? "", sentBy: AT, flows: [] };
     expect(await approveWording(env.DB, stale, ASHA)).toEqual({ outcome: "conflict" });
     await env.DB.prepare("DELETE FROM message_wording_texts WHERE language = 'hi'").run();
     expect(await approve(DEMO)).toEqual({ outcome: "language_missing" });

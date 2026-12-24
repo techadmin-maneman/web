@@ -10,6 +10,7 @@ import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 import type { RazorpayPaymentLink, RazorpayPayment } from "../../providers/payments/razorpay.ts";
 import { serviceOf } from "../booking/services.ts";
 import { DESTINATIONS, underVisitsConsent, type Composed } from "../messages/visit-message-text.ts";
+import { hindiPaidFor, hindiRefundTo } from "../../policy/hindi-messages.ts";
 import { paymentsTab } from "../platform/alerts.ts";
 import { type LinkDeps, hairSystemName } from "./payment-links.ts";
 import { recordPayment } from "./payments.ts";
@@ -210,6 +211,7 @@ export async function composeLinkPaid(db: D1Database, appointmentId: string, per
   return {
     template: "link_paid_v1",
     params: [firstNameOf(paid.name), hairSystem, "", "", "", rupees(paid.amount), paid.reference],
+    hindi: { 2: hindiPaidFor(hairSystem) },
   };
 }
 
@@ -240,5 +242,9 @@ export async function composeFitRefunded(db: D1Database, appointmentId: string, 
     refunded.tier === null ? "service visit" : hairSystemName((await serviceOf(db, "first_fit", refunded.tier))?.name);
   const refundTo = DESTINATIONS[refunded.method ?? ""] ?? "payment method";
   const params = [firstNameOf(refunded.name), what, "", "", "", rupees(refunded.amount), ""];
-  return underVisitsConsent(db, personId, { template: "fit_refunded_v1", params: [...params, refundTo] });
+  return underVisitsConsent(db, personId, {
+    template: "fit_refunded_v1",
+    params: [...params, refundTo],
+    hindi: { 2: hindiPaidFor(what), ...hindiRefundTo(8, refundTo) },
+  });
 }

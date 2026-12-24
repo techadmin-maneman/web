@@ -25,7 +25,7 @@ import { codeOnVisit } from "../money/discount-code-uses.ts";
 import type { SlotSchedule } from "../booking/slot-times.ts";
 import { windowTimesOf } from "../../policy/slot-times.ts";
 import { tooEarlyToArrive } from "../../policy/phone-clock.ts";
-import { hindiVisitParams, type HindiParams } from "../../policy/hindi-messages.ts";
+import { hindiRefundTo, hindiVisitParams, type HindiParams } from "../../policy/hindi-messages.ts";
 import type { OneVisitState } from "../../policy/one-visit.ts";
 import type { AppointmentStatus } from "../visits/visit-status.ts";
 import { visitBegun } from "../visits/visit-begun.ts";
@@ -104,9 +104,12 @@ const YOUR_TECHNICIAN_FIRST = "Your technician";
 /** Where a refund goes back to, by the payment's method, as a message names it. */
 export const DESTINATIONS: Readonly<Record<string, string>> = { upi: "UPI", card: "card", netbanking: "bank account" };
 
+/** What a message says, with its params that Hindi says differently: none, `{}`, where they are names and amounts. */
 export type Composed =
-  | { readonly template: TemplateName; readonly params: string[]; readonly hindi?: HindiParams }
+  | { readonly template: TemplateName; readonly params: string[]; readonly hindi: HindiParams }
   | { readonly skip: string };
+/** What a visit's message says before its Hindi, which `composeVisitText` gives every one alike. */
+type VisitText = { readonly template: TemplateName; readonly params: string[] } | { readonly skip: string };
 /** Why a message about a visit was skipped when the client never agreed to them; the no-show queue reads it back. */
 export const NO_VISITS_CONSENT = "no consent to WhatsApp about visits";
 /**
@@ -138,7 +141,7 @@ async function arrivedTooEarly(db: D1Database, visit: VisitArrivedAt): Promise<b
 }
 
 /** That the technician is at the door, told only of a check-in made in time. */
-async function arrivalMessage(db: D1Database, visit: VisitArrivedAt, params: string[]): Promise<Composed> {
+async function arrivalMessage(db: D1Database, visit: VisitArrivedAt, params: string[]): Promise<VisitText> {
   if (await arrivedTooEarly(db, visit)) return { skip: ARRIVED_TOO_EARLY };
   return { template: "technician_arrived_v1", params };
 }
@@ -203,8 +206,9 @@ async function composeVisitText(
     "",
   ];
   const composed = await textOf(db, kind, { ...visit, id: appointmentId, personId, start }, params);
-  if ("skip" in composed || (!oneVisit && visit.type !== "consultation")) return composed;
-  return { ...composed, hindi: hindiVisitParams({ oneVisit, date: indiaDate(start), hours }) };
+  if ("skip" in composed) return composed;
+  const hindi = hindiVisitParams({ type: visit.type, oneVisit, date: indiaDate(start), hours });
+  return { ...composed, hindi: { ...hindi, ...hindiRefundTo(8, composed.params[7]) } };
 }
 
 /** What a message of its kind says of the visit, with a visit's params. */
@@ -222,7 +226,7 @@ async function textOf(
     readonly start: Date;
   },
   params: string[],
-): Promise<Composed> {
+): Promise<VisitText> {
   const { id: appointmentId, start } = visit;
   if (kind === "consultation_confirmation") {
     // A one visit's paid in the app instead where PAY_BEFORE_FIT is on: paidInApp.
@@ -263,13 +267,13 @@ async function textOf(
 }
 
 /** The questions before the visit, unless the client has answered them since. */
-async function questionsMessage(db: D1Database, personId: string, params: string[]): Promise<Composed> {
+async function questionsMessage(db: D1Database, personId: string, params: string[]): Promise<VisitText> {
   if (!(await hasHairQuestions(db, personId))) return { skip: "nothing left to ask the client" };
   return { template: "hair_questions_v1", params };
 }
 
 /** A cancel, the client's own or one ops made: what goes back, and whether the credit it used comes back. */
-async function cancelMessage(db: D1Database, appointmentId: string, params: string[]): Promise<Composed> {
+async function cancelMessage(db: D1Database, appointmentId: string, params: string[]): Promise<VisitText> {
   const cancelled = await db
     .prepare(
       `SELECT c.refund_amount, c.notice, c.ops_terms, p.method,
@@ -338,7 +342,7 @@ async function refundDestination(db: D1Database, appointmentId: string): Promise
  * prepaid visit with a code is booked only once paid, so a code on a visit with no payment is one that left nothing
  * to pay.
  */
-async function bookedWithNothingPaid(db: D1Database, appointmentId: string, params: string[]): Promise<Composed> {
+async function bookedWithNothingPaid(db: D1Database, appointmentId: string, params: string[]): Promise<VisitText> {
   if (await paidWithCredit(db, appointmentId)) return { template: "visit_booked_credit_v1", params };
   if ((await codeOnVisit(db, appointmentId)) !== null) return { template: "visit_booked_code_v1", params };
   const atVisit = await dueAtTheVisit(db, appointmentId);
@@ -383,7 +387,7 @@ async function chargedMessage(
   appointmentId: string,
   charge: RecordedCharge,
   params: string[],
-): Promise<Composed> {
+): Promise<VisitText> {
   if (charge.kept + charge.refund === 0) {
     const credit = await creditOfVisit(db, appointmentId);
     if (credit === "none") return { template: "no_show_missed_v2", params };
@@ -409,7 +413,7 @@ async function chargedMessage(
  * The ruling on a visit the client was not home for: how long we waited, and what became of what they paid. Never
  * told of a check-in made before a technician may check in, which was no arrival for this visit.
  */
-async function noShowRuling(db: D1Database, visit: VisitArrivedAt, params: string[]): Promise<Composed> {
+async function noShowRuling(db: D1Database, visit: VisitArrivedAt, params: string[]): Promise<VisitText> {
   if (await arrivedTooEarly(db, visit)) return { skip: ARRIVED_TOO_EARLY };
   const appointmentId = visit.id;
   const ruling = await db
@@ -454,7 +458,7 @@ async function noShowRuling(db: D1Database, visit: VisitArrivedAt, params: strin
  * Ops' ruling on the client's dispute of a no-show's charge: refunded, with what goes back, or upheld. The credit is
  * back only where the ledger holds it back: a grant expired or clawed back since the visit could not take it.
  */
-async function disputeRuling(db: D1Database, appointmentId: string, params: string[]): Promise<Composed> {
+async function disputeRuling(db: D1Database, appointmentId: string, params: string[]): Promise<VisitText> {
   const dispute = await db
     .prepare(
       `SELECT d.ruling, n.kept_amount FROM no_show_disputes d JOIN no_show_cases n ON n.id = d.case_id

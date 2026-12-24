@@ -11,7 +11,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { composeVisitMessage } from "../../../src/domain/messages/visit-message-text.ts";
-import { isMessageStale } from "../../../src/domain/messages/visit-messages.ts";
+import { stalenessOf } from "../../../src/domain/messages/visit-messages.ts";
 import { composeNudge, type NudgeKind } from "../../../src/domain/visits/nudges.ts";
 import { STOP_LINKS } from "../../../src/config/message-templates.ts";
 import { aConsent, aPerson, aTechnician, aVisit, dropTemplates, markTemplate } from "../fixtures/index.ts";
@@ -99,12 +99,14 @@ describe("a consultation's reminder", () => {
       status: "scheduled",
     });
     await remindOfDemosSoon(NOW, APPROVED.awaiting);
-    const check = { db: env.DB, kind: "consultation_soon" as const, appointmentId: soon, writtenAt: NOW, now: NOW };
-    expect(await isMessageStale(check)).toBeNull();
+    const about = { appointmentId: soon, writtenAt: NOW, visitWas: null, now: NOW };
+    const check = { db: env.DB, kind: "consultation_soon" as const, ...about };
+    expect(await stalenessOf(check)).toEqual({ untrue: { tomorrow: "the demo is not tomorrow" } });
     await env.DB.prepare("UPDATE appointments SET window_start = '2026-09-22T06:30:00.000Z' WHERE id = ?1")
       .bind(soon)
       .run();
-    expect(await isMessageStale(check)).toBe("the demo is no longer in two hours");
+    const far = "the demo is no longer in two hours";
+    expect(await stalenessOf(check)).toEqual({ untrue: { soon: far, counted: far, today: "the demo is not today" } });
   });
 
   it("is not written while its template awaits WhatsApp's approval", async () => {
@@ -138,8 +140,12 @@ describe("the nudges to book the fit", () => {
       { kind: "fit_last_nudge", subject_id: demo },
       { kind: "fit_nudge", subject_id: demo },
     ]);
-    expect(await compose("fit_nudge", demo)).toEqual({ template: "fit_nudge_v1", params: ["Rohit"] });
-    expect(await compose("fit_last_nudge", demo)).toEqual({ template: "fit_last_nudge_v1", params: ["Rohit"] });
+    expect(await compose("fit_nudge", demo)).toEqual({ template: "fit_nudge_v1", params: ["Rohit"], hindi: {} });
+    expect(await compose("fit_last_nudge", demo)).toEqual({
+      template: "fit_last_nudge_v1",
+      params: ["Rohit"],
+      hindi: {},
+    });
   });
 
   it("go to no one with a reason not to go ahead or a fit booked, and one queued is let go once a fit is", async () => {
@@ -200,6 +206,7 @@ describe("the review request", () => {
     expect(await compose("review_request", fitted)).toEqual({
       template: "review_request_v1",
       params: ["Rohit", REVIEW],
+      hindi: {},
     });
     expect(await compose("review_request", fitted, null)).toEqual({ skip: "no review link is set" });
 
@@ -228,7 +235,11 @@ describe("the invite for a friend", () => {
     const second = await visit("service", "2026-09-21T04:30:00.000Z");
     await nudge(EVENING, HOUR, APPROVED);
     expect(await queued()).toEqual([{ kind: "referral_nudge", subject_id: second }]);
-    expect(await compose("referral_nudge", second)).toEqual({ template: "referral_nudge_v1", params: ["Rohit"] });
+    expect(await compose("referral_nudge", second)).toEqual({
+      template: "referral_nudge_v1",
+      params: ["Rohit"],
+      hindi: {},
+    });
   });
 
   it("does not go after the first service visit, nor the third", async () => {

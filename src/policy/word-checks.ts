@@ -21,10 +21,10 @@ const HOLE = /\{\{\d+\}\}|\{[a-zA-Z]+\}/g;
 
 /**
  * A sum in rupees, in English or in Hindi, its figures in either: a price written into a sentence, where the price book
- * fills a hole.
+ * fills a hole. In "by 5 – Rs. {{3}}" the sum is the hole's, and the 5 something else.
  */
 const TYPED_PRICE =
-  /(?:(?:\b(?:Rs\.?|INR)|\u20B9|(?<![\u0900-\u097F])(?:रु\.?|रुपये|रुपए))[\s:=*~-]*|(?<!['’])\bRe\.?\s*)[\d०-९]|[\d०-९][\s*~-]*(?:(?:Rs|INR|rupees?)\b|\/-|रु(?![\u0900-\u097F])|रुपये|रुपए)/i;
+  /(?:(?:\b(?:Rs\.?|INR|rupees?)|\u20B9|(?<![\u0900-\u097F])(?:रु\.?|रुपये|रुपए))[\s:=*~-]*|(?<!['’])\bRe\.?\s*)[\d०-९]|[\d०-९][\s*~-]*(?:(?:Rs|INR|rupees?)\b|\/-|रु(?![\u0900-\u097F])|रुपये|रुपए)(?!\.?\s*\{)/i;
 
 /** What it is never called, in either script or both, however its two words are joined: a client has a hair patch. */
 const HAIR_SYSTEM = /(?:\bhair|(?:हे|है)[यअ]र)(?:[\s*~`'’"-]*|[./·])(?:systems?\b|सिस्ट[ेिी]?म)/iu;
@@ -56,13 +56,13 @@ const SAYS_THE_VISIT = /hair|fit|\bpatch|\bwig|बाल|हेयर|फ\u093C?
 
 /**
  * A web or an email address, "{{4}}.com" included, and a UPI ID: WhatsApp makes links of the first two, and money goes to
- * the last, with a space before its "@" too. "6 p.m.", "e.g." and "@ 10:30" are none.
+ * the last, with a space before its "@", or an address's last dot, too. "6 p.m.", "e.g." and "@ 10:30" are none.
  */
 const ADDRESS =
-  /(?:https?:\/\/|www\.)\S+|(?:\{\{\d+\}\}|[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*)\.[a-z]{2,}(?![a-z0-9])\S*|[a-z0-9][\w.-]*(?:@[a-z0-9]|\s+@[a-z])[a-z0-9]+/gi;
+  /(?:https?:\/\/|www\.)\S+|(?:\{\{\d+\}\}|[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*)[ \t]*\.[a-z]{2,}(?![a-z0-9])\S*|[a-z0-9][\w.-]*(?:@[a-z0-9]|\s+@[a-z])[a-z0-9]+/gi;
 
 /** A phone number: ten digits or more, in either script, however they are spaced. */
-const PHONE = /[\d०-९](?:[ \t\u00A0().+-]*[\d०-९]){9,}/g;
+const PHONE = /[\d०-९](?:[ \t\u00A0().+/-]*[\d०-९]){9,}/g;
 
 const addressesOf = (text: string): string[] => [
   ...[...text.matchAll(ADDRESS)].map(([address]) => address.toLowerCase().replace(/[^\p{L}\p{N}]+$/u, "")),
@@ -96,7 +96,7 @@ export const longestOf = (wording: string): number => Math.max(Math.ceil(wording
 function messageRefusal(text: string, wording: string): WordRefusal | null {
   const first = text.split("\n")[0] ?? "";
   const wordingFirst = wording.split("\n")[0] ?? "";
-  if (SAYS_THE_VISIT.test(first) || !sameHoles(first, wordingFirst)) return "first_line";
+  if (!sameHoles(first, wordingFirst)) return "first_line";
   const startsOnHole = /^\s*\{\{\d+\}\}/;
   if (startsOnHole.test(text) && !startsOnHole.test(wording)) return "starts_on_detail";
   const endsOnHole = /\{\{\d+\}\}\s*$/;
@@ -117,6 +117,8 @@ export function wordRefusal(
   const [said, before] = [evened(text), evened(wording)];
   if (said.trim() === "") return "empty";
   if (!sameHoles(text, wording)) return "holes";
+  // Before what a hair patch is called: said right, it could not stand in the first line either.
+  if (surface === "message" && SAYS_THE_VISIT.test(said.split("\n")[0] ?? "")) return "first_line";
   if (HAIR_SYSTEM.test(said) && !HAIR_SYSTEM.test(before)) return "hair_system";
   if (TYPED_PRICE.test(said) && !TYPED_PRICE.test(before)) return "price";
   if (TYPED_VISITS.test(said) && !TYPED_VISITS.test(before)) return "visits";

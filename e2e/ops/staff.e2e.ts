@@ -2,7 +2,7 @@
 // in. A person is added with their first role; their row opens their record, where whether they are let in changes
 // where it reads (docs/decisions/0212-editing-in-place.md); a refusal is said in the page's own words.
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, changedBy, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
@@ -20,6 +20,7 @@ const BOOK: OpsReply<"/api/staff"> = {
     {
       email: "owner@maneman.in",
       active: true,
+      mobile: null,
       added_by: "migration 0069",
       added_at: AT,
       changed_by: null,
@@ -28,6 +29,7 @@ const BOOK: OpsReply<"/api/staff"> = {
     {
       email: "noida.lead@maneman.in",
       active: false,
+      mobile: null,
       added_by: "owner@maneman.in",
       added_at: AT,
       changed_by: "owner@maneman.in",
@@ -196,6 +198,58 @@ test("says why a change was refused", async ({ page }) => {
   await record.getByRole("combobox", { name: copy.columns.state }).selectOption(copy.inactive);
   await record.getByRole("button", { name: EDITING.save }).click();
   await expect(record.getByRole("alert")).toHaveText(copy.errors.last_admin);
+});
+
+/** The list with a mobile on the first record. */
+const withMobile = (mobile: string | null): OpsReply<"/api/staff"> => ({
+  ...BOOK,
+  people: BOOK.people.map((person) => (person.email === "owner@maneman.in" ? { ...person, mobile } : person)),
+});
+
+async function typeMobile(record: Locator, typed: string): Promise<void> {
+  await record.getByRole("button", { name: `${EDITING.change} ${copy.form.mobile}` }).click();
+  await record.getByRole("textbox", { name: copy.form.mobile }).fill(typed);
+  await record.getByRole("button", { name: EDITING.save }).click();
+}
+
+test("keeps the mobile typed on a person's record", async ({ page }) => {
+  const { read, write } = changedBy(withMobile(null), withMobile("+919810000001"));
+  await open(page, { "GET /api/staff": read, "POST /api/staff/mobile": write });
+  const record = await recordOf(page, "owner@maneman.in");
+
+  const saved = posted(page, "/api/staff/mobile");
+  await typeMobile(record, "+91 98100 00001");
+  expect((await saved).postDataJSON()).toEqual({ email: "owner@maneman.in", mobile: "9810000001" });
+  await expect(record.getByText("+91 98100 00001", { exact: true })).toBeVisible();
+});
+
+test("takes a mobile off a person's record once it is emptied", async ({ page }) => {
+  const { read, write } = changedBy(withMobile("+919810000001"), withMobile(null));
+  await open(page, { "GET /api/staff": read, "POST /api/staff/mobile": write });
+  const record = await recordOf(page, "owner@maneman.in");
+
+  const saved = posted(page, "/api/staff/mobile");
+  await typeMobile(record, "");
+  expect((await saved).postDataJSON()).toEqual({ email: "owner@maneman.in", mobile: null });
+  await expect(record.getByText("+91 98100 00001", { exact: true })).toHaveCount(0);
+});
+
+test("keeps no mobile that is a client's, nor one that is none", async ({ page }) => {
+  let sent = 0;
+  await open(page, {
+    "POST /api/staff/mobile": (route) => {
+      sent += 1;
+      return fails(409, "number_in_use")(route);
+    },
+  });
+  const record = await recordOf(page, "owner@maneman.in");
+  await typeMobile(record, "98100");
+  await expect(record.getByRole("alert")).toHaveText(copy.errors.unreadable_mobile);
+  expect(sent).toBe(0);
+
+  await record.getByRole("textbox", { name: copy.form.mobile }).fill("98100 00002");
+  await record.getByRole("button", { name: EDITING.save }).click();
+  await expect(record.getByRole("alert")).toHaveText(copy.errors.number_in_use);
 });
 
 test("starts enforcing only once asked, for someone who may switch it", async ({ page }) => {

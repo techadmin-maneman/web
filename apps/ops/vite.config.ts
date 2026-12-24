@@ -12,7 +12,8 @@ import { OPS_APP } from "./pwa.ts";
 
 // The copy every page loads, in one chunk: its words compress best together, and scattered over the shared chunks
 // they cost the first load more than a kilobyte. Those are the files src/content.ts exports and the two Today, the
-// landing page, reads besides; the rest stay with the page that loads them.
+// landing page, reads besides; the rest stay with the page that loads them. With them is the few lines a mobile is shown
+// by, which the search needs from the start and most pages share: a file of their own would cost more than they do.
 const firstLoad = [
   "today",
   "ledger",
@@ -26,7 +27,9 @@ const output = {
     groups: [
       {
         name: "content",
-        test: new RegExp(`[\\\\/]src[\\\\/]content(?:[\\\\/](?:${firstLoad.join("|")}))?\\.ts$`),
+        test: new RegExp(
+          `[\\\\/]src[\\\\/](?:content(?:[\\\\/](?:${firstLoad.join("|")}))?|lib[\\\\/](?:phone|has-number))\\.ts$`,
+        ),
       },
       // An open dialog's parts, which the first load holds and a sheet opened later shares: one file, not one each.
       // A part with styles, added here, moves them in the console's one stylesheet, and the last of two equal rules wins.

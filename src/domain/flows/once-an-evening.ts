@@ -44,7 +44,7 @@ interface Told {
 }
 
 /** When the visit `a` was to start at the time `at`: where its first move since took it from, or where it stands. */
-const stoodAt = (at: string): string =>
+export const stoodAt = (at: string): string =>
   `COALESCE((SELECT moved.was_start FROM (
        SELECT c.created_at, c.was_start FROM visit_changes c WHERE c.appointment_id = a.id AND c.kind = 'moved'
        UNION ALL SELECT d.created_at, d.was_start FROM dispatch_moves d WHERE d.appointment_id = a.id AND d.now_start <> d.was_start) moved

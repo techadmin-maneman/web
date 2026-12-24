@@ -22,7 +22,7 @@ const LINE = {
 
 async function open(page: Page) {
   await answer(page, {
-    "GET /api/words": json({ words: [LINE], published: null, messages: "at_once" }),
+    "GET /api/words": json({ words: [LINE], published: null }),
     "GET /api/words/history": json({ versions: [] }),
   });
   await page.goto("/words");

@@ -141,6 +141,7 @@ describe("Razorpay's word that a one visit's link is paid", () => {
     expect(composed).toEqual({
       template: "link_paid_v1",
       params: ["Rohit", "Mane Man Natural hair patch", "", "", "", "Rs. 45,000", reference],
+      hindi: { 2: "Mane Man Natural हेयर पैच" },
     });
     expect("template" in composed && renderMessage(composed.template, composed.params)).toBe(
       "Hi Rohit, thank you: payment received.\nRs. 45,000 for your Mane Man Natural hair patch " +

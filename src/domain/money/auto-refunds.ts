@@ -12,7 +12,7 @@ import { DESTINATIONS, underVisitsConsent, type Composed } from "../messages/vis
 import { PAYMENT_TAKEN, statusIn } from "../../config/statuses.ts";
 import { queueMessage } from "../messages/queued-messages.ts";
 import { hindiDate } from "../../policy/hindi-dates.ts";
-import { hindiVisit } from "../../policy/hindi-messages.ts";
+import { hindiRefundTo, hindiVisit } from "../../policy/hindi-messages.ts";
 
 /** Why a booking refunded its hold by itself. */
 export const AUTO_REFUND_REASONS = ["lapsed", "not_movable"] as const;
@@ -137,12 +137,15 @@ async function composeGivenBack(db: D1Database, holdId: string, personId: string
     DESTINATIONS[hold.method ?? ""] ?? "payment method",
   ];
   const templates = REFUNDED_TEMPLATES[hold.move_kind === null ? "booking" : "move"];
-  if (hold.paid !== null) return { template: templates.paid, params };
-  const oneVisit = hold.one_visit === 1;
-  const hindi = { 2: hindiVisit(oneVisit), 3: hindiDate(indiaDate(start)) };
+  const hindi = {
+    2: hindiVisit(hold.type, hold.one_visit === 1),
+    3: hindiDate(indiaDate(start)),
+    ...hindiRefundTo(8, params[7]),
+  };
+  if (hold.paid !== null) return { template: templates.paid, params, hindi };
   return {
     template: hold.use_credit === 1 ? templates.credit : templates.unpaid,
     params,
-    ...(oneVisit || hold.type === "consultation" ? { hindi } : {}),
+    hindi,
   };
 }

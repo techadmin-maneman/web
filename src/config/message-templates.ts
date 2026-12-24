@@ -299,16 +299,7 @@ export const COHORT_TEMPLATE_NAMES: Readonly<Record<CohortTemplate, string>> = {
   cohort_app_v1: "Back to the app",
 };
 
-/**
- * The words the Words page set for a message and for its stop line, where they differ from the code's
- * (docs/decisions/0128-messages-with-the-words-set.md). The page keeps each one's params as the code has them.
- */
-export interface Wording {
-  readonly text?: string;
-  readonly stop?: string;
-}
-
-/** The text with its params filled in, or null for one the code has no text of or a missing param. */
+/** The text, in the words given for it if any, with its params filled in; null for one with no text or a missing param. */
 export function renderMessage(name: WordedMessage, params: readonly string[], wording?: string): string | null {
   const template = wording ?? (isKnownTemplate(name) ? TEMPLATES[name] : null);
   if (template === null) return null;
@@ -324,26 +315,25 @@ const PARAM = /\{\{(\d+)\}\}/g;
 export const sendsToApp = (name: WordedMessage): boolean =>
   isKnownTemplate(name) && name !== "app_link_v1" && /\bthe (?:Mane Man )?app\b/.test(TEMPLATES[name]);
 
-/** What a message's text may end with, and the words set for it: the app's address, and the link that stops it. */
+/** What a message's text may end with: the app's address, and the link that stops it. */
 export interface TextExtras {
   readonly stopLink?: string | undefined;
   readonly appLink?: string | undefined;
-  readonly wording?: Wording | undefined;
 }
 
 /**
- * The text, in the words set if any: then the app's address where it sends the client there, and the line that stops
- * it where the message carries a stop link.
+ * The text, then the app's address where it sends the client there, and the line that stops it where the message
+ * carries a stop link.
  */
 export function renderWithStopLink(
   name: WordedMessage,
   params: readonly string[],
-  { stopLink, appLink, wording = {} }: TextExtras = {},
+  { stopLink, appLink }: TextExtras = {},
 ): string | null {
-  const text = renderMessage(name, params, wording.text);
+  const text = renderMessage(name, params);
   if (text === null) return null;
   const app = appLink === undefined || !sendsToApp(name) ? "" : `\n${renderMessage("app_link_v1", [appLink]) ?? ""}`;
-  const stop = stopLink === undefined ? "" : `\n\n${renderMessage("stop_link_v1", [stopLink], wording.stop) ?? ""}`;
+  const stop = stopLink === undefined ? "" : `\n\n${renderMessage("stop_link_v1", [stopLink]) ?? ""}`;
   return `${text}${app}${stop}`;
 }
 

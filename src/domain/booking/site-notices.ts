@@ -14,7 +14,7 @@ import { bookableTypes, liveVisitOf, type LiveVisit } from "./availability.ts";
 import { loadSlotSchedule } from "./slot-times.ts";
 import { arrivalHours, hoursOfWindow, NO_VISITS_CONSENT, type Composed } from "../messages/visit-message-text.ts";
 import { hindiDate } from "../../policy/hindi-dates.ts";
-import { HINDI_SERVICE, hindiHours, hindiVisit } from "../../policy/hindi-messages.ts";
+import { hindiHours, hindiVisit } from "../../policy/hindi-messages.ts";
 import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 import { timeRange } from "../../lib/time-range.ts";
 import { isOneOf } from "../../lib/one-of.ts";
@@ -88,8 +88,8 @@ async function consultationExists(db: D1Database, person: Person, now: Date): Pr
   const oneVisit = await isOneVisit(db, personId, live, now);
   const visit =
     consultation === null
-      ? { en: "service visit", hi: HINDI_SERVICE }
-      : { en: oneVisit ? "demo and fit" : "demo", hi: hindiVisit(oneVisit) };
+      ? { en: "service visit", hi: hindiVisit("service") }
+      : { en: oneVisit ? "demo and fit" : "demo", hi: hindiVisit("consultation", oneVisit) };
   const params = [firstName, visit.en, shortDate(live.date), timeRange(hours.start, hours.end)];
   const hindi = { 2: visit.hi, 3: hindiDate(live.date), 4: hindiHours(hours) };
   return { template: "consultation_exists_v2", params, hindi };

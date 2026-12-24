@@ -373,6 +373,19 @@ describe("a copy of one of the code's messages", () => {
     expect(await sending({ id, now: FIRST })).toMatchObject({ ...SKIPPED, why: "WhatsApp has not passed its words" });
   });
 
+  it("is held to the day its words name, as the first is", async () => {
+    await aVisit({ id: VISIT, person_id: PERSON, type: "service", window_start: THURSDAY_NOON, technician_id: "t1" });
+    const copy = await copyMessage(env.DB, { from: "visit_reminder_v1", name: "Reminder (copy)" }, ASHA);
+    if (copy.outcome !== "copied") throw new Error(copy.outcome);
+    await queued(await passed(copy.id), { visit: true, kind: "visit_reminder" });
+    expect(await sending()).toMatchObject({ ...SKIPPED, why: "the visit is not tomorrow" });
+    await run("UPDATE outbound_messages SET state = 'queued'");
+    await run("UPDATE message_wording_texts SET body = replace(body, 'see you tomorrow', 'see you then')");
+    const { state, text } = await sending();
+    expect(state).toBe("sent");
+    expect(text).toContain("see you then");
+  });
+
   it("changes nothing of the first, which goes though its flow was switched off after it was queued", async () => {
     const id = await reminded({ copied: false });
     await run("UPDATE flows SET is_on = 0 WHERE id = 'credits'");

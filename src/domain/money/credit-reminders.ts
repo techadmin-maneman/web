@@ -5,6 +5,8 @@
 
 import { fullDate } from "@maneman/web-kit/dates";
 import { serviceVisits } from "../../config/message-templates.ts";
+import { hindiFullDate } from "../../policy/hindi-dates.ts";
+import { hindiServiceVisits } from "../../policy/hindi-messages.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import { GRANT_REMAINING } from "./credits.ts";
@@ -35,8 +37,10 @@ export async function composeCreditsExpiring(
   if (row === null) return { skip: "no such grant" };
   if (row.expires_at <= now.toISOString()) return { skip: "the visits have expired" };
   if (row.visits <= 0) return { skip: "no free service visits left to book" };
+  const expires = indiaDate(new Date(row.expires_at));
   return {
     template: "credits_expiring_v2",
-    params: [firstNameOf(row.name), serviceVisits(row.visits), fullDate(indiaDate(new Date(row.expires_at)))],
+    params: [firstNameOf(row.name), serviceVisits(row.visits), fullDate(expires)],
+    hindi: { 2: hindiServiceVisits(row.visits), 3: hindiFullDate(expires) },
   };
 }

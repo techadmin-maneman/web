@@ -5661,6 +5661,19 @@
    "automate": "test"
   },
   {
+   "id": "M520",
+   "class": "a11y",
+   "triggers": [
+    "focus"
+   ],
+   "check": "automated",
+   "text": "the keyboard given back to a button in a pinned foot scrolls the drawer to where the foot would stand: focus it with preventScroll, and test that the drawer is still at its top",
+   "source": "PR-33-own-check",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/flow-words.e2e.ts",
+   "automate": "test"
+  },
+  {
    "id": "M515",
    "class": "visual",
    "triggers": [
@@ -5671,6 +5684,72 @@
    "source": "PR-32-CI",
    "added": "2026-12-24",
    "ref": "e2e/ops/phones.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M521",
+   "class": "logic",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "two things held against each other (a message's words and its wait) are checked from both sides: checking only as the one changes lets the other be changed after it, and nothing says so",
+   "source": "PR-33-round-1",
+   "added": "2026-12-24",
+   "ref": "test/worker/messages/message-words-routes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M522",
+   "class": "ui",
+   "triggers": [
+    "focus"
+   ],
+   "check": "automated",
+   "text": "what is typed in a row's box is lost unsaid where a toggle, or a foot button that opens another drawer in its place, takes the row off the screen, or where what is read again after a refusal says the value may no longer be changed: keep the row while it holds something typed, and ask before it goes",
+   "source": "PR-33-round-1",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-message-drawer.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M523",
+   "class": "ui",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "an approval that shows new beside old shows every part that may change, a button's label too: change each part alone and see that the old one can be read",
+   "source": "PR-33-round-1",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-message-drawer.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M524",
+   "class": "ui",
+   "triggers": [
+    "focus"
+   ],
+   "check": "automated",
+   "text": "the answer to a press far down a drawer is drawn at its top, out of sight: bring it into view, the whole of it clear of the pinned head, and test it from the drawer's end at 390",
+   "source": "PR-33-round-1",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/flow-words.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M525",
+   "class": "logic",
+   "triggers": [
+    "api",
+    "nav"
+   ],
+   "check": "automated",
+   "text": "a state the screen offers a way out of is walked through the server from that state, in each mix it can stand in: words that never reached WhatsApp offered an approval the server took from a draft alone, so nobody could ever leave it",
+   "source": "PR-33-round-1",
+   "added": "2026-12-24",
+   "ref": "test/worker/messages/message-words-routes.test.ts",
    "automate": "test"
   },
   {
@@ -5685,6 +5764,34 @@
    "source": "PR-32-CI",
    "added": "2026-12-24",
    "ref": "test/node/database/foreign-keys.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M526",
+   "class": "logic",
+   "triggers": [
+    "messaging",
+    "india-day"
+   ],
+   "check": "automated",
+   "text": "a rule at approval loosened because the sender holds the message anyway: every kind of message it lets through is run through the sender at the wrong time first, as reminders were held to tomorrow alone and one saying today could go the evening before",
+   "source": "PR-33-round-3",
+   "added": "2026-12-24",
+   "ref": "test/worker/messages/words-at-their-time.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M527",
+   "class": "logic",
+   "triggers": [
+    "messaging",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a wide pattern narrowed to a list of words: run both over the words this trade uses (serviced, replaced, cleaned), and test the ones the list must still catch, not only the ones it must let go",
+   "source": "PR-33-round-3",
+   "added": "2026-12-24",
+   "ref": "test/node/flows/flow-timing.test.ts",
    "automate": "test"
   },
   {
@@ -5725,6 +5832,20 @@
    "check": "automated",
    "text": "A visit's row that says cancelled may be one a late, charged move replaced: whatever tells a client, or asks whether a visit was called off, leaves out one with a visit_changes row of kind 'replaced', and a hold on a cancelled visit's messages follows only the ways a cancelled visit takes out of a check.",
    "source": "Logic FAIL on a941a0de9",
+   "added": "2026-12-24",
+   "ref": "test/worker/flows/made-sends.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M528",
+   "class": "messaging",
+   "triggers": [
+    "messaging",
+    "data"
+   ],
+   "check": "automated",
+   "text": "What a flow's run counts from is the visit's time in the app's own flows alone: in one ops made it is when its start was recorded. What needs the visit's day as a message was written reads when the visit stood at then, and is tested through the send from a flow ops made, for a visit booked days before.",
+   "source": "Logic FAIL on 4aac7ca73",
    "added": "2026-12-24",
    "ref": "test/worker/flows/made-sends.test.ts",
    "automate": "test"

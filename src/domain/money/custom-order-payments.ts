@@ -129,5 +129,6 @@ export async function composeCustomOrderPaid(db: D1Database, paymentId: string, 
   return {
     template: "custom_order_paid_v1",
     params: [firstNameOf(paid.name), numberOf(paid.number), "", "", "", rupees(paid.amount), paid.reference],
+    hindi: {},
   };
 }

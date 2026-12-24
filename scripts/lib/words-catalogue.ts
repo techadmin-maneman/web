@@ -1,13 +1,13 @@
 // Every line the Words page may change (docs/decisions/0126-the-words-page.md): each string of the site's copy, and
-// each WhatsApp message to a client, with where it appears and its wording in the code. What stays locked is left
-// out: the legal pages and the consent notices, which counsel approves; images, links, slugs and numerals; the
-// business's structured details; and the login code's message, whose text WhatsApp and DLT fix. A sentence with a
-// figure in it is a template whose holes the page fills, and is listed with them. src/config/words.json is this,
-// written by scripts/build/generate-words.ts (`npm run words`, and `npm run gen`).
+// the after-hours reply, with where it appears and its wording in the code. What stays locked is left out: the legal
+// pages and the consent notices, which counsel approves; images, links, slugs and numerals; and the business's
+// structured details. The other WhatsApp messages change in their flows
+// (docs/decisions/0442-new-wording-goes-to-whatsapp.md). A sentence with a figure in it is a template whose holes the
+// page fills, and is listed with them. src/config/words.json is this, written by scripts/build/generate-words.ts
+// (`npm run words`, and `npm run gen`).
 
 import REVIEWED from "../../src/config/words-reviewed.json" with { type: "json" };
-import { AWAITING_APPROVAL, inForce } from "../../src/config/approved-templates.ts";
-import { isKnownTemplate, TEMPLATES } from "../../src/config/message-templates.ts";
+import { TEMPLATES } from "../../src/config/message-templates.ts";
 import * as guides from "../../site/src/content/guides.ts";
 import * as hairSystems from "../../site/src/content/hair-systems.ts";
 import * as referral from "../../site/src/content/referral.ts";
@@ -18,7 +18,7 @@ import * as pages from "../../site/src/content/site/pages.ts";
 import * as tryon from "../../site/src/content/site/tryon.ts";
 
 export interface WordLine {
-  /** "site:home/hero.title", "message:visit_reminder_v1". */
+  /** "site:home/hero.title", "message:care_after_hours_v1". */
   readonly key: string;
   readonly surface: "site" | "message";
   /** The page, or "Messages", as the Words page groups them. */
@@ -117,23 +117,15 @@ function siteLines(): WordLine[] {
   );
 }
 
-/** The login code's message stays locked: DLT fixes the SMS's text, and WhatsApp writes its own. */
-const LOCKED_MESSAGES: ReadonlySet<string> = new Set(["login_code_v1"]);
-
-/** Whether a message goes out in these words: not one WhatsApp has yet to approve, nor one its next version took over from. */
-const isSent = (name: string): boolean =>
-  isKnownTemplate(name) && !AWAITING_APPROVAL.has(name) && inForce(name) === name;
-
-function messageLines(): WordLine[] {
-  return Object.entries(TEMPLATES)
-    .filter(([name]) => !LOCKED_MESSAGES.has(name) && isSent(name))
-    .map(([name, text]) => {
-      const key = `message:${name}`;
-      return { key, surface: "message", group: "Messages", where: name, text, reviewed: isReviewed(key, text) };
-    });
+/** The one message whose words change here: a reply in an open chat, which no flow sends and WhatsApp approves no text of. */
+function afterHoursLine(): WordLine {
+  const where = "care_after_hours_v1";
+  const key = `message:${where}`;
+  const text = TEMPLATES[where];
+  return { key, surface: "message", group: "Messages", where, text, reviewed: isReviewed(key, text) };
 }
 
-export const wordsCatalogue = (): WordLine[] => [...siteLines(), ...messageLines()];
+export const wordsCatalogue = (): WordLine[] => [...siteLines(), afterHoursLine()];
 
 /** The catalogue as src/config/words.json holds it. */
 export const wordsFile = (): string => `${JSON.stringify(wordsCatalogue(), null, 2)}\n`;

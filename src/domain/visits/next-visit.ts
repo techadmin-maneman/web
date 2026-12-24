@@ -42,6 +42,8 @@ import { recommendedProduct } from "../clients/hair-profiles.ts";
 import { clientPackage } from "../clients/client-package.ts";
 import { everyDaysSql } from "../booking/packages.ts";
 import { NO_VISITS_CONSENT, type Composed } from "../messages/visit-message-text.ts";
+import { hindiDate } from "../../policy/hindi-dates.ts";
+import { hindiVisit } from "../../policy/hindi-messages.ts";
 import { heldOnLink, paidNotBooked } from "../booking/hold-stages.ts";
 import { statusIn, statusNotIn, VISIT_CALLED_OFF, VISIT_LIVE } from "../../config/statuses.ts";
 
@@ -303,5 +305,6 @@ export async function composeNextServiceReminder(
   return {
     template: due < indiaDate(now) ? "next_visit_overdue_v1" : "next_visit_due_v1",
     params: [firstNameOf(row.name), VISIT_TYPE_NAMES[type].toLowerCase(), shortDate(due)],
+    hindi: { 2: hindiVisit(type), 3: hindiDate(due) },
   };
 }

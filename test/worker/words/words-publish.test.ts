@@ -11,7 +11,7 @@ let ops: App;
 let site: App;
 
 const HERO = "site:home/hero.sequence.2";
-const REMINDER = "message:visit_reminder_v1";
+const REPLY = "message:care_after_hours_v1";
 
 interface Listed {
   words: { key: string; now: string; on_site: boolean | null }[];
@@ -62,12 +62,12 @@ describe("publishing the site's words", () => {
     expect(await onSite(HERO)).toBe(true);
   });
 
-  it("keeps the site's changed lines as they stand, and nothing of the messages", async () => {
+  it("keeps the site's changed lines as they stand, and not the after-hours reply", async () => {
     expect((await post("/api/words", { key: HERO, text: "Fitted where you live." })).status).toBe(200);
-    const reminder = "Hi {{1}}, see you tomorrow.\n{{2}}: {{3}}, {{4}}, with {{5}}.";
-    expect((await post("/api/words", { key: REMINDER, text: reminder })).status).toBe(200);
+    const reply = "Thank you for writing.\nWe're back at {{1}} and will answer by {{2}}.";
+    expect((await post("/api/words", { key: REPLY, text: reply })).status).toBe(200);
     expect(await onSite(HERO)).toBe(false);
-    expect(await onSite(REMINDER)).toBeNull();
+    expect(await onSite(REPLY)).toBeNull();
 
     const published = await post("/api/words/publish");
     expect(published.status).toBe(200);

@@ -44,6 +44,8 @@ const flow = (steps: FlowStep[], more: Partial<FlowDefinition> = {}): FlowDefini
   steps,
   ...more,
 });
+/** A release's flow, with no new words, and none that name a time. */
+const UNHELD = { made: false, standings: new Map(), times: new Map(), was: null } as const;
 const faults = (
   definition: FlowDefinition,
   approved: readonly string[] = ["hello_v1", "nudge_v1"],
@@ -51,10 +53,11 @@ const faults = (
 ) =>
   publishFaults(definition, {
     locks: {},
-    made,
     valueOf: () => null,
     approved: new Set(approved),
     launches: new Set(["nudge_v1"]),
+    ...UNHELD,
+    made,
   });
 
 const good = [
@@ -139,15 +142,29 @@ describe("a draft", () => {
     expect(faults(flow([end]), undefined, { made: true })).toEqual([{ check: "empty" }]);
   });
 
+  it("may not with new words WhatsApp has not passed, unless the message is off", () => {
+    const held = (definition: FlowDefinition) =>
+      publishFaults(definition, {
+        locks: {},
+        valueOf: () => null,
+        approved: new Set(["hello_v1", "nudge_v1"]),
+        launches: new Set(),
+        ...UNHELD,
+        standings: new Map([["hello_v1", "refused"]]),
+      });
+    expect(held(flow(good))).toEqual([{ check: "new_words", step: "hello", standing: "refused" }]);
+    expect(held(flow(with_("hello", message("hello", "week", { off: true }))))).toEqual([]);
+  });
+
   it("may not with anything else that stops it being walked, nor while its locks cannot be read", () => {
     const twice = flow(good, { starts: [...flow(good).starts, ...flow(good).starts] });
     expect(faults(twice)).toEqual([{ check: "whole", problem: "one event starts it twice" }]);
     const unlocked = {
       locks: null,
-      made: false,
       valueOf: () => null,
       approved: new Set(["hello_v1", "nudge_v1"]),
       launches: new Set<string>(),
+      ...UNHELD,
     };
     expect(publishFaults(flow(good), unlocked)).toEqual([{ check: "whole", problem: "its locks cannot be read" }]);
   });
@@ -163,7 +180,7 @@ describe("a draft", () => {
       ...{ hours: { from: 17, to: 19 }, longest: { days: 1 }, if_none: "end", next: "end" },
     };
     const against = {
-      ...{ locks: {}, made: false, approved: new Set<string>(), launches: new Set<string>() },
+      ...{ locks: {}, approved: new Set<string>(), launches: new Set<string>(), ...UNHELD },
       valueOf: ({ setting, key }: { setting: string; key?: string | undefined }) =>
         setting === "call_hours" ? (key === "opens" ? set.opens : set.closes) : null,
     };
@@ -188,7 +205,7 @@ describe("a draft", () => {
     };
     const before: FlowStep = { id: "before", kind: "wait", until: { before: "visit", by, at }, next: "ring" };
     const against = {
-      ...{ locks: {}, made: false, approved: new Set<string>(), launches: new Set<string>() },
+      ...{ locks: {}, approved: new Set<string>(), launches: new Set<string>(), ...UNHELD },
       valueOf: ({ setting, key }: { setting: string; key?: string | undefined }) =>
         setting === "call_hours" ? (key === "opens" ? 540 : closes) : null,
     };
@@ -209,7 +226,7 @@ describe("the flows in force", () => {
     const templates = definition.steps.flatMap((step) => (step.kind === "message" ? [step.template] : []));
     const launches = new Set(templates.filter((each) => consentOfMessage(each) === "whatsapp_launches"));
     // Every setting at one figure would put waits out of order, so none is asked.
-    const against = { locks: {}, made: false, valueOf: () => null, approved: new Set(templates), launches };
+    const against = { locks: {}, valueOf: () => null, approved: new Set(templates), launches, ...UNHELD };
     expect(publishFaults(definition, against)).toEqual([]);
   });
 });

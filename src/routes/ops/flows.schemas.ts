@@ -3,6 +3,7 @@
 
 import { z } from "@hono/zod-openapi";
 import { MESSAGE_CONSENTS } from "../../policy/consents.ts";
+import { WORDING_STANDINGS } from "../../policy/wording-standings.ts";
 
 /** Marks nobody sees that turn the text after them round, so a name would read as another. */
 const TURNS_TEXT = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/;
@@ -49,6 +50,8 @@ const FaultSchema = z
     z.object({ check: z.literal("nowhere"), of: z.enum(["step", "fall", "aside"]), id: Named }).strict(),
     z.object({ check: z.enum(["unreached", "launches", "approved", "day"]), step: Named }).strict(),
     z.object({ check: z.literal("empty") }).strict(),
+    z.object({ check: z.literal("new_words"), step: Named, standing: z.enum(WORDING_STANDINGS) }).strict(),
+    z.object({ check: z.literal("untrue"), step: Named, word: z.string(), wait: z.union([Named, z.null()]) }).strict(),
     z.object({ check: z.literal("words"), step: Named, problem: z.string() }).strict(),
     z.object({ check: z.literal("whole"), problem: z.string() }).strict(),
   ])
@@ -83,6 +86,9 @@ export const StepMessageSchema = z
     hi: z.union([StepWordsSchema, z.null()]).openapi({ description: "Null where no Hindi is written." }),
     hi_approved: z.boolean().openapi({
       description: "Whether WhatsApp has approved the Hindi; until it has, everyone gets the English.",
+    }),
+    new_words: z.union([z.enum(WORDING_STANDINGS), z.null()]).openapi({
+      description: "Where its new words stand; null where it has none.",
     }),
   })
   .strict()

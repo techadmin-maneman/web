@@ -1,15 +1,7 @@
 // What an edit of a flow may not do (src/policy/flow-edits.ts).
 
 import { describe, expect, it } from "vitest";
-import { TEMPLATES } from "../../../src/config/message-templates.ts";
-import { TIMED_KINDS } from "../../../src/policy/timed-messages.ts";
-import {
-  editProblems,
-  fromTheHour,
-  isHeldToWords,
-  madeEditProblems,
-  NAMES_A_TIME,
-} from "../../../src/policy/flow-edits.ts";
+import { editProblems, fromTheHour, madeEditProblems } from "../../../src/policy/flow-edits.ts";
 import { swappedWaits } from "../../../src/policy/flow-lengths.ts";
 import type { FlowDefinition, FlowStep, StepLocks } from "../../../src/policy/flows.ts";
 
@@ -346,109 +338,6 @@ describe("an edit of a flow", () => {
   });
 });
 
-describe("a message whose words name a time", () => {
-  const names = (template: string, next: string) => ({ ...message("reminder", next), template }) as const;
-  const before = (days: number, next: string): FlowStep => ({
-    id: "evening",
-    kind: "wait",
-    until: { before: "visit", by: { days } },
-    next,
-  });
-  const reminded = flow([before(1, "reminder"), names("visit_reminder_v1", "end"), end]);
-  const refused = ["reminder names the time it goes, which may not change"];
-
-  it("keeps its wait and its hour, whichever way they would change", () => {
-    const waits: FlowStep = {
-      id: "hours",
-      kind: "wait",
-      until: { before: "visit", by: { hours: 5 } },
-      next: "reminder",
-    };
-    // From another time, so it may end after the evening before.
-    const booked: FlowStep = {
-      id: "since",
-      kind: "wait",
-      until: { after: "trigger", by: { days: 3 } },
-      next: "evening",
-    };
-    const [evening, reminder] = [before(1, "reminder"), names("visit_reminder_v1", "end")];
-    const changed: FlowStep[][] = [
-      [before(3, "reminder"), reminder, end],
-      [before(1, "hours"), waits, reminder, end],
-      [booked, evening, reminder, end],
-      [evening, { ...reminder, goes: "any_time" }, end],
-      [evening, { ...reminder, late: "same_day" }, end],
-      // Switched off too: it would go so once it is on again.
-      [before(3, "reminder"), { ...reminder, off: true }, end],
-    ];
-    for (const steps of changed)
-      expect(editProblems(reminded, flow(steps), {})).toEqual(expect.arrayContaining(refused));
-    const other = flow([before(1, "reminder"), names("fit_nudge_v1", "end"), end]);
-    expect(editProblems(other, flow([before(3, "reminder"), names("fit_nudge_v1", "end"), end]), {})).toEqual([]);
-  });
-
-  it("may be switched off, moved by the same wait, and have steps before that wait or after it", () => {
-    const which: FlowStep = {
-      id: "which",
-      kind: "branch",
-      paths: [{ when: [{ fact: "demo" }], next: "end" }],
-      otherwise: "reminder",
-    };
-    const sooner = { ...before(5, "evening"), id: "sooner" };
-    const reminder = names("visit_reminder_v1", "end");
-    for (const steps of [
-      [before(1, "reminder"), { ...reminder, off: true as const }, end],
-      [before(1, "which"), which, reminder, end],
-      [sooner, before(1, "reminder"), reminder, end],
-      [before(1, "reminder"), { ...reminder, next: "later" }, { ...before(0, "end"), id: "later" }, end],
-    ])
-      expect(editProblems(reminded, flow(steps), {})).toEqual([]);
-    expect(isHeldToWords(reminded, "evening")).toBe(true);
-    expect(isHeldToWords(flow([sooner, ...reminded.steps]), "sooner")).toBe(false);
-  });
-
-  it("holds the wait that counts from the message itself, as for one sent again to a visit moved", () => {
-    const again: FlowStep = {
-      id: "again",
-      kind: "wait",
-      until: { after: { step: "reminder" }, by: { hours: 4 } },
-      next: "reminder",
-    };
-    const which: FlowStep = {
-      id: "which",
-      kind: "branch",
-      paths: [{ when: [{ fact: "demo" }], next: "again" }],
-      otherwise: "reminder",
-    };
-    const reminder = names("visit_reminder_v1", "end");
-    expect(isHeldToWords(flow([before(1, "which"), which, again, reminder, end]), "again")).toBe(true);
-  });
-
-  it("may not have two paths aside of one ID, as the second would hide what the first changes", () => {
-    const aside = { id: "lost", name: "Lost", next: "end", falls: [] };
-    const twice = { ...reminded, asides: [aside, aside] };
-    expect(editProblems(reminded, twice, {})).toContain("two paths aside have one ID");
-    expect(editProblems(reminded, { ...reminded, asides: [aside] }, {})).not.toContain("two paths aside have one ID");
-  });
-
-  it("may not name a path aside as everyone else's path is, nor give or lose the list of the flow's own fall-offs", () => {
-    const aside = { id: "else", name: "Lost", next: "end", falls: [] };
-    expect(editProblems(reminded, { ...reminded, asides: [aside] }, {})).toContain("a path aside may not be else");
-    const [{ falls: _, ...without }, held] = [reminded, { ...reminded, falls: [] }];
-    const refused = "its falls may not be brought or dropped";
-    expect(editProblems(without, held, {})).toContain(refused);
-    expect(editProblems(held, without, {})).toContain(refused);
-    expect(editProblems(held, held, {})).not.toContain(refused);
-  });
-
-  it("is every timed one that says today, tomorrow, soon or weeks on", () => {
-    const says = Object.keys(TIMED_KINDS).filter((name) =>
-      /\b(today|tonight|tomorrow|soon|weeks on)\b/i.test(TEMPLATES[name as keyof typeof TIMED_KINDS]),
-    );
-    expect(says.toSorted()).toEqual([...NAMES_A_TIME].toSorted());
-  });
-});
-
 it("may not wait with no longest where the version in force does not, nor give a path a name past its box", () => {
   const until = { events: ["demo_done" as const], longest: null, if_none: null };
   const waiting: FlowStep = { id: "ever", kind: "wait", until, next: "two_days" };
@@ -458,4 +347,21 @@ it("may not wait with no longest where the version in force does not, nor give a
   const aside = (name: string) => ({ ...was, asides: [{ id: "lost", name, next: "nudge", falls: [] }] });
   expect(editProblems(was, aside("L".repeat(60)), {})).toEqual([]);
   expect(editProblems(was, aside("L".repeat(61)), {})).toEqual(["lost has too long a name"]);
+});
+
+it("may not have two paths aside of one ID, as the second would hide what the first changes", () => {
+  const aside = { id: "lost", name: "Lost", next: "end", falls: [] };
+  const twice = flow(was.steps, { asides: [aside, aside] });
+  expect(editProblems(was, twice, {})).toContain("two paths aside have one ID");
+  expect(editProblems(was, flow(was.steps, { asides: [aside] }), {})).not.toContain("two paths aside have one ID");
+});
+
+it("may not name a path aside as everyone else's path is, nor give or lose the list of the flow's own fall-offs", () => {
+  const aside = { id: "else", name: "Lost", next: "end", falls: [] };
+  expect(editProblems(was, flow(was.steps, { asides: [aside] }), {})).toContain("a path aside may not be else");
+  const [{ falls: _, ...without }, held] = [was, { ...was, falls: [] }];
+  const refused = "its falls may not be brought or dropped";
+  expect(editProblems(without, held, {})).toContain(refused);
+  expect(editProblems(held, without, {})).toContain(refused);
+  expect(editProblems(held, held, {})).not.toContain(refused);
 });

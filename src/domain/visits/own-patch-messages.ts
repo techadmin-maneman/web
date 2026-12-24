@@ -98,5 +98,6 @@ export async function composeOwnPatchMessage(
   return {
     template: message.kind === "own_patch_welcome" ? "own_patch_welcome_v1" : "own_patch_nudge_v1",
     params: [firstNameOf(person.name), `${message.origin}/book`],
+    hindi: {},
   };
 }

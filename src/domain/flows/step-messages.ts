@@ -5,10 +5,12 @@ import { isKnownTemplate } from "../../config/message-templates.ts";
 import { consentOfMessage, type MessageConsent } from "../../policy/consents.ts";
 import type { FlowDefinition } from "../../policy/flows.ts";
 import { consentOfOwn, isOwnMessage, type OwnMessageId } from "../../policy/own-messages.ts";
+import type { TimeSaid } from "../../policy/time-words.ts";
 import { ownMessage } from "../messages/own-messages.ts";
 import { templatesToShow } from "../messages/template-rows.ts";
 import { samplesOf, wordedSamplesOf } from "../messages/template-samples.ts";
 import { messageWords } from "../messages/wordings.ts";
+import { timesIn } from "../messages/words-in-time.ts";
 
 interface Words {
   readonly body: string;
@@ -44,8 +46,16 @@ function wordsOf(form: TemplateForm | null, samples: readonly string[]): Words |
   };
 }
 
+export interface StepMessages {
+  readonly messages: StepMessage[];
+  /** The times the words going out name, in either language, by template. */
+  readonly times: ReadonlyMap<string, TimeSaid[]>;
+}
+
+type Said = StepMessage & { readonly times: TimeSaid[] };
+
 /** A message ops wrote: the words going out or, before there are any, those that are to. */
-async function ownStepMessage(db: D1Database, id: OwnMessageId): Promise<StepMessage[]> {
+async function ownStepMessage(db: D1Database, id: OwnMessageId): Promise<Said[]> {
   const [message, { going, next }] = await Promise.all([ownMessage(db, id), messageWords(db, id)]);
   if (message === null) return [];
   const isGoing = going.en !== null;
@@ -59,12 +69,13 @@ async function ownStepMessage(db: D1Database, id: OwnMessageId): Promise<StepMes
       en: wordsOf(en, wordedSamplesOf(id, "en")),
       hi: wordsOf(hi, wordedSamplesOf(id, "hi")),
       hi_approved: isGoing,
+      times: timesIn({ en, hi }),
     },
   ];
 }
 
 /** The messages these versions send, each once, those ops wrote last. */
-export async function stepMessages(db: D1Database, versions: readonly FlowDefinition[]): Promise<StepMessage[]> {
+export async function stepMessages(db: D1Database, versions: readonly FlowDefinition[]): Promise<StepMessages> {
   const named = new Set(
     versions.flatMap(({ steps }) => steps.flatMap((step) => (step.kind === "message" ? step.template : []))),
   );
@@ -84,6 +95,11 @@ export async function stepMessages(db: D1Database, versions: readonly FlowDefini
         ? wordsOf(forms.hi ?? awaitingHindi, samplesOf(name, "hi"))
         : wordsOf(worded.hi, wordedSamplesOf(template, "hi")),
     hi_approved: forms.hi !== null || worded !== null,
+    times: timesIn(worded ?? forms),
   }));
-  return [...ours, ...own.flat()];
+  const said: Said[] = [...ours, ...own.flat()];
+  return {
+    messages: said.map(({ times: _, ...message }) => message),
+    times: new Map(said.map(({ template, times }) => [template, times])),
+  };
 }

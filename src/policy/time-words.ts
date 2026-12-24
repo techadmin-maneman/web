@@ -1,0 +1,69 @@
+// The words of a message that name when it goes, in either language: "tomorrow", "today", "soon", "in two hours", "a few
+// weeks on". At another time they would be untrue, so a flow is not published so nor words approved so
+// (./flow-timing.ts), and a message late for them is not sent (../queues/send-content.ts).
+
+const TIMES_NAMED = ["tomorrow", "today", "soon", "counted", "since", "either"] as const;
+export type TimeNamed = (typeof TIMES_NAMED)[number];
+
+/** Why a message would be untrue were it to go now, by the time its words might name; none for a time that holds. */
+export type UntrueNow = Partial<Readonly<Record<TimeNamed, string>>>;
+
+/** A time a text names, and the words it does so in, as they are written. */
+export interface TimeSaid {
+  readonly time: TimeNamed;
+  readonly word: string;
+}
+
+/** Whole words alone: JavaScript's own word edge knows no Hindi. */
+const whole = (words: string): RegExp =>
+  new RegExp(`(?<![\\p{L}\\p{M}])(?:${words})(?![\\p{L}\\p{M}])`.normalize("NFC"), "iu");
+
+const MANY =
+  "\\p{Nd}+|half an|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(?:a )?few|(?:a )?couple of";
+const UNITS = "hours?|hrs?|minutes?|mins?";
+/** The dot under ढ is written and left out, as under फ below. */
+const MANY_IN_HINDI = "\\p{Nd}+|आधे|एक|डेढ़?|ढ़?ाई|दो|तीन|चार|पाँच|पांच|छह|सात|आठ|नौ|दस|ग्यारह|बारह|कुछ(?: ही)?";
+/** What follows "just" where it tells of a visit over: "just finished", never "just reply", "just need" or "just wanted". */
+const DONE = "now|been|came|come|completed|done|ended|finished|fitted|gone|got|had|left|made|met|seen|visited";
+/** What we do to a patch at a visit, and a client may at home: a visit over only where "we" did it, and not to a thing of ours. */
+const DONE_BY_US =
+  "applied|attached|changed|cleaned|fixed|installed|reattached|refitted|removed|repaired|replaced|serviced|shaped|" +
+  "styled|trimmed|washed";
+const BY_US = "(?<=(?<!\\p{L})we(?: have|['’]ve)? )";
+
+const PATTERNS: Readonly<Record<TimeNamed, RegExp>> = {
+  tomorrow: whole("tomorrow|कल"),
+  today: whole(
+    `today|tonight|this (?:morning|afternoon|evening)|just (?:${DONE})|${BY_US}just (?:${DONE_BY_US})(?! our )|आज`,
+  ),
+  // "As soon as" and "जल्द से जल्द" promise no time.
+  soon: whole("(?<!\\bas )soon|shortly|(?:थोड़ी|कुछ)(?: ही)? देर|जल्दी?(?! से)(?<!से जल्दी?)"),
+  /** Hours or minutes, counted. */
+  counted: whole(
+    `(?:in|within) (?:about |around |the next )?(?:${MANY}) (?:${UNITS})|(?:${MANY}) (?:${UNITS}) (?:to go|from now)|` +
+      `(?:${MANY_IN_HINDI}) (?:घंटे|घंटों|मिनट)(?: के अंदर| के भीतर| में)`,
+  ),
+  // Hindi is written with the dot under फ and without.
+  since: whole(
+    "(?:days?|weeks?|months?) (?:on|ago)|yesterday|last week|पिछले हफ़?्त(?:ा|े)|" +
+      "(?:दिन(?:ों)?|हफ़?्त(?:ा|े|ों)|महीन(?:ा|े|ों)) पहले",
+  ),
+  /** Days or weeks away, still to come or gone by: "two days later", and परसों, which is either side of today. */
+  either: whole(
+    "(?:days?|weeks?|months?) later|next week|परसों|एक हफ़?्त(?:ा|े)(?! पहले)|" +
+      "(?:दिन(?:ों)?|हफ़?्त(?:ा|े|ों)|महीन(?:ा|े|ों)) बाद",
+  ),
+};
+
+/** Every time a text names, each once. A detail put in as it goes, "{{3}}", names none: it is true whenever that is. */
+export function timesNamed(text: string): TimeSaid[] {
+  const read = text.normalize("NFC");
+  return TIMES_NAMED.flatMap((time) => {
+    const [word] = PATTERNS[time].exec(read) ?? [];
+    return word === undefined ? [] : [{ time, word }];
+  });
+}
+
+/** Why a text is not sent now: the first time it names that no longer holds; undefined where all do. */
+export const untrueNow = (text: string, untrue: UntrueNow): string | undefined =>
+  timesNamed(text).flatMap(({ time }) => untrue[time] ?? [])[0];

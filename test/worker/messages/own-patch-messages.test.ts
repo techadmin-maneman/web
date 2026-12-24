@@ -71,7 +71,8 @@ describe("the welcome", () => {
     await agrees();
     expect(await mark()).not.toBeNull();
     const composed = await compose("own_patch_welcome");
-    expect(composed).toEqual({ template: "own_patch_welcome_v1", params: ["Rohit", "https://maneman.in/book"] });
+    const params = ["Rohit", "https://maneman.in/book"];
+    expect(composed).toEqual({ template: "own_patch_welcome_v1", params, hindi: {} });
     if ("template" in composed) expect(renderMessage(composed.template, composed.params)).not.toContain("Rs.");
 
     const later = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
@@ -175,6 +176,7 @@ describe("the nudge", () => {
     expect(await compose("own_patch_nudge")).toEqual({
       template: "own_patch_nudge_v1",
       params: ["Rohit", "https://maneman.in/book"],
+      hindi: {},
     });
   });
 
@@ -277,13 +279,13 @@ describe("the first service of their own hair patch", () => {
     const due = (now: Date) => followUp(now, CHECK_IN_DAYS, HOUR);
     expect(await due(evening())).toHaveLength(1);
     expect(await due(evening())).toEqual([]);
-    const about = { kind: "own_patch_care", visitId: "first", personId: PERSON, origin: ORIGIN } as const;
-    expect(await composeFollowUp(env.DB, about, evening())).toEqual({
+    const about = { kind: "own_patch_care", personId: PERSON, origin: ORIGIN } as const;
+    const says = {
       template: "own_patch_care_v1",
       params: ["Rohit", "https://maneman.in/guides/looking-after-a-hair-patch"],
-    });
-    // It thanks them for having us today.
-    expect(await composeFollowUp(env.DB, about, evening(1))).toEqual({ skip: "the visit was on an earlier day" });
+      hindi: {},
+    };
+    expect(await composeFollowUp(env.DB, about)).toEqual(says);
 
     await aVisit({ ...done, id: "second", window_start: "2026-10-21T06:30:00.000Z" });
     expect(await due(evening(30))).toEqual([]);

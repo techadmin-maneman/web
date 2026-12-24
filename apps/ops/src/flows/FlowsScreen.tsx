@@ -34,11 +34,19 @@ function statusOf({ locked, on, version }: FlowSummary): string {
 }
 const reachesOf = ({ messages, calls, first_publish: first }: FlowSummary): string =>
   first === "empty" ? "" : steps.reaches(messages.length, calls);
+/** What one never published waits for; words WhatsApp refused, or that can't be read, are said as such. */
+function firstToDo(first: NonNullable<FlowSummary["first_publish"]>, { awaiting, new_words: words }: FlowSummary) {
+  if (first === "words" && (words === "refused" || words === "unreadable")) return copy.newWords[words];
+  if (first !== "whatsapp") return copy.firstPublish[first];
+  return awaiting > 0 ? copy.withWhatsApp(awaiting) : copy.newWords.with_whatsapp;
+}
 /** The one thing to see to in a flow, the most pressing first; nothing where there is none. */
-function toDoOf({ problems, awaiting, draft_changes: changes, first_publish: first }: FlowSummary): string {
-  if (first !== null) return first === "whatsapp" ? copy.withWhatsApp(awaiting) : copy.firstPublish[first];
+function toDoOf(flow: FlowSummary): string {
+  const { problems, awaiting, draft_changes: changes, new_words: words, first_publish: first } = flow;
+  if (first !== null) return firstToDo(first, flow);
   if (problems.length > 0) return copy.outOfOrder;
   if (changes !== null && changes > 0) return copy.notPublished(changes);
+  if (words !== null) return copy.newWords[words];
   return awaiting > 0 ? copy.withWhatsApp(awaiting) : "";
 }
 

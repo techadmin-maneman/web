@@ -13,6 +13,7 @@ import { MANUAL_MARK, paidOutsideRazorpay } from "../../policy/upi.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import { queueMessageOnce, queueMessageWhere } from "../messages/queued-messages.ts";
 import { DESTINATIONS, type Composed } from "../messages/visit-message-text.ts";
+import { hindiRefundTo } from "../../policy/hindi-messages.ts";
 import { auditStatement, auditStatementWhen } from "../platform/audit.ts";
 import { paymentsTab, type AlertOnce } from "../platform/alerts.ts";
 import type { Written } from "../platform/audit.ts";
@@ -314,5 +315,5 @@ export async function composeCustomOrderRefunded(db: D1Database, orderId: string
   const byHand = refunded.razorpay_refund_id?.startsWith(MANUAL_MARK) === true;
   const refundTo = byHand ? "bank account" : (DESTINATIONS[refunded.method ?? ""] ?? "payment method");
   const params = [firstNameOf(refunded.name), numberOf(refunded.number), "", "", "", rupees(refunded.amount), ""];
-  return { template: "custom_order_refunded_v1", params: [...params, refundTo] };
+  return { template: "custom_order_refunded_v1", params: [...params, refundTo], hindi: hindiRefundTo(8, refundTo) };
 }

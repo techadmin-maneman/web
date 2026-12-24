@@ -2,7 +2,6 @@
 // consumer, the login codes and the word that an account is deleted
 // (src/queues/messaging.ts); none of them knows which BSP is behind it.
 
-import type { Wording } from "../../config/message-templates.ts";
 import type { TemplateForm } from "../../config/approved-templates.ts";
 import type { WordedMessage } from "../../policy/own-messages.ts";
 import type { ImageType } from "../../lib/image-bytes.ts";
@@ -57,11 +56,6 @@ export interface OutboundMessage {
   readonly stopLink?: string;
   /** The client app's address, which a message that sends the client there ends with. */
   readonly appLink?: string;
-  /**
-   * The words the Words page set for the text and its stop line. The bridge sends plain text, so they go at once;
-   * MSG91 sends only templates WhatsApp approved, by name, so it keeps the code's until one is approved.
-   */
-  readonly wording?: Wording;
 }
 
 /**

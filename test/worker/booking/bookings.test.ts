@@ -277,6 +277,7 @@ describe("confirmBooking", () => {
     expect(await composeBookingRefunded(env.DB, holdId, PERSON)).toEqual({
       template: "booking_refunded_v3",
       params: ["Rohit", "service visit", "Tue 22 Sep", "", "", "Rs. 2,000", "", "UPI"],
+      hindi: { 2: "सर्विस अपॉइंटमेंट", 3: "मंगल 22 सितंबर" },
     });
     expect(await autoRefundsOf(env.DB, PERSON)).toEqual([
       {

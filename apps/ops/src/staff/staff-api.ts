@@ -9,6 +9,8 @@ export const staffApi = {
   staff: () => client.get("/api/staff"),
   /** A person added with their first role, or switched on or off. */
   saveStaff: (person: StaffSave) => client.post("/api/staff", { body: person }),
+  /** The mobile their tests go to, or none. */
+  saveMobile: (email: string, mobile: string | null) => client.post("/api/staff/mobile", { body: { email, mobile } }),
   deleteStaff: (email: string) => client.post("/api/staff/delete", { body: { email } }),
   setEnforcement: (on: boolean) => client.post("/api/staff/enforcement", { body: { on } }),
   addServiceToken: (token: StaffTokenAdd) => client.post("/api/staff/service-tokens", { body: token }),
