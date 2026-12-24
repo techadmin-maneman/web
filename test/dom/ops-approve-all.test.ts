@@ -173,7 +173,7 @@ describe("a flow's new words approved together", () => {
 
   it.each([
     ["the first was approved", true, `“Follow-up”: ${copy.approve.approved}`],
-    ["the first is refused for its words", false, copy.errors.untrue],
+    ["the first is refused for its words", false, `“Follow-up”: ${copy.errors.untrue}`],
   ])("name another changed since it was read, where %s", async (_, isGone, says) => {
     isUntrue = !isGone;
     kept = kept.map((each) => {
