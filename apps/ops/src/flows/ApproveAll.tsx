@@ -51,13 +51,16 @@ export function ApproveAll({ flow, steps: asked, reread, onClose }: Props) {
   }, [isNothingLeft]);
 
   const nameOf = ({ message }: MessageWords) => steps.find(({ template }) => template === message)?.name ?? "";
-  /** What others did meanwhile to each of those from `seen` on, by name where there are several. */
+  /** What others did meanwhile to the messages as last read, but for those approved by this press, which stopped at `seen`. */
   const changesTo = (now: readonly MessageWords[], seen: MessageWords): string | null => {
-    const told = open.slice(open.indexOf(seen)).flatMap((before) => {
+    const approved = open.slice(0, open.indexOf(seen));
+    const isAlone = open.length === 1 && now.filter(isToApprove).every(({ message }) => message === seen.message);
+    const told = (valueOfLoad(loaded) ?? []).flatMap((before) => {
       const each = now.find(({ message }) => message === before.message);
-      if (each === undefined || (isToApprove(each) && each.revision === before.revision)) return [];
+      if (each === undefined || (!isToApprove(each) && (!isToApprove(before) || approved.includes(before)))) return [];
+      if (isToApprove(each) && isToApprove(before) && each.revision === before.revision) return [];
       const words = isToApprove(each) ? movedWords(each, before) : overWords(each, before);
-      return open.length === 1 ? words : copy.approve.ofOne(nameOf(before), words);
+      return isAlone ? words : copy.approve.ofOne(nameOf(before), words);
     });
     return told.length === 0 ? null : told.join(" ");
   };
