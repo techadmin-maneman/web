@@ -74,6 +74,21 @@ function pastPlace(flow: FlowRead, id: string): string {
   return drawers.goesTo(goalWords(flow, to));
 }
 
+/** The step a wait or a call sends some elsewhere to; undefined where all go one way. */
+function pastTo(flow: FlowRead, id: string): string | undefined {
+  const step = stepIn(flow, id);
+  return step === undefined ? undefined : (otherWay(step) ?? undefined);
+}
+
+/** The wait a skip leads to, by its time, and by what it follows where another comes then: "Already past" is the skip itself. */
+function skipWords(flow: FlowRead, id: string): string {
+  const timeOf = (step: FlowStep | undefined) => (step?.kind === "wait" ? waitWords(flow, step) : null);
+  const time = timeOf(stepIn(flow, id));
+  if (time === null) return goalWords(flow, id);
+  const isAlone = !flow.definition.steps.some((step) => step.id !== id && timeOf(step) === time);
+  return isAlone ? time : drawers.told(time, afterWhat(flow, id));
+}
+
 /** The same as its drawer says it: that they go straight on, leave, or skip to the next wait. */
 function pastWords(flow: FlowRead, id: string): string {
   const step = stepIn(flow, id);
@@ -190,10 +205,13 @@ export function changeWords(was: FlowRead, now: FlowRead, change: FlowChange): s
     }
     case "past": {
       const name = named(now, change.step);
+      const [before, after] = [was, now].map((flow) => pastTo(flow, change.step));
+      if (after !== undefined && before === after) return copy.stillSkips(name, skipWords(now, after));
       return nowWords(
         isTimed(now, change.step) ? copy.past(name) : copy.unanswered(name, lower(tree.ifItDoesnt)),
         [pastWords(was, change.step), pastWords(now, change.step)],
         [pastPlace(was, change.step), pastPlace(now, change.step)],
+        [drawers.goesTo(skipWords(was, before ?? "")), drawers.goesTo(skipWords(now, after ?? ""))],
       );
     }
     case "unless":

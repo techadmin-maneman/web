@@ -3,6 +3,7 @@
 // on, one taken out those that led to it, and every other way that leads elsewhere is a change of its own.
 
 import { textOf } from "./flow-edits.ts";
+import { skipsOver } from "./flow-skips.ts";
 import { followsOf, type Fall, type FlowDefinition, type FlowStep } from "./flows.ts";
 
 type Branch = Extract<FlowStep, { kind: "branch" }>;
@@ -23,7 +24,7 @@ export type PutOn =
 export type FlowChange =
   /** `on` null where the step was put on no one way: each that leads to it is told itself. */
   | { readonly change: "added" | "moved"; readonly step: string; readonly on: PutOn | null }
-  /** `past`: where someone goes whose time had come already, or for whom nothing came. */
+  /** `past`: where someone goes whose time had come already, or for whom nothing came; or the steps they miss by it. */
   | { readonly change: "removed" | "past"; readonly step: string }
   /** A path aside given another name; or that begins elsewhere, came, or went. */
   | { readonly change: "aside_named" | "aside_leads"; readonly aside: string }
@@ -412,6 +413,7 @@ export function flowChanges(was: FlowDefinition, now: FlowDefinition): FlowChang
   const led = ledElsewhere(both);
   const put = putOn(both, waysOf(both));
   const falls = new Set(led.flatMap((each) => ("fall" in each ? [each.fall] : [])));
+  const skips = skipsOver(was, now);
   /** A step added or moved, with the way it was put on. */
   const placed = (change: "added" | "moved", step: string): FlowChange => ({
     change,
@@ -429,6 +431,7 @@ export function flowChanges(was: FlowDefinition, now: FlowDefinition): FlowChang
       const paths = paired.get(step.id);
       return [
         ...partsOf(from, step).map((change): FlowChange => ({ change, step: step.id })),
+        ...(skips.has(step.id) ? [{ change: "past" as const, step: step.id }] : []),
         ...(moved.has(step.id) ? [placed("moved", step.id)] : []),
         ...(step.kind === "branch" && paths !== undefined ? branchChanges(step, paths) : []),
       ];

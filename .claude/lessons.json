@@ -5636,6 +5636,19 @@
   },
   {
    "id": "M513",
+   "class": "logic",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "a list of changes told by where each way leads says nothing of a way that leads where it did past steps that are others now: what it passes over is held against the version in force too",
+   "source": "PR-32-round-11-audit",
+   "added": "2026-12-24",
+   "ref": "test/node/flows/flow-diff.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M514",
    "class": "a11y",
    "triggers": [
     "focus"
