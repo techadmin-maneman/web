@@ -107,6 +107,42 @@ test("says who decided first and what, where the two were, and moves no other ro
   await expect(drawer.getByRole("button", { name: tasks.owner.give })).toHaveCount(0);
 });
 
+/** How far the middle of `words` is from the middle of what holds them, in pixels. */
+const offMiddle = async (words: Locator, holder: Locator) => {
+  const [inner, outer] = [await words.boundingBox(), await holder.boundingBox()];
+  if (inner === null || outer === null) throw new Error("not on the page");
+  return Math.abs(inner.y + inner.height / 2 - (outer.y + outer.height / 2));
+};
+
+for (const outcome of ["dont_call", "let_go"] as const)
+  test(`stands why it was too late in the middle of its row: ${outcome}`, async ({ page }) => {
+    const api = asking();
+    const decided_by = outcome === "let_go" ? null : KARAN;
+    await open(page, ASKS, NO_ALERTS, { ...api.answers, [DECIDE]: api.stands({ outcome, decided_by }) });
+    const rohit = row(page, ROHIT.name);
+    await callOf(rohit, ROHIT.name).click();
+    const words = rohit.getByText(outcome === "let_go" ? copy.ended.let_go : copy.first("Karan", outcome));
+    await expect(words).toBeVisible();
+    expect(await offMiddle(words, rohit)).toBeLessThanOrEqual(1.5);
+  });
+
+test("takes an answer that stands as theirs, though who is signed in is not read yet", async ({ page }) => {
+  const api = asking();
+  let read: () => void = () => undefined;
+  const until = new Promise<void>((resolve) => (read = resolve));
+  await open(page, ASKS, NO_ALERTS, {
+    ...api.answers,
+    "GET /api/whoami": async (route) => {
+      await until;
+      await holding("admin")(route);
+    },
+    [DECIDE]: api.stands({ outcome: "call", decided_by: MINE }),
+  });
+  await callOf(list(page), ROHIT.name).click();
+  await expect(row(page, ROHIT.name)).toHaveCount(0);
+  read();
+});
+
 const OVER: readonly { reply: Stands | "not_found"; words: string }[] = [
   { reply: { outcome: "proved", decided_by: null }, words: copy.ended.proved },
   { reply: { outcome: "stopped", decided_by: null }, words: copy.ended.stopped },
@@ -253,13 +289,87 @@ test("leaves both answers where they were on a phone after a refusal", async ({ 
   expect(await places()).toEqual(before);
 });
 
+/** Tasks with this client's own alone, as their page reads it. */
+const theirs = (): typeof ASKS => ({
+  ...ASKS,
+  groups: ASKS.groups.slice(0, 1).map((group) => ({ ...group, count: 1, tasks: group.tasks.slice(0, 1) })),
+});
+
+for (const width of [1440, 390])
+  for (const [why, [refusal, words]] of Object.entries(REFUSALS))
+    test(`moves nothing on the client's page as ${why}, at ${String(width)}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openClient(page, `/clients/${CLIENT.id}/visits`, {
+        ...asking({ board: theirs() }).answers,
+        "GET /api/alerts": json(NO_ALERTS),
+        [DECIDE]: refusal,
+      });
+      const task = openTasks(page).getByRole("listitem");
+      const parts = [
+        task,
+        task.getByRole("button", { name: new RegExp(tasks.owner.take) }),
+        callOf(task, CLIENT.name),
+        dontCallOf(task, CLIENT.name),
+      ];
+      for (const part of parts) await expect(part).toBeVisible();
+      const places = () => Promise.all(parts.map((part) => part.boundingBox()));
+      const before = await places();
+      await callOf(task, CLIENT.name).click();
+      await expect(task.getByRole("alert")).toHaveText(words);
+      expect(await places()).toEqual(before);
+    });
+
+for (const width of [1440, 390])
+  test(`keeps the task on the client's page as tall once it was too late, at ${String(width)}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const api = asking({ board: theirs() });
+    await openClient(page, `/clients/${CLIENT.id}/visits`, {
+      ...api.answers,
+      "GET /api/alerts": json(NO_ALERTS),
+      [DECIDE]: api.stands({ outcome: "proved", decided_by: null }),
+    });
+    const task = openTasks(page).getByRole("listitem");
+    await expect(task.getByRole("button", { name: new RegExp(tasks.owner.take) })).toBeVisible();
+    const before = await boxOf(task);
+    await callOf(task, CLIENT.name).click();
+    await expect(task).toContainText(copy.ended.proved);
+    expect(await boxOf(task)).toEqual(before);
+  });
+
+test("keeps a number not proved on one line of its task, however long the flow's name", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openClient(page, `/clients/${CLIENT.id}/visits`, {
+    ...asking({ board: theirs() }).answers,
+    "GET /api/alerts": json(NO_ALERTS),
+  });
+  const task = openTasks(page).getByRole("listitem");
+  await expect(callOf(task, CLIENT.name)).toBeVisible();
+  // At each width a name of any length could leave it, the two words are on one line.
+  const broken = await task.evaluate((node) => {
+    const words = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    while (words.nextNode()) {
+      const text = words.currentNode;
+      const found = /Not\sproved/.exec(text.textContent ?? "");
+      const line = text.parentElement;
+      if (found === null || line === null) continue;
+      const range = document.createRange();
+      range.setStart(text, found.index);
+      range.setEnd(text, found.index + found[0].length);
+      const at: number[] = [];
+      line.style.display = "block";
+      for (let wide = 120; wide <= 320; wide += 4) {
+        line.style.width = `${String(wide)}px`;
+        if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1) at.push(wide);
+      }
+      return at;
+    }
+    return null;
+  });
+  expect(broken).toEqual([]);
+});
+
 test("is decided on the client's own page", async ({ page }) => {
-  const group = ASKS.groups[0];
-  const board = {
-    ...ASKS,
-    groups: group === undefined ? [] : [{ ...group, count: 1, tasks: group.tasks.slice(0, 1) }],
-  };
-  const api = asking({ board });
+  const api = asking({ board: theirs() });
   await openClient(page, `/clients/${CLIENT.id}/visits`, {
     ...api.answers,
     "GET /api/alerts": json(NO_ALERTS),

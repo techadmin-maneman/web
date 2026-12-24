@@ -28,7 +28,8 @@ export const callAsks = {
     proved: "They’ve proved the number, so the call goes.",
     stopped: "They’ve asked us to stop, so nobody calls.",
     passed: "The time for this call has passed.",
-    let_go: "This call isn’t needed any more.",
+    /** Also of a task open so long that how it was decided is not told any more. */
+    let_go: "There’s nothing left to decide here.",
   },
   rows: {
     number: "Number",

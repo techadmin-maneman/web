@@ -57,7 +57,7 @@ function Steps({ open, name, acting }: { open: Open; name: string; acting: Actin
         <DecideLink group={group} task={task} subject={name} primary />
       )}
       <BookFromTask task={task} subject={name} primary onBooked={acting.onClosed} />
-      <AskStep {...{ task, me: acting.me, asked: acting.asked }} subject={name} onDecided={acting.onClosed} />
+      <AskStep {...{ task, me: acting.me, asked: acting.asked }} subject={name} onDecided={acting.onClosed} beside />
     </span>
   );
 }

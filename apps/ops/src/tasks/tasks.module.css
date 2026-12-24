@@ -52,8 +52,20 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--sp-8);
+  min-height: var(--small-height);
   /* Where it stands never hangs on whether words or a button come first in it. */
   vertical-align: top;
+}
+
+/* Beside Take it on a client's page (../clients/OpenTasks.tsx): the words come before every button at a desk and after
+   them on a phone, on the same line, so none of the three moves. */
+.askedBeside {
+  display: contents;
+}
+
+.askedBeside > .askedWords {
+  flex: 1 1 0;
+  order: -1;
 }
 
 /* Its words, up to three lines of them within the table's row: at the table's own leading, and into the room a cell
@@ -76,7 +88,8 @@
   }
 
   /* After the buttons, which stay where they were pressed. */
-  .askedWords {
+  .askedWords,
+  .askedBeside > .askedWords {
     order: 1;
   }
 }

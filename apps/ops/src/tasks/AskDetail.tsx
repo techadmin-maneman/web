@@ -99,8 +99,8 @@ export function AskDetail({ facts, draw, ...step }: Props) {
   const { task, me } = step;
   const { stands, onStands } = step.asked;
   const [loaded, retry] = useLoad(useCallback(() => tasksApi.callAsk(task.id), [task.id]));
-  // Their number has gone since the list was read, and with it whatever there was to decide by: nothing is left to do
-  // with the task, here or on its row.
+  // Since the list was read their number has gone, or the ask was over long enough to be told of no more: nothing is
+  // left to do with the task, here or on its row.
   const isLetGo = loaded.state === "failed" && loaded.notFound && stands === null;
   useEffect(() => {
     if (isLetGo) onStands(LET_GO);

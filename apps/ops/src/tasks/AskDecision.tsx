@@ -57,7 +57,8 @@ function goOnFromAnswers(): void {
   );
 }
 
-export function AskDecision({ task, subject, me, asked, onDecided, inDrawer = false }: AskStepProps) {
+export function AskDecision(props: AskStepProps) {
+  const { task, subject, me, asked, onDecided, inDrawer = false, beside = false } = props;
   const [busy, once] = useOneAtATime();
   const [refused, setRefused] = useState<string | null>(null);
   if (asked.stands !== null) return <Late stands={asked.stands} me={me} inDrawer={inDrawer} />;
@@ -69,7 +70,8 @@ export function AskDecision({ task, subject, me, asked, onDecided, inDrawer = fa
         asked.onStands(stands);
       };
       const answer = await tasksApi.decideAsk(task.id, decision);
-      if (answer.ok && answer.body.outcome === decision && answer.body.decided_by === me) onDecided();
+      // Before who is signed in is read, an answer that stands as pressed is taken as theirs.
+      if (answer.ok && answer.body.outcome === decision && (me === null || answer.body.decided_by === me)) onDecided();
       else if (answer.ok) late(answer.body);
       else if (answer.code === "not_found") late({ outcome: "let_go", decided_by: null });
       else setRefused(errorText(copy.errors, answer));
@@ -94,7 +96,7 @@ export function AskDecision({ task, subject, me, asked, onDecided, inDrawer = fa
       </div>
     );
   return (
-    <span className={shared.asked}>
+    <span className={beside ? shared.askedBeside : shared.asked}>
       {why}
       <RowButton
         icon={ACTION_ICONS.circleCheck}

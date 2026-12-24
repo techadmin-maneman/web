@@ -58,6 +58,8 @@ export interface AskStepProps {
   /** Their answer stands: the task leaves. */
   readonly onDecided: () => void;
   readonly inDrawer?: boolean;
+  /** Other buttons stand on the same line before it. */
+  readonly beside?: boolean;
 }
 
 /** Whether this is such a task, and theirs to decide. */
