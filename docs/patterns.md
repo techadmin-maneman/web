@@ -24,7 +24,7 @@ Take every control and every recurring piece from `packages/ui`; a screen's own 
 
 ## What asks first, and what saves with Undo
 
-**Asks first.** One question, whose button repeats the act: "Refund Rs. 2,000". Cancel or No stands on the left. It asks in the right drawer on the console, and in a sheet in the apps. The lists here say which kinds of act, not every one.
+**Asks first.** One question, whose button repeats the act: "Refund Rs. 2,000". Cancel or No stands on the left. It asks in the right drawer on the console, and in a sheet in the apps. The lists here say which kinds of act, not every one: a question asked today that is on neither list, such as before a colleague's role or a service's access is taken away, goes on asking.
 
 - **Money,** such as a refund, a payment recorded by hand, a charge or its waiver, free visits, a payment link, a month's pay, or an order approved.
 - **Stock,** such as a move, a write-off, a count, a hand-back, a loss, a claim or a recall.
@@ -42,15 +42,16 @@ An item logged during a visit goes at once, and does not ask.
 
 **The parts, until the shared ones change.** In Settings a write goes only from an `EditableRow`, an `AddForm`, a `DeleteAction`, an action on the rows chosen, or a list's own buttons (`test/node/apps/ops/ops-settings-writes.test.ts`).
 
-- **A value on its own row** is an `EditableRow`, sent by Enter or Save; **something added** is an `AddForm`, sent by its own Add; **several boxes changed together** are a form in a `FormDrawer` with its own Save, as `apps/ops/src/clients/EditClient.tsx` is.
-- **A question** is a `ConfirmSheet`, with `onPaper` and without `safeLast`, so No stands on the left. For a removal it is a `DeleteAction`, which names what goes; for a form's act on the first list, a `CheckPanel`, as `apps/ops/src/cities/SwitchOff.tsx` does, each change in it read as "Field: was → now", with no full stop. Those two still put the act before Cancel, and a `CheckPanel` says Confirm.
+- **A value on its own row** is an `EditableRow`, sent by Enter or Save; **something added** is an `AddForm`, sent by its own Add; **several boxes changed together** are a form in a `FormDrawer` with its own Cancel and Save.
+- **The foot of a form** is `FormRefusal`, then `CancelButton`, then `SubmitButton`. Until they change, the console's forms, `AddForm`, `DeleteAction` and an `EditableRow` opened in a drawer put the act before Cancel and a refusal beneath both, and a `CheckPanel` puts the act before Cancel. Never copy that order into a new form.
+- **A question** is a `ConfirmSheet`, with `onPaper` and without `safeLast`. Until the shared part changes, its answers stand one above the other, No on top, and it is a sheet at the foot of the screen on the console too, not a step in the drawer. For a removal it is a `DeleteAction`, which names what goes; for a form's act on the first list, a `CheckPanel`, as `apps/ops/src/cities/SwitchOff.tsx` does, each change in it read as "Field: was → now", with no full stop. A `CheckPanel` still says Confirm, not the act.
 - **Archive and Restore** copy `apps/ops/src/items/Retirement.tsx` (retiring asks for a day, restoring is one press) or `DeleteAction`'s archive, never `CheckPanel`.
 - **A drawer stays open** until its write is answered ([ADR 0405](decisions/0405-a-write-holds-its-drawer.md)).
-- **A refusal** shows just above the form's buttons, in the form's own words for its code, with the form still open to send again or go back. Until the shared part changes, use `FormRefusal` above the buttons; `AddForm` still draws its own beneath them.
+- **A refusal** shows just above the form's buttons, in the form's own words for its code, with the form still open to send again or go back. Use `FormRefusal`, above the buttons.
 
 ## Saying what happened
 
-- **What was saved** is one message at the foot, with Undo where it can be put back. Until the shared part changes, use `Toast`, which has no Undo.
+- **What was saved** is one message at the foot, with Undo where it can be put back. Until the shared part changes, use `Toast`, which has no Undo, with `fullWidth` in the client and technician apps.
 - **An error** in a form stands just above its buttons, and a box's own goes in its `Field`, which ties it to the box. An error after a single press is in the message at the foot; until the shared part changes, use an `InlineMessage` with the `error` tone. It is said at once (an alert), a saved line when the reader is next free (a status).
 - **A note** is an `InlineMessage` with the `note` tone.
 - **Nothing to show** is an `EmptyState`: on a page, a line and one beneath it, in IBM Plex Sans as every line is; in a panel or table, one muted line. Say the state, never how the system works: "Nothing to count today", not "Tasks come round each morning".
