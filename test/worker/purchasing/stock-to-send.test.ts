@@ -8,7 +8,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { toSendAndOrder } from "../../../src/domain/purchasing/stock-to-send.ts";
-import { NOW, markDatabase } from "../helpers.ts";
+import { NOW, markDatabase, request } from "../helpers.ts";
 import { IMRAN, working, type Working } from "../job-fixtures.ts";
 
 let job: Working;
@@ -100,9 +100,9 @@ describe("what to send or order for the visits booked", () => {
     await job.opsPost("/api/stock/deliveries", { consumable_code: "solvent", quantity: 100 });
     await job.opsPost("/api/stock/transfers", { consumable_code: "solvent", quantity: 10, from: "central", to: IMRAN });
     await visit("f1", "first_fit", "essential", "2026-09-25T05:30:00.000Z");
-    const { moves, enough, unmatched } = await list();
+    const { moves, unmatched } = await list();
     expect(moves).toEqual([]);
-    expect(enough).toBe(1);
+    expect((await (await request(job.ops, "/api/stock/to-send")).json<{ enough: number }>()).enough).toBe(1);
     expect(unmatched).toMatchObject([{ appointmentId: "f1", personId: "person-f1", city: "Gurgaon" }]);
   });
 });

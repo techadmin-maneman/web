@@ -38,8 +38,9 @@ interface ToSend {
   readonly sent: ReadonlyMap<string, { readonly at: string; readonly by: string }>;
   readonly orders: ReadonlyMap<string, OpenOrder>;
   readonly unmatched: readonly Unmatched[];
-  /** How many items the visits use that nothing has to be sent or ordered of. */
-  readonly enough: number;
+  readonly suppliers: ReadonlyMap<string, string>;
+  /** Each item in use the visits need, by city. */
+  readonly used: readonly { readonly code: string; readonly city: string | null }[];
 }
 
 type VisitUse = {
@@ -132,6 +133,7 @@ const standing = (db: D1Database, today: string, days: number) => {
     items: read<{ code: string; sku_size: number }>(
       db.prepare("SELECT code, sku_size FROM consumables WHERE retired_date IS NULL OR retired_date > ?1").bind(today),
     ),
+    suppliers: read<{ id: string; name: string }>(db.prepare("SELECT id, name FROM suppliers")),
     cities: read<{ name: string; zone: string | null }>(db.prepare("SELECT name, zone FROM cities")),
   });
 };
@@ -176,7 +178,7 @@ export async function toSendAndOrder(db: D1Database, today: string, days: number
     uses,
     terms: rows.terms,
   });
-  const listed = new Set(moves.map((move) => move.code));
+  const offered = new Set(rows.items.map((item) => item.code));
   return {
     moves,
     places,
@@ -206,6 +208,7 @@ export async function toSendAndOrder(db: D1Database, today: string, days: number
           ]
         : [],
     ),
-    enough: rows.items.filter((item) => !listed.has(item.code) && uses.some((use) => use.code === item.code)).length,
+    suppliers: new Map(rows.suppliers.map((row) => [row.id, row.name])),
+    used: uses.filter((use) => offered.has(use.code)).map(({ code, city }) => ({ code, city })),
   };
 }

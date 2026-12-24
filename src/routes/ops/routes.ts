@@ -109,7 +109,7 @@ import { registerOpsStockQuality } from "./stock-quality.ts";
 import { registerOpsStockUsage } from "./stock-usage.ts";
 import { registerOpsStockMovements } from "./stock.movements.ts";
 import { registerOpsStockPlaces } from "./stock.places.ts";
-import { registerOpsStockDemand } from "./stock.read.ts";
+import { registerOpsStockDemand, registerOpsStockToSend } from "./stock.read.ts";
 import { registerOpsStockTransit } from "./stock.transit.ts";
 import { registerOpsStock } from "./stock.ts";
 import { registerOpsStockUnits } from "./stock.units.ts";
@@ -293,6 +293,7 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   registerOpsStockMovements,
   // What the weeks ahead will use (docs/decisions/0160-demand-and-opening-counts.md).
   registerOpsStockDemand,
+  registerOpsStockToSend,
   // Pieces as units, and labels (docs/decisions/0161-pieces-as-units.md).
   registerOpsStockUnits,
   // Suppliers, and what each supplies (docs/decisions/0165-suppliers.md).

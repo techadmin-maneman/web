@@ -6,6 +6,8 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import { kitShortfalls } from "../../domain/purchasing/kit-shortfalls.ts";
 import { stockDemand } from "../../domain/purchasing/stock-demand.ts";
+import { toSendAndOrder } from "../../domain/purchasing/stock-to-send.ts";
+import { isPlaceWithin, placesWithin } from "../../domain/inventory/stock-places.ts";
 import type { App } from "../../http/context.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
 import { json } from "../../http/openapi.ts";
@@ -108,6 +110,153 @@ export function registerOpsStockDemand(app: App): void {
             expected: kit.expected,
             held: kit.held,
           })),
+      },
+      200,
+    );
+  });
+}
+
+const PlaceNamed = z.union([z.object({ id: z.string(), name: z.string() }).strict(), z.null()]);
+
+const ToSendSchema = z
+  .object({
+    days: z.number().int().openapi({ description: "How far ahead the visits booked are read." }),
+    moves: z
+      .array(
+        z
+          .object({
+            id: z.string(),
+            consumable_code: z.string(),
+            kind: z.enum(["transfer", "order"]),
+            from: PlaceNamed.openapi({ description: "Where a transfer leaves; null for an order." }),
+            supplier: PlaceNamed.openapi({ description: "Whom an order goes to; null where none lists the item." }),
+            to: PlaceNamed.openapi({ description: "Null where the city has no stockroom, hub or technician set." }),
+            amount: z.number().int().openapi({ description: "In units, always whole SKUs where suggested." }),
+            there: z
+              .union([z.number().int(), z.null()])
+              .openapi({ description: "What the place it leaves holds when its turn comes." }),
+            needed_on: z
+              .union([z.iso.date(), z.null()])
+              .openapi({ description: "The first day it runs short without this; null where nobody is short." }),
+            need: z.union([
+              z
+                .object({
+                  of: z.enum(["place", "city"]),
+                  city: z.union([z.string(), z.null()]),
+                  has: z.number().int(),
+                  uses: z.number().int(),
+                })
+                .strict(),
+              z.null(),
+            ]),
+            lead_days: z.union([z.number().int(), z.null()]),
+            sent: z.union([
+              z.object({ transfer_id: z.string(), at: z.iso.datetime(), by: z.string() }).strict(),
+              z.null(),
+            ]),
+            order: z.union([
+              z
+                .object({
+                  id: z.string(),
+                  number: z.number().int(),
+                  state: z.enum(["drafted", "approved", "sent", "part_received"]),
+                  expected_on: z.union([z.iso.date(), z.null()]),
+                  drafted_by: z.string(),
+                })
+                .strict(),
+              z.null(),
+            ]),
+          })
+          .strict(),
+      )
+      .openapi({ description: "Each transfer and order the visits booked ask for, or on its way already, by item." }),
+    unmatched: z
+      .array(
+        z
+          .object({
+            appointment_id: z.string(),
+            person_id: z.string(),
+            type: z.string(),
+            window_start: z.iso.datetime(),
+            city: z.union([z.string(), z.null()]),
+          })
+          .strict(),
+      )
+      .openapi({ description: "Fits booked whose client has no hair profile to match a stock code by." }),
+    enough: z.number().int().openapi({ description: "How many items the visits use have enough everywhere." }),
+  })
+  .strict()
+  .openapi("StockToSend");
+
+const toSendRoute = opsRoute({
+  method: "get",
+  path: "/api/stock/to-send",
+  summary: "What to send or order for the visits booked, and what is on its way",
+  responses: {
+    200: { description: "The transfers and orders", ...json(ToSendSchema) },
+  },
+});
+
+export function registerOpsStockToSend(app: App): void {
+  app.openapi(toSendRoute, async (c) => {
+    const reached = await reachOf(c, { level: "view", area: "supply_chain" });
+    const within = (city: string | null) =>
+      reached.kind === "everywhere" || (city !== null && reached.cities.has(city));
+    const days = (await opsInputs(c)).stockWatch.demand_days;
+    const list = await toSendAndOrder(c.env.DB, indiaDate(c.var.deps.now()), days);
+    const places = await placesWithin(c.env.DB, reached);
+    const placeNames = new Map(list.places.map((place) => [place.id, place.name]));
+    const named = (id: string | null, names: ReadonlyMap<string, string>) =>
+      id === null ? null : { id, name: names.get(id) ?? id };
+    // What is on its way to nobody short is read by either end's staff, as every transfer on Stock is.
+    const moves = list.moves.filter((move) =>
+      move.need === null
+        ? [move.from, move.to].some((id) => id !== null && isPlaceWithin(places, id))
+        : within(move.need.city),
+    );
+    const listed = new Set(moves.map((move) => move.code));
+    const used = new Set(list.used.filter((use) => within(use.city)).map((use) => use.code));
+    return c.json(
+      {
+        days,
+        moves: moves.map((move) => {
+          const sent = move.comingId === null ? undefined : list.sent.get(move.comingId);
+          const order = move.comingId === null ? undefined : list.orders.get(move.comingId);
+          return {
+            id: move.id,
+            consumable_code: move.code,
+            kind: move.kind,
+            from: named(move.from, placeNames),
+            supplier: named(move.supplierId, list.suppliers),
+            to: named(move.to, placeNames),
+            amount: move.amount,
+            there: move.there,
+            needed_on: move.day,
+            need: move.need,
+            lead_days: move.leadDays,
+            sent: sent === undefined ? null : { transfer_id: move.id, at: sent.at, by: sent.by },
+            order:
+              order === undefined
+                ? null
+                : {
+                    id: order.id,
+                    number: order.number,
+                    state: order.state,
+                    expected_on: order.expectedOn,
+                    drafted_by: order.draftedBy,
+                  },
+          };
+        }),
+        unmatched: list.unmatched
+          .filter((fit) => within(fit.city))
+          .map((fit) => ({
+            appointment_id: fit.appointmentId,
+            person_id: fit.personId,
+            type: fit.type,
+            window_start: fit.startsAt,
+            city: fit.city,
+          })),
+        enough: [...used].filter((code) => !listed.has(code)).length,
       },
       200,
     );
