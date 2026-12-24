@@ -26,15 +26,15 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import form from "@maneman/ui/forms.module.css";
 import { Field, Select, TextArea } from "@maneman/ui/Field";
 import { shortDate, indiaDate } from "@maneman/web-kit/dates";
-import { boxError, type Failure } from "@maneman/web-kit/refusal";
-import { useState } from "react";
+import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
+import { useEffect, useRef, useState } from "react";
 import { care } from "../content/care.ts";
 import { foundBy } from "../lib/found-by.ts";
 import { calledOf } from "../lib/called.ts";
 import { useAccess } from "../lib/access.ts";
 import { useDaysAsked } from "../lib/days-asked.ts";
 import { useSaid } from "../lib/said.ts";
-import { Refused } from "@maneman/ui/Refusal";
+import { Refusal, Refused } from "@maneman/ui/Refusal";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { api } from "../api.ts";
 import { careApi, type RemedyReason } from "./care-api.ts";
@@ -218,8 +218,49 @@ const COLUMNS: readonly Column<Remedy>[] = [
   { label: note, sort: (remedy) => remedy.note ?? "", givesWay: NOTE },
 ];
 
-function RemediesTable(props: { view: TableView<Remedy>; mayDecide: boolean; retry: () => void }) {
-  const { view, mayDecide, retry } = props;
+type Decide = (remedy: Remedy, approve: boolean) => Promise<void>;
+
+/** Why any could not be decided, brought into view, as the row pressed may be far down the list. */
+function NotDecided({ said }: { said: readonly string[] }) {
+  const line = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    line.current?.scrollIntoView({ block: "nearest" });
+  }, [said]);
+  return (
+    <div ref={line} className={styles.refused}>
+      {said.map((why) => (
+        <Refusal key={why} said={why} />
+      ))}
+    </div>
+  );
+}
+
+/** Approve or decline, one press at a time. */
+function DecideButtons({ remedy, decide }: { remedy: Remedy; decide: Decide }) {
+  const [busy, once] = useOneAtATime();
+  return (
+    <RowActions>
+      <RowButton
+        icon={ACTION_ICONS.circleCheck}
+        busy={busy}
+        aria-label={copy.approveLabel(whom(remedy))}
+        onClick={() => void once(() => decide(remedy, true))}
+      >
+        {copy.approve}
+      </RowButton>
+      <RowButton
+        icon={ACTION_ICONS.circleX}
+        busy={busy}
+        aria-label={copy.declineLabel(whom(remedy))}
+        onClick={() => void once(() => decide(remedy, false))}
+      >
+        {copy.decline}
+      </RowButton>
+    </RowActions>
+  );
+}
+
+function RemediesTable({ view, decide }: { view: TableView<Remedy>; decide: Decide | null }) {
   return (
     <TableScroll labelledBy="remedies">
       <Table>
@@ -254,24 +295,7 @@ function RemediesTable(props: { view: TableView<Remedy>; mayDecide: boolean; ret
               </td>
               <td className={givesWay(NOTE)}>{remedy.note ?? <NoValue />}</td>
               <td className={ACTIONS}>
-                {mayDecide && remedy.state === "awaiting" && (
-                  <RowActions>
-                    <RowButton
-                      icon={ACTION_ICONS.circleCheck}
-                      aria-label={copy.approveLabel(whom(remedy))}
-                      onClick={() => void api.decideRemedy(remedy.id, true).then(retry)}
-                    >
-                      {copy.approve}
-                    </RowButton>
-                    <RowButton
-                      icon={ACTION_ICONS.circleX}
-                      aria-label={copy.declineLabel(whom(remedy))}
-                      onClick={() => void api.decideRemedy(remedy.id, false).then(retry)}
-                    >
-                      {copy.decline}
-                    </RowButton>
-                  </RowActions>
-                )}
+                {decide !== null && remedy.state === "awaiting" && <DecideButtons remedy={remedy} decide={decide} />}
               </td>
             </tr>
           ))}
@@ -285,19 +309,35 @@ function RemediesTable(props: { view: TableView<Remedy>; mayDecide: boolean; ret
 export function RemediesPanel() {
   const [period, setPeriod] = useState(ANY_DAY);
   const [loaded, retry] = useDaysAsked(period, careApi.remedies);
+  // Held here, as the table is taken down while the list is read again.
+  const [refused, setRefused] = useState<readonly string[]>([]);
+  /** How many are being decided: of two at once, one refused does not take the other's reason away. */
+  const deciding = useRef(0);
   const mayDecide = useAccess().mayCall("POST /api/remedies/{id}/approve");
   const read = loaded.state === "loaded" ? loaded.value : null;
   const view = useTableView(read?.remedies ?? [], COLUMNS, {
     search: (remedy) => foundBy(whom(remedy), remedy.person.mobile ?? null),
     period: { chosen: period, choose: setPeriod },
   });
+  const decide: Decide = async (remedy, approve) => {
+    if (deciding.current === 0) setRefused([]);
+    deciding.current += 1;
+    const answer = await api.decideRemedy(remedy.id, approve);
+    deciding.current -= 1;
+    if (!answer.ok) {
+      const why = copy.refused(whom(remedy), errorText(copy.errors, answer));
+      setRefused((others) => [...others.filter((each) => each !== why), why]);
+    }
+    if (answer.ok || answer.code === "not_found") retry();
+  };
   return (
     <>
       <Narrowing view={view} label={copy.narrow} search={copy.find} />
+      {refused.length > 0 && <NotDecided said={refused} />}
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {read !== null && (view.asked || view.total > 0) && (
-        <RemediesTable view={view} mayDecide={mayDecide} retry={retry} />
+        <RemediesTable view={view} decide={mayDecide ? decide : null} />
       )}
       {read !== null && <TableEnd view={view} empty={copy.none} />}
       {read?.more === true && <Note>{firstShown(read.remedies.length)}</Note>}

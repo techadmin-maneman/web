@@ -19,7 +19,6 @@ export const photos = {
   dividerAt: (percent: number, from: string, to: string) =>
     keptWhole(`${String(percent)}% of ${from} on the left, ${String(100 - percent)}% of ${to} on the right`),
   download: "Download",
-  downloaded: "Saved to your phone’s photos.",
   photoOf: (angle: string, date: string) => keptWhole(`${angle} · ${date}`),
   close: "Close",
   /** A photograph whose link would not load, in its place in a row; a tap reads fresh links. */

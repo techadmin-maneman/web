@@ -16,11 +16,12 @@ import { ACTIONS, columnWidth, Table } from "@maneman/ui/Table";
 import { NoValue } from "@maneman/ui/NoValue";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { SortHeads, TableEnd } from "@maneman/ui/TableTools";
+import { focusIfLost } from "@maneman/ui/arrival";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useTableView } from "@maneman/ui/useTableView";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { Refusal } from "@maneman/ui/Refusal";
 import type { paths } from "../api-schema.ts";
@@ -29,6 +30,7 @@ import { BookVisit } from "../clients/index.ts";
 import { quality as copy } from "../content/quality.ts";
 import { stock } from "../content/stock.ts";
 import { type Access, useAccess } from "../lib/access.ts";
+import { AskFoot } from "../lib/AskFirst.tsx";
 import { useIsPhone } from "../lib/media.ts";
 import { FormActions } from "@maneman/ui/FormActions";
 import { RowHead } from "@maneman/ui/RowHead";
@@ -293,19 +295,16 @@ export function OpenRecall(props: {
   );
 }
 
-/** Raising a recall on a lot, in the page's drawer; a refusal said in the drawer, the drawer left open. */
-export function RaiseRecall({ quality, onRaised }: { quality: Quality; onRaised: OnRecall }) {
-  const [lot, setLot] = useState(quality.lots[0]?.id ?? "");
-  const [reason, setReason] = useState("");
-  const [failure, setFailure] = useState<Failure | null>(null);
-  const [busy, once] = useOneAtATime();
-  if (quality.lots.length === 0) return null;
-  const raise = async () => {
-    setFailure(null);
-    const answer = await qualityApi.raiseRecall({ lot_id: lot, reason: reason.trim() });
-    if (answer.ok) onRaised(answer.body, copy.raisedSaid);
-    else setFailure({ code: answer.code, fields: answer.fields });
-  };
+/** The lot to recall and why, the drawer's first step. */
+function LotAndReason(props: {
+  readonly lots: Quality["lots"];
+  readonly lot: string;
+  readonly onLot: (lot: string) => void;
+  readonly reason: string;
+  readonly onReason: (reason: string) => void;
+  readonly onNext: () => void;
+}) {
+  const { lots, lot, reason } = props;
   return (
     <div className={form.group}>
       <Field label={copy.lot} className={form.field}>
@@ -315,10 +314,10 @@ export function RaiseRecall({ quality, onRaised }: { quality: Quality; onRaised:
             width="choice"
             value={lot}
             onChange={(event) => {
-              setLot(event.target.value);
+              props.onLot(event.target.value);
             }}
           >
-            {quality.lots.map((each) => (
+            {lots.map((each) => (
               <option key={each.id} value={each.id}>
                 {copy.lotLabel(each.name, each.lot_code)}
               </option>
@@ -333,7 +332,7 @@ export function RaiseRecall({ quality, onRaised }: { quality: Quality; onRaised:
             maxLength={200}
             value={reason}
             onChange={(event) => {
-              setReason(event.target.value);
+              props.onReason(event.target.value);
             }}
           />
         )}
@@ -344,13 +343,81 @@ export function RaiseRecall({ quality, onRaised }: { quality: Quality; onRaised:
           variant="destructive"
           size="small"
           disabled={lot === "" || reason.trim() === ""}
-          busy={busy}
-          onClick={() => void once(raise)}
+          onClick={props.onNext}
         >
           {copy.confirmRaise}
         </Button>
       </FormActions>
-      {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
     </div>
+  );
+}
+
+/**
+ * Raising a recall on a lot, in the page's drawer: the lot and why, then the question, whose Back keeps both. A refusal
+ * is said by the question, the drawer left open.
+ */
+export function RaiseRecall(props: {
+  readonly quality: Quality;
+  readonly onRaised: OnRecall;
+  readonly onClose: () => void;
+}) {
+  const { lots } = props.quality;
+  const [lot, setLot] = useState(lots[0]?.id ?? "");
+  const [reason, setReason] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const [busy, once] = useOneAtATime();
+  const here = useRef<HTMLDivElement>(null);
+  // The button pressed goes with its step: the drawer takes the keyboard, and its new title is read.
+  useEffect(() => {
+    focusIfLost(here.current?.closest("dialog") ?? null);
+  }, [asking]);
+  const picked = asking ? lots.find((each) => each.id === lot) : undefined;
+  const raise = async () => {
+    setFailure(null);
+    const answer = await qualityApi.raiseRecall({ lot_id: lot, reason: reason.trim() });
+    if (answer.ok) props.onRaised(answer.body, copy.raisedSaid);
+    else setFailure({ code: answer.code, fields: answer.fields });
+  };
+  const foot = picked !== undefined && (
+    <AskFoot
+      act={copy.raiseLot(picked.lot_code)}
+      destructive
+      busy={busy}
+      refusal={failure === null ? null : errorText(copy.errors, failure)}
+      onAct={() => void once(raise)}
+      onBack={() => {
+        setFailure(null);
+        setAsking(false);
+      }}
+    />
+  );
+  return (
+    <FormDrawer
+      title={picked === undefined ? copy.raise : copy.askRaise(copy.lotLabel(picked.name, picked.lot_code))}
+      busy={busy}
+      foot={foot === false ? undefined : foot}
+      onClose={props.onClose}
+    >
+      <div ref={here}>
+        {picked === undefined ? (
+          <LotAndReason
+            lots={lots}
+            lot={lot}
+            onLot={setLot}
+            reason={reason}
+            onReason={setReason}
+            onNext={() => {
+              setAsking(true);
+            }}
+          />
+        ) : (
+          <>
+            <Note>{copy.raiseMeans}</Note>
+            <Note>{reason.trim()}</Note>
+          </>
+        )}
+      </div>
+    </FormDrawer>
   );
 }

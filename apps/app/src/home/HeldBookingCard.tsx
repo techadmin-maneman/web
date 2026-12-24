@@ -1,19 +1,17 @@
 // A visit ops booked for the client that waits on the payment link they sent (src/routes/client/held-bookings.ts):
 // on Home, with the link to pay, so it can be paid whether or not the text reached them. Read by itself, so Home never
-// waits on it. Where it cannot be read and a first fit is held, one line and Try again stand in its place, as no prompt
-// offers that fit; any other hold's failure shows nothing.
+// waits on it. Where it cannot be read and a visit is held, one line and Try again stand in its place.
 
-import { useLayoutEffect, useRef, useState, type Ref, type RefObject } from "react";
-import { focusIfLost } from "@maneman/ui/arrival";
-import { TextButton, TextLink } from "@maneman/ui/TextLink";
+import type { Ref } from "react";
+import { TextLink } from "@maneman/ui/TextLink";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import { useLoad } from "@maneman/ui/useLoad";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { api, type HeldBooking, type Me } from "../api.ts";
-import { errors, home, VISIT_TYPES } from "../content.ts";
-import { useBackOnline } from "../frame/PageFailed.tsx";
+import { home, VISIT_TYPES } from "../content.ts";
+import { ReadFailed } from "./ReadFailed.tsx";
 import styles from "./home.module.css";
+import { usePayableRead } from "./payable-read.ts";
 
 const copy = home.heldBooking;
 
@@ -34,70 +32,12 @@ function untilOf(held: HeldBooking): string {
 export const offersHeldFit = ({ prompt, first_fit_held: held }: Me): boolean =>
   held && prompt?.kind === "next_visit" && prompt.type === "first_fit";
 
-export function HeldBookingCard({ fitHeld, offline }: { fitHeld: boolean; offline: boolean }) {
-  const [loaded, retry] = useLoad(api.heldBookings);
-  const [retried, setRetried] = useState(false);
-  const pay = useRef<HTMLAnchorElement>(null);
-  const heldFocus = useRef(false);
-  const read = loaded.state === "loaded";
-  // Try again goes once it has read: the focus it held goes to the link to pay, or to the page where nothing is held,
-  // unless the person has moved on since.
-  useLayoutEffect(() => {
-    const handOn = read && heldFocus.current && document.activeElement === document.body;
-    if (read) heldFocus.current = false;
-    if (!handOn) return;
-    if (pay.current === null) focusIfLost(document.querySelector("h1"), { preventScroll: true });
-    else pay.current.focus({ preventScroll: true });
-  }, [read]);
+/** `fitHeld`: a first fit is held; `held`: any visit is, a first fit among them. */
+export function HeldBookingCard({ fitHeld, held, offline }: { fitHeld: boolean; held: boolean; offline: boolean }) {
+  const { loaded, failed, pay } = usePayableRead(api.heldBookings);
   if (loaded.state === "loaded") return <HeldLines held={loaded.value.held} firstPay={pay} />;
-  // The first read says nothing until it is answered; one asked for again says so.
-  if (!fitHeld || (loaded.state === "loading" && !retried)) return null;
-  const again = () => {
-    setRetried(true);
-    retry();
-  };
-  return <HeldFailed busy={loaded.state === "loading"} offline={offline} onRetry={again} heldFocus={heldFocus} />;
-}
-
-/**
- * The held first fit that did not load, in the place and the look of the line it stands in for. Try again never takes
- * `disabled` while it reads, so the keyboard stays on it.
- */
-function HeldFailed({
-  busy,
-  offline,
-  onRetry,
-  heldFocus,
-}: {
-  busy: boolean;
-  offline: boolean;
-  onRetry: () => void;
-  /** Set as this goes: whether Try again held the focus. */
-  heldFocus: RefObject<boolean>;
-}) {
-  useBackOnline(offline, onRetry);
-  const button = useRef<HTMLButtonElement>(null);
-  useLayoutEffect(() => {
-    const again = button.current;
-    return () => {
-      heldFocus.current = again !== null && again === document.activeElement;
-    };
-  }, [heldFocus]);
-  return (
-    <div className={styles.prompt} role="alert">
-      <p className={styles.promptLine}>{copy.failed}</p>
-      <TextButton
-        ref={button}
-        tone="brass"
-        className={styles.promptLink}
-        busy={busy}
-        aria-disabled={busy}
-        onClick={onRetry}
-      >
-        {busy ? copy.retrying : errors.retry}
-      </TextButton>
-    </div>
-  );
+  if (failed === null || !(fitHeld || held)) return null;
+  return <ReadFailed line={fitHeld ? copy.failed : copy.failedVisit} offline={offline} {...failed} />;
 }
 
 /** Each held booking's line and the link to pay it, which Visits shows too while a first fit is held. */

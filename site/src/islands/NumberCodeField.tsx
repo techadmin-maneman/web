@@ -4,7 +4,7 @@
 import "./refs-as-props.ts";
 import { CodeField } from "@maneman/ui/CodeField";
 import { Label } from "@maneman/ui/Field";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { InlineMessage, messageLook } from "@maneman/ui/InlineMessage";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useEffect, useRef } from "preact/hooks";
 import { numberCode as words } from "../content/site.ts";
@@ -64,7 +64,10 @@ export function NumberCodeField(props: {
       )}
       <div aria-live="polite">
         {bad && (
-          <div id={errorId} class={classes.error}>
+          <div
+            id={errorId}
+            class={messageLook({ tone: "error", ground: onInk ? "ink" : "paper", className: classes.error })}
+          >
             {failure}
           </div>
         )}

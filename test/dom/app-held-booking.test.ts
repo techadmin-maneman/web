@@ -1,6 +1,6 @@
 // A visit ops booked that waits on the payment link they sent, on the client's Home (apps/app/src/home/
 // HeldBookingCard.tsx): the visit, until when it is held, and the link to pay it, so it can be paid whether or not the
-// text reached them; and, where it cannot be read, Try again in its place while a first fit is held.
+// text reached them; and, where it cannot be read, Try again in its place while a visit is held.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -26,13 +26,13 @@ const HELD = {
 let page: HTMLDivElement;
 let root: Root;
 
-async function show(answer: Response, fitHeld = false) {
+async function show(answer: Response, held = false) {
   vi.stubGlobal(
     "fetch",
     contractChecked("client", () => Promise.resolve(answer)),
   );
   act(() => {
-    root.render(createElement(HeldBookingCard, { fitHeld, offline: false }));
+    root.render(createElement(HeldBookingCard, { fitHeld: false, held, offline: false }));
   });
   await answered();
 }
@@ -90,7 +90,7 @@ describe("a booking held on its link, on Home", () => {
       contractChecked("client", () => Promise.resolve(answers.shift() ?? Response.error())),
     );
     act(() => {
-      root.render(createElement(HeldBookingCard, { fitHeld: true, offline: false }));
+      root.render(createElement(HeldBookingCard, { fitHeld: true, held: true, offline: false }));
     });
     expect(page.textContent).toBe("");
     await answered();
@@ -114,7 +114,7 @@ describe("a booking held on its link, on Home", () => {
     const render = (fitHeld: boolean) => {
       act(() => {
         root.render([
-          createElement(HeldBookingCard, { key: "held", fitHeld, offline: false }),
+          createElement(HeldBookingCard, { key: "held", fitHeld, held: fitHeld, offline: false }),
           createElement("button", { key: "other", id: "other" }),
         ]);
       });
@@ -154,7 +154,13 @@ describe("a booking held on its link, on Home", () => {
     expect(document.activeElement).toBe(other);
   });
 
-  it("shows nothing where its bookings cannot be read and no first fit is held", async () => {
+  it("says a held visit that is not a first fit did not load", async () => {
+    await show(Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 }), true);
+    expect(page.querySelector("p")?.textContent).toBe(copy.failedVisit);
+    expect(page.querySelector("button")?.textContent).toBe(errors.retry);
+  });
+
+  it("shows nothing where its bookings cannot be read and no visit is held", async () => {
     await show(Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 }));
     expect(page.textContent).toBe("");
   });

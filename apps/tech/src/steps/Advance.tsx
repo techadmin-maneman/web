@@ -5,6 +5,7 @@
 import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { endsLook, Fact } from "@maneman/ui/DescriptionList";
+import { messageLook } from "@maneman/ui/InlineMessage";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
 import { classes } from "@maneman/ui/classes";
@@ -14,6 +15,7 @@ import { rupees } from "@maneman/web-kit/money";
 import { useId, useState } from "react";
 import { api, type Job } from "../api.ts";
 import { closeOut } from "../content.ts";
+import { afterFailure, NONE_FAILED } from "../lib/link-outcome.ts";
 import sheetLook from "./cannot-service.module.css";
 import styles from "./close-out.module.css";
 
@@ -87,10 +89,18 @@ const lineOf = (standing: Standing): string => {
  * Here before anything is said, so a screen reader hears each answer, the same words again included; words the state's
  * line already shows are heard and not shown twice.
  */
-function SaidLine({ said, shown }: { said: { readonly words: string; readonly time: number } | null; shown: string }) {
+function SaidLine({
+  said,
+  shown,
+  wrong,
+}: {
+  said: { readonly words: string; readonly time: number } | null;
+  shown: string | null;
+  wrong: boolean;
+}) {
   const quiet = said !== null && said.words === shown;
   return (
-    <p className={classes(styles.said, quiet && styles.quiet)} role="status">
+    <p className={wrong ? messageLook({ tone: "error" }) : classes(styles.said, quiet && styles.quiet)} role="status">
       {said !== null &&
         (quiet ? (
           <VisuallyHidden key={said.time}>{said.words}</VisuallyHidden>
@@ -150,12 +160,14 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
   const [standing, setStanding] = useState<Standing>(advance.state);
   const [step, setStep] = useState<"offer" | "sure" | null>(null);
   const [said, setSaid] = useState<{ readonly words: string; readonly time: number } | null>(null);
+  const [sends, setSends] = useState(NONE_FAILED);
   const [busy, once] = useOneAtATime();
   const offer = offerOf(card);
   const say = (words: string) => {
     setSaid((last) => ({ words, time: (last?.time ?? 0) + 1 }));
   };
   const failed = (code: string) => {
+    setSends((was) => afterFailure(was, code));
     say((copy.failed as Partial<Record<string, string>>)[code] ?? copy.failed.unknown);
   };
   const send = () =>
@@ -168,6 +180,7 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
         failed(answer.code);
         return;
       }
+      setSends(NONE_FAILED);
       const { outcome } = answer.body;
       const standing = outcome === "open" ? "held" : outcome;
       setStanding(standing);
@@ -187,18 +200,22 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
         failed(answer.code);
         return;
       }
+      setSends(NONE_FAILED);
       say(answer.body.outcome === "resent" ? copy.said.resent : copy.said.not_open);
       if (answer.body.outcome === "not_open") await readAgain();
     });
   // Texting an open link again needs none of the figures; sending one does.
   const button = standing === "sent" || offer !== null ? buttonOf[standing] : undefined;
   const paid = standing === "paid";
+  // One never sent before that may have gone just now claims neither.
+  const known = standing === "not_sent" && sends.unsure ? null : lineOf(standing);
+  const state = standing === "sent" && sends.notSent ? copy.notSent : known;
   const blocked = standing === "no_system" || standing === "unpriced";
   return (
     <section className={styles.section} aria-labelledby="closed-advance">
       <SectionHead id="closed-advance" size="list" title={copy.title} />
       <div className={styles.linkLine}>
-        <span className={paid ? styles.paid : styles.notPaid}>{lineOf(standing)}</span>
+        <span className={paid ? styles.paid : styles.notPaid}>{state}</span>
         {button !== undefined && !blocked && (
           <Button
             variant="outline"
@@ -213,7 +230,7 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
           </Button>
         )}
       </div>
-      <SaidLine said={said} shown={lineOf(standing)} />
+      <SaidLine said={said} shown={state} wrong={sends.wrong} />
       {offer !== null && step !== null && (
         <AdvanceAsk step={step} offer={offer} who={who} busy={busy} onStep={setStep} onSend={() => void send()} />
       )}

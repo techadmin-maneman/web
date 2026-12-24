@@ -33,7 +33,7 @@ export interface AddOns {
   added: Added[];
   refused: "not_found" | null;
   /** What texting a link again came to. */
-  resent: "resent" | "paid" | "closed";
+  resent: "resent" | "paid" | "closed" | "not_texted";
 }
 
 /** One added on the day, as the API answers it: waiting for the client's yes. */

@@ -85,6 +85,8 @@ describe("the session", () => {
       being_booked: null,
       // Nor is a first fit held while it waits to be paid for.
       first_fit_held: false,
+      visit_held: false,
+      custom_order_to_pay: false,
       missed_visit: null,
       payment_owed: null,
       alerts_unread: 0,

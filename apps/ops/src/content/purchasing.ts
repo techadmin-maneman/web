@@ -102,6 +102,11 @@ export const purchasing = {
     approve: "Approve",
     secondApprove: "Give second approval",
     send: "Mark sent",
+    /** What is asked before each, and the button that does it, with the sum or the order. */
+    askApprove: (number: string) => keptWhole(`Approve ${number}?`),
+    approveTotal: (total: string) => keptWhole(`Approve ${total}`),
+    askSend: (number: string) => keptWhole(`Mark ${number} sent?`),
+    sendNumber: (number: string) => keptWhole(`Mark ${number} sent`),
     print: "Print",
     cancel: "Cancel order",
     reason: "Reason",
