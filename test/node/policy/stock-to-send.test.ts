@@ -384,6 +384,49 @@ describe("what a kit is brought", () => {
     ]);
   });
 
+  it("gives its city some of the first of two parcels, and the kit needs the second later", () => {
+    const parcel = ["transfer", "kit-agra", 100] as const;
+    const moves = pieces({
+      size: 100,
+      coming: [parcel, parcel],
+      uses: [
+        [13, "Agra", 14],
+        [16, "Agra", 66, "kit-agra"],
+        [23, "Agra", 100, "kit-agra"],
+      ],
+    });
+    expect(moves.map(({ comingId, needs }) => [comingId, needs.map(({ of, day }) => [of, day.slice(-2)])])).toEqual([
+      [
+        "coming-1",
+        [
+          ["city", "13"],
+          ["place", "16"],
+        ],
+      ],
+      ["coming-2", [["place", "23"]]],
+    ]);
+  });
+
+  it("gives its city what is over from a parcel it has by then, before one still to be sent to it", () => {
+    const moves = pieces({
+      size: 100,
+      held: { central: 100 },
+      coming: [["transfer", "kit-agra", 100]],
+      uses: [
+        [11, "Agra", 40, "kit-agra"],
+        [15, "Agra", 53],
+        [25, "Agra", 67, "kit-agra"],
+      ],
+    });
+    expect(moves.map(({ needs }) => needs.map(({ of, day }) => [of, day.slice(-2)]))).toEqual([
+      [
+        ["place", "11"],
+        ["city", "15"],
+      ],
+      [["place", "25"]],
+    ]);
+  });
+
   it("covers its city by all the kit has over, a parcel and a bottle from the stockroom together", () => {
     const moves = pieces({
       size: 100,

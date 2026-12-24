@@ -39,7 +39,8 @@ from where, to whom, how much and by when, and what to order.
    way counts first, so the soonest visits have it and what is still to be sent is for the later ones. What a kit is
    brought for a later visit of its own does not put off its city's day; what it is brought over that is the city's from
    the first day the city is short, a parcel the kit needs by then before one it does not, and its parcel then names the
-   city too. A row that answers several cities keeps each one's day, and a city's staff read their own.
+   city too. The city has only what it is short by each day, and the kit's next parcel is needed as soon as its own visits
+   run through the rest. A row that answers several cities keeps each one's day, and a city's staff read their own.
 9. What an order still to be placed leaves over is not waited for by a kit while another in its city has some to send.
 
 ## Consequences
