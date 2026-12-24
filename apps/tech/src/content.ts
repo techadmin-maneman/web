@@ -48,7 +48,6 @@ export const signIn = localised({
   // Neither file draws the app opened from the home screen. An
   // installed iPhone app has its own cookie jar, so the first sign-in inside it
   // is a second one and looks like the account has gone (ADR 0053's update).
-  installed: "Sign in here once, then use the home-screen app.",
   notRegistered: "Number not registered?",
   callOps: "Call ops.",
 } as const);
