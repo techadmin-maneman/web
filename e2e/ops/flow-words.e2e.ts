@@ -2,6 +2,7 @@
 // and gone back to in its drawer, and what they hold up as the flow is published. Every person and word is made up.
 
 import type { Locator, Page } from "@playwright/test";
+import { linesOfLastTwo } from "../holds.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, empty, fails, json, type Answers } from "./fixtures.ts";
@@ -189,6 +190,22 @@ test("counts what is left of the words at the box's start, where nothing is miss
   const count = page.getByText(/characters left$/);
   await expect(count).toBeVisible();
   expect((await count.boundingBox())?.x).toBe((await words.boundingBox())?.x);
+});
+
+test("keeps the count on one line on a phone, beside a button for each detail not said", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const { message } = wordsAsked(FOLLOW_UP);
+  const friend = { number: 2, name: "friend’s name", en: "Kabir", hi: "कबीर" };
+  const first = {
+    ...{ ...rewritten(), details: [...message.details, friend] },
+    going: { en: null, hi: null, approved: null, revision: null },
+  };
+  await open(page, OPEN, { "GET /api/message-words/{message}": json({ message: first }) });
+  await at(page, "follow_up").click();
+  await page.getByRole("button", { name: `${EDITING.change} ${said.words}` }).click();
+  await page.getByRole("textbox", { name: said.words }).fill("Hi, thank you.");
+  await expect(button(page, said.add(friend.name))).toBeVisible();
+  expect(await linesOfLastTwo(page.getByText(/characters left$/))).toBe(1);
 });
 
 test("warns on the wait that makes a message's words untrue, and on no other step", async ({ page }) => {
