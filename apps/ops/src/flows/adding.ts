@@ -103,14 +103,11 @@ export function partsOpen({ flow, editing }: Omit<AddTo, "tree">): string[] {
   });
 }
 
-/**
- * What a new wait there may count from and be taken. Tried at two lengths: before a message whose words name its time,
- * the one length that changes nothing would be taken alone.
- */
+/** What a new wait there may count from and be taken. */
 export function countsOpen({ flow, editing }: Omit<AddTo, "tree">, place: string): Counted[] {
   const id = freshId("wait", editing.versions);
   return countsAt(flow, place).filter((counted) =>
-    [1, 2].every((many) => editing.allows(waitAdded(flow, place, { id, counted, past: "on", unit: "days", many }))),
+    editing.allows(waitAdded(flow, place, { id, counted, past: "on", unit: "days", many: 1 })),
   );
 }
 
