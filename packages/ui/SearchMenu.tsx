@@ -40,23 +40,14 @@ function useMenu(value: string, results: readonly SearchResult[], stands: boolea
   }, [value]);
   useEffect(() => {
     if (!opened || stands !== undefined) return;
-    if (inPlace) {
-      // It covers nothing, and shut by a press elsewhere it would move what was pressed: it goes as its form is sent.
-      const form = root.current?.closest("form");
-      const sent = () => {
-        setOpened(false);
-      };
-      form?.addEventListener("submit", sent);
-      return () => {
-        form?.removeEventListener("submit", sent);
-      };
-    }
-    const away = (event: PointerEvent) => {
+    // In place it covers nothing, and shut by a press elsewhere it would move what was pressed: it goes as a form is sent.
+    const leaving = inPlace ? "submit" : "pointerdown";
+    const away = (event: Event) => {
       if (event.target instanceof Node && root.current?.contains(event.target) !== true) setOpened(false);
     };
-    document.addEventListener("pointerdown", away);
+    document.addEventListener(leaving, away);
     return () => {
-      document.removeEventListener("pointerdown", away);
+      document.removeEventListener(leaving, away);
     };
   }, [opened, stands, inPlace]);
   const choose = (result: SearchResult | undefined) => {

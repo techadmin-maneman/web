@@ -4,8 +4,8 @@
 import { AddForm } from "@maneman/ui/AddForm";
 import { ChoiceOptions, Field, Select, TextInput } from "@maneman/ui/Field";
 import form from "@maneman/ui/forms.module.css";
-import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { useLoad } from "@maneman/ui/useLoad";
+import { PanelFailed } from "@maneman/ui/States";
+import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { LONGEST_NAME } from "@rules/policy/flow-edits.ts";
 import type { StartEvent } from "@rules/policy/flow-starts.ts";
 import type { OnlyFor } from "@rules/policy/flows.ts";
@@ -25,17 +25,18 @@ interface OnlyProps {
   readonly onOnly: (only: OnlyFor | null) => void;
 }
 
-/** Whom it is for: everyone, or one of those there are; more are added on the flow's own page. */
+/**
+ * Whom it is for: everyone, or one of those there are; more are added on the flow's own page. The campaign links join
+ * the choices as they come, so the box never waits for them.
+ */
 function OnlyForBox({ event, only, onOnly }: OnlyProps) {
   const [loaded, retry] = useLoad(campaignLinksApi.list);
+  const links = (valueOfLoad(loaded)?.links ?? []).filter(({ retired_at: retired }) => retired === null);
+  const offered = onlyChoices(event === null ? [] : [event], links);
   return (
     <Field label={copy.onlyFor} className={form.field} box="only_for">
-      {(control) => {
-        if (loaded.state === "loading") return <PanelLoading />;
-        if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-        const links = loaded.value.links.filter(({ retired_at: retired }) => retired === null);
-        const offered = onlyChoices(event === null ? [] : [event], links);
-        return (
+      {(control) => (
+        <>
           <Select
             {...control}
             value={only === null ? "" : onlyKey(only)}
@@ -45,8 +46,9 @@ function OnlyForBox({ event, only, onOnly }: OnlyProps) {
           >
             <ChoiceOptions choices={onlyOptions(offered, links)} />
           </Select>
-        );
-      }}
+          {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+        </>
+      )}
     </Field>
   );
 }

@@ -35,15 +35,17 @@ test("adds an empty flow with what starts it, asking for each thing missing, and
   await add.click();
   await expect(drawer).toContainText(words.errors.name);
   await drawer.getByLabel(words.name).fill("Second look");
-  const find = drawer.getByRole("combobox", { name: words.starts });
+  const find = drawer.getByRole("combobox", { name: startWords.find });
+  // The two boxes with a list of the browser's have options of their own.
+  const starts = drawer.getByRole("listbox", { name: startWords.find }).getByRole("option");
   await find.click();
-  await expect(drawer.getByRole("option")).toHaveCount(32);
+  await expect(starts).toHaveCount(32);
   await add.click();
   await expect(drawer).toContainText(words.errors.starts);
-  await expect(drawer.getByRole("option")).toHaveCount(0);
+  await expect(starts).toHaveCount(0);
   expect(sent).toEqual([]);
   await find.fill("demo");
-  await drawer.getByRole("option", { name: "A demo is done After the demo" }).click();
+  await starts.filter({ hasText: "A demo is done" }).click();
   await expect(drawer).toContainText(startWords.too(["After the demo"]));
   await add.click();
   await expect(page).toHaveURL(/\/settings\/flows\/after$/);
@@ -64,7 +66,7 @@ test("copies a flow with a name for each of its messages, and says a name is tak
   const drawer = drawerOf(page);
   await drawer.getByLabel(words.name).fill("Recall");
   await drawer.getByLabel(words.from).selectOption("After the demo");
-  await expect(drawer.getByRole("combobox", { name: words.starts })).toHaveCount(0);
+  await expect(drawer.getByRole("combobox", { name: startWords.find })).toHaveCount(0);
   await drawer.getByRole("button", { name: words.add, exact: true }).click();
   await expect(drawer).toContainText(words.errors.name_taken);
   expect(sent).toEqual([{ name: "Recall", names: { follow_up: "After the demo", last_nudge: "Last fit nudge" } }]);
