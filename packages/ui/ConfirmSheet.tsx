@@ -16,9 +16,11 @@ import { Sheet } from "./Sheet.tsx";
 import styles from "./confirm-sheet.module.css";
 
 type Ground =
-  | { readonly onPaper?: false; readonly safeLast?: never; readonly quietYes?: never }
+  | { readonly onPaper?: false; readonly body: string; readonly safeLast?: never; readonly quietYes?: never }
   | {
       readonly onPaper: true;
+      /** What the tap does, where the title and the answers do not say it. */
+      readonly body?: string | undefined;
       /** The risky answer first and the safe one last, filled. */
       readonly safeLast?: boolean;
       /** The answer that cannot be taken back in the error's words on a control's quiet edge, not a red one. */
@@ -37,7 +39,6 @@ export function ConfirmSheet({
   quietYes = false,
 }: {
   readonly title: string;
-  readonly body: string;
   readonly yes: string;
   readonly no: string;
   readonly onYes: () => void;
@@ -64,7 +65,7 @@ export function ConfirmSheet({
         <h2 className={styles.title} id={titleId}>
           {title}
         </h2>
-        <p className={styles.body}>{body}</p>
+        {body !== undefined && <p className={styles.body}>{body}</p>}
         {onPaper ? (
           <div className={styles.answers}>
             {!safeLast && keep}

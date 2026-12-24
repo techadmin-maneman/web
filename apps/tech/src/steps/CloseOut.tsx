@@ -133,28 +133,25 @@ function Evidence({ job }: { job: Job }) {
   // no record of them here, and the close says only what the API knows.
   const keptHere = kept !== null && (kept.arrival !== null || kept.called !== null || photographed !== null);
   return (
-    <>
-      <dl className={classes(endsLook, shared.rows, styles.rows)}>
-        {checkedIn !== null && (
-          <Row
-            name={copy.noShow.checkedIn}
-            value={copy.noShow.checkedInAt(clock(checkedIn), distance === null ? null : metres(distance))}
-          />
-        )}
-        <Row name={copy.noShow.waited} value={copy.length(waited.hours, waited.minutes)} />
-        <Row name={copy.noShow.whatsApp} value={receiptOf(job)} />
-        {keptHere && job.client !== null && (
-          <Row name={copy.noShow.call} value={kept.called === null ? copy.noShow.notCalled : copy.noShow.noAnswer} />
-        )}
-        {keptHere && (
-          <Row
-            name={copy.noShow.doorPhoto}
-            value={copy.noShow.taken(photographed === null ? null : clock(new Date(photographed).toISOString()))}
-          />
-        )}
-      </dl>
-      <p className={styles.closeNote}>{copy.noShow.ops}</p>
-    </>
+    <dl className={classes(endsLook, shared.rows, styles.rows)}>
+      {checkedIn !== null && (
+        <Row
+          name={copy.noShow.checkedIn}
+          value={copy.noShow.checkedInAt(clock(checkedIn), distance === null ? null : metres(distance))}
+        />
+      )}
+      <Row name={copy.noShow.waited} value={copy.length(waited.hours, waited.minutes)} />
+      <Row name={copy.noShow.whatsApp} value={receiptOf(job)} />
+      {keptHere && job.client !== null && (
+        <Row name={copy.noShow.call} value={kept.called === null ? copy.noShow.notCalled : copy.noShow.noAnswer} />
+      )}
+      {keptHere && (
+        <Row
+          name={copy.noShow.doorPhoto}
+          value={copy.noShow.taken(photographed === null ? null : clock(new Date(photographed).toISOString()))}
+        />
+      )}
+    </dl>
   );
 }
 

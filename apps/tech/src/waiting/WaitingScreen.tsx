@@ -197,12 +197,6 @@ function AllSent({ lost }: { readonly lost: boolean }) {
   );
 }
 
-/** How many jobs still have work on the phone; nothing where it could not be read and none was known. */
-function subOf(jobs: number, lost: boolean): string | undefined {
-  if (jobs > 0) return copy.jobsWaiting(jobs);
-  return lost ? undefined : copy.noneWaiting;
-}
-
 export function WaitingScreen() {
   const { offline } = useSession();
   const waiting = useOutbox();
@@ -239,7 +233,7 @@ export function WaitingScreen() {
     waiting.events.filter((event) => event.job_id === id && event.state === "waiting" && !isSetWrite(event)).length;
 
   return (
-    <CardFrame title={copy.title} sub={subOf(jobs.length, waiting.lost)} foot={null}>
+    <CardFrame title={copy.title} sub={jobs.length > 0 ? copy.jobsWaiting(jobs.length) : undefined} foot={null}>
       {jobs.length === 0 ? (
         <AllSent lost={waiting.lost} />
       ) : (
@@ -272,7 +266,7 @@ export function WaitingScreen() {
           onPaper
           safeLast
           title={copy.forget.title}
-          body={`${copy.forget.what(photosOf(forgetting), actionsOf(forgetting))} ${copy.forget.body}`}
+          body={copy.forget.what(photosOf(forgetting), actionsOf(forgetting))}
           yes={copy.forget.delete}
           no={copy.forget.keep}
           onYes={() => {

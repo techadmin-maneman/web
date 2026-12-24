@@ -157,9 +157,7 @@ function LeftOpen(props: {
       onOpen={() => {
         go(`/jobs/${job.id}`);
       }}
-    >
-      {copy.leftOpenBody}
-    </ProblemCard>
+    />
   ));
 }
 

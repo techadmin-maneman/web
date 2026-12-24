@@ -407,7 +407,6 @@ test("asks before closing as a no-show, since ops decide on the charge", async (
 
   const close = page.getByRole("button", { name: door.close });
   await expect(close).toBeEnabled({ timeout: 10_000 });
-  await expect(page.getByText(door.ready, { exact: true })).toBeVisible();
   await close.click();
 
   const sheet = page.getByRole("dialog", { name: techCopy.notHome.confirm.title });
@@ -424,10 +423,9 @@ test("asks before closing as a no-show, since ops decide on the charge", async (
   await close.click();
   await page.getByRole("dialog").getByRole("button", { name: techCopy.notHome.confirm.yes }).click();
 
-  // The close: the evidence ops rule on, as the prototype lists it, and what happens next.
+  // The close: the evidence ops rule on, as the prototype lists it.
   const noShow = techCopy.closeOut.noShow;
   await expect(page.getByRole("heading", { level: 1, name: techCopy.closeOut.titles.no_show })).toBeVisible();
-  await expect(page.getByText(noShow.ops)).toBeVisible();
   const evidence = page.locator("dl").first();
   await expect(evidence.locator("dt")).toHaveText([
     noShow.checkedIn,

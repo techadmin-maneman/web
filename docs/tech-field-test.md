@@ -197,7 +197,7 @@ Do this at every building, and pay attention to the three conditions below.
 1. Tap **Start job**.
 2. You should see **Before photos**, a live picture, **0 of 5**, and the word **Front**.
 3. Tap **Capture** five times, following the label each time.
-4. You should see **1 of 5**, **2 of 5** and so on, and after the fifth, **All five are on the phone.**
+4. You should see **1 of 5**, **2 of 5** and so on, and after the fifth, **5 of 5**.
 5. Tap **Done**.
 
 ### In bright sun

@@ -85,7 +85,7 @@ test("signs the phone out and forgets everything it held", async ({ page }) => {
 
   // Signing out takes the jobs off the phone, so it asks first, from Me, even with nothing waiting to be sent.
   await askToSignOut(page);
-  await expect(page.getByRole("dialog")).toContainText(techCopy.me.sheet.uploaded);
+  await expect(page.getByRole("dialog", { name: techCopy.me.sheet.title })).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: techCopy.me.sheet.cancel }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: techCopy.me.title })).toBeVisible();

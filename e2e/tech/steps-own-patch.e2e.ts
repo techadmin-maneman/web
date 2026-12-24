@@ -186,7 +186,9 @@ test.describe("a patch that can’t be serviced", () => {
       fake.badge = badge;
       await openTheService(page, fake, ACCEPTED);
       await page.getByRole("button", { name: copy.action }).click();
-      await expect(sheetOf(page).getByText(copy.body[badge])).toBeVisible();
+      // What they get back, where they get anything, then what the close waits for.
+      const back = badge === "credit" ? [copy.body.credit] : [];
+      await expect(sheetOf(page).locator("p")).toHaveText([...back, copy.photoFirst]);
       await takeIt(page);
       await sheetOf(page).getByRole("button", { name: copy.close[badge] }).click();
       await expect(page.getByRole("heading", { level: 1, name: closeOut.titles.not_serviced })).toBeVisible();

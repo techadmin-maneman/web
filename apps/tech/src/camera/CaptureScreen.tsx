@@ -1,6 +1,6 @@
 // The before and after photographs (docs/prompts/tech-redesign.md, "Photos"; docs/decisions/0244-the-visit-engine.md):
 // a camera screen of its own, five angles with a head-shape guide and each angle's prompt, the angle to take outlined
-// in brass, Retake, the torch, Compare, and "Saved on phone". Frames go from the camera to a canvas and into
+// in brass, Retake, the torch and Compare. Frames go from the camera to a canvas and into
 // IndexedDB, never the gallery, and wait there until the outbox has uploaded them (./capture.ts, ../store/outbox.ts).
 
 import { ICONS } from "@maneman/brand/icons";
@@ -22,7 +22,6 @@ import { Loading } from "../frame/States.tsx";
 import { ANGLES, anglesRefused, anglesTaken, type TakenAngle } from "../lib/sets.ts";
 import { buzz } from "../lib/haptics.ts";
 import { dayMonth } from "../lib/when.ts";
-import { useOutbox } from "../lib/useOutbox.ts";
 import { useScreen } from "../lib/useScreen.ts";
 import { go } from "../route.ts";
 import { useStep } from "../steps/index.ts";
@@ -109,7 +108,6 @@ function NoCamera(props: { busy: boolean; onRetry: () => void; onWithout: () => 
       <Button variant="outline" size="action" busy={props.busy} onClick={props.onWithout}>
         {copy.withoutPhotos}
       </Button>
-      <p className={styles.unavailableLine}>{copy.opsTold}</p>
     </div>
   );
 }
@@ -202,7 +200,7 @@ function LiveView(props: {
   onReady: () => void;
   compare: { id: string; phase: Phase; angle: Angle | undefined; on: boolean; last: LastVisit };
   onCompareLoad: (url: string | null) => void;
-  prompt: string;
+  prompt: string | null;
   missed: boolean;
 }) {
   return (
@@ -211,9 +209,11 @@ function LiveView(props: {
       <video className={styles.view} ref={props.attach} autoPlay muted playsInline onLoadedMetadata={props.onReady} />
       <FramingGuide angle={props.compare.angle ?? "front"} />
       <Compare {...props.compare} onLoad={props.onCompareLoad} />
-      <p className={styles.prompt} role={props.missed ? "alert" : undefined}>
-        {props.prompt}
-      </p>
+      {props.prompt !== null && (
+        <p className={styles.prompt} role={props.missed ? "alert" : undefined}>
+          {props.prompt}
+        </p>
+      )}
     </>
   );
 }
@@ -229,10 +229,10 @@ function CompareBar(props: { label: string; on: boolean; onToggle: () => void })
   );
 }
 
-/** What the line over the view says: the angle's prompt, that the set is taken, or why the last tap kept nothing. */
-function promptOf(missed: "missed" | "blank" | null, angle: Angle | undefined): string {
+/** What the line over the view says: the angle's prompt, or why the last tap kept nothing; none once the set is taken. */
+function promptOf(missed: "missed" | "blank" | null, angle: Angle | undefined): string | null {
   if (missed !== null) return copy[missed];
-  return angle === undefined ? copy.done : copy.guides[angle];
+  return angle === undefined ? null : copy.guides[angle];
 }
 
 /**
@@ -274,7 +274,7 @@ function CameraHead(props: {
   );
 }
 
-/** Retake the last on the phone, the shutter or Done once every angle is taken, and that each is kept on the phone. */
+/** Retake the last on the phone, and the shutter, or Done once every angle is taken. */
 function Controls(props: {
   all: boolean;
   canRetake: boolean;
@@ -285,7 +285,6 @@ function Controls(props: {
   onTake: () => void;
   onDone: () => void;
 }) {
-  const { lost } = useOutbox();
   return (
     <div className={styles.controls}>
       <Button
@@ -304,7 +303,6 @@ function Controls(props: {
       ) : (
         <Shutter label={copy.take} disabled={!props.canTake || props.busy} onTake={props.onTake} />
       )}
-      <span className={styles.saved}>{!lost && copy.saved}</span>
     </div>
   );
 }

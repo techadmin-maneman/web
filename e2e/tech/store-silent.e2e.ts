@@ -7,7 +7,6 @@ import {
   broken,
   capture,
   closeOut,
-  interrupted,
   job,
   me,
   notHome,
@@ -111,8 +110,8 @@ async function openWithin(page: Page, path: string): Promise<void> {
   }, path);
 }
 
-test("opens Today on the day's jobs, and no screen says all is synced, uploaded or saved", async ({ page }) => {
-  const fake = await onThePlan(page);
+test("opens Today on the day's jobs, and no screen says all is synced or uploaded", async ({ page }) => {
+  await onThePlan(page);
   await page.evaluate(silence);
   await openWithin(page, "/");
   await expect(page.getByRole("heading", { level: 1, name: today.jobs(3) })).toBeVisible();
@@ -122,7 +121,6 @@ test("opens Today on the day's jobs, and no screen says all is synced, uploaded 
   await openWithin(page, "/waiting");
   await expect(page.getByText(broken.message, { exact: true })).toBeVisible();
   await expect(page.getByText(queue.nothing, { exact: true })).toHaveCount(0);
-  await expect(page.getByText(queue.noneWaiting, { exact: true })).toHaveCount(0);
   // Loading the app again is the one way on, and the line above says it.
   await expect(page.getByRole("main").getByRole("button", { name: queue.retry })).toHaveCount(0);
 
@@ -131,13 +129,7 @@ test("opens Today on the day's jobs, and no screen says all is synced, uploaded 
   await page.getByRole("button", { name: me.signOut }).click();
   const leaving = page.getByRole("dialog", { name: me.sheet.title });
   await expect(leaving).toContainText(me.sheet.unknown);
-  await expect(leaving).not.toContainText(me.sheet.uploaded);
   await leaving.getByRole("button", { name: me.sheet.cancel }).click();
-
-  startedThrough(fake);
-  await openWithin(page, `/jobs/${JOB_ID}/before-photos`);
-  await expect(page.getByRole("button", { name: capture.take })).toBeVisible();
-  await expect(page.getByText(capture.saved, { exact: true })).toHaveCount(0);
 });
 
 test("says so above the sign-in, where it cannot tell who they are without signal", async ({ page }) => {
@@ -246,22 +238,6 @@ test("counts a visit's photographs with none said to be on its way, nor that sig
   await expect(page.getByText(atRisk.title)).toHaveCount(0);
   await openWithin(page, `/jobs/${JOB_ID}/outcome`);
   await expect(photographs).toHaveText("10");
-});
-
-test("says a visit was called off, and not that what was recorded is kept", async ({ page }) => {
-  const fake = await onThePlan(page);
-  await page.goto(`/jobs/${JOB_ID}/profile`);
-  fake.supersede = ["status"];
-  await stepAction(page).click();
-  await stepAction(page).click();
-  const dialog = page.getByRole("dialog", { name: interrupted.cancelledOf("Rohit M.") });
-  await expect(dialog).toContainText(interrupted.kept);
-
-  // Heard of as the app next sends what it holds.
-  await page.evaluate(silence);
-  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await expect(dialog).not.toContainText(interrupted.kept, { timeout: 15_000 });
-  await expect(dialog).toContainText(interrupted.cancelledAt(null));
 });
 
 test("says what stopped a visit's work, with nothing to press that the phone could not keep", async ({ page }) => {

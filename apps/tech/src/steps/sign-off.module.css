@@ -6,12 +6,6 @@
   padding: var(--sp-20) var(--screen-gutter) 0;
 }
 
-.line {
-  margin: 0;
-  font-size: var(--fs-16);
-  line-height: var(--lh-145);
-}
-
 .done {
   margin: 0;
   font-size: var(--fs-16);

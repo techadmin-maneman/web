@@ -42,7 +42,6 @@ function Offer(props: {
         <Fact term={copy.price} details={offer.price === 0 ? copy.free : copy.inclGst(rupees(offer.price))} />
         {offer.price > 0 && <Fact term={copy.payment} details={copy.byLink} />}
       </dl>
-      <p className={classes(styles.body, styles.accepts)}>{copy.accepts}</p>
       {problem !== null && <InlineMessage tone="error">{copy.failed[problem]}</InlineMessage>}
       <Button variant="primary" size="action" busy={busy} onClick={onChange}>
         {busy ? copy.changing : copy.change}
