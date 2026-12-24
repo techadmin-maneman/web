@@ -111,6 +111,6 @@ A production build refuses copy still marked `PLACEHOLDER` in an app's `content.
 
 1. Declare the route's request and answer in zod, in `src/routes/`, then run `npm run openapi`.
 2. Call it through the app's client in `src/api.ts`.
-3. Put its words in `content.ts`, its values in tokens, and its parts from `@maneman/ui`. A value no board draws goes in `packages/brand/tokens.css`, with why, and a departure from a board is recorded in ADR 0025.
+3. Put its words in `content.ts`, its values in tokens, and its parts from `@maneman/ui`. [The design standard](design-standard.md) says how they look and work, and an approved drawing what the screen shows; both come before a board. A value neither gives goes in `packages/brand/tokens.css`, with why.
 4. Test it: its logic in `test/node/`, the screen in `e2e/<app>/`. In the console and the technician app, a new fake is typed with `satisfies` against the app's types, and the contract check holds it to the document.
-5. Set it beside its design: a site screen as a fidelity pair against its board (`npm run fidelity`), an app's screen against its redesign's prototype, at 360 and 390 px, as it is reviewed (`docs/fidelity-method.md`).
+5. Set it beside its design: a site screen as a fidelity pair against its board (`npm run fidelity`), an app's screen against its approved drawing, at 360 and 390 px, as it is reviewed (`docs/fidelity-method.md`). A redesign's older prototype shows the layout only: which blocks, in what order.

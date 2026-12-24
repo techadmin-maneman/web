@@ -163,24 +163,24 @@ The React parts the three Phase 2 apps share: the client app, the ops console an
 
 ## Patterns
 
-What a new screen uses for what it has to say, so every screen says it alike.
+What a new screen uses for what it has to say, so every screen says it alike. [The design standard](../../docs/design-standard.md) is the rule for how a screen looks and works, and wins where a line here differs; [the patterns page](../../docs/patterns.md) says which acts ask first.
 
 ### A screen's four states
 
 - **Loading:** `Loading` from `@maneman/ui/States`, with the words a screen reader hears; never a spinner. A page read again keeps what it shows (`useLiveLoad`'s `refresh`).
-- **Failed:** `Failed`, one line and "Try again", where the page's data did not come; `ErrorRef` beside it carries the request's ID wherever the API answered. A write that did not go through says so beside its button, which stays (`InlineMessage` with the `error` tone).
-- **Asked first:** a tap that cannot be taken back asks before it goes: `ConfirmSheet` in the technician app and the console, and the card's own question, in its own words, in the client app.
-- **Done:** `InlineMessage` with the `saved` tone where the change was made, or the next step itself.
+- **Failed:** `Failed`, one line and "Try again", where the page's data did not come; `ErrorRef` beside it carries the request's ID wherever the API answered. A write that did not go through is an error, below.
+- **Asked first:** money, stock, a message to a person and anything permanent ask before they go, in a `ConfirmSheet` whose button repeats the act. Nothing else asks. Until the client app's screens move, its cards ask in their own words.
+- **Done:** one message at the foot, with Undo where the change can be put back, or the next step itself. Until the shared part changes, use `Toast`, which has no Undo.
 
 Every write runs through `useOneAtATime`, so a second tap inside the first's round trip asks nothing (ADR 0058); ESLint refuses a hand-set busy flag in the client and technician apps. In the console a write also holds the drawer it was sent from until it is answered, whichever way its form sends it (`hold-open`, ADR 0405).
 
 ### Saving, deleting, and saying how things stand
 
-- **A change of a value:** in place, on its own row (`EditableRow`, ADR 0212): Enter or Save sends it, and "Saved" shows beside it. A price asks its day in the same row. A change of many boxes at once, as a new record, is a form with its own Save.
-- **Deleting:** a row's `Delete` asks once, then the `destructive` button deletes for good (the console's `DeleteAction`). A removal that can be made again, such as rejecting a plan line, is `danger`; one that cannot, deleting, erasing or refunding, is `destructive`.
+- **A change of a value:** a step in the right drawer, or a sheet on a phone, with Cancel and Save; saved at once, with one message at the foot and Undo. A price asks its day in the same step. Until the shared part changes, use `EditableRow`. Many boxes at once, as a new record's, are a form in the right drawer with its own Save.
+- **Deleting:** a removal that can be put back goes at once, with Undo. One that is for good asks once, then the `destructive` button deletes (the console's `DeleteAction`, which asks for both until Undo is built). A removal that can be made again, such as rejecting a plan line, is `danger`; one that cannot, deleting, erasing or refunding, is `destructive`.
 - **Nothing to show:** `EmptyState`, the page's two lines in the client app or one muted line in a console panel, with a way on where there is one.
-- **An error:** a page that did not load is `Failed` with "Try again" and its `ErrorRef`; a write that did not go through is an `InlineMessage` in the `error` tone beside its button, in the words of the refusal (`@maneman/web-kit/refusal`).
-- **A status in a row or on a card:** `badgeLook()` from `@maneman/ui/Caps`, in the brass, muted or ink tone, and the status roles for a figure's colour: `--status-error` for what went wrong, `--status-warning` for what to act on (overdue, late, low), `--status-attention` for what to look at, `--status-done` for what is finished.
+- **An error:** a page that did not load is `Failed` with "Try again" and its `ErrorRef`; a write that did not go through says why in the words of the refusal (`@maneman/web-kit/refusal`): in a form, just above its buttons (`FormRefusal`); after a single press, in the message at the foot. Until that message is built, a single press uses an `InlineMessage` in the `error` tone.
+- **A status in a row or on a card:** `Badge`, in the tone of its state, never gold: the same state has the same colour on every screen. A figure takes its colour from the status roles: `--status-error` for what went wrong, `--status-warning` for what to act on (overdue, late, low), `--status-attention` for what to look at, `--status-done` for what is finished.
 - **A chosen option:** `ToggleButton`, `Segmented` or `ChoiceCard`, whose one chosen look is the package's; a screen never draws its own.
 
 ## Sizes by app
@@ -190,7 +190,7 @@ A button's size is what it is for, and each app says how big that is. `base.css`
 ## Rules
 
 - **Tokens only.** Every colour, size and space comes from `@maneman/brand`, as in the apps; `test/node/apps/app/app-tokens.test.ts` reads these stylesheets too. A paper look draws in the `--ui-*` roles (`packages/brand/tokens.css`), which the console's dark theme turns to the ink's; an ink look draws in the ink's own colours.
-- **A screen's own class wins.** `base.css` is the `base` cascade layer and each component's stylesheet the `ui` layer, above it; an app's own rules are in no layer, so they beat both. A screen sets a shared component's margin or width with its own class, and nothing else is needed. It never sets a button's ground, words' colour or edge, which would erase its pressed, disabled and busy looks; `test/dom/ui-button-looks.test.ts` reads every class an app hands a button. Every stylesheet here names the two layers first (`@layer base, ui;`), so the order holds whichever a browser meets first. The visually-hidden recipe alone stays outside the layers, so no screen can bring its words into view.
+- **A shared part takes no styling from a screen.** A screen places parts and sets nothing else. `base.css` is the `base` cascade layer and each component's stylesheet the `ui` layer, above it; an app's own rules are in no layer, so they beat both. Until each part holds its own place, a screen's class sets a part's margin or width and nothing more: never a button's ground, words' colour or edge, which would erase its pressed, disabled and busy looks; `test/dom/ui-button-looks.test.ts` reads every class an app hands a button. Every stylesheet here names the two layers first (`@layer base, ui;`), so the order holds whichever a browser meets first. The visually-hidden recipe alone stays outside the layers, so no screen can bring its words into view.
 - **Each app brings its own React.** This package imports `react` but does not install it. The site's islands get Preact's compatibility layer in its place, so what the site uses holds to what Preact has; the site's tsconfig types `react` as `preact/compat` too, so an island hands a shared part Preact's children. ESLint lints this package by its own tsconfig, before the site's. Each app's `vite.config.ts` dedupes `react` and `react-dom`, since from here Node would find the repository root's React 18, kept for the fidelity runs (`docs/fidelity-method.md`).
 - **Every control is drawn here.** No app or site island draws its own button, link, field, choice or fold; an Astro page's raw element takes `buttonLook()`, `textLinkLook()`, `iconButtonLook()` or the ruled disclosure's classes. A look the apps lack is added here as a variant, never drawn on a screen. `test/node/architecture/shared-controls.test.ts` holds it.
 - **No copies in the apps.** `test/node/front-ends/ui-package.test.ts` fails an app that keeps its own icon, mark, router, loader, tap guard or error boundary, hides words its own way, or calls `/api/` itself.
