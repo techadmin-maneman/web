@@ -384,7 +384,11 @@ export type LegendLook = "label" | "title" | "hidden";
 
 function LegendOf({ look, children }: { readonly look: LegendLook; readonly children: ReactNode }) {
   if (look === "hidden") return <VisuallyHidden as="legend">{children}</VisuallyHidden>;
-  return <legend className={typeLook(look === "title" ? "section" : "secondary", classes(strong, styles.legend))}>{children}</legend>;
+  return (
+    <legend className={typeLook(look === "title" ? "section" : "secondary", classes(strong, styles.legend))}>
+      {children}
+    </legend>
+  );
 }
 
 /** Fields that belong together under one name: a fieldset and its legend. */

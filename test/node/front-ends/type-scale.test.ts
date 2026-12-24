@@ -1,4 +1,4 @@
-// One type scale, in the file every surface loads (packages/brand/tokens.css), and named text styles made of it
+// One type scale, in the file every surface loads (packages/brand/tokens.css), and eight text styles made of it
 // (packages/ui/type.module.css). A step written anywhere else, or a size typed in pixels, is how the ramp grew a step
 // at every pixel before.
 
@@ -18,7 +18,22 @@ function filesUnder(directory: string): string[] {
 const STYLESHEETS = ["apps/app/src", "apps/ops/src", "apps/tech/src", "packages/ui", "site/src"].flatMap(filesUnder);
 const scale = new Set([...read("packages/brand/tokens.css").matchAll(/(--fs-\d+):/g)].map((match) => match[1]));
 
+const STYLES = ["display", "page", "section", "card", "body", "secondary", "caption", "figure"];
+
+/** The printed sheets, which keep the brand's own faces, and the flow's screen, which the console draws in Plex. */
+const PRINTED = [
+  "apps/ops/src/flows/flow-screen.module.css",
+  "apps/ops/src/purchasing/order-sheet.module.css",
+  "apps/ops/src/stock/label-sheet.module.css",
+];
+
 describe("the type scale", () => {
+  it("is each step's px over 16, in rem, so words grow with a browser's text size", () => {
+    const steps = [...read("packages/brand/tokens.css").matchAll(/--fs-(\d+): ([\d.]+)rem;/g)];
+    expect(steps.length).toBe(scale.size);
+    for (const [, px, rem] of steps) expect(Number(rem) * 16, `--fs-${px ?? ""}`).toBe(Number(px));
+  });
+
   it("is written in tokens.css alone", () => {
     const elsewhere = ["packages/brand/tokens-apps.css", "site/src/styles/tokens-site.css"].filter((path) =>
       /--fs-\d+:/.test(read(path)),
@@ -35,31 +50,43 @@ describe("the type scale", () => {
     expect(offScale).toEqual([]);
   });
 
-  // A style's size is a step on the scale, or a role named for its size that packages/ui/base.css points at one,
-  // which an app's look may point at another step (the console's titles).
-  it("names its text styles from the scale, each with its leading or caps", () => {
+  it("names eight text styles and no other, each a size and a line that every surface may set", () => {
     const css = read("packages/ui/type.module.css");
-    const roles = new Map(
-      [...read("packages/ui/base.css").matchAll(/(--[\w-]+-size):\s*var\((--fs-\d+)\)/g)].map((match) => [
-        match[1] ?? "",
-        match[2] ?? "",
-      ]),
+    const named = new Set([...css.matchAll(/\.([a-z]\w*)/gi)].map((match) => match[1] ?? ""));
+    expect([...named].filter((name) => !["module", "css", "ts", "type"].includes(name)).sort()).toEqual(
+      [...STYLES, "strong"].sort(),
     );
-    for (const style of ["display", "title1", "title2", "title3", "bodyLarge", "body", "label", "caption", "figure"]) {
-      // Every rule whose selectors name the style, those it shares with others too.
-      const rule = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
-        .filter((match) => (match[1] ?? "").split(",").some((selector) => selector.trim() === `.${style}`))
-        .map((match) => match[2] ?? "")
-        .join("");
-      const size = /font-size: var\((--[\w-]+)\)/.exec(rule)?.[1] ?? "";
-      expect(scale.has(size) || scale.has(roles.get(size) ?? ""), style).toBe(true);
-      expect(rule, style).toMatch(/line-height|font-variant-caps/);
+    const listed = /const STYLES = \{([^}]*)\}/.exec(read("packages/ui/type.ts"))?.[1] ?? "";
+    expect([...listed.matchAll(/(\w+):/g)].map((match) => match[1])).toEqual(STYLES);
+    const base = read("packages/ui/base.css");
+    for (const style of STYLES) {
+      expect(css, style).toContain(
+        `font-size: var(--type-${style}-size);\n    line-height: var(--type-${style}-line);`,
+      );
+      expect(scale.has(new RegExp(`--type-${style}-size: var\\((--fs-\\d+)\\)`).exec(base)?.[1] ?? ""), style).toBe(
+        true,
+      );
     }
   });
 
-  it("sets the body’s leading, and bold at a weight the fonts load", () => {
-    const base = read("packages/ui/base.css");
-    expect(base).toMatch(/body \{[^}]*line-height: var\(--lh-145\)/);
-    expect(base).toMatch(/strong,\s*b \{\s*font-weight: var\(--weight-medium\)/);
+  // Beneath the parts, or a part's own colour or size would win or lose by the order its stylesheet loads in.
+  it("stands in a layer beneath the parts that take its styles", () => {
+    expect(read("packages/ui/type.module.css")).toMatch(/^@layer ui\.type \{/m);
+  });
+
+  it("sets the page in the body style, its figures lined up, and bold at a weight the fonts load", () => {
+    const body = /\*\/\n {2}body \{([^}]*)\}/.exec(read("packages/ui/base.css"))?.[1] ?? "";
+    expect(body).toContain("font-family: var(--font-plex);");
+    expect(body).toContain("font-size: var(--type-body-size);");
+    expect(body).toContain("line-height: var(--type-body-line);");
+    expect(body).toContain("font-variant-numeric: tabular-nums;");
+    expect(read("packages/ui/base.css")).toMatch(/strong,\s*b \{\s*font-weight: var\(--weight-semibold\)/);
+  });
+});
+
+describe("the one face", () => {
+  it("is Plex, but on a printed order and a printed label", () => {
+    const others = STYLESHEETS.filter((path) => /var\(--font-(serif|sans)\)/.test(read(path)));
+    expect(others.sort()).toEqual(PRINTED);
   });
 });
