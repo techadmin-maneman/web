@@ -184,7 +184,7 @@
 
   .fit,
   .oneVisit {
-    border-left-color: var(--ink-line-strong);
+    border-left-color: var(--visit-fit-edge);
     background: var(--visit-fit-ground);
     color: var(--visit-fit-text);
   }

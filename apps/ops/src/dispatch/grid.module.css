@@ -172,9 +172,9 @@
    A consultation and fit in one visit is the same, on an edge of its own. */
 .fit,
 .oneVisit {
-  border-left-color: var(--ink-line-strong);
-  background: var(--ink);
-  color: var(--paper);
+  border-left-color: var(--visit-fit-edge);
+  background: var(--visit-fit-ground);
+  color: var(--visit-fit-text);
 }
 
 .oneVisit {
@@ -215,7 +215,7 @@
 
 .fit .what,
 .oneVisit .what {
-  color: var(--ink-soft);
+  color: var(--ui-on-strong-soft);
 }
 
 /* Where a proposed move would take a visit, until the client answers: the same block, dashed and unfilled. */
@@ -243,7 +243,7 @@
 
 .fit:focus-visible,
 .oneVisit:focus-visible {
-  outline-color: var(--paper);
+  outline-color: var(--visit-fit-text);
 }
 
 .dayMap {
@@ -282,13 +282,6 @@
 .dayLegend {
   margin: 0;
   border-top: var(--hairline) solid var(--ui-line);
-}
-
-/* The day's key draws a first fit in the fill the day's board does, which turns with the theme. */
-.dayLegend .fit,
-.dayLegend .oneVisit {
-  background: var(--visit-fit-ground);
-  color: var(--visit-fit-text);
 }
 
 /* The day's drives, as the board hatches them. */

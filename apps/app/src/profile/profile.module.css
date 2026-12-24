@@ -228,11 +228,6 @@ a.secondary {
   color: var(--ui-text);
 }
 
-/*
- * The switch, square as the design draws it: ink with a paper knob when on, white with a line knob when off,
- * edged in --paper-control (WCAG 1.4.11). Drawn 26 px tall, it answers a tap 44 px tall, the brief's smallest target.
- */
-
 .confirm {
   margin-top: var(--sp-16);
 }

@@ -189,6 +189,10 @@
   /* The flows' own names for the shared corners (../flows/). */
   --ui-radius-button: var(--radius-control);
   --ui-radius-box: var(--radius-control);
+  /* A printed order: navy on white in either theme, its rows ruled in a warm grey. */
+  --sheet-ink: var(--ink);
+  --sheet-ground: var(--white);
+  --sheet-line: #cec6b4;
   /* The Marketing page: a Meta ad's picture beside its name, the columns' panel, and a place's bar on a phone. */
   --marketing-picture: var(--sp-40);
   --marketing-chooser: 620px;
