@@ -20,7 +20,8 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { useCallback, useRef, useState } from "react";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { FormRefusal, Refusal } from "@maneman/ui/Refusal";
+import { errorText } from "@maneman/web-kit/refusal";
 import { staffNotes } from "../content/client-notes.ts";
 import { useAccess } from "../lib/access.ts";
 import { staffName } from "../lib/who.ts";
@@ -127,6 +128,18 @@ function withChanging(notes: readonly Note[], changing: Changing | null): readon
   return notes.toSpliced(changing.at, 0, changing.note);
 }
 
+/** Taking a note off, and why the last one asked for stays. */
+function useTakeOff(clientId: string, onNotes: (notes: readonly Note[]) => void) {
+  const [refused, setRefused] = useState<string | null>(null);
+  const takeOff = async (note: string) => {
+    setRefused(null);
+    const answer = await clientsApi.takeOffStaffNote(clientId, note);
+    if (answer.ok) onNotes(answer.body.notes);
+    else setRefused(errorText(copy.errors, answer));
+  };
+  return { refused, takeOff };
+}
+
 /** The notes, the one being changed if any, and the box to add one. */
 function NoteList(props: {
   clientId: string;
@@ -148,10 +161,7 @@ function NoteList(props: {
     setChanging(null);
     return null;
   };
-  const takeOff = async (note: string) => {
-    const answer = await clientsApi.takeOffStaffNote(clientId, note);
-    if (answer.ok) onNotes(answer.body.notes);
-  };
+  const { refused, takeOff } = useTakeOff(clientId, onNotes);
   const close = () => {
     setChanging(null);
   };
@@ -190,6 +200,11 @@ function NoteList(props: {
           ),
         )}
       </ul>
+      {refused !== null && (
+        <div className={styles.addNote}>
+          <Refusal said={refused} />
+        </div>
+      )}
       {props.adding && (
         <FormDrawer title={copy.formTitle} onClose={props.onCancel}>
           <AddNoteForm
