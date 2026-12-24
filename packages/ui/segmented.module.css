@@ -30,7 +30,7 @@
     font: inherit;
     font-size: var(--fs-14);
     font-weight: var(--segmented-weight);
-    color: var(--ui-text-muted);
+    color: var(--segmented-text);
     cursor: pointer;
   }
 

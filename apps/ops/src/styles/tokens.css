@@ -193,6 +193,16 @@
   --marketing-picture: var(--sp-40);
   --marketing-chooser: 620px;
   --marketing-place-bar: var(--ops-column-person);
+  /* On the page's grey, a loading block and a choice of views' track are a step darker, to be seen on it. */
+  --loading-ground: var(--ui-pressed);
+  --segmented-track: var(--ui-pressed);
+  --segmented-text: var(--ui-text);
+}
+
+/* On a card's white the track is the quiet fill. */
+[data-ground="card"] {
+  --segmented-track: var(--ui-tint);
+  --segmented-text: var(--ui-text-muted);
 }
 
 /* One type throughout on screen: titles, figures, initials and the frame's small capitals are Plex as the words are.

@@ -22,7 +22,7 @@
   }
 
   .onPaper {
-    background: var(--ui-shade);
+    background: var(--loading-ground);
   }
 
   .onInk {

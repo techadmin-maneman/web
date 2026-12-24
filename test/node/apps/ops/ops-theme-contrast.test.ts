@@ -108,6 +108,9 @@ const PAIRS = [
   ["--time-name-colour", "--ui-raised"] as const,
   // A person's initials on their circle (packages/ui/initials.module.css).
   ["--initials-text", "--initials-ground"] as const,
+  // A view to choose, and the chosen one (packages/ui/segmented.module.css).
+  ["--segmented-text", "--segmented-track"] as const,
+  ["--segmented-on-text", "--segmented-on"] as const,
 ];
 const EDGES = ["--ui-line-control", "--pick-edge", "--choice-edge"];
 
@@ -126,6 +129,13 @@ describe.each([
       expect(ratio(hexOf(theme, edge), hexOf(theme, ground))).toBeGreaterThanOrEqual(3);
     },
   );
+
+  // They have no edge: on the page's own grey a screen still loading would look empty.
+  it.each(["--loading-ground", "--segmented-track"])("%s is seen on the page and on a card", (fill) => {
+    for (const ground of ["--ui-ground", "--ui-raised"]) {
+      expect(ratio(hexOf(theme, fill), hexOf(theme, ground))).toBeGreaterThanOrEqual(1.1);
+    }
+  });
 
   // Both stand in one form, Book a visit, and go grey together as it is sent.
   it("greys a day and a choice that cannot be picked on one ground", () => {
