@@ -6491,6 +6491,86 @@
    "added": "2026-12-24",
    "ref": "e2e/ops/stock-to-send.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M577",
+   "class": "state",
+   "triggers": [
+    "async",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a keyed write answered with no body (204) keeps its key as a 200 does: the same press sent again, once that answer is lost, writes nothing twice",
+   "source": "PR 56 round 2 on 63022a905",
+   "added": "2026-12-24",
+   "ref": "test/worker/inventory/stock-transit.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M578",
+   "class": "logic",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "two rows alike in every field but the amount, both refused and read again: each is matched to itself by its ID, before by what it asks",
+   "source": "PR 56 round 2 on 63022a905",
+   "added": "2026-12-24",
+   "ref": "test/node/apps/ops/dom/stock-send-lines.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M579",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a refusal above one line of several stands clearly nearer that line than the one before it, measured text to text; and two lines of one item say what sets them apart, their boxes and buttons included",
+   "source": "PR 56 round 2 on 63022a905",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/stock-send.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M580",
+   "class": "logic",
+   "triggers": [
+    "code"
+   ],
+   "check": "automated",
+   "text": "a job that records its use in steps, a piece and then consumables: what one step records frees nothing the later one still uses",
+   "source": "PR 56 round 2 on 63022a905",
+   "added": "2026-12-24",
+   "ref": "test/worker/purchasing/stock-to-send.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M581",
+   "class": "logic",
+   "triggers": [
+    "code"
+   ],
+   "check": "automated",
+   "text": "a row that serves several needs shows the soonest day of all it meets, not only of the one it was made for",
+   "source": "PR 56 round 2 on 63022a905",
+   "added": "2026-12-24",
+   "ref": "test/node/policy/stock-expiry.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M582",
+   "class": "logic",
+   "triggers": [
+    "code"
+   ],
+   "check": "automated",
+   "text": "what the list leaves out as in use, reserved or unfit is left out by what the drawer picks and refused by the write too",
+   "source": "PR 56 round 2 on 63022a905",
+   "added": "2026-12-24",
+   "ref": "test/worker/purchasing/stock-to-send.test.ts",
+   "automate": "test"
   }
  ]
 }
