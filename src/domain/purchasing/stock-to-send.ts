@@ -153,6 +153,15 @@ const standing = (db: D1Database, today: string, days: number) => {
   });
 };
 
+/** What each use is of, and its city: a visit allotted to a technician is needed where their kit is. */
+function byCity(uses: readonly Use[], places: readonly StockPlace[]): { code: string; city: string | null }[] {
+  const kits = new Map(places.flatMap((place) => (place.active ? [[place.id, place] as const] : [])));
+  return uses.map(({ code, city, allotted, technicianId }) => {
+    const kit = allotted ? kits.get(technicianId ?? "") : undefined;
+    return { code, city: kit === undefined ? city : kit.city };
+  });
+}
+
 /** Everything to send or order for the visits booked in the days ahead from `today`, and what is on its way. */
 export async function toSendAndOrder(db: D1Database, today: string, days: number): Promise<ToSend> {
   const [rows, places] = await Promise.all([standing(db, today, days), allPlaces(db)]);
@@ -227,6 +236,6 @@ export async function toSendAndOrder(db: D1Database, today: string, days: number
         : [],
     ),
     suppliers: new Map(rows.suppliers.map((row) => [row.id, row.name])),
-    used: uses.filter((use) => offered.has(use.code)).map(({ code, city }) => ({ code, city })),
+    used: byCity(uses, places).filter((use) => offered.has(use.code)),
   };
 }

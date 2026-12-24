@@ -7,11 +7,18 @@
 // or a city needs for its own visits is never offered to another. Loose units count where they are used from, but only
 // whole SKUs can be sent, so a kit is met by whole ones.
 
-import type { Coming, Need, PlaceAt, Standing, StockMove, Use } from "./stock-moves.ts";
+import {
+  inTurn,
+  type Coming,
+  type Need,
+  type PlaceAt,
+  type Standing,
+  type StockMove,
+  type Use,
+} from "./stock-moves.ts";
+import { byName, cityTo, isOf, sourcesOf, supplierOf } from "./stock-sources.ts";
 import { orderQuantity } from "./supply-plan.ts";
 
-const KIND_RANK = { stockroom: 0, hub: 1, warehouse: 2, kit: 3 } as const;
-const byName = (a: PlaceAt, b: PlaceAt) => KIND_RANK[a.kind] - KIND_RANK[b.kind] || a.name.localeCompare(b.name);
 const sum = <T>(rows: readonly T[], of: (row: T) => number): number => rows.reduce((all, row) => all + of(row), 0);
 
 /** The first day the uses, in day order, pass what covers them; null while they do not. */
@@ -28,6 +35,8 @@ type Draft = { -readonly [Key in keyof StockMove]: StockMove[Key] };
 type Short = Omit<Need, "day">;
 /** What of a parcel nobody is counting on yet: one on its way, or what a suggestion brings over what it was for. */
 type Pooled = Coming & { left: number; row: Draft | null; readonly suggested: boolean };
+/** What a kit is brought from outside its city's places, and the day the kit first needs it. */
+type Brought = { readonly row: Draft; readonly amount: number; readonly due: string };
 type CityGroup = {
   readonly city: string | null;
   readonly uses: readonly Use[];
@@ -91,10 +100,13 @@ class Working {
     return row;
   }
 
-  /** Marks a row as needed by someone from a day; a city once, by its first. */
+  /** Marks a row as needed by someone from a day; a city once, by its earliest. */
   private neededBy(row: Draft, short: Short, day: string): void {
-    if (row.needs.some((each) => each.of === short.of && each.city === short.city)) return;
-    row.needs = [...row.needs, { ...short, day }].sort((a, b) => a.day.localeCompare(b.day));
+    const known = row.needs.find((each) => each.of === short.of && each.city === short.city);
+    if (known !== undefined && known.day <= day) return;
+    row.needs = [...row.needs.filter((each) => each !== known), { ...short, day }].sort((a, b) =>
+      a.day.localeCompare(b.day),
+    );
     row.day = row.needs[0]?.day ?? null;
   }
 
@@ -103,14 +115,17 @@ class Working {
     places: readonly string[],
     wanted: number,
     input: { readonly whole: boolean; readonly short: Short; readonly dayAfter: (covered: number) => string },
+    brought: Brought[] = [],
   ): number {
     let covered = 0;
     for (const each of this.pool) {
       if (covered >= wanted) break;
       const usable = input.whole ? this.wholeOf(each.left) : each.left;
       if (usable === 0 || !places.includes(each.to)) continue;
-      this.neededBy(this.listed(each), input.short, input.dayAfter(covered));
       const taken = Math.min(usable, input.whole ? this.upTo(wanted - covered) : wanted - covered);
+      const due = input.dayAfter(covered);
+      this.neededBy(this.listed(each), input.short, due);
+      brought.push({ row: this.listed(each), amount: taken, due });
       each.left -= taken;
       covered += taken;
     }
@@ -134,7 +149,7 @@ class Working {
   /** What a place can part with, in whole SKUs, once its own visits, and its city's where it leaves the city, are met. */
   private spare(place: PlaceAt, toCity: string | null): number {
     const own = this.spareHere(place);
-    if (!this.isOf(place, place.city) || !place.active || place.city === toCity) return this.wholeOf(own);
+    if (!isOf(place, place.city) || !place.active || place.city === toCity) return this.wholeOf(own);
     const places = this.cityPlaces(place.city);
     return this.wholeOf(Math.min(own, this.spareOf(places, this.usesOfCity(place.city)), this.beyondKits(places)));
   }
@@ -197,23 +212,6 @@ class Working {
     });
   }
 
-  /** Where a transfer to a place may come from, the first choice first. */
-  private sources(to: PlaceAt | null, city: string | null, withinCity: boolean): PlaceAt[] {
-    const zone = city === null ? (to?.zone ?? null) : (this.at.zones.get(city) ?? null);
-    const rank = (place: PlaceAt): number => {
-      if (place.kind === "kit") return 3;
-      if (place.kind === "stockroom" && place.city === city && city !== null) return 0;
-      if (place.kind === "hub" && place.zone === zone && zone !== null) return 0;
-      return place.kind === "warehouse" ? 1 : 2;
-    };
-    return this.at.places
-      .filter((place) => place.id !== to?.id && (withinCity || !place.active || !this.isOf(place, city)))
-      .sort((a, b) => rank(a) - rank(b) || byName(a, b));
-  }
-  private isOf(place: PlaceAt, city: string | null): boolean {
-    return (place.kind === "kit" || place.kind === "stockroom") && place.city === city;
-  }
-
   /** Suggests transfers until `wanted` is met or nothing is left to send; how much they bring, and from outside. */
   private transfers(
     input: {
@@ -226,9 +224,12 @@ class Working {
     },
     wanted: number,
     dayAfter: (covered: number) => string,
+    brought: Brought[] = [],
   ): { readonly met: number; readonly outside: number } {
     const { to, city, short } = input;
-    const sources = this.sources(to, city, input.withinCity).filter((place) => input.only?.includes(place.id) ?? true);
+    const sources = sourcesOf(this.at, to, city, input.withinCity).filter(
+      (place) => input.only?.includes(place.id) ?? true,
+    );
     let met = 0;
     let outside = 0;
     while (met < wanted) {
@@ -238,11 +239,15 @@ class Working {
       if (from === undefined) break;
       const amount = Math.min(from.spare, rest);
       const row = this.suggest({ kind: "transfer", from: from.place.id, to: to?.id ?? null, amount });
-      this.neededBy(row, short, dayAfter(met));
+      const due = dayAfter(met);
+      this.neededBy(row, short, due);
       this.give(from.place.id, amount);
       if (to !== null) this.got.set(to.id, (this.got.get(to.id) ?? 0) + amount);
       met += amount;
-      if (!from.place.active || !this.isOf(from.place, city)) outside += amount;
+      if (!from.place.active || !isOf(from.place, city)) {
+        outside += amount;
+        brought.push({ row, amount, due });
+      }
       this.leaveOver(row, met - wanted);
     }
     return { met, outside };
@@ -289,7 +294,7 @@ class Working {
   /**
    * A kit's own visits met. Where the city's store has too little, even with what is on its way there, the first place
    * that holds the rest sends it. Then the store sends what it holds, and the kit waits only for what it does not.
-   * What covers them, and what of that came from outside its city.
+   * What covers them, what came from outside its city's places, and what of that is over what the kit lacked.
    */
   private meetKit(kit: PlaceAt, uses: readonly Use[], store: readonly string[], ofCity: Short) {
     const total = sum(uses, (use) => use.quantity);
@@ -297,33 +302,46 @@ class Working {
     const start = this.held(kit.id) - this.gave(kit.id) + (this.got.get(kit.id) ?? 0);
     const dayFrom = (cover: number) => (more: number) => firstShort(uses, cover + more) ?? "";
     let cover = start;
-    cover += this.counted([kit.id], total - cover, { whole: false, short, dayAfter: dayFrom(cover) });
-    if (cover >= total) return { uses, cover, added: 0 };
+    const brought: Brought[] = [];
+    cover += this.counted([kit.id], total - cover, { whole: false, short, dayAfter: dayFrom(cover) }, brought);
+    if (cover >= total) return { uses, cover, brought, over: 0 };
 
     const wanted = this.upTo(total - cover);
     const onItsWay = sum(this.pool, (each) => (store.includes(each.to) ? this.wholeOf(each.left) : 0));
     const inStore = sum(this.at.places, (place) => (store.includes(place.id) ? this.spare(place, kit.city) : 0));
     const to = { to: kit, city: kit.city, withinCity: true, short };
     const enough = inStore + onItsWay >= wanted;
-    const rest = this.transfers(to, enough ? 0 : wanted - onItsWay, dayFrom(cover));
+    const rest = this.transfers(to, enough ? 0 : wanted - onItsWay, dayFrom(cover), brought);
     cover += rest.met;
-    const near = this.transfers({ ...to, only: store }, total - cover, dayFrom(cover));
+    const near = this.transfers({ ...to, only: store }, total - cover, dayFrom(cover), brought);
     cover += near.met;
-    const promised = this.counted(store, total - cover, { whole: true, short: ofCity, dayAfter: dayFrom(cover) });
+    const input = { whole: true, short: ofCity, dayAfter: dayFrom(cover) };
+    const promised = this.counted(store, total - cover, input, brought);
     this.promised.set(kit.id, promised);
-    return { uses, cover: cover + promised, added: rest.outside + near.outside + promised };
+    cover += promised;
+    const added = rest.outside + near.outside + promised;
+    return { uses, cover, brought, over: Math.min(added, Math.max(0, cover - total)) };
   }
 
-  /** Where a city's stock goes: its stockroom, its zone's hub, else the kit of the technician doing the visit. */
-  private cityTo(city: string | null, uses: readonly Use[], day: string | null): PlaceAt | null {
-    const open = this.at.places.filter((place) => place.active);
-    const room = open.filter((place) => place.kind === "stockroom" && place.city === city && city !== null);
-    const zone = city === null ? null : (this.at.zones.get(city) ?? null);
-    const hub = open.filter((place) => place.kind === "hub" && place.zone === zone && zone !== null);
-    const [first] = [...room.sort(byName), ...hub.sort(byName)];
-    if (first !== undefined) return first;
-    const visit = uses.find((use) => use.technicianId !== null && (day === null || use.day >= day));
-    return open.find((place) => place.id === visit?.technicianId) ?? null;
+  /**
+   * What the kits of a city are brought, in two: what their own visits use, each from the day it is due, and what is
+   * over, what is on its way already first.
+   */
+  private broughtTo(kitIds: readonly string[], kits: readonly { brought: readonly Brought[]; over: number }[]) {
+    const parts: { amount: number; from: string }[] = [];
+    const spares: { row: () => Draft; amount: number; due: string }[] = this.pool
+      .filter((each) => !each.suggested && each.kind === "transfer" && kitIds.includes(each.to) && each.left > 0)
+      .map((each) => ({ row: () => this.listed(each), amount: each.left, due: "9" }));
+    for (const { brought, over } of kits) {
+      let rest = over;
+      for (const { row, amount, due } of [...brought].reverse()) {
+        const spare = Math.min(rest, amount);
+        rest -= spare;
+        if (amount > spare) parts.push({ amount: amount - spare, from: due });
+        if (spare > 0) spares.push({ row: () => row, amount: spare, due });
+      }
+    }
+    return { parts, spares };
   }
 
   /** A city's visits met: its kits first, then the city, then an order for what no place has. */
@@ -338,8 +356,8 @@ class Working {
       has: sum(places, (id) => this.held(id)),
       uses: sum(uses, (use) => use.quantity),
     };
-    const before = short.has - sum(places, (id) => this.gave(id)) + this.comingTo(kitIds, "transfer");
-    const first = this.cityTo(city, uses, null);
+    const before = short.has - sum(places, (id) => this.gave(id));
+    const first = cityTo(this.at, city, uses, null);
     const hub = first?.kind === "hub" ? first : null;
     const store = [...places.filter((id) => !kitIds.includes(id)), ...(hub === null ? [] : [hub.id])];
     const kits = [...group.kits]
@@ -348,15 +366,24 @@ class Working {
       .map((each) => this.meetKit(each.kit, each.uses, store, short));
 
     // What the city's places have once its kits are met as far as they can be, a kit's loose units included.
-    let cover = before + sum(kits, (kit) => kit.added);
+    let cover = before;
     const upToDay = (rows: readonly Use[], day: string) => sum(rows, (use) => (use.day <= day ? use.quantity : 0));
+    const days = [...new Set(uses.map((use) => use.day))];
+    const last = days.at(-1) ?? "";
+    const { parts, spares } = this.broughtTo(kitIds, kits);
+    const coverBy = (day: string) => cover + sum(parts, (part) => (part.from <= day ? part.amount : 0));
+    // What a kit has over its own visits is the city's from the first day the city is short.
+    for (const each of spares) {
+      const day = days.find((one) => upToDay(uses, one) > coverBy(one));
+      if (day === undefined) break;
+      if (each.due > day) this.neededBy(each.row(), short, day);
+      parts.push({ amount: each.amount, from: each.due > day ? day : each.due });
+    }
     /** What is still to come by a day: a whole SKU for each kit short of any of it, and what the city is short in all. */
     const wantedBy = (day: string) => ({
       kits: sum(kits, (kit) => this.upTo(upToDay(kit.uses, day) - kit.cover)),
-      all: upToDay(uses, day) - cover,
+      all: upToDay(uses, day) - coverBy(day),
     });
-    const days = [...new Set(uses.map((use) => use.day))];
-    const last = days.at(-1) ?? "";
     let filled = 0;
     const wanted = () => {
       const { kits: whole, all } = wantedBy(last);
@@ -379,7 +406,7 @@ class Working {
     }
     cover += this.counted(store, looseWanted(), { whole: false, short, dayAfter });
     if (wanted() <= 0) return;
-    const to = this.cityTo(city, uses, dayAfter(0));
+    const to = cityTo(this.at, city, uses, dayAfter(0));
     filled += this.transfers({ to, city, withinCity: false, short }, wanted(), dayAfter).met;
     // What comes to the hub or the warehouse is not in the city yet, but is not ordered again.
     const zone = city === null ? null : (this.at.zones.get(city) ?? null);
@@ -393,20 +420,9 @@ class Working {
     if (wanted() > 0) this.order(wanted(), to, dayAfter(0), short);
   }
 
-  /**
-   * An order from the supplier who lists it cheapest, one who gives both a price and a lead time first, as the Supply
-   * plan chooses among those alone; delivered where one can be: never to a kit.
-   */
+  /** An order for what no place has, delivered where one can be: never to a kit. */
   private order(wanted: number, to: PlaceAt | null, day: string, short: Short): void {
-    const [supplier] = this.at.terms
-      .filter((each) => each.code === this.code)
-      .sort(
-        (a, b) =>
-          Number(a.price === null || a.leadDays === null) - Number(b.price === null || b.leadDays === null) ||
-          (a.price ?? Number.MAX_SAFE_INTEGER) - (b.price ?? Number.MAX_SAFE_INTEGER) ||
-          (a.leadDays ?? Number.MAX_SAFE_INTEGER) - (b.leadDays ?? Number.MAX_SAFE_INTEGER) ||
-          a.supplierId.localeCompare(b.supplierId),
-      );
+    const supplier = supplierOf(this.at.terms, this.code);
     const skus = this.upTo(wanted) / this.size;
     const warehouse = this.at.places.find((place) => place.kind === "warehouse") ?? null;
     const delivered = to === null || to.kind === "kit" ? warehouse : to;
@@ -441,23 +457,7 @@ class Working {
 
   /** The moves in the order they are needed, each with what its place holds when its turn comes. */
   settled(): StockMove[] {
-    const left = new Map(this.heldAt);
-    const seen = new Map<string, number>();
-    return this.moves
-      .sort(
-        (a, b) => (a.day ?? "9").localeCompare(b.day ?? "9") || Number(a.kind === "order") - Number(b.kind === "order"),
-      )
-      .map((move): StockMove => {
-        if (move.comingId !== null) return move;
-        const key = `${this.code}/${move.from ?? move.supplierId ?? ""}/${move.to ?? ""}`;
-        const nth = seen.get(key) ?? 0;
-        seen.set(key, nth + 1);
-        const id = nth === 0 ? key : `${key}/${String(nth)}`;
-        if (move.from === null) return { ...move, id };
-        const there = left.get(move.from) ?? 0;
-        left.set(move.from, there - move.amount);
-        return { ...move, id, there };
-      });
+    return inTurn(this.code, this.moves, this.heldAt);
   }
 }
 

@@ -156,14 +156,15 @@ describe("a piece made for a client", () => {
     expect((await list()).moves).toMatchObject([{ kind: "order", code, amount: 1, needs: [{ uses: 1 }] }]);
   });
 
-  it("is not counted for another's fit while it is on its way", async () => {
+  it.each(["custom order", "repair"])("is not counted for another's fit on its way, kept for a %s", async (kept) => {
     await job.opsPost("/api/stock/deliveries", { consumable_code: code, quantity: 1 });
     const { id } = await aCustomOrder({ person_id: "person-own" });
-    const onItsWay = (order: string | null) =>
+    const onItsWay = (order: string | null, repair: string | null) =>
       env.DB.prepare(
-        "UPDATE stock_units SET state = 'in_transit', transfer_id = 't1', place = ?1, custom_order_id = ?2",
+        `UPDATE stock_units SET state = 'in_transit', transfer_id = 't1', place = ?1, custom_order_id = ?2,
+           repair_since = ?3`,
       )
-        .bind(IMRAN, order)
+        .bind(IMRAN, order, repair)
         .run();
     await env.DB.batch([
       env.DB.prepare("DELETE FROM stock_balances WHERE consumable_code = ?1").bind(code),
@@ -172,12 +173,12 @@ describe("a piece made for a client", () => {
          VALUES ('t1', ?1, 1, 'central', ?2, 'in_transit', 'test', ?3)`,
       ).bind(code, IMRAN, NOW.toISOString()),
     ]);
-    await onItsWay(id ?? null);
+    await (kept === "repair" ? onItsWay(null, NOW.toISOString()) : onItsWay(id ?? null, null));
     expect((await list()).moves).toMatchObject([
       { kind: "order", amount: 1, comingId: null, day: "2026-09-25" },
       { comingId: "t1", amount: 1, day: null },
     ]);
-    await onItsWay(null);
+    await onItsWay(null, null);
     expect((await list()).moves).toMatchObject([{ comingId: "t1", day: "2026-09-25" }]);
   });
 
@@ -268,6 +269,18 @@ describe("a city's own staff", () => {
 
   it("count as enough only what their own visits use", async () => {
     await env.DB.prepare("UPDATE technicians SET city = 'Mumbai' WHERE id = ?1").bind(SAMEER).run();
+    await job.opsPost("/api/stock/deliveries", { consumable_code: "solvent", quantity: 100 });
+    await job.opsPost("/api/stock/transfers", { consumable_code: "solvent", quantity: 10, from: "central", to: IMRAN });
+    await listStaff("head@maneman.in", ["supply_chain:view:city:Gurgaon"]);
+    await listStaff("west@maneman.in", ["supply_chain:view:city:Mumbai"]);
+    await enforce();
+    expect((await read(opsAs(person("head@maneman.in")))).enough).toBe(1);
+    expect((await read(opsAs(person("west@maneman.in")))).enough).toBe(0);
+  });
+
+  it("count a visit where its technician's kit is, once it is allotted to them", async () => {
+    await env.DB.prepare("DELETE FROM appointments").run();
+    await visit("v2", "service", "standard", "2026-09-24T05:30:00.000Z", { technician: IMRAN, city: "Mumbai" });
     await job.opsPost("/api/stock/deliveries", { consumable_code: "solvent", quantity: 100 });
     await job.opsPost("/api/stock/transfers", { consumable_code: "solvent", quantity: 10, from: "central", to: IMRAN });
     await listStaff("head@maneman.in", ["supply_chain:view:city:Gurgaon"]);

@@ -243,6 +243,28 @@ describe("the day it is needed", () => {
   });
 });
 
+describe("what a kit is brought", () => {
+  it("does not put off the day its city runs short, where the kit's own visit is later", () => {
+    const moves = pieces({
+      held: { central: 8 },
+      uses: [
+        [15, "Agra", 4],
+        [26, "Agra", 4, "kit-agra"],
+      ],
+    });
+    expect(said(moves)).toEqual([
+      ["transfer", "central", "room-agra", 4, 15],
+      ["transfer", "central", "kit-agra", 4, 26],
+    ]);
+  });
+
+  it("names the city it covers, where the kit has no visit of its own", () => {
+    const [parcel, ...rest] = pieces({ coming: [["transfer", "kit-agra", 3]], uses: [[15, "Agra", 2]] });
+    expect(rest).toEqual([]);
+    expect(parcel?.needs).toEqual([{ of: "city", city: "Agra", has: 0, uses: 2, day: "2031-03-15" }]);
+  });
+});
+
 describe("what one city leaves over", () => {
   const places = [at("central", "warehouse", null), { ...at("hub-north", "hub", null), zone: "North" }];
   const zones = new Map([

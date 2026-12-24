@@ -20,7 +20,8 @@ from where, to whom, how much and by when, and what to order.
 3. What is on its way to the place, and an open order to the city's stockroom, a draft included, come off first. What
    comes to the hub or the warehouse comes off only what would be ordered, as it still has to be sent on. A kit has what
    its city's stockroom holds before what is on its way there. Where the two together are too little, what is on its way
-   comes off, and the first place that holds enough of the rest sends it.
+   comes off, and the first place that holds enough of the rest sends it: one parcel from a place that has it all comes
+   before two, even where a bottle on its way to the stockroom is then left there.
 4. A transfer comes from the city's stockroom or hub, then the warehouse, then any other place, a kit last: the first
    that holds enough, else what each has, and an order for the rest. A city is never sent stock from its own open places.
 5. What a kit needs for its own visits, and a city for its own, is not offered to another. A piece reserved to a client's
@@ -31,8 +32,10 @@ from where, to whom, how much and by when, and what to order.
    gives both a price and a lead time comes first. What an order brings to a hub or the warehouse over what it was for
    counts for the next city, so one order may answer several. Each kit short of part of a bottle is sent a whole one.
 7. A city with no stockroom or hub is sent to the kit of the technician doing the visit; with none set, nobody is named.
-8. The day of each row is the first its place or city runs short, with every row before it counted. A row that answers
-   several cities keeps each one's day, and a city's staff read their own.
+8. The day of each row is the first its place or city runs short, with every row before it counted. What a kit is brought
+   for a later visit of its own does not put off its city's day; what it is brought over that is the city's from the
+   first day the city is short, and its parcel then names the city too. A row that answers several cities keeps each
+   one's day, and a city's staff read their own.
 
 ## Consequences
 

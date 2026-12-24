@@ -87,3 +87,24 @@ export interface StockMove {
   /** The transfer or the order it is on its way as; null while it still waits. */
   readonly comingId: string | null;
 }
+
+/** An item's moves in the order they are needed, each with its ID and what its place holds when its turn comes. */
+export function inTurn(code: string, moves: readonly StockMove[], held: ReadonlyMap<string, number>): StockMove[] {
+  const left = new Map(held);
+  const seen = new Map<string, number>();
+  return [...moves]
+    .sort(
+      (a, b) => (a.day ?? "9").localeCompare(b.day ?? "9") || Number(a.kind === "order") - Number(b.kind === "order"),
+    )
+    .map((move): StockMove => {
+      if (move.comingId !== null) return move;
+      const key = `${code}/${move.from ?? move.supplierId ?? ""}/${move.to ?? ""}`;
+      const nth = seen.get(key) ?? 0;
+      seen.set(key, nth + 1);
+      const id = nth === 0 ? key : `${key}/${String(nth)}`;
+      if (move.from === null) return { ...move, id };
+      const there = left.get(move.from) ?? 0;
+      left.set(move.from, there - move.amount);
+      return { ...move, id, there };
+    });
+}
