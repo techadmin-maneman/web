@@ -57,8 +57,9 @@ function saysSetUp({ voice, model, books }: Shape): string {
     .join(", ");
 }
 
-export function KindRows({ shape }: { shape: Shape }) {
-  const { finds, scorecard, never, low_below: low, told } = shape;
+/** What a call finds out, and how it is scored. */
+export function KindFinds({ shape }: { shape: Shape }) {
+  const { finds, scorecard, never, low_below: low } = shape;
   return (
     <>
       <Panel titleId="finds" title={copy.finds.title}>
@@ -87,11 +88,19 @@ export function KindRows({ shape }: { shape: Shape }) {
           ]}
         />
       </Panel>
+    </>
+  );
+}
+
+/** What a call is told of the person, and its set up. */
+export function KindKnows({ shape }: { shape: Shape }) {
+  return (
+    <>
       <Panel titleId="told" title={copy.told.title}>
         <Rows
           id="told"
           heads={copy.told.columns}
-          rows={[["person", copy.told.person, told.map((detail) => copy.details[detail]).join(", ")]]}
+          rows={[["person", copy.told.person, shape.told.map((detail) => copy.details[detail]).join(", ")]]}
         />
       </Panel>
       <Panel titleId="set-up" title={copy.setUp.title} titleHidden>

@@ -89,6 +89,7 @@ export const callKinds = {
     voice: "Voice",
     team: "Reviewed by",
   } satisfies Record<KindChange["part"], string>,
+  tabs: { says: "Says", finds: "Finds out", knows: "Knows", test: "Test" },
   latestTest: "Latest test call",
   notRung: "Nobody has rung this yet.",
   add: "Add kind",

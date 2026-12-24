@@ -5,17 +5,20 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { TabButton, Tabs } from "@maneman/ui/Tabs";
 import { useLoad } from "@maneman/ui/useLoad";
 import { changesBetween } from "@rules/policy/call-kinds.ts";
 import { useCallback, useMemo, useState } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { useRecordHead, useRecordTitle, type RecordHead } from "../frame/PageHead.tsx";
-import { useIsPhone } from "../lib/media.ts";
+import { useIsBelowDesk, useIsPhone } from "../lib/media.ts";
 import { KindHistory } from "./KindHistory.tsx";
-import { KindRows } from "./KindRows.tsx";
+import { KindFinds, KindKnows } from "./KindRows.tsx";
 import { KindSays, type Shown } from "./KindSays.tsx";
 import { kindsApi, type Kind } from "./kinds-api.ts";
 import styles from "./kind-screen.module.css";
+
+const TABS = ["says", "finds", "knows", "test"] as const;
 
 type Badge = RecordHead["badges"][number];
 function badgesOf({ live, draft, retired }: Kind, phone: boolean): Badge[] {
@@ -29,6 +32,8 @@ function badgesOf({ live, draft, retired }: Kind, phone: boolean): Badge[] {
 
 export function KindPage({ kind }: { kind: Kind }) {
   const phone = useIsPhone();
+  const isNarrow = useIsBelowDesk();
+  const [tab, setTab] = useState<(typeof TABS)[number]>("says");
   const [version, setVersion] = useState<Shown>("new");
   const shape = (version === "now" ? kind.live : (kind.draft ?? kind.live))?.shape;
   useRecordTitle(kind.name);
@@ -47,16 +52,47 @@ export function KindPage({ kind }: { kind: Kind }) {
       [kind, phone],
     ),
   );
+  const says = <KindSays kind={kind} version={version} onVersion={setVersion} />;
+  const finds = shape !== undefined && <KindFinds shape={shape} />;
+  const knows = (
+    <>
+      {shape !== undefined && <KindKnows shape={shape} />}
+      <KindHistory history={kind.history} />
+    </>
+  );
+  const test = (
+    <Panel titleId="test" title={copy.latestTest}>
+      <EmptyState look="panel" line={copy.notRung} />
+    </Panel>
+  );
+  if (isNarrow) {
+    return (
+      <div className={styles.column}>
+        <Tabs label={kind.name}>
+          {TABS.map((each) => (
+            <TabButton
+              key={each}
+              current={each === tab}
+              onClick={() => {
+                setTab(each);
+              }}
+            >
+              {copy.tabs[each]}
+            </TabButton>
+          ))}
+        </Tabs>
+        {{ says, finds, knows, test }[tab]}
+      </div>
+    );
+  }
   return (
     <div className={styles.page}>
       <div className={styles.column}>
-        <KindSays kind={kind} version={version} onVersion={setVersion} />
-        {shape !== undefined && <KindRows shape={shape} />}
-        <KindHistory history={kind.history} />
+        {says}
+        {finds}
+        {knows}
       </div>
-      <Panel titleId="test" title={copy.latestTest}>
-        <EmptyState look="panel" line={copy.notRung} />
-      </Panel>
+      {test}
     </div>
   );
 }

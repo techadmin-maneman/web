@@ -9,6 +9,7 @@ import { KindsScreen } from "../../apps/ops/src/call-kinds/KindsScreen.tsx";
 import { AddKind } from "../../apps/ops/src/call-kinds/AddKind.tsx";
 import type { Kind, KindList } from "../../apps/ops/src/call-kinds/kinds-api.ts";
 import { callKinds as copy } from "../../apps/ops/src/content/call-kinds.ts";
+import { MEDIA } from "../../packages/brand/breakpoints.ts";
 import { newKind } from "../../src/policy/call-kinds.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -138,5 +139,23 @@ describe("the kinds of call", () => {
     });
     expect(page.querySelectorAll("ins")).toHaveLength(0);
     expect(page.textContent).not.toContain("Then stop.");
+
+    // Short of a full desk, a tab at a time.
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      ...{
+        matches: query === MEDIA.belowDesk,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      },
+    }));
+    act(() => {
+      root.render(createElement(KindPage, { key: "narrow", kind }));
+    });
+    expect(page.textContent).not.toContain(copy.scorecard.title);
+    act(() => {
+      [...page.querySelectorAll("button")].find((each) => each.textContent === copy.tabs.finds)?.click();
+    });
+    expect(page.textContent).toContain(copy.scorecard.title);
+    expect(page.textContent).not.toContain(copy.latestTest);
   });
 });

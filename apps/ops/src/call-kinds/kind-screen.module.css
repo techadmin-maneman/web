@@ -1,8 +1,9 @@
-/* A kind's page: its words in the room they need, its latest test call beside them on a wide desk. */
+/* A kind's page: its words in the room they need, its latest test call beside them. Drawn at a desk
+   alone: under one it is a tab at a time (./KindScreen.tsx). */
 
 .page {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 28.5rem);
   gap: var(--sp-20);
   align-items: start;
 }
@@ -50,14 +51,8 @@
   text-decoration: none;
 }
 
-@media (min-width: 1240px) {
+@media (max-width: 1419px) {
   .page {
     grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
-  }
-}
-
-@media (min-width: 1400px) {
-  .page {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 28.5rem);
   }
 }
