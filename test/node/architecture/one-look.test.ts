@@ -67,6 +67,42 @@ it("draws no screen in a colour of the palette, only in roles", () => {
   ).toEqual([]);
 });
 
+/** Looks a part's own class wears beside another that has its corner, and the drive's swatch, too small for one. */
+const WORN_WITH_A_CORNER = new Set([
+  "button.module.css .dangerOnInk",
+  "mobile-input.module.css .onPaper",
+  "mobile-input.module.css .onInk",
+  "toggle-button.module.css .onPaper",
+  "toggle-button.module.css .onInk",
+  "day-timeline.module.css .swatch.drive",
+]);
+
+it("rounds every shared part with an edge all round it", () => {
+  const classes = (selector: string) => selector.match(/\.[\w-]+/g) ?? [];
+  const square = readdirSync("packages/ui")
+    .filter((file) => file.endsWith(".css"))
+    .flatMap((file) => {
+      const rules = [...plain(readFileSync(`packages/ui/${file}`, "utf8")).matchAll(/([^{};]+)\{([^{}]*)\}/g)].map(
+        ([, selector = "", body = ""]) => ({ selector: selector.trim(), body }),
+      );
+      const rounded = new Set(
+        rules
+          .filter(({ body }) => /border-(?:[a-z-]+-)?radius:/.test(body))
+          .flatMap(({ selector }) => classes(selector)),
+      );
+      return rules
+        .filter(({ selector, body }) => /\bborder:[^;]*(?:solid|dashed)/.test(body) && !selector.includes("["))
+        .filter(({ selector }) => !classes(selector).some((name) => rounded.has(name)))
+        .map(({ selector }) => `${file} ${selector}`);
+    });
+  expect(square.filter((each) => !WORN_WITH_A_CORNER.has(each))).toEqual([]);
+});
+
+it("cuts what a ticked card holds to its corner, a picture filling it edge to edge", () => {
+  const ticked = /\.ticked \{([^}]*)\}/.exec(plain(readFileSync("packages/ui/choice-card.module.css", "utf8")))?.[1];
+  expect(ticked).toMatch(/overflow: hidden/);
+});
+
 it("takes every corner from the shared set", () => {
   expect(
     screens.flatMap(({ path, declarations }) =>

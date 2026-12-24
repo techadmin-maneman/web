@@ -50,9 +50,11 @@
     color: var(--pick-on-muted);
   }
 
+  /* A picture may fill it edge to edge, so what it holds is cut to its corner. */
   .ticked {
     display: block;
     padding: 0;
+    overflow: hidden;
     background: none;
   }
 
@@ -155,6 +157,7 @@
     width: var(--sp-20);
     height: var(--sp-20);
     border: var(--hairline) solid var(--choice-edge);
+    border-radius: var(--radius-tick);
   }
 
   .boxOn {

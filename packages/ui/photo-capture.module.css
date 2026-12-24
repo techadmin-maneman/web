@@ -41,6 +41,7 @@
       height: var(--local-frame-h);
       margin: auto;
       border: var(--hairline) solid var(--edge-on-ink);
+      border-radius: var(--radius-sheet);
     }
   }
 
