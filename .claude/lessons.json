@@ -6472,6 +6472,34 @@
    "added": "2026-12-24",
    "ref": "e2e/ops/corners.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M576",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a control's reach past its own edges (--reach-x, --reach-y): never over the control beside it. A group whose controls stand closer than the reach sets less for itself, and a mouse gets no more than --tap; measured under a finger at 390 and 1440 px, not only under a mouse",
+   "source": "#1178 CI, clients-edit.e2e.ts:439",
+   "added": "2026-12-24",
+   "ref": "e2e/presses.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M577",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a shared height changed (--field-height, --small-height): words that stand on a box's line take the height by its name, never by a number that matched the old one; grep for the old size written out",
+   "source": "#1178 CI, flow-new-steps.e2e.ts:162",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/flow-new-steps.e2e.ts",
+   "automate": "test"
   }
  ]
 }
