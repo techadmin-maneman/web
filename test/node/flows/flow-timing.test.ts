@@ -235,6 +235,9 @@ describe("the times a text names", () => {
       "To change it, message us today.",
       "आज ही कॉल करें।",
       "अपनी विज़िट आज ही बुक करें।",
+      "नमस्ते {{1}}, अपना मुफ़्त डेमो आज ही बुक करें!",
+      "हमें आज ही मैसेज करें",
+      "कृपया आज ही जवाब दें।",
     ];
     for (const text of asked) expect(named(text), text).toEqual([]);
     const told = [
@@ -247,8 +250,19 @@ describe("the times a text names", () => {
       "The visit you book today.",
       "If you can’t come today, call us.",
       "Someone will call today.",
+      "We will call you today.",
+      "We will book your visit today.",
+      "Shall we call you today?",
+      "Shall we book your visit today?",
       "आज ही मिलते हैं।",
       "आज 4 बजे।",
+      "आज ही कॉल करेंगे।",
+      "हम आपको आज ही कॉल करेंगे।",
+      "नेहा आपकी विज़िट के बारे में आज ही मैसेज करेंगी।",
+      "हम आपकी विज़िट आज ही बुक करेंगे।",
+      "क्या हम आज ही कॉल करें?",
+      "क्या हम आपकी विज़िट आज ही बुक करें",
+      "आज ही कॉल करें?",
     ];
     for (const text of told) expect(named(text), text).toEqual(["today"]);
   });
