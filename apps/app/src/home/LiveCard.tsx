@@ -264,7 +264,7 @@ export function LiveCard({
   const what = summaryName(visit);
   const track = TRACK_AT[state];
   return (
-    <div className={home.card}>
+    <div className={home.card} data-ground="ink">
       <h2 className={home.eyebrow} id={label.id}>
         {MOVING.has(state) && <span className={styles.pulse} aria-hidden="true" />}
         {visit.date === today ? live.today : shortDate(visit.date)}

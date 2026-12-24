@@ -54,7 +54,7 @@ export function OwnPatchCard({ ask }: { readonly ask: OwnPatchAsk }) {
 /** The same on the live card, beneath its title, drawn as its other panels are. */
 export function OwnPatchPanel({ ask }: { readonly ask: OwnPatchAsk }) {
   return (
-    <div className={live.panel}>
+    <div className={live.panel} data-ground="card">
       <Price ask={ask} className={live.panelLine} />
       <p className={live.panelLine}>{copy.line}</p>
       <Agree ask={ask} />

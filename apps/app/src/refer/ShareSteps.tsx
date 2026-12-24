@@ -188,7 +188,7 @@ export function ShareStep({ flow, onClose }: StepProps) {
         <Bubble state={flow.state} card={flow.card} />
         <Problem line={flow.problem} className={styles.inkProblem} />
         {shareFailed !== null && (
-          <div className={referSheet.failed} role="alert">
+          <div className={referSheet.failed} data-ground="card" role="alert">
             <p className={capsLook(referSheet.failedLabel)}>{refer.preview.failed.label}</p>
             <p>{refer.preview.failed.line}</p>
             <Button
