@@ -52,8 +52,11 @@ let page: HTMLDivElement;
 let root: Root;
 let asked: string[];
 let posted: { path: string; body: unknown }[];
+/** What deciding a remedy answers. */
+let decided: () => Response;
 
 beforeEach(() => {
+  decided = () => Response.json({ ok: true });
   // The drawers open beside the page, as modal dialogs (../../packages/ui/FormDrawer.tsx).
   openDialogsAsJsdomCan();
   // A chat opened brings its pane into view, which jsdom cannot scroll.
@@ -70,13 +73,13 @@ beforeEach(() => {
         posted.push({ path: address.pathname, body });
         return Promise.resolve(Response.json({ ...LATE, ...body }));
       }
+      if (address.pathname.startsWith("/api/remedies/")) return Promise.resolve(decided());
       if (init?.method === "POST" && typeof init.body === "string") {
         posted.push({ path: address.pathname, body: JSON.parse(init.body) as unknown });
         if (address.pathname.endsWith("/city-matter")) return Promise.resolve(Response.json({ city: "Gurgaon" }));
         if (address.pathname === "/api/quick-replies") return Promise.resolve(Response.json(LATE));
         if (address.pathname.endsWith("/remedies"))
           return Promise.resolve(Response.json({ id: AWAITING.id, state: "given" }));
-        if (address.pathname.startsWith("/api/remedies/")) return Promise.resolve(Response.json({ ok: true }));
         if (address.pathname.endsWith("/care-person")) {
           return Promise.resolve(Response.json({ care_person: "ravi@maneman.test" }));
         }
@@ -507,6 +510,34 @@ describe("the Messages page", () => {
       await answered();
     });
     expect(asked).toContain(`/api/remedies/${AWAITING.id}/approve`);
+  });
+
+  it("says why a remedy could not be decided, for whom, and reads the list again only when it has gone", async () => {
+    await showSettings();
+    const press = async (label: string) => {
+      await act(async () => {
+        document.body.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)?.click();
+        await answered();
+      });
+    };
+    const reads = () => asked.filter((path) => path === "/api/remedies").length;
+    const said = () => [...document.body.querySelectorAll('[role="alert"]')].map((each) => each.textContent);
+    const before = reads();
+
+    decided = () => Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 });
+    await press(copy.remedy.approveLabel("Arjun Mehta"));
+    expect(said()).toEqual([copy.remedy.refused("Arjun Mehta", copy.remedy.errors.unknown)]);
+    expect(document.body.textContent).toContain(copy.remedy.states.awaiting);
+    expect(reads()).toBe(before);
+
+    decided = () => Response.json({ error: { code: "not_found", request_id: "r-2" } }, { status: 404 });
+    await press(copy.remedy.declineLabel("Arjun Mehta"));
+    expect(said()).toEqual([copy.remedy.refused("Arjun Mehta", copy.remedy.errors.not_found)]);
+    expect(reads()).toBe(before + 1);
+
+    decided = () => Response.json({ ok: true });
+    await press(copy.remedy.approveLabel("Arjun Mehta"));
+    expect(said()).toEqual([]);
   });
 
   it("shows the client beside the chat, with the ways into their page", async () => {

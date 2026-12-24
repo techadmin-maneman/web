@@ -211,6 +211,8 @@ export const care = {
     decline: "Decline",
     approveLabel: (name: string) => keptWhole(`Approve the remedy for ${name}`),
     declineLabel: (name: string) => keptWhole(`Decline the remedy for ${name}`),
+    /** Above the table, why one could not be approved or declined. */
+    refused: (name: string, why: string) => `${name}: ${why}`,
     errors: { not_found: changed("Not found."), not_permitted: NOT_PERMITTED, offline: OFFLINE, unknown: FAILED },
   },
   /** Saved answers (docs/decisions/0141-quick-replies.md). */

@@ -171,6 +171,11 @@
   margin: 0;
 }
 
+/* Why a remedy could not be decided, between the filters and the table, on the panel's inset. */
+.refused {
+  margin: var(--sp-8) var(--sp-20) var(--sp-12);
+}
+
 /* Writing in the chat: the reply box across, its buttons, then closing it with a reason. */
 .compose {
   display: flex;
