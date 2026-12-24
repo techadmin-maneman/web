@@ -9,6 +9,7 @@ import type { Editing } from "./editing.ts";
 import {
   BACK,
   branchAdded,
+  callAdded,
   countedAt,
   endedAt,
   fallAdded,
@@ -27,7 +28,7 @@ import { pathsAround, type FlowTree } from "./flow-tree.ts";
 import { comesByFall, openingAt, watchable } from "./flow-ways.ts";
 import type { FlowRead } from "./step-words.ts";
 
-export type AddKind = "message" | "wait" | "branch" | "fall" | "end";
+export type AddKind = "message" | "call" | "wait" | "branch" | "fall" | "end";
 export interface Adding {
   readonly kind: AddKind;
   readonly place: string;
@@ -134,6 +135,12 @@ export function latesOpen(to: Omit<AddTo, "tree">, place: string): ReturnType<ty
   return blank === null ? [] : latesOf(blank.now, blank.id);
 }
 
+/** Whether a new call may stand at a place, whatever it is to say. */
+function takesCall({ flow, editing }: Omit<AddTo, "tree">, place: string): boolean {
+  const blank = { id: "added_call", name: "-", tries: 1, hours_apart: 1, longest: { hours: 24 } } as const;
+  return editing.allows(callAdded(flow, place, blank));
+}
+
 function withBranch({ flow, editing }: Omit<AddTo, "tree">, place: string): FlowDefinition | null {
   const [first] = asksOf(flow);
   const id = freshId("branch", editing.versions);
@@ -164,6 +171,7 @@ export function addsAt(to: AddTo, place: string, parts?: readonly string[]): Add
   if (answersOf(flow.id).length === 0 || openingAt(flow, place) === null) return [];
   return [
     ...(goesOpen(to, place).length > 0 ? (["message"] as const) : []),
+    ...(takesCall(to, place) ? (["call"] as const) : []),
     ...(countsOpen(to, place).length > 0 ? (["wait"] as const) : []),
     ...(editing.allows(withBranch(to, place)) ? (["branch"] as const) : []),
     ...((parts ?? partsOpen(to)).includes(watchedAt(to, place)) ? (["fall"] as const) : []),

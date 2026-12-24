@@ -60,8 +60,8 @@ export function Spoken(props: {
 export function WordsBox(props: {
   readonly control: FieldControl;
   readonly said: Pick<StepSaid, "look" | "details" | "longest">;
-  /** The words these answer to, whose details its buttons put back. */
-  readonly over: string;
+  /** The words these answer to, whose details its buttons put back; null for new ones, which may say any of them. */
+  readonly over: string | null;
   readonly language: Language;
   readonly typed: string;
   readonly type: (typed: string) => void;
@@ -71,7 +71,7 @@ export function WordsBox(props: {
   useTyped(language, typed);
   const kept = keptFrom(typed, said.details);
   const left = said.longest - kept.length;
-  const missing = lacking(kept, over, said.details);
+  const missing = over === null ? said.details : lacking(kept, over, said.details);
   const put = (name: string) => () => {
     const at = box.current?.selectionStart ?? typed.length;
     const words = `{${name}}`;

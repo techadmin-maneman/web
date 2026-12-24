@@ -148,7 +148,7 @@ function SaysBoxes(
           <WordsBox
             control={control}
             said={{ look: "read", details, longest: LONGEST_MESSAGE }}
-            over={details.map(({ mark }) => mark).join("")}
+            over={null}
             language={language}
             typed={typed.text[language]}
             type={(text) => {

@@ -53,7 +53,7 @@ const AFTER = addTo(flowRead("after"));
 
 describe("what may be added at a place", () => {
   it("is each kind on a path with steps, and no end where the flow ends there already", () => {
-    expect(addsAt(AFTER, "path:going_ahead:else")).toEqual(["message", "wait", "branch", "fall", "end"]);
+    expect(addsAt(AFTER, "path:going_ahead:else")).toEqual(["message", "call", "wait", "branch", "fall", "end"]);
     const last = AFTER.flow.definition.steps.findLast((step) => step.kind !== "end" && step.kind !== "branch");
     if (last === undefined || !("next" in last)) throw new Error("no last step");
     expect(addsAt(AFTER, last.id)).not.toContain("end");

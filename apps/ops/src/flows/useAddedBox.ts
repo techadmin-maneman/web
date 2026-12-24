@@ -7,7 +7,7 @@ export function useAddedBox<Holder extends HTMLElement>(many: number): RefObject
   const last = useRef<Holder>(null);
   const before = useRef(many);
   useEffect(() => {
-    if (many > before.current) last.current?.querySelector("select")?.focus();
+    if (many > before.current) last.current?.querySelector<HTMLElement>("input, select")?.focus();
     before.current = many;
   }, [many]);
   return last;
