@@ -22,6 +22,7 @@ import { byName, cityOf, cityTo, deliveredTo, isOf, kitOf, sourcesOf, supplierOf
 import { orderQuantity } from "./supply-plan.ts";
 
 const sum = <T>(rows: readonly T[], of: (row: T) => number): number => rows.reduce((all, row) => all + of(row), 0);
+const unitsOf = (uses: readonly Use[]): number => sum(uses, (use) => use.quantity);
 
 type Draft = { -readonly [Key in keyof StockMove]: StockMove[Key] };
 type Short = Omit<Need, "day">;
@@ -56,20 +57,23 @@ class Working {
   readonly size: number;
   private readonly at: Standing;
   private readonly heldAt: ReadonlyMap<string, number>;
-  private readonly uses: readonly Use[];
   private readonly kitOf: ReadonlyMap<Use, PlaceAt | null>;
   private readonly ofKit: ReadonlyMap<string | undefined, Use[]>;
-  private readonly cityOf: ReadonlyMap<Use, string | null>;
+  private readonly ofCity: ReadonlyMap<string | null, Use[]>;
+  /** What each kit's visits, by its ID, and each city's use in all, added up once: it is asked for at every turn. */
+  private readonly usedOfKit: ReadonlyMap<string | undefined, number>;
+  private readonly usedOfCity: ReadonlyMap<string | null, number>;
 
   constructor(code: string, size: number, at: Standing, own: Pick<Standing, "held" | "coming" | "uses">) {
     this.code = code;
     this.size = size;
     this.at = at;
     this.heldAt = new Map(own.held.map((row) => [row.place, Math.max(0, row.quantity)]));
-    this.uses = own.uses;
     this.kitOf = new Map(own.uses.map((use) => [use, kitOf(at, use)]));
     this.ofKit = Map.groupBy(own.uses, (use) => this.kitOf.get(use)?.id);
-    this.cityOf = new Map(own.uses.map((use) => [use, cityOf(at, use)]));
+    this.ofCity = Map.groupBy(own.uses, (use) => cityOf(at, use));
+    this.usedOfKit = new Map([...this.ofKit].map(([kit, uses]) => [kit, unitsOf(uses)]));
+    this.usedOfCity = new Map([...this.ofCity].map(([city, uses]) => [city, unitsOf(uses)]));
     this.pool = own.coming.map((each) => ({ ...each, left: each.free, row: null, suggested: false }));
     // A transfer is listed until it arrives, whether or not anyone is short of it.
     for (const each of this.pool) if (each.kind === "transfer") this.listed(each);
@@ -154,14 +158,14 @@ class Working {
     const own = this.spareHere(place);
     if (!isOf(place, place.city) || !place.active || place.city === toCity) return this.wholeOf(own);
     const places = this.cityPlaces(place.city);
-    return this.wholeOf(Math.min(own, this.spareOf(places, this.usesOfCity(place.city)), this.beyondKits(places)));
+    return this.wholeOf(Math.min(own, this.spareOf(places, this.usedOfCity.get(place.city)), this.beyondKits(places)));
   }
 
   /** What a place can part with once its own visits are met, its city's left aside. */
   private spareHere(place: PlaceAt): number {
     const left = this.held(place.id) - this.gave(place.id);
     if (!place.active || place.kind !== "kit") return left;
-    return Math.min(left, this.spareOf([place], this.usesOfKit(place.id)));
+    return Math.min(left, this.spareOf([place], this.usedOfKit.get(place.id)));
   }
 
   /**
@@ -179,16 +183,14 @@ class Working {
     return (
       sum(places, (place) => this.wholeOf(this.spareHere(place))) +
       sum(toRooms, (each) => this.wholeOf(each.left)) -
-      sum(kits, (kit) => this.upTo(-this.spareOf([kit], this.usesOfKit(kit.id)) - (this.promised.get(kit.id) ?? 0)))
+      sum(kits, (kit) => this.upTo(-this.spareOf([kit], this.usedOfKit.get(kit.id)) - (this.promised.get(kit.id) ?? 0)))
     );
   }
 
-  private spareOf(places: readonly PlaceAt[], uses: readonly Use[]): number {
+  private spareOf(places: readonly PlaceAt[], used = 0): number {
     const ids = places.map((place) => place.id);
     return (
-      sum(ids, (id) => this.held(id) - this.gave(id) + (this.got.get(id) ?? 0)) +
-      this.comingTo(ids, "transfer") -
-      sum(uses, (use) => use.quantity)
+      sum(ids, (id) => this.held(id) - this.gave(id) + (this.got.get(id) ?? 0)) + this.comingTo(ids, "transfer") - used
     );
   }
 
@@ -199,8 +201,8 @@ class Working {
   private usesOfKit(kit: string): readonly Use[] {
     return this.ofKit.get(kit) ?? [];
   }
-  private usesOfCity(city: string | null): Use[] {
-    return this.uses.filter((use) => this.cityOf.get(use) === city);
+  private usesOfCity(city: string | null): readonly Use[] {
+    return this.ofCity.get(city) ?? [];
   }
 
   /** Suggests transfers, for a kit's own visits or a city's, until `wanted` is met or none is left; how much they bring. */
@@ -291,7 +293,7 @@ class Working {
    */
   private meetKit(kit: PlaceAt, uses: readonly Use[], store: readonly string[]): number {
     const { city } = kit;
-    let lacks = sum(uses, (use) => use.quantity);
+    let lacks = unitsOf(uses);
     lacks -= this.held(kit.id) - this.gave(kit.id) + (this.got.get(kit.id) ?? 0);
     lacks -= this.counted([kit.id], lacks, city, false);
     if (lacks <= 0) return 0;
@@ -327,7 +329,7 @@ class Working {
     // A whole SKU for each kit still short of any of it; and what the city is short in all, a kit's loose units counted.
     const whole = sum(lacks, (each) => this.upTo(each));
     let all =
-      sum(uses, (use) => use.quantity) -
+      unitsOf(uses) -
       sum(places, (id) => this.held(id) - this.gave(id) + (this.got.get(id) ?? 0)) -
       this.comingTo(kitIds, "transfer") -
       sum(group.kits, ({ kit }) => this.promised.get(kit.id) ?? 0);
@@ -389,7 +391,7 @@ class Working {
     for (const { city } of cities) {
       const stock = this.stockOf(city);
       const has = sum(this.cityPlaces(city), (place) => this.held(place.id));
-      const uses = sum(stock.uses, (use) => use.quantity);
+      const uses = unitsOf(stock.uses);
       for (const { row, of, day } of neededDays(stock)) {
         const kit = row().to ?? "";
         const short: Short = of === "city" ? { of, city, has, uses } : { of, city, ...this.standingOf(kit) };
@@ -398,7 +400,7 @@ class Working {
     }
   }
   private standingOf(kit: string): { readonly has: number; readonly uses: number } {
-    return { has: this.held(kit), uses: sum(this.usesOfKit(kit), (use) => use.quantity) };
+    return { has: this.held(kit), uses: this.usedOfKit.get(kit) ?? 0 };
   }
 
   /** An order for what no place has, delivered where one can be: never to a kit. */
@@ -430,9 +432,8 @@ class Working {
 
   /** The code's cities, each with the kits its allotted visits are met from, the soonest short first. */
   groups(): CityGroup[] {
-    return [...new Set(this.cityOf.values())]
-      .map((city): CityGroup => {
-        const uses = this.usesOfCity(city);
+    return [...this.ofCity]
+      .map(([city, uses]): CityGroup => {
         const kits = [...new Set(uses.flatMap((use) => this.kitOf.get(use) ?? []))];
         return { city, uses, kits: kits.map((kit) => ({ kit, uses: this.usesOfKit(kit.id) })) };
       })
