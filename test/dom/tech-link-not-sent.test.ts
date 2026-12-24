@@ -143,6 +143,50 @@ describe("a link never sent before", () => {
   });
 });
 
+describe("a link not made when it was pressed, and made since", () => {
+  const NOT_MADE = { ...LINK, url: null as unknown as string };
+  const unmade = (job: Job) => (job === CHANGED ? payment.send : payment.resend);
+  const notTexted = () => Promise.resolve(Response.json({ outcome: "not_texted" }));
+
+  describe.each([
+    ["a one visit's", JOB],
+    ["a changed demo's", CHANGED],
+  ])("%s", (_name, job) => {
+    it.each([
+      ["refused", refused("unavailable", 503)],
+      ["lost", lost],
+    ])("went by itself, so a press %s before is no matter", async (_how, answer) => {
+      answers = [answer, refused("rate_limited", 429)];
+      show(paymentLink(NOT_MADE, job));
+      await press(unmade(job));
+      expect(said()).not.toBe("");
+      show(paymentLink(LINK, job));
+      expect([state(), said()]).toEqual([payment.notPaid, ""]);
+      // Nor does the next press bring back what the first came to.
+      await press(payment.resend);
+      expect([state(), said()]).toEqual([payment.notPaid, payment.failed.rate_limited]);
+    });
+
+    it("stays not sent where the API had it already and could not text it", async () => {
+      answers = [notTexted];
+      show(paymentLink(NOT_MADE, job));
+      await press(unmade(job));
+      show(paymentLink(LINK, job));
+      expect([state(), said()]).toEqual([advance.notSent, payment.said.not_texted]);
+    });
+  });
+
+  it("stays not sent where a link that went could not be texted again, once its address is read", async () => {
+    answers = [() => Promise.resolve(Response.json({ outcome: "sent" })), refused("unavailable", 503)];
+    show(paymentLink(NOT_MADE, CHANGED));
+    await press(payment.send);
+    await press(payment.resend);
+    expect(state()).toBe(advance.notSent);
+    show(paymentLink(LINK, CHANGED));
+    expect([state(), said()]).toEqual([advance.notSent, payment.failed.unknown]);
+  });
+});
+
 it("drops why a link could not be sent once the visit is read again as paid", async () => {
   answers = [refused("unavailable", 503)];
   show(paymentLink());

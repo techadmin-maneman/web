@@ -31,29 +31,37 @@ const ASKS: readonly FinishAsk[] = ["tomorrow_morning", "tomorrow_evening", "ops
  */
 export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["payment_link"]> }) {
   const [said, setSaid] = useState<{ readonly words: string; readonly time: number } | null>(null);
-  const [sends, setSends] = useState(NONE_FAILED);
+  /** What the presses came to, and whether the last one had a link to send, or asked for one not made yet. */
+  const [tried, setTried] = useState({ sends: NONE_FAILED, made: false });
   const [foundClosed, setFoundClosed] = useState(false);
   const [madeNow, setMadeNow] = useState(false);
   const [busy, once] = useOneAtATime();
   const closed = link.closed || foundClosed;
+  // Paid, or made and sent by the API itself since the press that failed: what that press came to is no matter any more.
+  const settled = link.paid || (link.url !== null && !tried.made);
+  const sends = settled ? NONE_FAILED : tried.sends;
   const say = (words: string) => {
     setSaid((last) => ({ words, time: (last?.time ?? 0) + 1 }));
   };
+  const failed = (code: string, made: boolean) => {
+    setTried((was) => ({ sends: afterFailure(made && !was.made ? NONE_FAILED : was.sends, code), made }));
+  };
   const resend = () =>
     once(async () => {
+      const made = link.url !== null || madeNow;
       const answer = await api.resendLink(job.id);
       // A 429 and a 5xx count as unreachable too: what is said turns on the API's own code.
       if (!answer.ok) {
-        setSends((was) => afterFailure(was, answer.code));
+        failed(answer.code, made);
         say((copy.payment.failed as Partial<Record<string, string>>)[answer.code] ?? copy.payment.failed.unknown);
         return;
       }
       const { outcome } = answer.body;
       // An outcome this build does not know yet says what no outcome does, never nothing.
       const words = (copy.payment.said as Partial<Record<string, string>>)[outcome];
-      setSends((was) =>
-        linkNotSent(outcome) ? afterFailure(was, words === undefined ? "unknown" : outcome) : NONE_FAILED,
-      );
+      // Only a link made already is not texted, whether or not this page has read that it was.
+      if (linkNotSent(outcome)) failed(words === undefined ? "unknown" : outcome, made || outcome === "not_texted");
+      else setTried({ sends: NONE_FAILED, made: true });
       setFoundClosed(outcome === "closed");
       // "resent": the cron made the link after this page read the job, so it was made all the same.
       if (outcome === "sent" || outcome === "resent") setMadeNow(true);
@@ -67,9 +75,7 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
     },
     [foundClosed],
   );
-  // Read again as paid, a link that could not be sent is no matter any more.
-  const wrong = sends.wrong && !link.paid;
-  const last = sends.wrong && link.paid ? null : said;
+  const last = tried.sends.wrong && settled ? null : said;
   // Opened closed already, it says what to do next too.
   const told = last ?? (closed && !link.paid ? { words: copy.payment.said.closed, time: 0 } : null);
   const notMade = job.own_patch !== null && link.url === null && !madeNow;
@@ -93,7 +99,7 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
       </div>
       {/* Here before anything is said, so a screen reader hears each answer; its words are new each time, so one the
           same as the last is heard too. */}
-      <p className={wrong ? messageLook({ tone: "error" }) : styles.said} role="status" ref={line}>
+      <p className={sends.wrong ? messageLook({ tone: "error" }) : styles.said} role="status" ref={line}>
         {told !== null && <span key={told.time}>{told.words}</span>}
       </p>
     </section>
