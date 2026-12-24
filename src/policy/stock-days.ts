@@ -11,7 +11,7 @@ export interface Brings<Row> {
   /** Whether it is on its way to the city already. */
   readonly coming: boolean;
 }
-export interface KitStock<Row> {
+interface KitStock<Row> {
   readonly id: string;
   /** What it holds, once it has given what it gives. */
   readonly has: number;

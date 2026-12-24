@@ -9,20 +9,24 @@
 }
 
 .amount {
-  width: 6.5rem;
+  --local-amount: 6.5rem;
+  width: var(--local-amount);
 }
 
 .day {
-  width: 6rem;
+  --local-day: 6rem;
+  width: var(--local-day);
 }
 
 .way {
-  width: 7.75rem;
+  --local-way: 7.75rem;
+  width: var(--local-way);
 }
 
 /* Two buttons, their gap and the room at the row's end, or a link in words. */
 .acts {
-  width: 6.5rem;
+  --local-acts: 6.5rem;
+  width: var(--local-acts);
 }
 
 @media (pointer: coarse) {
@@ -34,15 +38,18 @@
 /* How it is on its way is beneath the day it is needed from here (Table's `givesWay`). */
 @container table (width < 69rem) {
   .from {
-    width: 11.75rem;
+    --local-from: 11.75rem;
+    width: var(--local-from);
   }
 
   .to {
-    width: 12.5rem;
+    --local-to: 12.5rem;
+    width: var(--local-to);
   }
 
   .day {
-    width: 7rem;
+    --local-day: 7rem;
+    width: var(--local-day);
   }
 }
 
@@ -125,7 +132,8 @@ li.beneath {
 
 .ends {
   display: grid;
-  grid-template-columns: 3rem 1fr;
+  --local-word: 3rem;
+  grid-template-columns: var(--local-word) 1fr;
   gap: var(--sp-8);
   margin: 0;
   font-size: var(--fs-14);
@@ -155,9 +163,10 @@ li.beneath {
   gap: var(--sp-8);
 }
 
-@media (min-width: 760px) {
+@media (min-width: 761px) {
   .cards > .card {
-    grid-template-columns: 1fr 15rem;
+    --local-need: 15rem;
+    grid-template-columns: 1fr var(--local-need);
     align-items: end;
   }
 
@@ -166,7 +175,9 @@ li.beneath {
   }
 
   .ends {
-    grid-template-columns: 3rem 1fr 2rem 1fr;
+    --local-word: 3rem;
+    --local-to-word: 2rem;
+    grid-template-columns: var(--local-word) 1fr var(--local-to-word) 1fr;
   }
 }
 
@@ -214,7 +225,8 @@ li.beneath {
 
 /* As wide as its box, so words about a wrong figure run on beneath the SKU rather than push it along. */
 .skus > :first-child {
-  width: 4.5rem;
+  --local-box: 4.5rem;
+  width: var(--local-box);
   white-space: nowrap;
 }
 
@@ -225,7 +237,8 @@ li.beneath {
 }
 
 .sku {
-  min-width: 3.5rem;
+  --local-unit: 3.5rem;
+  min-width: var(--local-unit);
 }
 
 /* The box another of a hair patch's pieces is added in. */

@@ -148,7 +148,7 @@ describe("a line refused", () => {
     expect(over.over).toBe(true);
     const left = refuse(MET, listing(sent("2031-03-10T06:00:00.000Z"), move({ id: "9", amount: 200, from: DEPOT })));
     expect(left).toMatchObject({ over: false, skus: "2", listedAt: AGAIN, move: { id: "9", from: DEPOT } });
-    expect(refuse(MET, listing()).refused).toBe(copy.sentAlready);
+    expect(refuse(MET, listing()).refused).toBe(copy.already_sent);
   });
 
   it("goes on to the next place where its own has run out, or to a supplier", () => {
@@ -173,7 +173,7 @@ describe("a line refused", () => {
 
   it("stays as it was with why alone, for any other refusal or where the list did not come", () => {
     expect(refuse(SHORT, null)).toMatchObject({ over: false, refused: stockWords.errors.held, listedAt: LISTED });
-    expect(refuse(MET, null).refused).toBe(copy.sentAlready);
+    expect(refuse(MET, null).refused).toBe(copy.already_sent);
     const order = line({ kind: "order", from: null, supplier: place("s", "Example Supplies"), to: AGRA });
     const words = (field: string) => refuse({ code: "invalid_request", fields: [field] }, listing(), order).refused;
     expect(words("lines.0.unit_price")).toBe(copy.unpriced);

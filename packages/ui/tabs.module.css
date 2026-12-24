@@ -39,7 +39,7 @@
     margin-left: var(--sp-4);
     font-size: var(--fs-13);
     /* So a count that arrives after its tab leaves the row as tall as it was. */
-    line-height: 1;
+    line-height: var(--lh-100);
     color: var(--ui-text-muted);
     font-variant-numeric: tabular-nums;
   }

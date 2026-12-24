@@ -101,7 +101,7 @@ export const stockToSend = {
   /** Why one was refused: "Asha Menon sent this on Tue 21 Sep, 11:30 am." */
   sentBefore: (kind: "transfer" | "order", who: string, day: string, time: string): string =>
     keptWhole(`${who} ${kind === "order" ? "ordered" : "sent"} this on ${shortDate(day)}, ${time}.`),
-  sentAlready: "Somebody else has met this need already.",
+  already_sent: "Somebody else has met this need already.",
   /** "Gurgaon stockroom has run out. Now from National warehouse." */
   ranOut: (from: string, next: string | null): string =>
     [`${from} has run out.`, ...(next === null ? [] : [`Now from ${next}.`])].map(keptWhole).join(" "),

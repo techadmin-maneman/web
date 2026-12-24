@@ -29,7 +29,8 @@
 }
 
 .acts {
-  width: 5.5rem;
+  --local-acts: 5.5rem;
+  width: var(--local-acts);
 }
 
 /* When it was last counted is beneath a row's name from here (Table's `givesWay`), its room the others'. */

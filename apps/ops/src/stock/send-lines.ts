@@ -192,13 +192,13 @@ export function refusedLine(
   const taken = failure.code === "already_sent";
   if (!taken && !ranOut(failure)) return { ...line, refused: wordsFor(line, failure) };
   const { list } = now;
-  if (list === null) return { ...line, refused: taken ? copy.sentAlready : wordsFor(line, failure) };
+  if (list === null) return { ...line, refused: taken ? copy.already_sent : wordsFor(line, failure) };
   const next = askedNow(line, list, now.others);
   const asks =
     next === undefined
       ? { ...line, over: true }
       : { ...line, move: next, skus: skusOf(stock, next), units: null, listedAt: list.read_at };
-  if (taken) return { ...asks, refused: sentSince(line, list) ?? copy.sentAlready };
+  if (taken) return { ...asks, refused: sentSince(line, list) ?? copy.already_sent };
   const from = line.move.from?.name ?? copy.nobody;
   if (next === undefined) return { ...asks, refused: copy.ranOut(from, null) };
   // Its own place still has some: more was typed than it holds.

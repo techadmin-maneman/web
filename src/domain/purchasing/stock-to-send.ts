@@ -20,7 +20,7 @@ import { allPlaces, WAREHOUSE, type StockPlace } from "../inventory/stock-places
 import { codedFits, FIT_COLUMNS, weeksAhead, type FitRow } from "./stock-demand.ts";
 
 /** A fit no stock code is known for: its client has no hair profile, or one that no stock code is made to. */
-export interface Unmatched {
+interface Unmatched {
   readonly appointmentId: string;
   readonly personId: string;
   readonly type: VisitType;
@@ -30,7 +30,7 @@ export interface Unmatched {
 }
 
 /** An open order a move is on its way as. */
-export interface OpenOrder {
+interface OpenOrder {
   readonly id: string;
   readonly number: number;
   readonly state: "drafted" | "approved" | "sent" | "part_received";
