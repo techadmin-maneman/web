@@ -1,0 +1,38 @@
+# 0447. Who our assistant may call
+
+- Status: accepted
+- Date: 2026-12-24
+- Topic: Messages and the CRM
+- Amends [0441](0441-calls-in-the-flows.md): whom a call step rings, and what a call that never went comes to.
+
+## Context
+
+A lead's number is typed by whoever fills in the form, so it may be somebody else's. A message to a wrong number is
+ignored; a call from an assistant rings a stranger. The owner's rule: ring every number proved, and leave any other to
+Growth.
+
+## Decision
+
+1. A call step rings a number proved by a login or a booking code, or one that wrote to us on WhatsApp: `numberProvedSql`
+   in `src/domain/clients/number-checked.ts`, with no second reading of it. A visit booked for someone proves nothing, as
+   ops can book one on a mistyped number.
+2. For any other number, the person waits at the step and Growth have a task, "Call this number?". Growth with Manage
+   decide; the list says only the flow, the channel and that the number is not proved, and the task's drawer the rest.
+3. Whether a number may be rung is asked as the step falls due and again as the call is placed, on the server
+   (`src/domain/calls/who-may-be-called.ts`).
+4. A yes is for the number: it holds in every flow until they ask us to stop or change it. A no is for that call alone.
+5. The first answer stands. One given after it is told who was first and what they chose.
+6. The wait ends by itself when the number is proved, and the call goes; or when they ask us to stop, are erased, change
+   their number, are merged into another record or leave the step. The task goes with it.
+7. Nobody deciding before the call's time has passed is the same as a no. A late answer rings nobody.
+8. A call turned down or passed over comes to "Not called", a result of its own, which a check may send anywhere. With no
+   path for it the flow ends there for them. It never counts as "No answer", whose path says that we tried to call.
+9. Each wait is a row of `call_asks`: who was asked about, for which call, how it ended, who decided and when. It is
+   erased, exported, merged and restored with the person.
+10. A check of whether they were not called is of engine 6, as an older Worker cannot read that result.
+
+## Consequences
+
+- Growth have a task for each lead who leaves a number and does nothing else, once a flow that calls is on. Calls stay
+  off until the owner switches them on.
+- A flow with no call in it is unchanged.
