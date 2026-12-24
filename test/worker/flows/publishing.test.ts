@@ -97,7 +97,7 @@ describe("a flow never published", () => {
   it("takes nobody, tells ops of nothing wrong and shows no version in force", async () => {
     await drafted("one", defined(["number_left"]));
     await leadAt(ONE, later(-1));
-    expect(await looks()).toEqual({ messages: [], flows: [] });
+    expect(await looks()).toEqual({ messages: [], flows: [], failed: [] });
     expect(await runs()).toEqual([]);
     const shown = (await listFlows(env.DB, NOW, createLogger())).find(({ id }) => id === "one");
     expect(shown).toMatchObject({ on: false, in_force: null, draft: { version: 1 } });
@@ -247,6 +247,18 @@ describe("two flows with one start", () => {
       ).toEqual(took.map((flow) => ({ flow })));
     },
   );
+
+  it("is refused where a pass enters someone into the one going off after it was asked for, and stands asked again", async () => {
+    await published("one", defined(["number_left"]), later(-10));
+    await aLead(ONE, { source: "form", created_at: later(0.2).toISOString() });
+    await looks(later(0.3));
+    const [draft, off] = [await drafted("two", defined(["number_left"])), { one: "off" } as const];
+    const ask = (now: Date) => putInForce(env.DB, { ...by(now), id: "two", draft, live: null, others: off, ...PLAIN });
+    expect(await ask(NOW)).toEqual({ kind: "moved" });
+    expect(await ask(later(1))).toEqual({ kind: "done" });
+    await looks(later(2));
+    expect(await runs()).toEqual([{ flow: "one", who: ONE }]);
+  });
 
   describe("a visit moved twice, by whoever took its first move", () => {
     const starts = (often: "every_time" | "once_a_subject") =>

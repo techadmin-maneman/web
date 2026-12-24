@@ -80,7 +80,8 @@ promoted to by each.
    it is when the other flow took them that counts; as one flow takes over from another, whoever the first has by such a
    day stays its own, though it went off before the other was published; and a flow that is off takes nobody by such a
    day, as whoever had come was entered as it went off. One stopped as it goes off takes nobody told of late.
-   The moment is that of ops' request. Whoever a pass enters in the instant before the write lands may be in both.
+   The moment is that of ops' request. Where a pass enters someone into a flow going off after it, the write is refused
+   and ops press again, so nobody is in both.
 10. A flow never published has no version in force and can be deleted. One that was published is only ever switched off,
     as people have been in it.
 

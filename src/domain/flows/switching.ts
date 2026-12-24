@@ -16,7 +16,9 @@ import {
   BESIDE,
   choicesRefused,
   flowsSharing,
+  goingOff,
   leftToOthers,
+  noneCameSince,
   switchingOff,
   withHadBy,
   type Others,
@@ -130,9 +132,10 @@ function turnOn(
     db
       .prepare(
         `UPDATE flows SET is_on = 1, takes_until = NULL, had_by = ${withHadBy("?2")}
-         WHERE id = ?1 AND is_on = 0 AND locked = 0 AND ${BESIDE} = ?3`,
+         WHERE id = ?1 AND is_on = 0 AND locked = 0 AND ${BESIDE} = ?3
+           AND ${noneCameSince("?4", "?5")}`,
       )
-      .bind(id, JSON.stringify(had), beside),
+      .bind(id, JSON.stringify(had), beside, JSON.stringify(goingOff(change.others)), now.toISOString()),
     auditStatementWhen(db, opsEntry(change, "flow.on", { kind: "flow", id }, {}), now, {
       sql: "changes() = 1",
       binds: [],
