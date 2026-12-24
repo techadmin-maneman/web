@@ -203,7 +203,8 @@ function lastCome(waits: readonly Wait[], run: RunNow, at: Clock): Wait | undefi
 /**
  * The wait a step that does something is judged by, its `next` where the checks since begin: none at all from the last
  * call whose result led to it, or the wait before it, however they came to it (`lastCome`). With neither, it goes at
- * once; but a message no call is before goes from the write it tells of, and has none, save in a flow ops made.
+ * once; but a message no call is before goes from the write it tells of, and has none, save in a flow ops made or where it
+ * follows one this run has done.
  */
 function judgedBy(flow: Placed, step: Action, run: RunNow, at: Clock): Wait | undefined {
   const { steps } = flow;
@@ -218,7 +219,8 @@ function judgedBy(flow: Placed, step: Action, run: RunNow, at: Clock): Wait | un
   if (last !== undefined) return last.wait;
   const before = lastCome(waitsBefore(flow, step.id), run, at);
   if (before !== undefined) return before;
-  if (step.kind === "message" && flow.made !== true && !isAfterCall(flow, step.id)) return undefined;
+  const isOfItsOwnWrite = flow.made !== true && !isAfterCall(flow, step.id);
+  if (step.kind === "message" && isOfItsOwnWrite && sinceLastDone(flow, step, run) === undefined) return undefined;
   const first = steps[0]?.id ?? step.id;
   return { ...atOnce("trigger", step.id), next: leadsAtOnce(flow, first, step.id) ? first : step.id };
 }

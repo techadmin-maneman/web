@@ -20,6 +20,11 @@ const timedFlows = (): string => [...new Set(TIMED_SOURCES.map(({ flow }) => `'$
 export const beganWithMessageSql = (r: string): string =>
   `(${r}.flow_id NOT IN (${timedFlows()}) OR (${r}.flow_id = 'day' AND ${r}.event IN ${DAY_EVENTS}))`;
 
+/** The visit the message `m` tells of, where that is about a record of the visit's own; null where it is not. */
+const VISIT_TOLD_OF = `CASE m.subject_kind
+  WHEN 'technician_update' THEN (SELECT u.appointment_id FROM technician_updates u WHERE u.id = m.subject_id)
+  WHEN 'move_proposal' THEN (SELECT o.appointment_id FROM move_proposals o WHERE o.id = m.subject_id) END`;
+
 interface Found {
   readonly flow_id: string;
   readonly version: number;
@@ -58,7 +63,8 @@ async function beginning(
         .prepare(
           `INSERT INTO flow_runs (id, flow_id, version, on_version, person_id, subject_kind, subject_id, event,
              counted_from, moment_at, started_at, step, on_step, step_since)
-           SELECT ?3, ?1, ${READABLE}, NULLIF(?2, ${READABLE}), m.person_id, m.subject_kind, m.subject_id, ?4,
+           SELECT ?3, ?1, ${READABLE}, NULLIF(?2, ${READABLE}), m.person_id,
+             IIF(${VISIT_TOLD_OF} IS NULL, m.subject_kind, 'appointment'), COALESCE(${VISIT_TOLD_OF}, m.subject_id), ?4,
              m.created_at, m.created_at, ?5, IIF(?2 = ${READABLE}, ?6, NULL), IIF(?2 = ${READABLE}, NULL, ?6), ?5
            FROM outbound_messages m JOIN people p ON p.id = m.person_id
            WHERE m.id = ?7 AND ${isHeldSql("p")}

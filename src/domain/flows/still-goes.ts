@@ -7,7 +7,7 @@ import { createLogger } from "../../log.ts";
 import { holdsPlace, isTakenBack, settle } from "../../policy/flow-place.ts";
 import { walk } from "../../policy/flow-walk.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
-import { allSources } from "./made-flows.ts";
+import { sourcesOf } from "./made-flows.ts";
 import { openRuns, type OpenRun } from "./open-runs.ts";
 import { closingBefore, nowOf, type FlowToRun, type Pass, type Source } from "./pass.ts";
 import { figuresOf, loadFlows } from "./timed.ts";
@@ -22,7 +22,7 @@ interface Written {
 
 /** The run as it is read now, the first way of its flow's that finds it; null where what it is about no longer stands. */
 async function readAgain(pass: Pass, { flow, runId, writtenAt }: Written) {
-  const sources = (await allSources(pass.db)).filter((source) => source.flow === flow);
+  const sources = await sourcesOf(pass.db, flow);
   const ways = new Map(sources.map((each) => [each.reads, each]));
   for (const source of ways.values()) {
     const [run] = await openRuns(pass, source, { sending: runId, writtenAt });

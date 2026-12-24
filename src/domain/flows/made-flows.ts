@@ -57,6 +57,13 @@ const sourceOf = (flow: string): Source => ({
   closesBefore: () => null,
 });
 
+/** A flow a release brought, by the runs its messages that go at once began. */
+const sourceAfterMessage = (flow: string): Source => ({
+  ...sourceOf(flow),
+  reads: readsAfterMessage,
+  afterMessages: true,
+});
+
 /**
  * Every flow ops made and published, and each a release brought with someone at the steps ops added after its message.
  * Only what ops published has such steps. Without a flow of either kind, this is all a minute reads. One others took
@@ -75,13 +82,20 @@ export async function madeSources(db: D1Database): Promise<Source[]> {
     .all<{ id: string; had_until: string; made: number }>();
   return results
     .toSorted((one, other) => (one.had_until < other.had_until ? -1 : 1))
-    .map(({ id, made }) =>
-      made === 1 ? sourceOf(id) : { ...sourceOf(id), reads: readsAfterMessage, afterMessages: true },
-    );
+    .map(({ id, made }) => (made === 1 ? sourceOf(id) : sourceAfterMessage(id)));
 }
 
 /** Every way a flow's runs are read: of those a release brought, and of those ops made. */
 export const allSources = async (db: D1Database): Promise<Source[]> => [...TIMED_SOURCES, ...(await madeSources(db))];
+
+/**
+ * Every way one flow's runs are read, though none of them is open: the message of a run's last step is sent once the run
+ * has ended.
+ */
+export async function sourcesOf(db: D1Database, flow: string): Promise<Source[]> {
+  const known = (await allSources(db)).filter((source) => source.flow === flow);
+  return [...known, sourceAfterMessage(flow)];
+}
 
 /** The waits of every version whose time cannot have come, by what each counts from. */
 function notYet(flow: FlowToRun, { now, valueOf }: Pass): NotYet[] {
