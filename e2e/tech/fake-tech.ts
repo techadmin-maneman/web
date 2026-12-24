@@ -156,7 +156,7 @@ export interface Fake {
   paymentLink: Card["payment_link"];
   /** A demo's advance on the client's fit, as the card says it stands; none to begin. */
   advance?: Card["advance"];
-  /** Set to refuse the link texted again with this code, as the API does past three a day. */
+  /** Set to refuse the link texted again with this code: `rate_limited`, past three a day, is a 429; any other a 503. */
   resendRefused: string | null;
   /** What sending the link again comes to: resent, unless a test says otherwise. */
   resendOutcome: "resent" | "sent" | "closed";
@@ -648,7 +648,8 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
       if (path.endsWith("/updates")) return reply(route, 200, { sent: true });
       // From the close (docs/decisions/0246-closed-and-sent-back.md): the link texted again, and how to finish.
       if (path.endsWith("/payment-link/resend")) {
-        if (fake.resendRefused !== null) return refuse(route, 429, fake.resendRefused);
+        if (fake.resendRefused !== null)
+          return refuse(route, fake.resendRefused === "rate_limited" ? 429 : 503, fake.resendRefused);
         return reply(route, 200, { outcome: fake.resendOutcome });
       }
       if (path.endsWith("/finish-ask")) return reply(route, 204);
