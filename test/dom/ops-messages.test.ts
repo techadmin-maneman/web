@@ -236,8 +236,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const settle = () => answered();
-
 /** What an element says, its kept spaces as any other. */
 const plain = (element: Element | null | undefined): string => element?.textContent.replaceAll("\u00a0", " ") ?? "";
 
@@ -262,7 +260,7 @@ async function show() {
   act(() => {
     root.render(createElement(MessagesScreen));
   });
-  await settle();
+  await answered();
 }
 
 /** Care's three Settings pages, drawn together in the console's frame: the team, the remedies and the quick replies. */
@@ -281,7 +279,7 @@ async function showSettings() {
       }),
     );
   });
-  await settle();
+  await answered();
 }
 
 /** The Care person among the facts beside the chat open. */
@@ -525,6 +523,8 @@ describe("the Messages page", () => {
       });
     };
     const reads = () => asked.filter((path) => path === "/api/remedies").length;
+    // The test before this one has just decided a remedy: the read 250 ms after it (packages/ui/useLoad.ts) comes first.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
     const before = reads();
 
     decided = () => Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 });
