@@ -198,8 +198,47 @@ const REFUSALS = {
   "their access has changed": [fails(403, "not_permitted"), copy.errors.not_permitted],
 } satisfies Record<string, [Answer, string]>;
 
+/** Whether `words` stand over a button, or over what is written in `cell`, its empty room left out. */
+const covers = async (words: Locator, cell: Locator) => {
+  const said = await words.boundingBox();
+  if (said === null) throw new Error("not on the page");
+  const written = await cell.evaluate((node) => {
+    const range = document.createRange();
+    if (node instanceof HTMLButtonElement) range.selectNode(node);
+    else range.selectNodeContents(node);
+    const { left, right, top, bottom } = range.getBoundingClientRect();
+    return { left, right, top, bottom };
+  });
+  const across = said.x < written.right && said.x + said.width > written.left;
+  return across && said.y < written.bottom && said.y + said.height > written.top;
+};
+
+/** A row's own cells but its last: what it is, who, when it is due and whom it is assigned to. */
+const cellsOf = (listed: Locator) => listed.locator("th[scope=row], td:not(:first-child):not(:last-child)").all();
+
+for (const width of [1280, 1100, 1024])
+  for (const [how, reply, words] of [
+    ["refused", fails(403, "not_permitted"), copy.errors.not_permitted],
+    ["too late", asking().stands({ outcome: "stopped", decided_by: null }), copy.ended.stopped],
+  ] as const)
+    test(`says it under the row's own words on a narrower desk: ${how}, at ${String(width)}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, ASKS, NO_ALERTS, { ...asking().answers, [DECIDE]: reply });
+      const rohit = row(page, ROHIT.name);
+      const before = [await boxOf(rohit), await boxOf(row(page, VIKRAM.name))];
+      await callOf(rohit, ROHIT.name).click();
+      const said = rohit.getByText(words, { exact: true });
+      await expect(said).toBeVisible();
+      expect([await boxOf(rohit), await boxOf(row(page, VIKRAM.name))]).toEqual(before);
+      for (const cell of await cellsOf(rohit)) expect(await covers(said, cell)).toBe(false);
+      for (const button of await rohit.locator("td:last-child button").all())
+        expect(await covers(said, button)).toBe(false);
+      const [line, own] = [await said.boundingBox(), await rohit.boundingBox()];
+      expect((line?.y ?? 0) + (line?.height ?? 0)).toBeLessThanOrEqual((own?.y ?? 0) + (own?.height ?? 0) + 0.5);
+    });
+
 for (const [why, [refusal, words]] of Object.entries(REFUSALS))
-  for (const width of [1440, 390])
+  for (const width of [1440, 1420, 1280, 1100, 390])
     test(`moves nothing as ${why}, and leaves both answers to press again, at ${String(width)}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await open(page, ASKS, NO_ALERTS, { ...asking().answers, [DECIDE]: refusal });

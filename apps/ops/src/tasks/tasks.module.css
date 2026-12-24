@@ -94,6 +94,28 @@
   }
 }
 
+/* In a table too narrow for three lines beside the buttons: one line at the foot of the row, in room kept for it
+   whether or not anything is said, under who it is assigned to and not over them. */
+@media (min-width: 601px) and (max-width: 1419px) {
+  td .asked {
+    position: relative;
+    min-height: calc(var(--small-height) + var(--sp-24) + var(--sp-4));
+  }
+
+  /* A cell without a button has more room above and below: as tall before the buttons load and once they have gone. */
+  td .asked:not(:has(button)) {
+    margin-block: calc(-1 * var(--sp-4));
+  }
+
+  td .asked > .askedWords {
+    position: absolute;
+    right: 0;
+    bottom: calc(-1 * var(--sp-4));
+    margin-block: 0;
+    white-space: nowrap;
+  }
+}
+
 /* What the call would say, across the drawer. */
 .says {
   display: grid;
