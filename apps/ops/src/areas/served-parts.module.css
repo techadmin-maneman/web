@@ -22,8 +22,6 @@
 
 /* A row's Edit, at the row's end. */
 .actions {
-  --reach-y: 0%; /* the rows stand closer than a finger's height */
-
   text-align: right;
   white-space: nowrap;
 }

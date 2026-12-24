@@ -206,6 +206,13 @@
     position: relative;
   }
 
+  /* Rows stand closer than a finger's reach: a cell's control answers as far as a small button is drawn. */
+  @media (min-width: 601px) {
+    .table td {
+      --reach-y: min(0%, calc((100% - var(--tap)) / 2));
+    }
+  }
+
   .table tbody th[scope="row"] :is(a, button):first-of-type:not(dialog *)::after {
     position: absolute;
     inset: 0;
