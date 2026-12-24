@@ -1,0 +1,144 @@
+// A number nobody has proved is not rung until Growth say so (src/domain/calls/call-asks.ts).
+
+import { env } from "cloudflare:workers";
+import { beforeEach, expect, it } from "vitest";
+import { claimCall } from "../../../src/domain/calls/calls.ts";
+import { serveCalls } from "../../../src/domain/calls/placing-calls.ts";
+import { fileInbound } from "../../../src/domain/care/file-inbound.ts";
+import type { Pass } from "../../../src/domain/flows/pass.ts";
+import { callStep, messageStep } from "../../../src/domain/flows/step-kinds.ts";
+import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
+import { createCallBudget } from "../../../src/lib/call-budget.ts";
+import { createLogger } from "../../../src/log.ts";
+import {
+  after,
+  idOfCall,
+  LIMITS,
+  limits,
+  MOBILE,
+  NOW,
+  PERSON,
+  proves,
+  run,
+  someoneNotProved,
+  SOURCE,
+  theCall,
+  theStep,
+} from "./someone-to-call.ts";
+import { LINES, type Line } from "./two-providers.ts";
+
+let line: Line;
+beforeEach(async () => {
+  line = LINES[0][1]();
+  await someoneNotProved();
+});
+
+const passAt = (now: Date): Pass => ({
+  db: env.DB,
+  now,
+  log: createLogger(),
+  hours: 18,
+  valueOf: () => null,
+  kinds: { message: messageStep(env.DB, { awaiting: new Set() }), call: callStep },
+});
+const minute = (at: number) =>
+  serveCalls(env.DB, () => Promise.resolve(passAt(after(at))), [SOURCE], {
+    provider: line.provider,
+    settings: { allowlist: [] },
+    requestId: "calls",
+    limits,
+    budget: createCallBudget(40),
+  });
+
+const asks = async () =>
+  (
+    await env.DB.prepare("SELECT outcome FROM call_asks ORDER BY asked_at, outcome IS NULL").all<{ outcome: string }>()
+  ).results.map(({ outcome }) => outcome);
+const saidYes = (at: number) =>
+  run(
+    "UPDATE call_asks SET outcome = 'call', ended_at = ?1, decided_by = 'neha@example.com' WHERE outcome IS NULL",
+    after(at).toISOString(),
+  );
+
+it("waits for a yes, asked for once, and is placed on one", async () => {
+  for (const at of [0, 1, 2]) await minute(at);
+  expect(line.asked).toEqual([]);
+  expect(await asks()).toEqual([null]);
+  await saidYes(3);
+  await minute(4);
+  expect(line.asked).toHaveLength(1);
+  expect(await asks()).toEqual(["call"]);
+});
+
+it("refuses a claim on a number not proved, whoever found the call due", async () => {
+  await minute(0);
+  const served = { pass: passAt(after(1)), sources: [SOURCE], limits: LIMITS };
+  const call = { id: await idOfCall(), tries: 0 };
+  expect(await claimCall(served, call, "ours")).toBeNull();
+  await proves();
+  expect(await claimCall(served, call, "ours")).not.toBeNull();
+});
+
+it.each([
+  ["a code", () => proves()],
+  [
+    "a message to us",
+    () => fileInbound(env.DB, { mobileE164: MOBILE, text: "Hi", providerMessageId: null, at: after(1) }),
+  ],
+])("goes once %s proves the number, and nothing is left to decide", async (_how, prove: () => Promise<unknown>) => {
+  await minute(0);
+  await prove();
+  await run("UPDATE flow_events SET looked_at = ?1", after(1).toISOString());
+  await minute(2);
+  await minute(3);
+  expect(line.asked).toHaveLength(1);
+  expect(await asks()).toEqual(["proved"]);
+});
+
+it("is not called where nobody decided in time, and never as one nobody took", async () => {
+  await minute(0);
+  await minute(26 * 60);
+  expect(await theStep()).toEqual({ state: "done", result: "not_called" });
+  expect(await theCall()).toMatchObject({ state: "dropped", tries: 0 });
+  expect(await asks()).toEqual(["passed"]);
+  expect(line.asked).toEqual([]);
+});
+
+it("asks nobody about someone who asked us to stop meanwhile", async () => {
+  await minute(0);
+  await env.DB.batch(toldToStop(env.DB, { personId: PERSON, source: "on_call", requestId: "stop", now: after(1) }));
+  await minute(2);
+  expect(await asks()).toEqual(["let_go"]);
+  expect(line.asked).toEqual([]);
+});
+
+it("asks again for the next number, which a yes was not for", async () => {
+  await minute(0);
+  await saidYes(1);
+  await run("UPDATE people SET mobile_e164 = '+919810000063' WHERE id = ?1", PERSON);
+  await run("UPDATE flow_events SET looked_at = ?1", NOW.toISOString());
+  await minute(2);
+  await minute(3);
+  expect(line.asked).toEqual([]);
+  expect(await asks()).toEqual(["call", null]);
+});
+
+it("takes a yes back once they ask us to stop, though they agree again later", async () => {
+  await minute(0);
+  await saidYes(1);
+  await run(
+    "INSERT INTO call_stops (id, person_id, source, at) VALUES ('s', ?1, 'told_staff', ?2)",
+    PERSON,
+    after(2).toISOString(),
+  );
+  await run(
+    `INSERT INTO consents (id, person_id, purpose, granted, notice_version, source, created_at)
+     VALUES ('c', ?1, 'contact', 1, 'v1', 'whatsapp_booking', ?2)`,
+    PERSON,
+    after(3).toISOString(),
+  );
+  await minute(4);
+  await minute(5);
+  expect(line.asked).toEqual([]);
+  expect(await asks()).toEqual(["call", null]);
+});

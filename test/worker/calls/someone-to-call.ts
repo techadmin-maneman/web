@@ -72,8 +72,23 @@ export const theStep = () => env.DB.prepare("SELECT state, result FROM flow_step
 export const idOfCall = async () => (await env.DB.prepare("SELECT id FROM calls").first<string>("id")) ?? "";
 export const ended = async () => env.DB.prepare("SELECT outcome FROM flow_runs").first("outcome");
 
-/** Them, the flow in force, and their run of it three hours old. */
+/** A code they entered proves their number, as signing in does. */
+export const proves = () =>
+  run(
+    `INSERT INTO leads (id, person_id, created_at, source, loss_extent, request_id, number_proved_at)
+     VALUES ('lead-proved', ?1, ?2, 'form', 'crown', 'proved', ?2)`,
+    PERSON,
+    after(-200).toISOString(),
+  );
+
+/** Them with their number proved, the flow in force, and their run of it three hours old. */
 export async function someoneToCall(): Promise<void> {
+  await someoneNotProved();
+  await proves();
+}
+
+/** The same, their number typed by who knows whom. */
+export async function someoneNotProved(): Promise<void> {
   captureLogs();
   await markDatabase();
   await insertPerson(PERSON, MOBILE, "Karan Bhatia");

@@ -210,6 +210,18 @@ export interface Rows {
     readonly id: number;
     readonly version: number;
   };
+  readonly call_asks: {
+    readonly id: string;
+    readonly call_id: string;
+    readonly person_id: string;
+    readonly flow_id: string;
+    readonly flow_step: string;
+    readonly asked_at: string;
+    readonly outcome: string | null;
+    readonly ended_at: string | null;
+    readonly decided_by: string | null;
+    readonly number_left_at: string | null;
+  };
   readonly call_stops: {
     readonly id: string;
     readonly person_id: string;

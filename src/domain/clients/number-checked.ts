@@ -17,7 +17,7 @@ const LONGEST_NUMBER = 16;
  * sign-in from before sign-ins were kept on the lead. An archived chat alone shows nothing, as the archive takes chats of
  * our messages too.
  */
-const numberProvedSql = (p: string): string => `(
+export const numberProvedSql = (p: string): string => `(
   EXISTS (SELECT 1 FROM leads proved WHERE proved.person_id = ${p}.id AND proved.number_proved_at IS NOT NULL)
   OR EXISTS (SELECT 1 FROM tryon_jobs tried WHERE tried.person_id = ${p}.id AND tried.number_proved_at IS NOT NULL)
   OR EXISTS (SELECT 1 FROM conversations wrote WHERE wrote.mobile_e164 = ${p}.mobile_e164
