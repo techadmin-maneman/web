@@ -91,7 +91,7 @@ test("says the days to dispute have passed, when they pass while the sheet is op
 // A charge past its days once showed no Dispute button and no reason why.
 test("says when the days to dispute the charge ended, and offers no dispute", async ({ page }) => {
   await charged(page, null, "2026-09-17T09:30:00.000Z");
-  await expect(page.getByText("The days to dispute this charge ended on Thu 17 Sep.")).toBeVisible();
+  await expect(page.getByText(appCopy.visits.detail.noShow.disputeClosed("Thu 17 Sep"))).toBeVisible();
   await expect(page.getByRole("button", { name: appCopy.visits.detail.noShow.dispute })).toHaveCount(0);
 });
 

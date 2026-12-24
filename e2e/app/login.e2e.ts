@@ -236,7 +236,7 @@ test("a number out of codes for the day is told so, with WhatsApp under the line
 
 test("a number with no booking sees the same screen, and no code opens it", async ({ page }) => {
   await sendCode(page, randomMobile());
-  await expect(page.getByText("has a visit booked with us, a code is on its way on WhatsApp.")).toBeVisible();
+  await expect(page.getByText(appCopy.login.code.sentWhatsapp("|").split("|")[1] ?? "")).toBeVisible();
   await enter(page, CODE);
   await expect(page.getByRole("alert")).toHaveText("That code didn’t match. 4 tries left.");
 });

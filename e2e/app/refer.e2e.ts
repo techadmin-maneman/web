@@ -113,6 +113,9 @@ test("Refer: the invite, the house card, the preview, and the empty tracker", as
   await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
   const sheet = page.getByRole("dialog", { name: appCopy.refer.card.title });
   await expect(sheet).toBeVisible();
+  // A title of two lines stays whole: the bar grows with it.
+  const title = await sheet.getByRole("heading", { name: appCopy.refer.card.title }).boundingBox();
+  expect(title?.y ?? -1).toBeGreaterThanOrEqual(0);
   await scan(page);
   await sheet.getByRole("radio", { name: /The Mane Man example card/ }).click();
   await sheet.getByRole("button", { name: appCopy.refer.card.next }).click();
@@ -566,7 +569,7 @@ test("a client not yet fitted who came with an invite is told what it gives them
   await signIn(page);
   await page.getByRole("navigation").getByRole("link", { name: appCopy.refer.title }).click();
   await expect(page.getByText("Rohit’s invite: your 3 free service visits arrive when you’re fitted.")).toBeVisible();
-  await expect(page.getByText("Your own referrals go live after your first demo.")).toBeVisible();
+  await expect(page.getByText("Invite friends after your first demo.")).toBeVisible();
 });
 
 // Refer waited for a first fit; it opens at the first consultation, with the example card until the fit's photos.

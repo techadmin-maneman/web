@@ -92,14 +92,13 @@ test("changes the number: a code to each, then it waits for us", async ({ page }
   await page.getByLabel(appCopy.profile.change.oldCode).fill(CODE);
   await page.getByLabel(/^Code sent to \+91\s/).fill(CODE);
   await page.getByRole("button", { name: appCopy.profile.change.check }).click();
-  await expect(
-    page.getByText(/^We’ll confirm the change to \+91\s\d{2}xxx x\d{4}\swith you, then it takes effect\.$/),
-  ).toBeVisible();
+  const waiting = page.getByText(/^We’ll confirm \+91\s\d{2}xxx x\d{4}\swith you first\.$/);
+  await expect(waiting).toBeVisible();
 
   // Until we decide it, the client can take it back, and start afresh.
   await page.getByRole("button", { name: appCopy.profile.change.withdraw }).click();
   await expect(page.getByRole("button", { name: appCopy.profile.change.start })).toBeVisible();
-  await expect(page.getByText(/^We will confirm the change/)).toHaveCount(0);
+  await expect(waiting).toHaveCount(0);
 });
 
 // A switch the API did not answer stays as it was, and says so: a switch that looks off while the consent stands

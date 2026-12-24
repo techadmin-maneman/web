@@ -116,7 +116,7 @@ describe("the concerns a client raised", () => {
     draw([]);
     await sendConcern("Please stop the launch messages.");
     expect(plain(page.querySelector('[role="status"]')?.textContent)).toBe(
-      "Received. We’ll reply here and on WhatsApp, usually the same day and always within 30 days.",
+      "Received. We reply within 30 days, usually the same day.",
     );
     expect(raised).toBe(1);
   });
@@ -131,7 +131,7 @@ describe("the concerns a client raised", () => {
     draw([]);
     await sendConcern("One more thing.");
     expect(page.querySelector('[role="alert"]')?.textContent).toBe(
-      "You’ve reached today’s limit. Send it tomorrow, or message us on WhatsApp.",
+      "That’s today’s limit. Try tomorrow, or WhatsApp us.",
     );
     expect(page.querySelector("textarea")?.value).toBe("One more thing.");
     expect(raised).toBe(0);
