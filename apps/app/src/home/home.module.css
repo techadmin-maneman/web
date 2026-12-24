@@ -118,7 +118,7 @@
   width: var(--sp-40);
   height: var(--sp-40);
   border-radius: 50%;
-  background: var(--ui-tint);
+  background: var(--ui-pressed);
   color: var(--ui-text);
   font-size: var(--fs-14);
   font-weight: var(--weight-semibold);
