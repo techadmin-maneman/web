@@ -9378,6 +9378,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/call-asks/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say whether our assistant may call a number nobody has proved: the first answer stands */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CallDecision"];
+                };
+            };
+            responses: {
+                /** @description How it stands: this answer or an earlier one, or why there is nothing left to answer */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description proved: they proved the number. stopped: they asked us not to call. passed: the time for the call has. let_go: the call is wanted no longer, or their number changed.
+                             * @enum {string}
+                             */
+                            outcome: "call" | "dont_call" | "proved" | "stopped" | "passed" | "let_go";
+                            /** @description The e-mail of whoever answered; null for nobody. */
+                            decided_by: string | null;
+                        };
+                    };
+                };
+                /** @description invalid_request: no such answer */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: nothing asked by that ID in the caller's cities, or their record is erased */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/referrals/held": {
         parameters: {
             query?: never;
@@ -42482,6 +42586,10 @@ export interface components {
             decision: "delete" | "reject";
             /** @description Required to reject; kept with the decision, and the client reads it (src/policy/decision-reasons.ts). */
             reason: string | null;
+        };
+        CallDecision: {
+            /** @enum {string} */
+            decision: "call" | "dont_call";
         };
         ReferralDecision: {
             /** @enum {string} */

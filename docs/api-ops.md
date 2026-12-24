@@ -12588,6 +12588,161 @@ Request body:
 }
 ```
 
+### POST /api/call-asks/{id}/decision
+
+Say whether our assistant may call a number nobody has proved: the first answer stands
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CallDecision"
+}
+```
+
+**200**: How it stands: this answer or an earlier one, or why there is nothing left to answer
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "call",
+        "dont_call",
+        "proved",
+        "stopped",
+        "passed",
+        "let_go"
+      ],
+      "description": "proved: they proved the number. stopped: they asked us not to call. passed: the time for the call has. let_go: the call is wanted no longer, or their number changed."
+    },
+    "decided_by": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The e-mail of whoever answered; null for nobody."
+    }
+  },
+  "required": [
+    "outcome",
+    "decided_by"
+  ],
+  "additionalProperties": false
+}
+```
+
+**400**: invalid_request: no such answer
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: nothing asked by that ID in the caller's cities, or their record is erased
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/referrals/held
 
 Referral grants held for review whose friend is in the caller's cities, oldest first
@@ -68241,6 +68396,27 @@ Request body:
   "required": [
     "decision",
     "reason"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallDecision
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "decision": {
+      "type": "string",
+      "enum": [
+        "call",
+        "dont_call"
+      ]
+    }
+  },
+  "required": [
+    "decision"
   ],
   "additionalProperties": false
 }
