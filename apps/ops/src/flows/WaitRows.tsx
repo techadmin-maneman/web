@@ -12,7 +12,7 @@ import { steps } from "../content/flows.ts";
 import { ifPast } from "./drawer-words.ts";
 import type { Editing } from "./editing.ts";
 import { AfterRow, PickRow, type Pick } from "./EditRows.tsx";
-import { typedOf, waitOf, waitPast, type IfPast, type Unit } from "./flow-edit.ts";
+import { pastPick, typedOf, waitOf, type IfPast, type Unit } from "./flow-edit.ts";
 import { otherWay } from "./flow-tree.ts";
 import type { FlowPage, FlowView } from "./flow-view.ts";
 import { countedWords, waitWords } from "./step-words.ts";
@@ -129,7 +129,7 @@ function PastRow({ page, step }: { page: FlowPage; step: Wait }) {
   const { flow } = page;
   const shown = ifPast(flow, step);
   if (shown === null) return null;
-  const picks = PASTS.map(([past, said]): Pick => [past, said, waitPast(flow.definition, step.id, past)]);
+  const picks = PASTS.map(([past, said]): Pick => [past, said, pastPick(flow.definition, step, past)]);
   return <PickRow page={page} label={copy.ifPast} value={pastNow(flow, step)} shown={shown} picks={picks} />;
 }
 

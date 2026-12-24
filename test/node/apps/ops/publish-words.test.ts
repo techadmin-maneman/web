@@ -14,7 +14,6 @@ import {
   removed,
   switched,
   waitAdded,
-  waitPast,
 } from "../../../../apps/ops/src/flows/flow-edit.ts";
 import { laterThan, stepsGone } from "../../../../apps/ops/src/flows/drawer-words.ts";
 import {
@@ -28,7 +27,7 @@ import { pathsOfStep, treeOf } from "../../../../apps/ops/src/flows/flow-tree.ts
 import { askWords, placeWords } from "../../../../apps/ops/src/flows/step-words.ts";
 import { flowChanges } from "../../../../src/policy/flow-diff.ts";
 import type { FlowDefinition, FlowStep } from "../../../../src/policy/flows.ts";
-import { flowRead } from "./flow-reads.ts";
+import { flowRead, pastSent } from "./flow-reads.ts";
 
 type Condition = Extract<FlowStep, { kind: "branch" }>["paths"][number]["when"][number];
 const AFTER = flowRead("after");
@@ -167,7 +166,7 @@ describe("a draft's changes beside each other", () => {
   });
 
   it("name each way a step moved was come to by, in one pair of quotes each", () => {
-    const skips = readAs(AFTER, waitPast(AFTER.definition, "two_days", "skip"));
+    const skips = pastSent(AFTER, "two_days", "week_own");
     const now = moved(skips, "week_own", "nudge");
     if (now === null) throw new Error("no such edit");
     const [line = ""] = changesSaid(skips, readAs(skips, now), flowChanges(skips.definition, now)).filter((each) =>

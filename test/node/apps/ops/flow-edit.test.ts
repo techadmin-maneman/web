@@ -22,6 +22,7 @@ import {
   pathMoved,
   pathRemoved,
   pathThen,
+  pastPick,
   removed,
   switched,
   typedOf,
@@ -37,7 +38,7 @@ import { flowChanges } from "../../../../src/policy/flow-diff.ts";
 import { editProblems, fromTheHour, textOf } from "../../../../src/policy/flow-edits.ts";
 import { FlowDefinition, nowhereIn, problemsOf, type FlowStep } from "../../../../src/policy/flows.ts";
 import { placesIn } from "../../../../apps/ops/src/flows/drawer-words.ts";
-import { FLOW_READS, flowRead } from "./flow-reads.ts";
+import { FLOW_READS, flowRead, pastSent } from "./flow-reads.ts";
 
 const AFTER = flowRead("after");
 const OWN_PATCH = flowRead("own");
@@ -133,6 +134,39 @@ describe("a wait", () => {
     expect(stepIn(waitPast(AFTER.definition, "few_hours", "end"), "few_hours")).toMatchObject({
       until: { if_past: "end" },
     });
+  });
+
+  it("skips only where every way on meets the same wait first", () => {
+    const skips = FLOW_READS.flatMap((flow) =>
+      flow.definition.steps.flatMap((step) => {
+        if (step.kind !== "wait" || "events" in step.until) return [];
+        const now = pastPick(flow.definition, step, "skip");
+        const kept = now === null ? undefined : stepIn(now, step.id);
+        return kept?.kind === "wait" && "by" in kept.until ? [[flow.id, step.id, kept.until.if_past]] : [];
+      }),
+    );
+    expect(skips.toSorted()).toEqual([
+      ["after", "few_hours", "two_days"],
+      ["fit", "day_none", "weeks"],
+      ["fit", "few_hours", "first_days"],
+      ["fit", "first_days", "week"],
+    ]);
+  });
+
+  it("skips to the wait next where it is moved to, and goes straight on where the ways there meet different ones", () => {
+    const pastOf = (now: FlowDefinition | null, id: string) => {
+      const step = stepIn(whole(AFTER, now), id);
+      return step?.kind === "wait" && "by" in step.until ? step.until.if_past : null;
+    };
+    const counted = { side: "after", moment: "visit" } as const;
+    const wait = { id: "added_wait_1", counted, past: "skip", unit: "days", many: 4 } as const;
+    const added = as(AFTER, whole(AFTER, waitAdded(AFTER, "path:going_ahead:else", wait)));
+    expect(pastOf(added.definition, wait.id)).toBe("week");
+    expect(pastOf(moved(added, wait.id, "start"), wait.id)).toBe("few_hours");
+    expect(pastOf(moved(added, wait.id, "week"), wait.id)).toBeUndefined();
+    // One a version holds that was never the next wait stays with its wait.
+    const held = pastSent(AFTER, "two_days", "week_own");
+    expect(pastOf(moved(held, "two_days", "start"), "two_days")).toBe("week_own");
   });
 
   it("reads its length through its setting", () => {
