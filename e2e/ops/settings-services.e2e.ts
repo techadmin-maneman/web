@@ -5,7 +5,7 @@
 //
 // The refusals are the API's own shape: invalid_request, with the fields it names (src/http/errors.ts).
 
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { changedBy, CONSUMABLES, fails, json, PACKAGES, PRICE_ROWS, SERVICES } from "./fixtures.ts";
@@ -71,6 +71,41 @@ test.describe("the consultation and the late fees", () => {
     await consultation.getByRole("button", { name: EDITING.save }).click();
     await expect(consultation.getByRole("alert")).toHaveText(packagesCopy.errors.valid_from);
     await expect(dialogBox(page, packagesCopy.price.amount)).toBeVisible();
+  });
+
+  test("says why a price to come could not be withdrawn, which stays, until it is", async ({ page }) => {
+    const toCome = "2027-10-01";
+    let refuses = true;
+    const services = () => ({
+      ...SERVICES,
+      services: SERVICES.services.map((service) =>
+        service.kind === "consultation" && refuses
+          ? {
+              ...service,
+              prices: [
+                ...service.prices.slice(0, 1).map((price) => ({ ...price, valid_from: toCome, in_force: false })),
+                ...service.prices,
+              ],
+            }
+          : service,
+      ),
+    });
+    await open(page, "/settings/services", {
+      "GET /api/services": (route: Route) => json(services())(route),
+      "POST /api/prices/withdraw": (route: Route) =>
+        refuses ? fails(503, "unavailable")(route) : json({ prices: PRICE_ROWS })(route),
+    });
+    const consultation = panel(page, settingsCopy.services.consultation);
+    const withdraw = consultation.getByRole("button", { name: packagesCopy.price.takeBack("Fri 1 Oct") });
+    await withdraw.click();
+    await expect(consultation.getByRole("alert")).toHaveText(packagesCopy.errors.unknown);
+    await expect(withdraw).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+
+    refuses = false;
+    await withdraw.click();
+    await expect(withdraw).toHaveCount(0);
+    await expect(consultation.getByRole("alert")).toHaveCount(0);
   });
 
   test("renames the consultation where it reads", async ({ page }) => {

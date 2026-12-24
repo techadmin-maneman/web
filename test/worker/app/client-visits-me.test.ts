@@ -6,7 +6,7 @@ import type { App } from "../../../src/http/context.ts";
 import { appFor, d1TripsOf, fakeDependencies, markDatabase, NOW, phaseOneLead, request } from "../helpers.ts";
 import { syntheticJpeg } from "../tryon-fixtures.ts";
 import { MOBILE, NAMES, type Visit, booked, done, PHOTOS, utc, cookie, signIn } from "./client-visits-fixtures.ts";
-import { aGenericFirstFit } from "../fixtures/index.ts";
+import { aCustomOrder, aGenericFirstFit, aHold } from "../fixtures/index.ts";
 import { recordUsageChoice } from "../../../src/domain/analytics/usage-choice.ts";
 
 /** The most round trips to D1 Home may wait on in turn. It waited on 17 when each read waited for the one before. */
@@ -280,6 +280,39 @@ describe("GET /api/me's prompt and invoice line", () => {
       prompt: null,
       invoice: null,
     });
+  });
+
+  // Home says so where either cannot be read (apps/app/src/home/ReadFailed.tsx).
+  it("says whether a held visit, or a custom order, waits to be paid for", async () => {
+    await seed([done("ap-done", "2026-09-10")]);
+    await signIn();
+    const toPay = async () => {
+      const me = await (
+        await get("/api/me")
+      ).json<{ first_fit_held: boolean; visit_held: boolean; custom_order_to_pay: boolean }>();
+      return [me.first_fit_held, me.visit_held, me.custom_order_to_pay];
+    };
+    expect(await toPay()).toEqual([false, false, false]);
+
+    const client = await env.DB.prepare("SELECT id FROM people WHERE mobile_e164 = ?1")
+      .bind(MOBILE)
+      .first<string>("id");
+    if (client === null) throw new Error("no client");
+    await aHold({
+      id: "hold-1",
+      person_id: client,
+      technician_id: "t-imran",
+      amount: 200_000,
+      amount_ex_gst: 190_476,
+      gst_percent: 5,
+      pay_by_link: 1,
+      payment_link_url: "https://rzp.io/i/held",
+    });
+    expect(await toPay()).toEqual([false, true, false]);
+
+    await aCustomOrder({ person_id: client, state: "awaiting_payment" });
+    await env.DB.prepare("UPDATE slot_holds SET confirmed_at = ?1 WHERE id = 'hold-1'").bind(NOW.toISOString()).run();
+    expect(await toPay()).toEqual([false, false, true]);
   });
 
   // The app waits on Home each time it opens, and each D1 read is a round trip to the database's region. The

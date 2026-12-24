@@ -122,8 +122,10 @@ export const home = {
     /** A fit whose price is net of the advance paid. */
     payBalance: (amount: string) => keptWhole(`Pay the balance, ${amount}, to confirm`),
     newTab: "opens in a new tab",
-    /** Where the held first fit cannot be read, over Try again. */
+    /** Where a held first fit cannot be read, over Try again. */
     failed: "Your first fit didn’t load.",
+    /** Any other held visit that cannot be read. */
+    failedVisit: "Your held visit didn’t load.",
     retrying: "Trying again",
   },
   /** A hair system made to their profile, as it comes to them (docs/decisions/0177-custom-orders-in-the-app.md). */
@@ -137,6 +139,8 @@ export const home = {
     arrived: "Your hair patch has arrived.",
     /** Beside it, until the visit it is fitted at is booked. */
     toBook: "We’ll message you to book your fitting.",
+    /** Where one still to pay for cannot be read, over Try again. */
+    failed: "Your hair patch order didn’t load.",
   },
   /**
    * Home's one prompt, and the invoice line beneath it (src/domain/clients/home-prompt.ts). Visits' record words the

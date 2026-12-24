@@ -127,6 +127,18 @@ function withChanging(notes: readonly Note[], changing: Changing | null): readon
   return notes.toSpliced(changing.at, 0, changing.note);
 }
 
+/** Taking a note off, and why the last one asked for stays. */
+function useTakeOff(clientId: string, onNotes: (notes: readonly Note[]) => void) {
+  const [refused, setRefused] = useState<Failure | null>(null);
+  const takeOff = async (note: string) => {
+    setRefused(null);
+    const answer = await clientsApi.takeOffStaffNote(clientId, note);
+    if (answer.ok) onNotes(answer.body.notes);
+    else setRefused(answer);
+  };
+  return { refused, takeOff };
+}
+
 /** The notes, the one being changed if any, and the box to add one. */
 function NoteList(props: {
   clientId: string;
@@ -148,10 +160,7 @@ function NoteList(props: {
     setChanging(null);
     return null;
   };
-  const takeOff = async (note: string) => {
-    const answer = await clientsApi.takeOffStaffNote(clientId, note);
-    if (answer.ok) onNotes(answer.body.notes);
-  };
+  const { refused, takeOff } = useTakeOff(clientId, onNotes);
   const close = () => {
     setChanging(null);
   };
@@ -190,6 +199,11 @@ function NoteList(props: {
           ),
         )}
       </ul>
+      {refused !== null && (
+        <div className={styles.addNote}>
+          <FormRefusal errors={copy.errors} failure={refused} boxes={[]} />
+        </div>
+      )}
       {props.adding && (
         <FormDrawer title={copy.formTitle} onClose={props.onCancel}>
           <AddNoteForm

@@ -309,6 +309,9 @@ test("the gate claims nothing until the WhatsApp code sent to the number is ente
   });
   await visit(page, "/try");
   await throughToGate(page);
+  await page.getByRole("button", { name: siteCopy.tryOn.gate.submit }).click();
+  const nameError = page.getByText(siteCopy.tryOn.gate.nameError);
+  const errorColour = await nameError.evaluate((line) => getComputedStyle(line).color);
   await page.getByLabel(siteCopy.tryOn.gate.name).fill("Test Visitor");
   await page.getByLabel(siteCopy.tryOn.gate.mobile).fill(MOBILE);
   await page.getByRole("button", { name: siteCopy.tryOn.gate.submit }).click();
@@ -317,6 +320,8 @@ test("the gate claims nothing until the WhatsApp code sent to the number is ente
   await page.getByLabel(siteCopy.numberCode.label).fill("111111");
   await page.getByRole("button", { name: siteCopy.tryOn.gate.confirm }).click();
   await expect(page.getByText("That code didn’t match. 4 tries left.")).toBeVisible();
+  // It looks like every other error at the gate.
+  await expect(page.getByText("That code didn’t match. 4 tries left.")).toHaveCSS("color", errorColour);
   expect(named(seen, "claim")).toHaveLength(0);
 
   await page.getByLabel(siteCopy.numberCode.label).fill(NUMBER_CODE);

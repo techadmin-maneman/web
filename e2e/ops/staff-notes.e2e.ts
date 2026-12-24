@@ -5,7 +5,7 @@
 import type { Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { CLIENT, json, type OpsReply } from "./fixtures.ts";
+import { CLIENT, fails, json, type OpsReply } from "./fixtures.ts";
 import { openClient } from "./clients-fixtures.ts";
 import { staffNotes } from "../../apps/ops/src/content/client-notes.ts";
 
@@ -67,4 +67,23 @@ test("writes a note on the client, changes it where it stands and takes it off, 
     { body: NOTE.body, replaces: null },
     { body: "Prefers early mornings.", replaces: NOTE.id },
   ]);
+});
+
+test("says why a note could not be taken off, which stays, until it is", async ({ page }) => {
+  let refuses = true;
+  await openClient(page, `/clients/${CLIENT.id}`, {
+    "GET /api/clients/{id}/notes": (route: Route) => json({ notes: refuses ? [NOTE] : [] })(route),
+    "POST /api/clients/{id}/notes/{note_id}/take-off": (route: Route) =>
+      refuses ? fails(503, "unavailable")(route) : json({ notes: [] })(route),
+  });
+  const strip = page.getByRole("region", { name: copy.title });
+  await strip.getByRole("button", { name: copy.takeOff }).click();
+  await expect(strip.getByRole("alert")).toBeVisible();
+  await expect(strip.getByRole("listitem")).toHaveText([new RegExp(`^${NOTE.body}`)]);
+  expect(await axeViolations(page)).toEqual([]);
+
+  refuses = false;
+  await strip.getByRole("button", { name: copy.takeOff }).click();
+  await expect(strip.getByRole("listitem")).toHaveCount(0);
+  await expect(strip.getByRole("alert")).toHaveCount(0);
 });

@@ -1,6 +1,6 @@
 // Settings · Packages (docs/decisions/0211-packages.md): each package's hair systems, service visit and replacement.
 
-import { FAILED, NOT_PERMITTED, OFFLINE } from "./common.ts";
+import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const packagesCopy = {
@@ -145,11 +145,17 @@ export const packagesCopy = {
     upcoming: (price: string, from: string) => keptWhole(`${price} from ${from}`),
     takeBack: (from: string) => keptWhole(`Withdraw the price from ${from}`),
     withdraw: "Withdraw",
+    /** Why one can be withdrawn no more: a colleague did already, or its day has come. */
+    notWithdrawn: {
+      not_found: "Already withdrawn. Here’s the latest.",
+      valid_from: "This price is in force now, so it can’t be withdrawn.",
+    },
     /** A price and the GST in it, which may break before the GST. */
     gstOf: (rupees: string, gst: number) =>
       gst === 0 ? keptWhole(rupees) : `${keptWhole(rupees)} ${keptWhole(`incl.\u00a0${String(gst)}% GST`)}`,
   },
   errors: {
+    unconfirmed: UNCONFIRMED,
     name: "Use 2 to 46 letters, digits, spaces and . , ' ( ) & + / -, a letter or digit first.",
     code: "Use small letters, digits and _, a letter first, up to 32.",
     description: "One line, up to 160 characters.",

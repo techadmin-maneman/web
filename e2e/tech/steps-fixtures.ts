@@ -1,7 +1,7 @@
 // What the technician's step tests share (steps*.e2e.ts): a time some minutes ago, a job started through to a step, the
 // writes it sent, the checklist's lines and what is drawn in gold.
 
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { capture, steps as stepWords, visit } from "../../apps/tech/src/content.ts";
 import { type Step } from "./fixtures.ts";
 import { type Fake } from "./fake-tech.ts";
@@ -80,3 +80,18 @@ export const holding = (product: string, label: string): Fake["kitHairSystems"] 
 
 /** A step's one action, in the bar at its foot: "Next: <the step after>", or the step's own words. */
 export const stepAction = (page: Page) => page.locator("main > div").last().getByRole("button");
+
+/** The colour the shared error line is drawn in where `line` stands, told apart from the words around it. */
+export async function errorColour(line: Locator): Promise<string> {
+  const [error, words] = await line.evaluate((element) => {
+    const around = element.parentElement ?? document.body;
+    const probe = document.createElement("p");
+    probe.style.color = "var(--status-error)";
+    around.append(probe);
+    const colours = [getComputedStyle(probe).color, getComputedStyle(around).color] as const;
+    probe.remove();
+    return colours;
+  });
+  expect(error).not.toBe(words);
+  return error;
+}

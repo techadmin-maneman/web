@@ -7474,6 +7474,10 @@ export interface components {
             } | null;
             /** @description True while a first fit ops booked for them waits on its payment link, which GET /api/me/held-bookings gives: the app offers no first fit beside it. */
             first_fit_held: boolean;
+            /** @description True while any visit ops booked for them waits on its payment link, a first fit among them. */
+            visit_held: boolean;
+            /** @description True while a custom order of theirs, which GET /api/me/custom-orders gives, waits for payment. */
+            custom_order_to_pay: boolean;
             /** @description Null when none; a partly done visit's while another visit is booked, a recall's never. */
             remake: components["schemas"]["Remake"] | null;
             /** @description A visit nobody was home for, while ops are still to decide it and nothing is booked since; null for none. */

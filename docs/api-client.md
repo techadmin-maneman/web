@@ -10659,6 +10659,14 @@ Request body:
       "type": "boolean",
       "description": "True while a first fit ops booked for them waits on its payment link, which GET /api/me/held-bookings gives: the app offers no first fit beside it."
     },
+    "visit_held": {
+      "type": "boolean",
+      "description": "True while any visit ops booked for them waits on its payment link, a first fit among them."
+    },
+    "custom_order_to_pay": {
+      "type": "boolean",
+      "description": "True while a custom order of theirs, which GET /api/me/custom-orders gives, waits for payment."
+    },
     "remake": {
       "anyOf": [
         {
@@ -11259,6 +11267,8 @@ Request body:
     "consulted",
     "being_booked",
     "first_fit_held",
+    "visit_held",
+    "custom_order_to_pay",
     "remake",
     "missed_visit",
     "payment_owed",

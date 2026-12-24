@@ -5,6 +5,7 @@
 import { GLYPHS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
+import { messageLook } from "@maneman/ui/InlineMessage";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { focusIfLost } from "@maneman/ui/arrival";
@@ -13,6 +14,7 @@ import { useCallback, useState } from "react";
 import { api, unreachable, type FinishAsk, type Job, type JobSummary } from "../api.ts";
 import { closeOut as copy, job as jobCopy } from "../content.ts";
 import { kindName } from "../lib/kind.ts";
+import { afterFailure, linkNotSent, NONE_FAILED } from "../lib/link-outcome.ts";
 import { wayTo } from "../lib/navigate.ts";
 import { sameHands } from "../store/db.ts";
 import { dropFinishAsk, keepFinishAsk } from "../store/finish-asks.ts";
@@ -24,30 +26,46 @@ const ASKS: readonly FinishAsk[] = ["tomorrow_morning", "tomorrow_evening", "ops
 
 /**
  * The link of a one visit, or of a demo changed into a service: paid, or sent and not paid, with Resend and what sending
- * it again came to; a changed demo's not made yet, with Send; one closed, as the job says or as sending it again found,
- * says so and offers neither.
+ * it again came to; a changed demo's not made yet, with Send; one the API said did not go, not sent; one closed, as
+ * the job says or as sending it again found, says so and offers neither.
  */
 export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["payment_link"]> }) {
   const [said, setSaid] = useState<{ readonly words: string; readonly time: number } | null>(null);
+  /** What the presses came to, and whether the last one had a link to send, or asked for one not made yet. */
+  const [tried, setTried] = useState({ sends: NONE_FAILED, made: false });
   const [foundClosed, setFoundClosed] = useState(false);
   const [madeNow, setMadeNow] = useState(false);
   const [busy, once] = useOneAtATime();
   const closed = link.closed || foundClosed;
+  // Paid, or made and sent by the API itself since the press that failed: what that press came to is no matter any more.
+  const settled = link.paid || (link.url !== null && !tried.made);
+  const sends = settled ? NONE_FAILED : tried.sends;
   const say = (words: string) => {
     setSaid((last) => ({ words, time: (last?.time ?? 0) + 1 }));
   };
+  const failed = (code: string, made: boolean) => {
+    setTried((was) => ({ sends: afterFailure(made && !was.made ? NONE_FAILED : was.sends, code), made }));
+  };
   const resend = () =>
     once(async () => {
+      const made = link.url !== null || madeNow;
       const answer = await api.resendLink(job.id);
       // A 429 and a 5xx count as unreachable too: what is said turns on the API's own code.
-      if (answer.ok) {
-        setFoundClosed(answer.body.outcome === "closed");
-        // "resent": the cron made the link after this page read the job, so it was made all the same.
-        if (answer.body.outcome === "sent" || answer.body.outcome === "resent") setMadeNow(true);
-        // An outcome this build does not know yet says what no outcome does, never nothing.
-        say((copy.payment.said as Partial<Record<string, string>>)[answer.body.outcome] ?? copy.payment.failed.unknown);
-      } else if (answer.code === "rate_limited") say(copy.payment.failed.rate_limited);
-      else say(answer.code === "offline" ? copy.payment.failed.offline : copy.payment.failed.unknown);
+      if (!answer.ok) {
+        failed(answer.code, made);
+        say((copy.payment.failed as Partial<Record<string, string>>)[answer.code] ?? copy.payment.failed.unknown);
+        return;
+      }
+      const { outcome } = answer.body;
+      // An outcome this build does not know yet says what no outcome does, never nothing.
+      const words = (copy.payment.said as Partial<Record<string, string>>)[outcome];
+      // Only a link made already is not texted, whether or not this page has read that it was.
+      if (linkNotSent(outcome)) failed(words === undefined ? "unknown" : outcome, made || outcome === "not_texted");
+      else setTried({ sends: NONE_FAILED, made: true });
+      setFoundClosed(outcome === "closed");
+      // "resent": the cron made the link after this page read the job, so it was made all the same.
+      if (outcome === "sent" || outcome === "resent") setMadeNow(true);
+      say(words ?? copy.payment.failed.unknown);
     });
   // Resend goes once sending it again finds the link closed, so the line saying so takes the keyboard it had: a new ref
   // then, which React calls with the line already there.
@@ -57,10 +75,14 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
     },
     [foundClosed],
   );
+  const last = tried.sends.wrong && settled ? null : said;
   // Opened closed already, it says what to do next too.
-  const told = said ?? (closed && !link.paid ? { words: copy.payment.said.closed, time: 0 } : null);
+  const told = last ?? (closed && !link.paid ? { words: copy.payment.said.closed, time: 0 } : null);
   const notMade = job.own_patch !== null && link.url === null && !madeNow;
-  const sent = notMade ? copy.payment.notMade : copy.payment.notPaid;
+  // One never sent before that may have gone just now claims neither.
+  const notYet = sends.unsure ? null : copy.payment.notMade;
+  const made = notMade ? notYet : copy.payment.notPaid;
+  const sent = sends.notSent && !(notMade && sends.unsure) ? copy.advance.notSent : made;
   const unpaid = closed ? copy.payment.closed : sent;
   const again = notMade ? copy.payment.send : copy.payment.resend;
   const state = link.paid ? copy.payment.paid : unpaid;
@@ -77,7 +99,7 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
       </div>
       {/* Here before anything is said, so a screen reader hears each answer; its words are new each time, so one the
           same as the last is heard too. */}
-      <p className={styles.said} role="status" ref={line}>
+      <p className={sends.wrong ? messageLook({ tone: "error" }) : styles.said} role="status" ref={line}>
         {told !== null && <span key={told.time}>{told.words}</span>}
       </p>
     </section>

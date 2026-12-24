@@ -2,7 +2,7 @@
 // many and the day beneath their neighbours where they have no column.
 
 import { expect, test } from "../support.ts";
-import { answer, json, type OpsReply } from "./fixtures.ts";
+import { answer, fails, json, type OpsReply } from "./fixtures.ts";
 import { expectTableFits } from "./table-fits.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
 
@@ -55,4 +55,22 @@ test("names one who has given no name by their number, and finds it however it i
     await expect(rows.getByRole("rowheader")).toContainText("+91 98100 07723", { useInnerText: true });
   }
   await expect(rows.getByRole("button", { name: copy.approveLabel("+91 98100 07723") })).toBeVisible();
+});
+
+test("brings why one could not be approved into view, whole, from far down the list", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const many = Array.from({ length: 20 }, (_, at) => ({
+    ...WAITING,
+    id: `a4000000-0000-4000-8000-0000000001${String(at).padStart(2, "0")}`,
+  }));
+  await answer(page, {
+    "GET /api/remedies": json({ ...REMEDIES, remedies: many }),
+    "POST /api/remedies/{id}/approve": fails(503, "unavailable"),
+  });
+  await page.goto("/settings/remedies");
+  await page
+    .getByRole("button", { name: copy.approveLabel(WAITING.person.name) })
+    .last()
+    .click();
+  await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
 });
