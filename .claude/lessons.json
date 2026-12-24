@@ -6007,10 +6007,23 @@
     "india-day"
    ],
    "check": "automated",
-   "text": "Holding a message until morning holds every step behind it, so a visit's own reminder may never go. Keep one from the night only where nobody just did anything: a call that rang nobody led to it, let go or refused at any hour. Never into the day of the visit ahead. Test the shipped flow with a step added, not a flow of two steps.",
-   "source": "Audits of 82aa15c72 and 0e753cad7 (WhatsApp flows 7)",
+   "text": "Never hold a flow's message until morning: it holds every step behind it, and a visit's own reminder or a nudge good for that day alone is then never sent. Test a change to when a step goes in the shipped flows with a step added, not in a flow of two steps.",
+   "source": "Audits of 82aa15c72, 0e753cad7 and 6d35c5896 (WhatsApp flows 7)",
    "added": "2026-12-24",
    "ref": "test/worker/flows/made-at-night.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M541",
+   "class": "form",
+   "triggers": [
+    "form"
+   ],
+   "check": "automated",
+   "text": "Whether an earlier press landed is judged by what the server holds, field by field and in its place, never by which press came last. Test it with the answer and the read after it both lost, then something changed.",
+   "source": "Fifth review of 6d35c5896 (WhatsApp flows 7)",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-flow-add-drawers.test.ts",
    "automate": "test"
   }
  ]

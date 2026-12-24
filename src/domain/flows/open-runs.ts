@@ -6,7 +6,7 @@ import { hasNumberSql } from "../../lib/mobile.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import type { Answers } from "../../policy/calls.ts";
 import type { Span } from "../../policy/flow-times.ts";
-import type { FlowFact, RunNow, Settled } from "../../policy/flow-walk.ts";
+import type { FlowFact, RunNow } from "../../policy/flow-walk.ts";
 import { mayBeCalledSql } from "../messages/call-stops.ts";
 import { reminderHourCame } from "../cities/city-rules.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
@@ -73,16 +73,12 @@ interface DoneStep {
   readonly state: "waiting" | "done";
   readonly result: string | null;
   readonly at: string;
-  /** Whether it was settled as of the end of its time, as one whose time runs out is. */
-  readonly ran_out: 0 | 1 | null;
 }
 
 function runOf(row: Row, reads: RunReads): OpenRun {
   const steps = JSON.parse(text(row, "steps")) as DoneStep[];
-  const done = new Map<string, Settled>(
-    steps.flatMap(({ step, result, at, ran_out }) =>
-      result === null ? [] : [[step, { result, at: new Date(at), ranOut: ran_out === 1 }] as const],
-    ),
+  const done = new Map(
+    steps.flatMap(({ step, result, at }) => (result === null ? [] : [[step, { result, at: new Date(at) }] as const])),
   );
   const knownAt = dateOf(row.known_at);
   const { known, moment } = reads;
@@ -243,8 +239,7 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
       `SELECT r.id, ${versionOf("r")} AS version, r.event, r.person_id, ${stepOf("r")} AS step, ${leftOf("r")} AS step_left, r.subject_kind, r.moment_at, r.started_at,
          ${reads.about ?? "r.subject_id"} AS about, ${reads.moment.sql ?? "r.moment_at"} AS moment,
          ${reads.since ?? "NULL"} AS since, ${known?.result ?? "NULL"} AS known_result, ${known?.at ?? "NULL"} AS known_at,
-         (SELECT json_group_array(json_object('step', d.step, 'state', d.state, 'result', d.result, 'at', d.at,
-           'ran_out', d.at IN (d.due_at, d.place_by)))
+         (SELECT json_group_array(json_object('step', d.step, 'state', d.state, 'result', d.result, 'at', d.at))
            FROM flow_steps_done d WHERE d.run_id = r.id) AS steps,
          (SELECT json_group_object(c.flow_step, json(c.answers)) FROM calls c
            WHERE c.flow_run_id = r.id AND c.answers IS NOT NULL) AS answers,

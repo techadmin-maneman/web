@@ -59,14 +59,6 @@ export const NOTHING_CAME = "nothing_came";
 /** Asked by the message itself, last, so a branch on one is walked as though they had agreed. */
 const CONSENTS: ReadonlySet<FlowFact> = new Set<FlowFact>(["agreed_to_launches", "agreed_to_visits"]);
 
-/** What a step came to. */
-export interface Settled {
-  readonly result: string;
-  readonly at: Date;
-  /** Whether its time ran out before anything came of it. */
-  readonly ranOut?: boolean;
-}
-
 export interface RunNow {
   readonly event: (typeof FLOW_EVENTS)[number];
   /** The instants its waits count from, by name. */
@@ -74,7 +66,7 @@ export interface RunNow {
   /** When what it is about was there, for a wait whose time had come before. */
   readonly since: Date | null;
   readonly facts: ReadonlySet<FlowFact>;
-  readonly done: ReadonlyMap<string, Settled>;
+  readonly done: ReadonlyMap<string, { readonly result: string; readonly at: Date }>;
   /** The steps begun whose result is not in. */
   readonly waiting: ReadonlySet<string>;
   /** What the calls found out, by step. */

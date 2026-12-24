@@ -15,7 +15,6 @@ import {
   type Wait,
   type Walkable,
 } from "../../policy/flow-walk.ts";
-import { isKeptForDay } from "../../policy/flow-night.ts";
 import { countsFromStep, holdsPlace, mayReturn, settle, type Place } from "../../policy/flow-place.ts";
 import { aheadOf } from "../../policy/flow-place-by.ts";
 import type { FlowDefinition, FlowStep } from "../../policy/flows.ts";
@@ -199,13 +198,9 @@ interface Looked extends Pick<ReturnType<typeof walk>, "open" | "gone" | "stands
 /** What is open for a run and where it comes to stand, as its version is run; one not looked at yet begins at `from`. */
 function lookAt(version: Version, run: RunNow, place: Place & { readonly from: string | undefined }, at: Pass): Looked {
   const { from } = place;
-  const mayGo = (open: Looked["open"]) => open.filter((each) => !isKeptForDay(version, each.step, run, at));
-  if (!holdsPlace(version)) {
-    const walked = walk(version, run, at, from);
-    return { ...walked, open: mayGo(walked.open), left: null, passed: [] };
-  }
+  if (!holdsPlace(version)) return { ...walk(version, run, at, from), left: null, passed: [] };
   const { step, left, open, ...rest } = settle(version, run, { ...place, step: place.step ?? from ?? null }, at);
-  return { ...rest, open: mayGo(open === null ? [] : [open]), standsAt: step, left };
+  return { ...rest, open: open === null ? [] : [open], standsAt: step, left };
 }
 
 /** Walks each run, does what is open after what `serves` names, and writes it. It answers the messages, for the queue. */
