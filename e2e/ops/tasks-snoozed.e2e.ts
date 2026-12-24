@@ -22,7 +22,7 @@ const AWAKE: Board = TASKS;
 const SNOOZED: Board = {
   ...TASKS,
   groups: [{ ...group, count: rest.length, tasks: rest }, ...TASKS.groups.slice(1)].filter((each) => each.count > 0),
-  snoozed: [{ group: group.group, task: asleep, until: UNTIL, snoozed_by: "asha.rao@maneman.test" }],
+  snoozed: [{ group: group.group, task: asleep, until: UNTIL, snoozed_by: "kavya.rao@maneman.test" }],
 };
 
 const tab = (page: Page, count: number) => page.getByRole("button", { name: views.snoozed(count) });
@@ -44,7 +44,7 @@ test("lists the snoozed tasks with when each comes back and who snoozed it, and 
   const line = panel(page).getByRole("row").filter({ hasText: WHO });
   await expect(line).toContainText(opsCopy.tasks.groups[group.group]);
   await expect(line).toContainText(`${copy.tomorrow}, 10 am`);
-  await expect(line).toContainText("Asha Rao");
+  await expect(line).toContainText("Kavya");
   expect(await axeViolations(page)).toEqual([]);
 
   await line.getByRole("button", { name: copy.unsnooze }).click();
