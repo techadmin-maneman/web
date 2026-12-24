@@ -227,6 +227,11 @@ export function keptLibrary({ items = ALL, mayAdd = true, seesPrices = true } = 
       const item = now.find((each) => each.id === id);
       if (item !== undefined) put(withFile(item, ARJUN, "arjuns-words.txt", text));
     },
+    /** Arjun moves a price file into a role everybody reads, while somebody has it open. */
+    openedByArjun: (id: string) => {
+      const item = now.find((each) => each.id === id);
+      if (item !== undefined) put({ ...item, role: "knowledge" });
+    },
     /** A kind of call takes an item up, while somebody has it open. */
     pickedByAKind: (id: string) => {
       const item = now.find((each) => each.id === id);

@@ -129,6 +129,18 @@ describe("a change of an item that moved on since it was read", () => {
     expect(writes).toHaveLength(1);
   });
 
+  it.each(["put in", "gone back to"])("is not sent where a price list is %s as the item leaves Prices", async (act) => {
+    const read: Item = { ...READ, role: "prices" };
+    held = read;
+    meanwhile({ role: "knowledge" });
+    const write = (over: string) =>
+      act === "put in"
+        ? libraryApi.replace(READ.id, { file: uploadId(1), text: "Twelve coins.", revision: over })
+        : libraryApi.goBack(READ.id, over, 1);
+    expect(await sendOver(read, { write })).toMatchObject({ ok: false, first: { what: "opened" }, now: held });
+    expect(writes).toHaveLength(1);
+  });
+
   it("says it is a price file now to whoever may not see prices, and shows none of it", async () => {
     meanwhile({ role: "prices", hidden: true, mine: false, text: null, versions: [] });
     next = [() => refusal(403, "not_permitted")];

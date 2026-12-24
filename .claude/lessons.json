@@ -6494,6 +6494,20 @@
    "added": "2026-12-24",
    "ref": "e2e/ops/library.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M577",
+   "class": "access",
+   "triggers": [
+    "form",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a change sent again by itself over a newer revision stops where that revision lets more people read what is sent: the person is told first",
+   "source": "PR 49, its second audit",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-library-changes.test.ts",
+   "automate": "test"
   }
  ]
 }

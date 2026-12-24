@@ -296,6 +296,20 @@ test("shows who replaced a file first, and puts this one in only once theirs is 
 test("says an item is still right only of the text it showed", async ({ page }) => {
   const library = await openLibrary(page);
   const drawer = await openItem(page, PRICES.name);
+test("puts a new price list in an item moved out of Prices only once that is said", async ({ page }) => {
+  const library = await openLibrary(page);
+  await button(await openItem(page, PRICES.name), copy.replace.button).click();
+  const drawer = page.getByRole("dialog", { name: copy.replace.title, exact: true });
+  await choose(drawer, "prices-2.txt", "Every size: say the technician tells them.");
+  library.openedByArjun(PRICES.id);
+  await button(drawer, copy.replace.button).click();
+  await expect(drawer.getByRole("alert")).toHaveText(copy.first.opened);
+  await expect(page.getByText(copy.replace.done)).toBeHidden();
+  expect(await axeViolations(page)).toEqual([]);
+  await button(drawer, copy.replace.button).click();
+  await expect(page.getByText(copy.replace.done)).toBeVisible();
+});
+
   await expect(drawer.getByText(copy.due)).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
   library.replacedByArjun(PRICES.id, "Every size: ask.");

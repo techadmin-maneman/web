@@ -14,6 +14,8 @@ export type CameFirst =
   | { readonly what: "replaced"; readonly by: string; readonly at: string }
   /** It was given the role Prices, which the reader may not see. */
   | { readonly what: "prices" }
+  /** It was a price file, and is one no more: what was meant for few eyes would be read by many. */
+  | { readonly what: "opened" }
   /** The name or the role this would change is not as it was read; who did it is not told. */
   | { readonly what: "changed" };
 
@@ -41,6 +43,7 @@ const inUse = (item: Item) => item.versions.find((version) => version.in_use);
 function cameFirst(read: Item, now: Item, sets?: "name" | "role"): CameFirst | null {
   if (now.retired !== null && read.retired === null) return { what: "retired", by: now.retired.by };
   if (now.hidden) return { what: "prices" };
+  if (read.role === "prices" && now.role !== "prices") return { what: "opened" };
   const current = inUse(now);
   if (current !== undefined && current.version !== inUse(read)?.version) {
     return { what: "replaced", by: current.set.by ?? "", at: current.set.at };
@@ -74,6 +77,7 @@ export function saysFirst(first: CameFirst, today: string, then: string = copy.f
     case "replaced":
       return `${keptWhole(copy.first.replaced(whoDid(first.by), first.at, today))} ${then}`;
     case "prices":
+    case "opened":
     case "changed":
       return copy.first[first.what];
   }

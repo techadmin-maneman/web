@@ -162,6 +162,7 @@ export const library = {
     busy: "That’s as many files as one day takes. Replace it tomorrow.",
     offline: OFFLINE,
     unconfirmed: UNCONFIRMED,
+    opened: "It isn’t a price file any more. Everyone who sees the library can read it.",
     unknown: FAILED,
   } as Readonly<Record<string, string | undefined>>,
 };
