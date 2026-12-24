@@ -6355,6 +6355,71 @@
    "added": "2026-12-24",
    "ref": "test/dom/tech-link-not-sent.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M567",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a part that says it stands on navy paints the navy itself, every wearer of that look says so, and a card inside it says it is white again: else words are white on white",
+   "source": "PR 62 round 1 on 03207ad08 (logic, ui)",
+   "added": "2026-12-24",
+   "ref": "test/node/front-ends/navy-grounds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M568",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a focus ring drawn as a shadow is lost on a part with a shadow of its own at rest: that part draws the ring as an outline too",
+   "source": "PR 62 round 1 on 03207ad08 (logic)",
+   "added": "2026-12-24",
+   "ref": "test/node/front-ends/focus-ring.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M569",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a rule that hands a box's round corners to its last child leaves a button or a field there its own four corners",
+   "source": "PR 62 round 1 on 03207ad08 (logic)",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/corners.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M570",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a colour role given a new value changes what every user of it says: each user is read again, and one that means wrong, taken back or beyond mending keeps red",
+   "source": "PR 62 round 1 on 03207ad08 (logic)",
+   "added": "2026-12-24",
+   "ref": "test/node/apps/ops/ops-late-is-red.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M571",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a control's height is its surface's setting: a screen's own override of it survives a change to the setting unseen",
+   "source": "PR 62 round 1 on 03207ad08 (the master's audit)",
+   "added": "2026-12-24",
+   "ref": "test/node/architecture/one-look.test.ts",
+   "automate": "test"
   }
  ]
 }
