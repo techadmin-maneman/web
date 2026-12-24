@@ -181,7 +181,9 @@ function FlowRecord({ flow, reread }: { flow: Flow; reread: () => Promise<void> 
         ],
         facts: [
           ...(view === null ? [] : [flowReaches(view.definition.steps)]),
-          ...(flow.in_it === null ? [] : [flows.inItNow(flow.in_it, flow.on_older)]),
+          ...(flow.in_it === null
+            ? []
+            : [flow.nobody_yet ? flows.nobodyYet : flows.inItNow(flow.in_it, flow.on_older)]),
           ...(flow.locked || published === null ? [] : [flows.published(published)]),
         ],
       };

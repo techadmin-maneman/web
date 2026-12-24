@@ -511,6 +511,8 @@ export const flows = {
     refused: "New words refused by WhatsApp",
     unreadable: "New words can’t be read",
   },
+  /** Of one ops published that nobody has come to since. */
+  nobodyYet: "Nobody in it yet",
   inItNow: (clients: number, older: number) =>
     `${counted(clients, "client", "clients")} in it now${older === 0 ? "" : `, ${String(older)} on an older version`}`,
   inItShort: (clients: number) => `${String(clients)} in it now`,

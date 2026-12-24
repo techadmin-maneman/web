@@ -231,6 +231,8 @@ export interface FlowInFull extends Flow {
   readonly waiting: Readonly<Record<string, number>>;
   /** Of those, how many stand at a call that waits for Growth to say whether their number may be rung. */
   readonly awaiting_yes: Readonly<Record<string, number>>;
+  /** Whether nobody has come to it since it was first published; false for one a release brought, which cannot tell. */
+  readonly nobody_yet: boolean;
   /** How many clients are still on a version before the one in force, which they finish on. */
   readonly on_older: number;
   /** What the messages of the version in force and of the draft say now. */
@@ -262,11 +264,11 @@ export async function flowInFull(
 ): Promise<FlowInFull | null> {
   const rows = db
     .prepare(
-      `SELECT ${FIELDS} FROM flows f LEFT JOIN flow_versions v ON v.flow_id = f.id
-       WHERE f.id = ?1 ORDER BY v.version DESC`,
+      `SELECT ${FIELDS}, EXISTS (SELECT 1 FROM flow_runs WHERE flow_id = ?1) AS has_run
+       FROM flows f LEFT JOIN flow_versions v ON v.flow_id = f.id WHERE f.id = ?1 ORDER BY v.version DESC`,
     )
     .bind(id)
-    .all<FlowRow>();
+    .all<FlowRow & { readonly has_run: number }>();
   const open = db
     .prepare(
       `SELECT r.person_id, r.subject_id, ${stepOf("r")} AS step, ${runVersionOf("r")} AS version,
@@ -307,9 +309,11 @@ export async function flowInFull(
     opens: valueOf({ setting: "promotion_hours", key: "opens" }) ?? PROMOTION_TIMES.opens,
     closes: valueOf({ setting: "promotion_hours", key: "closes" }) ?? PROMOTION_TIMES.closes,
   };
+  const inIt = clientsIn(first, flow, [...runs.results, ...coming]);
   return {
     ...flow,
-    in_it: clientsIn(first, flow, [...runs.results, ...coming]),
+    in_it: inIt,
+    nobody_yet: flow.made && inIt === 0 && first.has_run === 0,
     on_older: clientsIn(first, flow, older) ?? 0,
     links: linksNow(flow.versions, valueOf),
     reminder_hour: valueOf({ setting: "reminder_hour" }),

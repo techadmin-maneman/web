@@ -26,6 +26,7 @@ import { startRows as copy } from "../content/flow-making.ts";
 import { flowPage } from "../content/flows.ts";
 import { useIsPhone } from "../lib/media.ts";
 import list from "../lib/moves.module.css";
+import { useListKeyboard } from "../lib/useListKeyboard.ts";
 import { fallLine } from "./drawer-words.ts";
 import type { Editing } from "./editing.ts";
 import { FindStart, FindStartInRow, NO_START, startChosen, type StartDraft } from "./FindStart.tsx";
@@ -248,6 +249,7 @@ function Starts({ page, flows }: StartsProps) {
   const { starts } = flow.definition;
   const [refused, setRefused] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
+  const keyboard = useListKeyboard<HTMLOListElement>(busy);
   const mayRemove = editing !== null && starts.length > 1;
   const remove = (at: number) =>
     once(async () => {
@@ -258,12 +260,12 @@ function Starts({ page, flows }: StartsProps) {
     });
   return (
     <>
-      <ol className={styles.items}>
+      <ol {...keyboard} className={styles.items}>
         {starts.map(({ event }, at) => (
           <li key={event} className={mayRemove ? list.item : undefined}>
             <StartRow page={page} flows={flows} at={at} />
             {mayRemove && (
-              <span className={list.moves}>
+              <span className={list.moves} data-moves="">
                 <IconButton
                   className={list.move}
                   d={ICONS.cross}

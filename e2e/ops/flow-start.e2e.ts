@@ -32,6 +32,7 @@ const made = (changed: Partial<Kept["definition"]> = {}): Flow => ({
   on: false,
   made: true,
   in_it: null,
+  waiting: {},
   version: null,
   mark: "mark-1",
   campaign_links: [LINK],
@@ -128,6 +129,7 @@ test("adds a start, offering none it has, and takes one out", async ({ page }) =
   await expect(drawer).toContainText(copy.orWhen);
   await button(drawer, copy.remove("A demo is done")).click();
   await expect(button(drawer, copy.remove("A visit is cancelled"))).toHaveCount(0);
+  await expect(change(drawer, copy.when)).toBeFocused();
   const cancelled = { event: "visit_cancelled", often: "every_time" };
   expect(startsOf(sent)).toEqual([[...definition.starts, cancelled], [cancelled]]);
 });

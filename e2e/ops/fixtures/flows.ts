@@ -112,6 +112,7 @@ export const AFTER_THE_DEMO: Flow = {
   locked: false,
   problems: [],
   in_it: 6,
+  nobody_yet: false,
   on_older: 0,
   calls_to_approve: [],
   mark: "mark-1",

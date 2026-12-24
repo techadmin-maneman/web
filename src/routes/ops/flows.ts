@@ -139,6 +139,9 @@ export const FlowSchema = z
     awaiting_yes: z.record(z.string(), z.number().int()).openapi({
       description: "Of those, how many stand at a call that waits for Growth to say whether their number may be rung.",
     }),
+    nobody_yet: z.boolean().openapi({
+      description: "Whether ops made it, it is published, and nobody has come to it since.",
+    }),
     on_older: z.number().int().openapi({
       description: "How many clients are still on a version before the one in force, which they finish on.",
     }),

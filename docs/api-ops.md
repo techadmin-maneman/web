@@ -75884,6 +75884,10 @@ Request body:
       },
       "description": "Of those, how many stand at a call that waits for Growth to say whether their number may be rung."
     },
+    "nobody_yet": {
+      "type": "boolean",
+      "description": "Whether ops made it, it is published, and nobody has come to it since."
+    },
     "on_older": {
       "type": "integer",
       "description": "How many clients are still on a version before the one in force, which they finish on."
@@ -75931,6 +75935,7 @@ Request body:
     "campaign_links",
     "waiting",
     "awaiting_yes",
+    "nobody_yet",
     "on_older",
     "mark",
     "draft_state"

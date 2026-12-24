@@ -634,6 +634,23 @@ describe("promotional messages of the flows", () => {
 });
 
 describe("a flow ops made, on its page", () => {
+  it("says nobody has come to it yet only until somebody has, though they have left it since", async () => {
+    await aFlow();
+    const page = async (id: string, now = NOW) => {
+      const flow = await flowInFull(env.DB, id, { now, log: createLogger() });
+      return [flow?.in_it, flow?.nobody_yet];
+    };
+    expect(await page("new-lead")).toEqual([0, true]);
+    // One a release brought was gone through before anything of who was in it was kept.
+    expect(await page("after")).toEqual([0, false]);
+    await leadAt(ONE, later(-1));
+    await looks();
+    expect(await page("new-lead")).toEqual([1, false]);
+    const tomorrow = later(24 * 60 + 1);
+    await looks(tomorrow);
+    expect(await page("new-lead", tomorrow)).toEqual([0, false]);
+  });
+
   it("counts who is in it, and nobody where nobody is", async () => {
     await aFlow();
     const page = async () => {

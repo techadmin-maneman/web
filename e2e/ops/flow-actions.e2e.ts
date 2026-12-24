@@ -22,10 +22,16 @@ const NEW: Flow = {
   on: false,
   made: true,
   in_it: null,
+  waiting: {},
   version: null,
   mark: "mark-1",
   versions: [{ ...version, published_at: null }],
   draft_state: { changes: [], faults: [], edited_by: null, edited_at: null },
+};
+/** The same as its first publish leaves it. */
+const JUST_ON: Flow = {
+  ...NEW,
+  ...{ on: true, in_it: 0, nobody_yet: true, version: 1, versions: [version], draft_state: null },
 };
 
 const [AFTER_LISTED] = FLOWS.flows;
@@ -68,11 +74,15 @@ const keeps =
     return reply(route);
   };
 
+/** A first publish, which `reply` answers; the page then reads the flow as it is live. */
+const firstPublished = (sent: unknown[], reply = json({ flow: JUST_ON })): Answers => ({
+  "GET /api/flows/{id}": (route) => json({ flow: sent.length === 0 ? NEW : JUST_ON })(route),
+  "POST /api/flows/{id}/publish": keeps(sent, reply),
+});
+
 test("asks of the other flow with its start before the first publish, and sends both as one", async ({ page }) => {
   const sent: unknown[] = [];
-  await open(page, NEW, {
-    "POST /api/flows/{id}/publish": keeps(sent, json({ flow: { ...NEW, version: 1, on: true } })),
-  });
+  await open(page, NEW, firstPublished(sent));
   await expect(button(page, words.turn.on)).toHaveCount(0);
   await expect(button(page, words.discard.button)).toHaveCount(0);
   await button(page, words.publish.button).click();
@@ -88,6 +98,9 @@ test("asks of the other flow with its start before the first publish, and sends 
   expect(await axeViolations(page)).toEqual([]);
   await drawer.getByRole("button", { name: words.publish.yes, exact: true }).click();
   await expect(page.getByText("Published. After the demo is off.", { exact: true })).toBeVisible();
+  await expect(page.getByText(list.status.unpublished)).toHaveCount(0);
+  await expect(page.getByText(list.nobodyYet, { exact: true })).toBeVisible();
+  await expect(page.getByText(list.inItNow(0, 0))).toHaveCount(0);
   expect(sent).toEqual([{ based_on: "mark-1", others: { after: "off" } }]);
 });
 
@@ -99,9 +112,9 @@ test("goes to the first flow not chosen, and holds what was chosen while it is s
   const { promise: held, resolve: answer } = Promise.withResolvers<undefined>();
   await open(page, NEW, {
     "GET /api/flows": json({ flows: beside }),
-    "POST /api/flows/{id}/publish": keeps(sent, async (route) => {
+    ...firstPublished(sent, async (route) => {
       await held;
-      await json({ flow: { ...NEW, version: 1, on: true } })(route);
+      await json({ flow: JUST_ON })(route);
     }),
   });
   await button(page, words.publish.button).click();
@@ -170,8 +183,9 @@ test("asks of a flow that came to start then too while the drawer stood open", a
   const sent: unknown[] = [];
   await open(page, NEW, {
     "GET /api/flows": (route) => json(sent.length === 0 ? { flows: [] } : FLOWS)(route),
+    "GET /api/flows/{id}": (route) => json({ flow: sent.length < 2 ? NEW : JUST_ON })(route),
     "POST /api/flows/{id}/publish": keeps(sent, (route) =>
-      sent.length === 1 ? fails(409, "shares_start")(route) : json({ flow: { ...NEW, version: 1, on: true } })(route),
+      sent.length === 1 ? fails(409, "shares_start")(route) : json({ flow: JUST_ON })(route),
     ),
   });
   await button(page, words.publish.button).click();
@@ -186,8 +200,9 @@ test("asks of a flow that came to start then too while the drawer stood open", a
 
 test("asks of the other flow at Switch on only once the server says one starts then too", async ({ page }) => {
   const sent: unknown[] = [];
-  const off: Flow = { ...OPEN, id: "second_look", name: "Second look", made: true, on: false, in_it: 0 };
+  const off: Flow = { ...JUST_ON, on: false, nobody_yet: false };
   await open(page, off, {
+    "GET /api/flows/{id}": (route) => json({ flow: { ...off, on: sent.length > 1 } })(route),
     "POST /api/flows/{id}/switch": keeps(sent, (route) =>
       sent.length === 1 ? fails(409, "shares_start")(route) : json({ flow: { ...off, on: true } })(route),
     ),
