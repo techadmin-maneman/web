@@ -10,7 +10,7 @@
     align-items: center;
     min-height: var(--badge-height);
     padding: 0 var(--sp-8);
-    border-radius: var(--badge-radius);
+    border-radius: var(--radius-pill);
     font-size: var(--badge-text);
     font-weight: var(--weight-medium);
     line-height: var(--lh-130);

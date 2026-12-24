@@ -13,6 +13,7 @@
     padding: var(--sp-24) var(--sp-20) calc(var(--sp-24) + env(safe-area-inset-bottom));
     overflow-y: auto;
     border-top: var(--hairline) solid var(--ink-line);
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     background: var(--ink-deep);
     color: var(--paper);
   }

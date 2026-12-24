@@ -526,6 +526,7 @@
     max-width: var(--box-text-max);
     padding: var(--sp-20);
     border: var(--hairline) dashed var(--ui-line-control);
+    border-radius: var(--radius-card);
     background: var(--ui-ground);
     font-size: var(--fs-14);
     color: var(--ui-text-muted);
@@ -546,6 +547,7 @@
     margin-right: var(--sp-12);
     padding: 0 var(--sp-16);
     border: var(--hairline) solid var(--ui-strong);
+    border-radius: var(--radius-control);
     background: transparent;
     color: var(--ui-text);
     font: inherit;

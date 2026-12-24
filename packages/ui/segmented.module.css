@@ -51,6 +51,7 @@
   .count {
     min-width: var(--sp-20);
     padding: 0 var(--sp-4);
+    border-radius: var(--radius-pill);
     background: var(--segmented-count);
     color: var(--segmented-count-text);
     font-size: var(--fs-13);

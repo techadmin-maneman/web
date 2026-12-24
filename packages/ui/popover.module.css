@@ -63,6 +63,7 @@
   .count {
     min-width: var(--sp-20);
     padding: 0 var(--sp-4);
+    border-radius: var(--radius-pill);
     background: var(--ui-strong);
     color: var(--ui-on-strong);
     font-size: var(--fs-13);
@@ -187,6 +188,7 @@
     min-height: var(--small-height);
     padding: 0 var(--sp-12);
     border: 0;
+    border-radius: var(--radius-inner);
     background: none;
     font: inherit;
     font-size: var(--fs-14);

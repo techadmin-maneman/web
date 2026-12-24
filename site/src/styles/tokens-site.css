@@ -202,7 +202,6 @@
   --compare-knob: var(--site-on-navy);
   --compare-knob-edge: var(--site-line);
   --compare-knob-text: var(--site-navy);
-  --compare-knob-radius: 0;
 }
 
 /*

@@ -112,6 +112,7 @@
     width: fit-content;
     margin: 0 auto;
     padding: var(--sp-8) var(--sp-12);
+    border-radius: var(--radius-control);
     background: var(--sheet-scrim);
     font-size: var(--fs-14);
     line-height: var(--lh-145);
@@ -163,6 +164,7 @@
     position: absolute;
     top: calc(var(--sp-8) + var(--sp-2) + env(safe-area-inset-top));
     left: calc(var(--sp-8) + var(--sp-2));
+    border-radius: var(--radius-control);
     background: var(--sheet-scrim);
     color: var(--on-ink);
   }
@@ -177,6 +179,7 @@
     height: var(--tap-row);
     padding: 0;
     border: var(--sp-4) solid var(--on-ink);
+    border-radius: 50%;
     background: var(--on-ink);
     box-shadow: inset 0 0 0 var(--sp-4) var(--ink-night);
     cursor: pointer;

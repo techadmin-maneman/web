@@ -151,7 +151,6 @@
   /* A consultation and fit in one visit: the first fit's ink, on the light blue edge that sets it apart. */
   --visit-one-visit-edge: var(--console-dark-blue);
   /* A person's initials: a circle in Plex's semibold on the chosen tint, 30 px in a list and 52 px heading a page. */
-  --initials-radius: 50%;
   --initials-ground: var(--console-sel);
   --initials-text: var(--ink);
   --initials-font: var(--font-plex);
@@ -165,7 +164,6 @@
   --progress-line: var(--sp-4);
   --progress-done: var(--ui-accent);
   --progress-todo: var(--ui-line);
-  --progress-radius: var(--sp-2);
   --progress-name-size: var(--ops-caption);
   /* A panel's figures: the name first in 12 px, then the figure in Plex's semibold at 18 px. */
   --figure-direction: column;
@@ -190,7 +188,6 @@
   --empty-ring-ink: var(--navy-900);
   /* A meter, as the redesign's: 6 px, its ends rounded, on the faint line, in navy, the brass where it is behind. */
   --meter-height: calc(var(--sp-4) + var(--sp-2));
-  --meter-radius: calc(var(--meter-height) / 2);
   --meter-track: var(--console-line-2);
   --meter-fill: var(--navy-900);
   --meter-accent: var(--brass);
@@ -198,7 +195,6 @@
   /* A state's badge is a pill 22 px high, its words 12 px after a dot in its colour. */
   --badge-height: calc(var(--sp-20) + var(--sp-2));
   --badge-text: var(--ops-caption);
-  --badge-radius: var(--radius-pill);
   --badge-dot: calc(var(--sp-4) + var(--sp-2));
   --badge-dot-gap: var(--sp-4);
   --ui-ground: var(--console-canvas);

@@ -186,7 +186,7 @@
 
   /* A pill, as wide as its figure, in its own colour. */
   .urgent {
-    border-radius: calc(var(--sp-20) / 2);
+    border-radius: var(--radius-pill);
     background: var(--nav-urgent-ground);
     color: var(--nav-urgent-text);
     font-weight: var(--weight-semibold);

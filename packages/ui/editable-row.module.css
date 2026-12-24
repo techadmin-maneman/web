@@ -221,7 +221,7 @@
     width: min(var(--drawer-width), calc(100% - 2 * var(--sp-16)));
     padding: var(--sp-20);
     border: var(--hairline) solid var(--ui-line);
-    border-radius: var(--radius-card);
+    border-radius: var(--radius-sheet);
     background: var(--ui-raised);
     color: var(--ui-text);
   }

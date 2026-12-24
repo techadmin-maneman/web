@@ -40,7 +40,7 @@
     bottom: var(--sp-8);
     left: var(--sp-8);
     padding: var(--sp-2) var(--sp-8);
-    border-radius: var(--sp-24);
+    border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--ink-night) 78%, transparent);
     color: var(--white);
     font-size: var(--fs-13);

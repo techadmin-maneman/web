@@ -47,6 +47,7 @@
     justify-content: center;
     min-height: var(--time-height);
     border: var(--hairline) solid var(--pick-edge);
+    border-radius: var(--radius-control);
     background: var(--pick-ground);
     font-size: var(--time-text);
     font-weight: var(--time-weight);

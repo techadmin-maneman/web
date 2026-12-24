@@ -85,6 +85,7 @@
     font-variant-numeric: tabular-nums;
     line-height: var(--lh-145);
     text-align: center;
+    border-radius: var(--radius-pill);
   }
 
   /* An app may box the count, as the client app does in its navy and the console in its phone design's coral. */

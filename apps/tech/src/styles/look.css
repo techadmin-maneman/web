@@ -113,6 +113,7 @@
   /* Rows run the column's width under hairlines, with no box, their words on the gutter's line, at the prototype's
      list sizes: a 16 px title; Today's list keeps its rows 16 px in, beside each row's mark. */
   --list-edge: 0;
+  --list-corner: 0;
   --row-pad-x: 0;
   --row-lead-text: var(--fs-15);
   --row-lead-colour: var(--ink-900);

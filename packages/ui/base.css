@@ -64,9 +64,8 @@
     --visit-aside: initial;
     /* A visit's words that warn: unset, so they are the warning's, but on a fill it cannot be read on. */
     --visit-warning: initial;
-    /* A person's initials (./Initials.tsx): a square in the serif on the shade, unless the app's look draws a circle
-       in its own type and colours. Unset where they read another role, so each takes the value where it stands. */
-    --initials-radius: 0;
+    /* A person's initials (./Initials.tsx): a circle in the serif on the shade, unless the app's look has its own type
+       and colours. Unset where they read another role, so each takes the value where it stands. */
     --initials-ground: initial;
     --initials-text: initial;
     --initials-font: initial;
@@ -75,11 +74,10 @@
     --initials-type: var(--fs-24);
     --initials-small-size: var(--sp-36);
     --initials-small-type: var(--fs-14);
-    /* A line of steps (./Progress.tsx): those done in the strong ink and those to come on the tint, square, their
+    /* A line of steps (./Progress.tsx): those done in the strong ink and those to come on the tint, their
        names in the 13 px, unless the app's look draws its own. Unset where they read another role. */
     --progress-done: initial;
     --progress-todo: initial;
-    --progress-radius: 0;
     --progress-name-size: var(--fs-13);
     /* A panel's figures (./FigureGrid.tsx): each in the serif over its name, unless the app's look names it first. */
     --figure-direction: initial;
@@ -99,11 +97,10 @@
     --empty-ring: var(--sp-40);
     --empty-ring-ground: var(--ui-tint);
     --empty-ring-ink: var(--ui-strong);
-    /* A line filling (./Progress.tsx, ProgressLine): a rule's weight on the tint, square, in the strong ink, or the
+    /* A line filling (./Progress.tsx, ProgressLine): a rule's weight on the tint, in the strong ink, or the
        accent for the one thing a screen marks, unless the app's look gives its own. */
     --meter-height: var(--progress-line);
     --meter-track: var(--ui-tint);
-    --meter-radius: 0;
     --meter-fill: var(--ui-strong);
     --meter-accent: var(--ui-accent);
     --figure-font: initial;
@@ -161,10 +158,9 @@
     --visit-service-ground: var(--ui-box-off);
     --visit-replacement-edge: var(--ui-accent);
     --visit-replacement-ground: var(--ui-shade);
-    /* A state's badge (./Badge.tsx): square, with no dot, unless the app's look draws a pill. */
+    /* A state's badge (./Badge.tsx): with no dot, unless the app's look gives it one. */
     --badge-height: var(--sp-20);
     --badge-text: var(--fs-13);
-    --badge-radius: 0;
     --badge-dot: 0;
     --badge-dot-gap: 0;
     --action-weight: var(--weight-medium);
@@ -276,6 +272,8 @@
     --document-hover: var(--paper-shade);
     /* A list of rows on a phone (./ListRow.tsx): its edge, and its rows' lead column, title and second line. */
     --list-edge: var(--hairline) solid var(--ui-line);
+    /* Its corner: a card's, but none where a look draws the list as rules with no box. */
+    --list-corner: var(--radius-card);
     /* Its rules above the first row and below the last, where a look draws them apart from its box: unset here, so
        each list falls back to its own edge (./list-row.module.css). */
     --list-edge-block: initial;
@@ -323,7 +321,6 @@
     --compare-knob: var(--ink-deep);
     --compare-knob-edge: var(--gilt);
     --compare-knob-text: var(--gilt);
-    --compare-knob-radius: 0;
     /* A short list's numbers (./NumberedSteps.tsx): muted, unless the app's look marks them. */
     --steps-number: var(--ui-text-muted);
     --steps-number-weight: inherit;

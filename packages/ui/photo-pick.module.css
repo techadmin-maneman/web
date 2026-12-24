@@ -18,6 +18,7 @@
     height: calc(var(--sp-36) * 2);
     border: var(--hairline) dashed var(--ui-line-control);
     color: var(--ui-strong);
+    border-radius: var(--radius-card);
   }
 
   .words {

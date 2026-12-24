@@ -124,6 +124,7 @@
     gap: var(--sp-12);
     padding: var(--sp-12) var(--sp-20);
     border: var(--hairline) solid var(--ui-line-control);
+    border-radius: var(--radius-card);
     background: var(--ui-raised);
   }
 
