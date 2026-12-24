@@ -15,6 +15,16 @@ export const FLOW_READS: readonly FlowRead[] = databaseThrough()
     return { id: String(row.flow_id), definition, brought: definition, links, reminder_hour: 18 };
   });
 
+/** A flow with a wait that sends whoever it is past for to a step, as a version may hold though the page offers no such. */
+export function pastSent(flow: FlowRead, wait: string, to: string): FlowRead {
+  const steps = flow.definition.steps.map((step) =>
+    step.id === wait && step.kind === "wait" && "by" in step.until
+      ? { ...step, until: { ...step.until, if_past: to } }
+      : step,
+  );
+  return { ...flow, definition: { ...flow.definition, steps } };
+}
+
 export function flowRead(id: string): FlowRead {
   const flow = FLOW_READS.find((each) => each.id === id);
   if (flow === undefined) throw new Error(`no flow ${id}`);

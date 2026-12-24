@@ -203,6 +203,20 @@ export function standsAt(flow: FlowRead, id: string, place: string): boolean {
   return !others.includes(id);
 }
 
+/** The wait every way on from a step meets first; undefined where they meet different ones, or one of them meets none. */
+export function waitAhead(flow: FlowDefinition, from: string): string | undefined {
+  const steps = stepsById(flow);
+  const met = new Set<string>();
+  const left = new Set([from]);
+  for (const id of left) {
+    const step = steps.get(id);
+    if (step === undefined || step.kind === "wait" || step.kind === "end") met.add(id);
+    else for (const next of followsOf(step)) left.add(next);
+  }
+  const [first] = met;
+  return met.size === 1 && steps.get(first ?? "")?.kind === "wait" ? first : undefined;
+}
+
 /** What a fall-off can watch: the whole flow, a path aside or a branch's path; nothing where the flow has none at all. */
 export function watchable(flow: FlowDefinition): string[] {
   if (flow.falls === undefined) return [];

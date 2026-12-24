@@ -36,7 +36,7 @@ import type { FlowView } from "../../../../apps/ops/src/flows/flow-view.ts";
 import type { FlowRead } from "../../../../apps/ops/src/flows/step-words.ts";
 import { answersOf } from "../../../../src/policy/flow-answers.ts";
 import type { FlowStep } from "../../../../src/policy/flows.ts";
-import { FLOW_READS, flowRead } from "./flow-reads.ts";
+import { FLOW_READS, flowRead, pastSent } from "./flow-reads.ts";
 
 function stepOf<Kind extends FlowStep["kind"]>(flow: FlowRead, id: string, kind: Kind) {
   const step = flow.definition.steps.find((each) => each.id === id);
@@ -235,14 +235,10 @@ describe("the drawers of a flow", () => {
   );
 
   it("say each way to a step where several meet, a wait's already past too, each by its own name", () => {
-    const skips = (id: string, wait: string) => {
-      const flow = flowRead(id);
-      return { ...flow, definition: waitPast(flow.definition, wait, "skip") };
-    };
-    expect(comesAfter(skips("fit", "few_hours"), "first_days")).toBe(
+    expect(comesAfter(pastSent(flowRead("fit"), "few_hours", "first_days"), "first_days")).toBe(
       "“3 hours after the fit Already past” or “Aftercare guide”",
     );
-    expect(comesAfter(skips("after", "two_days"), "week_own")).toMatch(
+    expect(comesAfter(pastSent(after, "two_days", "week_own"), "week_own")).toMatch(
       /^“Nudge them\? They wear their own hair patch” or “2 days after the demo .+”$|^“2 days after the demo .+” or “Nudge them\? They wear their own hair patch”$/,
     );
   });
