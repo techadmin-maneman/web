@@ -24,7 +24,7 @@
   height: var(--tile-height);
   overflow: hidden;
   border-radius: var(--radius-card);
-  background: var(--placeholder);
+  background: var(--ui-shade);
 }
 
 .photo {
