@@ -74,7 +74,7 @@ async function fillMessage(drawer: Locator): Promise<void> {
 }
 
 async function fillCall(drawer: Locator): Promise<void> {
-  await field(drawer, copy.name).fill("First call");
+  await field(drawer, copy.name).fill("Hello call");
   await field(drawer, copy.words).fill("Hello {first name}, is now a good time?");
   await field(drawer, callSaid.finds.title).fill("Wants a demo");
 }
@@ -136,7 +136,7 @@ for (const size of SIZES) {
       await button(drawer, words.add.call).click();
       await expect(drawer).toHaveCount(0);
       expect(sent.map(({ to }) => to)).toEqual(["words", "step"]);
-      const added = steps(sent[1]?.body).find((step) => step.kind === "call" && step.name === "First call");
+      const added = steps(sent[1]?.body).find((step) => step.kind === "call" && step.name === "Hello call");
       // Nobody is rung with words nobody approved: they reach the step as they are approved.
       expect(added).toMatchObject({ script: { en: "", hi: "" }, asks: [] });
       expect(sent[0]?.path).toBe(`/api/flows/after/calls/${added?.id ?? ""}/words`);
@@ -199,13 +199,13 @@ test("says a refusal of the Hindi beside the Hindi, and keeps what was typed", a
   await open(page, { "POST /api/flow-messages": fails(400, "invalid_request", ["hi.text.price"]) });
   const drawer = await add(page, "message");
   await fillMessage(drawer);
-  await drawer.getByText("Hindi", { exact: true }).click();
+  await drawer.getByText(said.languages.hi, { exact: true }).click();
   await field(drawer, copy.words).fill("नमस्ते {first name}, डेमो ₹500 में।");
-  await drawer.getByText("English", { exact: true }).click();
+  await drawer.getByText(said.languages.en, { exact: true }).click();
   await button(drawer, words.add.message).click();
   await expect(field(drawer, copy.words)).toHaveAccessibleDescription(said.errors.price);
   await expect(field(drawer, copy.words)).toHaveValue("नमस्ते {first name}, डेमो ₹500 में।");
-  await drawer.getByText("English", { exact: true }).click();
+  await drawer.getByText(said.languages.en, { exact: true }).click();
   await expect(field(drawer, copy.words)).toHaveValue("Hi {first name}, sorry this day didn’t work out.");
   await expect(field(drawer, copy.words)).not.toHaveAttribute("aria-invalid", "true");
 });
@@ -259,10 +259,10 @@ test("says what is wrong with an answer beside that answer", async ({ page }) =>
 test("names a call ops wrote on its card", async ({ page }) => {
   const [version] = OPEN.versions;
   if (!version?.definition) throw new Error("the flow has no version");
-  const named = version.definition.steps.map((step) => (step.id === "ring" ? { ...step, name: "First call" } : step));
+  const named = version.definition.steps.map((step) => (step.id === "ring" ? { ...step, name: "Hello call" } : step));
   const definition = { ...version.definition, steps: named };
   await open(page, { "GET /api/flows/{id}": json({ flow: { ...OPEN, versions: [{ ...version, definition }] } }) });
-  await expect(page.locator('[data-step="ring"]').getByText("First call", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-step="ring"]').getByText("Hello call", { exact: true })).toBeVisible();
 });
 
 test("asks before typed words are left, and not where nothing was typed", async ({ page }) => {
@@ -274,7 +274,7 @@ test("asks before typed words are left, and not where nothing was typed", async 
     await add(page, kind);
     await field(drawer, copy.words).fill("Hello, is now a good time?");
     // The Hindi's box takes the English one's place, and what was typed in that is still asked about.
-    await drawer.getByText("Hindi", { exact: true }).click();
+    await drawer.getByText(said.languages.hi, { exact: true }).click();
     const leaves = [
       () => button(drawer, CLOSE).click(),
       () => page.keyboard.press("Escape"),
@@ -286,7 +286,7 @@ test("asks before typed words are left, and not where nothing was typed", async 
       await button(page, said.unsaved.no).click();
       await expect(page.getByText(said.unsaved.asks)).toHaveCount(0);
     }
-    await drawer.getByText("English", { exact: true }).click();
+    await drawer.getByText(said.languages.en, { exact: true }).click();
     await expect(field(drawer, copy.words)).toHaveValue("Hello, is now a good time?");
     await button(drawer, DISMISS.cancel).click();
     await button(page, said.unsaved.yes).click();

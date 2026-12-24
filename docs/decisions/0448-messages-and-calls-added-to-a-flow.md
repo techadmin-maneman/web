@@ -43,10 +43,10 @@ was refused any text the flow did not have. The two now stand side by side in a 
   draft first.
 - Nothing about how a step is walked or sent changes, so the flows there are send what they sent.
 - Known limit: a message ops set to go at once can go in the night. It does after a visit booked or moved late, as our own
-  reminder does; after a call that rang nobody and ran out at night; and straight after a wait in days with no time and
-  then a call. No flow of today does the last two, and none can: a flow with a call cannot be published while calls are
-  off (point 3). It is to be settled before calls are switched on, by ending a call when no further try can be placed, not
-  by holding the message.
+  reminder does; after a wait in hours, or for something to happen, that is over at night; after a call that rang
+  nobody and ran out at night; and straight after a wait in days with no time and then a call. No flow of today does the
+  last two, and none can: a flow with a call cannot be published while calls are off (point 3). Those two are to be
+  settled before calls are switched on, by ending a call when no further try can be placed, not by holding the message.
 - Tests: `test/worker/flows/made-at-night.test.ts` (point 10), `test/dom/ops-flow-add-drawers.test.ts` (point 1),
   `test/worker/flows/new-lead.test.ts` (a whole flow written, approved, published and walked),
   `test/node/flows/flow-edits.test.ts`, `test/node/flows/flow-checks.test.ts`, `e2e/ops/flow-new-steps.e2e.ts`.
