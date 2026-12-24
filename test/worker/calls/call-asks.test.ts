@@ -132,7 +132,7 @@ it.each([
   expect(line.asked).toEqual([]);
 });
 
-const hoursAre = (opens: number, closes: number) =>
+const hoursAre = ({ opens, closes }: { readonly opens: number; readonly closes: number }) =>
   run(
     `INSERT INTO ops_settings (name, value, set_by, set_at) VALUES ('call_hours', ?1, 'neha@example.com', ?2)`,
     JSON.stringify({ opens: opens * 60, closes: closes * 60 }),
@@ -147,10 +147,10 @@ it.each([
   ["the step's hours that day", at(5, "20:30"), at(5, "19:00"), null],
   ["the step's hours the day before", at(6, "08:00"), at(5, "19:00"), null],
   ["the day before, due as the hours open", at(6, "10:00"), at(5, "19:00"), null],
-  ["the hours ops set, where they close first", at(5, "20:30"), at(5, "17:00"), [9, 17]],
-  ["the hours ops set, where they open later", at(6, "10:30"), at(5, "19:00"), [11, 21]],
+  ["the hours ops set, where they close first", at(5, "20:30"), at(5, "17:00"), { opens: 9, closes: 17 }],
+  ["the hours ops set, where they open later", at(6, "10:30"), at(5, "19:00"), { opens: 11, closes: 21 }],
 ] as const)("is asked about until the last minute it could go: %s", async (_until, due, closes, hours) => {
-  if (hours !== null) await hoursAre(...hours);
+  if (hours !== null) await hoursAre(hours);
   await minute(0);
   await run("UPDATE flow_steps_done SET due_at = ?1", due.toISOString());
   await minute(minutesTo(closes) - 1);
@@ -167,7 +167,7 @@ it.each([
 });
 
 it("is asked about by nobody where the hours leave it no time", async () => {
-  await hoursAre(19, 21);
+  await hoursAre({ opens: 19, closes: 21 });
   await minute(0);
   expect(await asks()).toEqual([]);
   await minute(26 * 60);
