@@ -27,7 +27,7 @@
 
 .later,
 .earlier {
-  background: var(--grid-100);
+  background: var(--ui-shade);
 }
 
 .sides img {
@@ -42,8 +42,8 @@
   position: absolute;
   bottom: var(--sp-12);
   padding: var(--sp-4) var(--sp-8);
-  background: var(--navy-900);
-  color: var(--white-000);
+  background: var(--ui-strong);
+  color: var(--ui-on-strong);
   font-size: var(--fs-13);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
@@ -92,6 +92,6 @@
   gap: var(--sp-8);
   align-items: center;
   margin: 0;
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
   font-size: var(--fs-13);
 }
