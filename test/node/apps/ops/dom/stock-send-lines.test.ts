@@ -32,6 +32,7 @@ const holding = (place_id: string, quantity: number, kept = 0) => ({
   place_id,
   quantity,
   free: quantity - kept,
+  lots: [],
 });
 const STOCK = {
   consumables: [{ code: "glue", name: "Bonding glue", unit: "ml", sku: "bottle", sku_size: 100, hair_system: false }],
@@ -52,6 +53,7 @@ const move = (change: Partial<Move> = {}): Move => ({
   needed_on: "2031-03-11",
   need: null,
   lead_days: null,
+  good_on: null,
   sent: null,
   order: null,
   kept_back: null,

@@ -94,6 +94,7 @@ export const move = (code: string, to: At, amount: number, needed_on: string | n
   needed_on,
   need: null,
   lead_days: null,
+  good_on: null,
   sent: null,
   order: null,
   kept_back: null,

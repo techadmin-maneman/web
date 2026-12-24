@@ -32239,6 +32239,13 @@ export interface paths {
                         "application/json": components["schemas"]["Stock"];
                     };
                 };
+                /** @description Done, but what it changed could not be read again */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description invalid_request: fields names consumable_code for one nobody added, place_id for no place or one not in the caller's cities, lot_id for a lot the place holds none of, quantity for more pieces of a hair system than one delivery labels, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity */
                 400: {
                     headers: {
@@ -32315,6 +32322,13 @@ export interface paths {
                         "application/json": components["schemas"]["Stock"];
                     };
                 };
+                /** @description Done, but what it changed could not be read again */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description invalid_request: fields names consumable_code, from, or to for the place it came from, or a place not in the caller's cities, wait_for_scan for one sent to a kit from the list without it, lot_id for a lot the place holds none of, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity */
                 400: {
                     headers: {
@@ -32369,7 +32383,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description already_sent: somebody else has sent the place the item since listed_at */
+                /** @description already_sent: the place has been sent the item since listed_at */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -32426,6 +32440,13 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["Stock"];
                     };
+                };
+                /** @description Done, but what it changed could not be read again */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description invalid_request: fields names consumable_code for one nobody added, place_id for no place or one not in the caller's cities, lot_id for a lot the place holds none of, quantity for more pieces of a hair system than one delivery labels, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity */
                 400: {
@@ -32520,6 +32541,13 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["Stock"];
                     };
+                };
+                /** @description Done, but what it changed could not be read again */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description invalid_request: fields names consumable_code for one nobody added, place_id for no place or one not in the caller's cities, lot_id for a lot the place holds none of, quantity for more pieces of a hair system than one delivery labels, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity */
                 400: {
@@ -32790,6 +32818,13 @@ export interface paths {
                         "application/json": components["schemas"]["Stock"];
                     };
                 };
+                /** @description Done, but what it changed could not be read again */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description invalid_request: fields names received for more than was sent, id for a place that is gone, or units for a label the transfer does not carry or a count other than received */
                 400: {
                     headers: {
@@ -32899,6 +32934,13 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["Stock"];
                     };
+                };
+                /** @description Done, but what it changed could not be read again */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description invalid_request: fields names id for a transfer whose place is gone */
                 400: {
@@ -35773,6 +35815,13 @@ export interface paths {
                         "application/json": components["schemas"]["PurchaseOrders"];
                     };
                 };
+                /** @description Drafted, but the orders could not be read again */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description invalid_request: fields names supplier_id for no active supplier, lines.N for a stock code it does not list or fewer than its minimum, lines.N.unit_price for one with no price yet, lines for one named twice, or delivery_place_id for a place an order may not be delivered to */
                 400: {
                     headers: {
@@ -35809,7 +35858,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description already_sent: somebody else has ordered the place one of the items since listed_at */
+                /** @description already_sent: the place has been ordered one of the items since listed_at */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -48919,9 +48968,16 @@ export interface components {
             units?: string[];
             /**
              * Format: date-time
-             * @description When the list of what to send was read (its read_at): refused where somebody else has sent the place the item since, and to a kit without wait_for_scan.
+             * @description When the list of what to send was read (its read_at): refused where the place has been sent the item since, by anyone, and to a kit without wait_for_scan.
              */
             listed_at?: string;
+            /** @description With listed_at: how many of those sent since were sent by this same press, which refuse nothing. */
+            sent_with?: number;
+            /**
+             * Format: date
+             * @description With listed_at: the move's good_on. Nothing that expires before it is taken; by default, before the last day the list looks ahead to.
+             */
+            good_on?: string;
             /** @description To a kit: it arrives only once the technician scans it in; by default it arrives at once. */
             wait_for_scan?: boolean;
         };
@@ -49260,6 +49316,8 @@ export interface components {
                 uses: number;
             } | null;
             lead_days: number | null;
+            /** @description A transfer still to be sent is of nothing that expires before this, the last day it is needed on; null for any other move. */
+            good_on: string | null;
             sent: {
                 transfer_id: string;
                 /** Format: date-time */
@@ -49812,9 +49870,11 @@ export interface components {
             delivery_place_id: string;
             /**
              * Format: date-time
-             * @description When the list of what to order was read (its read_at): refused where somebody else has ordered the place one of the items since.
+             * @description When the list of what to order was read (its read_at): refused where the place has been ordered one of the items since, by anyone.
              */
             listed_at?: string;
+            /** @description With listed_at: how many of those orders were drafted by this same press, which refuse nothing. */
+            sent_with?: number;
         };
         PurchaseOrderPlace: {
             /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */

@@ -39,9 +39,9 @@ import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { reachOf, routeReach } from "../../http/staff-access.ts";
-import { indiaDate } from "../../lib/india-time.ts";
+import { addDays, indiaDate } from "../../lib/india-time.ts";
 import { Code, Note, PlaceId } from "../schemas/stock.ts";
-import { Labels, LotCode, Quantity, STOCK } from "./stock.schemas.ts";
+import { Labels, LotCode, NOT_READ, Quantity, STOCK } from "./stock.schemas.ts";
 
 const REFUSED = errorResponse(
   "invalid_request: fields names consumable_code for one nobody added, place_id for no place or one not in the caller's cities, lot_id for a lot the place holds none of, quantity for more pieces of a hair system than one delivery labels, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity",
@@ -80,7 +80,7 @@ const deliveryRoute = opsRoute({
       ),
     },
   },
-  responses: { 200: STOCK, 400: REFUSED },
+  responses: { 200: STOCK, 204: NOT_READ, 400: REFUSED },
 });
 
 const transferRoute = opsRoute({
@@ -106,8 +106,20 @@ const transferRoute = opsRoute({
               .optional()
               .openapi({
                 description:
-                  "When the list of what to send was read (its read_at): refused where somebody else has sent the place the " +
-                  "item since, and to a kit without wait_for_scan.",
+                  "When the list of what to send was read (its read_at): refused where the place has been sent the item " +
+                  "since, by anyone, and to a kit without wait_for_scan.",
+              }),
+            sent_with: z.number().int().min(0).max(1000).optional().openapi({
+              description:
+                "With listed_at: how many of those sent since were sent by this same press, which refuse nothing.",
+            }),
+            good_on: z.iso
+              .date()
+              .optional()
+              .openapi({
+                description:
+                  "With listed_at: the move's good_on. Nothing that expires before it is taken; by default, before the last " +
+                  "day the list looks ahead to.",
               }),
             wait_for_scan: z.boolean().optional().openapi({
               description: "To a kit: it arrives only once the technician scans it in; by default it arrives at once.",
@@ -120,8 +132,9 @@ const transferRoute = opsRoute({
   },
   responses: {
     404: ELSEWHERE,
-    409: errorResponse("already_sent: somebody else has sent the place the item since listed_at"),
+    409: errorResponse("already_sent: the place has been sent the item since listed_at"),
     200: STOCK,
+    204: NOT_READ,
     400: errorResponse(
       "invalid_request: fields names consumable_code, from, or to for the place it came from, or a place not in the caller's cities, wait_for_scan for one sent to a kit from the list without it, lot_id for a lot the place holds none of, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity",
     ),
@@ -155,6 +168,7 @@ const countRoute = opsRoute({
   responses: {
     404: ELSEWHERE,
     200: STOCK,
+    204: NOT_READ,
     400: REFUSED,
   },
 });
@@ -186,6 +200,7 @@ const writeOffRoute = opsRoute({
   responses: {
     404: ELSEWHERE,
     200: STOCK,
+    204: NOT_READ,
     400: REFUSED,
   },
 });
@@ -295,6 +310,10 @@ async function placesOutOfReach(c: Context<AppEnv>, places: Readonly<Record<stri
 /** A place outside the caller's cities is not found, as anything elsewhere is. */
 const outOfReach = (c: Context<AppEnv>, _fields: string[]) => refuse(c, "not_found");
 
+/** The last day the list of what to send looks ahead to. */
+const lastDayListed = async (c: Context<AppEnv>) =>
+  addDays(indiaDate(c.var.deps.now()), (await opsInputs(c)).stockWatch.demand_days - 1);
+
 /** Pieces named by their labels number the quantity moved. */
 const countsAsScanned = (body: { readonly quantity: number; readonly units?: readonly string[] }) =>
   body.units === undefined || body.units.length === body.quantity;
@@ -302,8 +321,28 @@ const countsAsScanned = (body: { readonly quantity: number; readonly units?: rea
 /** The movement's answer: refused, or the stock as it now stands, once each place it touched is checked for low. */
 async function after(c: Context<AppEnv>, moved: Moved, touched: readonly Place[]) {
   if (!moved.ok) return refuse(c, "invalid_request", moved.fields);
-  await tellOfLowStock(c.env.DB, c.var.deps, { touched, lowered: moved.lowered });
-  return c.json(await stockAnswer(c), 200);
+  return stockMoved(c, { touched, lowered: moved.lowered });
+}
+
+/**
+ * The answer once stock has moved. It has, whatever cannot be told or read after it: a failure answered here would have
+ * the same movement recorded again.
+ */
+export async function stockMoved(
+  c: Context<AppEnv>,
+  places: { readonly touched: readonly Place[]; readonly lowered: readonly Place[] },
+) {
+  try {
+    await tellOfLowStock(c.env.DB, c.var.deps, places);
+  } catch (error) {
+    c.var.log.error("low_stock_not_told", { error });
+  }
+  try {
+    return c.json(await stockAnswer(c), 200);
+  } catch (error) {
+    c.var.log.error("stock_not_read_after_write", { error });
+    return c.body(null, 204);
+  }
 }
 
 export function registerOpsStock(app: App): void {
@@ -340,6 +379,8 @@ export function registerOpsStock(app: App): void {
         units: body.units ?? null,
         waitForScan: body.wait_for_scan === true,
         listedAt: body.listed_at ?? null,
+        sentWith: body.sent_with ?? 0,
+        goodOn: body.good_on ?? (await lastDayListed(c)),
       },
       written(c),
     );

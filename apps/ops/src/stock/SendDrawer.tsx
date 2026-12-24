@@ -27,6 +27,7 @@ import { notWhole } from "../lib/whole.ts";
 import { skuOf } from "./holdings.ts";
 import {
   freeAt,
+  goodAt,
   hasLabels,
   isPatch,
   isReady,
@@ -161,8 +162,7 @@ function LineBox({ line, ...drawn }: Drawn & { readonly line: Line }) {
 function FromChoice({ stock, line, onLine }: Pick<Drawn, "stock" | "onLine"> & { readonly line: Line }) {
   const { move } = line;
   const places = sourcesOf(stock, line, (place) => mayRecordAt(stock, place));
-  const held = (place: string) =>
-    stockToSend.amount(freeAt(stock, move.consumable_code, place), skuOf(stock, move.consumable_code));
+  const held = (place: string) => stockToSend.amount(goodAt(stock, move, place), skuOf(stock, move.consumable_code));
   return (
     <StockChoice
       label={stockToSend.columns.from}

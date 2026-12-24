@@ -146,7 +146,11 @@ const draftRoute = opsRoute({
             }),
             listed_at: z.iso.datetime().optional().openapi({
               description:
-                "When the list of what to order was read (its read_at): refused where somebody else has ordered the place one of the items since.",
+                "When the list of what to order was read (its read_at): refused where the place has been ordered one of the items since, by anyone.",
+            }),
+            sent_with: z.number().int().min(0).max(1000).optional().openapi({
+              description:
+                "With listed_at: how many of those orders were drafted by this same press, which refuse nothing.",
             }),
           })
           .strict()
@@ -156,11 +160,12 @@ const draftRoute = opsRoute({
   },
   responses: {
     200: ORDERS,
+    204: { description: "Drafted, but the orders could not be read again" },
     400: errorResponse(
       "invalid_request: fields names supplier_id for no active supplier, lines.N for a stock code it does not list or fewer than its minimum, lines.N.unit_price for one with no price yet, lines for one named twice, or delivery_place_id for a place an order may not be delivered to",
     ),
     403: ACCESS,
-    409: errorResponse("already_sent: somebody else has ordered the place one of the items since listed_at"),
+    409: errorResponse("already_sent: the place has been ordered one of the items since listed_at"),
   },
 });
 
@@ -387,12 +392,19 @@ export function registerOpsPurchasing(app: App): void {
       note: body.note,
       deliveryPlaceId: body.delivery_place_id,
       listedAt: body.listed_at ?? null,
+      sentWith: body.sent_with ?? 0,
     };
     const drafted = await draftOrder(c.env.DB, draft, written(c));
     if (!drafted.ok) {
       return drafted.code === "already_sent" ? refuse(c, drafted.code) : refuse(c, "invalid_request", drafted.fields);
     }
-    return c.json(await ordersAnswer(c), 200);
+    try {
+      return c.json(await ordersAnswer(c), 200);
+    } catch (error) {
+      // It is drafted all the same: a failure answered here would have it drafted again.
+      c.var.log.error("orders_not_read_after_write", { error });
+      return c.body(null, 204);
+    }
   });
 
   app.openapi(stepRoute("approve", "An approval: the first, or a second by another manager"), async (c) => {

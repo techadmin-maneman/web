@@ -140,7 +140,10 @@ describe("ordered from the list of what to order", () => {
     const [first, second] = both[0]?.status === 200 ? [asha, neha] : [neha, asha];
     const tape = { listed_at: LISTED, lines: [{ consumable_code: "tape_strips", quantity: 1 }] };
     expect((await orderAs(second, tape)).status).toBe(200);
-    // The one who ordered it may order more; one who lists nothing is not held back, nor is one after a cancelling.
+    // Nor from the same person's other screen; the press that ordered it may order more. One who lists nothing, or read
+    // the list since, is not held back, nor is one after a cancelling.
+    expect((await fieldsOf(await orderAs(first, { listed_at: LISTED }))).code).toBe("already_sent");
+    expect((await orderAs(first, { listed_at: LISTED, sent_with: 1 })).status).toBe(200);
     expect((await orderAs(first, { listed_at: "2026-09-21T06:30:00.001Z" })).status).toBe(200);
     expect((await orderAs(second)).status).toBe(200);
     await env.DB.prepare("UPDATE purchase_orders SET state = 'cancelled'").run();

@@ -86,19 +86,22 @@ function entry(
   };
 }
 
-/** Whether somebody else has sent the item to the place since a time: the three placeholders hold place, time and who. */
-const sentSince = (code: string, place: string, since: string, by: string) =>
-  `EXISTS (SELECT 1 FROM stock_transfers WHERE consumable_code = ${code} AND to_place = ${place}
-     AND sent_at >= ${since} AND sent_by <> ${by} AND state <> 'cancelled')`;
+/** Whether the item has been sent to the place since a time, but for so many the same press sent: placeholders for each. */
+const sentSince = (code: string, place: string, since: string, own: string) =>
+  `(SELECT COUNT(*) FROM stock_transfers WHERE consumable_code = ${code} AND to_place = ${place}
+     AND sent_at >= ${since} AND state <> 'cancelled') > ${own}`;
+
+const stillOpen = (place: string) => `EXISTS (SELECT 1 FROM stock_places WHERE id = ${place} AND active = 1)`;
 
 /** Where a unit a transfer carries is until it arrives. */
 const IN_TRANSIT = ["in_transit"] as const;
 
 /**
  * Stock moved from one place to another: handed over at once to a kit, or sent to any other place, or to a kit that
- * waits for its technician's scan, leaving its own now and arriving when received. Sent from a list read at `listedAt`,
- * it is refused where somebody else has met the same need since, both pressing at once included, and takes only what is
- * free to send (./free-stock.ts), as the list counts no other, to a place still open; to a kit, only for its scan.
+ * waits for its technician's scan, leaving its own now and arriving when received, always at a place still open. Sent
+ * from a list read at `listedAt`, it is refused where the same need has been met since, by anyone and from any screen,
+ * both pressing at once included, but for the `sentWith` this press has sent there already. It then takes only what is
+ * free to send and still good on `goodOn` (./free-stock.ts), as the list counts no other; to a kit, only for its scan.
  */
 export function sendStock(db: D1Database, input: Moving & { listedAt?: never }, written: Written): Promise<Moved>;
 export function sendStock(db: D1Database, input: Moving, written: Written): Promise<Moved | Refusal<"already_sent">>;
@@ -120,23 +123,24 @@ export async function sendStock(
   const detail = { quantity: input.quantity, from: input.from, to: input.to, transfer: transferId };
   const movement = { code: input.code, reason: "transferred", transferId, note: null } as const;
   const since =
-    input.listedAt === undefined || input.listedAt === null ? null : [input.to, input.listedAt, written.actor.id];
-  if (since !== null && !to.active) return refusal("invalid_request", ["place_id"]);
+    input.listedAt === undefined || input.listedAt === null ? null : [input.to, input.listedAt, input.sentWith ?? 0];
+  if (!to.active) return refusal("invalid_request", ["place_id"]);
   const today = indiaDate(written.now);
-  const leaves = { ...input, place: input.from, freeOn: since === null ? null : today };
+  const goodOn = input.goodOn ?? today;
+  const freeOn = goodOn < today ? today : goodOn;
+  const leaves = { ...input, place: input.from, freeOn: since === null ? null : freeOn };
   const left = await takeOut(db, leaves, ({ units, takes }, leaving) => [
     movementStatementWhen(
       db,
       { movement: { ...movement, place: input.from, kind: fromKind, quantity: -input.quantity }, id: out },
       written,
       since === null
-        ? leaving
+        ? { sql: `${leaving.sql} AND ${stillOpen("?19")}`, binds: [...leaving.binds, input.to] }
         : {
-            sql: `${leaving.sql} AND NOT ${sentSince("?13", "?19", "?20", "?21")}
-              AND EXISTS (SELECT 1 FROM stock_places WHERE id = ?19 AND active = 1)
+            sql: `${leaving.sql} AND ${stillOpen("?19")} AND NOT ${sentSince("?13", "?19", "?20", "?21")}
               AND (SELECT quantity FROM stock_balances WHERE consumable_code = ?13 AND place = ?14)
                 - ${notFree("?13", "?14", "?22")} >= ?15`,
-            binds: [...leaving.binds, ...since, today],
+            binds: [...leaving.binds, ...since, freeOn],
           },
     ),
     db
@@ -170,6 +174,7 @@ export async function sendStock(
     }),
   ]);
   if (left.ok) return { ok: true, lowered: [input.from] };
+  if ((await placeById(db, input.to))?.active !== true) return refusal("invalid_request", ["place_id"]);
   if (since === null) return left;
   const sent = await db
     .prepare(`SELECT ${sentSince("?1", "?2", "?3", "?4")} AS already`)

@@ -23,6 +23,8 @@ export interface Line {
   readonly scanned: readonly string[];
   /** When the list it is from was read. */
   readonly listedAt: string;
+  /** How many more of the item this drawer has sent the same place since then, or ordered for it. */
+  readonly sentWith: number;
   /** Where it goes was left for the drawer to choose. */
   readonly choosesTo: boolean;
   /** Why it was refused. */
@@ -43,6 +45,7 @@ export const lineOf = (stock: Stock, move: Move, listedAt: string): Line => ({
   skus: skusOf(stock, move),
   ...PICKED,
   listedAt,
+  sentWith: 0,
   choosesTo: move.to === null,
   refused: null,
   over: false,
@@ -71,7 +74,11 @@ export const isPatch = (stock: Stock, code: string): boolean =>
 const LAST = "9";
 const labelledAt = ({ move }: Line, pieces: Pieces) =>
   pieces.get(move.from?.id ?? "")?.find((each) => each.consumable_code === move.consumable_code)?.units ?? [];
-const freeOf = (line: Line, pieces: Pieces) => labelledAt(line, pieces).filter((unit) => !unit.kept);
+/** Whether a lot is no longer good on the last day a move is needed. */
+const isPast = (expiresOn: string | null, move: Move): boolean =>
+  expiresOn !== null && move.good_on !== null && expiresOn < move.good_on;
+const freeOf = (line: Line, pieces: Pieces) =>
+  labelledAt(line, pieces).filter((unit) => !unit.kept && !isPast(unit.expires_on, line.move));
 
 /** Whether the place a line leaves holds any piece of its item with a label, so its pieces can be chosen. */
 export const hasLabels = (line: Line, pieces: Pieces): boolean => labelledAt(line, pieces).length > 0;
@@ -114,12 +121,20 @@ function soonest(line: Line, wanted: number, pieces: Pieces, taken: ReadonlySet<
 /** Of what a place holds of an item, what may be sent to a visit: nothing expired, recalled or kept. */
 export const freeAt = (stock: Stock, code: string, place: string): number => holdingOf(stock, code, place)?.free ?? 0;
 
+/** Of that, what is still good on the last day a move is needed. */
+export function goodAt(stock: Stock, move: Move, place: string): number {
+  const holding = holdingOf(stock, move.consumable_code, place);
+  if (holding === undefined) return 0;
+  const past = holding.lots.filter(({ expires_on: on }) => on !== null && on >= stock.today && isPast(on, move));
+  return Math.max(0, holding.free - past.reduce((sum, { quantity }) => sum + quantity, 0));
+}
+
 /** The places a transfer could leave, among those they record at: each that holds enough, and the one it leaves now. */
 export function sourcesOf(stock: Stock, line: Line, records: (place: string) => boolean): Stock["places"] {
-  const { consumable_code: code, from, to } = line.move;
+  const { from, to } = line.move;
   const wanted = Math.max(1, unitsOf(stock, line));
   return stock.places.filter(
-    ({ id }) => id === from?.id || (id !== to?.id && records(id) && freeAt(stock, code, id) >= wanted),
+    ({ id }) => id === from?.id || (id !== to?.id && records(id) && goodAt(stock, line.move, id) >= wanted),
   );
 }
 
@@ -226,7 +241,7 @@ export function refusedLine(stock: Stock, line: Line, failure: Failure, now: Now
   const asks =
     next === undefined
       ? { ...line, over: true }
-      : { ...line, ...PICKED, move: next, skus: skusOf(stock, next), listedAt: list.read_at };
+      : { ...line, ...PICKED, move: next, skus: skusOf(stock, next), listedAt: list.read_at, sentWith: 0 };
   if (taken) return { ...asks, refused: sentSince(line, list) ?? copy.already_sent };
   const from = line.move.from?.name ?? copy.nobody;
   if (next === undefined) return { ...asks, refused: copy.ranOut(from, null) };

@@ -141,7 +141,7 @@ function NotSentBack({ failure }: { readonly failure: Failure }) {
 }
 
 /** The transfers received or sent back here: each row goes with its answer, not with the list's next read. */
-function useSettling({ onChanged, onSaid }: PageProps, onGone: () => void) {
+function useSettling({ stock, onChanged, onSaid }: PageProps, onGone: () => void) {
   const [failure, setFailure] = useState<Failure | null>(null);
   const [settled, setSettled] = useState<ReadonlySet<string>>(new Set());
   const [, once] = useOneAtATime();
@@ -158,10 +158,18 @@ function useSettling({ onChanged, onSaid }: PageProps, onGone: () => void) {
         setFailure({ code: answer.code, fields: answer.fields });
         return;
       }
-      onSettled(id, answer.body);
+      // Sent back but not read again: the page reads for itself after any write.
+      onSettled(id, answer.body ?? stock);
       onSaid(stockTransit.sentBack);
     });
   return { failure, settled, onSettled, sendBack };
+}
+
+/** A row's transfer as Receive opens it: from the list, as it may have been sent since the page's stock was read. */
+function transferOf({ consumable_code, amount, from, to, sent }: Move): Stock["in_transit"][number] | null {
+  if (sent === null || amount === null || from === null || to === null) return null;
+  const { transfer_id: id, at: sent_at, by } = sent;
+  return { id, consumable_code, quantity: amount, from: from.id, to: to.id, sent_at, sent_by: by ?? "" };
 }
 
 export function ToSend(props: PageProps) {
@@ -170,8 +178,7 @@ export function ToSend(props: PageProps) {
   const read = useLoad(stockApi.toSend);
   const [loaded, retry] = read;
   const heading = useRef<HTMLHeadingElement>(null);
-  const [receiving, setReceiving] = useState<string | null>(null);
-  const transfer = stock.in_transit.find((each) => each.id === receiving);
+  const [receiving, setReceiving] = useState<ReturnType<typeof transferOf>>(null);
   // The row's buttons go with it: the keyboard goes on to the title.
   const goOn = () => {
     goOnFrom(() => heading.current);
@@ -182,8 +189,8 @@ export function ToSend(props: PageProps) {
     stock,
     mayCall,
     onSend: sending.setSending,
-    onReceive: ({ sent }) => {
-      setReceiving(sent?.transfer_id ?? null);
+    onReceive: (move) => {
+      setReceiving(transferOf(move));
     },
     onSendBack: ({ sent }) => {
       if (sent !== null) void sendBack(sent.transfer_id);
@@ -213,16 +220,16 @@ export function ToSend(props: PageProps) {
       {loaded.state === "failed" && <PanelFailed onRetry={readAgain} requestId={loaded.requestId} />}
       {loaded.state === "loaded" && <Listed list={list} value={{ ...loaded.value, moves }} />}
       <Sending stock={stock} on={sending} />
-      {transfer !== undefined && (
+      {receiving !== null && (
         <Suspense fallback={null}>
           <ReceivingDrawer
-            key={transfer.id}
+            key={receiving.id}
             stock={stock}
-            transfer={transfer}
+            transfer={receiving}
             onDone={(next) => {
               setReceiving(null);
               if (next === null) return;
-              onSettled(transfer.id, next);
+              onSettled(receiving.id, next);
               props.onSaid(stockTransit.received);
             }}
           />

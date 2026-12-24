@@ -40,28 +40,30 @@ const receiptOf = (received: number, units: readonly string[], note: string) => 
 });
 
 /** Records what arrived of one transfer, once, and what it was refused for. */
-function useReceipt(transfer: Transfer, onDone: ReceivingProps["onDone"]) {
+function useReceipt({ stock, transfer, onDone }: ReceivingProps) {
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
   const record = (receipt: ReturnType<typeof receiptOf>) =>
     once(async () => {
       setFailure(null);
       const answer = await stockApi.receiveTransfer(transfer.id, receipt);
-      if (answer.ok) onDone(answer.body);
+      // Received but not read again: the page reads for itself after any write.
+      if (answer.ok) onDone(answer.body ?? stock);
       else setFailure({ code: answer.code, fields: answer.fields });
     });
   return { failure, busy, record };
 }
 
 /** What arrived of one transfer, and a word on it, before it is recorded. */
-function Receiving({ stock, transfer, onDone }: ReceivingProps) {
+function Receiving(props: ReceivingProps) {
+  const { stock, transfer, onDone } = props;
   const item = skuOf(stock, transfer.consumable_code);
   // Whole SKUs sent are counted in as SKUs; a part of one, in its unit.
   const each = transfer.quantity % item.sku_size === 0 ? item.sku_size : 1;
   const [typed, setArrived] = useState(String(transfer.quantity / each));
   const [units, setUnits] = useState<readonly string[]>([]);
   const [note, setNote] = useState("");
-  const { failure, busy, record } = useReceipt(transfer, onDone);
+  const { failure, busy, record } = useReceipt(props);
   const consumable = stock.consumables.find((each) => each.code === transfer.consumable_code);
   const arrived = units.length > 0 ? String(units.length) : typed;
   const figure = Number(arrived) * each;

@@ -14,8 +14,15 @@ interface Call {
   readonly lines: readonly Line[];
   /** The item each line of an order is for: one two cities are short of is one line of it. */
   readonly items: readonly string[];
-  readonly send: () => Promise<{ readonly ok: true } | ({ readonly ok: false } & Failure)>;
+  /** `before`: how many of the calls gone before it in this press met the same place's need. */
+  readonly send: (before: number) => Promise<{ readonly ok: true } | ({ readonly ok: false } & Failure)>;
 }
+
+/** Whether two calls bring the same place any of the same items, the same way. */
+const isAlike = (a: Call, b: Call): boolean => {
+  const [one, other] = [a.lines[0]?.move, b.lines[0]?.move];
+  return one?.kind === other?.kind && one?.to?.id === other?.to?.id && a.items.some((item) => b.items.includes(item));
+};
 
 function transferOf(stock: Stock, line: Line, units: readonly string[]): Call {
   const { consumable_code: code, from, to } = line.move;
@@ -23,13 +30,15 @@ function transferOf(stock: Stock, line: Line, units: readonly string[]): Call {
   return {
     lines: [line],
     items: [code],
-    send: () =>
+    send: (before) =>
       stockApi.recordTransfer({
         consumable_code: code,
         quantity: unitsOf(stock, line),
         from: from?.id ?? "",
         to: to?.id ?? "",
         listed_at: line.listedAt,
+        sent_with: line.sentWith + before,
+        ...(line.move.good_on === null ? {} : { good_on: line.move.good_on }),
         ...(toKit ? { wait_for_scan: true } : {}),
         ...(units.length === 0 ? {} : { units: [...units] }),
       }),
@@ -42,7 +51,7 @@ function orderOf(lines: readonly Line[]): Call {
   return {
     lines,
     items: [...items.keys()],
-    send: () =>
+    send: (before) =>
       purchasingApi.draftOrder({
         supplier_id: first?.move.supplier?.id ?? "",
         lines: [...items].map(([consumable_code, own]) => ({
@@ -53,6 +62,7 @@ function orderOf(lines: readonly Line[]): Call {
         note: null,
         delivery_place_id: first?.move.to?.id ?? "",
         listed_at: lines.map((line) => line.listedAt).sort()[0] ?? "",
+        sent_with: Math.max(0, ...lines.map((line) => line.sentWith)) + before,
       }),
   };
 }
@@ -99,11 +109,14 @@ export async function sendLines(
   const refused: (readonly [Line, Failure | null])[] = [];
   const labels = labelsBy(stock, lines, pieces);
   const calls = callsOf(stock, lines, labels);
+  const went: Call[] = [];
+  const alike = (call: Call) => went.filter((each) => isAlike(each, call)).length;
   let drafted = 0;
   let stopped: Failure | null = null;
   for (const [index, call] of calls.entries()) {
-    const answer = await call.send();
+    const answer = await call.send(alike(call));
     if (answer.ok) {
+      went.push(call);
       gone.push(...call.lines);
       if (call.lines[0]?.move.kind === "order") drafted += 1;
     } else if (OUT_OF_REACH.has(answer.code)) {
@@ -118,7 +131,10 @@ export async function sendLines(
   const [list, now] = [listed.ok ? listed.body : null, held.ok ? held.body : null];
   const here = units.ok ? units.body : null;
   const left: Line[] = [];
-  for (const [index, [line, failure]] of refused.entries()) {
+  for (const [index, [asked, failure]] of refused.entries()) {
+    // Those sent beside it still count, but not once it is from the list just read.
+    const own = calls.find((call) => call.lines.includes(asked));
+    const line = own === undefined ? asked : { ...asked, sentWith: asked.sentWith + alike(own) };
     // Of two that ask the same, what the list still asks is the first's.
     const after = refused.slice(index + 1).flatMap(([other]) => (asksSame(other.move, line.move) ? [] : other));
     const others = [...left.filter(({ over }) => !over), ...after];

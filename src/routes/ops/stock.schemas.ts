@@ -150,6 +150,8 @@ export const MovementsSchema = z
   .openapi("StockMovements");
 
 export const STOCK = { description: "What every place holds", ...json(StockSchema) };
+/** The answer to a write that is done, where what it changed could not be read after it. */
+export const NOT_READ = { description: "Done, but what it changed could not be read again" };
 
 export const Quantity = z.number().int().min(1).max(CONSUMABLE_BOUNDS.maxQuantity);
 

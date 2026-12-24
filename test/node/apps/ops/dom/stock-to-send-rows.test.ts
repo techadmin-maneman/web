@@ -25,6 +25,7 @@ const move = (change: Partial<Move> = {}): Move => ({
   needed_on: TODAY,
   need: { of: "place", city: "Bhopal", has: 10, uses: 90 },
   lead_days: null,
+  good_on: null,
   sent: null,
   order: null,
   kept_back: null,
