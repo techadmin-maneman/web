@@ -23,6 +23,11 @@
   width: var(--local-way);
 }
 
+/* The last column, for one who may only look, has the room at the row's end in it too. */
+.way:last-child {
+  --local-way: 8.5rem;
+}
+
 /* Two buttons, their gap and the room at the row's end, or a link in words. */
 .acts {
   --local-acts: 6.5rem;
@@ -78,6 +83,13 @@
 .fitsBeneath {
   margin: 0;
   padding-block: 0 var(--sp-16);
+}
+
+/* As tall as the link it is to those who may open the client. */
+.unlinked {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
 }
 
 .enough {

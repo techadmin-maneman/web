@@ -24,10 +24,10 @@ import { dispatch } from "../content/dispatch.ts";
 import { stockToSend as copy } from "../content/stock-to-send.ts";
 import { stockTransit } from "../content/stock-transit.ts";
 import { OpsLink } from "../frame/Shell.tsx";
-import { useAccess } from "../lib/access.ts";
+import { useAccess, useMayCall } from "../lib/access.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { useIsBelowDesk } from "../lib/media.ts";
-import { personPath } from "../route.ts";
+import { mayFollow, personPath } from "../route.ts";
 import { Sending, useSending, type PageProps } from "./Sending.tsx";
 import { stockApi } from "./stock-api.ts";
 import { byItem, countsOf, openFirst, waits, type Move } from "./to-send.ts";
@@ -92,16 +92,21 @@ function MovesList({ list, moves }: { readonly list: Listing; readonly moves: re
 
 /** Each fit no hair patch is known for, a line, linked to its client for those who may open them. */
 function Unmatched({ fits, className }: { fits: StockToSend["unmatched"]; className: string | undefined }) {
-  const opens = useAccess().mayCall("GET /api/clients");
+  const mayCall = useMayCall();
   if (fits.length === 0) return null;
   return (
     <ul className={className}>
       {fits.map((fit) => {
         const why = copy.unmatched[fit.why];
+        const client = personPath(fit.person_id);
         return (
           <li key={fit.appointment_id}>
             {copy.fit(dispatch.typeNames[fit.type], indiaDate(fit.window_start), fit.city)}:{" "}
-            {opens ? <OpsLink to={personPath(fit.person_id)}>{why}</OpsLink> : why}
+            {mayFollow(mayCall, client) ? (
+              <OpsLink to={client}>{why}</OpsLink>
+            ) : (
+              <span className={styles.unlinked}>{why}</span>
+            )}
           </li>
         );
       })}

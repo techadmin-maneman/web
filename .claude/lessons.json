@@ -6477,6 +6477,20 @@
    "added": "2026-12-24",
    "ref": "test/worker/purchasing/stock-to-send.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M576",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a line or a table drawn for one who may act, measured again for one who may only look: words in place of a link keep the link's height, and a column that becomes the last one has the room at the row's end too",
+   "source": "PR 56, own look before round 2",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/stock-to-send.e2e.ts",
+   "automate": "test"
   }
  ]
 }

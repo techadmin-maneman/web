@@ -333,6 +333,23 @@ test("shows the list with no buttons to one who may only look", async ({ page })
   await expect(panel(page).getByRole("button", { name: stockTransit.receive })).toHaveCount(0);
 });
 
+test("stands the same to one who may only look: the fit's line in its place, what was sent on one line", async ({
+  page,
+}) => {
+  const fit = panel(page).getByRole("listitem").filter({ hasText: copy.unmatched.no_profile });
+  const sent = panel(page).getByText("Sent 5 days ago", { exact: true }).filter({ visible: true });
+  const measured = async (extra: Parameters<typeof openToSend>[1]) => {
+    await openToSend(page, extra);
+    await expect(itemRow(page, "Solvent")).toBeVisible();
+    const [line, way] = [await fit.boundingBox(), await sent.boundingBox()];
+    return { top: line?.y, height: line?.height, sent: way?.height };
+  };
+  const linked = await measured({});
+  await expect(fit.getByRole("link")).toHaveCount(1);
+  expect(await measured({ "GET /api/whoami": LOOKS_ONLY })).toEqual(linked);
+  await expect(fit.getByRole("link")).toHaveCount(0);
+});
+
 test("narrows to a city, to what is on its way, or to the words typed", async ({ page }) => {
   await openToSend(page);
   const bar = panel(page);
