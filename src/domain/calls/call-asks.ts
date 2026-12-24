@@ -24,14 +24,20 @@ const mayRingTheirsSql = (c: string): string =>
 export const waitsForYesSql = (c: string, now: string): string =>
   `${isComingSql(c, now)} AND NOT ${mayRingTheirsSql(c)}`;
 
+/** That call `c` was asked about and never placed, whatever the answer was: a yes or a proof may come too late to ring on. */
+const askedInVainSql = (c: string): string =>
+  `(${c}.tries = 0 AND EXISTS (SELECT 1 FROM call_asks a WHERE a.call_id = ${c}.id))`;
+
 /**
- * Gives "not called" to each step whose time passed on a number nobody may ring, asked about or not. Before anything else
- * a minute does with a step past its time, as each other end of one says that we rang.
+ * Gives "not called" to each step whose time passed on a number nobody may ring, asked about or not, or on one asked about
+ * that was never rung. Before anything else a minute does with a step past its time, as each other end of one says that
+ * we rang.
  */
 export async function passAsks({ db, now }: Pass): Promise<void> {
   const passed = `SELECT c.id FROM calls c JOIN flow_steps_done d
       ON d.run_id = c.flow_run_id AND d.step = c.flow_step AND d.made_id = c.id
-    WHERE c.state = 'due' AND d.state = 'waiting' AND ${OVER} <= ?1 AND NOT ${mayRingTheirsSql("c")}`;
+    WHERE c.state = 'due' AND d.state = 'waiting' AND ${OVER} <= ?1
+      AND (NOT ${mayRingTheirsSql("c")} OR ${askedInVainSql("c")})`;
   await db.batch([
     db
       .prepare(

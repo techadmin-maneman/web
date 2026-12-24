@@ -11,6 +11,8 @@ import { callStep, messageStep } from "../../../src/domain/flows/step-kinds.ts";
 import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
+import { merge } from "../merging/merged.ts";
+import { insertPerson } from "../tryon-fixtures.ts";
 import {
   after,
   idOfCall,
@@ -27,6 +29,8 @@ import {
   theStep,
 } from "./someone-to-call.ts";
 import { LINES, type Line } from "./two-providers.ts";
+
+const OTHER = "55555555-5555-4555-8555-5555555555c3";
 
 let line: Line;
 beforeEach(async () => {
@@ -109,6 +113,39 @@ it("is not called where nobody decided in time, and never as one nobody took", a
   expect(await theCall()).toMatchObject({ state: "dropped", tries: 0 });
   expect(await asks()).toEqual(["passed"]);
   expect(line.asked).toEqual([]);
+});
+
+it.each([
+  ["a yes", "due_at", () => saidYes(8 * 60)],
+  ["a yes", "place_by", () => saidYes(8 * 60)],
+  ["a proof", "due_at", () => proves()],
+  ["a proof", "place_by", () => proves()],
+])("is not called where %s comes once the day's hours are over, by its %s", async (_what, until, answers) => {
+  await minute(0);
+  await run(`UPDATE flow_steps_done SET ${until} = ?1`, after(8.5 * 60).toISOString());
+  await answers();
+  await minute(8 * 60 + 1);
+  expect(await theStep()).toMatchObject({ state: "waiting" });
+  await minute(8.5 * 60);
+  expect(await theStep()).toEqual({ state: "done", result: "not_called" });
+  expect(await theCall()).toMatchObject({ state: "dropped", tries: 0 });
+  expect(line.asked).toEqual([]);
+});
+
+it("keeps asking of a stranger a proved record is merged into, and rings nobody", async () => {
+  await minute(0);
+  await insertPerson(OTHER, "+919810000063", "Karan Bhatia");
+  await run(
+    `INSERT INTO leads (id, person_id, created_at, source, loss_extent, request_id, number_proved_at)
+     VALUES ('lead-other', ?1, ?2, 'form', 'crown', 'other', ?2)`,
+    OTHER,
+    NOW.toISOString(),
+  );
+  await merge(PERSON, OTHER);
+  await run("UPDATE flow_events SET looked_at = ?1", NOW.toISOString());
+  for (const at of [2, 3]) await minute(at);
+  expect(line.asked).toEqual([]);
+  expect(await asks()).toEqual([null]);
 });
 
 it("asks nobody about someone who asked us to stop meanwhile", async () => {
