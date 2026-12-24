@@ -39,12 +39,18 @@ let root: Root;
 /** The messages as the server has them, and what each approval named. */
 let kept: MessageWords[];
 let approved: unknown[];
+/** Whether the words name a time a wait denies. */
+let isUntrue: boolean;
 const reread = vi.fn(() => Promise.resolve());
 const onClose = vi.fn();
 
 /** Approves words named as they stand, and refuses any other, as the server does. */
 function approve(message: MessageWords, body: { revision: string }): Response {
   approved.push([message.message, body.revision]);
+  if (isUntrue) {
+    const error = { code: "invalid_request", fields: ["text.untrue"], request_id: "r" };
+    return Response.json({ error }, { status: 400 });
+  }
   if (message.revision !== body.revision || message.standing !== "draft") {
     return Response.json({ error: { code: "superseded", request_id: "r" } }, { status: 409 });
   }
@@ -59,6 +65,7 @@ beforeEach(async () => {
   reread.mockClear();
   onClose.mockClear();
   approved = [];
+  isUntrue = false;
   kept = [draftOf("after_demo_v1", FIRST, "Thank you."), draftOf("first_nudge_v1", SECOND, "Still thinking?")];
   const answers = (url: string, init?: RequestInit) => {
     const { pathname } = new URL(url, "https://ops.maneman.test");
@@ -131,6 +138,21 @@ describe("a flow's new words approved together", () => {
     expect(text()).toContain(`“Follow-up”: ${copy.approve.approved}`);
     expect(text()).toContain("Still thinking?");
     expect(text()).not.toContain(copy.approve.moved);
+  });
+
+  it.each([
+    ["the first was approved", true, `“Follow-up”: ${copy.approve.approved}`],
+    ["the first is refused for its words", false, copy.errors.untrue],
+  ])("name another changed since it was read, where %s", async (_, isGone, says) => {
+    isUntrue = !isGone;
+    kept = kept.map((each) => {
+      if (each.revision !== FIRST) return draftOf(each.message, LATER, "Any questions?");
+      return isGone ? { ...each, standing: "with_whatsapp" } : each;
+    });
+    await press(copy.approve.all);
+    expect(text()).toContain(says);
+    expect(text()).toContain(`“First nudge”: ${copy.approve.moved}`);
+    expect(text()).toContain("Any questions?");
   });
 
   it("close at once where nothing is left to approve as they open", async () => {

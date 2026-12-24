@@ -51,6 +51,16 @@ export function ApproveAll({ flow, steps: asked, reread, onClose }: Props) {
   }, [isNothingLeft]);
 
   const nameOf = ({ message }: MessageWords) => steps.find(({ template }) => template === message)?.name ?? "";
+  /** What others did meanwhile to each of those from `seen` on, by name where there are several. */
+  const changesTo = (now: readonly MessageWords[], seen: MessageWords): string | null => {
+    const told = open.slice(open.indexOf(seen)).flatMap((before) => {
+      const each = now.find(({ message }) => message === before.message);
+      if (each === undefined || (isToApprove(each) && each.revision === before.revision)) return [];
+      const words = isToApprove(each) ? movedWords(each, before) : overWords(each, before);
+      return open.length === 1 ? words : copy.approve.ofOne(nameOf(before), words);
+    });
+    return told.length === 0 ? null : told.join(" ");
+  };
   /** Reads them again, as someone changed one first: what is left to approve is then as it is now. */
   const readAgain = async (seen: MessageWords) => {
     const answer = await read();
@@ -59,13 +69,9 @@ export function ApproveAll({ flow, steps: asked, reread, onClose }: Props) {
       return;
     }
     answered(answer.body);
-    const now = answer.body.find(({ message }) => message === seen.message) ?? null;
     if (!answer.body.some(isToApprove)) return;
     await reread();
-    // Seen to by somebody else, it has left the drawer: which one is said over those still here.
-    setMoved(
-      now === null || isToApprove(now) ? movedWords(now, seen) : copy.approve.ofOne(nameOf(seen), overWords(now, seen)),
-    );
+    setMoved(changesTo(answer.body, seen) ?? copy.approve.moved);
   };
   const approve = () =>
     void once(async () => {
@@ -77,7 +83,10 @@ export function ApproveAll({ flow, steps: asked, reread, onClose }: Props) {
         if (answer.code === "superseded") return readAgain(message);
         // Those approved before it stay so: the next press takes what is left.
         const left = await read();
-        if (left.ok) answered(left.body);
+        if (left.ok) {
+          answered(left.body);
+          setMoved(changesTo(left.body, message));
+        }
         setRefusal(refusedWords(answer, flow, message.message, message.new));
         return;
       }
