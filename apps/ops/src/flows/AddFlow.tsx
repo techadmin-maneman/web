@@ -9,7 +9,7 @@ import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import type { StartEvent } from "@rules/policy/flow-starts.ts";
 import type { OnlyFor } from "@rules/policy/flows.ts";
 import { useState } from "react";
-import { campaignLinksApi } from "../campaign-links/campaign-links-api.ts";
+import { campaignLinksApi } from "../campaign-links/index.ts";
 import { making as copy } from "../content/flow-making.ts";
 import { flowPath, go } from "../route.ts";
 import { copyFlow } from "./copying.ts";

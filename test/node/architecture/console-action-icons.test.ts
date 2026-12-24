@@ -63,6 +63,8 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   // the way to its words to approve from where it is published, as approved; a fall-off's name, which opens it, and where it leads, gone to from there on a phone.
   "flows/FlowCanvas.tsx": 2,
   "flows/BranchRows.tsx": 1,
+  // The same for whom a flow is for, as approved.
+  "flows/StartRows.tsx": 1,
   "flows/SwitchFlow.tsx": 1,
   "flows/PublishDrawer.tsx": 1,
   "flows/WayRows.tsx": 2,

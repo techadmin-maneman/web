@@ -113,6 +113,10 @@ test("is only for people of each kind chosen, each box offering what may be true
   await expect(second).toBeFocused();
   await button(drawer, EDITING.save).click();
   await expect(drawer).toContainText(copy.errors.who);
+  // The empty one is marked, not the first.
+  await expect(second).toHaveAttribute("aria-invalid", "true");
+  await expect(second).toHaveAccessibleDescription(copy.errors.who);
+  await expect(drawer.getByLabel(copy.onlyFor)).not.toHaveAttribute("aria-invalid", "true");
   await second.selectOption(AUDIENCE.lead);
   await button(drawer, EDITING.save).click();
   await expect(change(drawer, copy.onlyFor)).toBeFocused();

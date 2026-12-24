@@ -19,7 +19,7 @@ import form from "@maneman/ui/forms.module.css";
 import type { StartEvent } from "@rules/policy/flow-starts.ts";
 import type { FlowDefinition } from "@rules/policy/flows.ts";
 import { useEffect, useRef, useState } from "react";
-import { campaignLinksApi } from "../campaign-links/campaign-links-api.ts";
+import { campaignLinksApi } from "../campaign-links/index.ts";
 import { EDITING } from "../content/common.ts";
 import { drawers, editing as words } from "../content/flow-drawers.ts";
 import { startRows as copy } from "../content/flow-making.ts";
@@ -301,10 +301,16 @@ function OnlyBoxes(props: {
   const events = flow.definition.starts.map(({ event }) => event as StartEvent);
   const offered = onlyChoices(events, standing);
   const isEveryone = draft.length === 1 && draft[0] === "";
+  // The box left at "Choose" is the one refused, wherever it stands.
+  const wrong = control["aria-invalid"] === true ? Math.max(draft.indexOf(""), 0) : null;
   return (
     <span className={styles.boxes}>
       {draft.map((key, at) => {
-        const box = at === 0 ? control : { "aria-label": copy.andAnother };
+        const box = {
+          ...(at === 0 ? { id: control.id } : { "aria-label": copy.andAnother }),
+          "aria-describedby": at === wrong ? control["aria-describedby"] : undefined,
+          "aria-invalid": at === wrong || undefined,
+        };
         const choose = (next: string) => {
           type(draft.with(at, next));
         };
