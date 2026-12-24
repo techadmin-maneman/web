@@ -266,7 +266,7 @@ async function contentOf(
       return composeCohortMessage(db, row.subject_id, row.person_id, { environment: config.environment });
     case "flow_message":
       if (own === null) return { skip: "no flow sends it" };
-      return composeOwnMessage(db, own, { personId: row.person_id, origin });
+      return composeOwnMessage(db, own, { personId: row.person_id, origin, now });
   }
 }
 

@@ -197,6 +197,22 @@ describe("a message ops wrote, in a flow ops made", () => {
     expect(of).toEqual({ who: "rohit", why: "its step would not go now" });
   });
 
+  it.each([
+    ["tomorrow", "कल", 1, "sent", null],
+    ["today", "आज", 1, "skipped", "the visit is not today"],
+    ["tomorrow", "कल", TOMORROW - 2 * HOUR, "skipped", "the visit is not tomorrow"],
+    ["today", "आज", TOMORROW - 2 * HOUR, "sent", null],
+  ])("says %s (%s) of a visit only where that is so: %i minutes on, %s", async (en, hi, minute, state, why) => {
+    const words = {
+      en: { text: `Hi {{1}}, see you ${en}.`, labels: [] },
+      hi: { text: `नमस्ते {{1}}, ${hi} मिलते हैं।`, labels: [] },
+    };
+    await aFlow("ready", "visit_booked", await passed({ ...aboutTheirVisit(), words }), "the day before");
+    await booked();
+    const [message = ""] = await looks();
+    expect(await sent(message, minute)).toMatchObject({ state, why });
+  });
+
   it("goes once where the visit is moved again before the first has gone", async () => {
     await aFlow("news", "visit_moved", await passed(aboutTheirVisit()), "none", { often: "anew" });
     await booked({ first_seen_at: later(-DAY).toISOString() });

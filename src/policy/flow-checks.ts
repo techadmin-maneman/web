@@ -127,7 +127,7 @@ export function publishFaults(flow: FlowDefinition, against: CheckedAgainst): Pu
       const standing = step.kind === "message" ? standings.get(step.template) : undefined;
       return standing === undefined ? [] : [{ check: "new_words" as const, step: step.id, standing }];
     }),
-    ...(was === null ? [] : untrueIn(was, flow, times)).map((untrue) => ({ check: "untrue" as const, ...untrue })),
+    ...untrueIn(was, flow, times).map((untrue) => ({ check: "untrue" as const, ...untrue })),
     ...whole.map((problem) => ({ check: "whole" as const, problem })),
     ...neverRungIn(flow, callHours, valueOf).map((id) => ({
       check: "whole" as const,

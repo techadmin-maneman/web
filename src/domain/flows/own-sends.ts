@@ -7,13 +7,15 @@ import { shortDate } from "@maneman/web-kit/dates";
 import type { MessageKind } from "../../config/message-kinds.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import { askedNotSql } from "../../lib/asked-not.ts";
-import { indiaDate } from "../../lib/india-time.ts";
+import { statusNotIn, VISIT_CALLED_OFF } from "../../config/statuses.ts";
+import { addDays, indiaDate } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import { type FlowEvent, startsAboutVisit } from "../../policy/flow-words.ts";
 import { fallsOf, reachedFrom, type FlowDefinition, type FlowStep } from "../../policy/flows.ts";
 import { hindiDate } from "../../policy/hindi-dates.ts";
 import type { HindiParams } from "../../policy/hindi-messages.ts";
 import { consentOfOwn, isOwnMessage, type OwnMessageId, type OwnMessageKind } from "../../policy/own-messages.ts";
+import type { UntrueNow } from "../../policy/time-words.ts";
 import { isTimed } from "../../policy/timed-messages.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import { isOfReplacedSql } from "./made-facts.ts";
@@ -147,6 +149,20 @@ interface Composed {
   readonly template: OwnMessageId;
   readonly params: string[];
   readonly hindi: HindiParams;
+  readonly untrue: UntrueNow;
+}
+
+/**
+ * Why its words would be untrue now, by the day of a visit that stands: those of a message before one name its day, and
+ * after it "today" is the visit's own. "Soon" and a count of hours are nobody's day, and may be of something else.
+ */
+function untrueOfVisit(start: Date, now: Date): UntrueNow {
+  const [day, today] = [indiaDate(start), indiaDate(now)];
+  if (start <= now) return day === today ? {} : { today: "the visit was on an earlier day" };
+  return {
+    ...(day === today ? {} : { today: "the visit is not today" }),
+    ...(day === addDays(today, 1) ? {} : { tomorrow: "the visit is not tomorrow" }),
+  };
 }
 
 /**
@@ -157,22 +173,24 @@ interface Composed {
 export async function composeOwnMessage(
   db: D1Database,
   { id, kind, visitId }: Pick<OwnSend, "id" | "kind" | "visitId">,
-  { personId, origin }: { readonly personId: string; readonly origin: string },
+  { personId, origin, now }: { readonly personId: string; readonly origin: string; readonly now: Date },
 ): Promise<Composed | Skip> {
   const person = await db
     .prepare(
       `SELECT p.name, COALESCE(${latestConsentSql("p.id", consentOfOwn(kind))}, 0) AS agreed, ${askedNotSql("p.id")} AS asked_not,
-         (SELECT a.window_start FROM appointments a WHERE a.id = ?2 AND a.person_id = p.id AND a.deleted_at IS NULL)
-           AS visit_at
-       FROM people p WHERE p.id = ?1 AND p.erased_at IS NULL`,
+         a.window_start AS visit_at, COALESCE(${statusNotIn("a.status", VISIT_CALLED_OFF)}, 0) AS stands
+       FROM people p LEFT JOIN appointments a ON a.id = ?2 AND a.person_id = p.id AND a.deleted_at IS NULL
+       WHERE p.id = ?1 AND p.erased_at IS NULL`,
     )
     .bind(personId, visitId)
-    .first<{ name: string; agreed: number; asked_not: number; visit_at: string | null }>();
+    .first<{ name: string; agreed: number; asked_not: number; visit_at: string | null; stands: number }>();
   if (person === null) return { skip: "the client is erased" };
   if (person.agreed !== 1) return { skip: "no consent to its kind of message" };
   if (kind === "promotional" && person.asked_not === 1) return { skip: "they asked not to be contacted" };
-  const day = person.visit_at === null ? null : indiaDate(new Date(person.visit_at));
+  const start = person.visit_at === null ? null : new Date(person.visit_at);
+  const day = start === null ? null : indiaDate(start);
   return {
+    untrue: start === null || person.stands === 0 ? {} : untrueOfVisit(start, now),
     template: id,
     params: [firstNameOf(person.name), day === null ? "" : shortDate(day), `${origin}/book`],
     hindi: day === null ? {} : { 2: hindiDate(day) },

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { consentOfMessage } from "../../../src/policy/consents.ts";
 import { publishFaults } from "../../../src/policy/flow-checks.ts";
 import { FlowDefinition, type FlowStep } from "../../../src/policy/flows.ts";
+import type { TimeSaid } from "../../../src/policy/time-words.ts";
 import { databaseThrough } from "../database/migrations.ts";
 
 const message = (id: string, next: string, more: Partial<Extract<FlowStep, { kind: "message" }>> = {}): FlowStep => ({
@@ -44,8 +45,12 @@ const flow = (steps: FlowStep[], more: Partial<FlowDefinition> = {}): FlowDefini
   steps,
   ...more,
 });
+const BOOKED: FlowDefinition["starts"] = [{ event: "visit_booked", often: "every_time" }];
 /** A release's flow, with no new words, and none that name a time. */
-const UNHELD = { made: false, standings: new Map(), times: new Map(), was: null } as const;
+const UNHELD = {
+  ...{ made: false, was: null, standings: new Map<string, never>() },
+  times: new Map<string, readonly TimeSaid[]>(),
+} as const;
 const faults = (
   definition: FlowDefinition,
   approved: readonly string[] = ["hello_v1", "nudge_v1"],
@@ -140,6 +145,15 @@ describe("a draft", () => {
 
   it("may not, of ops' own, with nothing to send", () => {
     expect(faults(flow([end]), undefined, { made: true })).toEqual([{ check: "empty" }]);
+  });
+
+  it("may not with words untrue at their time, never published before too", () => {
+    const eve: FlowStep = { id: "eve", kind: "wait", until: { before: "visit", by: { days: 1 } }, next: "hello" };
+    const told = publishFaults(flow([eve, message("hello", "end"), end], { starts: BOOKED }), {
+      ...{ locks: {}, valueOf: () => null, approved: new Set(["hello_v1"]), launches: new Set<string>(), ...UNHELD },
+      times: new Map([["hello_v1", [{ time: "today", word: "today" }]]]),
+    });
+    expect(told).toEqual([{ check: "untrue", step: "hello", word: "today", wait: "eve" }]);
   });
 
   it("may not with new words WhatsApp has not passed, unless the message is off", () => {

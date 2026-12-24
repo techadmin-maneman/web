@@ -114,16 +114,33 @@ function isTrue(time: TimeNamed, { late }: Message, { until }: Wait): boolean | 
   return until.after === "visit" ? isTrueAfterVisit(time, far) : null;
 }
 
-/** Each message a draft would send at another time than the version in force, while its words name one; one switched off too, as it would go so once on again. */
+/** The first time a message's words name that a wait before it denies; null where none is surely untrue. */
+function deniedAt(flow: FlowDefinition, step: Message, said: readonly TimeSaid[]): Untrue | null {
+  const waits = waitsBefore(flow, step.id);
+  for (const { time, word } of said) {
+    const wait = waits.find((each) => isTrue(time, step, each) === false);
+    if (wait !== undefined) return { step: step.id, word, wait: wait.id };
+  }
+  return null;
+}
+
+/**
+ * Each message a draft would send at another time than the version in force, while its words name one; one switched off
+ * too, as it would go so once on again. One the version in force has not is told of where its words are surely untrue.
+ */
 export function untrueIn(
-  was: FlowDefinition,
+  was: FlowDefinition | null,
   now: FlowDefinition,
   times: ReadonlyMap<string, readonly TimeSaid[]>,
 ): Untrue[] {
-  const old = new Map(was.steps.flatMap((step) => (step.kind === "message" ? [[step.id, step] as const] : [])));
+  const old = new Map(was?.steps.flatMap((step) => (step.kind === "message" ? [[step.id, step] as const] : [])));
   return now.steps.flatMap((step): Untrue[] => {
-    const before = step.kind === "message" ? old.get(step.id) : undefined;
-    if (step.kind !== "message" || before === undefined) return [];
+    if (step.kind !== "message") return [];
+    const before = old.get(step.id);
+    if (was === null || before === undefined) {
+      const denied = deniedAt(now, step, times.get(step.template) ?? []);
+      return denied === null ? [] : [denied];
+    }
     const [waits, had] = [heldBy(now, step), heldBy(was, before)];
     if (goesBy(step, waits) === goesBy(before, had)) return [];
     const isSure = ({ time }: TimeSaid) => waits.length > 0 && waits.every((wait) => isTrue(time, step, wait) === true);
@@ -139,13 +156,8 @@ export function untrueIn(
  * no message is held back as it is sent, unsaid, for words that never fitted. Null where none is surely untrue.
  */
 export function deniedIn(flow: FlowDefinition, template: string, said: readonly TimeSaid[]): Untrue | null {
-  const found = flow.steps.flatMap((step): Untrue[] => {
-    if (step.kind !== "message" || step.template !== template) return [];
-    const waits = waitsBefore(flow, step.id);
-    return said.flatMap(({ time, word }) => {
-      const wait = waits.find((each) => isTrue(time, step, each) === false);
-      return wait === undefined ? [] : [{ step: step.id, word, wait: wait.id }];
-    });
-  });
+  const found = flow.steps.flatMap(
+    (step) => (step.kind === "message" && step.template === template ? deniedAt(flow, step, said) : null) ?? [],
+  );
   return found[0] ?? null;
 }
