@@ -1,0 +1,170 @@
+// A kind of call (docs/decisions/0453-kinds-of-call.md): what ops set up for it on the console, a version at a time. Its
+// words are checked in ./call-kind-words.ts, and its calls are scored by ./call-scores.ts. Nothing here names who
+// places a call.
+
+import { z } from "zod";
+import type { Area } from "./areas.ts";
+import { ASK_TYPES } from "./flow-asks.ts";
+import { need, type RouteNeed } from "./route-need.ts";
+
+const Key = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/);
+
+/** Who reviews a kind's calls, and changes and approves the kind. */
+export const TEAMS = ["growth", "care"] as const;
+export type Team = (typeof TEAMS)[number];
+
+const AREA_OF: Readonly<Record<Team, Area>> = { growth: "growth", care: "clients_care" };
+/** What changing or approving a team's kind asks: managing that team's area, everywhere. */
+export const managingKindsOf = (team: Team): RouteNeed => need(AREA_OF[team], "manage");
+
+/** What an answer may be: a flow's own types, and a time. */
+export const FIND_TYPES = [...ASK_TYPES, "time"] as const;
+const Find = z.discriminatedUnion("type", [
+  z.strictObject({ key: Key, name: z.string().min(1), type: z.enum(["yes_no", "day", "time", "number", "words"]) }),
+  z.strictObject({
+    key: Key,
+    name: z.string().min(1),
+    type: z.literal("one_of"),
+    options: z.array(z.string().min(1)).min(2),
+  }),
+]);
+export type Find = z.infer<typeof Find>;
+
+/**
+ * The person's details a kind may be told, in the groups the console shows. Skin, allergies, and any card or bank
+ * detail are not among them, so no kind can pick one.
+ */
+export const DETAIL_GROUPS = {
+  person: ["first_name", "full_name", "language", "lead_or_client"],
+  home: ["area", "area_served", "address"],
+  visit: ["visit_day", "visit_time", "technician_first_name"],
+  patch: ["fit_date", "patch_range", "service_due", "hair_profile"],
+  money: ["amount_due", "last_payment", "bought"],
+  notes: ["staff_notes", "chats"],
+} as const;
+export type Detail = (typeof DETAIL_GROUPS)[keyof typeof DETAIL_GROUPS][number];
+export const DETAILS: readonly Detail[] = Object.values(DETAIL_GROUPS).flat();
+
+/** Whether its calls may book a demo or move a visit. */
+export const BOOKS = ["none", "demo", "move"] as const;
+/** The voices and models to choose from, each by our own name for it. */
+export const VOICES = ["asha", "meera"] as const;
+export const MODELS = ["model_1", "model_2"] as const;
+
+const Line = z.strictObject({ key: Key, question: z.string().min(1), yes_when: z.string().min(1) });
+/** One question a call is scored by, and what makes it a yes. */
+export type Line = z.infer<typeof Line>;
+
+/** What a version of a kind holds. Its text is empty, and its voice null, until someone gives them. */
+export const CallKindShape = z.strictObject({
+  /** Who reviews its calls from when it is approved. */
+  team: z.enum(TEAMS),
+  opening_en: z.string(),
+  opening_hi: z.string(),
+  brief: z.string(),
+  finds: z.array(Find),
+  scorecard: z.array(Line),
+  /** What a call must never do: one of them makes its score 0. */
+  never: z.array(z.string().min(1)),
+  /** A score below this is low. */
+  low_below: z.number().int().min(1).max(100),
+  told: z.array(z.enum(DETAILS)),
+  books: z.enum(BOOKS),
+  model: z.union([z.enum(MODELS), z.null()]),
+  voice: z.union([z.enum(VOICES), z.null()]),
+});
+export type CallKindShape = z.infer<typeof CallKindShape>;
+
+/** The kind that answers our line, so it is never retired. */
+export const ANSWERS_OUR_LINE = "calls_to_us";
+
+/** A kind just added: what every kind begins with, and nothing written. */
+export const newKind = (team: Team): CallKindShape => ({
+  team,
+  opening_en: "",
+  opening_hi: "",
+  brief: "",
+  finds: [],
+  scorecard: [
+    { key: "facts_right", question: "Were its facts right?", yes_when: "All it said is in its brief or the library" },
+  ],
+  never: ["Said a price", "Claimed a cure", "Claimed to be a person"],
+  low_below: 70,
+  told: ["first_name", "language"],
+  books: "none",
+  model: "model_1",
+  voice: null,
+});
+
+/** What a kind cannot be approved without, in the order it is asked for. */
+export const NEEDED = ["brief", "opening_en", "opening_hi", "scorecard", "model", "voice"] as const;
+export type Needed = (typeof NEEDED)[number];
+
+/** What a kind still needs before it can be approved; none once it may be. */
+export const missingFrom = (shape: CallKindShape): Needed[] =>
+  NEEDED.filter((part) => {
+    const held = shape[part];
+    return typeof held === "string" ? held.trim() === "" : held === null || held.length === 0;
+  });
+
+/** One thing a version changed of the one before it. An answer or a line is named as it now reads, or as it last did. */
+export type KindChange =
+  | { readonly part: "opening_en" | "opening_hi" | "brief" | "never" | "low_below" }
+  | { readonly part: "told" | "books" | "model" | "voice" | "team" }
+  | {
+      readonly part: "finds" | "scorecard";
+      readonly key: string;
+      readonly name: string;
+      readonly how: "added" | "changed" | "removed";
+    };
+
+const ONE_VALUE = ["never", "low_below", "told", "books", "model", "voice", "team"] as const;
+const isEven = (one: unknown, other: unknown): boolean => JSON.stringify(one) === JSON.stringify(other);
+
+interface Keyed {
+  readonly key: string;
+}
+function listChanges<Each extends Keyed>(
+  part: "finds" | "scorecard",
+  before: readonly Each[],
+  now: readonly Each[],
+  nameOf: (each: Each) => string,
+): KindChange[] {
+  const was = new Map(before.map((each) => [each.key, each]));
+  const kept = new Set(now.map(({ key }) => key));
+  return [
+    ...now.flatMap((each): KindChange[] => {
+      const old = was.get(each.key);
+      if (old !== undefined && isEven(old, each)) return [];
+      return [{ part, key: each.key, name: nameOf(each), how: old === undefined ? "added" : "changed" }];
+    }),
+    ...before
+      .filter(({ key }) => !kept.has(key))
+      .map((each): KindChange => ({ part, key: each.key, name: nameOf(each), how: "removed" })),
+  ];
+}
+
+/** What differs between two versions, in the order a kind's page has it; none where they are the same. */
+export const changesBetween = (before: CallKindShape, now: CallKindShape): KindChange[] => [
+  ...(["opening_en", "opening_hi", "brief"] as const)
+    .filter((part) => before[part] !== now[part])
+    .map((part) => ({ part })),
+  ...listChanges("finds", before.finds, now.finds, ({ name }) => name),
+  ...listChanges("scorecard", before.scorecard, now.scorecard, ({ question }) => question),
+  ...ONE_VALUE.filter((part) => !isEven(before[part], now[part])).map((part) => ({ part })),
+];
+
+/**
+ * The answers a flow's branch could lose by a version: those taken out, given another type, or left with fewer
+ * choices, each with the choices it no longer has (none where the whole answer is lost). A new name loses nothing.
+ */
+export function answersLost(before: CallKindShape, now: CallKindShape): { key: string; choices: string[] | null }[] {
+  const next = new Map(now.finds.map((find) => [find.key, find]));
+  return before.finds.flatMap((find) => {
+    const is = next.get(find.key);
+    if (is?.type !== find.type) return [{ key: find.key, choices: null }];
+    if (find.type !== "one_of" || is.type !== "one_of") return [];
+    const choices = find.options.filter((choice) => !is.options.includes(choice));
+    return choices.length === 0 ? [] : [{ key: find.key, choices }];
+  });
+}

@@ -1,0 +1,102 @@
+// The kinds of call as their rows have them (docs/decisions/0453-kinds-of-call.md): each with its versions, newest
+// first, of which only the newest may be a draft. Calls go by the newest approved one. Every write is in
+// ./call-kind-changes.ts.
+
+import type { Rows } from "../../lib/rows.ts";
+import { storedJson } from "../../lib/stored-json.ts";
+import { CallKindShape, type Team } from "../../policy/call-kinds.ts";
+import type { Did } from "../messages/wordings.ts";
+
+export interface KindVersion {
+  readonly version: number;
+  readonly revision: string;
+  readonly shape: CallKindShape;
+  /** Who last changed it; null for one that came ready. */
+  readonly set: Did | null;
+  /** Null until someone approves it. */
+  readonly approved: Did | null;
+}
+
+export interface CallKind {
+  readonly id: string;
+  readonly name: string;
+  /** Who reviews its calls, and changes it. */
+  readonly team: Team;
+  /** Null while it can be chosen for a call. */
+  readonly retired: Did | null;
+  /** The version calls go by; null until one is approved. */
+  readonly live: KindVersion | null;
+  /** The one after it, not approved yet; null where there is none. */
+  readonly draft: KindVersion | null;
+}
+
+/** The version a change is made over: the draft, else the one calls go by. */
+export function newestOf({ draft, live }: Pick<CallKind, "draft" | "live">): KindVersion {
+  const newest = draft ?? live;
+  if (newest === null) throw new Error("a kind of call has no version");
+  return newest;
+}
+
+type Row = Pick<Rows["call_kinds"], "id" | "name" | "retired_by" | "retired_at"> & { readonly team: Team } & Pick<
+    Rows["call_kind_versions"],
+    "version" | "revision" | "shape" | "set_by" | "set_at" | "approved_by" | "approved_at"
+  >;
+
+const did = (by: string | null, at: string | null): Did | null => (by === null || at === null ? null : { by, at });
+
+const versionOf = (row: Row): KindVersion => ({
+  version: row.version,
+  revision: row.revision,
+  shape: storedJson(CallKindShape, row.shape, "call_kind_versions.shape"),
+  set: did(row.set_by, row.set_at),
+  approved: did(row.approved_by, row.approved_at),
+});
+
+/** A kind from its rows, newest version first. */
+function kindOf(first: Row, rows: readonly Row[]): CallKind & { readonly versions: readonly KindVersion[] } {
+  const versions = rows.map(versionOf);
+  return {
+    id: first.id,
+    name: first.name,
+    team: first.team,
+    retired: did(first.retired_by, first.retired_at),
+    live: versions.find(({ approved }) => approved !== null) ?? null,
+    draft: versions.find(({ approved }) => approved === null) ?? null,
+    versions,
+  };
+}
+
+const FIELDS = `k.id, k.name, k.team, k.retired_by, k.retired_at,
+  v.version, v.revision, v.shape, v.set_by, v.set_at, v.approved_by, v.approved_at`;
+
+/** Every kind, in the list's order, with the version calls go by and its draft. */
+export async function listCallKinds(db: D1Database): Promise<readonly CallKind[]> {
+  // Only the newest version may be a draft, so the two newest hold both.
+  const { results } = await db
+    .prepare(
+      `SELECT ${FIELDS} FROM call_kinds k JOIN call_kind_versions v ON v.kind_id = k.id
+       WHERE v.version > (SELECT max(n.version) FROM call_kind_versions n WHERE n.kind_id = k.id) - 2
+       ORDER BY k.position, k.id, v.version DESC`,
+    )
+    .all<Row>();
+  return [...Map.groupBy(results, ({ id }) => id).values()].flatMap((rows) => {
+    const [first] = rows;
+    return first === undefined ? [] : [kindOf(first, rows)];
+  });
+}
+
+/** One kind with every version it has had, newest first; null where there is none. */
+export async function callKind(
+  db: D1Database,
+  id: string,
+): Promise<(CallKind & { readonly versions: readonly KindVersion[] }) | null> {
+  const { results } = await db
+    .prepare(
+      `SELECT ${FIELDS} FROM call_kinds k JOIN call_kind_versions v ON v.kind_id = k.id
+       WHERE k.id = ?1 ORDER BY v.version DESC`,
+    )
+    .bind(id)
+    .all<Row>();
+  const [first] = results;
+  return first === undefined ? null : kindOf(first, results);
+}
