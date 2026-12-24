@@ -109,7 +109,7 @@ export function ConfirmedStep(props: {
   const label = hold.one_visit ? copy.oneVisit : copy.label[hold.type];
   const remindsTheDayBefore = reminded && hold.date > addDays(todayInIndia(Date.now()), 1);
   return (
-    <div className={styles.confirmed} role="status">
+    <div className={styles.confirmed} data-ground="ink" role="status">
       <div className={styles.confirmedBody}>
         <span className={styles.check}>
           <Icon d={ICONS.tick} size="lg" />

@@ -17,7 +17,7 @@
 }
 
 .released {
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 .title {
@@ -32,19 +32,17 @@
   margin: 0;
   font-size: var(--fs-14);
   line-height: var(--lh-145);
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
 }
 
 /* Booked, on the navy, the height of the screen, its buttons in a footer that stays. */
 .confirmed {
-  --focus-colour: var(--white-000);
-
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  background: var(--navy-900);
-  color: var(--white-000);
+  background: var(--ui-ground);
+  color: var(--ui-text);
 }
 
 .confirmedBody {
@@ -62,15 +60,15 @@
   width: var(--sp-64);
   height: var(--sp-64);
   margin-bottom: var(--sp-20);
-  border: var(--rule-strong) solid var(--gilt);
+  border: var(--rule-strong) solid var(--ui-strong);
   border-radius: 50%;
-  color: var(--gilt);
+  color: var(--ui-strong);
 }
 
 .confirmedLabel {
   margin: 0;
   font-size: var(--fs-14);
-  color: var(--mist-300);
+  color: var(--ui-text-muted);
 }
 
 /* Within the card, so their margins outweigh the sheet's own for a paragraph (../booking.module.css). */
@@ -84,12 +82,12 @@
 .arrives {
   margin: 0;
   font-weight: var(--weight-semibold);
-  color: var(--gilt);
+  color: var(--ui-strong);
 }
 
 .facts {
   margin: var(--sp-20) 0 0;
-  border-top: var(--hairline) solid var(--navy-700);
+  border-top: var(--hairline) solid var(--ui-line);
 }
 
 .fact {
@@ -97,12 +95,12 @@
   justify-content: space-between;
   gap: var(--sp-16);
   padding: var(--sp-12) 0;
-  border-bottom: var(--hairline) solid var(--navy-700);
+  border-bottom: var(--hairline) solid var(--ui-line);
   font-size: var(--fs-15);
 }
 
 .fact dt {
-  color: var(--mist-300);
+  color: var(--ui-text-muted);
 }
 
 .fact dd {
@@ -114,7 +112,7 @@
   margin: var(--sp-16) 0 0;
   font-size: var(--fs-14);
   line-height: var(--lh-145);
-  color: var(--grid-100);
+  color: var(--ui-text);
 }
 
 .calendar {
@@ -124,7 +122,7 @@
 .confirmedFooter {
   flex-shrink: 0;
   padding: var(--sp-12) var(--screen-gutter) calc(var(--sp-12) + env(safe-area-inset-bottom));
-  border-top: var(--hairline) solid var(--navy-700);
+  border-top: var(--hairline) solid var(--ui-line);
 }
 
 .confirmedFooter > * {
