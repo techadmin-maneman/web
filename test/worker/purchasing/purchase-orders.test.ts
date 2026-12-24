@@ -150,7 +150,7 @@ describe("ordered from the list of what to order", () => {
     expect((await orderAs(second, { listed_at: LISTED })).status).toBe(200);
   });
 
-  it("is answered as drafted, never as failed, where the orders cannot be read after it", async () => {
+  it("is answered as drafted where the orders cannot be read after it, and drafted once if pressed again", async () => {
     const unread = new Proxy(env.DB, {
       get: (db, name) => {
         if (name !== "prepare") return (Reflect.get(db, name) as () => unknown).bind(db);
@@ -165,19 +165,20 @@ describe("ordered from the list of what to order", () => {
       lines: [{ consumable_code: "solvent", quantity: 24 }],
       expected_on: null,
       note: null,
-      listed_at: LISTED,
     };
-    const drafted = await request(
-      job.ops,
-      "/api/purchase-orders",
-      {
+    const headers = { "Content-Type": "application/json", Origin: "https://maneman.test" };
+    const press = async () => {
+      const init = {
         method: "POST",
-        headers: { "Content-Type": "application/json", Origin: "https://maneman.test" },
+        headers: { ...headers, "Idempotency-Key": "press-0000002" },
         body: JSON.stringify(ordered),
-      },
-      { DB: unread },
-    );
-    expect([drafted.status, await drafted.text()]).toEqual([204, ""]);
+      };
+      const answer = await request(job.ops, "/api/purchase-orders", init, { DB: unread });
+      return [answer.status, await answer.text()];
+    };
+    expect(await press()).toEqual([204, ""]);
+    // The answer lost, the console sends the press again under its key.
+    expect(await press()).toEqual([204, ""]);
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM purchase_orders").first("n")).toBe(1);
   });
 });

@@ -201,6 +201,11 @@ describe("a transfer from Record a movement", () => {
       ...{ consumable_code: "solvent", quantity: 50, from: "central", to: room },
     });
     expect(await errorOf(refused)).toMatchObject({ code: "invalid_request", fields: ["place_id"] });
+    await env.DB.prepare("UPDATE technicians SET active = 0 WHERE id = ?1").bind(IMRAN).run();
+    const handed = await job.opsPost("/api/stock/transfers", {
+      ...{ consumable_code: "solvent", quantity: 50, from: "central", to: IMRAN },
+    });
+    expect(await errorOf(handed)).toMatchObject({ code: "invalid_request", fields: ["place_id"] });
     expect((await heldAt("central"))?.quantity).toBe(500);
   });
 });
@@ -215,13 +220,17 @@ describe("stock that has moved, where a read after it fails", () => {
       },
       batch: (statements: D1PreparedStatement[]) => env.DB.batch(statements),
     }) as unknown as D1Database;
-  const pressed = (path: string, body: object, words: string) =>
+  const pressed = (path: string, body: object, words: string, key?: string) =>
     request(
       job.ops,
       path,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json", Origin: "https://maneman.test" },
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://maneman.test",
+          ...(key === undefined ? {} : { "Idempotency-Key": key }),
+        },
         body: JSON.stringify(body),
       },
       { DB: failingOn(words) },
@@ -235,6 +244,13 @@ describe("stock that has moved, where a read after it fails", () => {
     const id = (await book()).in_transit[0]?.id ?? "";
     expect((await pressed(`/api/stock/transfers/${id}/receive`, { received: 50 }, STOCK_READ)).status).toBe(204);
     expect((await heldAt(room))?.quantity).toBe(50);
+  });
+
+  it("moves once where that answer is lost and the same press is sent again", async () => {
+    const handed = () => pressed("/api/stock/transfers", { ...moved, to: IMRAN }, STOCK_READ, "press-0000001");
+    expect([(await handed()).status, (await handed()).status]).toEqual([204, 204]);
+    expect((await heldAt(IMRAN))?.quantity).toBe(50);
+    expect((await heldAt("central"))?.quantity).toBe(450);
   });
 
   it("is answered with the stock where only the alert could not be told", async () => {

@@ -211,7 +211,9 @@ export const keyedWrite: MiddlewareHandler<AppEnv> = async (c, next) => {
     reservedAt: now.toISOString(),
   };
   const start = await startIdempotent(db, record, now);
-  if (start.kind === "replay") return c.json(start.body, start.status as ContentfulStatusCode);
+  if (start.kind === "replay") {
+    return start.status === 204 ? c.body(null, 204) : c.json(start.body, start.status as ContentfulStatusCode);
+  }
   if (start.kind === "in_progress") return refuse(c, "idempotency_in_progress");
   if (start.kind === "key_reused") return refuse(c, "idempotency_key_reused");
   try {
@@ -221,12 +223,14 @@ export const keyedWrite: MiddlewareHandler<AppEnv> = async (c, next) => {
     throw error;
   }
   const { res } = c;
-  const kept = res.ok && (res.headers.get("Content-Type") ?? "").includes("application/json");
+  // A 204 is a write made with nothing to tell of it: kept as any success is, or the press sent again makes it twice.
+  const isEmpty = res.status === 204;
+  const kept = isEmpty || (res.ok && (res.headers.get("Content-Type") ?? "").includes("application/json"));
   if (!kept) {
     await settleKey(c.var.log, record, () => abandonIdempotent(db, record));
     return undefined;
   }
-  const body: unknown = await res.clone().json();
+  const body: unknown = isEmpty ? null : await res.clone().json();
   await settleKey(c.var.log, record, () => finishIdempotent(db, record, body, res.status));
   return undefined;
 };

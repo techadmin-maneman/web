@@ -111,6 +111,7 @@ export async function sendStock(
   written: Written,
 ): Promise<Moved | Refusal<"already_sent">> {
   const to = await placeById(db, input.to);
+  if (to?.active === false) return refusal("invalid_request", ["place_id"]);
   const atOnce = to?.kind === "kit" && input.waitForScan !== true;
   // Handed over at once, it would pass by all that a transfer from the list is held to.
   if (atOnce && (input.listedAt ?? null) !== null) return refusal("invalid_request", ["wait_for_scan"]);
@@ -124,7 +125,6 @@ export async function sendStock(
   const movement = { code: input.code, reason: "transferred", transferId, note: null } as const;
   const since =
     input.listedAt === undefined || input.listedAt === null ? null : [input.to, input.listedAt, input.sentWith ?? 0];
-  if (!to.active) return refusal("invalid_request", ["place_id"]);
   const today = indiaDate(written.now);
   const goodOn = input.goodOn ?? today;
   const freeOn = goodOn < today ? today : goodOn;
