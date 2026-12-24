@@ -91,7 +91,6 @@ export function useChosenFile() {
     if (refusal !== null) setChosen(refusedFor(refusal));
     if (answer.code === "invalid_request" && answer.fields.includes("file")) {
       // Its upload is gone: the next press uploads it again, under a key of its own.
-      uploaded.current = null;
       setChosen({ state: "read", ...read, key: crypto.randomUUID() });
     }
     return answer;
