@@ -9,6 +9,7 @@ import { holds, named } from "../holds.ts";
 import { fails } from "./answer.ts";
 import { keptLibrary, LIBRARY, openLibrary } from "./fixtures/library.ts";
 import { library as copy } from "../../apps/ops/src/content/library.ts";
+import { said } from "../../apps/ops/src/content/said.ts";
 import { settingsPageNames } from "../../apps/ops/src/content/settings-shell.ts";
 import { DISMISS } from "../../packages/ui/words.ts";
 
@@ -100,6 +101,52 @@ for (const [what, name, content, words] of REFUSED) {
     expect(library.uploads).toEqual([]);
   });
 }
+
+const { unsaved } = said;
+for (const leave of [DISMISS.cancel, "Escape"]) {
+  test(`asks before a file chosen to add is lost by ${leave}, and nothing where none is`, async ({ page }) => {
+    await openLibrary(page);
+    const drawer = await adding(page);
+    const goes = () => (leave === "Escape" ? page.keyboard.press(leave) : button(drawer, leave).click());
+    await goes();
+    await expect(drawer).toBeHidden();
+
+    await adding(page);
+    await choose(drawer, "notes.txt", "Say the day and the time.");
+    await expect(drawer.getByLabel(copy.name)).toHaveValue("Notes");
+    await goes();
+    await expect(page.getByText(unsaved.choices)).toBeVisible();
+    await button(page, unsaved.no).click();
+    await drawer.getByLabel(copy.name).fill("Days and times");
+    await goes();
+    await expect(page.getByText(unsaved.body([unsaved.of.name]))).toBeVisible();
+    await button(page, unsaved.yes).click();
+    await expect(drawer).toBeHidden();
+    await expect(page).toHaveURL(/\/settings\/library$/);
+  });
+}
+
+test("asks before a file chosen to replace one is lost, and goes back to the item", async ({ page }) => {
+  await openLibrary(page, keptLibrary(), {}, `/settings/library?item=${TONE.id}`);
+  const item = page.getByRole("dialog", { name: TONE.name, exact: true });
+  const drawer = page.getByRole("dialog", { name: copy.replace.title, exact: true });
+  await button(item, copy.replace.button).click();
+  await choose(drawer, "tone-2.txt", "Say one thing, then listen.");
+  await expect(drawer.getByText(copy.replace.now, { exact: true })).toBeVisible();
+  await button(drawer, DISMISS.cancel).click();
+  await expect(page.getByText(unsaved.choices)).toBeVisible();
+  await button(page, unsaved.no).click();
+  await button(drawer, DISMISS.cancel).click();
+  await button(page, unsaved.yes).click();
+  await expect(item).toBeVisible();
+
+  await button(item, copy.replace.button).click();
+  await choose(drawer, "tone-2.txt", "Say one thing, then listen.");
+  await expect(drawer.getByText(copy.replace.now, { exact: true })).toBeVisible();
+  await button(drawer, copy.replace.button).click();
+  await expect(page.getByText(copy.replace.done)).toBeVisible();
+  await expect(page).toHaveURL(/\/settings\/library$/);
+});
 
 test("asks for a file, and a name, before it adds one", async ({ page }) => {
   await openLibrary(page);

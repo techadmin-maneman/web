@@ -6,7 +6,6 @@ import { Apart } from "@maneman/ui/Apart";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Icon } from "@maneman/ui/Icon";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
@@ -188,12 +187,6 @@ const apart = (items: readonly Listed[]) => ({
 
 const hasLong = ({ items }: LibraryList): boolean => items.some(({ name }) => name.length > SHORT_NAME);
 
-const AddDrawer = (props: Parameters<typeof AddFile>[0]) => (
-  <FormDrawer title={copy.add} onClose={props.onCancel}>
-    <AddFile {...props} />
-  </FormDrawer>
-);
-
 function Library({ list }: { list: LibraryList }) {
   /** An item's ID, first the one the address asks for, or ADDING. */
   const [open, setOpen] = useState(libraryItemAsked);
@@ -254,12 +247,12 @@ function Library({ list }: { list: LibraryList }) {
       )}
       {toast.times > 0 && <Toast key={toast.times}>{toast.words}</Toast>}
       {open === ADDING && (
-        <AddDrawer
+        <AddFile
           list={list}
           onAdded={() => {
             done(copy.added);
           }}
-          onCancel={close}
+          onClose={close}
           onOpen={setOpen}
         />
       )}

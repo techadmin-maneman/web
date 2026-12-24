@@ -14,6 +14,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { library as copy } from "../content/library.ts";
 import { Told } from "../lib/Told.tsx";
+import { useTyped, useUnsaved } from "../lib/Unsaved.tsx";
 import { saysFirst, sendOver, whoDid, type CameFirst } from "./changing.ts";
 import { useChosenFile } from "./chosen-file.ts";
 import { FileField, type Others } from "./FileField.tsx";
@@ -24,6 +25,32 @@ import styles from "./library.module.css";
 /** What came of the last press. */
 type Came = { readonly first: CameFirst } | { readonly refusal: string } | null;
 
+/** The file's box, which tells the drawer once there is one to lose. */
+function FileBox(props: Parameters<typeof FileField>[0]) {
+  useTyped("choices", String(props.file.chosen.state === "read"));
+  return <FileField {...props} />;
+}
+
+/** The text to put in, over the one in use, and whose that is where somebody else came first. */
+function Texts({ read, over, first }: { read: { key: string; text: string }; over: Item; first: CameFirst | null }) {
+  const now = first?.what === "replaced" ? copy.replace.nowFrom(whoDid(first.by)) : copy.replace.now;
+  return (
+    <section className={form.group}>
+      <h3 className={form.ruleTitle}>{copy.text}</h3>
+      <div className={styles.version}>
+        <span className={styles.tag}>{copy.replace.new}</span>
+        <FileText key={read.key} text={read.text} />
+      </div>
+      {over.text !== null && (
+        <div className={styles.version}>
+          <span className={styles.tag}>{now}</span>
+          <FileText key={over.revision} text={over.text} look="old" />
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function ReplaceFile(props: {
   readonly item: Item;
   readonly others: Others;
@@ -32,7 +59,8 @@ export function ReplaceFile(props: {
   readonly onDone: () => void;
   readonly onClose: () => void;
 }) {
-  const { onItem, onDone, onClose } = props;
+  const { onItem, onDone } = props;
+  const { leave, close, within, question } = useUnsaved(props.onClose);
   /** The item this file goes over: as it was opened, then as whoever came first left it, once theirs is shown. */
   const [over, setOver] = useState(props.item);
   const [came, setCame] = useState<Came>(null);
@@ -43,6 +71,15 @@ export function ReplaceFile(props: {
   const [missing, setMissing] = useState(false);
   const first = came !== null && "first" in came ? came.first : null;
 
+  const others = {
+    ...props.others,
+    over: over.id,
+    onOpen: (id: string) => {
+      leave(() => {
+        props.others.onOpen(id);
+      });
+    },
+  };
   const replace = () =>
     once(async () => {
       setMissing(read === null);
@@ -71,7 +108,7 @@ export function ReplaceFile(props: {
       title={copy.replace.title}
       sub={over.name}
       busy={busy}
-      onClose={onClose}
+      onClose={close}
       foot={
         <>
           {over.mine && over.retired === null && (
@@ -79,33 +116,16 @@ export function ReplaceFile(props: {
               {copy.replace.button}
             </Button>
           )}
-          <CancelButton disabled={busy} onClick={onClose} />
+          <CancelButton disabled={busy} onClick={close} />
           {came !== null && "refusal" in came && <InlineMessage tone="error">{came.refusal}</InlineMessage>}
         </>
       }
     >
       {first !== null && <Told tone="bad" words={saysFirst(first, todayInIndia(apiNow()), copy.first.replaceAgain)} />}
-      <div className={form.fields}>
-        <FileField file={file} others={{ ...props.others, over: over.id }} missing={missing} />
-      </div>
+      <div className={form.fields}>{within(<FileBox file={file} others={others} missing={missing} />)}</div>
       {file.chosen.state === "reading" && <PanelLoading />}
-      {read !== null && (
-        <section className={form.group}>
-          <h3 className={form.ruleTitle}>{copy.text}</h3>
-          <div className={styles.version}>
-            <span className={styles.tag}>{copy.replace.new}</span>
-            <FileText key={read.key} text={read.text} />
-          </div>
-          {over.text !== null && (
-            <div className={styles.version}>
-              <span className={styles.tag}>
-                {first?.what === "replaced" ? copy.replace.nowFrom(whoDid(first.by)) : copy.replace.now}
-              </span>
-              <FileText key={over.revision} text={over.text} look="old" />
-            </div>
-          )}
-        </section>
-      )}
+      {read !== null && <Texts read={read} over={over} first={first} />}
+      {question}
     </FormDrawer>
   );
 }
