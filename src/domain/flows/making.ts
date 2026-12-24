@@ -3,7 +3,6 @@
 // the start, so that no change to it reaches the flow it was made from.
 
 import type { Rows } from "../../lib/rows.ts";
-import { storedJson } from "../../lib/stored-json.ts";
 import { callWordsOf } from "../../policy/flow-words.ts";
 import { FlowDefinition, type FlowStep, type StepLocks } from "../../policy/flows.ts";
 import { isOwnMessage } from "../../policy/own-messages.ts";
@@ -88,7 +87,8 @@ type SourceRow = Pick<Rows["flows"], "locked" | "step_locks"> & Pick<Rows["flow_
 
 /**
  * The version a copy is made from: the one in force, or the draft of a flow never published. Null where none may be made,
- * as of a flow with a locked step: its clients would be told the same thing twice.
+ * as of a flow with a locked step, whose clients would be told the same thing twice, or of a version that only a later
+ * release reads.
  */
 async function copiedOf(db: D1Database, from: string): Promise<FlowDefinition | "gone" | null> {
   const row = await db
@@ -100,7 +100,7 @@ async function copiedOf(db: D1Database, from: string): Promise<FlowDefinition | 
     .first<SourceRow>();
   if (row === null) return "gone";
   if (row.locked === 1 || row.step_locks !== "{}") return null;
-  return storedJson(FlowDefinition, row.definition, "flow_versions.definition");
+  return FlowDefinition.safeParse(JSON.parse(row.definition)).data ?? null;
 }
 
 type Copied =

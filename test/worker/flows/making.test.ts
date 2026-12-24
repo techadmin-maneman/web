@@ -137,6 +137,19 @@ describe("a flow copied", () => {
     expect([status, error?.code]).toEqual([409, "not_changeable"]);
   });
 
+  it("is refused, and nothing written, where the version in force is one only a later release reads", async () => {
+    await env.DB.prepare(
+      `INSERT INTO flow_versions (flow_id, version, definition, live_at, published_at, engine)
+       SELECT flow_id, 99, '{"later":true}', ?1, ?1, 99 FROM flow_versions WHERE flow_id = 'service' LIMIT 1`,
+    )
+      .bind(NOW.toISOString())
+      .run();
+    const flows = await count("flows");
+    const { status, error } = await sent("/api/flows/service/copy", { name: "Win-back", names: {} });
+    expect([status, error?.code]).toEqual([409, "not_changeable"]);
+    expect(await count("flows")).toBe(flows);
+  });
+
   it("is one, with one set of messages, of two people giving the same name at once", async () => {
     const source = await inForce("after");
     const copy = () => sent("/api/flows/after/copy", { name: "Sooner", names: namesFor(source) });
