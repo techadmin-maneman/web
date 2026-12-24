@@ -1,18 +1,39 @@
 // The rest of what a kind of call holds, a table each: what it finds out, how its calls are scored, what it is told of
-// the person, and its set up, folded to a line.
+// the person, and its set up, folded to a line. A row's name opens what changes it (./KindEdits.tsx).
 
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { Badge } from "@maneman/ui/Badge";
+import { Button } from "@maneman/ui/Button";
 import { Disclosure } from "@maneman/ui/Disclosure";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
 import { Table, TableScroll } from "@maneman/ui/Table";
+import { TextButton } from "@maneman/ui/TextLink";
 import { callKinds as copy } from "../content/call-kinds.ts";
-import type { Kind } from "./kinds-api.ts";
+import { saysType } from "./changed-lines.ts";
+import type { Editing } from "./KindEdits.tsx";
+import type { Shape } from "./kinds-api.ts";
 import styles from "./kind-screen.module.css";
 
-type Shape = NonNullable<Kind["live"]>["shape"];
-type Row = readonly [key: string, name: string, value: string];
+/** Opens what changes a part of the kind; null where the reader may not. */
+export type OnEdit = ((what: Editing) => void) | null;
 
-function Rows({ id, heads, rows }: { id: string; heads: readonly string[]; rows: readonly Row[] }) {
+interface Row {
+  readonly key: string;
+  readonly name: string;
+  readonly value: string;
+  readonly edit: Editing;
+  /** Whether the draft added it. */
+  readonly isNew?: boolean;
+}
+interface RowsProps {
+  readonly id: string;
+  readonly heads: readonly string[];
+  readonly rows: readonly Row[];
+  readonly onEdit: OnEdit;
+}
+
+function Rows({ id, heads, rows, onEdit }: RowsProps) {
   return (
     <TableScroll labelledBy={id}>
       <Table>
@@ -26,9 +47,28 @@ function Rows({ id, heads, rows }: { id: string; heads: readonly string[]; rows:
           </tr>
         </thead>
         <tbody>
-          {rows.map(([key, name, value]) => (
+          {rows.map(({ key, name, value, edit, isNew = false }) => (
             <tr key={key}>
-              <th scope="row">{name}</th>
+              <th scope="row">
+                {onEdit === null ? (
+                  name
+                ) : (
+                  <TextButton
+                    compact
+                    onClick={() => {
+                      onEdit(edit);
+                    }}
+                  >
+                    {name}
+                  </TextButton>
+                )}
+                {isNew && (
+                  <>
+                    {" "}
+                    <Badge tone="attention">{copy.new}</Badge>
+                  </>
+                )}
+              </th>
               <td>{value}</td>
             </tr>
           ))}
@@ -38,13 +78,30 @@ function Rows({ id, heads, rows }: { id: string; heads: readonly string[]; rows:
   );
 }
 
+function Add({ label, edit, onEdit }: { label: string; edit: Editing; onEdit: OnEdit }) {
+  if (onEdit === null) return null;
+  return (
+    <Button
+      variant="outline"
+      size="small"
+      icon={ACTION_ICONS.plus}
+      onClick={() => {
+        onEdit(edit);
+      }}
+    >
+      {label}
+    </Button>
+  );
+}
+
 function setUpOf({ voice, model, books, team }: Shape): Row[] {
   const { setUpRows: names, notChosen } = copy;
+  const edit = { what: "set_up" } as const;
   return [
-    ["voice", names.voice, voice === null ? notChosen : copy.voices[voice]],
-    ["model", names.model, model === null ? notChosen : copy.models[model]],
-    ["books", names.books, copy.books[books]],
-    ["team", names.team, copy.teams[team]],
+    { key: "voice", name: names.voice, value: voice === null ? notChosen : copy.voices[voice], edit },
+    { key: "model", name: names.model, value: model === null ? notChosen : copy.models[model], edit },
+    { key: "books", name: names.books, value: copy.books[books], edit },
+    { key: "team", name: names.team, value: copy.teams[team], edit },
   ];
 }
 
@@ -57,34 +114,57 @@ function saysSetUp({ voice, model, books }: Shape): string {
     .join(", ");
 }
 
-/** What a call finds out, and how it is scored. */
-export function KindFinds({ shape }: { shape: Shape }) {
+interface PartProps {
+  readonly shape: Shape;
+  readonly onEdit: OnEdit;
+}
+
+/** What a call finds out, and how it is scored; `added` has the keys of those the draft shown has new. */
+export function KindFinds({ shape, added, onEdit }: PartProps & { readonly added: ReadonlySet<string> }) {
   const { finds, scorecard, never, low_below: low } = shape;
   return (
     <>
-      <Panel titleId="finds" title={copy.finds.title}>
+      <Panel
+        titleId="finds"
+        title={copy.finds.title}
+        actions={<Add label={copy.addAnswer} edit={{ what: "find", key: null }} onEdit={onEdit} />}
+      >
         {finds.length === 0 ? (
           <EmptyState look="panel" line={copy.finds.none} />
         ) : (
           <Rows
             id="finds"
             heads={copy.finds.columns}
-            rows={finds.map((find) => [
-              find.key,
-              find.name,
-              find.type === "one_of" ? find.options.join(", ") : copy.types[find.type],
-            ])}
+            onEdit={onEdit}
+            rows={finds.map((find) => ({
+              key: find.key,
+              name: find.name,
+              value: saysType(find),
+              edit: { what: "find", key: find.key },
+              isNew: added.has(`finds ${find.key}`),
+            }))}
           />
         )}
       </Panel>
-      <Panel titleId="scorecard" title={copy.scorecard.title}>
+      <Panel
+        titleId="scorecard"
+        title={copy.scorecard.title}
+        actions={<Add label={copy.addLine} edit={{ what: "line", key: null }} onEdit={onEdit} />}
+      >
         <Rows
           id="scorecard"
           heads={copy.scorecard.columns}
+          onEdit={onEdit}
           rows={[
-            ...scorecard.map((line): Row => [`line-${line.key}`, line.question, line.yes_when]),
-            ["never", copy.scorecard.never, never.join(", ")],
-            ["low", copy.scorecard.low, copy.lowBelow(low)],
+            ...scorecard.map((line): Row => ({
+              key: `line-${line.key}`,
+              name: line.question,
+              value: line.yes_when,
+              edit: { what: "line", key: line.key },
+              isNew: added.has(`scorecard ${line.key}`),
+            })),
+            { key: "never", name: copy.scorecard.never, value: never.join(", "), edit: { what: "never" } },
+            { key: "low", name: copy.scorecard.low, value: copy.lowBelow(low), edit: { what: "low_below" } },
           ]}
         />
       </Panel>
@@ -93,14 +173,16 @@ export function KindFinds({ shape }: { shape: Shape }) {
 }
 
 /** What a call is told of the person, and its set up. */
-export function KindKnows({ shape }: { shape: Shape }) {
+export function KindKnows({ shape, onEdit }: PartProps) {
+  const told = shape.told.map((detail) => copy.details[detail]).join(", ");
   return (
     <>
       <Panel titleId="told" title={copy.told.title}>
         <Rows
           id="told"
           heads={copy.told.columns}
-          rows={[["person", copy.told.person, shape.told.map((detail) => copy.details[detail]).join(", ")]]}
+          onEdit={onEdit}
+          rows={[{ key: "person", name: copy.told.person, value: told, edit: { what: "told" } }]}
         />
       </Panel>
       <Panel titleId="set-up" title={copy.setUp.title} titleHidden>
@@ -112,7 +194,7 @@ export function KindKnows({ shape }: { shape: Shape }) {
             </>
           }
         >
-          <Rows id="set-up" heads={copy.setUp.columns} rows={setUpOf(shape)} />
+          <Rows id="set-up" heads={copy.setUp.columns} onEdit={onEdit} rows={setUpOf(shape)} />
         </Disclosure>
       </Panel>
     </>

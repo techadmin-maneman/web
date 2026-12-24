@@ -65,7 +65,7 @@ function joined(runs: readonly Run[]): Run[] {
     const held = out.at(-1);
     const isShort =
       run.same.length > 0 && run.same.length < WORTH_KEEPING && !run.same.some((each) => each.includes("\n"));
-    const isBetween = held !== undefined && held.same.length === 0 && at < runs.length - 1;
+    const isBetween = held?.same.length === 0 && at < runs.length - 1;
     if (isShort && isBetween) {
       held.gone.push(...run.same);
       held.fresh.push(...run.same);

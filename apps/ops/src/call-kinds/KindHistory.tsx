@@ -1,5 +1,7 @@
 // The versions of a kind of call approved so far, newest first: who approved each, and what it changed.
 
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { RowButton } from "@maneman/ui/Button";
 import { Panel } from "@maneman/ui/Panel";
 import { dayMonth, indiaDate } from "@maneman/web-kit/dates";
 import { callKinds as copy } from "../content/call-kinds.ts";
@@ -18,20 +20,39 @@ const saysChanges = ({ changes }: Past): string =>
         .map(({ part, name }) => (name === undefined ? copy.parts[part] : `${copy.parts[part]}: ${name}`))
         .join("\n");
 
-export function KindHistory({ history: past }: { history: readonly Past[] }) {
+interface Props {
+  readonly history: readonly Past[];
+  /** Asks to go back to a version; null where it may not be. Only the one before those calls go by now can be. */
+  readonly onBack: ((version: number) => void) | null;
+}
+
+export function KindHistory({ history: past, onBack }: Props) {
   if (past.length === 0) return null;
   return (
     <Panel titleId="history" title={copy.history.title}>
       <div className={styles.past}>
         <ol className={history.versions}>
-          {past.map((each) => (
-            <li key={each.version} className={history.version}>
-              <span className={history.when}>
-                {copy.history.by(staffName(whoWords(each.approved.by)), dayMonth(indiaDate(each.approved.at)))}
-              </span>
-              <span className={history.said}>{saysChanges(each)}</span>
-            </li>
-          ))}
+          {past.map((each, at) => {
+            const by = copy.history.by(staffName(whoWords(each.approved.by)), dayMonth(indiaDate(each.approved.at)));
+            return (
+              <li key={each.version} className={history.version}>
+                <span className={history.when}>{by}</span>
+                <span className={history.said}>{saysChanges(each)}</span>
+                {at === 1 && onBack !== null && (
+                  <RowButton
+                    icon={ACTION_ICONS.check}
+                    beside
+                    aria-label={copy.history.useLabel(by)}
+                    onClick={() => {
+                      onBack(each.version);
+                    }}
+                  >
+                    {copy.history.use}
+                  </RowButton>
+                )}
+              </li>
+            );
+          })}
         </ol>
       </div>
     </Panel>

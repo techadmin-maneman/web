@@ -154,13 +154,17 @@ export const changesBetween = (before: CallKindShape, now: CallKindShape): KindC
   ...ONE_VALUE.filter((part) => !isEven(before[part], now[part])).map((part) => ({ part })),
 ];
 
+interface Lost {
+  readonly key: string;
+  readonly choices: string[] | null;
+}
 /**
  * The answers a flow's branch could lose by a version: those taken out, given another type, or left with fewer
  * choices, each with the choices it no longer has (none where the whole answer is lost). A new name loses nothing.
  */
-export function answersLost(before: CallKindShape, now: CallKindShape): { key: string; choices: string[] | null }[] {
+export function answersLost(before: CallKindShape, now: CallKindShape): Lost[] {
   const next = new Map(now.finds.map((find) => [find.key, find]));
-  return before.finds.flatMap((find) => {
+  return before.finds.flatMap((find): Lost[] => {
     const is = next.get(find.key);
     if (is?.type !== find.type) return [{ key: find.key, choices: null }];
     if (find.type !== "one_of" || is.type !== "one_of") return [];

@@ -1,0 +1,166 @@
+// The approval of a kind of call's draft: what it changes of what calls go by now, read before they go by it. Where
+// somebody changed it meanwhile, nothing is approved: what they changed is marked first, to be read again.
+
+import { Badge } from "@maneman/ui/Badge";
+import { Button } from "@maneman/ui/Button";
+import { CancelButton } from "@maneman/ui/CancelButton";
+import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { Notice } from "@maneman/ui/Notice";
+import form from "@maneman/ui/forms.module.css";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { apiNow } from "@maneman/web-kit/clock";
+import { todayInIndia } from "@maneman/web-kit/dates";
+import { errorText } from "@maneman/web-kit/refusal";
+import { answersLost, changesBetween, missingFrom, type KindChange } from "@rules/policy/call-kinds.ts";
+import { useState } from "react";
+import { callKinds as copy } from "../content/call-kinds.ts";
+import { isApprovedAsRead, newestShape, type CameFirst } from "./came-first.ts";
+import type { Part } from "./changed-lines.ts";
+import { FlowLinks } from "./FlowLinks.tsx";
+import styles from "./kind-changes.module.css";
+import { PartRead } from "./KindChanges.tsx";
+import { kindsApi, type Kind, type Shape } from "./kinds-api.ts";
+import { saysFirst, sendOver, wasMine, whoDid } from "./sending.ts";
+
+type Draft = NonNullable<Kind["draft"]>;
+type Changed = Extract<CameFirst, { what: "changed" }>;
+
+/** Each part of a kind, in the order its page has them. */
+const PARTS: readonly Part[] = [
+  ...(["opening_en", "opening_hi", "brief", "finds", "scorecard"] as const),
+  ...(["never", "low_below", "told", "voice", "model", "books", "team"] as const),
+];
+const partsOf = (changes: readonly KindChange[]): Part[] =>
+  PARTS.filter((part) => changes.some((change) => change.part === part));
+
+/** Why it cannot be approved as it stands; null where it can. */
+function Blocked({ kind, draft }: { kind: Kind; draft: Draft }) {
+  const missing = missingFrom(draft.shape);
+  const [first] = missing;
+  if (first !== undefined) {
+    const { needed, missing: several } = copy.approve;
+    return (
+      <Notice tone="warning">
+        {missing.length === 1
+          ? copy.approve.missingOne(copy.toDo[first])
+          : several(missing.map((part) => needed[part]))}
+      </Notice>
+    );
+  }
+  if (kind.held_by.length === 0 || kind.live === null) return null;
+  const lost = answersLost(kind.live.shape, draft.shape);
+  const name = kind.live.shape.finds.find(({ key }) => key === lost[0]?.key)?.name ?? null;
+  return (
+    <Notice tone="bad">
+      <FlowLinks flows={kind.held_by} />
+      {copy.approve.held(kind.held_by.length, lost.length === 1 ? name : null)}
+    </Notice>
+  );
+}
+
+/** What somebody changed while it was read, each part held beside what was read. */
+function WhileReading({ first, since, now }: { first: Changed; since: Shape; now: Shape }) {
+  const today = todayInIndia(apiNow());
+  const who = whoDid(first.by);
+  return partsOf(first.changes).map((part) => (
+    <PartRead
+      key={part}
+      title={first.by === null ? copy.parts[part] : copy.approve.changedBy(copy.parts[part], who, first.by.at, today)}
+      part={part}
+      before={since}
+      now={now}
+    />
+  ));
+}
+
+interface Props {
+  readonly kind: Kind;
+  readonly onKind: (kind: Kind) => void;
+  readonly onApproved: () => void;
+  /** Closed with nothing of it left to approve here, and why. */
+  readonly onGone: (why: string) => void;
+  readonly onClose: () => void;
+}
+
+/** Approves the draft as it was read here; what somebody changed since is read here before the next press. */
+function useApprove({ kind, onKind, onApproved, onGone }: Props) {
+  const [read, setRead] = useState(kind);
+  const [late, setLate] = useState<{ first: Changed; since: Shape } | null>(null);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const [busy, once] = useOneAtATime();
+  const approve = () =>
+    once(async () => {
+      setRefusal(null);
+      const sent = await sendOver(read, {
+        write: () => kindsApi.approve(read.id, read.revision),
+        isIn: async (now) => isApprovedAsRead(read, now) && (await wasMine(now.live?.approved)),
+        onKind,
+      });
+      if (sent.ok) {
+        onApproved();
+        return;
+      }
+      const { first, now, failure } = sent;
+      if (first !== null && first.what !== "changed") {
+        onGone(saysFirst(first, todayInIndia(apiNow())));
+        return;
+      }
+      if (first !== null) setLate({ first, since: newestShape(read) });
+      // What holds it, or is still missing, is said over its words.
+      else if (now === null || now.held_by.length === 0) setRefusal(errorText(copy.changeErrors, failure));
+      if (now !== null) setRead(now);
+    });
+  return { read, late, refusal, busy, approve };
+}
+
+export function ApproveKind(props: Props) {
+  const { read, late, refusal, busy, approve } = useApprove(props);
+  const { live, draft } = read;
+  if (draft === null) return null;
+  const before = live?.shape ?? null;
+  const changes = before === null ? [] : changesBetween(before, draft.shape);
+  const isBlocked = missingFrom(draft.shape).length > 0 || read.held_by.length > 0;
+  const today = todayInIndia(apiNow());
+  const foot = (
+    <>
+      {!isBlocked && (
+        <Button variant="outline" size="small" busy={busy} onClick={() => void approve()}>
+          {copy.approve.anyway}
+        </Button>
+      )}
+      <CancelButton disabled={busy} onClick={props.onClose} />
+      {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
+    </>
+  );
+  return (
+    <FormDrawer title={copy.approve.title} sub={read.name} busy={busy} foot={foot} onClose={props.onClose}>
+      {late !== null && (
+        <Notice tone="bad">
+          <span role="alert">
+            {copy.first.whileReading(
+              whoDid(late.first.by),
+              late.first.changes.map(({ part }) => part),
+              late.first.by?.at ?? null,
+              today,
+            )}
+          </span>
+        </Notice>
+      )}
+      <Blocked kind={read} draft={draft} />
+      {draft.set !== null && before !== null && (
+        <p className={styles.by}>{copy.approve.by(changes.length, whoDid(draft.set), draft.set.at, today)}</p>
+      )}
+      <section className={form.group}>
+        <h3 className={form.ruleTitle}>{copy.approve.test}</h3>
+        <p className={styles.tested}>
+          <Badge tone="attention">{before === null ? copy.approve.neverTested : copy.approve.notTested}</Badge>
+        </p>
+      </section>
+      {late !== null && <WhileReading {...late} now={draft.shape} />}
+      {(before === null ? PARTS : partsOf(changes)).map((part) => (
+        <PartRead key={part} title={copy.parts[part]} part={part} before={before} now={draft.shape} />
+      ))}
+    </FormDrawer>
+  );
+}

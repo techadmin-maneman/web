@@ -118,7 +118,7 @@ describe("the kinds of call", () => {
       draft: held(2, "Ask one thing. Then stop.", false),
     };
     act(() => {
-      root.render(createElement(KindPage, { kind }));
+      root.render(createElement(KindPage, { kind, onKind: () => undefined }));
     });
     expect([...page.querySelectorAll("[class*=words] p")].map((each) => each.textContent)).toEqual([
       "Hello {first name}.",
@@ -129,7 +129,7 @@ describe("the kinds of call", () => {
     expect(page.textContent).toContain(`${copy.scorecard.low}${copy.lowBelow(70)}`);
     expect([...page.querySelectorAll("li")].map((each) => each.textContent)).toEqual([
       `Asha, 20 Dec${copy.parts.brief}\n${copy.parts.finds}: Wants a demo`,
-      `Asha, 20 Dec${copy.history.first}`,
+      `Asha, 20 Dec${copy.history.first}${copy.history.use}`,
     ]);
     const now = [...page.querySelectorAll<HTMLElement>("button, input")].find(
       (each) => (each.closest("label") ?? each).textContent === copy.versions.now,
@@ -149,7 +149,7 @@ describe("the kinds of call", () => {
       },
     }));
     act(() => {
-      root.render(createElement(KindPage, { key: "narrow", kind }));
+      root.render(createElement(KindPage, { key: "narrow", kind, onKind: () => undefined }));
     });
     expect(page.textContent).not.toContain(copy.scorecard.title);
     act(() => {
