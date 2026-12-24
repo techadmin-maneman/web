@@ -77,6 +77,11 @@
   font-family: var(--font-plex);
 }
 
+/* A sheet over one of its screens is on the same white page. */
+[data-look="light"] [data-ground="card"] {
+  --ui-ground: var(--white);
+}
+
 /* Plex is loaded at 400, 500 and 600, so the strong words of a line are its semibold. */
 [data-look="light"] :is(strong, b) {
   font-weight: var(--weight-semibold);

@@ -118,6 +118,11 @@
   --time-taken-text: var(--ui-line-control);
 }
 
+/* A card or a sheet opened from a navy card is on the same white page as any other. */
+:root [data-ground="card"] {
+  --ui-ground: var(--white);
+}
+
 body {
   background: var(--ui-ground);
   color: var(--ui-text);
