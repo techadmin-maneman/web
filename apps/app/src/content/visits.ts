@@ -23,7 +23,7 @@ export const visits = {
   // A visit that is not this client's, or no longer exists.
   notFound: "We couldn’t find this visit.",
   // Offline, the visits are not kept on the phone.
-  offline: "Your visits will load when you’re back online.",
+  offline: "Loads when you’re back online.",
   cancelled: "Cancelled",
   notHome: "Missed visit",
   /** A visit nobody came to, in the history once its day is over, until ops close it. */
@@ -71,8 +71,8 @@ export const visits = {
       title: "How was this visit?",
       label: "Rate this visit",
       star: (stars: number) => keptWhole(`${String(stars)} of 5`),
-      thanks: "Thanks. We share ratings with the technician.",
-      low: "Thanks. Tell us what went wrong and we’ll follow up.",
+      thanks: "Shared with your technician.",
+      low: "We’ll follow up.",
       report: "Report an issue",
       failed: "That didn’t go through. Try again.",
     },
@@ -83,39 +83,39 @@ export const visits = {
       newTab: "PDF, opens in a new tab",
       generating: "Your invoice will be ready within the hour.",
       // Past the hour, with a way to ask for it; a day after the visit, late.
-      delayed: "Your invoice is on its way. Message us if you need it today.",
-      late: "Your invoice is late. Message us and we’ll send it.",
+      delayed: "Your invoice is on its way.",
+      late: "Your invoice is late.",
       message: "Message us",
       // A free visit says "No charge", and never promises a document.
       free: "No charge.",
       // An invoice held back on purpose: a credit visit's, and a draft whose total is not what the visit
       // was sold for, which is checked before it is sent.
       credit: "Covered by a free service visit.",
-      checking: "We’re checking this invoice. Message us if you need it sooner.",
+      checking: "We’re checking this invoice.",
     },
     // A visit the client missed, and the dispute of its charge (ADR 0096). The reason ops gave stays with them.
     noShow: {
       label: "Missed visit",
-      line: (minutes: number) => keptWhole(`Nobody answered. The technician waited ${String(minutes)} minutes.`),
+      line: (minutes: number) => keptWhole(`We waited ${String(minutes)} minutes.`),
       charge: "Missed-visit charge",
       yourDispute: "Your dispute",
       decision: {
-        undecided: "We’re looking at it. Nothing is charged until we have.",
+        undecided: "Under review. Not charged yet.",
         charged: "Charged",
         waived: "Not charged",
       },
       /** What the charge took, as the booking was sold to cost a no-show. */
       kept: (amount: string) => keptWhole(`We kept ${amount}`),
-      creditSpent: "The free service visit it used is spent",
+      creditSpent: "Your free service visit was used",
       dispute: "Dispute this charge",
       /** "16 Dec, 12:30 am": the window closes at the charge's own time of day. */
-      disputeUntil: (when: string) => keptWhole(`Were you home? You can dispute the charge until ${when}.`),
+      disputeUntil: (when: string) => keptWhole(`Dispute by ${when}.`),
       /** Where the button stood, once the days to dispute have passed. */
-      disputeClosed: (day: string) => keptWhole(`The days to dispute this charge ended on ${day}.`),
+      disputeClosed: (day: string) => keptWhole(`Disputes closed on ${day}.`),
       disputed: {
-        open: "You disputed this charge. We’re looking at it.",
+        open: "Under review",
         refunded: "We looked at your dispute. The charge doesn’t stand.",
-        upheld: "We looked at your dispute. The charge stands.",
+        upheld: "The charge stands",
       },
     },
   },

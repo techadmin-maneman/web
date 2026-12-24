@@ -48,7 +48,7 @@ async function charged(page: Page, dispute: Dispute, closedAt: string | null = n
 
 test("says what the charge kept, and offers its dispute", async ({ page }) => {
   await charged(page, null);
-  await expect(page.getByText("Nobody answered. The technician waited 16 minutes.")).toBeVisible();
+  await expect(page.getByText(appCopy.visits.detail.noShow.line(16))).toBeVisible();
   await expect(page.getByText(appCopy.visits.detail.noShow.kept(PRICE.lateFeeFirstFit))).toBeVisible();
   // The last moment to dispute, to the minute, since the window closes at the charge's time of day.
   await expect(
@@ -71,7 +71,7 @@ test("sends the dispute with the client’s words, and says it is with us", asyn
   await sheet.getByRole("button", { name: appCopy.dispute.send }).click();
   expect((await sent).postDataJSON()).toEqual({ reason: "I was home all morning. Nobody rang the bell." });
   // The sheet is named by its heading, which now says the dispute is with us.
-  await expect(page.getByRole("dialog").getByRole("status")).toContainText("Dispute received.");
+  await expect(page.getByRole("dialog").getByRole("status")).toContainText(appCopy.dispute.sent);
 });
 
 // A charge may be disputed for 30 days after it (src/policy/no-show.ts).
