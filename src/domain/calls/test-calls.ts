@@ -1,6 +1,7 @@
 // A call's words tried on one of the team (docs/decisions/0441-calls-in-the-flows.md): the approved ones, rung on the
 // mobile of their staff record alone. It is no call of a client's: it has no row, so it is in no record, no Timeline and
-// no limit, and what came of it is read from the provider while its drawer is open and kept nowhere.
+// no limit, and what came of it is read from the provider while its drawer is open and never stored. The provider's name
+// for it alone is kept a day, in the answer a repeated request is given (src/http/idempotency.ts).
 
 import { mayCallNumber, type CallingSettings } from "../../config/calling-settings.ts";
 import type { Rows } from "../../lib/rows.ts";

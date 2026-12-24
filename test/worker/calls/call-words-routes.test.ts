@@ -201,6 +201,26 @@ describe("a test of a call over the routes", () => {
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM calls").first("n")).toBe(0);
   });
 
+  it("rings once where the same press is sent twice, and again for another", async () => {
+    const { revision } = await read();
+    const press = (key: string) =>
+      request(ops, `${PATH}/test`, {
+        method: "POST",
+        headers: { Origin: "https://maneman.test", "Content-Type": "application/json", "Idempotency-Key": key },
+        body: JSON.stringify({ to: NEHA, language: "en", revision }),
+      });
+    const rung = () =>
+      env.DB.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'call_words.test'").first<number>("n");
+    const [first, again] = ["made-up-press-1", "made-up-press-2"];
+    const answers = [await press(first), await press(first)];
+    const told = await Promise.all(answers.map(async (each) => [each.status, await each.json()]));
+    expect(told).toEqual([told[0], told[0]]);
+    expect(told[0]).toEqual([200, { state: "calling", call: "call-1" }]);
+    expect(await rung()).toBe(1);
+    await press(again);
+    expect(await rung()).toBe(2);
+  });
+
   it("leaves the provider's name for it nowhere in the log, by which it could be read again", async () => {
     placedAs = crypto.randomUUID();
     await test();
