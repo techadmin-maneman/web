@@ -49,7 +49,7 @@ function CardBody({ page, step }: CardProps<"message" | "call" | "branch">) {
           {step.kind !== "branch" && <StepBadge page={page} step={step} />}
         </span>
       </span>
-      {step.kind !== "call" && (
+      {(step.kind !== "call" || step.name !== undefined) && (
         <span className={styles.title}>
           {step.kind === "branch" ? askWords(page.flow, step.id) : nameWords(page.flow, step)}
         </span>

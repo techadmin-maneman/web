@@ -117,7 +117,7 @@ function AboutBoxes(
         )}
       </Field>
       {typed.kind !== "" && (
-        <Field label={drawers.consent} className={form.field}>
+        <Field label={drawers.consent} className={classes(form.field, add.beside)}>
           {({ id }) => (
             <output id={id} className={add.shown}>
               {drawers.consents[consentOfOwn(typed.kind === "visit" ? "visit" : "promotional")]}
@@ -140,7 +140,7 @@ function SaysBoxes(
   const { typed, type, details, language, onLanguage } = props;
   return (
     <>
-      <div className={classes(form.field, form.wide)}>
+      <div className={classes(form.field, form.wide, add.languages)}>
         <Segmented label={said.language} options={LANGUAGES} value={language} onChange={onLanguage} />
       </div>
       <Field key={language} label={copy.words} className={classes(form.field, form.wide)} box="text">

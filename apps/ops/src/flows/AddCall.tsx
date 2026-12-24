@@ -27,6 +27,7 @@ import { askBox, inItsBoxes, missingOf, NEW_CALL, wordsOf, wrongTries, type Call
 import { LANGUAGES, type Language } from "./said.ts";
 import { WordsBox } from "./SaidTop.tsx";
 import { useAddedBox } from "./useAddedBox.ts";
+import add from "./add-said.module.css";
 
 const A_DAY: Length = { hours: 24 };
 const SAID = { look: "heard", details: CALL_DETAILS, longest: LONGEST_SCRIPT } as const;
@@ -74,7 +75,7 @@ function SaysBoxes(
   const { typed, type, language, onLanguage } = props;
   return (
     <>
-      <div className={classes(form.field, form.wide)}>
+      <div className={classes(form.field, form.wide, add.languages)}>
         <Segmented label={said.language} options={LANGUAGES} value={language} onChange={onLanguage} />
       </div>
       <Field key={language} label={copy.words} className={classes(form.field, form.wide)} box="text">

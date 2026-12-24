@@ -57,6 +57,7 @@
 
 .under {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-8);
@@ -70,6 +71,8 @@
 }
 
 .left {
+  margin-inline-start: auto;
+  white-space: nowrap;
   color: var(--ui-text-muted);
   font-size: var(--fs-13);
 }

@@ -5,3 +5,13 @@
   gap: var(--sp-8);
   min-block-size: var(--control-height);
 }
+
+/* A form gives what has no box a line of its own: a consent stands beside the kind that brings it. */
+.beside {
+  grid-column: auto;
+}
+
+/* The languages' track, as wide as the words beneath it. */
+.languages {
+  display: grid;
+}
