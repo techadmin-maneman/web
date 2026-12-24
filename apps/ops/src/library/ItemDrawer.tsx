@@ -247,7 +247,6 @@ function OpenedItem(props: Opened & { readonly item: Item; readonly onItem: (ite
       />
     );
   }
-  const none = item.hidden ? copy.hidden : copy.notMade;
   return (
     <>
       <FormDrawer
@@ -274,7 +273,7 @@ function OpenedItem(props: Opened & { readonly item: Item; readonly onItem: (ite
         {acts.came !== null && acts.came.why === undefined && <Told {...acts.came} />}
         <Standing item={item} />
         {item.text === null ? (
-          <EmptyState look="line" line={none} />
+          <EmptyState look="line" line={item.hidden ? copy.hidden : copy.notMade} />
         ) : (
           <FileText key={item.versions[0]?.version} text={item.text} look="boxed" />
         )}

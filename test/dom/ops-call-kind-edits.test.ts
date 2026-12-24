@@ -20,7 +20,12 @@ const did = (by: string) => ({ by, at: NOW });
 const WHOAMI = {
   signed_in_as: ASHA,
   sign_out: null,
-  staff: { enforced: false, listed: true, roles: [], may_call: ["GET /api/flows", "GET /api/flows/{id}", "GET /api/library"] },
+  staff: {
+    enforced: false,
+    listed: true,
+    roles: [],
+    may_call: ["GET /api/flows", "GET /api/flows/{id}", "GET /api/library"],
+  },
   cities: [],
   every_city: true,
 };

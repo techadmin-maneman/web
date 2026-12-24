@@ -174,6 +174,12 @@ function Items(props: RowsProps) {
 
 const ADDING = "add";
 
+/** What is in the library, and what is retired, each in its order. */
+const apart = (items: readonly Listed[]) => ({
+  listed: inOrder(items.filter(({ retired }) => retired === null)),
+  retired: inOrder(items.filter(({ retired }) => retired !== null)),
+});
+
 function Library({ list }: { list: LibraryList }) {
   /** An item's ID, or ADDING. */
   const [open, setOpen] = useState<string | null>(null);
@@ -185,8 +191,7 @@ function Library({ list }: { list: LibraryList }) {
     close();
     setToast(({ times }) => ({ times: times + 1, words }));
   };
-  const listed = inOrder(list.items.filter(({ retired }) => retired === null));
-  const retired = inOrder(list.items.filter((item) => item.retired !== null));
+  const { listed, retired } = apart(list.items);
   const opened = list.items.find(({ id }) => id === open);
   return (
     <div className={form.screen}>
