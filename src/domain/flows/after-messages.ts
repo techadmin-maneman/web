@@ -8,17 +8,14 @@ import { eventBefore, stepAfterMessage } from "../../policy/flow-after-messages.
 import { ENGINE, FlowDefinition } from "../../policy/flows.ts";
 import { isHeldSql } from "../clients/not-a-client.ts";
 import { isOfReplacedSql } from "./made-facts.ts";
-import { NO_PLACE, READABLE } from "./runs.ts";
+import { NO_PLACE, READABLE, TECHNICIANS_WORD } from "./runs.ts";
 import { TIMED_SOURCES } from "./sources.ts";
-
-/** What a technician does on the day: the only messages that go at once in a flow that has timed ones as well. */
-const DAY_EVENTS = "('technician_on_the_way', 'technician_at_gate', 'technician_running_late', 'technician_arrived')";
 
 const timedFlows = (): string => [...new Set(TIMED_SOURCES.map(({ flow }) => `'${flow}'`))].join(", ");
 
 /** Whether the run `r` of a flow a release brought began with a message that went at once. */
 export const beganWithMessageSql = (r: string): string =>
-  `(${r}.flow_id NOT IN (${timedFlows()}) OR (${r}.flow_id = 'day' AND ${r}.event IN ${DAY_EVENTS}))`;
+  `(${r}.flow_id NOT IN (${timedFlows()}) OR (${r}.flow_id = 'day' AND ${r}.event IN ${TECHNICIANS_WORD}))`;
 
 /** The visit the message `m` tells of, where that is about a record of the visit's own; null where it is not. */
 const VISIT_TOLD_OF = `CASE m.subject_kind

@@ -3,12 +3,15 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
+import { joinPacedLine } from "../../../src/domain/messages/paced-line.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
+import { PACED_GAP_SECONDS } from "../../../src/policy/message-pacing.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { requeueUnsentMessages } from "../../../src/scheduled/unsent-messages.ts";
 import { captureLogs, fakeDependencies, fakeQueue, LOCAL_CONFIG, markDatabase } from "../basics.ts";
 import { aConsent, aLead } from "../fixtures/index.ts";
+import { writeRow } from "../fixtures/rows.ts";
 import { log, message } from "../messages/messaging-fixtures.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 
@@ -60,6 +63,19 @@ it("gives it its day to be sent in from when the hours opened", async () => {
   await send(AT_NIGHT);
   await swept(after(AT_NIGHT, 24 * 60));
   expect(await message()).toMatchObject({ state: "queued" });
+});
+
+it("holds up none of the messages paced that night, which queue behind one another alone", async () => {
+  await written("own_patch_welcome", after(AT_NIGHT, -1));
+  await send(AT_NIGHT);
+  const [first] = await joinPacedLine(env.DB, after(AT_NIGHT, 5), [{ id: "launch" }]);
+  expect(first?.delaySeconds).toBe(0);
+  const waiting = { person_id: "p", kind: "area_launch", subject_kind: "waitlist_entry", subject_id: "w" } as const;
+  const paced = { created_at: AT_NIGHT.toISOString(), queued_at: AT_NIGHT.toISOString() };
+  const due = { state: "queued", due_at: after(AT_NIGHT, 10).toISOString() } as const;
+  await writeRow("outbound_messages", { id: "m2", ...waiting, ...paced, ...due }, {});
+  const [next] = await joinPacedLine(env.DB, after(AT_NIGHT, 5), [{ id: "launch" }]);
+  expect(next?.delaySeconds).toBe(5 * 60 + PACED_GAP_SECONDS);
 });
 
 it("sends one about their visits whatever the hour", async () => {

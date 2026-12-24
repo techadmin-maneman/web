@@ -168,8 +168,8 @@ export const entering = (db: D1Database, flow: EnteredFlow, starts: Starts, now:
  * out, as ops' figures may bring that to before it (whoever had come was entered as it went off), or, in one a release brought,
  * whose run is still open, as a visit moved starts another, unless a flow in its place takes that start: in one ops made
  * they finish what they are in. What another flow took while it was off stays there. One about that subject that counts
- * from another time is superseded; one superseded before is opened again where its start stands once more, with the steps
- * it had done.
+ * from another time is superseded, but for one of the visit's day that a technician's word began, which counts from that
+ * word; one superseded before is opened again where its start stands once more, with the steps it had done.
  */
 export async function enterRuns(db: D1Database, flow: EnteredFlow, starts: Starts, now: Date): Promise<number> {
   const at = now.toISOString();
@@ -183,6 +183,7 @@ export async function enterRuns(db: D1Database, flow: EnteredFlow, starts: Start
          WHERE ended_at IS NULL AND id IN (SELECT r.id FROM json_each(?2) entered JOIN flow_runs r
            ON r.flow_id = ?1 AND r.subject_id = entered.value ->> '$.subject_id'
            WHERE r.counted_from <> entered.value ->> '$.counted_from'
+             AND NOT (r.flow_id = 'day' AND r.event IN ${TECHNICIANS_WORD})
              AND (?4 = 0 OR r.moment_at <= entered.value ->> '$.moment_at'))`,
       )
       .bind(flow.id, JSON.stringify(ending), at, starts.ends === undefined ? 0 : 1)
@@ -320,14 +321,21 @@ export async function writePass(db: D1Database, pass: PassWrites, now: Date): Pr
 /** How many runs a pass closes; the next pass takes the rest. */
 const CLOSED_PER_PASS = 500;
 
-/** Closes a flow's runs whose moment is before `before`: nothing of theirs could go now, whatever ops set. */
+/** What a technician does on the day: the only messages that go at once in a flow that has timed ones as well. */
+export const TECHNICIANS_WORD =
+  "('technician_on_the_way', 'technician_at_gate', 'technician_running_late', 'technician_arrived')";
+
+/**
+ * Closes a flow's runs whose moment is before `before`: nothing of theirs could go now, whatever ops set. One begun by a
+ * technician's word stays: its moment is that word, past from the first, and its steps come after (./after-messages.ts).
+ */
 export const closeRuns = (db: D1Database, flowId: string, before: string, now: Date) =>
   db
     .prepare(
       `UPDATE flow_runs SET ended_at = ?3, ${NO_PLACE}, outcome = CASE WHEN EXISTS (SELECT 1 FROM flow_steps_done d
          WHERE d.run_id = flow_runs.id AND d.result = 'sent') THEN 'done' ELSE 'nothing_sent' END
        WHERE id IN (SELECT r.id FROM flow_runs r WHERE r.flow_id = ?1 AND r.ended_at IS NULL AND r.moment_at < ?2
-         ORDER BY r.moment_at LIMIT ?4)`,
+         AND r.event NOT IN ${TECHNICIANS_WORD} ORDER BY r.moment_at LIMIT ?4)`,
     )
     .bind(flowId, before, now.toISOString(), CLOSED_PER_PASS)
     .run();

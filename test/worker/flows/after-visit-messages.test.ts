@@ -7,9 +7,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { serveCalls } from "../../../src/domain/calls/placing-calls.ts";
 import { beginAfter } from "../../../src/domain/flows/after-messages.ts";
 import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
-import { moveTold } from "../../../src/domain/flows/moving.ts";
+import { moveAll, moveTold } from "../../../src/domain/flows/moving.ts";
 import { passOf } from "../../../src/domain/flows/timed.ts";
-import { EVENING_BEFORE } from "../../../src/domain/flows/visit-day.ts";
+import { EVENING_BEFORE, TWO_HOURS_BEFORE } from "../../../src/domain/flows/visit-day.ts";
 import type { MessageKind } from "../../../src/config/message-kinds.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
@@ -324,6 +324,21 @@ describe("after the technician says they are on the way", () => {
     expect(await runs()).toMatchObject([{ ...reminders, outcome: null }, { event: "technician_on_the_way" }]);
     await minuteAt(31);
     expect(await remindOfDemosSoon(later(HOUR + 1))).toHaveLength(1);
+  });
+
+  it.each([
+    ["the two hours' reminder", () => timedPass([TWO_HOURS_BEFORE], later(20))],
+    ["the evening's reminder", () => timedPass([EVENING_BEFORE], later(20))],
+    ["the day's look at everyone", () => moveAll({ db: env.DB, now: later(20), log: createLogger() }, FIGURES)],
+  ])("is still said where %s goes round while they wait for it", async (_, goesRound) => {
+    await visit();
+    await adds("day", "on_the_way", [SOON, says(await passed(aboutTheirVisit()))]);
+    await onTheWay();
+    await sent("m1");
+    await goesRound();
+    const begun = (await runs()).filter(({ event }) => event === "technician_on_the_way");
+    expect(begun).toMatchObject([{ outcome: null }]);
+    expect(await minuteAt(31)).toHaveLength(1);
   });
 });
 
