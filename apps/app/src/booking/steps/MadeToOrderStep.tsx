@@ -79,7 +79,6 @@ export function MadeToOrderStep(props: {
             </TextLink>
           </p>
         )}
-        {ask === "failed" && <p className={styles.line}>{copy.line}</p>}
       </div>
     </Frame>
   );

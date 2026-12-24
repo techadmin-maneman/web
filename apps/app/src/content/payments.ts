@@ -15,7 +15,7 @@ export const payments = {
    * Beneath the list: the one rule in every way of paying, in the app, by a link we text or by UPI at the visit
    * (docs/decisions/0209-paid-at-the-visit-by-upi.md), so it names none of them.
    */
-  note: "Prices include GST. Every payment goes to Mane Man, never to a technician.",
+  note: "Prices include GST. Pay Mane Man, never a technician.",
   // An entry that paid for no visit we know of.
   payment: "Payment",
   refund: "Refund",
@@ -59,7 +59,7 @@ export const payments = {
     pay: "Pay now",
     newTab: "opens in a new tab",
     /** No link to pay by: Razorpay could not make one, or online payment is off. Ops are told, and settle it. */
-    onItsWay: "We’ll message you to settle this.",
+    onItsWay: "We’ll message you how to pay.",
   },
   /**
    * The free service visits among the payments, in the reward's one name, which the row's name or meta says, so its
@@ -93,13 +93,7 @@ export const payments = {
       corrected: "Corrected",
       added: "Added",
     },
-    count: (event: string, visits: number) => {
-      const counted = visits === 1 ? "1 visit" : `${String(visits)} visits`;
-      if (event === "used") return `${counted} used`;
-      if (event === "lost") return `${counted} lost`;
-      if (event === "returned") return `${counted} back`;
-      return counted;
-    },
+    count: (visits: number) => (visits === 1 ? "1 visit" : `${String(visits)} visits`),
   },
   /** A payment's status, and a refund's. */
   status: {
@@ -116,11 +110,11 @@ export const payments = {
   /** A failed refund made again since, which its new entry follows. */
   refundMadeAgain: "Refund sent again",
   // A refund still processing after Razorpay's working days, which the client should hear about.
-  lateRefund: "Refund processing · taking longer than\u00a0it\u00a0should",
+  lateRefund: "Refund late",
   /** A refund on its payment's page, while the payment itself stays "Paid". */
   openRefund: {
     processing: (amount: string) => keptWhole(`${amount} processing`),
-    late: "taking longer than\u00a0it\u00a0should",
+    late: "late",
     delayed: (amount: string) => keptWhole(`${amount} delayed: we’re on it`),
   },
   message: "Message us",

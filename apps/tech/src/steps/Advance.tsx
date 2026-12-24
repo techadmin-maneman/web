@@ -138,7 +138,6 @@ function AdvanceAsk(props: {
       safeLast
       quietYes
       title={copy.sure.title(props.who, rupees(offer.amount))}
-      body={copy.sure.body}
       yes={copy.sheet.send}
       no={copy.sure.no}
       onYes={props.onSend}

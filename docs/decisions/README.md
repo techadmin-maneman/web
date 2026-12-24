@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0452. 0090 and 0091 and 0356 and 0447 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0456. 0090 and 0091 and 0356 and 0447 and 0452 and 0453 and 0454 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -262,6 +262,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0094](0094-where-a-consent-was-given.md) Where a consent was given, and an erasure blanks a check-in's coordinates
 - [0219](0219-one-line-consents.md) One-line consents, with the full notice a link away
 - [0416](0416-the-try-on-notice-tells-of-a-call.md) The try-on's notice tells of a call
+- [0455](0455-the-photo-notice-says-what-they-are-for.md) The photo notice says what visit photos are for
 
 ### Messages and the CRM
 
@@ -703,7 +704,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0216](0216-the-sites-polish-pass.md) | The site's polish pass | 2026-10-19 | accepted | [0262](0262-the-sites-typeface-and-palette.md), [0263](0263-the-home-pages-order-and-bands.md) |
 | [0217](0217-the-try-ons-photo-taken-and-looked-at.md) | The try-on's photo, taken and looked at; no question of where the hair loss is | 2026-10-19 | accepted | [0219](0219-one-line-consents.md) |
 | [0218](0218-refer-opens-at-the-first-consultation.md) | Refer opens at the first consultation | 2026-10-19 | accepted |  |
-| [0219](0219-one-line-consents.md) | One-line consents, with the full notice a link away | 2026-10-19 | accepted | [0364](0364-the-form-in-the-city-hero.md) |
+| [0219](0219-one-line-consents.md) | One-line consents, with the full notice a link away | 2026-10-19 | accepted | [0364](0364-the-form-in-the-city-hero.md), [0455](0455-the-photo-notice-says-what-they-are-for.md) |
 | [0220](0220-opening-a-city-from-india-posts-pincodes.md) | Opening a city from India Post's pincodes | 2026-10-25 | accepted | [0221](0221-launches-scheduled-paused-and-checked.md), [0347](0347-a-pincodes-neighbourhoods.md), [0424](0424-a-city-with-no-pincode.md) |
 | [0221](0221-launches-scheduled-paused-and-checked.md) | Launches scheduled, paused and checked first | 2026-10-25 | accepted | [0224](0224-demand-and-the-next-to-open.md) |
 | [0222](0222-consumables-short-of-expected.md) | Consumables short of what a visit expects are said why, and checked | 2026-10-25 | accepted |  |
@@ -934,3 +935,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0449](0449-ops-make-flows.md) | Ops make flows of their own | 2026-12-24 | accepted |  |
 | [0450](0450-one-design-standard.md) | One design standard | 2026-12-24 | accepted |  |
 | [0451](0451-what-to-send-or-order.md) | What to send or order for the visits booked | 2026-12-24 | accepted |  |
+| [0455](0455-the-photo-notice-says-what-they-are-for.md) | The photo notice says what visit photos are for | 2026-12-25 | accepted, on the owner's approval of the words on 24 December 2026 |  |

@@ -27,7 +27,6 @@ function Flagged({ technician, words }: { technician: string; words: string | nu
     <div className={styles.panel}>
       <h3 className={styles.panelTitle}>{copy.sent(technician)}</h3>
       {words !== null && <p className={styles.panelLine}>{`“${words}”`}</p>}
-      <p className={styles.panelLine}>{copy.sentLine(technician)}</p>
     </div>
   );
 }
@@ -125,9 +124,7 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
           </Button>
         </>
       )}
-      <p className={styles.panelNote}>
-        {visit.type === "first_fit" ? copy.guarantee(me.guarantee_days) : copy.recorded}
-      </p>
+      {visit.type === "first_fit" && <p className={styles.panelNote}>{copy.guarantee(me.guarantee_days)}</p>}
       {failed && (
         <p className={styles.problem} role="alert">
           {copy.failed}

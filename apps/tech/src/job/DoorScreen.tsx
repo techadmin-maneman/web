@@ -191,15 +191,15 @@ function NeededList(props: {
   );
 }
 
-/** Beside Close as no-show: what it still waits on, the wait and then the call and the door's photograph, or that it can. */
-function closeHelperOf(wait: Wait, called: boolean, photographed: boolean): string {
+/** Beside Close as no-show: what it still waits on, the wait and then the call and the door's photograph; none once it can. */
+function closeHelperOf(wait: Wait, called: boolean, photographed: boolean): string | null {
   if (!wait.over) return copy.door.waitFirst;
   if (!called || !photographed) return copy.door.evidenceFirst;
-  return copy.door.ready;
+  return null;
 }
 
 /** The note for ops, Close as no-show with what it waits on, and the question before it closes. */
-function CloseNoShow({ job, who, ready, helper }: { job: Job; who: string; ready: boolean; helper: string }) {
+function CloseNoShow({ job, who, ready, helper }: { job: Job; who: string; ready: boolean; helper: string | null }) {
   const [note, setNote] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [busy, once] = useOneAtATime();
@@ -230,7 +230,7 @@ function CloseNoShow({ job, who, ready, helper }: { job: Job; who: string; ready
         )}
       </Field>
       <div className={styles.close}>
-        <p className={styles.closeHelper}>{helper}</p>
+        {helper !== null && <p className={styles.closeHelper}>{helper}</p>}
         <Button
           variant="danger"
           size="control"
@@ -247,7 +247,7 @@ function CloseNoShow({ job, who, ready, helper }: { job: Job; who: string; ready
           onPaper
           safeLast
           title={copy.confirm.title}
-          body={prepaid ? copy.confirm.prepaid(who) : copy.confirm.bodyNothingPaid}
+          body={prepaid ? copy.confirm.prepaid(who) : undefined}
           yes={copy.confirm.yes}
           no={copy.confirm.no}
           onYes={close}

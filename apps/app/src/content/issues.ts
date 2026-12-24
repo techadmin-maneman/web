@@ -27,11 +27,7 @@ export const issues = {
   /** "MM-ISS-0001 · raised 14 Nov". */
   raised: (reference: string | null, date: string) =>
     keptWhole(reference === null ? `Raised ${date}` : `${reference} · raised ${date}`),
-  none: {
-    title: "No issues raised",
-    line: "Tell us if anything is off.",
-  },
-  kept: "Every issue and our replies stay here.",
+  none: "No issues raised",
   report: "Report an issue",
   failed: "We couldn’t load your issues.",
   /** The issue's own page. */
@@ -41,7 +37,6 @@ export const issues = {
     reportVisit: "Report an issue with this visit",
     log: "Log",
     waiting: "Waiting on Mane Man",
-    resolved: "Resolved. Reopen it if it comes back.",
     again: "It’s happening again",
     againLabel: "What’s happening now",
     update: "Add an update",
@@ -49,12 +44,12 @@ export const issues = {
     sorted: "It’s sorted",
     reopen: "Reopen it",
     addPhoto: "Add a photo",
-    photos: (n: number) => keptWhole(n === 1 ? "1 photo with this report" : `${String(n)} photos with this report`),
+    photos: (n: number) => keptWhole(n === 1 ? "1 photo" : `${String(n)} photos`),
     failed: "That didn’t go through. Try again.",
     /** The day's updates and photos on reports are spent. */
-    limited: "That’s all we can take today. Message us on WhatsApp if it can’t wait.",
+    limited: "That’s today’s limit. Message us on WhatsApp.",
     /** The report holds as many photos as it can. */
-    photosFull: "This report has all the photos it can take.",
+    photosFull: "Photo limit reached.",
     /** A photo the phone could not read, such as one in a format the browser cannot open. */
     photoUnread: "That photo couldn’t be read. Try another.",
     notFound: "We couldn’t find this issue.",
@@ -84,22 +79,20 @@ export const issues = {
   raise: {
     about: "What’s it about?",
     what: "What’s happening?",
-    whatHint: "When it started and what you notice",
     photos: "Photos",
     photosHint: "Optional",
     addPhotos: "Add photos",
-    photoUnread: "That photo couldn’t be read. Try another, or take it again.",
+    photoUnread: "That photo couldn’t be read. Try another.",
     removePhoto: (n: number) => keptWhole(`Remove photo ${String(n)}`),
     visit: "Linked visit",
     visitHint: "Optional",
     noVisit: "Not about a visit",
-    send: "Send to Mane Man",
+    send: "Send report",
     sending: "Sending…",
     failed: "That didn’t send. Try again.",
-    limited: "You’ve reported a lot today. Message us on WhatsApp instead.",
-    photoFailed: "Your report is in, but a photo didn’t upload. Add it from the issue.",
-    /** "We reply in the app and on WhatsApp within an hour, 9 am–9 pm." */
-    note: (within: string, hours: string) =>
-      keptWhole(`We reply in the app and on WhatsApp within ${within}, ${hours}.`),
+    limited: "That’s today’s limit. Message us on WhatsApp.",
+    photoFailed: "A photo didn’t upload. Add it again.",
+    /** "We reply within an hour, 9 am–9 pm." */
+    note: (within: string, hours: string) => keptWhole(`We reply within ${within}, ${hours}.`),
   },
 } as const;

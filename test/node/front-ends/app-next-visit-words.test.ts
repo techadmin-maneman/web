@@ -25,7 +25,7 @@ describe("Home’s prompt for the next visit", () => {
   it("names the day a service falls due, and books it for then", () => {
     expect(plain(nextVisitWords(prompt({}), "2026-10"))).toEqual({
       line: "Your next service visit is due on Tue 27 Oct, in the morning.",
-      book: "Book it for then",
+      book: "Book this visit",
     });
   });
 
@@ -48,7 +48,7 @@ describe("Home’s prompt for the next visit", () => {
     const coming = prompt({ type: "replacement", due_on: "2026-10-15", date: "2026-10-15", window: null });
     expect(nextVisitWords(coming, "2026-10")).toEqual({
       line: "Your replacement is due in October.",
-      book: "Book it for then",
+      book: "Book this visit",
     });
     // Another brand's is replaced by our first fit, and said the same way.
     expect(nextVisitWords({ ...coming, type: "first_fit" }, "2026-10")).toEqual(nextVisitWords(coming, "2026-10"));

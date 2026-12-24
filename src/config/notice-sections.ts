@@ -52,10 +52,7 @@ export const NOTICE_SECTIONS = {
   photos: {
     heading: "Your photos",
     rows: [
-      {
-        label: "Visit photos",
-        says: "Five angles at every visit, for your record. Only you and your technician see them.",
-      },
+      { label: "Visit photos", says: "Five angles at every visit, for your record." },
       {
         label: "Referral cards",
         says: "Your before and after, on the card a friend sees when you send your invite. Anyone you send it to can see your photos, and can forward the card.",

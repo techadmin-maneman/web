@@ -66,8 +66,6 @@ export function UsageLine({ measured, onSwitched }: { measured: boolean; onSwitc
             </div>
             <Switch checked={now} labelledBy="usage-measured" onToggle={() => void switchTo(!now)} />
           </div>
-          {/* Always in the page, so a screen reader hears the line come and go with the switch. */}
-          <div role="status">{!now && <p className={shared.consequence}>{copy.off}</p>}</div>
           {failed && (
             <InlineMessage tone="error" className={shared.error}>
               {profile.switchFailed}

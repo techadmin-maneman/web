@@ -141,15 +141,6 @@
   padding: 0;
 }
 
-/* Every job closed: the prototype's line under the title, where the next job would be. */
-.allDone {
-  margin: 0;
-  padding: var(--sp-20) var(--screen-gutter) 0;
-  font-size: var(--fs-16);
-  line-height: var(--lh-145);
-  color: var(--ui-text-soft);
-}
-
 /* The rest of the day: the section's head with Day view, then the rows across the column's width. */
 .later {
   padding: 0 var(--screen-gutter);

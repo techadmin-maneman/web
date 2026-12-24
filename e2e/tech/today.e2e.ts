@@ -141,9 +141,7 @@ test("starts no line on a dot, however narrow the phone", async ({ page }) => {
   }
 });
 
-test("says there are no more jobs under the title once every job has closed, the list headed Today", async ({
-  page,
-}) => {
+test("says once that every job has closed, in its title, over the list headed Today", async ({ page }) => {
   await fakeTech(page);
   const today = todayInIndia();
   const closed = jobsToday(today).map((job) => ({ ...job, status: "completed" as const }));
@@ -154,7 +152,7 @@ test("says there are no more jobs under the title once every job has closed, the
   );
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: techCopy.today.allDone })).toBeVisible();
-  await expect(page.getByText(techCopy.today.noMore, { exact: true })).toBeVisible();
+  await expect(page.getByText(techCopy.today.noMore, { exact: true })).toHaveCount(0);
   await expect(page.getByRole("region", { name: techCopy.today.title, exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: techCopy.today.later, exact: true })).toHaveCount(0);
 });

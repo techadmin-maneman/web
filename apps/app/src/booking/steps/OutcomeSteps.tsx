@@ -6,7 +6,7 @@ import { Button } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
 import { Spinner } from "@maneman/ui/Spinner";
 import { TextButton, TextLink } from "@maneman/ui/TextLink";
-import { addDays, shortDate, todayInIndia, weekdayDate } from "@maneman/web-kit/dates";
+import { shortDate, weekdayDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { useState, type ReactNode } from "react";
 import type { Address, Hold, MoveTerms } from "../../api.ts";
@@ -93,21 +93,18 @@ function paymentOf(hold: Hold, moving: MoveTerms | undefined): string {
 
 /**
  * Booked, on the navy: the day, when the technician arrives, who, where and what was paid, the calendars, Done, and a
- * note for the technician. The reminder the day before is promised only to a client who has switched on WhatsApp
- * about their visits, since it is sent to no one else.
+ * note for the technician.
  */
 export function ConfirmedStep(props: {
   hold: Hold;
   moving: MoveTerms | undefined;
   address: Address | null;
-  reminded: boolean;
   onDone: () => void;
 }) {
-  const { hold, reminded } = props;
+  const { hold } = props;
   const copy = booking.confirmed;
   const technician = hold.technician === null ? null : firstNameOf(hold.technician.name);
   const label = hold.one_visit ? copy.oneVisit : copy.label[hold.type];
-  const remindsTheDayBefore = reminded && hold.date > addDays(todayInIndia(Date.now()), 1);
   return (
     <div className={styles.confirmed} role="status">
       <div className={styles.confirmedBody}>
@@ -128,7 +125,6 @@ export function ConfirmedStep(props: {
           )}
           <Fact name={copy.payment}>{paymentOf(hold, props.moving)}</Fact>
         </dl>
-        {remindsTheDayBefore && <p className={styles.told}>{copy.tellsYou}</p>}
         <div className={styles.calendar}>
           <AddToCalendar
             visit={{

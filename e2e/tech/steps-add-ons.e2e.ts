@@ -51,8 +51,7 @@ test("one row lists what the visit may take, and its sheet says the time, the pr
   await expect(sheet).toContainText(facts.inclGst("Rs. 500"));
   await expect(sheet).toContainText(facts.byLink);
   await expect(sheet).toContainText(`${copy.inKit}3`);
-  await expect(sheet).toContainText(copy.accepts);
-  await expect(sheet.getByText(copy.lateLine(null))).toHaveCount(0);
+  await expect(sheet.getByText(copy.late(null))).toHaveCount(0);
   expect(await axeViolations(page, (axe) => axe.exclude("dialog > button"))).toEqual([]);
 
   await sheet.getByRole("button", { name: copy.addOne(SCALP.name) }).click();
@@ -72,7 +71,6 @@ test("says when it runs into the next visit, when the kit has none, and a free v
   await listOf(page).getByRole("button", { name: /^Dye/ }).click();
   const sheet = sheetOf(page, DYE);
   await expect(sheet.getByText(copy.late("11:30 am"))).toBeVisible();
-  await expect(sheet).toContainText(copy.lateLine("11:30 am"));
   await expect(sheet).toContainText(`${copy.inKit}${copy.noneInKit}`);
   await expect(sheet).toContainText(copy.free);
   await expect(sheet.getByText(facts.payment, { exact: true })).toHaveCount(0);

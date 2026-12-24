@@ -114,7 +114,6 @@ describe("the day and time", () => {
     const row = [...page.querySelectorAll("button")].find((button) =>
       button.textContent.includes(copy.earliest(shortDate(DAY.date), "11:30 am")),
     );
-    expect(row?.textContent).toContain(copy.tapToChoose);
     act(() => {
       row?.click();
     });
@@ -188,7 +187,6 @@ describe("the day and time", () => {
     expect(times().map((label) => label?.querySelector("input")?.disabled)).toEqual([true, false, true, false]);
     expect(page.textContent).not.toMatch(/\d+ (open|left)/);
     expect(page.textContent).toContain(`Afternoon${copy.fullyBooked}`);
-    expect(page.textContent).toContain(copy.arrival(30));
   });
 
   it("sends the start chosen, and says the day and when the technician arrives above Continue", () => {

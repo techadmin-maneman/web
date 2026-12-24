@@ -32,8 +32,8 @@ const pendingTone = (stopped: number): "error" | "muted" => (stopped > 0 ? "erro
 type Leaving = "asking" | "going" | "stayed" | null;
 
 /**
- * The question before signing out, as the prototype asks it: that everything is uploaded, or how many uploads would be
- * lost; Cancel keeps them, and they send themselves once there is signal. Where the phone could not be read and nothing
+ * The question before signing out, as the prototype asks it, with how many uploads would be lost; Cancel keeps them, and
+ * they send themselves once there is signal. Where the phone could not be read and nothing
  * was known to wait, that anything still on it would be lost.
  */
 function SignOutSheet(props: {
@@ -42,7 +42,7 @@ function SignOutSheet(props: {
   readonly onLeave: () => void;
   readonly onStay: () => void;
 }) {
-  const none = props.lost ? copy.sheet.unknown : copy.sheet.uploaded;
+  const none = props.lost ? copy.sheet.unknown : undefined;
   return (
     <ConfirmSheet
       onPaper
@@ -87,7 +87,7 @@ function Account(props: { readonly onContact: () => void; readonly onSignOut: ()
   const none = lost ? null : copy.nothingPending;
   return (
     <ListRows className={styles.rows} label={copy.account}>
-      <ListRow title={guides.title} end={<RowEnd value={guides.kinds} />} to="/guides" />
+      <ListRow title={guides.title} end={<RowEnd value={null} />} to="/guides" />
       <ListRow title={copy.leave} end={<RowEnd value={withOps > 0 ? copy.withOps(withOps) : null} />} to="/leave" />
       <ListRow title={copy.payslips} end={<RowEnd value={null} />} to="/payslips" />
       <LanguageRow />

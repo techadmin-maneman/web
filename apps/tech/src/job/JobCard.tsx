@@ -183,7 +183,7 @@ export function JobCard({ job }: { job: Job }) {
     return (
       <section className={styles.locked}>
         <p className={styles.lockedTitle}>{past ? copy.locked.pastTitle : copy.locked.title}</p>
-        <p className={styles.lockedBody}>{past ? copy.locked.past : copy.locked.opens(job.unlocks_at)}</p>
+        {!past && <p className={styles.lockedBody}>{copy.locked.opens(job.unlocks_at)}</p>}
         <p className={styles.sector}>{where(job.sector)}</p>
       </section>
     );

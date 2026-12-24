@@ -165,7 +165,7 @@ export function JobScreen({ id }: { id: string }) {
     >
       {stage === "changed" && (
         <ProblemCard className={styles.changed} title={copy.changed.title} live level={2}>
-          {whatChanged(job, queued)} {copy.changed.body}
+          {whatChanged(job, queued)}
         </ProblemCard>
       )}
       {line !== null && <p className={styles.state}>{line}</p>}

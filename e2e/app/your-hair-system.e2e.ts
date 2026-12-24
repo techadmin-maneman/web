@@ -176,7 +176,7 @@ test("another brand's hair patch reads on Home and its page as ours does, with n
   await expect(page.getByRole("region", { name: copy.worn })).toContainText(
     copy.span(shortMonth(monthsFrom(-4)), null, 4),
   );
-  await expect(page.getByText(copy.compareMetaTheirs)).toBeVisible();
+  await expect(page.getByRole("link", { name: copy.compare })).toHaveText(copy.compare);
   await expect(page.getByRole("button", { name: appCopy.replacement.book })).toHaveCount(0);
   expect(await axeViolations(page)).toEqual([]);
 });

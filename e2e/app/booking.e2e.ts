@@ -24,8 +24,6 @@ test.beforeEach(async ({ page }) => {
 
 const REMIND = appCopy.booking.pay.remind;
 
-const REMINDED = appCopy.booking.confirmed.tellsYou;
-
 /** A booking with nothing to pay: the API books it at once, and the hold's poll finds it booked. */
 async function bookedWithoutPaying(page: Page, hold: () => Hold): Promise<void> {
   await page.route("**/api/bookings", (route) =>
@@ -61,7 +59,6 @@ test("books and pays for a service visit through Razorpay Checkout", async ({ pa
   await pay.getByRole("checkbox", { name: AGREE_TERMS }).check();
   await pay.getByRole("button", { name: PAY_SERVICE }).click();
   const confirmed = page.getByRole("dialog", { name: appCopy.booking.confirmed.label.service });
-  await expect(confirmed.getByRole("status").getByText(REMINDED)).toBeVisible();
   await expect(confirmed.getByText(appCopy.booking.confirmed.paid(PRICE.service), { exact: true })).toBeVisible();
   await page.getByRole("button", { name: appCopy.booking.confirmed.close }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
@@ -179,19 +176,7 @@ test("asks whether to remind the client on WhatsApp, and records it when they sa
   await pay.getByRole("checkbox", { name: AGREE_TERMS }).check();
   await pay.getByRole("button", { name: PAY_SERVICE }).click();
 
-  await expect(page.getByRole("dialog").getByRole("status").getByText(REMINDED)).toBeVisible();
+  await expect(page.getByRole("dialog").getByText(appCopy.booking.confirmed.label.service)).toBeVisible();
   // Kept as given on the booking sheet (docs/decisions/0094-where-a-consent-was-given.md).
   expect(switched).toEqual([{ granted: true, source: "app_booking" }]);
-});
-
-test("promises no reminder the client has not agreed to", async ({ page }) => {
-  await fakeCheckout(page, "paid");
-  await confirmedByRazorpay(page);
-  await profileAs(page, { reminders: false });
-  await toPayment(page);
-  await page.getByRole("checkbox", { name: AGREE_TERMS }).check();
-  await page.getByRole("button", { name: PAY_SERVICE }).click();
-  const confirmed = page.getByRole("dialog").getByRole("status");
-  await expect(confirmed.getByText(appCopy.booking.confirmed.label.service)).toBeVisible();
-  await expect(confirmed.getByText(REMINDED)).toHaveCount(0);
 });
