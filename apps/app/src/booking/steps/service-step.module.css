@@ -91,6 +91,7 @@
 .addOn {
   margin-top: var(--sp-12);
   border: var(--hairline) solid var(--ui-line);
+  border-radius: var(--radius-card);
 }
 
 .addOnOn {
