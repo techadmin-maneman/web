@@ -77,6 +77,27 @@ interface EditableRowProps<Draft> {
   readonly action?: ReactNode;
 }
 
+const focusBox = (form: HTMLFormElement | null) => form?.querySelector<HTMLElement>("input, select, textarea")?.focus();
+
+/** Gives an open box the keyboard as Save goes from beside it, but never from another row's box. */
+function useKeyboardKept(form: RefObject<HTMLFormElement | null>, editing: boolean, mayChange: boolean) {
+  // Followed, as a button that goes loses the keyboard to the page, which does not say whose it was.
+  const wasHere = useRef(false);
+  useEffect(() => {
+    if (!editing) return;
+    const follow = ({ target }: FocusEvent) => {
+      wasHere.current = target instanceof Node && form.current?.contains(target) === true;
+    };
+    document.addEventListener("focusin", follow);
+    return () => {
+      document.removeEventListener("focusin", follow);
+    };
+  }, [form, editing]);
+  useEffect(() => {
+    if (wasHere.current) focusBox(form.current);
+  }, [form, mayChange]);
+}
+
 /** A row's state: the draft while its box is open, what was refused, whether it just saved, and the focus between. */
 function useEditing<Draft>(
   start: () => Draft,
@@ -99,16 +120,17 @@ function useEditing<Draft>(
     setRefusal(null);
     setDraft(null);
   };
-  // Opened, the box takes the keyboard, and again as Save goes from beside it; closed, Change takes the keyboard back, or
-  // the row where its value may no longer be changed.
+  useKeyboardKept(form, editing, mayChange);
+  // Opened, the box takes the keyboard; closed, Change takes the keyboard back, or the row where its value may no longer
+  // be changed.
   useEffect(() => {
-    if (!editing) {
-      if (returning.current) (changeButton.current ?? reading.current)?.focus();
-      returning.current = false;
+    if (editing) {
+      focusBox(form.current);
       return;
     }
-    form.current?.querySelector<HTMLElement>("input, select, textarea")?.focus();
-  }, [editing, mayChange]);
+    if (returning.current) (changeButton.current ?? reading.current)?.focus();
+    returning.current = false;
+  }, [editing]);
   // Escape puts the value back, but not while a save is on its way: what it answers is never lost.
   useEffect(() => {
     const editor = form.current;

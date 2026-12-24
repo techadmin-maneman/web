@@ -208,6 +208,36 @@ describe("a value and its Change", () => {
     expect(document.activeElement).not.toBe(document.body);
   });
 
+  it.each([0, 1])("keeps the keyboard in the row it was in as two open boxes lose their Save: row %i", (at) => {
+    const both = (mayChange: boolean) => {
+      const row = (label: string) =>
+        createElement(EditableRow<string>, {
+          key: label,
+          label,
+          value: "90",
+          words: WORDS,
+          mayChange,
+          start: () => "90",
+          save: () => Promise.resolve(null),
+          children: (control, typed) => createElement("input", { ...control, value: typed, readOnly: true }),
+        });
+      act(() => {
+        root.render([row("Length"), row("Gap")]);
+      });
+    };
+    both(true);
+    for (const label of ["Length", "Gap"]) {
+      act(() => page.querySelector<HTMLButtonElement>(`button[aria-label="Change ${label}"]`)?.click());
+    }
+    const form = page.querySelectorAll("form")[at];
+    const save = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+    save?.focus();
+    // The browser drops the keyboard to the page as the button under it goes.
+    save?.blur();
+    both(false);
+    expect(document.activeElement).toBe(form?.querySelector("input"));
+  });
+
   // A city switched off asks first, beneath the rows: its row said Saved while nothing was (ADR 0327).
   it("closes, saying nothing, where a question of its own asks before anything is kept", async () => {
     answer = HANDED_ON;
