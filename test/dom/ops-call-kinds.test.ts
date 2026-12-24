@@ -4,10 +4,12 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { KindSays } from "../../apps/ops/src/call-kinds/KindSays.tsx";
 import { KindsScreen } from "../../apps/ops/src/call-kinds/KindsScreen.tsx";
 import { AddKind } from "../../apps/ops/src/call-kinds/AddKind.tsx";
-import type { KindList } from "../../apps/ops/src/call-kinds/kinds-api.ts";
+import type { Kind, KindList } from "../../apps/ops/src/call-kinds/kinds-api.ts";
 import { callKinds as copy } from "../../apps/ops/src/content/call-kinds.ts";
+import { newKind } from "../../src/policy/call-kinds.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
@@ -96,5 +98,36 @@ describe("the kinds of call", () => {
     expect(sent).toEqual([{ name: "Service due", team: "growth", copy_from: null }]);
     expect(page.textContent).toContain(copy.errors.twice);
     expect(onAdded).not.toHaveBeenCalled();
+  });
+
+  it("mark what is new in their words, and show those on calls now beside them", () => {
+    const by = { by: "asha@team.test", at: "2026-12-20T05:30:00.000Z" };
+    const held = (version: number, brief: string, isApproved: boolean) => ({
+      ...{ version, set: by, approved: isApproved ? by : null },
+      shape: { ...newKind("growth"), opening_en: "Hello {{1}}.", brief },
+    });
+    const kind: Kind = {
+      ...{ id: "demo_booking", name: "Demo booking", team: "growth", mine: true, retired: null, keeps: false },
+      ...{ used_by: [], held_by: [], history: [], revision: "11111111-1111-4111-8111-111111111111" },
+      live: held(1, "Ask one thing.", true),
+      draft: held(2, "Ask one thing. Then stop.", false),
+    };
+    act(() => {
+      root.render(createElement(KindSays, { kind }));
+    });
+    expect([...page.querySelectorAll("p")].map((each) => each.textContent)).toEqual([
+      "Hello {first name}.",
+      copy.notWritten,
+      "Ask one thing. Then stop.",
+    ]);
+    expect([...page.querySelectorAll("ins")].map((each) => each.textContent)).toEqual([" Then stop."]);
+    const now = [...page.querySelectorAll<HTMLElement>("button, input")].find(
+      (each) => (each.closest("label") ?? each).textContent === copy.versions.now,
+    );
+    act(() => {
+      now?.click();
+    });
+    expect(page.querySelectorAll("ins")).toHaveLength(0);
+    expect(page.textContent).not.toContain("Then stop.");
   });
 });

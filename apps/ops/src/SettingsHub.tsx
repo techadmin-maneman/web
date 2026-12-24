@@ -42,6 +42,8 @@ import styles from "./settings-hub.module.css";
 
 const FlowScreen = lazyScreen(() => import("./flows/FlowScreen.tsx").then((module) => module.FlowScreen));
 
+const KindScreen = lazyScreen(() => import("./call-kinds/KindScreen.tsx").then((module) => module.KindScreen));
+
 /** Each page that is a screen of its own, loaded the first time it opens. */
 const SCREENS: Readonly<Record<ScreenTab, ComponentType>> = {
   cities: lazyScreen(() => import("./cities/CitiesScreen.tsx").then((module) => module.CitiesScreen)),
@@ -239,8 +241,14 @@ function Page({ tab }: { tab: SettingsTab }) {
   return <Screen />;
 }
 
-/** One of Settings' pages, or one flow's own, loaded from here so that the console's first load names neither. */
-export function SettingsScreen({ tab, flowId }: { tab: SettingsTab | null; flowId: string | undefined }) {
+/** One of Settings' pages, or one flow's or kind of call's own, loaded from here so the console's first load names none. */
+export function SettingsScreen(props: {
+  readonly tab: SettingsTab | null;
+  readonly flowId: string | undefined;
+  readonly kindId: string | undefined;
+}) {
+  const { tab, flowId, kindId } = props;
+  if (kindId !== undefined) return <KindScreen key={kindId} kindId={kindId} />;
   return flowId === undefined ? <SettingsPages tab={tab} /> : <FlowScreen flowId={flowId} />;
 }
 

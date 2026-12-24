@@ -22,6 +22,7 @@ import {
   SECTION_NAMES,
   SECTIONS,
   flowPath,
+  kindPath,
   settingsPath,
   stockPath,
   SETTINGS_PAGE_NAMES,
@@ -130,6 +131,11 @@ describe("the ops console’s routes", () => {
 
   it("opens a flow’s page at its own path, under Settings’ Flows", () => {
     expect(routeOf(flowPath("after"))).toEqual({ page: "settings", tab: "flows", flowId: "after" });
+    expect(routeOf(kindPath("demo_booking"))).toEqual({
+      page: "settings",
+      tab: "kinds-of-call",
+      kindId: "demo_booking",
+    });
     expect(routeOf(settingsPath("flows"))).toEqual({ page: "settings", tab: "flows" });
     for (const path of ["/settings/flows/", "/settings/flows/After", "/settings/flows/after/steps"]) {
       expect(routeOf(path), path).toEqual({ page: "today" });

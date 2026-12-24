@@ -229,6 +229,7 @@ export type StockView = (typeof STOCK_VIEWS)[number];
  *   /settings               on a phone, Settings' groups; at a desk, its first page
  *   /settings/:tab          one of Settings' pages
  *   /settings/flows/:id     a flow's page, its id a word of ours, "after", never a uuid
+ *   /settings/kinds-of-call/:id  a kind of call's page, its id a word of ours, or "kind_" and a uuid
  *   /more                   on a phone, the navigation the tab bar has no room for
  *
  * Anything else, "/" included, is where the console opens: Today, or the first page the person may open.
@@ -236,7 +237,7 @@ export type StockView = (typeof STOCK_VIEWS)[number];
 export type Route =
   | { readonly page: PlainPage }
   | { readonly page: "more" }
-  | { readonly page: "settings"; readonly tab: SettingsTab | null; readonly flowId?: string }
+  | { readonly page: "settings"; readonly tab: SettingsTab | null; readonly flowId?: string; readonly kindId?: string }
   | { readonly page: "clients"; readonly clientId: string | null; readonly tab: ClientTab }
   | { readonly page: "technicians"; readonly technicianId: string | null; readonly tab: TechnicianTab }
   | { readonly page: "suppliers"; readonly supplierId: string | null; readonly tab: SupplierTab }
@@ -251,7 +252,9 @@ const oneOf = (tabs: readonly string[]): string => `(${tabs.join("|")})`;
 const ID = "([0-9a-f-]{36})";
 const CLIENT_PATH = new RegExp(`^/clients(?:/${ID}(?:/${oneOf(CLIENT_TABS)})?)?$`);
 const SETTINGS_TAB = oneOf(SETTINGS_PAGES.map((each) => each.tab));
-const SETTINGS_PATH = new RegExp(`^/settings(?:/${SETTINGS_TAB}|/flows/([a-z][a-z0-9_-]{0,63}))?$`);
+const SETTINGS_PATH = new RegExp(
+  `^/settings(?:/${SETTINGS_TAB}|/flows/([a-z][a-z0-9_-]{0,63})|/kinds-of-call/([a-z][a-z0-9_-]{0,63}))?$`,
+);
 const TECHNICIAN_PATH = new RegExp(`^/technicians(?:/${ID}(?:/${oneOf(TECHNICIAN_TABS)})?)?$`);
 const SUPPLIER_PATH = new RegExp(`^/suppliers(?:/${ID}(?:/${oneOf(SUPPLIER_TABS)})?)?$`);
 const STOCK_PATH = new RegExp(`^/stock(?:/${oneOf(STOCK_VIEWS.slice(1))})?$`);
@@ -310,6 +313,7 @@ function knownRoute(asked: string): Route | null {
   if (client !== null) return { page: "clients", clientId: client[1] ?? null, tab: clientTabOf(client[2]) };
   const setting = SETTINGS_PATH.exec(path);
   if (setting?.[2] !== undefined) return { page: "settings", tab: "flows", flowId: setting[2] };
+  if (setting?.[3] !== undefined) return { page: "settings", tab: "kinds-of-call", kindId: setting[3] };
   if (setting !== null) return { page: "settings", tab: settingsTabOf(setting[1]) };
   const technician = TECHNICIAN_PATH.exec(path);
   if (technician !== null) {
@@ -565,6 +569,6 @@ export function keyOf(route: Route): string {
   if (route.page === "clients") return `clients/${route.clientId ?? ""}`;
   if (route.page === "technicians") return `technicians/${route.technicianId ?? ""}`;
   if (route.page === "suppliers") return `suppliers/${route.supplierId ?? ""}`;
-  if (route.page === "settings") return `settings/${route.tab ?? ""}/${route.flowId ?? ""}`;
+  if (route.page === "settings") return `settings/${route.tab ?? ""}/${route.flowId ?? route.kindId ?? ""}`;
   return route.page;
 }
