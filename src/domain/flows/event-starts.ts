@@ -20,10 +20,16 @@ const WENT_ON = `(${isOfReplacedSql("r")}
 const nthOf = (whose: string): string =>
   `ROW_NUMBER() OVER (PARTITION BY ${whose} ORDER BY r.came_at, r.often LIKE 'once%', r.subject_id)`;
 
+/** How far back a look reads what was recorded, and whether it is the hour's, which also finds what comes with a day. */
+interface Look {
+  readonly from: Date;
+  readonly hourly: boolean;
+}
+
 /** The records of one event; none for what starts no flow, or for what comes with a day at a look that is not the hour's. */
-async function recordsOf(event: string, pass: Pass, hourly: boolean): Promise<readonly string[]> {
+async function recordsOf(event: string, pass: Pass, { from, hourly }: Look): Promise<readonly string[]> {
   const day = DAY_EVENTS.find((each) => each === event);
-  if (day !== undefined) return hourly ? [await DAY_RECORDS[day](pass)] : [];
+  if (day !== undefined) return hourly ? [await DAY_RECORDS[day](pass, from)] : [];
   return (RECORDS as Readonly<Partial<Record<string, readonly string[]>>>)[event] ?? [];
 }
 
@@ -45,13 +51,13 @@ const IN_ITS_TIME = `NOT ${tookBesideSql("r")}
 export async function startsFrom(
   { starts, only_for: onlyFor }: Pick<FlowDefinition, "starts" | "only_for">,
   pass: Pass,
-  { from, hourly }: { readonly from: Date; readonly hourly: boolean },
+  look: Look,
 ): Promise<Starts | null> {
-  const values: SqlValue[] = [from.toISOString(), pass.now.toISOString()];
+  const values: SqlValue[] = [look.from.toISOString(), pass.now.toISOString()];
   const forThem = onlyForSql(onlyFor, pass, (value) => `?${String(4 + values.push(value))}`);
   const read: string[] = [];
   for (const { event, often } of starts) {
-    for (const records of await recordsOf(event, pass, hourly)) {
+    for (const records of await recordsOf(event, pass, look)) {
       read.push(`SELECT s.*, s.came_at AS moment_at, '${event}' AS event, '${often}' AS often FROM (${records}) s`);
     }
   }

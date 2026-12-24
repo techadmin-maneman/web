@@ -16,9 +16,8 @@ const daysInForce = ({ valueOf }: Pass): string =>
 const cameToEndAt = (flow: FlowToRun, pass: Pass): string =>
   `MAX(${firstWaitSql("g.expires_at", flow, pass)}, MIN(g.created_at))`;
 
-/** The same for a flow ops made, which names no day of its own: the days ahead ops set, from `hour`. */
-export const cameToEndFrom = ({ valueOf }: Pass, hour: number): string => {
-  const days = valueOf({ setting: "credit_reminder_days", key: "first" }) ?? 0;
+/** The same for a flow ops made, which names no day of its own: `days` ahead, from `hour`. */
+export const cameToEndFrom = (days: number, hour: number): string => {
   const first = `strftime('%Y-%m-%dT%H:%M:%fZ', date(g.expires_at, '+330 minutes', '-${String(days)} days'), '${String(hour * 60 - 330)} minutes')`;
   return `MAX(${first}, MIN(g.created_at))`;
 };
