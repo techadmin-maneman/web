@@ -226,9 +226,10 @@ class Working {
       const row = this.suggest({ kind: "transfer", from: from.place.id, to: to?.id ?? null, amount });
       const inside = from.place.active && isOf(from.place, city);
       const kit = forKit ? (to?.id ?? null) : null;
+      // What it brings to a hub or the warehouse over what is wanted is the next city's to count, not this one's too.
       this.shares.push({
         row: () => row,
-        amount,
+        amount: this.isShared(row.to) ? Math.min(amount, wanted - met) : amount,
         coming: false,
         city,
         kit,
@@ -259,12 +260,14 @@ class Working {
     return draft;
   }
 
+  /** Whether a place is a hub or the warehouse, whose stock more than one city may have. */
+  private isShared(id: string | null): boolean {
+    return this.at.places.some((place) => place.id === id && (place.kind === "hub" || place.kind === "warehouse"));
+  }
+
   /** What a suggestion brings to a hub or the warehouse over what it was for, for the next city to count on. */
   private leaveOver(row: Draft, over: number): void {
-    const shared = this.at.places.some(
-      (place) => place.id === row.to && (place.kind === "hub" || place.kind === "warehouse"),
-    );
-    if (over <= 0 || row.to === null || !shared) return;
+    if (over <= 0 || row.to === null || !this.isShared(row.to)) return;
     const { kind, code, to } = row;
     this.pool.push({ kind, id: "", code, to, quantity: over, free: over, left: over, from: "", row, suggested: true });
   }

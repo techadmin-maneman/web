@@ -97,6 +97,32 @@ function world(seed: number): Standing & { readonly size: number } {
   };
 }
 
+/** Two cities with nothing of their own that draw on one hub, a parcel on its way to it, and too little there. */
+function hubWorld(seed: number): ReturnType<typeof world> {
+  const roll = dice(seed);
+  const size = 4;
+  const uses = Array.from({ length: 3 + roll.upTo(2) }, (): Use => ({
+    code: CODE,
+    day: `2031-03-0${String(1 + roll.upTo(7))}`,
+    quantity: 1 + roll.upTo(4),
+    city: roll.one(["Agra", "Bhopal"]),
+    technicianId: null,
+    allotted: false,
+  }));
+  return {
+    size,
+    places: [placeOf("central", "warehouse", null, null), placeOf("hub-north", "hub", null, "North")],
+    zones: ZONES,
+    sizes: new Map([[CODE, size]]),
+    held: [{ code: CODE, place: "central", quantity: (1 + roll.upTo(2)) * size }],
+    coming: [
+      { kind: "transfer", id: "on-its-way-0", code: CODE, to: "hub-north", quantity: size, free: size, from: "x" },
+    ],
+    uses,
+    terms: [],
+  };
+}
+
 /** A suggestion is for one city first; what it brings over may be another's. */
 const cityOf = (move: StockMove) => move.needs[0]?.city;
 const total = <T>(rows: readonly T[], of: (row: T) => number) => rows.reduce((all, row) => all + of(row), 0);
@@ -227,23 +253,30 @@ function stillSpare(
   return Math.floor(spare / at.size);
 }
 
-interface Units {
+interface Visit {
   readonly kit: string | null;
+  readonly city: string;
   readonly day: string;
   readonly units: number;
+}
+interface Stock {
+  readonly kit: string | null;
+  readonly units: number;
+  /** The day a city can use it from; null where it cannot. */
+  readonly from: (city: string) => string | null;
 }
 /**
  * Whether what is there by each day meets every visit: a kit's stock does for its own visits and for any not allotted,
  * the stockroom's for all. Each visit takes what it can, and another gives way where it can take something else.
  */
-function isMet(stock: readonly Units[], uses: readonly Units[]): boolean {
+function isMet(stock: readonly Stock[], uses: readonly Visit[]): boolean {
   const left = stock.map(({ units }) => units);
   const taken = stock.map(() => uses.map(() => 0));
   const fits = (from: number, use: number) => {
     const [a, b] = [stock[from], uses[use]];
-    return (
-      a !== undefined && b !== undefined && a.day <= b.day && (a.kit === null || b.kit === null || a.kit === b.kit)
-    );
+    if (a === undefined || b === undefined) return false;
+    const day = a.from(b.city);
+    return day !== null && day <= b.day && (a.kit === null || b.kit === null || a.kit === b.kit);
   };
   /** Finds up to `wanted` for a visit, by moving others where it must; how much. */
   const find = (use: number, wanted: number, seen: Set<number>): number => {
@@ -284,11 +317,12 @@ const isShared = (end: ReturnType<typeof after>, kit: PlaceAt) =>
   );
 
 const seeds = Array.from({ length: RUNS }, (_, seed) => seed);
-const ran = seeds.map((seed) => {
-  const at = world(seed);
+const run = (seed: number, at: ReturnType<typeof world>) => {
   const moves = stockToSend(at);
   return { seed, at, moves, end: after(at, moves) };
-});
+};
+const ran = seeds.map((seed) => run(seed, world(seed)));
+const onHub = seeds.map((seed) => run(seed, hubWorld(seed)));
 
 describe("what to send or order, on random stock", () => {
   it("is tried on every kind of answer", () => {
@@ -538,6 +572,46 @@ describe("what to send or order, on random stock", () => {
     expect(tried).toBeGreaterThan(100);
   });
 
+  it("dates no row too late for any city, those that draw on one hub or parcel together", () => {
+    let tried = 0;
+    for (const { seed, at, moves, end } of [...ran, ...onHub]) {
+      const open = at.places.filter((place) => place.active);
+      const kits = new Set(open.flatMap(({ id, kind }) => (kind === "kit" ? [id] : [])));
+      const uses = CITIES.flatMap((city) => {
+        const ofKits = end.inCity(city).flatMap(({ id }) => end.ofKit(id).map((use) => ({ use, kit: id })));
+        const others = end.ofCity(city).filter((use) => !ofKits.some((each) => each.use === use));
+        return [...ofKits, ...others.map((use) => ({ use, kit: null }))].map(({ use, kit }): Visit => ({
+          kit,
+          city,
+          day: use.day,
+          units: use.quantity,
+        }));
+      });
+      // What a hub keeps is for the cities of its zone with no stockroom; what the warehouse keeps is sent to nobody yet.
+      const held = open
+        .filter(({ kind }) => kind !== "warehouse")
+        .map(({ id, city: own }): Stock => ({
+          kit: kits.has(id) ? id : null,
+          units: end.heldAt(id) - end.out(id),
+          from: (city) =>
+            (own === null ? storesOf(at, end, city).some((store) => store.id === id) : own === city) ? "" : null,
+        }));
+      const come = moves.map((move): Stock => ({
+        kit: move.to !== null && kits.has(move.to) ? move.to : null,
+        units: at.coming.find((each) => each.id === move.comingId)?.free ?? move.amount,
+        // What moves inside a city is there for its other visits already.
+        from: (city) =>
+          move.comingId === null && end.inCity(city).some(({ id }) => id === move.from)
+            ? ""
+            : (move.needs.find((need) => need.city === city)?.day ?? null),
+      }));
+      const shared = moves.some((move) => new Set(move.needs.map((need) => need.city)).size > 1);
+      if (shared || at.places.some(({ kind }) => kind === "hub")) tried += 1;
+      expect(isMet([...held, ...come], uses), String(seed)).toBe(true);
+    }
+    expect(tried).toBeGreaterThan(500);
+  });
+
   it("dates no row later than its city can do without it, and none sooner", () => {
     let tried = 0;
     let toKits = 0;
@@ -556,21 +630,24 @@ describe("what to send or order, on random stock", () => {
         const kitOf = (id: string | null) => (id !== null && kits.has(id) ? id : null);
         const held = own.map(({ id }) => ({
           kit: kitOf(id),
-          day: "",
+          from: () => "",
           units:
             end.heldAt(id) -
             end.out(id) +
             total(end.sent, (move) => (inside(move) && move.to === id ? move.amount : 0)),
         }));
         const uses = [
-          ...[...kits].flatMap((kit) => end.ofKit(kit).map((use) => ({ kit, day: use.day, units: use.quantity }))),
+          ...[...kits].flatMap((kit) =>
+            end.ofKit(kit).map((use) => ({ kit, city, day: use.day, units: use.quantity })),
+          ),
           ...end
             .ofCity(city)
             .filter((use) => ![...kits].some((kit) => end.ofKit(kit).includes(use)))
-            .map((use) => ({ kit: null, day: use.day, units: use.quantity })),
+            .map((use) => ({ kit: null, city, day: use.day, units: use.quantity })),
         ];
         const arrives = (move: StockMove) => move.needs[0]?.day ?? "9";
-        const come = rows.map((move) => ({ move, kit: kitOf(move.to), day: arrives(move), units: free(move) }));
+        const from = (day: string) => ({ day, from: () => day });
+        const come = rows.map((move) => ({ move, kit: kitOf(move.to), units: free(move), ...from(arrives(move)) }));
         const days = [...new Set(uses.map((use) => use.day))].sort();
         const label = `${String(seed)} ${city}`;
         tried += 1;
@@ -585,7 +662,7 @@ describe("what to send or order, on random stock", () => {
           const kept = end.heldAt(row.kit ?? "") - end.out(row.kit ?? "") + before;
           if (nth >= 0 && row.day === firstShort(end.ofKit(row.kit ?? ""), kept)) continue;
           toKits += 1;
-          const later = { ...row, day: days.find((day) => day > row.day) ?? "9" };
+          const later = { ...row, ...from(days.find((day) => day > row.day) ?? "9") };
           expect(isMet([...held, ...come.filter((each) => each !== row), later], uses), `${label} ${row.move.id}`).toBe(
             false,
           );

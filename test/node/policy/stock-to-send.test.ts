@@ -600,6 +600,26 @@ describe("what one city leaves over", () => {
     expect(move?.needs.map((need) => need.city)).toEqual(["Agra", "Bhopal"]);
   });
 
+  it("is counted once, so what is on its way to the hub is no later", () => {
+    const moves = pieces({
+      places,
+      zones,
+      size: 100,
+      held: { central: 200 },
+      coming: [["transfer", "hub-north", 100]],
+      uses: [
+        [1, "Bhopal", 120],
+        [2, "Agra", 60],
+        [4, "Bhopal", 60],
+        [8, "Bhopal", 40],
+      ],
+    });
+    expect(said(moves)).toEqual([
+      ["transfer", "central", "hub-north", 200, 1],
+      ["coming-1", null, "hub-north", 100, 4],
+    ]);
+  });
+
   it("is the next city's to use, where a supplier's minimum is more than one needs", () => {
     const terms = [lists("a", 10, 5)];
     const both = pieces({

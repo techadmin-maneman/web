@@ -34,22 +34,23 @@ from where, to whom, how much and by when, and what to order.
 7. A city with no stockroom or hub is sent to the kit of the technician doing the first visit short; with none set, nobody
    is named. Where that technician is of another city, or the visit's city is not known, the visit is met from their kit
    and counts in their city, as if allotted.
-8. The day of each row is the latest it can come with every visit booked still met: `src/policy/stock-days.ts`, once every
-   city is met, as what a place gives brings forward the day it needs what is on its way to it. A visit met from a kit
-   uses that kit's stock and what the stockroom can send on to it; any other, what is anywhere in the city. So a city that
-   would use on the 3rd what a kit holds for the 6th needs a parcel to another kit by the 3rd, but one to the stockroom
-   only by the 6th. Rows are put off one at a time, so what is on its way has the soonest visits and what is still to be
-   sent the later ones; of two alike, the stockroom's comes before a kit's. A kit's own visits have its parcels in turn,
-   none later than the first that those before it do not meet. The city can use what a kit is brought only over what the
-   kit's own visits need, and the parcel then names the city too. What an order is raised by, to a supplier's minimum,
-   puts nothing off. A row that answers several cities keeps each one's day, and a city's staff read their own.
+8. The day of each row is the latest it can come with every visit booked still met, after the two rules below:
+   `src/policy/stock-days.ts`, once every city is met, as what a place gives brings forward the day it needs what is on its
+   way to it. A visit met from a kit uses that kit's stock and what the stockroom can send on to it; any other, what is
+   anywhere in the city. So a city that would use on the 3rd what a kit holds for the 6th needs a parcel to another kit by
+   the 3rd, but one to the stockroom only by the 6th. Rows are put off one at a time, so what is on its way has the soonest
+   visits and what is still to be sent the later ones; of two alike, the stockroom's comes before a kit's. What an order is
+   raised by, to a whole bottle or a supplier's minimum, puts nothing off. A row that answers several cities keeps each
+   one's day, and a city's staff read their own. The two rules can only make a day sooner:
+   - A kit's own visits have its parcels in turn, none later than the first that those before it do not meet.
+   - The city can use what a kit is brought only over what the kit's own visits need; the parcel then names the city too.
 9. What an order still to be placed leaves over is not waited for by a kit while another in its city has some to send.
 
 ## Consequences
 
 - `test/node/policy/stock-to-send-simulation.test.ts` holds it to random stock, visits, transfers and orders from fixed
-  seeds: nothing offered twice, no place below zero or left short, every need met or on order, and no day too late or too
-  soon.
+  seeds: nothing offered twice, no place below zero or left short, every need met or on order, and no day too late, in
+  units. That none is too soon is held only where nothing is in or comes to a stockroom, a hub or the warehouse.
 - The days count units: what a city borrows from several kits can take each a whole bottle to make up, and is not counted
   so. Two cities can change turns once some rows are done, and the list then asks for a little more.
 - The list says what is short, not that a place is low: a level is On hand's to say.
