@@ -87,8 +87,13 @@ const passOfMinute =
 
 async function takeMadeOn(context: CronContext, made: readonly Source[]): Promise<void> {
   const requestId = "made-flows";
-  const count = await finish(context, await serveMadeFlows(context.env.DB, passOfMinute(context), made), requestId);
+  const done = await serveMadeFlows(context.env.DB, passOfMinute(context), made);
+  const count = await finish(context, done, requestId);
   if (count > 0) context.log.info("messages_of_made_flows_queued", { count });
+  for (const { flow, error } of done.failed) context.log.error("made_flow_failed", { flow, error });
+  // The job is told as failed all the same, once the others' messages are on their way.
+  const [first] = done.failed;
+  if (first !== undefined) throw first.error;
 }
 
 async function placeCalls(context: CronContext, made: readonly Source[]): Promise<void> {

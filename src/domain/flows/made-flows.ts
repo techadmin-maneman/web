@@ -153,27 +153,41 @@ async function serveMade(pass: Pass, { flow, lives }: Loaded & { flow: FlowToRun
   return doOpen(pass, flow, { runs, gone: source.gone, serves: () => true });
 }
 
-/** One minute of the flows ops made: who started one is entered, and each is taken as far as they may go now. */
+/** What the flows ops made did in a minute, and those it failed in, for the job to fail by once the rest is sent. */
+export interface MadeDone extends TimedDone {
+  readonly failed: readonly { readonly flow: string; readonly error: unknown }[];
+}
+
+/**
+ * One minute of the flows ops made: who started one is entered, and each is taken as far as they may go now. Each flow is
+ * served alone, so an error in one stops no other.
+ */
 export async function serveMadeFlows(
   db: D1Database,
   makePass: () => Promise<Pass>,
   sources: readonly Source[],
-): Promise<TimedDone> {
-  if (sources.length === 0) return { messages: [], flows: [] };
+): Promise<MadeDone> {
+  if (sources.length === 0) return { messages: [], flows: [], failed: [] };
   const pass = await makePass();
   const flows = await loadFlows(
     db,
     sources.map((source) => source.flow),
   );
   const messages: string[] = [];
+  const failed: { flow: string; error: unknown }[] = [];
   for (const source of sources) {
     const found = flows.find(({ id }) => id === source.flow);
     const flow = found?.flow ?? null;
-    if (found !== undefined && flow !== null) messages.push(...(await serveMade(pass, { ...found, flow }, source)));
+    if (found === undefined || flow === null) continue;
+    try {
+      messages.push(...(await serveMade(pass, { ...found, flow }, source)));
+    } catch (error) {
+      failed.push({ flow: source.flow, error });
+    }
   }
   const { from, hourly } = lookAt(pass.now);
   await settleReplaced(db, { from, until: pass.now }, pass.now);
   const after = sources.flatMap(({ flow, afterMessages }) => (afterMessages === true ? [flow] : []));
   if (hourly && after.length > 0) await endReplaced(db, after, pass.now);
-  return { messages, flows: flows.map(({ id, name, problems }) => ({ id, name, problems })) };
+  return { messages, flows: flows.map(({ id, name, problems }) => ({ id, name, problems })), failed };
 }

@@ -4,9 +4,10 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { startsFrom } from "../../../src/domain/flows/event-starts.ts";
-import { flowInFull, listFlows } from "../../../src/domain/flows/flows.ts";
+import { flowInFull, listFlows, settingValues } from "../../../src/domain/flows/flows.ts";
 import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
 import { writePass } from "../../../src/domain/flows/runs.ts";
+import { enterIfAble } from "../../../src/domain/flows/switching.ts";
 import { passOf } from "../../../src/domain/flows/timed.ts";
 import { meterDatabase } from "../../../src/lib/d1-meter.ts";
 import { createLogger } from "../../../src/log.ts";
@@ -78,6 +79,26 @@ const kinds = async () =>
     ({ kind }) => kind,
   );
 
+/** The database, but that entering anyone into a flow fails where it is told to. */
+const entersNobody = (fails: (flow: unknown) => boolean): D1Database =>
+  new Proxy(env.DB, {
+    get(db, name) {
+      const found: unknown = Reflect.get(db, name, db);
+      if (typeof found !== "function") return found;
+      if (name !== "prepare") return found.bind(db) as unknown;
+      return (sql: string) => {
+        const statement = db.prepare(sql);
+        if (!sql.includes("INSERT INTO flow_runs")) return statement;
+        return {
+          bind: (...values: unknown[]) => {
+            if (fails(values[0])) throw new Error("not written");
+            return statement.bind(...values);
+          },
+        };
+      };
+    },
+  });
+
 beforeEach(async () => {
   await markDatabase();
   for (const id of [ONE, TWO]) {
@@ -127,6 +148,30 @@ describe("a flow ops made", () => {
     await looks(later(24 * 60 + 1));
     expect(await kinds()).toEqual(["own_patch_care", "first_check_in"]);
     expect(await env.DB.prepare("SELECT outcome FROM flow_runs").first("outcome")).toBe("done");
+  });
+
+  it("is served though another of ops' flows fails, which is told", async () => {
+    await aFlow("a-broken");
+    await aFlow("b-well");
+    await leadAt(ONE, later(-1));
+    const { messages, failed } = await looks(
+      NOW,
+      entersNobody((flow) => flow === "a-broken"),
+    );
+    expect(messages).toHaveLength(1);
+    expect(failed).toEqual([{ flow: "a-broken", error: new Error("not written") }]);
+    expect(await env.DB.prepare("SELECT flow_id FROM flow_runs").all()).toMatchObject({
+      results: [{ flow_id: "b-well" }],
+    });
+  });
+
+  it("enters whoever has come as it goes off, though the first try fails", async () => {
+    await aFlow();
+    await leadAt(ONE, later(-1));
+    let tries = 0;
+    const db = entersNobody(() => (tries += 1) === 1);
+    await enterIfAble({ db, now: NOW, log: createLogger(), valueOf: await settingValues(env.DB) }, "new-lead");
+    expect(await runs()).toMatchObject([{ who: ONE, event: "number_left" }]);
   });
 
   it("takes nobody from before its first publish, though they come again after it", async () => {
