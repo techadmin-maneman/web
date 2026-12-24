@@ -43,7 +43,8 @@ function useMenu(value: string, results: readonly SearchResult[], stands: boolea
     // In place it covers nothing, and shut by a press elsewhere it would move what was pressed: it goes as a form is sent.
     const leaving = inPlace ? "submit" : "pointerdown";
     const away = (event: Event) => {
-      if (event.target instanceof Node && root.current?.contains(event.target) !== true) setOpened(false);
+      // What is told to the document is of a node in it.
+      if (root.current?.contains(event.target as Node) !== true) setOpened(false);
     };
     document.addEventListener(leaving, away);
     return () => {
