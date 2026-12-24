@@ -75,8 +75,8 @@ function isForCalledOff(flow: FlowDefinition, step: string): boolean {
 
 /** The ways out of a check that asks whether the visit was called off, taken where it was; none for any other check. */
 function waysWhenCalledOff({ paths, otherwise }: Extract<FlowStep, { kind: "branch" }>): string[] {
-  const isOf = (key: "fact" | "not") => (path: (typeof paths)[number]) =>
-    path.when.some((when) => key in when && (when as Readonly<Record<string, unknown>>)[key] === "visit_cancelled");
+  const isOf = (part: "fact" | "not") => (path: (typeof paths)[number]) =>
+    path.when.some((when) => part in when && (when as Readonly<Record<string, unknown>>)[part] === "visit_cancelled");
   const ways = paths.filter(isOf("fact")).map(({ next }) => next);
   if (!paths.some(isOf("not"))) return ways;
   return [...paths.filter((path) => !isOf("not")(path)).map(({ next }) => next), otherwise];
