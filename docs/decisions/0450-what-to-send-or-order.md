@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-24
-
+- Topic: Field work
 
 ## Context
 

@@ -214,6 +214,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0385](0385-the-questions-before-a-visit.md) The questions before a visit
 - [0395](0395-the-questions-once-booked.md) The questions, once booked
 - [0404](0404-two-profile-pages-and-a-silent-store.md) The hair profile in two pages, and a phone whose store stops answering
+- [0450](0450-what-to-send-or-order.md) What to send or order for the visits booked
 
 ### Money and Books
 
