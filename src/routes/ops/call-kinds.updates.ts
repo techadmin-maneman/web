@@ -11,6 +11,7 @@ import {
 } from "../../domain/calls/call-kind-changes.ts";
 import { restoreCallKind, retireCallKind, type KindRetired } from "../../domain/calls/call-kind-record.ts";
 import { callKind } from "../../domain/calls/call-kinds.ts";
+import { written } from "../../http/audit.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
@@ -18,7 +19,7 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { permits } from "../../http/staff-access.ts";
 import { refusedField } from "../../policy/call-kind-words.ts";
 import { CallKindShape, managingKindsOf, type Team } from "../../policy/call-kinds.ts";
-import { answer, asItStands, NO_KIND, NOT_THEIRS, params, PATH, writtenBy, type Ops } from "./call-kinds.ts";
+import { answer, asItStands, NO_KIND, NOT_THEIRS, params, PATH, type Ops } from "./call-kinds.ts";
 
 const LATE =
   "superseded: the kind changed, went to another team or was approved since it was read; not_changeable: it is retired";
@@ -199,7 +200,7 @@ export function registerOpsCallKindUpdates(app: App): void {
     return moving(
       c,
       c.req.valid("param").kind,
-      (kind) => changeCallKind(c.env.DB, { ...kind, revision, given: changes }, writtenBy(c)),
+      (kind) => changeCallKind(c.env.DB, { ...kind, revision, given: changes }, written(c)),
       (fields) => refuse(c, "invalid_request", fields),
     );
   });
@@ -207,7 +208,7 @@ export function registerOpsCallKindUpdates(app: App): void {
     moving(
       c,
       c.req.valid("param").kind,
-      (kind) => approveCallKind(c.env.DB, { ...kind, ...c.req.valid("json") }, writtenBy(c)),
+      (kind) => approveCallKind(c.env.DB, { ...kind, ...c.req.valid("json") }, written(c)),
       (fields) => refuse(c, "invalid_request", fields),
     ),
   );
@@ -215,7 +216,7 @@ export function registerOpsCallKindUpdates(app: App): void {
     moving(
       c,
       c.req.valid("param").kind,
-      (kind) => discardCallKind(c.env.DB, { ...kind, ...c.req.valid("json") }, writtenBy(c)),
+      (kind) => discardCallKind(c.env.DB, { ...kind, ...c.req.valid("json") }, written(c)),
       gaveNothing,
     ),
   );
@@ -223,18 +224,18 @@ export function registerOpsCallKindUpdates(app: App): void {
     moving(
       c,
       c.req.valid("param").kind,
-      (kind) => goBackCallKind(c.env.DB, { ...kind, ...c.req.valid("json") }, writtenBy(c)),
+      (kind) => goBackCallKind(c.env.DB, { ...kind, ...c.req.valid("json") }, written(c)),
       gaveNothing,
     ),
   );
   app.openapi(retireRoute, (c) =>
-    moving(c, c.req.valid("param").kind, (kind) => retireCallKind(c.env.DB, kind, writtenBy(c)), gaveNothing),
+    moving(c, c.req.valid("param").kind, (kind) => retireCallKind(c.env.DB, kind, written(c)), gaveNothing),
   );
   app.openapi(restoreRoute, (c) =>
     moving(
       c,
       c.req.valid("param").kind,
-      (kind) => restoreCallKind(c.env.DB, kind, writtenBy(c)),
+      (kind) => restoreCallKind(c.env.DB, kind, written(c)),
       (fields) => refuse(c, "invalid_request", fields),
     ),
   );

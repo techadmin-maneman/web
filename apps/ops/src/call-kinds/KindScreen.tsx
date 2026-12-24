@@ -104,18 +104,25 @@ export function KindPage({ kind, onKind }: { kind: Kind; onKind: (kind: Kind) =>
   const [editing, setEditing] = useState<Editing | null>(null);
   const acts = useKindActs(kind, onKind);
   useKindHead(kind, phone);
+  // Nothing goes by a retired kind, so what it last went by is all there is to read, or its draft where nothing did.
+  const shown = kind.retired === null || kind.live === null ? kind : { ...kind, draft: null };
   // With no draft there is one version to see, so a draft made next, by anyone, is what the page goes on to show.
-  if (kind.draft === null && version === "now") setVersion("new");
+  if (shown.draft === null && version === "now") setVersion("new");
   const isNew = version === "new";
-  const onEdit = kind.mine && kind.retired === null && isNew ? setEditing : null;
-  const shape = (isNew ? (kind.draft ?? kind.live) : kind.live)?.shape;
+  const edit = (what: Editing) => {
+    // What came of the press before is not true of what is saved next.
+    acts.setCame(null);
+    setEditing(what);
+  };
+  const onEdit = kind.mine && kind.retired === null && isNew ? edit : null;
+  const shape = (isNew ? (shown.draft ?? shown.live) : shown.live)?.shape;
   const back = (before: number) => {
     acts.ask({ what: "back", version: before });
   };
   const parts = {
     says: (
       <KindSays
-        kind={kind}
+        kind={shown}
         version={version}
         onVersion={setVersion}
         onEdit={
@@ -126,7 +133,7 @@ export function KindPage({ kind, onKind }: { kind: Kind; onKind: (kind: Kind) =>
         }
       />
     ),
-    finds: shape !== undefined && <KindFinds shape={shape} added={isNew ? addedIn(kind) : NONE} onEdit={onEdit} />,
+    finds: shape !== undefined && <KindFinds shape={shape} added={isNew ? addedIn(shown) : NONE} onEdit={onEdit} />,
     knows: (
       <>
         {shape !== undefined && <KindKnows shape={shape} files={kind.files} onEdit={onEdit} />}

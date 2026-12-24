@@ -31,7 +31,7 @@ const nouns = {
   team: "reviewing team",
 } satisfies Record<KindChange["part"], string>;
 const theParts = (parts: readonly KindChange["part"][]): string =>
-  listed([...new Set(parts)].map((part) => `the ${nouns[part]}`));
+  parts.length === 0 ? "this kind" : listed([...new Set(parts)].map((part) => `the ${nouns[part]}`));
 
 export const callKinds = {
   title: "Kinds of call",
@@ -73,6 +73,7 @@ export const callKinds = {
     title: "What it is told",
     columns: ["About", "What"],
     person: "The person",
+    none: "None",
     about: "About the person",
     groups: {
       person: "The person",
@@ -158,10 +159,12 @@ export const callKinds = {
     answer: {
       asks: "Remove this answer?",
       body: "Calls stop finding it out once the draft is approved. Past calls keep theirs.",
+      again: "Remove the answer again to take it out.",
     },
     line: {
       asks: "Remove this line?",
       body: "Calls stop being scored by it once the draft is approved. Past calls keep their scores.",
+      again: "Remove the line again to take it out.",
     },
     no: "Keep it",
   },
@@ -237,15 +240,20 @@ export const callKinds = {
     changed: (who: string, parts: readonly KindChange["part"][], at: string | null, today: string) =>
       `${who} changed ${theParts(parts)} first${at === null ? "" : `, ${atTime(at, today)}`}.`,
     whileReading: (who: string, parts: readonly KindChange["part"][], at: string | null, today: string) =>
-      `${who} changed ${theParts(parts)}${at === null ? "" : ` ${atTime(at, today)}`}, while you were reading. ${
-        new Set(parts).size === 1 ? "It is" : "They are"
-      } marked below.`,
+      `${who} changed ${theParts(parts)}${at === null ? "" : ` ${atTime(at, today)}`}, while you were reading.${
+        // Changed and put back as it was: there is nothing to mark.
+        parts.length === 0 ? "" : ` ${new Set(parts).size === 1 ? "It is" : "They are"} marked below.`
+      }`,
     approved: (who: string) => `${who} approved these changes first.`,
+    /** They changed it since it was read, and approved that. */
+    approvedChanged: (who: string, parts: readonly KindChange["part"][], at: string, today: string) =>
+      `${who} changed and approved ${theParts(parts)} first, ${atTime(at, today)}.`,
     discarded: "Someone discarded these changes first.",
     retired: (who: string) => `${who} retired this kind first.`,
     team: (team: string) => `${team} has this kind now, so only they can change it.`,
     replace: "Save again to put yours in its place.",
     addYours: "Save again to add yours.",
+    putBack: "Save again to put it back.",
     addAgain: "Add it again to put it with theirs.",
     lookAgain: "Look again before you go on.",
     theirs: (who: string, part: KindChange["part"]) => `${who}’s ${nouns[part]}`,
@@ -262,6 +270,8 @@ export const callKinds = {
     copy_from: "That kind is gone. Choose another.",
     not_permitted: "Another team has these kinds. Ask its manager.",
     offline: OFFLINE,
+    unconfirmed: UNCONFIRMED,
+    internal_error: UNCONFIRMED,
     unknown: FAILED,
   },
   /** Of a change to a kind: by its box and why, "name_twice", else by why alone, "price". */
@@ -288,6 +298,7 @@ export const callKinds = {
     not_permitted: NOT_PERMITTED,
     offline: OFFLINE,
     unconfirmed: UNCONFIRMED,
+    internal_error: UNCONFIRMED,
     unknown: FAILED,
   } as Readonly<Record<string, string | undefined>>,
 };

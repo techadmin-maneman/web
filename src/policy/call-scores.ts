@@ -12,7 +12,8 @@ export function scoreOf(answers: readonly LineAnswer[], hasBrokenARule: boolean)
   const known = answers.filter((answer) => answer !== "not_known");
   if (known.length === 0) return null;
   const given = known.reduce((sum, answer) => sum + POINTS[answer], 0);
-  return Math.round((given / (known.length * POINTS.yes)) * 100);
+  // Multiplied first, so that a half is a half: 23 of 40 is 58.
+  return Math.round((100 * given) / (known.length * POINTS.yes));
 }
 
 /** Whether a score is low for its kind. A call not scored is not low. */

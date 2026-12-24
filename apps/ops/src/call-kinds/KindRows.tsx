@@ -175,7 +175,7 @@ export function KindFinds({ shape, added, onEdit }: PartProps & { readonly added
 
 /** What a call is told of the person and answers from, and its set up. */
 export function KindKnows({ shape, files, onEdit }: PartProps & { readonly files: readonly KindFile[] }) {
-  const told = shape.told.map((detail) => copy.details[detail]).join(", ");
+  const told = shape.told.length === 0 ? copy.told.none : shape.told.map((detail) => copy.details[detail]).join(", ");
   const uses = filesOf(shape, files)
     .map(({ name, retired }) => (retired ? copy.library.retired(name) : name))
     .join(", ");

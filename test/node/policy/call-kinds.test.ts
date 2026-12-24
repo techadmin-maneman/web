@@ -146,6 +146,17 @@ describe("what ops may write of a kind", () => {
     expect(refused(given)).toBe(field);
   });
 
+  it("holds names that read alike to be one, of a kind and of an answer", () => {
+    const find = (key: string, name: string) => ({ key, name, type: "words" as const });
+    for (const alike of ["Best  time", "Best\u200B time", " BEST TIME "]) {
+      expect(kindNameRefusal(alike, ["Best time"])).toBe("twice");
+      expect(kindRefusal({ finds: [find("a", "Best time"), find("b", alike)] })).toMatchObject({
+        each: 1,
+        why: "twice",
+      });
+    }
+  });
+
   it("gives no two kinds one name, however it is typed", () => {
     expect(kindNameRefusal("Winter offer", ["Service due"])).toBeNull();
     expect(kindNameRefusal(" service DUE", ["Service due"])).toBe("twice");
@@ -203,6 +214,12 @@ describe("a call's score", () => {
   it("is none where every line is not known, which is not low", () => {
     expect(scoreOf(["not_known", "not_known"], false)).toBeNull();
     expect(isLow(null, 70)).toBe(false);
+  });
+
+  it("is rounded half up, as the sum is done by hand", () => {
+    // 23 of 40 is 57.5.
+    const lines: LineAnswer[] = [...Array<LineAnswer>(11).fill("yes"), "partly", ...Array<LineAnswer>(8).fill("no")];
+    expect(scoreOf(lines, false)).toBe(58);
   });
 
   it("is low below its kind's own number, and not at it", () => {

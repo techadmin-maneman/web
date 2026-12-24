@@ -9,7 +9,7 @@ import { callKind, listCallKinds, newestOf, type KindVersion } from "../../domai
 import { tooLongTogether } from "../../domain/calls/kind-library.ts";
 import { flowsBranchingOn, flowsUsing } from "../../domain/calls/kind-uses.ts";
 import { libraryItems } from "../../domain/calls/library.ts";
-import { actorOf } from "../../http/audit.ts";
+import { written } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
@@ -198,7 +198,6 @@ const addRoute = opsRoute({
 });
 
 export type Ops = Context<AppEnv>;
-export const writtenBy = (c: Ops) => ({ actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() });
 const versionShown = ({ version, shape, set, approved }: KindVersion) => ({ version, shape, set, approved });
 
 /** A kind as its page shows it; null where there is none. */
@@ -279,7 +278,7 @@ export function registerOpsCallKinds(app: App): void {
   app.openapi(addRoute, async (c) => {
     const { name, team, copy_from: copyFrom } = c.req.valid("json");
     if (!(await permits(c, managingKindsOf(team)))) return refuse(c, "not_permitted");
-    const added = await addCallKind(c.env.DB, { name, team, copyFrom }, writtenBy(c));
+    const added = await addCallKind(c.env.DB, { name, team, copyFrom }, written(c));
     if (added.outcome === "refused") return refuse(c, "invalid_request", [`name.${added.why}`]);
     if (added.outcome === "no_copy") return refuse(c, "invalid_request", ["copy_from"]);
     const stands = await asItStands(c, added.id);

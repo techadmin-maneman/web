@@ -6355,6 +6355,48 @@
    "added": "2026-12-24",
    "ref": "test/dom/tech-link-not-sent.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M567",
+   "class": "state",
+   "triggers": [
+    "write",
+    "form"
+   ],
+   "check": "automated",
+   "text": "after a save is refused because somebody was first, the drawer shows what they put there, changed or approved since, and pressing again does exactly what its words say, also where what was edited has been taken out",
+   "source": "PR 48 round 1 on 3cecdd38c (logic)",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-call-kind-edits.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M568",
+   "class": "state",
+   "triggers": [
+    "ui",
+    "list"
+   ],
+   "check": "automated",
+   "text": "a part marked as changed never reads as empty: a change with no line of its own, such as an order or a blank line, shows the part whole, not None yet or Not written",
+   "source": "PR 48 round 1 on 3cecdd38c (audit)",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-call-kinds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M569",
+   "class": "state",
+   "triggers": [
+    "write",
+    "form"
+   ],
+   "check": "automated",
+   "text": "a notice of what came of one press goes as the next thing is opened from the same page, by whichever control, and the whole line is asserted, never part of it",
+   "source": "PR 48 round 2 on 2bae12cd2 (ui, logic)",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-call-kind-edits.test.ts",
+   "automate": "test"
   }
  ]
 }
