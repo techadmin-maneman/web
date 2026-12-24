@@ -247,6 +247,14 @@ describe("what is typed in a call's drawer and not saved", () => {
     expect(buttonsOf(copy.approve.both)).toHaveLength(1);
   });
 
+  it("is asked about by name where there are two", async () => {
+    await open(draft);
+    await type(1, "Wants to wait");
+    await type(0, "Hi {first name}, half a sentence");
+    await press(CLOSE);
+    expect(text()).toContain("The English and answer you typed aren’t saved.");
+  });
+
   it("is asked about before a test takes the drawer's place", async () => {
     await open(live);
     await type(1, "Wants to wait");

@@ -5877,6 +5877,74 @@
    "added": "2026-12-24",
    "ref": "test/worker/flows/call-words-in-flow.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M531",
+   "class": "state",
+   "triggers": [
+    "write",
+    "form"
+   ],
+   "check": "automated",
+   "text": "A form that sends the mark it read reads again once it is refused as changed first, keeping what is typed, so the next press can go through; its fake refuses an old mark as the server does, or the test passes where nobody could.",
+   "source": "Logic FAIL, First review of 0da5297d1 (WhatsApp flows 7)",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-flow-add-drawers.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M532",
+   "class": "logic",
+   "triggers": [
+    "write",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "Taking out or moving a thing asks what else reads it: a step a branch reads is not taken out, nor put after that branch, while an edit of a flow that read amiss before is still let through.",
+   "source": "Logic FAIL, First review of 0da5297d1 (WhatsApp flows 7)",
+   "added": "2026-12-24",
+   "ref": "test/node/apps/ops/flow-results.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M533",
+   "class": "form",
+   "triggers": [
+    "form",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "Boxes that take each other's place (a language, a tab) have names of their own, so a refusal is said beside the one refused; the test looks at the other one too and finds it unmarked.",
+   "source": "UI FAIL, First review of 0da5297d1 (WhatsApp flows 7)",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/flow-new-steps.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M534",
+   "class": "form",
+   "triggers": [
+    "form"
+   ],
+   "check": "automated",
+   "text": "A new form that takes typed words asks before it is left by its cross, Escape and Cancel alike, as the drawer beside it does, and tells of boxes not drawn just then.",
+   "source": "UI FAIL, First review of 0da5297d1 (WhatsApp flows 7)",
+   "added": "2026-12-24",
+   "ref": "e2e/ops/flow-new-steps.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M535",
+   "class": "copy",
+   "triggers": [
+    "copy"
+   ],
+   "check": "automated",
+   "text": "A sentence built round a list is read with one thing in it and with two: its verb follows the count.",
+   "source": "Pictures of the fix round after First review of 0da5297d1 (WhatsApp flows 7)",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-call-drawer.test.ts",
+   "automate": "test"
   }
  ]
 }
