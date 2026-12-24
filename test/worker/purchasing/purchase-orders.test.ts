@@ -534,6 +534,21 @@ describe("where an order is delivered", () => {
     expect(kept).toEqual({ active: 1 });
   });
 
+  it("is kept open while a transfer is on its way there, one sent since the close read none included", async () => {
+    await job.opsPost("/api/stock/deliveries", { consumable_code: "solvent", quantity: 100 });
+    const sent = () =>
+      job.opsPost("/api/stock/transfers", { consumable_code: "solvent", quantity: 10, from: "central", to: room });
+    const refused = { ok: false, code: "invalid_request", fields: ["active", "in_transit"] };
+    expect(await changePlace(racedBy(sent), room, { active: false }, WRITTEN)).toEqual(refused);
+    expect(await changePlace(env.DB, room, { active: false }, WRITTEN)).toEqual(refused);
+    // Renamed or given its address, it stays as open as it was; sent back, nothing is coming and it closes.
+    expect((await addressed(ROOM_ADDRESS)).status).toBe(200);
+    expect((await addressed(null)).status).toBe(200);
+    const transfer = await env.DB.prepare("SELECT id FROM stock_transfers WHERE to_place = ?1").bind(room).first("id");
+    expect((await job.opsPost(`/api/stock/transfers/${String(transfer)}/send-back`, {})).status).toBe(200);
+    expect(await changePlace(env.DB, room, { active: false }, WRITTEN)).toMatchObject({ ok: true });
+  });
+
   it("changes before approval by whoever drafts, after it only by one who approves, and never once cancelled", async () => {
     await addressed(ROOM_ADDRESS);
     const id = (await firstOrder(await draft([{ consumable_code: "solvent", quantity: 24 }])))?.id ?? "";

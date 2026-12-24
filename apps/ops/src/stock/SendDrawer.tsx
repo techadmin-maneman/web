@@ -22,8 +22,20 @@ import { stockToSend } from "../content/stock-to-send.ts";
 import { useAccess } from "../lib/access.ts";
 import { notWhole } from "../lib/whole.ts";
 import { skuOf } from "./holdings.ts";
-import { freeAt, isPatch, isReady, labelsOf, lineOf, parcelsOf, sourcesOf, unitsOf } from "./send-lines.ts";
+import {
+  freeAt,
+  hasLabels,
+  isPatch,
+  isReady,
+  labelsBy,
+  lineOf,
+  parcelsOf,
+  sourcesOf,
+  unitsOf,
+  withUnits,
+} from "./send-lines.ts";
 import type { Line, Pieces } from "./send-lines.ts";
+import { LabelBox, PieceList } from "./PieceScans.tsx";
 import { sendLines, type Ran } from "./send-run.ts";
 import { StockChoice } from "./StockBoxes.tsx";
 import { stockApi } from "./stock-api.ts";
@@ -37,6 +49,8 @@ const copy = stockToSend.drawer;
 interface Drawn {
   readonly stock: Stock;
   readonly pieces: Pieces;
+  /** The labels each line sends, by its key. */
+  readonly labels: ReadonlyMap<string, readonly string[]>;
   readonly onLine: (line: Line) => void;
 }
 
@@ -45,11 +59,10 @@ function kindOf(lines: readonly Line[]): "transfer" | "order" | "both" {
   return kinds.size === 2 ? "both" : ([...kinds][0] ?? "transfer");
 }
 
-/** Beneath a line's item: the labels it sends, whom an order is for, or what is held there, of what visits need. */
-function LineDetail({ stock, pieces, line }: Omit<Drawn, "onLine"> & { readonly line: Line }) {
+/** Beneath a line's item: whom an order is for, or what is held there, of what visits need. */
+function LineDetail({ stock, line }: Pick<Drawn, "stock"> & { readonly line: Line }) {
   const { move } = line;
   const { need, lead_days: lead, needed_on: day } = move;
-  const labels = labelsOf(stock, line, pieces);
   if (move.kind === "order") {
     return (
       <>
@@ -62,17 +75,6 @@ function LineDetail({ stock, pieces, line }: Omit<Drawn, "onLine"> & { readonly 
       </>
     );
   }
-  if (labels.length > 0) {
-    return (
-      <CellDetail>
-        {labels.map((label) => (
-          <span key={label} className={styles.label}>
-            {label}
-          </span>
-        ))}
-      </CellDetail>
-    );
-  }
   const item = skuOf(stock, move.consumable_code);
   if (need !== null) {
     return <CellDetail>{stockToSend.has(need, need.of === "city" ? need.city : reaches(move), item)}</CellDetail>;
@@ -81,8 +83,27 @@ function LineDetail({ stock, pieces, line }: Omit<Drawn, "onLine"> & { readonly 
   return <CellDetail>{copy.holds(move.to.name, freeAt(stock, move.consumable_code, move.to.id), item)}</CellDetail>;
 }
 
-function LineBox({ line, onLine, ...drawn }: Drawn & { readonly line: Line }) {
-  const { stock } = drawn;
+/** A hair patch's pieces, each taken off by its bin and another added by its label. */
+function LinePieces({ line, labels, onLine }: Drawn & { readonly line: Line }) {
+  const units = labels.get(line.key) ?? [];
+  const drawn = {
+    units,
+    onUnits: (next: readonly string[]) => {
+      onLine(withUnits(line, next));
+    },
+  };
+  return (
+    <>
+      {units.length > 0 && <PieceList {...drawn} />}
+      <div className={styles.labelBox}>
+        <LabelBox {...drawn} />
+      </div>
+    </>
+  );
+}
+
+function LineBox({ line, ...drawn }: Drawn & { readonly line: Line }) {
+  const { stock, pieces, onLine } = drawn;
   const item = skuOf(stock, line.move.consumable_code);
   const name = itemName(stock, line.move.consumable_code);
   const many = unitsOf(stock, line) / item.sku_size;
@@ -90,7 +111,7 @@ function LineBox({ line, onLine, ...drawn }: Drawn & { readonly line: Line }) {
     <div className={styles.line}>
       <div>
         {name}
-        {!line.over && <LineDetail {...drawn} line={line} />}
+        {!line.over && !hasLabels(line, pieces) && <LineDetail stock={stock} line={line} />}
       </div>
       {!line.over && (
         <div className={styles.skus}>
@@ -104,7 +125,7 @@ function LineBox({ line, onLine, ...drawn }: Drawn & { readonly line: Line }) {
                 maxLength={6}
                 value={line.skus}
                 onChange={(event) => {
-                  onLine({ ...line, skus: event.target.value });
+                  onLine({ ...line, skus: event.target.value, units: null });
                 }}
               />
             )}
@@ -117,7 +138,7 @@ function LineBox({ line, onLine, ...drawn }: Drawn & { readonly line: Line }) {
 }
 
 /** Where a transfer sent alone leaves, among the places that hold enough. */
-function FromChoice({ stock, line, onLine }: Omit<Drawn, "pieces"> & { readonly line: Line }) {
+function FromChoice({ stock, line, onLine }: Pick<Drawn, "stock" | "onLine"> & { readonly line: Line }) {
   const { move } = line;
   const places = sourcesOf(stock, line, (place) => mayRecordAt(stock, place));
   const held = (place: string) =>
@@ -129,7 +150,7 @@ function FromChoice({ stock, line, onLine }: Omit<Drawn, "pieces"> & { readonly 
       options={places.map(({ id, name }) => [id, copy.source(name, held(id))])}
       onChange={(id) => {
         const from = places.find((place) => place.id === id);
-        if (from !== undefined) onLine({ ...line, move: { ...move, from: { id, name: from.name } } });
+        if (from !== undefined) onLine({ ...line, units: null, move: { ...move, from: { id, name: from.name } } });
       }}
       error={null}
     />
@@ -137,7 +158,7 @@ function FromChoice({ stock, line, onLine }: Omit<Drawn, "pieces"> & { readonly 
 }
 
 /** Where it goes, where its city has no stockroom, hub or technician to send it to. */
-function ToChoice({ stock, line, onLine }: Omit<Drawn, "pieces"> & { readonly line: Line }) {
+function ToChoice({ stock, line, onLine }: Pick<Drawn, "stock" | "onLine"> & { readonly line: Line }) {
   const { move } = line;
   const places = recordablePlaces(stock).filter(({ id }) => id !== move.from?.id);
   return (
@@ -177,9 +198,12 @@ function Parcel({ lines, alone, ...drawn }: Drawn & { readonly lines: readonly L
               {line.refused}
             </InlineMessage>
           )}
-          {alone && !line.over && move.kind === "transfer" && <FromChoice {...drawn} line={line} />}
-          {line.choosesTo && !line.over && <ToChoice {...drawn} line={line} />}
+          {alone && !line.over && move.kind === "transfer" && (
+            <FromChoice stock={drawn.stock} onLine={drawn.onLine} line={line} />
+          )}
+          {line.choosesTo && !line.over && <ToChoice stock={drawn.stock} onLine={drawn.onLine} line={line} />}
           <LineBox {...drawn} line={line} />
+          {!line.over && hasLabels(line, drawn.pieces) && <LinePieces {...drawn} line={line} />}
         </div>
       ))}
     </div>
@@ -227,6 +251,7 @@ function SendForm(props: {
   const [read, retry] = usePieces(stock, lines);
   const pieces = read.state === "loaded" ? read.value : NO_PIECES;
   const asks = lines.filter((line) => !line.over);
+  const labels = labelsBy(stock, asks, pieces);
   const ready = read.state === "loaded" && asks.every((line) => isReady(stock, line));
   const send = async () => {
     setStopped(null);
@@ -244,6 +269,7 @@ function SendForm(props: {
               key={parcel[0]?.key}
               stock={stock}
               pieces={pieces}
+              labels={labels}
               lines={parcel}
               alone={lines.length === 1}
               onLine={(next) => {

@@ -58,6 +58,7 @@ export const LOW_STOCK = {
         low: level !== null && quantity <= level,
         counted_at: quantity === 0 ? null : "2027-09-18T06:00:00.000Z",
         reserved: 0,
+        free: quantity,
         lots: [],
       };
     }),
@@ -101,7 +102,12 @@ export const REFILLS = {
 export async function openLow(page: Page, extra: Answers = {}): Promise<void> {
   await page.clock.setFixedTime(`${TODAY}T06:30:00.000Z`);
   const [cost] = CONSUMABLES.consumables;
-  const consumables = LOW_STOCK.consumables.map(({ code, sku_size }) => ({ ...cost, code, sku_size, sku_cost: 45_000 }));
+  const consumables = LOW_STOCK.consumables.map(({ code, sku_size }) => ({
+    ...cost,
+    code,
+    sku_size,
+    sku_cost: 45_000,
+  }));
   await answer(page, {
     "GET /api/stock": json(LOW_STOCK),
     "GET /api/stock/to-send": json(REFILLS),

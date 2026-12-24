@@ -361,13 +361,16 @@ export const TasksSchema = z
         "The members of staff a task may be given to: those who have used the console in the last " +
         `${String(STAFF_SEEN_WITHIN_DAYS)} days, by e-mail.`,
     }),
-    low_stock_places: z
+    low_stock_places: z.number().int().openapi({
+      description: "How many places in the caller's reach, each kit included, hold something at or below its level.",
+    }),
+    stock_to_send: z
       .number()
       .int()
       .openapi({
         description:
-          "How many places within the caller's reach, the central store and each kit, hold something at or below its " +
-          "level: Stock's badge.",
+          "Stock's badge: how many transfers and orders GET /api/stock/to-send still asks for in the caller's reach; " +
+          "0 for one client's tasks.",
       }),
     lapsed: z.number().int().openapi({
       description: "How many tasks the board leaves out for having waited past the days ops set; none when asked for.",

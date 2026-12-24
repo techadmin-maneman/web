@@ -44640,7 +44640,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names name for a kit or one another place has, parent_id for the warehouse or no open place above it, active for the warehouse, a kit, a place still holding stock or with an open place under it, or one under a closed place; active and awaited for a place an order is still to be delivered to; or delivery_address for the warehouse, a kit, or taking away the address of a place an order is still to be delivered to
+**400**: invalid_request: fields names name for a kit or one another place has, parent_id for the warehouse or no open place above it, active for the warehouse, a kit, a place still holding stock or with an open place under it, or one under a closed place; active and awaited for a place an order is still to be delivered to; active and in_transit for one a transfer is on its way to; or delivery_address for the warehouse, a kit, or taking away the address of a place an order is still to be delivered to
 
 ```json
 {
@@ -88894,7 +88894,11 @@ Request body:
     },
     "low_stock_places": {
       "type": "integer",
-      "description": "How many places within the caller's reach, the central store and each kit, hold something at or below its level: Stock's badge."
+      "description": "How many places in the caller's reach, each kit included, hold something at or below its level."
+    },
+    "stock_to_send": {
+      "type": "integer",
+      "description": "Stock's badge: how many transfers and orders GET /api/stock/to-send still asks for in the caller's reach; 0 for one client's tasks."
     },
     "lapsed": {
       "type": "integer",
@@ -89025,6 +89029,7 @@ Request body:
     "truncated",
     "staff",
     "low_stock_places",
+    "stock_to_send",
     "lapsed",
     "snoozed",
     "groups"
@@ -98087,6 +98092,10 @@ Request body:
             "type": "integer",
             "description": "Of its pieces there, those reserved to a client's custom order."
           },
+          "free": {
+            "type": "integer",
+            "description": "Of what it holds, what may be sent to a visit: less what is expired, recalled, reserved or for repair."
+          },
           "lots": {
             "type": "array",
             "items": {
@@ -98132,6 +98141,7 @@ Request body:
           "low",
           "counted_at",
           "reserved",
+          "free",
           "lots"
         ],
         "additionalProperties": false
@@ -99153,6 +99163,10 @@ Request body:
             "type": "integer",
             "description": "Of its pieces there, those reserved to a client's custom order."
           },
+          "free": {
+            "type": "integer",
+            "description": "Of what it holds, what may be sent to a visit: less what is expired, recalled, reserved or for repair."
+          },
           "lots": {
             "type": "array",
             "items": {
@@ -99198,6 +99212,7 @@ Request body:
           "low",
           "counted_at",
           "reserved",
+          "free",
           "lots"
         ],
         "additionalProperties": false
@@ -100108,7 +100123,7 @@ Request body:
                 },
                 "kept": {
                   "type": "boolean",
-                  "description": "Reserved to a client's custom order, or for repair."
+                  "description": "Not to be sent to a visit: reserved to a client's custom order, for repair, expired or recalled."
                 }
               },
               "required": [

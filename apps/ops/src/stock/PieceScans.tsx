@@ -10,46 +10,63 @@ import { stockLabels as copy } from "../content/stock-labels.ts";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./piece-scans.module.css";
 
+interface Scanned {
+  readonly units: readonly string[];
+  readonly onUnits: (units: readonly string[]) => void;
+}
+
+/** The pieces named, each with the bin that takes it off. */
+export function PieceList({ units, onUnits }: Scanned) {
+  return (
+    <ul className={styles.scans}>
+      {units.map((label) => (
+        <li className={styles.scan} key={label}>
+          <span className={styles.scanCode}>{label}</span>
+          <Button
+            icon={ACTION_ICONS.trash}
+            variant="outline"
+            size="small"
+            aria-label={copy.removeLabel(label)}
+            onClick={() => {
+              onUnits(units.filter((each) => each !== label));
+            }}
+          >
+            {copy.remove}
+          </Button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The box a label is scanned or typed in, which adds its piece once. */
+export function LabelBox({ units, onUnits }: Scanned) {
+  return (
+    <ScanField
+      className={classes(form.field, form.wide)}
+      words={copy.scan}
+      onScan={(label) => {
+        if (!units.includes(label)) onUnits([...units, label]);
+      }}
+    />
+  );
+}
+
 export function PieceScans({
   units,
   onUnits,
   amongFields = false,
-}: {
-  units: readonly string[];
-  onUnits: (units: readonly string[]) => void;
+}: Scanned & {
   /** In a form's own fields; else a group of its own, under its rule. */
   amongFields?: boolean;
 }) {
   const scans = (
     <>
-      <ScanField
-        className={classes(form.field, form.wide)}
-        words={copy.scan}
-        onScan={(label) => {
-          if (!units.includes(label)) onUnits([...units, label]);
-        }}
-      />
+      <LabelBox units={units} onUnits={onUnits} />
       {units.length > 0 && (
         <>
           <Note>{copy.scanned(units.length)}</Note>
-          <ul className={styles.scans}>
-            {units.map((label) => (
-              <li className={styles.scan} key={label}>
-                <span className={styles.scanCode}>{label}</span>
-                <Button
-                  icon={ACTION_ICONS.trash}
-                  variant="outline"
-                  size="small"
-                  aria-label={copy.removeLabel(label)}
-                  onClick={() => {
-                    onUnits(units.filter((each) => each !== label));
-                  }}
-                >
-                  {copy.remove}
-                </Button>
-              </li>
-            ))}
-          </ul>
+          <PieceList units={units} onUnits={onUnits} />
         </>
       )}
     </>

@@ -4,7 +4,7 @@
 import type { Failure } from "@maneman/web-kit/refusal";
 import { api, type Stock, type StockToSend } from "../api.ts";
 import { purchasingApi } from "../purchasing/index.ts";
-import { labelsOf, parcelsOf, refusedLine, unitsOf, type Line, type Pieces } from "./send-lines.ts";
+import { labelsBy, parcelsOf, refusedLine, unitsOf, type Line, type Pieces } from "./send-lines.ts";
 import { stockApi } from "./stock-api.ts";
 
 const OUT_OF_REACH: ReadonlySet<string> = new Set(["offline", "unconfirmed"]);
@@ -14,9 +14,8 @@ interface Call {
   readonly send: () => Promise<{ readonly ok: true } | ({ readonly ok: false } & Failure)>;
 }
 
-function transferOf(stock: Stock, line: Line, pieces: Pieces): Call {
+function transferOf(stock: Stock, line: Line, units: readonly string[]): Call {
   const { consumable_code: code, from, to } = line.move;
-  const units = labelsOf(stock, line, pieces);
   const toKit = [...stock.places, ...stock.other_places].some((place) => place.id === to?.id && place.kind === "kit");
   return {
     lines: [line],
@@ -49,10 +48,14 @@ function orderOf(lines: readonly Line[]): Call {
   };
 }
 
-const callsOf = (stock: Stock, lines: readonly Line[], pieces: Pieces): readonly Call[] =>
-  parcelsOf(lines).flatMap((parcel) =>
-    parcel[0]?.move.kind === "order" ? [orderOf(parcel)] : parcel.map((line) => transferOf(stock, line, pieces)),
+function callsOf(stock: Stock, lines: readonly Line[], pieces: Pieces): readonly Call[] {
+  const labels = labelsBy(stock, lines, pieces);
+  return parcelsOf(lines).flatMap((parcel) =>
+    parcel[0]?.move.kind === "order"
+      ? [orderOf(parcel)]
+      : parcel.map((line) => transferOf(stock, line, labels.get(line.key) ?? [])),
   );
+}
 
 /** Why each line of a refused call was: an order's refusal may name one of its lines alone. */
 function refusalsOf(call: Call, failure: Failure): (readonly [Line, Failure | null])[] {

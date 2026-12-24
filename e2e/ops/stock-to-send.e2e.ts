@@ -328,3 +328,22 @@ for (const width of [390, 601, 640, 700, 760, 820, 1024]) {
     if (width === 390) expect(await axeViolations(page)).toEqual([]);
   });
 }
+
+test("sets every item's name at one edge, whether it opens or not, with and without boxes to choose", async ({
+  page,
+}) => {
+  const edge = (name: string) =>
+    panel(page)
+      .getByText(name, { exact: true })
+      .first()
+      .evaluate((found) => {
+        const words = document.createRange();
+        words.selectNodeContents(found);
+        return Math.round(words.getBoundingClientRect().left);
+      });
+  await openToSend(page);
+  expect(await edge("Solvent")).toBe(await edge("Bonding glue"));
+  await openToSend(page, { "GET /api/whoami": LOOKS_ONLY });
+  await expect(panel(page).getByRole("checkbox")).toHaveCount(0);
+  expect(await edge("Solvent")).toBe(await edge("Bonding glue"));
+});

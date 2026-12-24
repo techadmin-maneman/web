@@ -32694,7 +32694,7 @@ export interface paths {
                         "application/json": components["schemas"]["Stock"];
                     };
                 };
-                /** @description invalid_request: fields names name for a kit or one another place has, parent_id for the warehouse or no open place above it, active for the warehouse, a kit, a place still holding stock or with an open place under it, or one under a closed place; active and awaited for a place an order is still to be delivered to; or delivery_address for the warehouse, a kit, or taking away the address of a place an order is still to be delivered to */
+                /** @description invalid_request: fields names name for a kit or one another place has, parent_id for the warehouse or no open place above it, active for the warehouse, a kit, a place still holding stock or with an open place under it, or one under a closed place; active and awaited for a place an order is still to be delivered to; active and in_transit for one a transfer is on its way to; or delivery_address for the warehouse, a kit, or taking away the address of a place an order is still to be delivered to */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -46783,8 +46783,10 @@ export interface components {
             truncated: boolean;
             /** @description The members of staff a task may be given to: those who have used the console in the last 90 days, by e-mail. */
             staff: string[];
-            /** @description How many places within the caller's reach, the central store and each kit, hold something at or below its level: Stock's badge. */
+            /** @description How many places in the caller's reach, each kit included, hold something at or below its level. */
             low_stock_places: number;
+            /** @description Stock's badge: how many transfers and orders GET /api/stock/to-send still asks for in the caller's reach; 0 for one client's tasks. */
+            stock_to_send: number;
             /** @description How many tasks the board leaves out for having waited past the days ops set; none when asked for. */
             lapsed: number;
             /** @description The tasks snoozed until later, the first to come back first, which no group lists or counts. */
@@ -48841,6 +48843,8 @@ export interface components {
                 counted_at: string | null;
                 /** @description Of its pieces there, those reserved to a client's custom order. */
                 reserved: number;
+                /** @description Of what it holds, what may be sent to a visit: less what is expired, recalled, reserved or for repair. */
+                free: number;
                 /** @description The lots the place holds some of, soonest to expire first. */
                 lots: {
                     id: string;
@@ -49074,6 +49078,8 @@ export interface components {
                 counted_at: string | null;
                 /** @description Of its pieces there, those reserved to a client's custom order. */
                 reserved: number;
+                /** @description Of what it holds, what may be sent to a visit: less what is expired, recalled, reserved or for repair. */
+                free: number;
                 /** @description The lots the place holds some of, soonest to expire first. */
                 lots: {
                     id: string;
@@ -49285,7 +49291,7 @@ export interface components {
                     expires_on: string | null;
                     /** Format: date-time */
                     labelled_at: string;
-                    /** @description Reserved to a client's custom order, or for repair. */
+                    /** @description Not to be sent to a visit: reserved to a client's custom order, for repair, expired or recalled. */
                     kept: boolean;
                 }[];
                 /** @description Pieces the place holds that were never labelled. */

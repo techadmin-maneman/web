@@ -10,6 +10,8 @@
 // stays in transit.
 
 import { auditStatementIfWritten, auditStatementWhen, type AuditEntry } from "../platform/audit.ts";
+import { indiaDate } from "../../lib/india-time.ts";
+import { notFree } from "./free-stock.ts";
 import { takeOut } from "./stock-leaving.ts";
 import { lotMoves, type LotTake } from "./stock-lots.ts";
 import { placeById, type Place } from "./stock-places.ts";
@@ -95,8 +97,8 @@ const IN_TRANSIT = ["in_transit"] as const;
 /**
  * Stock moved from one place to another: handed over at once to a kit, or sent to any other place, or to a kit that
  * waits for its technician's scan, leaving its own now and arriving when received. Sent from a list read at `listedAt`,
- * it is refused where somebody else has met the same need since, both pressing at once included, and takes no piece kept
- * for a client's order or for repair, which the list never counts.
+ * it is refused where somebody else has met the same need since, both pressing at once included, and takes only what is
+ * free to send (./free-stock.ts), as the list counts no other, to a place still open.
  */
 export function sendStock(db: D1Database, input: Moving & { listedAt?: never }, written: Written): Promise<Moved>;
 export function sendStock(db: D1Database, input: Moving, written: Written): Promise<Moved | Refusal<"already_sent">>;
@@ -117,7 +119,9 @@ export async function sendStock(
   const movement = { code: input.code, reason: "transferred", transferId, note: null } as const;
   const since =
     input.listedAt === undefined || input.listedAt === null ? null : [input.to, input.listedAt, written.actor.id];
-  const leaves = { ...input, place: input.from, freeOnly: since !== null };
+  if (since !== null && !to.active) return refusal("invalid_request", ["place_id"]);
+  const today = indiaDate(written.now);
+  const leaves = { ...input, place: input.from, freeOn: since === null ? null : today };
   const left = await takeOut(db, leaves, ({ units, takes }, leaving) => [
     movementStatementWhen(
       db,
@@ -126,8 +130,11 @@ export async function sendStock(
       since === null
         ? leaving
         : {
-            sql: `${leaving.sql} AND NOT ${sentSince("?13", "?19", "?20", "?21")}`,
-            binds: [...leaving.binds, ...since],
+            sql: `${leaving.sql} AND NOT ${sentSince("?13", "?19", "?20", "?21")}
+              AND EXISTS (SELECT 1 FROM stock_places WHERE id = ?19 AND active = 1)
+              AND (SELECT quantity FROM stock_balances WHERE consumable_code = ?13 AND place = ?14)
+                - ${notFree("?13", "?14", "?22")} >= ?15`,
+            binds: [...leaving.binds, ...since, today],
           },
     ),
     db

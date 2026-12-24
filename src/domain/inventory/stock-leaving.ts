@@ -67,8 +67,8 @@ export async function takeOut(
     readonly quantity: number;
     readonly lotId?: string | null;
     readonly units?: readonly string[] | null;
-    /** Of a hair system, only pieces not kept for a client's order or for repair. */
-    readonly freeOnly?: boolean;
+    /** Only what is free to send that day (./free-stock.ts); what the place then holds is the caller's to test. */
+    readonly freeOn?: string | null;
   },
   statementsOf: (taken: Taken, leaving: Leaving) => D1PreparedStatement[],
 ): Promise<{ readonly ok: true } | Refusal<"invalid_request">> {

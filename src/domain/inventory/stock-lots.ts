@@ -7,6 +7,7 @@
 // a conditional write leaves out leaves out its lots too.
 
 import { addDays, indiaDate } from "../../lib/india-time.ts";
+import { isUnfit } from "./free-stock.ts";
 import { WAREHOUSE, type Place } from "./stock-places.ts";
 
 /** What a movement takes of one lot, as a positive figure. */
@@ -57,18 +58,24 @@ export async function heldLots(db: D1Database): Promise<HeldLot[]> {
 
 /**
  * What `quantity` of a stock code leaving a place takes of its lots: the one that expires soonest first, or the lot
- * named alone. What the lots hold less than is of no known lot.
+ * named alone. What the lots hold less than is of no known lot. `freeOn` a day, of no lot unfit by then.
  */
 export async function soonestFirst(
   db: D1Database,
-  taking: { readonly code: string; readonly place: Place; readonly quantity: number; readonly lotId?: string | null },
+  taking: {
+    readonly code: string;
+    readonly place: Place;
+    readonly quantity: number;
+    readonly lotId?: string | null;
+    readonly freeOn?: string | null;
+  },
 ): Promise<LotTake[]> {
   const { results } = await db
     .prepare(
       `${HELD_LOTS} WHERE b.place = ?1 AND l.consumable_code = ?2 AND b.quantity > 0 AND (?3 IS NULL OR l.id = ?3)
-       ${SOONEST_FIRST}`,
+         AND (?4 IS NULL OR NOT ${isUnfit("l", "?4")}) ${SOONEST_FIRST}`,
     )
-    .bind(taking.place, taking.code, taking.lotId ?? null)
+    .bind(taking.place, taking.code, taking.lotId ?? null, taking.freeOn ?? null)
     .all<HeldLotRow>();
   const takes: LotTake[] = [];
   let left = taking.quantity;

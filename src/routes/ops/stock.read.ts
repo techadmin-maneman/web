@@ -7,7 +7,7 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
 import { kitShortfalls } from "../../domain/purchasing/kit-shortfalls.ts";
-import { toSendAndOrder, type ToSend } from "../../domain/purchasing/stock-to-send.ts";
+import { askedWithin, toSendAndOrder, type ToSend } from "../../domain/purchasing/stock-to-send.ts";
 import { isPlaceWithin, placesWithin } from "../../domain/inventory/stock-places.ts";
 import type { App } from "../../http/context.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
@@ -220,9 +220,10 @@ export function registerOpsStockToSend(app: App): void {
     const served = servedFrom(list, within);
     // One order may be for several cities: each city's staff read their own need of it. What is on its way is read by
     // either end's staff too, as every transfer on Stock is.
+    const asked = new Set(askedWithin(list.moves, within));
     const moves = list.moves.filter(
       (move) =>
-        move.needs.some((need) => within(need.city)) ||
+        asked.has(move) ||
         (move.comingId !== null && [move.from, move.to].some((id) => id !== null && isPlaceWithin(places, id))),
     );
     const listed = new Set(moves.map((move) => move.code));

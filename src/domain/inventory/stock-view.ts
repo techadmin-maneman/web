@@ -5,6 +5,7 @@
 import { indiaDate } from "../../lib/india-time.ts";
 import { isLow, levelAt } from "../../policy/stock.ts";
 import { allConsumables, isOffered, type Consumable } from "./consumables.ts";
+import { freeStock, type Free } from "./free-stock.ts";
 import { heldLots, type HeldLot } from "./stock-lots.ts";
 import { stockMovements, type Movements } from "./stock-movements.ts";
 import { allPlaces, isPlaceWithin, type Place, type StockPlace } from "./stock-places.ts";
@@ -21,6 +22,8 @@ interface Holding {
   readonly lots: readonly HeldLot[];
   /** Of its pieces, those reserved to a client's custom order: never another client's (ADR 0175). */
   readonly reserved: number;
+  /** Of what it holds, what may be sent to a visit (./free-stock.ts). */
+  readonly free: number;
 }
 
 interface StockView {
@@ -57,7 +60,7 @@ export async function stockView(
   within: ReadonlySet<Place> | null = null,
 ): Promise<StockView> {
   const today = indiaDate(now);
-  const [balances, every, recent, moving, lots, reserved, offered] = await Promise.all([
+  const [balances, every, recent, moving, lots, reserved, free, offered] = await Promise.all([
     db.prepare("SELECT consumable_code, place, quantity, counted_at FROM stock_balances").all<BalanceRow>(),
     allPlaces(db),
     stockMovements(db, { within }),
@@ -69,6 +72,7 @@ export async function stockView(
          WHERE custom_order_id IS NOT NULL AND state = 'held' GROUP BY place, consumable_code`,
       )
       .all<{ place: string; consumable_code: string; pieces: number }>(),
+    freeStock(db, today).all<Free>(),
     allConsumables(db),
   ]);
   const held = balances.results.filter((row) => isPlaceWithin(within, row.place));
@@ -96,6 +100,7 @@ export async function stockView(
         reserved:
           reserved.results.find((each) => each.consumable_code === consumable.code && each.place === place.id)
             ?.pieces ?? 0,
+        free: free.results.find((each) => each.code === consumable.code && each.place === place.id)?.quantity ?? 0,
       };
     }),
   );

@@ -11,7 +11,7 @@ import type { Tasks } from "../api.ts";
 import { dispatch, tasks as taskWords } from "../content.ts";
 import { today as copy } from "../content/today.ts";
 import { useHeading } from "../frame/PageHead.tsx";
-import { dispatchPath } from "../route.ts";
+import { dispatchPath, stockPath } from "../route.ts";
 import { AsideList, HomeLayout, pendingFigure, type AsideRow, type Shown } from "./HomeLayout.tsx";
 import { isDone, isLate, unassignedToday, useRoadState, type Block, type Road } from "./road.ts";
 
@@ -112,6 +112,7 @@ export function DispatchHome({ board, needs }: { readonly board: Tasks; readonly
     value: board.low_stock_places,
     tone: "attention",
     page: "stock",
+    to: stockPath("on-hand"),
   };
   return (
     <HomeLayout

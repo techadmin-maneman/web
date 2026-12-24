@@ -333,6 +333,7 @@ describe("GET /api/tasks", () => {
       overdue: 0,
       truncated: false,
       low_stock_places: 0,
+      stock_to_send: 0,
       snoozed: [],
       lapsed: 0,
       staff: ["ops@localhost"],

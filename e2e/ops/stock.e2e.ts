@@ -202,6 +202,7 @@ test("says how many of a place's hair systems are reserved for a client's custom
         low: false,
         counted_at: null,
         reserved: 2,
+        free: 1,
         lots: [],
       },
     ],
@@ -521,6 +522,17 @@ test("keeps a stockroom open while an order is still to arrive there", async ({ 
   await record.getByRole("button", { name: stockPlaces.closing.confirm, exact: true }).click();
   await expect(record).toContainText(stockPlaces.closing.awaited);
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("keeps a stockroom open while a transfer is still to arrive there", async ({ page }) => {
+  await open(page, {
+    "GET /api/stock": json(addressed),
+    [`POST /api/stock/places/${ROOM}`]: fails(400, "invalid_request", ["active", "in_transit"]),
+  });
+  const record = await roomRecord(page);
+  await record.getByRole("button", { name: stockPlaces.closing.label("Gurgaon stockroom") }).click();
+  await record.getByRole("button", { name: stockPlaces.closing.confirm, exact: true }).click();
+  await expect(record).toContainText(stockPlaces.closing.in_transit);
 });
 
 test("keeps a stockroom open while it still holds stock, and says to empty it", async ({ page }) => {

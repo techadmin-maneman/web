@@ -18,6 +18,7 @@ import {
   unitFound,
 } from "../../domain/inventory/stock-units.ts";
 import { TOOL_EVENTS, toolById } from "../../domain/inventory/tools.ts";
+import { indiaDate } from "../../lib/india-time.ts";
 import { actorOf } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
@@ -40,7 +41,10 @@ const PiecesSchema = z
             lot_code: z.union([z.string(), z.null()]),
             expires_on: z.union([z.iso.date(), z.null()]),
             labelled_at: z.iso.datetime(),
-            kept: z.boolean().openapi({ description: "Reserved to a client's custom order, or for repair." }),
+            kept: z.boolean().openapi({
+              description:
+                "Not to be sent to a visit: reserved to a client's custom order, for repair, expired or recalled.",
+            }),
           })
           .strict(),
       )
@@ -174,7 +178,7 @@ async function labelledAt(
 }
 
 async function unitsAnswer(c: Context<AppEnv>, place: string) {
-  const held = await heldPieces(c.env.DB, place);
+  const held = await heldPieces(c.env.DB, place, indiaDate(c.var.deps.now()));
   return {
     place_id: place,
     items: held.map((item) => ({

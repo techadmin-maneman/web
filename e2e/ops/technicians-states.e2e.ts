@@ -83,9 +83,19 @@ const KIT = {
       low: true,
       counted_at: null,
       reserved: 0,
+      free: 3,
       lots: [],
     },
-    { consumable_code: "solvent", place_id: IMRAN, quantity: 0, low: false, counted_at: null, reserved: 0, lots: [] },
+    {
+      consumable_code: "solvent",
+      place_id: IMRAN,
+      quantity: 0,
+      low: false,
+      counted_at: null,
+      reserved: 0,
+      free: 0,
+      lots: [],
+    },
   ],
 } satisfies OpsReply<"/api/stock">;
 

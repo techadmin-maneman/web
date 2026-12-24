@@ -83,6 +83,10 @@ export const StockSchema = z
             .number()
             .int()
             .openapi({ description: "Of its pieces there, those reserved to a client's custom order." }),
+          free: z.number().int().openapi({
+            description:
+              "Of what it holds, what may be sent to a visit: less what is expired, recalled, reserved or for repair.",
+          }),
           lots: z
             .array(
               z

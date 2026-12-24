@@ -254,6 +254,7 @@ export async function stockAnswer(c: Context<AppEnv>) {
       low: holding.low,
       counted_at: holding.countedAt,
       reserved: holding.reserved,
+      free: holding.free,
       lots: holding.lots.map((lot) => ({
         id: lot.id,
         lot_code: lot.lotCode,

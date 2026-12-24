@@ -1,7 +1,8 @@
 // What is read to say what to send or order for the visits booked (docs/decisions/0451-what-to-send-or-order.md): what
 // each place holds and what is on its way or on order, beside what the visits booked in the days ahead use; the working
-// out is src/policy/stock-to-send.ts, and src/policy/stock-refills.ts for a place that is low. A piece reserved to a client's custom order is never counted or offered, held or on
-// its way, and that client's next fit asks for no other.
+// out is src/policy/stock-to-send.ts, and src/policy/stock-refills.ts for a place that is low. Only what is
+// free to send is counted or offered, held or on its way (src/domain/inventory/free-stock.ts); a client's next fit asks for
+// no piece but the one made for them.
 
 import { bookedAhead } from "../../config/statuses.ts";
 import { tierOf, type VisitType } from "../../config/visit-types.ts";
@@ -14,6 +15,7 @@ import { cityOf } from "../../policy/stock-sources.ts";
 import { workedOut } from "../../policy/stock-to-send.ts";
 import type { Levels } from "../../policy/stock.ts";
 import { visitCity } from "../clients/places.ts";
+import { freeStock, isUnfit, KEPT, type Free } from "../inventory/free-stock.ts";
 import { allPlaces, WAREHOUSE, type StockPlace } from "../inventory/stock-places.ts";
 import { codedFits, FIT_COLUMNS, weeksAhead, type FitRow } from "./stock-demand.ts";
 
@@ -81,10 +83,16 @@ const ORDER_LINES = `SELECT o.id, o.number, o.state, o.expected_on, o.drafted_by
     SUM((l.quantity - l.received_quantity) * l.sku_size) AS quantity`;
 const STILL_TO_COME = "l.custom_order_id IS NULL AND l.quantity > l.received_quantity";
 
-/** The pieces made for the visit's client and not yet fitted, held or still to come: their custom orders paid for. */
+/** What a transfer `t` still carries of lots unfit to use, as a kit's expired stock is handed back. */
+const CARRIED_UNFIT = `MAX(0, COALESCE((SELECT -SUM(lm.quantity) FROM stock_movements m INDEXED BY stock_movements_latest
+    CROSS JOIN stock_lot_moves lm ON lm.movement_id = m.id CROSS JOIN stock_lots l ON l.id = lm.lot_id
+    WHERE m.created_at >= t.sent_at AND m.transfer_id = t.id AND ${isUnfit("l", "?1")}), 0))`;
+
+/** The pieces made for the visit's client and not yet fitted, held fit to use or still to come: their custom orders paid for. */
 const OWN_PIECES = `(SELECT COUNT(*) FROM custom_orders k WHERE k.person_id = a.person_id AND k.state = 'paid'
     AND k.refunded_at IS NULL AND NOT EXISTS (SELECT 1 FROM stock_units u INDEXED BY stock_units_reserved
-      WHERE u.custom_order_id = k.id AND u.state NOT IN ('held', 'in_transit')))`;
+      LEFT JOIN stock_lots l ON l.id = u.lot_id
+      WHERE u.custom_order_id = k.id AND (u.state NOT IN ('held', 'in_transit') OR ${isUnfit("l", "?3")})))`;
 
 /** A client's soonest fits are left out, one for each piece made for them; `fits` in the order booked. */
 function withoutOwnPieces(fits: readonly Fit[]): Fit[] {
@@ -119,22 +127,19 @@ const standing = (db: D1Database, today: string, days: number) => {
            WHERE ${bookedAhead("a")} AND a.type IN ('first_fit', 'replacement')
            ORDER BY a.window_start`,
         )
-        .bind(from, to),
+        .bind(from, to, today),
     ),
-    held: read<{ code: string; place: string; quantity: number }>(
-      db.prepare(
-        `SELECT b.consumable_code AS code, b.place, b.quantity - (SELECT COUNT(*) FROM stock_units u INDEXED BY
-             stock_units_held WHERE u.place = b.place AND u.consumable_code = b.consumable_code AND u.state = 'held'
-             AND (u.custom_order_id IS NOT NULL OR u.repair_since IS NOT NULL)) AS quantity
-         FROM stock_balances b WHERE b.quantity > 0`,
-      ),
-    ),
+    held: read<Free>(freeStock(db, today)),
     moving: read<Moving>(
-      db.prepare(
-        `SELECT t.*, (SELECT COUNT(*) FROM stock_units u INDEXED BY stock_units_by_transfer WHERE u.transfer_id = t.id
-             AND u.state = 'in_transit' AND (u.custom_order_id IS NOT NULL OR u.repair_since IS NOT NULL)) AS kept
-         FROM stock_transfers t INDEXED BY stock_transfers_in_transit WHERE t.state = 'in_transit' ORDER BY t.sent_at`,
-      ),
+      db
+        .prepare(
+          `SELECT t.*, ${CARRIED_UNFIT} + (SELECT COUNT(*) FROM stock_units u INDEXED BY stock_units_by_transfer
+               LEFT JOIN stock_lots l ON l.id = u.lot_id
+               WHERE u.transfer_id = t.id AND u.state = 'in_transit' AND ${KEPT}
+                 AND NOT ${isUnfit("l", "?1")}) AS kept
+           FROM stock_transfers t INDEXED BY stock_transfers_in_transit WHERE t.state = 'in_transit' ORDER BY t.sent_at`,
+        )
+        .bind(today),
     ),
     ordered: read<OrderLine>(
       db.prepare(
@@ -166,6 +171,14 @@ const standing = (db: D1Database, today: string, days: number) => {
     cities: read<{ name: string; zone: string | null }>(db.prepare("SELECT name, zone FROM cities")),
   });
 };
+
+/** The moves asked for by a city in reach. */
+export const askedWithin = (moves: readonly StockMove[], within: (city: string | null) => boolean): StockMove[] =>
+  moves.filter((move) => move.needs.some((need) => within(need.city)));
+
+/** How many of those still wait to be sent or ordered: the number beside Stock. */
+export const waitingCount = (moves: readonly StockMove[], within: (city: string | null) => boolean): number =>
+  askedWithin(moves, within).filter((move) => move.comingId === null).length;
 
 /** Everything to send or order for the visits booked in the days ahead from `today`, and what is on its way. */
 export async function toSendAndOrder(db: D1Database, today: string, days: number): Promise<ToSend> {

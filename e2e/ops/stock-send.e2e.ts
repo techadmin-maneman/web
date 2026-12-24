@@ -10,6 +10,7 @@ import { openToSend, SHORT_STOCK, TO_SEND } from "./stock-to-send-fixtures.ts";
 import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
 import { stockToSend as copy } from "../../apps/ops/src/content/stock-to-send.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
+import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
 import { DISMISS, tables } from "../../packages/ui/words.ts";
 
 type Reply = OpsReply<"/api/stock/to-send">;
@@ -108,37 +109,81 @@ test("sends another amount from another place", async ({ page }) => {
   expect(sent).toMatchObject([{ quantity: 300, from: "central", to: "karan" }]);
 });
 
-test("sends a hair patch's pieces by their labels, those soonest to expire and none kept", async ({ page }) => {
-  const unit = (code: string, expires_on: string, kept = false) => ({
-    code,
-    lot_code: "HS-1",
-    expires_on,
-    labelled_at: "2027-09-01T06:00:00.000Z",
-    kept,
-  });
-  const units = [
-    unit("MM-ACT-0000004-D", "2029-01-31"),
-    unit("MM-ACT-0000003-C", "2028-01-31"),
-    unit("MM-ACT-0000002-B", "2027-12-31"),
-    unit("MM-ACT-0000001-A", "2027-10-31", true),
-  ];
-  const sent = bodies(page, "/api/stock/transfers");
-  await openThen(page, (moves) => moves, {
-    "GET /api/stock/units": json({
-      place_id: "central",
-      items: [{ consumable_code: "active", units, unlabelled: 0 }],
-      max_labelled: 500,
-    }),
-  });
+const patchUnit = (code: string, expires_on: string, kept = false) => ({
+  code,
+  lot_code: "HS-1",
+  expires_on,
+  labelled_at: "2027-09-01T06:00:00.000Z",
+  kept,
+});
+const PATCH_UNITS = json({
+  place_id: "central",
+  items: [
+    {
+      consumable_code: "active",
+      units: [
+        patchUnit("MM-ACT-0000004-D", "2029-01-31"),
+        patchUnit("MM-ACT-0000003-C", "2028-01-31"),
+        patchUnit("MM-ACT-0000002-B", "2027-12-31"),
+        patchUnit("MM-ACT-0000001-A", "2027-10-31", true),
+      ],
+      unlabelled: 0,
+    },
+  ],
+  max_labelled: 500,
+});
+const openPatch = async (page: Page, replies = {}) => {
+  await openThen(page, (moves) => moves, { "GET /api/stock/units": PATCH_UNITS, ...replies });
   await panel(page)
     .getByRole("button", { name: /^Transfer Mane Man Active · 7/ })
     .click();
-  await expect(drawer(page)).toContainText("MM-ACT-0000002-BMM-ACT-0000003-C");
-  await expect(drawer(page)).not.toContainText("MM-ACT-0000001-A");
+};
+const chosen = (page: Page) => drawer(page).getByRole("listitem");
+const howMany = (page: Page) => drawer(page).getByRole("textbox", { name: /pieces$/ });
+const scan = async (page: Page, label: string) => {
+  await drawer(page).getByRole("textbox", { name: stockLabels.scan.label, exact: true }).fill(label);
+  await press(page, stockLabels.scan.add);
+};
+
+test("sends a hair patch's pieces by their labels, those soonest to expire and none kept", async ({ page }) => {
+  const sent = bodies(page, "/api/stock/transfers");
+  await openPatch(page);
+  await expect(chosen(page)).toHaveText([/^MM-ACT-0000002-B/, /^MM-ACT-0000003-C/]);
   await press(page, copy.drawer.send.transfer);
   await expect(drawer(page)).toHaveCount(0);
   expect(sent).toMatchObject([{ quantity: 2, to: "delhi", units: ["MM-ACT-0000002-B", "MM-ACT-0000003-C"] }]);
   expect(sent[0]).not.toHaveProperty("wait_for_scan");
+});
+
+test("takes a piece off and adds another, the number and the labels always the same", async ({ page }) => {
+  const sent = bodies(page, "/api/stock/transfers");
+  await openPatch(page);
+  await expect(howMany(page)).toHaveValue("2");
+  await press(page, stockLabels.removeLabel("MM-ACT-0000002-B"));
+  await expect(chosen(page)).toHaveText([/^MM-ACT-0000003-C/]);
+  await expect(howMany(page)).toHaveValue("1");
+  await press(page, stockLabels.removeLabel("MM-ACT-0000003-C"));
+  await expect(chosen(page)).toHaveCount(0);
+  await expect(drawer(page).getByRole("button", { name: copy.drawer.send.transfer, exact: true })).toBeDisabled();
+  await howMany(page).fill("3");
+  await expect(chosen(page)).toHaveCount(3);
+  await press(page, stockLabels.removeLabel("MM-ACT-0000002-B"));
+  await press(page, stockLabels.removeLabel("MM-ACT-0000003-C"));
+  await scan(page, "MM-ACT-0000002-B");
+  await expect(chosen(page)).toHaveText([/^MM-ACT-0000004-D/, /^MM-ACT-0000002-B/]);
+  await expect(howMany(page)).toHaveValue("2");
+  await press(page, copy.drawer.send.transfer);
+  await expect(drawer(page)).toHaveCount(0);
+  expect(sent).toMatchObject([{ quantity: 2, units: ["MM-ACT-0000004-D", "MM-ACT-0000002-B"] }]);
+});
+
+test("keeps the pieces chosen, with why, where one is not there", async ({ page }) => {
+  await openPatch(page, { "POST /api/stock/transfers": fails(400, "invalid_request", ["units"]) });
+  await scan(page, "MM-ACT-0000009-J");
+  await press(page, copy.drawer.send.transfer);
+  await expect(drawer(page)).toContainText(stock.errors.units);
+  await expect(chosen(page)).toHaveCount(3);
+  await expect(howMany(page)).toHaveValue("3");
 });
 
 test("orders what no place has, saying when the supplier takes too long", async ({ page }) => {

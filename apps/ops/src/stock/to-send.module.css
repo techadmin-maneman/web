@@ -48,7 +48,7 @@
 
 /* An item with one transfer or order: its name in line with those that open, past their sign and its gap. */
 .lone {
-  padding-left: calc(var(--sp-20) + var(--sp-16) + var(--sp-2) + var(--sp-8));
+  padding-left: calc(var(--sp-20) + var(--sp-4) + var(--sp-2));
 }
 
 .sum {
@@ -228,7 +228,7 @@ li.beneath {
   min-width: 3.5rem;
 }
 
-.label {
-  display: block;
-  white-space: nowrap;
+/* The box another of a hair patch's pieces is added in. */
+.labelBox {
+  margin-top: var(--sp-16);
 }

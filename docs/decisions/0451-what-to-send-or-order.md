@@ -7,6 +7,7 @@
   panel of its own.
 - Amends [0160](0160-demand-and-opening-counts.md): the Stock page lists neither the weeks' use by city nor the fits at
   risk, and `GET /api/stock/demand` answers only the kits short (points 1 and 5); Tasks still says which fits are at risk.
+- Amends [0155](0155-the-stock-place-tree.md): a place a transfer is on its way to stays open (point 13).
 - Amends [0308](0308-the-inventory-screens-to-the-22-november-redesign.md): above On hand stands the stock's value alone
   (point 5).
 
@@ -31,8 +32,9 @@ from where, to whom, how much and by when, and what to order.
 4. A transfer comes from the city's stockroom or hub, then the warehouse, then any other place, a kit last: the first
    that holds enough, else what each has, and an order for the rest. A city is never sent stock from its own open places.
 5. What a kit needs for its own visits, and a city for its own, is not offered to another. A piece reserved to a client's
-   custom order, or a tool in repair, is never counted, held or on its way; one of that client's fits, the soonest, asks
-   for no other piece.
+   custom order, a tool in repair, or stock expired or recalled is never counted, offered or sent, held or on its way:
+   `src/domain/inventory/free-stock.ts` alone says what is free. On hand goes on showing it. One of that client's fits,
+   the soonest, asks for no other piece than theirs, unless theirs has expired or been recalled.
 6. Amounts are whole bottles, packs or pieces. An order goes to the cheapest supplier who lists the item, raised to their
    minimum and whole packs, and is delivered to the city's stockroom or hub, else the warehouse: never to a kit. One who
    gives both a price and a lead time comes first. What an order brings to a hub or the warehouse over what it was for
@@ -55,12 +57,19 @@ from where, to whom, how much and by when, and what to order.
 10. A transfer sent from the list carries when the list was read. It is refused where somebody else has sent the same
     item to the same place since, so one need is not met twice; one person may send a place an item from two others.
     An order drafted from it is held the same way, over every item on it.
-    Such a transfer takes no piece kept for a client's order or for repair, named by its label or not: the list counts none.
+    Such a transfer takes only what is free to send, named by its label or not, and goes to no place closed since.
+    What is sent together goes line by line: one that has run out stays in the drawer with why, and the rest go.
 11. A place On hand says is low or out has a button of its own, `src/policy/stock-refills.ts`. It opens what the visits ask
     for that place, else what lifts it to one above its level, in whole SKUs, or one where it has none, by points 4 to 6,
     but from one place at most and an order for the rest. Each place is worked out alone against what the visits' moves
     leave. It has none while some is on its way or on order to it. The warehouse is always an order. An order for a kit goes
     to its city, and is the one the visits ask for there; where some is coming there already, there is none.
+
+12. A hair patch's pieces go by their labels: the soonest to expire, or those chosen, each taken off by its bin or added
+    by its label. A number typed chooses afresh, so the number and the labels always agree. No two lines take one piece.
+13. A hub or a stockroom is not closed while a transfer is on its way to it, as with an open order.
+14. The number beside Stock counts what still waits to be sent or ordered in the cities reached, as the list does; how
+    many places are low is still on Today.
 
 ## Consequences
 

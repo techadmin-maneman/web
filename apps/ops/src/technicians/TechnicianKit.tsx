@@ -55,6 +55,7 @@ const noneHeld = (code: string, place: string): Holding => ({
   low: false,
   counted_at: null,
   reserved: 0,
+  free: 0,
   lots: [],
 });
 

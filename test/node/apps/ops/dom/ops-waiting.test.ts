@@ -37,6 +37,7 @@ const board = (groups: TaskGroup[]): Tasks => ({
   overdue: 0,
   truncated: false,
   low_stock_places: 0,
+  stock_to_send: 0,
   snoozed: [],
   lapsed: 0,
   staff: [],
@@ -90,9 +91,9 @@ describe("the counts beside the console’s sections", () => {
     expect(waiting.get("/grievances")).toEqual({ count: 1, overdue: false, of: "tasks" });
   });
 
-  it("badges Stock with the places low on something, never overdue and never in Tasks", () => {
-    const waiting = waitingIn({ ...board([]), low_stock_places: 2 }, NOW);
-    expect(waiting.get("/stock")).toEqual({ count: 2, overdue: false, of: "low_places" });
+  it("badges Stock with what is still to send or order, not the places low, never overdue and never in Tasks", () => {
+    const waiting = waitingIn({ ...board([]), low_stock_places: 2, stock_to_send: 3 }, NOW);
+    expect(waiting.get("/stock")).toEqual({ count: 3, overdue: false, of: "moves" });
     expect(waiting.has("/tasks")).toBe(false);
   });
 

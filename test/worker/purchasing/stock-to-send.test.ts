@@ -3,7 +3,7 @@
 //
 // What these hold: a booked visit's use is asked for from the place that has it, by the India day it is needed; what is
 // on its way or on an open order, a draft included, is not asked for again; a retired item is asked for by nobody; a
-// fit no stock code is known for is named apart, with why; a piece reserved to a client's custom order is never offered,
+// fit no stock code is known for is named apart, with why; stock expired, recalled or reserved to a client's custom order is never offered,
 // on its way or held, nor is one of that client's fits or that order counted with the rest; and a city's staff read their
 // own cities alone, and their own need of an order that serves another too.
 
@@ -125,6 +125,69 @@ describe("what to send or order for the visits booked", () => {
   });
 });
 
+describe("stock expired or recalled", () => {
+  const deliver = (quantity: number, lot: string, expires_on: string) =>
+    job.opsPost("/api/stock/deliveries", { consumable_code: "solvent", quantity, lot_code: lot, expires_on });
+  const recalled = (lot: string) =>
+    env.DB.prepare("UPDATE stock_lots SET recalled_at = ?2 WHERE lot_code = ?1").bind(lot, NOW.toISOString()).run();
+  const sent = (quantity: number) =>
+    job.opsPost("/api/stock/transfers", {
+      ...{ consumable_code: "solvent", quantity, from: "central", to: IMRAN, wait_for_scan: true },
+      listed_at: NOW.toISOString(),
+    });
+
+  beforeEach(async () => {
+    // Good to the end of its day: the 21st is today.
+    await deliver(4, "TODAY", "2026-09-21");
+    await deliver(50, "PAST", "2026-09-20");
+    await deliver(50, "BACK", "2028-01-01");
+    await recalled("BACK");
+  });
+
+  it("is never offered, nor counted for a visit, while On hand goes on showing it", async () => {
+    expect((await list()).moves).toMatchObject([
+      { kind: "transfer", from: "central", amount: 4, there: 4 },
+      { kind: "order", amount: 6 },
+    ]);
+    const { holdings } = await (
+      await request(job.ops, "/api/stock")
+    ).json<{ holdings: { consumable_code: string; place_id: string; quantity: number; free: number }[] }>();
+    expect(holdings.find((each) => each.consumable_code === "solvent" && each.place_id === "central")).toMatchObject({
+      quantity: 104,
+      free: 4,
+    });
+  });
+
+  it("is not taken by a transfer sent from the list, two pressed at once included", async () => {
+    expect(await (await sent(5)).json()).toMatchObject({
+      error: { code: "invalid_request", fields: ["quantity.held"] },
+    });
+    const both = await Promise.all([sent(4), sent(4)]);
+    expect(both.map((answer) => answer.status).sort()).toEqual([200, 400]);
+    const { results } = await env.DB.prepare(
+      "SELECT l.lot_code, b.quantity FROM stock_lot_balances b JOIN stock_lots l ON l.id = b.lot_id ORDER BY 1",
+    ).all();
+    expect(results).toEqual([
+      { lot_code: "BACK", quantity: 50 },
+      { lot_code: "PAST", quantity: 50 },
+      { lot_code: "TODAY", quantity: 0 },
+    ]);
+  });
+
+  it("is not counted on its way: a kit's visits still ask for their own", async () => {
+    expect((await sent(4)).status).toBe(200);
+    expect((await list()).moves).toMatchObject([
+      { amount: 4, day: "2026-09-24" },
+      { kind: "order", amount: 6 },
+    ]);
+    await recalled("TODAY");
+    expect((await list()).moves).toMatchObject([
+      { kind: "order", amount: 10, day: "2026-09-24" },
+      { comingId: expect.any(String) as string, amount: 4, day: null },
+    ]);
+  });
+});
+
 describe("a piece made for a client", () => {
   let code: string;
 
@@ -180,6 +243,15 @@ describe("a piece made for a client", () => {
     ]);
     await onItsWay(null, null);
     expect((await list()).moves).toMatchObject([{ comingId: "t1", day: "2026-09-25" }]);
+  });
+
+  it("once recalled is no longer its client's to wait for", async () => {
+    await job.opsPost("/api/stock/deliveries", { consumable_code: code, quantity: 1, lot_code: "L1" });
+    const { id } = await aCustomOrder({ person_id: "person-own" });
+    await env.DB.prepare("UPDATE stock_units SET custom_order_id = ?1").bind(id).run();
+    expect((await list()).moves).toMatchObject([{ kind: "order", amount: 1 }]);
+    await env.DB.prepare("UPDATE stock_lots SET recalled_at = ?1").bind(NOW.toISOString()).run();
+    expect((await list()).moves).toMatchObject([{ kind: "order", amount: 2 }]);
   });
 
   it("answers for one of its client's fits, not for every one", async () => {
@@ -242,6 +314,23 @@ describe("a city's own staff", () => {
     expect(own.moves.map((move) => move.need?.city ?? move.id).sort()).toEqual(["Gurgaon", "out"]);
     expect(own.unmatched.map((fit) => fit.appointment_id)).toEqual(["f1"]);
     expect(own.enough).toBe(0);
+  });
+
+  it("see beside Stock how many moves still wait in their own cities, none of those on their way", async () => {
+    await env.DB.prepare("UPDATE technicians SET city = 'Mumbai' WHERE id = ?1").bind(SAMEER).run();
+    await visit("v2", "service", "standard", "2026-09-24T05:30:00.000Z", mumbai);
+    const badge = async (app: Working["ops"], query = "") =>
+      (await (await request(app, `/api/tasks${query}`)).json<{ stock_to_send: number }>()).stock_to_send;
+    expect(await badge(job.ops)).toBe(2);
+    expect(await badge(job.ops, "?city=Mumbai")).toBe(1);
+    await drafted(4);
+    // One is part on order: it waits for the rest alone.
+    expect(await badge(job.ops)).toBe((await read(job.ops)).moves.length - 1);
+    await listStaff("head@maneman.in", ["supply_chain:view:city:Gurgaon"]);
+    await listStaff("care@maneman.in", ["customer_care:view:national"]);
+    await enforce();
+    expect(await badge(opsAs(person("head@maneman.in")))).toBe(1);
+    expect(await badge(opsAs(person("care@maneman.in")))).toBe(0);
   });
 
   it("read their own need of an order that serves another city too", async () => {

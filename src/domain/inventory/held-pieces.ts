@@ -1,8 +1,9 @@
 // The labelled pieces a place holds, of every hair system and tool at once, for Stock's Labels to print
 // (docs/decisions/0161-pieces-as-units.md).
 
+import { isUnfit, KEPT } from "./free-stock.ts";
 import type { Place } from "./stock-places.ts";
-import { KEPT, type UnitRow } from "./stock-units.ts";
+import type { UnitRow } from "./stock-units.ts";
 
 /** A unit a place holds, to print its label. */
 interface HeldUnit {
@@ -10,7 +11,7 @@ interface HeldUnit {
   readonly lotCode: string | null;
   readonly expiresOn: string | null;
   readonly labelledAt: string;
-  /** Reserved to a client's custom order, or for repair. */
+  /** Not to be sent to a visit: reserved to a client's custom order, for repair, expired or recalled. */
   readonly kept: boolean;
 }
 
@@ -39,17 +40,17 @@ function unlabelledOf(total: number, lots: readonly { id: string; quantity: numb
 }
 
 /** What a place holds of each hair system and tool, by stock code. */
-export async function heldPieces(db: D1Database, place: Place): Promise<HeldPieces[]> {
+export async function heldPieces(db: D1Database, place: Place, today: string): Promise<HeldPieces[]> {
   const [units, held, lots] = await Promise.all([
     db
       .prepare(
         `SELECT u.id, u.code, u.lot_id, u.consumable_code, l.lot_code, l.expires_on, u.labelled_at,
-           ${KEPT} AS kept
+           ${KEPT} OR ${isUnfit("l", "?2")} AS kept
          FROM stock_units u INDEXED BY stock_units_held LEFT JOIN stock_lots l ON l.id = u.lot_id
          WHERE u.place = ?1 AND u.state = 'held'
          ORDER BY u.labelled_at DESC, u.serial`,
       )
-      .bind(place)
+      .bind(place, today)
       .all<HeldUnitRow>(),
     db
       .prepare(

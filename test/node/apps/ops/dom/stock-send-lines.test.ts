@@ -8,12 +8,14 @@ import { stock as stockWords } from "../../../../../apps/ops/src/content/stock.t
 import { stockToSend as copy } from "../../../../../apps/ops/src/content/stock-to-send.ts";
 import {
   isReady,
-  labelsOf,
+  labelsBy,
   lineOf,
   parcelsOf,
   refusedLine,
   sourcesOf,
   unitsOf,
+  withUnits,
+  type Line,
   type Pieces,
 } from "../../../../../apps/ops/src/stock/send-lines.ts";
 import type { Move } from "../../../../../apps/ops/src/stock/to-send.ts";
@@ -25,11 +27,11 @@ const AGRA = place("agra", "Agra stockroom");
 const DEPOT = place("central", "National warehouse");
 const KIT = place("kit", "Rohan Pillai");
 
-const holding = (place_id: string, quantity: number, reserved = 0) => ({
+const holding = (place_id: string, quantity: number, kept = 0) => ({
   consumable_code: "glue",
   place_id,
   quantity,
-  reserved,
+  free: quantity - kept,
 });
 const STOCK = {
   consumables: [{ code: "glue", name: "Bonding glue", unit: "ml", sku: "bottle", sku_size: 100, hair_system: false }],
@@ -55,7 +57,7 @@ const move = (change: Partial<Move> = {}): Move => ({
   ...change,
 });
 const line = (change: Partial<Move> = {}) => lineOf(STOCK, move(change), LISTED);
-const listing = (...moves: Move[]) => ({ read_at: AGAIN, moves }) as unknown as StockToSend;
+const listing = (...moves: Move[]) => ({ read_at: AGAIN, moves, refills: [] }) as unknown as StockToSend;
 const plain = (words: string | null) => words?.replaceAll("\u00a0", " ");
 const refuse = (failure: { code: string; fields?: string[] }, list: StockToSend | null, of = line()) =>
   refusedLine(STOCK, of, failure, { list, others: [] });
@@ -79,7 +81,7 @@ describe("a line", () => {
     ]);
   });
 
-  it("could come from each place with enough that is reserved to nobody, never where it goes", () => {
+  it("could come from each place with enough that is free to send, never where it goes", () => {
     const from = (skus: string, records = true) =>
       sourcesOf(STOCK, { ...line(), skus }, () => records).map(({ id }) => id);
     expect(from("1")).toEqual(["central", "agra"]);
@@ -104,14 +106,33 @@ describe("a hair patch's pieces", () => {
   const units = [unit("D", null), unit("C", "2032-01-01"), unit("A", "2031-06-01", true), unit("B", "2031-06-01")];
   const pieces: Pieces = new Map([["agra", [{ consumable_code: "patch", units, unlabelled: 2 }]]]);
   const patch = (skus: string) => ({ ...line({ consumable_code: "patch" }), skus });
+  const labels = (...lines: Line[]) => [...labelsBy(STOCK, lines, pieces).values()];
 
   it("are those soonest to expire, never one kept, and by number where too few have labels", () => {
-    expect(labelsOf(STOCK, patch("1"), pieces)).toEqual(["B"]);
-    expect(labelsOf(STOCK, patch("3"), pieces)).toEqual(["B", "C", "D"]);
-    expect(labelsOf(STOCK, patch("4"), pieces)).toEqual([]);
-    expect(labelsOf(STOCK, { ...patch("1"), move: move({ consumable_code: "patch", from: DEPOT }) }, pieces)).toEqual(
-      [],
-    );
+    expect(labels(patch("1"))).toEqual([["B"]]);
+    expect(labels(patch("3"))).toEqual([["B", "C", "D"]]);
+    expect(labels(patch("4"))).toEqual([[]]);
+    expect(labels({ ...patch("1"), move: move({ consumable_code: "patch", from: DEPOT }) })).toEqual([[]]);
+  });
+
+  it("are never the same for two lines, one chosen on another line left to it", () => {
+    expect(labels({ ...patch("1"), key: "one" }, { ...patch("2"), key: "two" })).toEqual([["B"], ["C", "D"]]);
+    expect(labels({ ...patch("1"), key: "one" }, { ...withUnits(patch("1"), ["B"]), key: "two" })).toEqual([
+      ["C"],
+      ["B"],
+    ]);
+  });
+
+  it("chosen by hand are as many as the line sends, and none leaves it not ready", () => {
+    const chosen = withUnits(patch("1"), ["D", "C"]);
+    expect([chosen.skus, labels(chosen)]).toEqual(["2", [["D", "C"]]]);
+    expect(isReady(STOCK, withUnits(patch("1"), []))).toBe(false);
+  });
+
+  it("chosen by hand stay, with why, where one is not there", () => {
+    const chosen = withUnits(patch("1"), ["D"]);
+    const refused = refuse({ code: "invalid_request", fields: ["units"] }, listing(), chosen);
+    expect(refused).toEqual({ ...chosen, refused: stockWords.errors.units });
   });
 });
 

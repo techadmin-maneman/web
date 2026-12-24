@@ -639,7 +639,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0152](0152-standard-costs.md) | Standard costs | 2026-10-12 | accepted |  |
 | [0153](0153-supply-and-credits-in-the-copy.md) | Supply and credits in the copy | 2026-10-12 | accepted |  |
 | [0154](0154-targets-and-reporting-access.md) | Targets and reporting access | 2026-10-12 | accepted |  |
-| [0155](0155-the-stock-place-tree.md) | The stock place tree | 2026-10-12 | accepted |  |
+| [0155](0155-the-stock-place-tree.md) | The stock place tree | 2026-10-12 | accepted | [0451](0451-what-to-send-or-order.md) |
 | [0156](0156-hair-systems-in-stock.md) | Hair systems in stock | 2026-10-12 | accepted | [0211](0211-packages.md) |
 | [0157](0157-lots-and-expiry.md) | Lots and expiry | 2026-10-12 | accepted |  |
 | [0158](0158-transfers-in-transit.md) | Transfers in transit | 2026-10-12 | accepted | [0378](0378-tools-and-kits.md), [0451](0451-what-to-send-or-order.md) |

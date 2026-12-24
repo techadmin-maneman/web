@@ -148,8 +148,10 @@ function ItemRows(props: ItemProps) {
     <tbody>
       <tr>
         <ChooseRow choosing={choosing} row={only} name={choiceOf(list, only)} />
-        <th scope="row" className={styles.lone}>
-          <ItemName stock={list.stock} code={item.code} />
+        <th scope="row">
+          <div className={styles.lone}>
+            <ItemName stock={list.stock} code={item.code} />
+          </div>
         </th>
         <MoveCells list={list} move={only} />
       </tr>

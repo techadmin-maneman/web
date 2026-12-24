@@ -103,6 +103,7 @@ export const withTool = {
       low: false,
       counted_at: null,
       reserved: 0,
+      free: 3,
       lots: [],
     },
   ],

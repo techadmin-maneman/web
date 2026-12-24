@@ -200,6 +200,7 @@ const holdings = TO_SEND.moves
     low: false,
     counted_at: null,
     reserved: 0,
+    free: there ?? 0,
     lots: [],
   }));
 

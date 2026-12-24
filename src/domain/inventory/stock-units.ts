@@ -9,6 +9,7 @@
 //
 // Each unit's change is written in its movement's batch, only where that movement is, and its history only added to.
 
+import { isUnfit, KEPT } from "./free-stock.ts";
 import { soonestFirst, type LotTake } from "./stock-lots.ts";
 import type { Place } from "./stock-places.ts";
 import type { TOOL_EVENTS } from "./tools.ts";
@@ -106,9 +107,6 @@ export interface UnitRow {
   readonly kept?: number;
 }
 
-/** Whether a unit is kept from anyone else: reserved to a client's custom order, or for repair. */
-export const KEPT = "(custom_order_id IS NOT NULL OR repair_since IS NOT NULL)";
-
 /** What is wrong with a lot named to move: the place holds none of it, or less than is moving; null where neither. */
 export function lotShort(
   moving: { readonly quantity: number; readonly lotId?: string | null },
@@ -154,13 +152,13 @@ const SOONEST_FIRST = "ORDER BY l.recalled_at IS NOT NULL, l.expires_on IS NULL,
 
 /**
  * The pieces a place holds of a hair system, in the order they leave; `byOps`, as ops take them (unitsInLots);
- * `freeOnly`, without those kept.
+ * `freeOn` a day, without those kept, or of a lot unfit by then (./free-stock.ts).
  */
 export async function piecesAt(
   db: D1Database,
   code: string,
   place: Place,
-  { byOps = false, freeOnly = false } = {},
+  { byOps = false, freeOn = null }: { readonly byOps?: boolean; readonly freeOn?: string | null } = {},
 ): Promise<Piece[]> {
   const [held, lots, units] = await Promise.all([
     db
@@ -169,11 +167,12 @@ export async function piecesAt(
       .first<number>("quantity"),
     db
       .prepare(
-        `SELECT l.id, b.quantity FROM stock_lot_balances b JOIN stock_lots l ON l.id = b.lot_id
+        `SELECT l.id, b.quantity, ?3 IS NOT NULL AND ${isUnfit("l", "?3")} AS unfit
+         FROM stock_lot_balances b JOIN stock_lots l ON l.id = b.lot_id
          WHERE b.place = ?1 AND l.consumable_code = ?2 AND b.quantity > 0 ${SOONEST_FIRST}`,
       )
-      .bind(place, code)
-      .all<{ id: string; quantity: number }>(),
+      .bind(place, code, freeOn)
+      .all<{ id: string; quantity: number; unfit: number }>(),
     db
       .prepare(
         `SELECT id, code, lot_id, ${KEPT} AS kept FROM stock_units INDEXED BY stock_units_held
@@ -183,8 +182,13 @@ export async function piecesAt(
       .all<UnitRow>(),
   ]);
   const there = byOps ? unitsInLots(lots.results, units.results) : units.results;
-  const kept = new Set(there.filter((unit) => freeOnly && unit.kept === 1).map((unit) => unit.id));
-  return piecesOf(held ?? 0, lots.results, there).filter(({ unit }) => unit === null || !kept.has(unit.id));
+  const pieces = piecesOf(held ?? 0, lots.results, there);
+  if (freeOn === null) return pieces;
+  const kept = new Set(there.filter((unit) => unit.kept === 1).map((unit) => unit.id));
+  const unfit = new Set(lots.results.filter((lot) => lot.unfit === 1).map((lot) => lot.id));
+  return pieces.filter(
+    ({ unit, lotId }) => !(unit !== null && kept.has(unit.id)) && !(lotId !== null && unfit.has(lotId)),
+  );
 }
 
 /** What a tool is labelled as: no product is in capitals. */
@@ -204,7 +208,7 @@ export async function labelledAs(db: D1Database, code: string): Promise<string |
 /**
  * What `quantity` of a stock code leaving a place takes: of a consumable, the lots that expire soonest, or the lot
  * named; of a hair system or a tool, its pieces, as the units named or in line. Null where a unit named is not held
- * there or, of the free ones alone (`freeOnly`), there are fewer.
+ * there or, of those free on a day alone (`freeOn`), there are fewer.
  */
 export async function takenFrom(
   db: D1Database,
@@ -216,22 +220,22 @@ export async function takenFrom(
     readonly named?: readonly string[] | null;
     readonly prefer?: Prefer;
     readonly byOps?: boolean;
-    readonly freeOnly?: boolean;
+    readonly freeOn?: string | null;
   },
 ): Promise<Taken | null> {
   if ((await labelledAs(db, leaving.code)) === null) {
     if ((leaving.named ?? null) !== null) return null;
     return { units: [], takes: await soonestFirst(db, leaving) };
   }
-  const { byOps = false, freeOnly = false } = leaving;
-  const pieces = await piecesAt(db, leaving.code, leaving.place, { byOps, freeOnly });
+  const { byOps = false, freeOn = null } = leaving;
+  const pieces = await piecesAt(db, leaving.code, leaving.place, { byOps, freeOn });
   const lotId = leaving.lotId ?? null;
   const picked = pick(
     lotId === null ? pieces : pieces.filter((piece) => piece.lotId === lotId),
     leaving.quantity,
     leaving,
   );
-  if (picked === null || (freeOnly && picked.length < leaving.quantity)) return null;
+  if (picked === null || (freeOn !== null && picked.length < leaving.quantity)) return null;
   return takenOf(picked);
 }
 

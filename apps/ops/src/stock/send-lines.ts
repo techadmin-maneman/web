@@ -17,6 +17,8 @@ export interface Line {
   readonly move: Move;
   /** How many SKUs, as typed. */
   readonly skus: string;
+  /** The pieces of a hair patch chosen by their labels, as many as `skus`; null for the soonest to expire. */
+  readonly units: readonly string[] | null;
   /** When the list it is from was read. */
   readonly listedAt: string;
   /** Where it goes was left for the drawer to choose. */
@@ -34,6 +36,7 @@ export const lineOf = (stock: Stock, move: Move, listedAt: string): Line => ({
   key: move.id,
   move,
   skus: skusOf(stock, move),
+  units: null,
   listedAt,
   choosesTo: move.to === null,
   refused: null,
@@ -61,16 +64,41 @@ export const isPatch = (stock: Stock, code: string): boolean =>
   stock.consumables.some((each) => each.code === code && each.hair_system);
 
 const LAST = "9";
+const labelledAt = ({ move }: Line, pieces: Pieces) =>
+  pieces.get(move.from?.id ?? "")?.find((each) => each.consumable_code === move.consumable_code)?.units ?? [];
+
+/** Whether the place a line leaves holds any piece of its item with a label, so its pieces can be chosen. */
+export const hasLabels = (line: Line, pieces: Pieces): boolean => labelledAt(line, pieces).length > 0;
+
+/** A line's pieces chosen by their labels: their number is the line's, none leaving it without one. */
+export const withUnits = (line: Line, units: readonly string[]): Line => ({
+  ...line,
+  units,
+  skus: units.length === 0 ? "" : String(units.length),
+});
+
 /**
- * The labels a hair patch's line sends: the soonest to expire first, none kept for a client's order or for repair. None
- * where the place has fewer with labels than are asked: they then go by number.
+ * The labels each hair patch's line sends, by its key: those chosen, else the soonest to expire of those free to send
+ * that no other line takes. None where too few are left with labels: they then go by number.
  */
-export function labelsOf(stock: Stock, line: Line, pieces: Pieces): readonly string[] {
-  const { consumable_code: code, from } = line.move;
-  const units = pieces.get(from?.id ?? "")?.find((each) => each.consumable_code === code)?.units ?? [];
-  const wanted = unitsOf(stock, line);
-  const free = units
-    .filter((unit) => !unit.kept)
+export function labelsBy(stock: Stock, lines: readonly Line[], pieces: Pieces): ReadonlyMap<string, readonly string[]> {
+  const taken = new Set(lines.flatMap((line) => line.units ?? []));
+  return new Map(
+    lines.map((line) => {
+      const labels = line.units ?? soonest(line, unitsOf(stock, line), { pieces, taken });
+      for (const label of labels) taken.add(label);
+      return [line.key, labels];
+    }),
+  );
+}
+
+function soonest(
+  line: Line,
+  wanted: number,
+  { pieces, taken }: { readonly pieces: Pieces; readonly taken: ReadonlySet<string> },
+): readonly string[] {
+  const free = labelledAt(line, pieces)
+    .filter((unit) => !unit.kept && !taken.has(unit.code))
     .sort(
       (a, b) =>
         (a.expires_on ?? LAST).localeCompare(b.expires_on ?? LAST) ||
@@ -80,11 +108,8 @@ export function labelsOf(stock: Stock, line: Line, pieces: Pieces): readonly str
   return free.length < wanted ? [] : free.slice(0, wanted).map((unit) => unit.code);
 }
 
-/** What a place holds of an item but for what is reserved to clients' orders. */
-export function freeAt(stock: Stock, code: string, place: string): number {
-  const holding = holdingOf(stock, code, place);
-  return holding === undefined ? 0 : holding.quantity - holding.reserved;
-}
+/** Of what a place holds of an item, what may be sent to a visit: nothing expired, recalled or kept. */
+export const freeAt = (stock: Stock, code: string, place: string): number => holdingOf(stock, code, place)?.free ?? 0;
 
 /** The places a transfer could leave, among those they record at: each that holds enough, and the one it leaves now. */
 export function sourcesOf(stock: Stock, line: Line, records: (place: string) => boolean): Stock["places"] {
@@ -160,6 +185,10 @@ export function refusedLine(
   failure: Failure,
   now: { readonly list: StockToSend | null; readonly others: readonly Line[] },
 ): Line {
+  // A piece chosen by hand is not there: what was chosen stays, to be put right.
+  if (line.units !== null && (failure.fields ?? []).includes("units")) {
+    return { ...line, refused: wordsFor(line, failure) };
+  }
   const taken = failure.code === "already_sent";
   if (!taken && !ranOut(failure)) return { ...line, refused: wordsFor(line, failure) };
   const { list } = now;
@@ -168,7 +197,7 @@ export function refusedLine(
   const asks =
     next === undefined
       ? { ...line, over: true }
-      : { ...line, move: next, skus: skusOf(stock, next), listedAt: list.read_at };
+      : { ...line, move: next, skus: skusOf(stock, next), units: null, listedAt: list.read_at };
   if (taken) return { ...asks, refused: sentSince(line, list) ?? copy.sentAlready };
   const from = line.move.from?.name ?? copy.nobody;
   if (next === undefined) return { ...asks, refused: copy.ranOut(from, null) };
