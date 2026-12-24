@@ -1,16 +1,9 @@
 // What ops may write of a kind of call (./call-kinds.ts), checked as a call's words are (./call-words.ts): no price, link
 // or phone number, no detail but the first name, and each opening line in its own language.
 
-import {
-  isSame,
-  LONGEST_NAME,
-  nameRefusal,
-  scriptRefusal,
-  textRefusal,
-  type NameRefusal,
-  type Refusal,
-} from "./call-words.ts";
+import { LONGEST_NAME, nameRefusal, scriptRefusal, textRefusal, type NameRefusal, type Refusal } from "./call-words.ts";
 import type { CallKindShape, Find, Line } from "./call-kinds.ts";
+import { nameKey } from "./word-checks.ts";
 
 /** The longest each may be, in characters. */
 export const LONGEST = { name: 60, opening: 400, brief: 6000, find: LONGEST_NAME, yes_when: 200 } as const;
@@ -31,7 +24,9 @@ export type KindRefusal =
     }
   | { readonly at: "finds" | "scorecard"; readonly each: null; readonly why: "too_many" };
 
-const isTwice = (name: string, before: readonly string[]): boolean => before.some((other) => isSame(name, other));
+/** Whether two names read alike, so that nobody could tell one from the other. */
+const isOneName = (one: string, other: string): boolean => nameKey(one) === nameKey(other);
+const isTwice = (name: string, before: readonly string[]): boolean => before.some((other) => isOneName(name, other));
 
 /** Why one line of a list is refused, beside those before it. */
 function eachRefusal(name: string, before: readonly string[]): ListRefusal | null {
@@ -159,7 +154,7 @@ function withKeys<Each extends { readonly key: string }>(
 export const findsWithKeys = (given: readonly Given<Find>[], used: readonly Find[]): Find[] | null =>
   withKeys<Find>(given, used, {
     nameOf: ({ name }) => name,
-    isAgain: (find, old) => find.type === old.type && isSame(find.name, old.name),
+    isAgain: (find, old) => find.type === old.type && isOneName(find.name, old.name),
     otherwise: "answer",
   });
 
@@ -167,6 +162,6 @@ export const findsWithKeys = (given: readonly Given<Find>[], used: readonly Find
 export const linesWithKeys = (given: readonly Given<Line>[], used: readonly Line[]): Line[] | null =>
   withKeys<Line>(given, used, {
     nameOf: ({ question }) => question,
-    isAgain: (line, old) => isSame(line.question, old.question),
+    isAgain: (line, old) => isOneName(line.question, old.question),
     otherwise: "line",
   });

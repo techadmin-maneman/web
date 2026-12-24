@@ -103,11 +103,17 @@ describe("who a kind of call is open to", () => {
     expect(await errorOf(await send(care, "POST", "", added))).toEqual([403, "not_permitted"]);
   });
 
-  it.each(["care_agent", "finance"])("changes nothing for a %s", async (role) => {
+  it.each([
+    ["care_agent", 403],
+    ["finance", 200],
+  ])("is a %s's to read or not by what they may see of Growth, and never to change", async (role, status) => {
     await listStaff(MEERA, []);
     await holdRole(MEERA, role);
     const theirs = opsAs(person(MEERA));
     const { revision } = await read(growth, DEMO);
+    for (const path of ["", DEMO]) {
+      expect((await request(theirs, `/api/call-kinds${path}`)).status).toBe(status);
+    }
     expect(await errorOf(await send(theirs, "PATCH", DEMO, { revision, low_below: 60 }))).toEqual([
       403,
       "not_permitted",
