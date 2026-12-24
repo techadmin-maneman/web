@@ -150,7 +150,12 @@
   margin-top: var(--sp-24);
 }
 
-.panelLabel,
+.panelLabel {
+  margin-bottom: var(--sp-16);
+  font-size: var(--fs-14);
+  color: var(--ink-500);
+}
+
 .panelTitle {
   margin: 0;
   font-size: var(--fs-24);

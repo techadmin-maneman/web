@@ -168,7 +168,7 @@ function Bubble({ state, card }: { state: Refer; card: Shown }) {
   );
 }
 
-/** The preview: the invite as the friend will see it, and the ways to send it; the empty tracker where one failed. */
+/** The preview: the invite as the friend will see it, and the ways to send it; a line and another try where one failed. */
 export function ShareStep({ flow, onClose }: StepProps) {
   const { shareFailed, file, message } = flow;
   return (

@@ -6,7 +6,7 @@
 // app loads (stubShareSheet), taking files or not, as a phone's does.
 
 import { readFileSync } from "node:fs";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import sharp from "sharp";
 import { PORTS } from "../../scripts/lib/local-stack.ts";
 import { expect, expectUsage, outsideContract, test } from "../support.ts";
@@ -109,6 +109,8 @@ test("Refer: the invite, the house card, the preview, and the empty tracker", as
   await expect(page.getByText("When a friend is fitted, you both get 3 free service visits.")).toBeVisible();
   // "No other discount applies", which is no longer so.
   await expect(page.getByText(/discount/i)).toHaveCount(0);
+  // Nobody fitted yet, so no heading over an empty list.
+  await expect(page.getByRole("heading", { name: appCopy.refer.fittedTitle })).toHaveCount(0);
 
   await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
   const sheet = page.getByRole("dialog", { name: appCopy.refer.card.title });
@@ -146,7 +148,7 @@ test("Refer: the invite, the house card, the preview, and the empty tracker", as
   await expect(page.getByRole("dialog", { name: appCopy.refer.card.title })).toBeVisible();
 });
 
-// The empty tracker's "Share failed": a way to share that fails, not one the client backs out of, says nothing was sent.
+// A way to share that fails, not one the client backs out of, says so and offers another try.
 test("says when the link could not be shared, and tries again", async ({ page }) => {
   await toRefer(page);
   await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
@@ -265,7 +267,7 @@ test("shows a client’s stored card in the preview, and sends that card", async
   expect([...new Set(asked)]).toEqual(["GET ?v=7"]);
 });
 
-// The empty tracker's "Share failed" is for a share that failed, not one the client backed out of.
+// The preview's alert is for a share that failed, not one the client backed out of.
 test("says when the phone refused the card’s share, and nothing when the client backed out", async ({ page }) => {
   await stubShareSheet(page, true);
   const preview = await toTheExample(page);
@@ -498,6 +500,24 @@ test("says what ops set each side gets, and beside each friend what the client e
   await expect(friends.filter({ hasText: "Karan" })).toContainText("2 visits earned");
   await expect(friends.filter({ hasText: "Vikram" })).not.toContainText("earned");
   await expect(page.getByText(appCopy.refer.fitted.earned, { exact: true })).toBeVisible();
+});
+
+// The panel opens under the control's own words, which stand small over its question and never read as a second heading.
+test("asks before switching off a client's photo card, its question the only heading", async ({ page }) => {
+  await changed(page, "/api/refer", (refer) => ({
+    ...refer,
+    card: { state: "personal", version: 7, consented: true },
+  }));
+  await toRefer(page);
+  await page.getByRole("link", { name: appCopy.refer.tracker }).click();
+  await page.getByRole("button", { name: appCopy.refer.revoke.open }).click();
+  const panel = page.getByRole("region", { name: appCopy.refer.revoke.title });
+  const size = (part: Locator) => part.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+  const label = await size(panel.getByText(appCopy.refer.revoke.open, { exact: true }));
+  expect(label).toBeLessThan(await size(panel.getByRole("heading")));
+  await scan(page);
+  await panel.getByRole("button", { name: appCopy.refer.revoke.no }).click();
+  await expect(panel).toHaveCount(0);
 });
 
 // Visits granted today last a year: their day alone read as today.
