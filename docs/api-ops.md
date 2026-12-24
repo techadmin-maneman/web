@@ -74160,6 +74160,26 @@ Request body:
       },
       "description": "What each message of the version in force and of the draft says now, its variables filled with made-up samples."
     },
+    "campaign_links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The campaign links any of its versions is only for, but one deleted since."
+    },
     "waiting": {
       "type": "object",
       "additionalProperties": {
@@ -74208,6 +74228,7 @@ Request body:
     "links",
     "reminder_hour",
     "messages",
+    "campaign_links",
     "waiting",
     "on_older",
     "mark",

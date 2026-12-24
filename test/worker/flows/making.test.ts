@@ -18,6 +18,7 @@ interface Shown {
   readonly in_it: number | null;
   readonly mark: string;
   readonly versions: readonly { readonly published_at: string | null; readonly definition: FlowDefinition }[];
+  readonly campaign_links: readonly { readonly id: string; readonly name: string }[];
   readonly messages: readonly { readonly template: string; readonly name: string | null; readonly approved: boolean }[];
 }
 interface Answer {
@@ -82,6 +83,17 @@ describe("a flow added", () => {
     const code = { starts: [{ event: "code_asked", often: "every_time" }], only_for: [] };
     expect((await sent("/api/flows", { name: "Codes", ...code })).error?.fields).toEqual(["code_asked starts no flow"]);
     expect((await sent("/api/flows", { name: "Told", ...CANCELLED, only_for: ["told_of_opening"] })).status).toBe(400);
+  });
+
+  it("names the campaign link it is only for", async () => {
+    await env.DB.prepare(
+      `INSERT INTO campaign_links (id, kind, slug, code, name, utm_source, utm_medium, utm_campaign, city, pincode,
+         held_date, created_by, created_at)
+       VALUES ('cl-1', 'society', 'lake-view', 'LAKE01', 'Lake View Towers', 'society', 'offline', 'lake-view',
+         'Gurgaon', '122002', '2026-08-01', 'growth@maneman.test', '2026-08-01T06:00:00.000Z')`,
+    ).run();
+    const { flow } = await sent("/api/flows", { name: "Lake View", ...CANCELLED, only_for: [{ came_by: "cl-1" }] });
+    expect(flow?.campaign_links).toEqual([{ id: "cl-1", name: "Lake View Towers" }]);
   });
 });
 

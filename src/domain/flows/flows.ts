@@ -191,10 +191,25 @@ function linksNow(versions: readonly FlowVersion[], valueOf: ValueOf): LinkNow[]
   return [...once.values()].map((link) => ({ ...link, value: valueOf(link) }));
 }
 
+type LinkNamed = Pick<Rows["campaign_links"], "id" | "name">;
+
+/** The names of the campaign links any of the versions is only for, but one deleted since. */
+async function linksNamed(db: D1Database, versions: readonly FlowVersion[]): Promise<LinkNamed[]> {
+  const only = versions.flatMap(({ definition }) => definition?.only_for ?? []);
+  const ids = new Set(only.flatMap((each) => (typeof each === "string" ? [] : [each.came_by])));
+  if (ids.size === 0) return [];
+  const { results } = await db
+    .prepare("SELECT id, name FROM campaign_links WHERE id IN (SELECT value FROM json_each(?1)) ORDER BY id")
+    .bind(JSON.stringify([...ids]))
+    .all<LinkNamed>();
+  return results;
+}
+
 export interface FlowInFull extends Flow {
   /** Newest first. */
   readonly versions: FlowVersion[];
   readonly links: LinkNow[];
+  readonly campaign_links: LinkNamed[];
   /** The hour in India a message that goes from the reminder hour waits for, where a city has none of its own. */
   readonly reminder_hour: number | null;
   /** How many clients stand at each step of the version in force, by step; one still on another version is in none. */
@@ -258,6 +273,7 @@ export async function flowInFull(db: D1Database, id: string, now: Date, log: Log
     links: linksNow(flow.versions, valueOf),
     reminder_hour: valueOf({ setting: "reminder_hour" }),
     messages,
+    campaign_links: await linksNamed(db, flow.versions),
     mark: edited === null ? null : await markOf(edited),
     draft_state: await draftState(db, id, {
       was: flow.in_force === null ? undefined : was,

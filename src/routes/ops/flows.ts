@@ -109,6 +109,9 @@ export const FlowSchema = z
       description:
         "What each message of the version in force and of the draft says now, its variables filled with made-up samples.",
     }),
+    campaign_links: z.array(z.object({ id: z.string(), name: z.string() }).strict()).openapi({
+      description: "The campaign links any of its versions is only for, but one deleted since.",
+    }),
     waiting: z.record(z.string(), z.number().int()).openapi({
       description:
         "How many clients stand at each step of the version in force, by step, one who has just started it at the first wait still to come; one still on another version is in none.",

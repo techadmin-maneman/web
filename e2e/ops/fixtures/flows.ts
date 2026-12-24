@@ -120,6 +120,7 @@ export const AFTER_THE_DEMO: Flow = {
   version: 1,
   versions: [VERSION],
   links: [],
+  campaign_links: [],
   reminder_hour: 18,
   messages: [
     {
