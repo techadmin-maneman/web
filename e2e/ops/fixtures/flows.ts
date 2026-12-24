@@ -113,6 +113,7 @@ export const AFTER_THE_DEMO: Flow = {
   problems: [],
   in_it: 6,
   on_older: 0,
+  calls_to_approve: [],
   mark: "mark-1",
   draft_state: null,
   step_locks: { going_ahead: "all" },
@@ -175,6 +176,28 @@ export function wordsAsked(address: string): { message: Words } {
       revision: null,
       longest: { text: 550, label: 25 },
       submits: true,
+    },
+  };
+}
+
+type CallWords = OpsReply<"/api/flows/{id}/calls/{step}/words">;
+
+/** The words of the flow's call as its drawer reads them: those it came with, which nobody approved, and no new ones. */
+export function callAsked(): CallWords {
+  const ring = DEFINITION.steps.find((step) => step.kind === "call");
+  if (ring === undefined) throw new Error("the flow has no call");
+  const { script, asks, tries, hours_apart, longest } = ring;
+  return {
+    call: {
+      locked: false,
+      going: { words: { script, asks, tries, hours_apart, longest }, approved: null, revision: null },
+      new: null,
+      standing: null,
+      history: [],
+      used_asks: asks,
+      revision: null,
+      longest: { script: 1200, name: 100 },
+      calls_on: true,
     },
   };
 }

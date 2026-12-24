@@ -13,6 +13,7 @@ import { deleteFlow } from "../../domain/flows/publishing.ts";
 import { switchFlow } from "../../domain/flows/switching.ts";
 import { changesIn, flowInFull, listFlows, type Flow } from "../../domain/flows/flows.ts";
 import { stepMessages } from "../../domain/flows/step-messages.ts";
+import { callsToApprove } from "../../domain/flows/call-wordings.ts";
 import { wordingStandings } from "../../domain/messages/wordings.ts";
 import { MESSAGE_CONSENTS } from "../../policy/consents.ts";
 import { FLOW_EVENTS, FlowDefinition, StepLocks } from "../../policy/flows.ts";
@@ -144,6 +145,9 @@ const FlowSchema = z
     messages: z.array(StepMessageSchema).openapi({
       description:
         "What each message of the version in force and of the draft says now, its variables filled with made-up samples.",
+    }),
+    calls_to_approve: z.array(z.string()).openapi({
+      description: "The calls whose new words no one has approved, by their step's ID.",
     }),
     waiting: z.record(z.string(), z.number().int()).openapi({
       description:
@@ -296,15 +300,20 @@ const shownOf = ({ in_force, draft }: Flow): FlowDefinition | null => (in_force 
 interface Standings {
   readonly unapproved: ReadonlySet<string>;
   readonly newWords: ReadonlyMap<string, WordingStanding>;
+  /** The calls whose new words no one has approved, by flow. */
+  readonly calls: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
-function summaryOf(flow: Flow, { unapproved, newWords }: Standings) {
+function summaryOf(flow: Flow, { unapproved, newWords, calls }: Standings) {
   const { id, name, on, locked, in_force, draft, problems, in_it } = flow;
   const definition = shownOf(flow);
   const messages = definition?.steps.flatMap((step) => (step.kind === "message" ? [step.template] : [])) ?? [];
   // One switched off waits on nobody: its card says nothing of its new words, and publishing asks nothing of them.
   const going = definition?.steps.flatMap((step) =>
     step.kind === "message" && step.off !== true ? [step.template] : [],
+  );
+  const drafted = definition?.steps.filter(
+    (step) => step.kind === "call" && step.off !== true && calls.get(id)?.has(step.id),
   );
   return {
     id,
@@ -317,7 +326,10 @@ function summaryOf(flow: Flow, { unapproved, newWords }: Standings) {
     only_for: definition?.only_for ?? [],
     messages,
     awaiting: messages.filter((template) => unapproved.has(template)).length,
-    new_words: mostPressing((going ?? []).flatMap((template) => newWords.get(template) ?? [])),
+    new_words: mostPressing([
+      ...(going ?? []).flatMap((template) => newWords.get(template) ?? []),
+      ...(drafted ?? []).map(() => "draft" as const),
+    ]),
     calls: definition?.steps.filter(({ kind }) => kind === "call").length ?? 0,
     version: in_force?.version ?? null,
     published_at: in_force?.published_at ?? null,
@@ -395,12 +407,13 @@ export function registerOpsFlows(app: App): void {
   app.openapi(listRoute, async (c) => {
     const flows = await listFlows(c.env.DB, c.var.deps.now(), c.var.log);
     const definitions = flows.flatMap((flow) => shownOf(flow) ?? []);
-    const [{ messages: said }, newWords] = await Promise.all([
+    const [{ messages: said }, newWords, calls] = await Promise.all([
       stepMessages(c.env.DB, definitions),
       wordingStandings(c.env.DB),
+      callsToApprove(c.env.DB),
     ]);
     const unapproved = new Set(said.flatMap(({ template, approved }) => (approved ? [] : [template])));
-    return c.json({ flows: flows.map((flow) => summaryOf(flow, { unapproved, newWords })) }, 200);
+    return c.json({ flows: flows.map((flow) => summaryOf(flow, { unapproved, newWords, calls })) }, 200);
   });
 
   app.openapi(flowRoute, async (c) => {

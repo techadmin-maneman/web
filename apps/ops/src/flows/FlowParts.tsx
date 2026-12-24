@@ -47,7 +47,7 @@ export function Changed({ page, part }: { page: FlowPage; part: string }) {
 
 type Standing = NonNullable<FlowPage["flow"]["messages"][number]["new_words"]>;
 
-/** What a message's card says of its new words. */
+/** What a message's or a call's card says of its new words. */
 const NEW_WORDS = {
   draft: [copy.toApprove, "attention"],
   not_received: [copy.toApprove, "attention"],
@@ -57,8 +57,14 @@ const NEW_WORDS = {
   unreadable: [copy.unread, "error"],
 } as const satisfies Record<Standing, readonly [string, string]>;
 
-/** What is to see to in the words of a message that is on: its new ones, or its own while WhatsApp has yet to pass them. */
+/**
+ * What is to see to in the words of a message or a call that is on: its new ones, or a message's own while WhatsApp
+ * has yet to pass them.
+ */
 function wordsBadge(page: FlowPage, step: FlowStep) {
+  if (step.kind === "call") {
+    return step.off !== true && page.flow.calls_to_approve.includes(step.id) ? NEW_WORDS.draft : null;
+  }
   if (step.kind !== "message" || step.off === true) return null;
   const message = messageOf(page.flow, step);
   if ((message?.new_words ?? null) !== null) return NEW_WORDS[message?.new_words ?? "draft"];

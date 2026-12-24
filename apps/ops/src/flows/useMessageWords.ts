@@ -3,7 +3,7 @@
 
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { errorText } from "@maneman/web-kit/refusal";
+import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useCallback, useState } from "react";
 import { said as copy } from "../content/said.ts";
 import { useAccess } from "../lib/access.ts";
@@ -13,14 +13,14 @@ import { hasBoth, lastSet, mayLetGo, mayTry, type MessageWords } from "./message
 import { messageWordsApi as api } from "./message-words-api.ts";
 import { deniedWords } from "./publish-words.ts";
 import type { Language } from "./said.ts";
+import { useOutcome } from "./useOutcome.ts";
 
 type Answered = Awaited<ReturnType<typeof api.words>>;
-type Refused = Extract<Answered, { ok: false }>;
 type InEach = Pick<MessageWords["going"], "en" | "hi">;
 
 /** Why words were not approved or gone back to: by the flow open, where its waits are what denies them. */
-export function refusedWords(refused: Refused, flow: FlowView, message: string, words: InEach | null): string {
-  const isUntrue = refused.fields.includes("text.untrue");
+export function refusedWords(refused: Failure, flow: FlowView, message: string, words: InEach | null): string {
+  const isUntrue = refused.fields?.includes("text.untrue");
   const texts = [words?.en, words?.hi].flatMap((each) => each?.text ?? []);
   return (isUntrue ? deniedWords(flow, message, texts) : null) ?? errorText(copy.errors, refused);
 }
@@ -34,8 +34,8 @@ const mayApprove = (words: MessageWords): boolean =>
   (words.standing === "draft" && hasBoth(words)) || words.standing === "not_received";
 
 /** Why the ones before were not gone back to: the wait that denies them is what to change, as they are written already. */
-function refusedBack(refused: Refused, flow: FlowView, message: string, words: InEach | null): string {
-  if (!refused.fields.includes("text.untrue")) return errorText(copy.errors, refused);
+function refusedBack(refused: Failure, flow: FlowView, message: string, words: InEach | null): string {
+  if (!refused.fields?.includes("text.untrue")) return errorText(copy.errors, refused);
   const texts = [words?.en, words?.hi].flatMap((each) => each?.text ?? []);
   return deniedWords(flow, message, texts, copy.history.untrue) ?? copy.history.untrueElsewhere;
 }
@@ -61,19 +61,6 @@ export function movedWords(now: MessageWords | null, before: MessageWords): stri
 function lateWords(now: MessageWords | null, before: MessageWords): string | null {
   if (now?.standing !== null) return copy.discard.moved;
   return now.going.revision === before.going.revision ? null : copy.discard.late;
-}
-
-/** What is said of the last write, in the approval, over the words and in the foot; `start` clears it for the next. */
-function useOutcome() {
-  const [moved, setMoved] = useState<string | null>(null);
-  const [late, setLate] = useState<string | null>(null);
-  const [refusal, setRefusal] = useState<string | null>(null);
-  const start = () => {
-    setMoved(null);
-    setLate(null);
-    setRefusal(null);
-  };
-  return { moved, setMoved, late, setLate, refusal, setRefusal, start };
 }
 
 interface Writing {
@@ -112,7 +99,7 @@ function writesOf({ message, flow, outcome, take, readAgain, closeApproval }: Wr
   const letGo = async (
     ask: () => Promise<Answered>,
     late: (now: MessageWords | null) => string | null,
-    refused: (answer: Refused) => void,
+    refused: (answer: Failure) => void,
   ) => {
     start();
     const answer = await ask();

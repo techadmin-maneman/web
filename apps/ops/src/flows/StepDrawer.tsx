@@ -17,8 +17,9 @@ import { dropOf, pathOf } from "./flow-tree.ts";
 import { lockOf, messageOf, type Chosen, type FlowPage, type FlowView } from "./flow-view.ts";
 import { BranchRows } from "./BranchRows.tsx";
 import { Remove, removing } from "./Remove.tsx";
+import { CallDrawer } from "./CallDrawer.tsx";
 import { MessageDrawer } from "./MessageDrawer.tsx";
-import { CallRows, CodeRows, MessageRows } from "./SaidRows.tsx";
+import { CodeRows, MessageRows } from "./SaidRows.tsx";
 import { askWords, nameWords, oftenWords, upper, whoWords } from "./step-words.ts";
 import { WaitRows } from "./WaitRows.tsx";
 import { FallRows, PathRows } from "./WayRows.tsx";
@@ -37,9 +38,8 @@ function StartRows({ flow }: { flow: FlowView }) {
   );
 }
 
-function StepRows({ page, step }: { page: FlowPage; step: Exclude<FlowStep, { kind: "end" }> }) {
+function StepRows({ page, step }: { page: FlowPage; step: Exclude<FlowStep, { kind: "end" | "call" }> }) {
   if (step.kind === "message") return <CodeRows page={page} step={step} />;
-  if (step.kind === "call") return <CallRows page={page} step={step} />;
   return step.kind === "wait" ? <WaitRows page={page} step={step} /> : <BranchRows page={page} step={step} />;
 }
 
@@ -71,7 +71,8 @@ function openedOf(page: FlowPage, chosen: Chosen): Opened | null {
     title: step.kind === "wait" || step.kind === "branch" ? titles[step.kind] : nameWords(flow, step),
     note: lockNote(flow, step),
     warning: page.editing === null ? null : untrueNote(flow, step.id),
-    rows: <StepRows page={page} step={step} />,
+    // A call's rows are its drawer's own (./CallDrawer.tsx).
+    rows: step.kind === "call" ? null : <StepRows page={page} step={step} />,
   };
 }
 
@@ -100,9 +101,11 @@ function footOf(page: FlowPage, chosen: Chosen): ReactNode {
   );
 }
 
+const stepAt = ({ flow }: FlowPage, chosen: Chosen): FlowStep | undefined =>
+  chosen.kind === "step" ? flow.definition.steps.find(({ id }) => id === chosen.id) : undefined;
+
 /** The message pressed, where its words are ours to read and change; a sign-in code's are WhatsApp's. */
-function writtenAt({ flow }: FlowPage, chosen: Chosen) {
-  const step = chosen.kind === "step" ? flow.definition.steps.find(({ id }) => id === chosen.id) : undefined;
+function writtenIn({ flow }: FlowPage, step: FlowStep | undefined) {
   if (step?.kind !== "message") return null;
   const said = messageOf(flow, step);
   return said?.en ? { step, said } : null;
@@ -126,17 +129,20 @@ export function StepDrawer({ page, chosen }: { page: FlowPage; chosen: Chosen })
       )}
     </>
   );
-  const written = writtenAt(page, chosen);
+  const step = stepAt(page, chosen);
+  if (step?.kind === "call") {
+    return <CallDrawer page={page} step={step} title={title} above={above} remove={footOf(page, chosen)} />;
+  }
+  const written = writtenIn(page, step);
   if (written !== null) {
-    const { step, said } = written;
     return (
       <MessageDrawer
         page={page}
-        said={said}
+        said={written.said}
         title={title}
         above={above}
-        isLocked={lockOf(page.flow, step.id) === "all"}
-        rows={(stands) => <MessageRows page={page} step={step} stands={stands} />}
+        isLocked={lockOf(page.flow, written.step.id) === "all"}
+        rows={(stands) => <MessageRows page={page} step={written.step} stands={stands} />}
         remove={footOf(page, chosen)}
       />
     );

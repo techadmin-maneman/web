@@ -52,8 +52,12 @@ button to stop it, or say a detail there is nothing for. WhatsApp may file as pr
    visit is refused in a flow that starts from none, or only from cancelled ones.
 8. **A call's words are versions too** (`call_wordings`), by flow and step: the script in both languages, what to find
    out, the tries, the hours apart and the longest wait. One approval of ours covers them all, and no one else is asked.
-   Publishing refuses a call step that is not the approved version, word for word. The step keeps a copy, so what is
-   placed never depends on the table. A call whose script says a first name is not placed to someone with none.
+   Publishing refuses a call step that is not an approved version, word for word, and one with new words still to
+   approve, in a flow ops made ([0445](0445-what-starts-a-flow.md)) as in one of the code's. The step keeps a copy, so what is placed never depends on the table: approving puts the words in the flow's
+   draft, and going back puts earlier approved ones there, and clients hear either once the flow is published. A call
+   whose script says a first name is not placed to someone with none. **A test rings one of the team,** by the mobile on
+   their staff record and in approved words alone. It has no row in `calls`, so it is in no client's record or limit, and
+   the activity log tells who tried which words on whom, without the number.
 9. **A version with either needs engine 3** (`engineFor`): the release before cannot send a message ops wrote, and would
    say "{{1}}" aloud. It passes over that version, as ADR 0441 has it.
 10. **Words WhatsApp ends while a flow is on are told to ops,** by the alert a flow that is not all going has already
@@ -78,7 +82,8 @@ button to stop it, or say a detail there is nothing for. WhatsApp may file as pr
 - Whatever publishes a flow must ask `publishWordProblems` beside `publishProblems`, as `faultsNow` does for the one route
   that does ([0444](0444-ops-change-the-flows.md)).
 - The API is `/api/flow-messages`, `/api/message-words` and `/api/flows/{flow}/calls/{step}/words`. The console
-  changes the words of a message already in a flow; it has no screen yet to write or copy one, nor for a call's.
+  changes the words of a message or a call already in a flow; it has no screen yet to write or copy a message, nor to
+  add a call.
 - One more read for every message a flow sends, and none for any other.
 - Tests: `test/node/policy/own-messages.test.ts`, `test/node/policy/call-words.test.ts`,
   `test/worker/messages/own-messages.test.ts`, `test/worker/messages/own-messages-at-whatsapp.test.ts`,

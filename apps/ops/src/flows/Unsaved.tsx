@@ -4,37 +4,40 @@
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { said as copy } from "../content/said.ts";
-import type { Language } from "./said.ts";
 
-type Tell = (box: string, language: Language | null) => void;
+/** What a box holds: the words in a language, or a part of a call that both share. */
+type What = keyof typeof copy.unsaved.of;
+const WHATS = ["en", "hi", "answer", "tries"] as const satisfies readonly What[];
+
+type Tell = (box: string, what: What | null) => void;
 
 const Typing = createContext<Tell>(() => undefined);
 
 /** Tells the drawer whether the box this is called in holds other than it opened with. */
-export function useTyped(language: Language, typed: string): void {
+export function useTyped(what: What, typed: string): void {
   const tell = useContext(Typing);
   const box = useId();
   const [first] = useState(typed);
   const isChanged = typed !== first;
   useEffect(() => {
-    tell(box, isChanged ? language : null);
+    tell(box, isChanged ? what : null);
     return () => {
       tell(box, null);
     };
-  }, [tell, box, isChanged, language]);
+  }, [tell, box, isChanged, what]);
 }
 
 /** Which languages hold something typed, so their boxes stay as they are while the other is read. */
-export function useTypedIn(): readonly [ReadonlySet<Language>, Tell] {
+export function useTypedIn(): readonly [ReadonlySet<What>, Tell] {
   const tell = useContext(Typing);
-  const [boxes, setBoxes] = useState<ReadonlyMap<string, Language>>(new Map());
+  const [boxes, setBoxes] = useState<ReadonlyMap<string, What>>(new Map());
   const tellBoth = useMemo<Tell>(
-    () => (box, language) => {
-      tell(box, language);
+    () => (box, what) => {
+      tell(box, what);
       setBoxes((now) => {
-        if ((now.get(box) ?? null) === language) return now;
+        if ((now.get(box) ?? null) === what) return now;
         const others = [...now].filter(([each]) => each !== box);
-        return new Map(language === null ? others : [...others, [box, language]]);
+        return new Map(what === null ? others : [...others, [box, what]]);
       });
     },
     [tell],
@@ -49,25 +52,25 @@ export const TypedIn = Typing.Provider;
  * `question` is what asks, drawn after the drawer's rows so none of them moves.
  */
 export function useUnsaved() {
-  const boxes = useRef(new Map<string, Language>());
-  const [left, setLeft] = useState<{ readonly languages: readonly Language[]; readonly go: () => void } | null>(null);
+  const boxes = useRef(new Map<string, What>());
+  const [left, setLeft] = useState<{ readonly what: readonly What[]; readonly go: () => void } | null>(null);
   const tell = useMemo<Tell>(
-    () => (box, language) => {
-      if (language === null) boxes.current.delete(box);
-      else boxes.current.set(box, language);
+    () => (box, what) => {
+      if (what === null) boxes.current.delete(box);
+      else boxes.current.set(box, what);
     },
     [],
   );
   const leave = (go: () => void) => {
-    const languages = new Set(boxes.current.values());
-    if (languages.size === 0) go();
-    else setLeft({ languages: (["en", "hi"] as const).filter((each) => languages.has(each)), go });
+    const typed = new Set(boxes.current.values());
+    if (typed.size === 0) go();
+    else setLeft({ what: WHATS.filter((each) => typed.has(each)), go });
   };
   const within = (children: ReactNode) => <Typing value={tell}>{children}</Typing>;
   const question = left !== null && (
     <ConfirmSheet
       title={copy.unsaved.asks}
-      body={copy.unsaved.body(left.languages.map((each) => copy.languages[each]))}
+      body={copy.unsaved.body(left.what.map((each) => copy.unsaved.of[each]))}
       yes={copy.unsaved.yes}
       no={copy.unsaved.no}
       onYes={() => {

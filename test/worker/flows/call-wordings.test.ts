@@ -3,7 +3,8 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { approveCallWords, callWordings, setCallWords } from "../../../src/domain/flows/call-wordings.ts";
+import { callWordings, setCallWords } from "../../../src/domain/flows/call-wordings.ts";
+import { approveCallWords } from "../../../src/domain/flows/call-words-in-flow.ts";
 import { publishWordProblems } from "../../../src/domain/flows/publish-words.ts";
 import { copyMessage } from "../../../src/domain/messages/own-messages.ts";
 import { approveWording } from "../../../src/domain/messages/wording-edits.ts";
@@ -35,7 +36,7 @@ const newest = async () => {
 };
 const approved = async (words: CallWords = WORDS) => {
   expect(await set(words, await newest())).toBe("set");
-  expect(await approve((await newest()) ?? "")).toBe("approved");
+  expect(await approve((await newest()) ?? "")).toBe("done");
 };
 const audited = async () =>
   (
@@ -54,7 +55,7 @@ describe("the words of a call", () => {
     expect(await stands()).toEqual({ approved: null, draft: null });
     expect(await set(WORDS, null)).toBe("set");
     expect(await stands()).toMatchObject({ approved: null, draft: { version: 1, words: WORDS, approved: null } });
-    expect(await approve((await newest()) ?? "")).toBe("approved");
+    expect(await approve((await newest()) ?? "")).toBe("done");
     expect(await stands()).toMatchObject({
       approved: { version: 1, words: WORDS, approved: { by: ASHA.actor.id } },
       draft: null,
@@ -67,7 +68,7 @@ describe("the words of a call", () => {
     expect(await approve((await newest()) ?? "")).toBe("language_missing");
     await set(WORDS, await newest());
     await approve((await newest()) ?? "");
-    expect(await approve((await newest()) ?? "")).toBe("nothing_new");
+    expect(await approve((await newest()) ?? "")).toBe("nothing");
   });
 
   it("once approved are never changed: new ones are the next version, beside them", async () => {
@@ -112,7 +113,7 @@ describe("the words of a call", () => {
     expect(await approve(read ?? "")).toBe("conflict");
     expect(await set(saying("Three."), read)).toBe("conflict");
     const next = (await newest()) ?? "";
-    expect((await Promise.all([approve(next), approve(next)])).filter((each) => each === "approved")).toHaveLength(1);
+    expect((await Promise.all([approve(next), approve(next)])).filter((each) => each === "done")).toHaveLength(1);
     expect((await audited()).filter((action) => action === "call_words.approve")).toHaveLength(1);
   });
 
@@ -187,7 +188,7 @@ describe("publishing a flow", () => {
     ]);
   };
 
-  it("takes a call only in the words approved last, for its own step of its own flow", async () => {
+  it("takes a call only in words that were approved, for its own step of its own flow", async () => {
     const refused = [expect.stringContaining("no one has approved")];
     await set(WORDS, null);
     expect(await problems(flow([ring()]))).toEqual(refused);
@@ -201,7 +202,7 @@ describe("publishing a flow", () => {
     expect(await problems(flow([ring(next)]))).toEqual(refused);
     await approve((await newest()) ?? "");
     expect(await problems(flow([ring(next)]))).toEqual([]);
-    expect(await problems(flow([ring()]))).toEqual(refused);
+    expect(await problems(flow([ring()]))).toEqual([]);
   });
 
   it("takes a message only once WhatsApp has passed both languages", async () => {

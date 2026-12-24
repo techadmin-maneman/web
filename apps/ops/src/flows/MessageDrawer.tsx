@@ -3,24 +3,21 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
-import { Button } from "@maneman/ui/Button";
-import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { TextInput, type FieldControl } from "@maneman/ui/Field";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Icon } from "@maneman/ui/Icon";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Notice } from "@maneman/ui/Notice";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { Held } from "@maneman/ui/hold-open";
-import { useContext, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { EDITING } from "../content/common.ts";
 import { drawers } from "../content/flow-drawers.ts";
 import { said as copy } from "../content/said.ts";
 import { Approval } from "./Approval.tsx";
 import type { Flow, FlowPage } from "./flow-view.ts";
 import { backAsks, pastOf, shownOf, standsIn, standsOf, wordsFrom, type MessageWords } from "./message-said.ts";
+import { giveBack, SaidFoot } from "./SaidFoot.tsx";
 import { SaidHistory } from "./SaidHistory.tsx";
 import { ApprovedRow, SaidTop } from "./SaidTop.tsx";
 import { LANGUAGES, type Language, type StepSaid, type Which } from "./said.ts";
@@ -162,45 +159,6 @@ function StandingRows({ message, passed }: { message: MessageWords; passed: Said
   );
 }
 
-/** The new words discarded in both languages, asked once. */
-function Discard({ words, message }: { words: Words; message: MessageWords }) {
-  const [isAsked, setAsked] = useState(false);
-  const isHeld = useContext(Held);
-  const { busy, discard } = words;
-  if (discard === null) return null;
-  return (
-    <>
-      <Button
-        variant="outline"
-        size="small"
-        icon={ACTION_ICONS.undo2}
-        busy={busy}
-        disabled={isHeld && !busy}
-        onClick={() => {
-          setAsked(true);
-        }}
-      >
-        {copy.discard.button}
-      </Button>
-      {isAsked && (
-        <ConfirmSheet
-          title={copy.discard.asks}
-          body={message.standing === "with_whatsapp" ? copy.discard.bodyWith : copy.discard.body}
-          yes={copy.discard.button}
-          no={copy.discard.keep}
-          onYes={() => {
-            setAsked(false);
-            void discard(message);
-          }}
-          onNo={() => {
-            setAsked(false);
-          }}
-        />
-      )}
-    </>
-  );
-}
-
 /** The words it has had, in the language shown: the one chosen, or the one its drawer opened on. */
 function History(props: { words: Words; message: MessageWords; chosen: Language | null }) {
   const { words, message, chosen } = props;
@@ -215,11 +173,6 @@ function History(props: { words: Words; message: MessageWords; chosen: Language 
       onBack={goBack === null ? null : () => void goBack(message)}
     />
   );
-}
-
-/** The keyboard back on what opened a drawer in this one's place, once this one is drawn again, at its top. */
-function giveBack(opener: RefObject<HTMLButtonElement | null>): void {
-  requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }));
 }
 
 /** The approval of this message's new words, in its drawer's place. */
@@ -247,48 +200,16 @@ function ApproveOne(props: {
   );
 }
 
-/** What may be done with the words, and what came of the last of it. */
-function Foot(props: {
-  readonly words: Words;
-  /** Who the last test went to; null where none has. */
-  readonly sentTo: string | null;
-  readonly remove: ReactNode;
-  readonly onApprove: () => void;
-  readonly onTest: () => void;
-  readonly approver: RefObject<HTMLButtonElement | null>;
-  readonly tester: RefObject<HTMLButtonElement | null>;
-}) {
-  const { words, sentTo, remove, onApprove, onTest, approver, tester } = props;
-  const { words: message, approve, refusal } = words;
-  // A save on its way is answered in its row, which either of these takes the place of.
-  const isHeld = useContext(Held) || words.busy;
-  return (
-    <>
-      {approve !== null && (
-        <Button ref={approver} variant="primary" size="small" disabled={isHeld} onClick={onApprove}>
-          {copy.approve.title}
-        </Button>
-      )}
-      {words.mayTest && (
-        <Button ref={tester} variant="outline" size="small" icon={ACTION_ICONS.send} disabled={isHeld} onClick={onTest}>
-          {copy.test.title}
-        </Button>
-      )}
-      {message !== null && <Discard words={words} message={message} />}
-      {remove}
-      {sentTo !== null && (
-        <InlineMessage tone="saved" inline>
-          {copy.test.sent(sentTo)}
-        </InlineMessage>
-      )}
-      {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
-    </>
-  );
-}
-
 /** Whether the foot has anything of the words' own to show. */
 const offers = ({ mayTest, approve, discard, refusal }: Words): boolean =>
   mayTest || approve !== null || discard !== null || refusal !== null;
+
+/** What the foot asks before the new words go; null where there are none to let go. */
+function discardOf({ discard }: Words, message: MessageWords) {
+  if (discard === null) return null;
+  const body = message.standing === "with_whatsapp" ? copy.discard.bodyWith : copy.discard.body;
+  return { body, onYes: () => void discard(message) };
+}
 
 const LockedElsewhere = () => (
   <div className={styles.note}>
@@ -345,8 +266,9 @@ export function MessageDrawer({ page, said, title, above, isLocked, rows, remove
     );
   }
   const foot = (
-    <Foot
+    <SaidFoot
       words={words}
+      discard={message === null ? null : discardOf(words, message)}
       sentTo={sentTo}
       remove={remove}
       approver={approver}

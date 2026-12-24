@@ -146,7 +146,14 @@ function InLanguage({ said, language, isOld }: { said: StepSaid; language: Langu
   );
 }
 
-export function SaidTop({ said, onLanguage }: { said: StepSaid; onLanguage?: (language: Language) => void }) {
+interface Props {
+  readonly said: StepSaid;
+  readonly onLanguage?: (language: Language) => void;
+  /** Told as the other version is chosen, for the rows beneath that change with it. */
+  readonly onVersion?: (version: Version) => void;
+}
+
+export function SaidTop({ said, onLanguage, onVersion }: Props) {
   const [asked, setAsked] = useState<Version>("new");
   const [language, setLanguage] = useState<Language>(said.opensOn ?? "en");
   const [typedIn, tell] = useTypedIn();
@@ -158,7 +165,16 @@ export function SaidTop({ said, onLanguage }: { said: StepSaid; onLanguage?: (la
     <div className={styles.said}>
       {note !== null && <Notice tone={note.tone}>{note.words}</Notice>}
       {next !== null && !isFirst(said) && (
-        <Segmented label={copy.version} options={VERSIONS} value={asked} disabled={isHeld} onChange={setAsked} />
+        <Segmented
+          label={copy.version}
+          options={VERSIONS}
+          value={asked}
+          disabled={isHeld}
+          onChange={(chosen) => {
+            setAsked(chosen);
+            onVersion?.(chosen);
+          }}
+        />
       )}
       <Segmented
         label={copy.language}
