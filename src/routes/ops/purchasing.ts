@@ -36,6 +36,7 @@ import { poLetterhead, setPoLetterhead, type Letterhead } from "../../domain/pur
 import { written } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
+import { writtenUnread } from "../../http/idempotency.ts";
 import { json } from "../../http/openapi.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
 import { needsSecondApproval, ownApprovalNeedsSecond } from "../../policy/purchasing.ts";
@@ -403,7 +404,7 @@ export function registerOpsPurchasing(app: App): void {
     } catch (error) {
       // It is drafted all the same: a failure answered here would have it drafted again.
       c.var.log.error("orders_not_read_after_write", { error });
-      return c.body(null, 204);
+      return writtenUnread(c);
     }
   });
 

@@ -35,6 +35,7 @@ import {
   type StockPlace,
 } from "../../domain/inventory/stock-places.ts";
 import { written } from "../../http/audit.ts";
+import { writtenUnread } from "../../http/idempotency.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
@@ -349,7 +350,7 @@ export async function stockMoved(
     return c.json(await stockAnswer(c), 200);
   } catch (error) {
     c.var.log.error("stock_not_read_after_write", { error });
-    return c.body(null, 204);
+    return writtenUnread(c);
   }
 }
 
