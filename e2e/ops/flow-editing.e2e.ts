@@ -160,6 +160,8 @@ test("gives the keyboard back to what opened the approval, and the test", async 
   await button(page, said.approve.title).click();
   await button(drawerOf(page, said.approve.title), DISMISS.cancel).click();
   await expect(button(page, said.approve.title)).toBeFocused();
+  // Its foot is always in sight, so the drawer opens at its top, not down by where the foot would stand.
+  expect(await page.getByRole("dialog").evaluate((drawer) => drawer.scrollTop)).toBe(0);
   server.message = wordsAsked(FOLLOW_UP).message;
   await page.reload();
   await at(page, "follow_up").click();

@@ -192,9 +192,9 @@ function Late({ words }: { words: string }) {
   );
 }
 
-/** The keyboard back on what opened a drawer in this one's place, once this one is drawn again. */
+/** The keyboard back on what opened a drawer in this one's place, once this one is drawn again, at its top. */
 function giveBack(opener: RefObject<HTMLButtonElement | null>): void {
-  requestAnimationFrame(() => opener.current?.focus());
+  requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }));
 }
 
 /** What may be done with the words, and what came of the last of it. */

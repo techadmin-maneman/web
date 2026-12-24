@@ -58,7 +58,7 @@ export function PublishDrawer(props: Props) {
         reread={reread}
         onClose={() => {
           setApproving(false);
-          requestAnimationFrame(() => approver.current?.focus());
+          requestAnimationFrame(() => approver.current?.focus({ preventScroll: true }));
         }}
       />
     );
