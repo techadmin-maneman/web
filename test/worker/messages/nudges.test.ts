@@ -101,13 +101,12 @@ describe("a consultation's reminder", () => {
     await remindOfDemosSoon(NOW, APPROVED.awaiting);
     const about = { appointmentId: soon, writtenAt: NOW, visitWas: null, now: NOW };
     const check = { db: env.DB, kind: "consultation_soon" as const, ...about };
-    expect(await stalenessOf(check)).toEqual({ untrue: {} });
+    expect(await stalenessOf(check)).toEqual({ untrue: { tomorrow: "the demo is not tomorrow" } });
     await env.DB.prepare("UPDATE appointments SET window_start = '2026-09-22T06:30:00.000Z' WHERE id = ?1")
       .bind(soon)
       .run();
-    expect(await stalenessOf(check)).toEqual({
-      untrue: { soon: "the demo is no longer in two hours", today: "the demo is not today" },
-    });
+    const far = "the demo is no longer in two hours";
+    expect(await stalenessOf(check)).toEqual({ untrue: { soon: far, counted: far, today: "the demo is not today" } });
   });
 
   it("is not written while its template awaits WhatsApp's approval", async () => {

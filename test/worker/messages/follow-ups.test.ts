@@ -42,8 +42,7 @@ const queued = async () =>
     }>()
   ).results;
 
-const compose = (kind: FollowUpKind, visitId: string) =>
-  composeFollowUp(env.DB, { kind, visitId, personId: PERSON, origin: ORIGIN }, NOW);
+const compose = (kind: FollowUpKind) => composeFollowUp(env.DB, { kind, personId: PERSON, origin: ORIGIN });
 
 beforeEach(async () => {
   await markDatabase();
@@ -83,12 +82,12 @@ describe("what follows a visit", () => {
       { kind: "consultation_follow_up", subject_id: consulted },
       { kind: "fit_aftercare", subject_id: fitted },
     ]);
-    expect(await compose("consultation_follow_up", consulted)).toEqual({
+    expect(await compose("consultation_follow_up")).toEqual({
       template: "consultation_follow_up_v3",
       params: ["Rohit"],
       hindi: {},
     });
-    expect(await compose("fit_aftercare", fitted)).toEqual({
+    expect(await compose("fit_aftercare")).toEqual({
       template: "fit_aftercare_v4",
       params: ["Rohit", `${ORIGIN}/guides/looking-after-a-hair-patch`],
       hindi: {},
@@ -125,13 +124,13 @@ describe("what follows a visit", () => {
   });
 
   it("goes only with the client's consent to WhatsApp about visits", async () => {
-    const fitted = await visit("first_fit", "2026-09-19T05:30:00.000Z");
+    await visit("first_fit", "2026-09-19T05:30:00.000Z");
     await env.DB.prepare(
       `INSERT INTO consents (id, person_id, purpose, notice_version, granted, created_at)
        VALUES ('c2', ?1, 'whatsapp_visits', 'whatsapp-visits-v1', 0, ?2)`,
     )
       .bind(PERSON, EVENING.toISOString())
       .run();
-    expect(await compose("first_check_in", fitted)).toEqual({ skip: "no consent to WhatsApp about visits" });
+    expect(await compose("first_check_in")).toEqual({ skip: "no consent to WhatsApp about visits" });
   });
 });

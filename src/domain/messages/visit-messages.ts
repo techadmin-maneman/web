@@ -12,6 +12,7 @@ import type { MessageKind } from "../../config/message-kinds.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
 import { queueMessage } from "./queued-messages.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
+import { SOON_MINUTES } from "../../policy/flow-timing.ts";
 import type { UntrueNow } from "../../policy/time-words.ts";
 
 export const VISIT_MESSAGE_KINDS = [
@@ -248,18 +249,18 @@ function reminderStaleness(start: Date | null, dayItIsFor: string, now: Date): S
   return { untrue: isTomorrow ? {} : { tomorrow: "the visit is not tomorrow" } };
 }
 
-/** How long before a consultation its reminder goes. */
-export const CONSULTATION_SOON_MINUTES = 120;
-
 function soonStaleness(start: Date | null, now: Date): Staleness {
   if (start === null) return { untrue: {} };
   if (start <= now) return { skip: BEGUN };
   // A move of a quarter hour later leaves "soon" true enough.
-  const isSoon = start.getTime() - now.getTime() <= (CONSULTATION_SOON_MINUTES + 15) * MINUTE_MS;
+  const isSoon = start.getTime() - now.getTime() <= (SOON_MINUTES + 15) * MINUTE_MS;
+  const far = "the demo is no longer in two hours";
+  const [day, today] = [indiaDate(start), indiaDate(now)];
   return {
     untrue: {
-      ...(isSoon ? {} : { soon: "the demo is no longer in two hours" }),
-      ...(indiaDate(start) === indiaDate(now) ? {} : { today: "the demo is not today" }),
+      ...(isSoon ? {} : { soon: far, counted: far }),
+      ...(day === today ? {} : { today: "the demo is not today" }),
+      ...(day === addDays(today, 1) ? {} : { tomorrow: "the demo is not tomorrow" }),
     },
   };
 }
