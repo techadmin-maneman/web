@@ -9,10 +9,11 @@ import { unansweredIn, unansweredInMade } from "../../../src/policy/flow-answers
 import { publishFaults } from "../../../src/policy/flow-checks.ts";
 import { nightProblems } from "../../../src/policy/flow-daytime.ts";
 import { editProblems, madeEditProblems, type CallsMaySay } from "../../../src/policy/flow-edits.ts";
-import { settle, type Place } from "../../../src/policy/flow-place.ts";
+import { isTimed, settle, type Place } from "../../../src/policy/flow-place.ts";
 import { dayOfStart } from "../../../src/policy/flow-starts.ts";
 import { CAME_TO, type FlowFact, type RunNow } from "../../../src/policy/flow-walk.ts";
 import { FlowDefinition } from "../../../src/policy/flows.ts";
+import { flowRead } from "../apps/ops/flow-reads.ts";
 
 const HOUR_MS = 3_600_000;
 /** Tuesday 3 March 2026, 11 am in India. */
@@ -105,7 +106,14 @@ function drawn(chance: Chance): unknown {
       }
     }
   });
-  const falls = chance.is(0.5) ? [fall("told")] : [];
+  const told = fall("told");
+  // Before them all, a wait for the visit that some start too late for, whose way out leads to what follows it.
+  const eve = {
+    ...{ id: "eve", kind: "wait", until: { before: "visit", by: by(), if_past: chance.of(["end", ...ids]) } },
+    next: told.next,
+  };
+  const isForVisit = chance.is(0.3);
+  const falls = isForVisit || chance.is(0.5) ? [told] : [];
   // A path aside, for one whose demo is lost, with the way back once it is put right.
   const park = {
     id: "park",
@@ -122,7 +130,12 @@ function drawn(chance: Chance): unknown {
     ...{ only_for: [], leaves: [] },
     falls: hasAside ? [...falls, lost] : falls,
     ...(hasAside ? aside : {}),
-    steps: [...steps, ...(hasAside ? [park] : []), { id: "end", kind: "end", outcome: "done" }],
+    steps: [
+      ...(isForVisit ? [eve] : []),
+      ...steps,
+      ...(hasAside ? [park] : []),
+      { id: "end", kind: "end", outcome: "done" },
+    ],
   };
 }
 
@@ -144,6 +157,22 @@ const ROUND = [
 const LATER = [
   ...[OWN, message("first", "wait"), wait("wait", { step: "first" }, 1, "week")],
   ...[wait("week", { step: "first" }, 7, "end"), END],
+];
+
+/** Whoever books within eight days goes another way than to the message the wait leads to. */
+const BOOKED_LATE = [
+  { id: "eve", kind: "wait", until: { before: "visit", by: { days: 8 }, if_past: "late" }, next: "told" },
+  ...[wait("late", "trigger", 2, "end"), message("told", "end"), END],
+];
+
+/** Whoever left their number never comes to the wait for a visit, so publishing accepts it. */
+const NO_VISIT = [
+  {
+    ...{ id: "which", kind: "branch", paths: [{ when: [{ event: "number_left" }], next: "rest" }] },
+    otherwise: "eve",
+  },
+  { id: "eve", kind: "wait", until: { before: "visit", by: { days: 1 } }, next: "told" },
+  ...[message("told", "end"), wait("rest", "trigger", 4, "end"), END],
 ];
 
 /** The flow, where it may be published; null for one refused. */
@@ -187,19 +216,19 @@ function afterOurs(definition: unknown): FlowDefinition | null {
 /** What may be so of them one hour and not the next, for the first twenty days. */
 const CHANGES: readonly FlowFact[] = ["demo_lost", "own_patch", "on_order", "booked_since"];
 
-/** As the engine walks each: from its start, or from the step after our message. */
-const WALKS = {
-  made: dueFromTheStart,
-  after: (flow: FlowDefinition) => {
-    const walked = walkedBy(new Map([[1, endingAtCode(flow)]]), { afterMessages: true }).get(1);
-    if (walked === undefined) throw new Error("no version");
-    return walked;
-  },
-} as const;
+/** A release's flow, as the engine walks it from the step after a message that goes at once. */
+function fromAfter(flow: FlowDefinition): FlowDefinition {
+  const walked = walkedBy(new Map([[1, endingAtCode(flow)]]), { afterMessages: true }).get(1);
+  if (walked === undefined) throw new Error("no version");
+  return walked;
+}
 
-/** Where a run of a flow is a hundred and twenty days on; null for one that ended. */
-function heldAt(flow: FlowDefinition, chance: Chance, by: keyof typeof WALKS = "made"): string | null {
-  const walked = WALKS[by](flow);
+/**
+ * Where a run of a flow is a hundred and twenty days on, from its start or from the step after a message; null for one
+ * that ended.
+ */
+function heldAt(flow: FlowDefinition, chance: Chance, after: string | null = null): string | null {
+  const walked = after === null ? dueFromTheStart(flow) : fromAfter(flow);
   const placed = { ...walked, falls: walked.falls ?? [] };
   const event = flow.starts.at(0)?.event ?? "number_left";
   const visit = dayOfStart(event) === "visit" ? { visit: later(event === "demo_done" ? -3 : 24 * chance.upTo(8)) } : {};
@@ -208,9 +237,9 @@ function heldAt(flow: FlowDefinition, chance: Chance, by: keyof typeof WALKS = "
   const waiting = new Set<string>();
   let wroteAt: Date | null = null;
   let place: Place = { step: null, left: null };
-  if (by === "after") {
-    done.set(OURS, { result: "sent", at: START });
-    place = { step: stepAfterMessage(flow, OURS), left: null };
+  if (after !== null) {
+    done.set(after, { result: "sent", at: START });
+    place = { step: stepAfterMessage(flow, after), left: null };
     // Nothing to do after it: no run is begun.
     if (place.step === null) return null;
   }
@@ -245,11 +274,11 @@ function heldAt(flow: FlowDefinition, chance: Chance, by: keyof typeof WALKS = "
 
 describe("a flow that publishing accepts", () => {
   it.each([
-    ["one ops made", "made", accepted],
-    ["steps after a message of ours that goes at once", "after", afterOurs],
+    ["one ops made", null, accepted],
+    ["steps after a message of ours that goes at once", OURS, afterOurs],
   ] as const)(
     "brings whoever is in it to its end: %s",
-    (_, by, mayBe) => {
+    (_, after, mayBe) => {
       let flows = 0;
       const held: string[] = [];
       for (let seed = 1; flows < 2000; seed += 1) {
@@ -258,7 +287,7 @@ describe("a flow that publishing accepts", () => {
         if (flow === null) continue;
         flows += 1;
         for (let turn = 0; turn < 4; turn += 1) {
-          const at = heldAt(flow, chance, by);
+          const at = heldAt(flow, chance, after);
           if (at !== null) held.push(`${String(seed)}: ${at}\n${JSON.stringify(flow)}`);
         }
       }
@@ -268,18 +297,44 @@ describe("a flow that publishing accepts", () => {
   );
 
   it.each([
-    ["by a way round the message a wait counts from", ROUND, []],
-    ["by a reply that takes them back to such a wait at every look", LATER, [{ happens: "replied", next: "wait" }]],
-    ["by a way out to a message whose own wait has no time for them", ROUND, [{ happens: "replied", next: "last" }]],
-  ])("and so does one drawn by hand, %s", (_, steps, falls) => {
+    ["by a way round the message a wait counts from", "number_left", ROUND, null],
+    ["by a reply that takes them back to such a wait at every look", "number_left", LATER, "wait"],
+    ["by a way out to a message whose own wait has no time for them", "number_left", ROUND, "last"],
+    ["by a way out to a message whose wait's time had gone by as they started", "visit_booked", BOOKED_LATE, "told"],
+    ["by a way out to a message whose wait is for a visit they do not have", "number_left", NO_VISIT, "told"],
+  ])("and so does one drawn by hand, %s", (_, event, steps, next) => {
     const flow = accepted({
-      ...{ starts: [{ event: "number_left", often: "every_time" }], only_for: [], leaves: [], steps },
-      falls: falls.map((fall, index) => ({ id: `out${String(index)}`, ...fall })),
+      ...{ starts: [{ event, often: "every_time" }], only_for: [], leaves: [], steps },
+      falls: next === null ? [] : [{ id: "out", happens: "replied", next }],
     });
     if (flow === null) throw new Error("refused");
     const held = Array.from({ length: 200 }, (_each, seed) => heldAt(flow, new Chance(seed * 7919)));
     expect(held.filter((at) => at !== null)).toEqual([]);
   });
+
+  it.each(["tryon", "waitlist", "booking", "site", "recall", "moves", "referrals", "day"])(
+    "and so do steps after each message of %s that goes at once, by a way round one and by a reply",
+    (id) => {
+      const { definition } = flowRead(id);
+      const atOnce = definition.steps.flatMap((step) =>
+        step.kind === "message" && !isTimed(endingAtCode(definition), step.id) ? [step.id] : [],
+      );
+      expect(atOnce).not.toEqual([]);
+      for (const after of atOnce) {
+        const steps = definition.steps.flatMap((step): object[] =>
+          step.id === after && step.kind === "message"
+            ? [{ ...step, next: "day" }, ...ROUND.slice(0, -2), message("last", step.next)]
+            : [step],
+        );
+        for (const more of [[], [{ id: "out", happens: "replied", next: "wait" }]]) {
+          const now = FlowDefinition.parse({ ...definition, steps, falls: [...(definition.falls ?? []), ...more] });
+          expect(editProblems(definition, now, {})).toEqual([]);
+          const held = Array.from({ length: 50 }, (_, seed) => heldAt(now, new Chance(seed * 7919), after));
+          expect(held.filter((at) => at !== null)).toEqual([]);
+        }
+      }
+    },
+  );
 
   it("but not one whose way out leads whoever has no visit to a wait for it", () => {
     const branch = (id: string, yes: object, otherwise: string) => ({ id, kind: "branch", paths: [yes], otherwise });
@@ -303,5 +358,9 @@ describe("a flow that publishing accepts", () => {
       step.id === "again" ? branch("again", { when, next: "rest", falls: [outToTheEnd] }, "end") : step,
     );
     expect(accepted({ ...flow, steps })).not.toBeNull();
+    // After a message of ours too, where nobody's start brings a visit.
+    const [left] = flow.starts;
+    expect(afterOurs({ ...flow, starts: [left] })).toBeNull();
+    expect(afterOurs({ ...flow, starts: [left], steps })).not.toBeNull();
   });
 });

@@ -39,10 +39,11 @@ const ledFrom = (step: FlowStep, event: string): Led[] =>
 
 /**
  * The places someone an event started may come to: steps by their ID, and paths and fall-offs as the console names them. A
- * step a path alone leads to is watched by its fall-offs, whichever way they came to it: asked of flows ops made.
+ * step a path alone leads to is watched by its fall-offs, whichever way they came to it: asked of flows ops made, and of
+ * any edit.
  */
-function placesOf(flow: FlowDefinition, event: string, isMade = false): ReadonlySet<string> {
-  const watched = isMade ? pathsOf({ ...flow, falls: flow.falls ?? [] }) : [];
+function placesOf(flow: FlowDefinition, event: string, isWatched = false): ReadonlySet<string> {
+  const watched = isWatched ? pathsOf({ ...flow, falls: flow.falls ?? [] }) : [];
   const steps = new Map(flow.steps.map((step) => [step.id, step]));
   const places = new Set<string>(["start"]);
   const left: Led[] = [
@@ -107,8 +108,8 @@ export function daylessIn(flow: FlowDefinition): string[] {
 /** The waits an edit leaves counting from a moment someone who comes to them has not. */
 export function momentless(was: FlowDefinition, now: FlowDefinition): string[] {
   const without = now.starts.flatMap(({ event }) => {
-    const known = knownIn(was, placesOf(was, event));
-    const places = placesOf(now, event);
+    const known = knownIn(was, placesOf(was, event, true));
+    const places = placesOf(now, event, true);
     return now.steps.filter((step) => {
       const moment = places.has(step.id) ? momentOf(step) : null;
       return typeof moment === "string" && moment !== "trigger" && !known.has(moment);

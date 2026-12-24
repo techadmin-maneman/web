@@ -6,6 +6,7 @@
 import { NOT_CALLED } from "./calls.ts";
 import { cameAt, cameIfBefore, hadCome, openSpan } from "./flow-times.ts";
 import { hasCome } from "./flow-changes.ts";
+import { dayOfStart } from "./flow-starts.ts";
 import {
   atOnce,
   isBranch,
@@ -140,6 +141,21 @@ function countsFromNone(flow: Placed, wait: Wait, run: RunNow): boolean {
   return momentOf(wait, run) === null && sentBefore(flow, wait, from, run) === null;
 }
 
+/**
+ * Whether nobody in this run can have gone past a wait: it counts from a step they never had, from a day their start did
+ * not bring, or from a time that had gone by as they started, with a way of its own for that. Whoever comes to what
+ * follows it, among steps of ops' own, came by a way out: judged by it they would be held for good.
+ */
+function isNoWayHere(flow: Placed, wait: Wait, run: RunNow, at: Clock): boolean {
+  const { until } = wait;
+  if (flow.made !== true || "events" in until) return false;
+  if (countsFromNone(flow, wait, run)) return true;
+  const from = "before" in until ? until.before : until.after;
+  if (typeof from === "string" && from !== "trigger" && from !== dayOfStart(run.event)) return true;
+  const moment = until.if_past === undefined ? null : momentOf(wait, run);
+  return moment !== null && run.since !== null && hadCome(wait, moment, run.since, at.valueOf);
+}
+
 /** The step after a wait that has come; null for one still to come, or whose moment is not known. */
 function pastWait(flow: Placed, wait: Wait, run: RunNow, at: Clock): string | null {
   const { until } = wait;
@@ -239,7 +255,7 @@ function judgedBy(flow: Placed, step: Action, run: RunNow, at: Clock): Wait | un
     .toSorted((a, b) => b.at - a.at);
   if (last !== undefined) return last.wait;
   // Come to by a way out, with no time to go by at the wait before it, it is due as they came.
-  const waits = waitsBefore(flow, step.id).filter((wait) => !countsFromNone(flow, wait, run));
+  const waits = waitsBefore(flow, step.id).filter((wait) => !isNoWayHere(flow, wait, run, at));
   const before = lastCome(waits, run, at);
   if (before !== undefined) return before;
   const isOfItsOwnWrite = flow.made !== true && !isAfterCall(flow, step.id);

@@ -76,7 +76,8 @@ messages to keep to the day.
 15. **Whoever is at steps of ops' own comes to their end,** in a flow they made and after a message that goes at once,
     which is walked from as a flow is from its start. A wait from a message or call their way led round counts from when
     they first came to it, kept as a step of the run, and a message come to by a way out is due where the wait before it
-    has no time for them. A wait for a visit that a way out leads someone with none to is refused at publishing.
+    has no time for them, or its time had gone by as they started. A wait for a visit that a way out leads someone with
+    none to is refused at publishing.
 
 ## Alternatives
 
