@@ -322,3 +322,27 @@ test("approves a message's words and a call's together from where the flow is pu
     ["call", { revision: NEWER }],
   ]);
 });
+
+test("says in sight why the words before were not gone back to, though asked for from the drawer's end", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, LIVE, (on) => ({ [`POST ${AT}/words/go-back`]: takes(on, DRAFT, "superseded") }));
+  await drawerOf(page)
+    .getByRole("button", { name: /^Use the words of/ })
+    .first()
+    .click();
+  await button(page, said.history.yes).last().click();
+  await expect(page.getByRole("alert").filter({ hasText: said.discard.moved })).toBeInViewport({ ratio: 1 });
+});
+
+test("says clear of the foot why an answer was not taken out", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, LIVE, () => ({ [`PATCH ${AT}/words`]: fails(400, "invalid_request", ["flow"]) }));
+  await button(drawerOf(page), callSaid.finds.remove("Wants a fit")).click();
+  const why = page.getByRole("alert").filter({ hasText: callSaid.errors.flow });
+  await expect(why).toBeVisible();
+  const foot = await button(drawerOf(page), said.test.title).locator("..").boundingBox();
+  const line = await why.boundingBox();
+  expect((line?.y ?? Infinity) + (line?.height ?? 0)).toBeLessThanOrEqual(foot?.y ?? 0);
+});
