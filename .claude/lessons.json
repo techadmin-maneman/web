@@ -6230,17 +6230,20 @@
    ]
   },
   {
-   "id": "M557",
+   "id": "M558",
    "class": "layout",
    "triggers": [
     "ui"
    ],
    "check": "automated",
-   "text": "a table's column holds its longest words and its heading at the narrowest width that has the table, seen with a long value there (12 days overdue at 601, 640 and 700)",
-   "source": "Review round 4 on e6a6c5197",
+   "text": "every column of a table holds its longest real words, its heading and its buttons inside its own cell at every width that has the table, by mouse and touch, with a row of every kind drawn; a rule that lets words break is not enough: names and dates stay whole wherever there is room",
+   "source": "Review rounds 4 and 5 of who may be called: Due, then Who and Assigned, one column a round",
    "added": "2026-12-24",
    "ref": "e2e/ops/tasks-call-asks.e2e.ts",
-   "automate": "test"
+   "automate": "test",
+   "merged": [
+    "M557"
+   ]
   }
  ]
 }
