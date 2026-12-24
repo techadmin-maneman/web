@@ -39,7 +39,7 @@ function RewardCard({ state }: { state: Refer }) {
   const expiry = state.credits.earliest_expiry;
   const earned = state.fitted.reduce((sum, friend) => sum + friend.visits, 0);
   return (
-    <section className={styles.card} aria-labelledby="reward">
+    <section className={styles.card} data-ground="ink" aria-labelledby="reward">
       <h2 className={styles.promise} id="reward">
         {refer.promise(rewardOf(me))}
       </h2>

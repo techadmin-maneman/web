@@ -12,7 +12,7 @@
 .inkProblem {
   font-size: var(--fs-15);
   line-height: var(--lh-160);
-  color: var(--error-on-ink);
+  color: var(--status-error);
 }
 
 .ways {

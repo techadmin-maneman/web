@@ -159,7 +159,7 @@ export function ConsentStep({ flow, onClose }: StepProps) {
 function Bubble({ state, card }: { state: Refer; card: Shown }) {
   const { me } = useSession();
   return (
-    <div className={referSheet.bubble}>
+    <div className={referSheet.bubble} data-ground="card">
       <div className={styles.bubblePreview}>
         <CardPreview shown={card} />
         <div className={referSheet.bubbleText}>
@@ -177,7 +177,7 @@ function Bubble({ state, card }: { state: Refer; card: Shown }) {
 export function ShareStep({ flow, onClose }: StepProps) {
   const { shareFailed, file, message } = flow;
   return (
-    <div className={classes(referSheet.screen, referSheet.inkScreen)}>
+    <div className={classes(referSheet.screen, referSheet.inkScreen)} data-ground="ink">
       <SheetClose quiet onClose={onClose}>
         {refer.close}
       </SheetClose>
