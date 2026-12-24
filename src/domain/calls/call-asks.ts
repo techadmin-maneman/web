@@ -5,7 +5,7 @@ import { UUID } from "../attribution/conversion-upkeep.ts";
 import { stepOf } from "../flows/runs.ts";
 import type { Pass } from "../flows/pass.ts";
 import { CALL_TIMES, type CallTimes } from "../../policy/calls.ts";
-import { stepSql, visitStandsSql } from "./calls.ts";
+import { askedInVainSql, stepSql, visitStandsSql } from "./calls.ts";
 import { mayCallThemSql, mayRingSql } from "./who-may-be-called.ts";
 
 /** When the time for the call of the step `d` is over. */
@@ -40,10 +40,6 @@ const mayRingTheirsSql = (c: string): string =>
 /** That call `c` waits for a yes at `now`, an SQL value. */
 export const waitsForYesSql = (c: string, now: string): string =>
   `${isComingSql(c, now)} AND NOT ${mayRingTheirsSql(c)}`;
-
-/** That call `c` was asked about and never placed, whatever the answer was: a yes or a proof may come too late to ring on. */
-const askedInVainSql = (c: string): string =>
-  `(${c}.tries = 0 AND EXISTS (SELECT 1 FROM call_asks a WHERE a.call_id = ${c}.id))`;
 
 /** The calls due whose time, `ends`, has passed at ?1 on a number nobody may ring, or that were asked about and never placed. */
 const passedSql = (ends: string): string =>

@@ -192,12 +192,20 @@ export function dropCalls({ db, now }: Pass) {
     .run();
 }
 
-/** Gives each step that waits what its call came to. One never placed has failed: the list has no other word. */
+/** That call `c` was asked about and never placed, whatever the answer was: a yes or a proof may come too late to ring on. */
+export const askedInVainSql = (c: string): string =>
+  `(${c}.tries = 0 AND EXISTS (SELECT 1 FROM call_asks a WHERE a.call_id = ${c}.id))`;
+
+/**
+ * Gives each step that waits what its call came to. One never placed has failed, or was not called where Growth were
+ * asked about it, as they may have asked us to stop since.
+ */
 export const giveResults = (db: D1Database) =>
   db
     .prepare(
       `UPDATE flow_steps_done SET state = 'done', (result, at) =
-         (SELECT IIF(c.state = 'ended', c.result, 'failed'), c.ended_at FROM calls c WHERE c.id = flow_steps_done.made_id)
+         (SELECT CASE WHEN c.state = 'ended' THEN c.result WHEN ${askedInVainSql("c")} THEN 'not_called' ELSE 'failed' END,
+            c.ended_at FROM calls c WHERE c.id = flow_steps_done.made_id)
        WHERE state = 'waiting' AND (run_id, step) IN (SELECT w.run_id, w.step FROM flow_steps_done w
          CROSS JOIN calls c ON c.id = w.made_id WHERE w.state = 'waiting' AND c.state IN ('ended', 'dropped'))`,
     )

@@ -198,6 +198,28 @@ it("asks nobody about someone who asked us to stop meanwhile", async () => {
   expect(line.asked).toEqual([]);
 });
 
+it.each([
+  ["before a yes", false],
+  ["after one", true],
+] as const)(
+  "is not called, and never failed, where they are not to be called about their patch: %s",
+  async (_when, yes) => {
+    await minute(0);
+    if (yes) await saidYes(1);
+    // Told to Care, who tick it on their patch: messages may still go, so the flow goes on.
+    await run(
+      `INSERT INTO current_patches (id, person_id, kind, recorded_at, calls_stopped_at) VALUES ('p', ?1, 'mono', ?2, ?2)`,
+      PERSON,
+      after(1).toISOString(),
+    );
+    await minute(2);
+    await minute(3);
+    expect(line.asked).toEqual([]);
+    expect(await theCall()).toMatchObject({ state: "dropped", tries: 0 });
+    expect(await theStep()).toEqual({ state: "done", result: "not_called" });
+  },
+);
+
 it("asks again for the next number, which a yes was not for", async () => {
   await minute(0);
   await saidYes(1);
