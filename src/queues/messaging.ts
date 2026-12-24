@@ -52,6 +52,7 @@ import { MINUTE_MS } from "../lib/durations.ts";
 import { isOneOf } from "../lib/one-of.ts";
 import { MessagingMessageSchema } from "../config/pipeline.ts";
 import { runConsumer, type Settle } from "./consumer.ts";
+import { stoodAt } from "../domain/flows/once-an-evening.ts";
 import { composeOwnMessage, ownSendOf, type OwnSend } from "../domain/flows/own-sends.ts";
 import { consentOfOwn } from "../policy/own-messages.ts";
 import { composeRecallNotice } from "../domain/inventory/recall-notice.ts";
@@ -147,8 +148,8 @@ interface MessageRow {
   flow_step: string | null;
   /** What it went as, where it was sent before; null for one never sent. */
   template_version: string | null;
-  /** What the flow's run that sends it counts from, such as when its visit was; null for one no run sends. */
-  counted_from: string | null;
+  /** When its visit was to start, as the flow's run that sends it had it; null for one no run sends. */
+  visit_was: string | null;
   mobile_e164: string;
   name: string;
   /** One of our own scripts' records, or a staging test's (src/policy/staging-test-records.ts). */
@@ -182,7 +183,7 @@ async function visitContent(
 ): Promise<Content> {
   const composed = paidInApp(await composeVisitMessage(db, kind, row.subject_id, row.person_id), at.paysInApp);
   if ("skip" in composed) return composed;
-  const about = { appointmentId: row.subject_id, writtenAt: new Date(row.created_at), visitWas: row.counted_from };
+  const about = { appointmentId: row.subject_id, writtenAt: new Date(row.created_at), visitWas: row.visit_was };
   const stale = await stalenessOf({ db, kind, ...about, now: at.now });
   return "skip" in stale ? stale : { ...composed, ...stale };
 }
@@ -433,13 +434,18 @@ export async function sendMessage({
   return {};
 }
 
-/** The message with its person, as the send reads it; null for an ID no message has. */
+/**
+ * The message with its person, as the send reads it; null for an ID no message has. A run of a flow ops made counts from
+ * when what starts it was recorded, not from the visit, so its visit is read as it stood when the message was written.
+ */
 function messageRowOf(db: D1Database, messageId: string): Promise<MessageRow | null> {
   return db
     .prepare(
       `SELECT m.state, m.attempts, m.created_at, m.kind, m.subject_id, m.person_id, m.flow_run_id, m.flow_step,
-         m.template_version, r.counted_from, p.mobile_e164, p.name, p.test_record, p.erased_at
+         m.template_version, CASE WHEN f.made_at IS NULL THEN r.counted_from ELSE ${stoodAt("m.created_at")} END AS visit_was,
+         p.mobile_e164, p.name, p.test_record, p.erased_at
        FROM outbound_messages m JOIN people p ON p.id = m.person_id LEFT JOIN flow_runs r ON r.id = m.flow_run_id
+         LEFT JOIN flows f ON f.id = r.flow_id LEFT JOIN appointments a ON m.subject_kind = 'appointment' AND a.id = m.subject_id
        WHERE m.id = ?1`,
     )
     .bind(messageId)

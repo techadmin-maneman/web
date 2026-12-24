@@ -45,8 +45,8 @@ async function passedAs(id: string): Promise<string> {
 }
 
 /** A copy of one of the code's, in the same words. */
-async function copied(): Promise<string> {
-  const copy = await copyMessage(env.DB, { from: "first_check_in_v1", name: "How it goes (copy)" }, ASHA);
+async function copied(from = "first_check_in_v1"): Promise<string> {
+  const copy = await copyMessage(env.DB, { from, name: "How it goes (copy)" }, ASHA);
   if (copy.outcome !== "copied") throw new Error(copy.outcome);
   // The first goes in English alone, and a copy goes only once both languages have passed.
   await run(
@@ -341,6 +341,24 @@ describe("a visit another took the place of, in a flow that says a visit was can
     const [message = ""] = await looks();
     await replaced(TOMORROW + 2 * HOUR, 30);
     expect(await sent(message, 31)).toMatchObject({ state: "skipped", why: "its visit was called off" });
+  });
+});
+
+describe("a reminder of a visit booked days before it goes", () => {
+  it.each(["our own", "a copy of it"])("is sent, but not once the visit is moved to another day: %s", async (which) => {
+    const template = which === "our own" ? "visit_reminder_v1" : await copied("visit_reminder_v1");
+    await aFlow("ready", "visit_booked", template, "the day before");
+    const [visit, evening] = [TOMORROW + 6 * DAY, 6 * DAY];
+    await booked({ window_start: later(visit).toISOString() });
+    expect(await looks()).toEqual([]);
+    const [message = ""] = await looks(later(evening));
+    expect(await sent(message, evening + 1)).toMatchObject({ state: "sent" });
+    await run("UPDATE outbound_messages SET state = 'queued', sent_at = NULL, sending_at = NULL");
+    await moved(visit, visit + 2 * DAY, evening + 2);
+    expect(await sent(message, evening + 30)).toMatchObject({
+      state: "skipped",
+      why: "the visit moved off the day this reminder was for",
+    });
   });
 });
 
