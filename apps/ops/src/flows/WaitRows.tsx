@@ -9,7 +9,7 @@ import type { FlowStep } from "@rules/policy/flows.ts";
 import { EDITING } from "../content/common.ts";
 import { drawers as copy, editing as words } from "../content/flow-drawers.ts";
 import { steps } from "../content/flows.ts";
-import { ifPast } from "./drawer-words.ts";
+import { ifPast, skipsToNext } from "./drawer-words.ts";
 import type { Editing } from "./editing.ts";
 import { AfterRow, PickRow, type Pick } from "./EditRows.tsx";
 import { pastPick, typedOf, waitOf, type IfPast, type Unit } from "./flow-edit.ts";
@@ -116,13 +116,13 @@ const PASTS = [
   ["end", copy.leaves],
 ] as const satisfies readonly (readonly [IfPast, string])[];
 
-/** Which of the three a wait does now; none of them for one whose time past leads to steps of its own. */
+/** Which of the three a wait does now; none of them for one whose time past leads to steps of its own, or past the next wait. */
 function pastNow(flow: FlowView, step: Wait): IfPast | "other" {
   const to = otherWay(step);
   if (to === null) return "on";
   const kind = flow.definition.steps.find(({ id }) => id === to)?.kind;
   if (kind === "end") return "end";
-  return kind === "wait" ? "skip" : "other";
+  return kind === "wait" && skipsToNext(flow, step) ? "skip" : "other";
 }
 
 function PastRow({ page, step }: { page: FlowPage; step: Wait }) {

@@ -2,7 +2,15 @@
 // switched off and on, and what is added to it. Every flow, person and count is made up.
 
 import type { Locator, Page, Route } from "@playwright/test";
-import { fallAdded, fallChanged, fallRemoved, OWN, removed, waitAdded } from "../../apps/ops/src/flows/flow-edit.ts";
+import {
+  fallAdded,
+  fallChanged,
+  fallRemoved,
+  OWN,
+  removed,
+  waitAdded,
+  waitPast,
+} from "../../apps/ops/src/flows/flow-edit.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
@@ -530,6 +538,34 @@ test("offers the next wait only where everyone comes to the same one", async ({ 
     await expect(offered).toHaveText([drawers.goesStraightOn, ...skips, drawers.leaves]);
     await page.reload();
   }
+});
+
+test("names the wait a skip leads to past the next one, and offers the next one", async ({ page }) => {
+  const live = FlowDefinition.parse(OPEN.versions[0]?.definition);
+  const read = { id: OPEN.id, links: [], reminder_hour: 18 };
+  const skips = waitPast(live, "few_hours", "skip");
+  const wait = {
+    id: "nearer",
+    counted: { side: "after", moment: "visit" },
+    past: "on",
+    unit: "days",
+    many: 1,
+  } as const;
+  const definition = waitAdded({ ...read, definition: skips }, "few_hours", wait);
+  if (definition === null) throw new Error("no such edit");
+  const flow = { ...OPEN, versions: OPEN.versions.map((each) => ({ ...each, definition })) };
+  const server = await open(page, flow, (on) => ({ "POST /api/flows/{id}/draft": takes(on, drafted()) }));
+  await at(page, "few_hours").click();
+  const drawer = drawerOf(page, drawers.titles.wait);
+  await expect(drawer).toContainText(drawers.skipsTo("2 days after the demo"));
+  await button(drawer, `Change ${drawers.ifPast}`).click();
+  const past = box(drawer, drawers.ifPast);
+  await expect(past.locator("option:checked")).toHaveText(drawers.skipsTo("2 days after the demo"));
+  await past.selectOption({ label: drawers.skips });
+  await button(drawer, "Save").click();
+  await expect.poll(() => server.sent.length).toBe(1);
+  const [kept] = server.sent as { definition: { steps: { id: string; until?: { if_past?: string } }[] } }[];
+  expect(kept?.definition.steps.find(({ id }) => id === "few_hours")?.until?.if_past).toBe("nearer");
 });
 
 test("gives a row's long choices its whole line while it is changed, and leaves short ones beside the name", async ({
