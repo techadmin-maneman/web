@@ -117,6 +117,8 @@
    */
   /* Titles in Plex's semibold, at the redesign's sizes: a page's 24 px, a drawer's 18, a card's or a section's 15. */
   --title-weight: var(--weight-semibold);
+  /* Its sheets close from inside their panel, so the page behind them is as light as behind its drawers. */
+  --sheet-scrim: var(--scrim);
   /* A chip, a filter or a view, is a pill as tall as a control. */
   --toggle-radius: var(--radius-pill);
   --title1-size: var(--fs-24);
@@ -134,6 +136,10 @@
   --visit-consultation-ground: var(--console-blue-wash);
   /* A consultation and fit in one visit: the first fit's ink, on the light blue edge that sets it apart. */
   --visit-one-visit-edge: var(--console-dark-blue);
+  /* A first fit on the week's board and in its key: navy in both themes, where the day's turns light in the dark. */
+  --week-fit-ground: var(--ink);
+  --week-fit-text: var(--white);
+  --week-fit-soft: var(--ink-soft);
   /* A person's initials: a circle in Plex's semibold on the pressed grey, 30 px in a list and 52 px heading a page. */
   --initials-ground: var(--ui-pressed);
   --initials-text: var(--ui-title);

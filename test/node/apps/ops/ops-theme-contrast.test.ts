@@ -76,6 +76,9 @@ const PAIRS = [
   ["--visit-fit-text", "--visit-fit-ground"] as const,
   ["--ui-on-strong-soft", "--visit-fit-ground"] as const,
   ["--ui-on-strong-warning", "--visit-fit-ground"] as const,
+  // A first fit on the week's board, and the line beneath its name (apps/ops/src/dispatch/grid.module.css).
+  ["--week-fit-text", "--week-fit-ground"] as const,
+  ["--week-fit-soft", "--week-fit-ground"] as const,
   ["--nav-text", "--nav-ground"] as const,
   ["--nav-label", "--nav-ground"] as const,
   ["--nav-text-current", "--nav-current"] as const,
@@ -162,6 +165,18 @@ describe("the dark theme", () => {
         /data-theme|prefers-color-scheme/.test(readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "")),
       );
     expect(naming).toEqual(["apps/ops/src/styles/theme.css"]);
+  });
+
+  // White blocks would be the brightest thing on the dark week; the day's board and its key draw them light.
+  it("keeps a first fit navy on the week's board, and light on the day's", () => {
+    const grid = readFileSync("apps/ops/src/dispatch/grid.module.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const fill = (rule: RegExp) => rule.exec(grid)?.[1] ?? "";
+    const week = fill(/\n\.fit,\n\.oneVisit \{[^}]*background: var\((--[\w-]+)\)/);
+    const day = fill(/\n\.dayLegend \.fit,\n\.dayLegend \.oneVisit \{[^}]*background: var\((--[\w-]+)\)/);
+    expect(hexOf(DARK, week)).toBe(hexOf(LIGHT, week));
+    expect(hexOf(DARK, week)).toBe(hexOf(LIGHT, "--ink"));
+    expect(hexOf(DARK, day)).toBe(hexOf(DARK, "--visit-fit-ground"));
+    expect(hexOf(DARK, day)).toBe(hexOf(DARK, "--ui-text"));
   });
 
   it("turns every paper look's role to the ink's", () => {

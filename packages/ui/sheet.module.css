@@ -91,7 +91,7 @@
   }
 
   .frame::backdrop {
-    background: var(--scrim);
+    background: var(--sheet-scrim);
   }
 
   /*

@@ -173,8 +173,8 @@
 .fit,
 .oneVisit {
   border-left-color: var(--visit-fit-edge);
-  background: var(--visit-fit-ground);
-  color: var(--visit-fit-text);
+  background: var(--week-fit-ground);
+  color: var(--week-fit-text);
 }
 
 .oneVisit {
@@ -215,7 +215,7 @@
 
 .fit .what,
 .oneVisit .what {
-  color: var(--ui-on-strong-soft);
+  color: var(--week-fit-soft);
 }
 
 /* Where a proposed move would take a visit, until the client answers: the same block, dashed and unfilled. */
@@ -243,7 +243,7 @@
 
 .fit:focus-visible,
 .oneVisit:focus-visible {
-  outline-color: var(--visit-fit-text);
+  outline-color: var(--week-fit-text);
 }
 
 .dayMap {
@@ -282,6 +282,13 @@
 .dayLegend {
   margin: 0;
   border-top: var(--hairline) solid var(--ui-line);
+}
+
+/* The day's key draws a first fit in the fill the day's board does, which turns with the theme. */
+.dayLegend .fit,
+.dayLegend .oneVisit {
+  background: var(--visit-fit-ground);
+  color: var(--visit-fit-text);
 }
 
 /* The day's drives, as the board hatches them. */

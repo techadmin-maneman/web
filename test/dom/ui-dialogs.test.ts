@@ -36,7 +36,7 @@ describe("a sheet", () => {
 
   it("sits at the foot of the column, over a dark thin enough to keep the page in sight", () => {
     expect(css("sheet.module.css")).toMatch(/justify-content: flex-end/);
-    expect(css("sheet.module.css")).toMatch(/::backdrop \{\s*background: var\(--scrim\)/);
+    expect(css("sheet.module.css")).toMatch(/::backdrop \{\s*background: var\(--sheet-scrim\)/);
   });
 });
 
