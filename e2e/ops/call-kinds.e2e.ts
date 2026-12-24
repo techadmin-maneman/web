@@ -22,6 +22,8 @@ const button = (at: Page | Locator, name: string | RegExp) =>
 const drawerOf = (page: Page, name: string) => page.getByRole("dialog", { name, exact: true });
 const pencil = (page: Page, part: string) => button(page, copy.changeLabel(part));
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
+/** The keyboard is on the page's heading: what was pressed has gone. */
+const keyboardGoesOn = (page: Page) => expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 
 /** Writes one of its three texts in the drawer its pencil opens. */
 async function write(page: Page, part: string, text: string): Promise<void> {
@@ -36,6 +38,7 @@ async function approve(page: Page): Promise<void> {
   await button(page, copy.approve.button).click();
   await button(drawerOf(page, copy.approve.title), copy.approve.anyway).click();
   await expect(page.getByText(copy.approve.done, { exact: true })).toBeVisible();
+  await keyboardGoesOn(page);
 }
 
 /** Adds a kind from the list, named as no other test's is, and opens its page. */
@@ -111,19 +114,40 @@ test("goes back to the version before, as a draft, and is retired and brought ba
   await write(page, copy.texts.brief, "Tell them the offer is over.");
   await approve(page);
 
-  await button(page, new RegExp(`^${copy.history.use}: `)).click();
+  const useAgain = button(page, new RegExp(`^${copy.history.use}: `));
+  await useAgain.click();
   await button(drawerOf(page, copy.history.asks), copy.history.yes).click();
   await expect(page.getByText(copy.draft(1), { exact: true })).toBeVisible();
   await expect(page.getByText("Tell them of the offer.")).toBeVisible();
+  await expect(useAgain).toBeFocused();
+
+  await button(page, copy.more).click();
+  await button(page, copy.discard.button).click();
+  await button(page.getByRole("dialog"), copy.discard.button).click();
+  await expect(page.getByText(copy.discard.done, { exact: true })).toBeVisible();
+  await expect(button(page, copy.more)).toBeFocused();
 
   await button(page, copy.more).click();
   await button(page, copy.retire.button).click();
   await button(page.getByRole("dialog"), copy.retire.button).click();
   await expect(page.getByText(copy.status.retired, { exact: true })).toBeVisible();
   await expect(pencil(page, copy.texts.brief)).toHaveCount(0);
+  await keyboardGoesOn(page);
   await button(page, copy.restore.button).click();
   await expect(page.getByText(copy.status.retired, { exact: true })).toHaveCount(0);
   await expect(pencil(page, copy.texts.brief)).toBeVisible();
+  await keyboardGoesOn(page);
+
+  await button(page, copy.addAnswer).click();
+  const adding = drawerOf(page, copy.addAnswer);
+  await adding.getByLabel(copy.answer.name).fill("Wants the offer");
+  await button(adding, copy.addAnswer).click();
+  await expect(adding).toBeHidden();
+  await button(page, "Wants the offer").click();
+  await button(page.getByRole("dialog"), copy.remove).click();
+  await button(page.getByRole("dialog").last(), copy.remove).click();
+  await expect(button(page, "Wants the offer")).toHaveCount(0);
+  await keyboardGoesOn(page);
 });
 
 test("marks what somebody changed as it was read, and approves it once pressed again", async ({ page }) => {
@@ -157,6 +181,7 @@ test("marks what somebody changed as it was read, and approves it once pressed a
   await expect(drawer.getByRole("alert")).toContainText("Arjun Rao changed the brief");
   // Said at the drawer's top, in sight, and not only above where it was pressed.
   await expect(drawer.getByRole("alert")).toBeInViewport();
+  await expect(button(drawer, copy.approve.anyway)).toBeFocused();
   await button(drawer, copy.approve.anyway).click();
   await expect(page.getByText(copy.approve.done, { exact: true })).toBeVisible();
   expect(sent).toEqual([{ revision: DEMO_BOOKING.revision }, { revision: theirs.revision }]);

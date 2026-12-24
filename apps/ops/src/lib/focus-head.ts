@@ -1,4 +1,4 @@
-// Where the keyboard goes on a flow's page once what had it is gone: a step removed, or a button whose work is done.
+// Where the keyboard goes on a record's page once what had it is gone: a row removed, or a button whose work is done.
 
 import { focusIfLost } from "@maneman/ui/arrival";
 

@@ -35,9 +35,9 @@ import { pathOf } from "./flow-tree.ts";
 import type { FlowPage } from "./flow-view.ts";
 import { KeySelect } from "./KeySelect.tsx";
 import { countedWords } from "./step-words.ts";
+import { focusHead } from "../lib/focus-head.ts";
 import { useUnsaved } from "../lib/Unsaved.tsx";
 import { LengthBoxes } from "./WaitRows.tsx";
-import { focusHead } from "./focus-head.ts";
 import { manyIn, MOST, unitsWith, type LengthDraft } from "./wait-length.ts";
 
 interface FormProps {

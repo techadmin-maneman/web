@@ -15,6 +15,7 @@ import { changesBetween } from "@rules/policy/call-kinds.ts";
 import { useState, type ReactNode } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { PageActions } from "../frame/PageHead.tsx";
+import { focusHead } from "../lib/focus-head.ts";
 import { ApproveKind } from "./ApproveKind.tsx";
 import { newestShape } from "./came-first.ts";
 import { FlowLinks } from "./FlowLinks.tsx";
@@ -44,6 +45,7 @@ export function useKindActs(kind: Kind, onKind: (kind: Kind) => void) {
   const ask = (next: Asked | null) => {
     setCame(null);
     setAsked(next);
+    if (next === null) focusHead();
   };
   const say = (words: string) => {
     setToast(({ times }) => ({ times: times + 1, words }));
