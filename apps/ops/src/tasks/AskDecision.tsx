@@ -38,7 +38,7 @@ export function Late({ stands, me, inDrawer }: { stands: AskStands; me: string |
     );
   return (
     <span className={shared.asked}>
-      <InlineMessage tone="error" inline>
+      <InlineMessage tone="error" inline className={shared.askedWords}>
         {whyLate(stands, me, firstName)}
       </InlineMessage>
     </span>
@@ -58,7 +58,9 @@ export function AskDecision({ task, subject, me, asked, onDecided, inDrawer = fa
       else if (answer.code === "not_found") asked.onStands({ outcome: "let_go", decided_by: null });
       else setRefused(errorText(copy.errors, answer));
     });
-  const why = refused !== null && <Refusal said={refused} inline={!inDrawer} />;
+  const why = refused !== null && (
+    <Refusal said={refused} {...(inDrawer ? {} : { inline: true, className: shared.askedWords })} />
+  );
   if (inDrawer)
     return (
       <div className={shared.cardActions}>

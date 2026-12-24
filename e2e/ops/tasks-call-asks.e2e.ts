@@ -1,0 +1,242 @@
+// Whether our assistant calls a number nobody has proved, decided on Tasks: on the task's row, in its drawer, on a phone
+// and on the client's page (apps/ops/src/tasks/AskStep.tsx, docs/decisions/0447-who-may-be-called.md). Every name is
+// made up.
+
+import type { Locator, Page } from "@playwright/test";
+import { axeViolations } from "../a11y.ts";
+import { expect, test } from "../support.ts";
+import { CLIENT, fails, json } from "./fixtures.ts";
+import { asking, ASKS, DECIDE, ROHIT, ROHITS, VIKRAM, type Stands } from "./fixtures/call-asks.ts";
+import { holding } from "./fixtures/whoami.ts";
+import { detail, list, NO_ALERTS, open, row, rows } from "./tasks-fixtures.ts";
+import { openClient, openTasks } from "./clients-fixtures.ts";
+import { tasks } from "../../apps/ops/src/content.ts";
+import { callAsks as copy } from "../../apps/ops/src/content/call-asks.ts";
+import { said } from "../../apps/ops/src/content/said.ts";
+
+const KARAN = "karan.bedi@maneman.test";
+const MINE = "ops@localhost";
+
+const callOf = (within: Page | Locator, who: string) =>
+  within.getByRole("button", { name: copy.callLabel(who), exact: true });
+const dontCallOf = (within: Page | Locator, who: string) =>
+  within.getByRole("button", { name: copy.dontCallLabel(who), exact: true });
+
+/** Where a part is on the page, whole pixels. */
+async function boxOf(part: Locator) {
+  const box = await part.boundingBox();
+  if (box === null) throw new Error("not on the page");
+  return { top: Math.round(box.y), height: Math.round(box.height), width: Math.round(box.width) };
+}
+
+test("sends one yes from a row, however often it is pressed, and the task goes", async ({ page }) => {
+  let answered = (): void => undefined;
+  const until = new Promise<void>((done) => (answered = done));
+  const api = asking();
+  await open(page, ASKS, NO_ALERTS, {
+    ...api.answers,
+    [DECIDE]: api.stands({ outcome: "call", decided_by: MINE }, until),
+  });
+  const rohit = row(page, ROHIT.name);
+  await expect(rohit).toContainText(tasks.subs.call_this_number("Meta Ads"));
+  await expect(rohit).toContainText("New lead, First call");
+  await expect(callOf(rohit, ROHIT.name)).toBeVisible();
+  const before = await boxOf(rohit);
+  await callOf(rohit, ROHIT.name).dblclick();
+  await expect(callOf(rohit, ROHIT.name)).toBeDisabled();
+  await expect(dontCallOf(rohit, ROHIT.name)).toBeDisabled();
+  expect(await boxOf(rohit)).toEqual(before);
+  answered();
+  await expect(rohit).toHaveCount(0);
+  await expect(row(page, VIKRAM.name)).toBeVisible();
+  expect(api.sent).toEqual([{ decision: "call" }]);
+});
+
+test("shows in the drawer what one decides by, and sends a no from it", async ({ page }) => {
+  const api = asking();
+  await open(page, ASKS, NO_ALERTS, {
+    ...api.answers,
+    [DECIDE]: api.stands({ outcome: "dont_call", decided_by: MINE }),
+  });
+  const drawer = await detail(page, ROHIT.name);
+  const factOf = (term: string) =>
+    drawer
+      .getByRole("term")
+      .filter({ hasText: new RegExp(`^${term}$`) })
+      .locator("+ dd");
+  await expect(factOf(copy.rows.number)).toHaveText(/not proved$/);
+  await expect(factOf(copy.rows.from)).toHaveText("Meta Ads, Gurgaon hair patch");
+  await expect(factOf(copy.rows.left)).toHaveText("Today, 9:35 am, on the booking form");
+  await expect(factOf(copy.rows.pincode)).toHaveText("122002, Gurgaon");
+  await expect(factOf(copy.rows.flow).getByRole("link", { name: "New lead, First call" })).toHaveAttribute(
+    "href",
+    /\/settings\/flows\/new_lead#first_call$/,
+  );
+  await expect(drawer.getByText("Would you like a free demo at home?")).toBeVisible();
+  await drawer.getByText(said.languages.hi, { exact: true }).click();
+  await expect(drawer.locator("[lang=hi]")).toContainText("घर पर मुफ़्त डेमो");
+  expect(await axeViolations(page)).toEqual([]);
+  await drawer.getByRole("button", { name: copy.dontCall, exact: true }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(row(page, ROHIT.name)).toHaveCount(0);
+  expect(api.sent).toEqual([{ decision: "dont_call" }]);
+});
+
+test("says who decided first and what, where the two were, and moves no other row", async ({ page }) => {
+  const api = asking();
+  await open(page, ASKS, NO_ALERTS, {
+    ...api.answers,
+    [DECIDE]: api.stands({ outcome: "dont_call", decided_by: KARAN }),
+  });
+  const rohit = row(page, ROHIT.name);
+  const vikram = row(page, VIKRAM.name);
+  await expect(callOf(vikram, VIKRAM.name)).toBeVisible();
+  const before = [await boxOf(rohit), await boxOf(vikram)];
+  await callOf(rohit, ROHIT.name).click();
+  await expect(rohit).toContainText(copy.first("Karan", "dont_call"));
+  await expect(callOf(rohit, ROHIT.name)).toHaveCount(0);
+  await expect(dontCallOf(rohit, ROHIT.name)).toHaveCount(0);
+  expect([await boxOf(rohit), await boxOf(vikram)]).toEqual(before);
+  // Opened after, it says so in full, with nothing left to do with it.
+  const drawer = await detail(page, ROHIT.name);
+  await expect(drawer.getByRole("status")).toHaveText(copy.first("Karan Bedi", "dont_call"));
+  await expect(drawer.getByRole("button", { name: copy.call, exact: true })).toHaveCount(0);
+  await expect(drawer.getByRole("button", { name: tasks.owner.give })).toHaveCount(0);
+});
+
+const OVER: readonly { reply: Stands | "not_found"; words: string }[] = [
+  { reply: { outcome: "proved", decided_by: null }, words: copy.ended.proved },
+  { reply: { outcome: "stopped", decided_by: null }, words: copy.ended.stopped },
+  { reply: { outcome: "passed", decided_by: null }, words: copy.ended.passed },
+  { reply: { outcome: "let_go", decided_by: null }, words: copy.ended.let_go },
+  { reply: "not_found", words: copy.ended.let_go },
+  { reply: { outcome: "call", decided_by: MINE }, words: copy.first(copy.you, "call") },
+];
+
+for (const { reply, words } of OVER) {
+  const how = reply === "not_found" ? reply : reply.outcome;
+  test(`says why nothing was left to decide: ${how}`, async ({ page }) => {
+    const api = asking();
+    await open(page, ASKS, NO_ALERTS, { ...api.answers, [DECIDE]: api.stands(reply) });
+    const before = await boxOf(row(page, ROHIT.name));
+    const drawer = await detail(page, ROHIT.name);
+    await drawer.getByRole("button", { name: copy.dontCall, exact: true }).click();
+    await expect(drawer.getByRole("status")).toHaveText(words);
+    await expect(drawer.getByRole("button", { name: copy.dontCall, exact: true })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(drawer).toHaveCount(0);
+    await expect(row(page, ROHIT.name)).toContainText(words);
+    expect(await boxOf(row(page, ROHIT.name))).toEqual(before);
+  });
+}
+
+test("keeps both answers after one that did not get through, and says so", async ({ page }) => {
+  const api = asking();
+  let cut = true;
+  await open(page, ASKS, NO_ALERTS, {
+    ...api.answers,
+    [DECIDE]: (route) =>
+      cut ? route.abort("connectionreset") : api.stands({ outcome: "call", decided_by: MINE })(route),
+  });
+  const rohit = row(page, ROHIT.name);
+  const before = await boxOf(rohit);
+  await callOf(rohit, ROHIT.name).click();
+  await expect(rohit.getByRole("alert")).toHaveText(copy.errors.unknown);
+  await expect(callOf(rohit, ROHIT.name)).toBeEnabled();
+  expect(await boxOf(rohit)).toEqual(before);
+  cut = false;
+  await callOf(rohit, ROHIT.name).click();
+  await expect(rohit).toHaveCount(0);
+});
+
+test("leaves the task to try again where the server fails", async ({ page }) => {
+  await open(page, ASKS, NO_ALERTS, { ...asking().answers, [DECIDE]: fails(500, "internal_error") });
+  const drawer = await detail(page, ROHIT.name);
+  await drawer.getByRole("button", { name: copy.call, exact: true }).click();
+  await expect(drawer.getByRole("alert")).toHaveText(copy.errors.unknown);
+  await expect(drawer.getByRole("button", { name: copy.call, exact: true })).toBeEnabled();
+});
+
+test("gives no answer to one who only sees it", async ({ page }) => {
+  await open(page, ASKS, NO_ALERTS, { ...asking().answers, "GET /api/whoami": holding("viewer") });
+  await expect(rows(page)).toHaveCount(2);
+  const drawer = await detail(page, ROHIT.name);
+  await expect(drawer.getByText(copy.says)).toBeVisible();
+  await expect(drawer.getByRole("button", { name: copy.call, exact: true })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(callOf(list(page), ROHIT.name)).toHaveCount(0);
+  await expect(dontCallOf(list(page), ROHIT.name)).toHaveCount(0);
+});
+
+test("is decided on a phone beneath the words, by a finger, with the row as tall after", async ({ page }) => {
+  const api = asking();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const listed = page.getByRole("listitem").filter({ hasText: ROHIT.name });
+  await open(page, ASKS, NO_ALERTS, {
+    ...api.answers,
+    [DECIDE]: api.stands({ outcome: "call", decided_by: KARAN }),
+  });
+  await expect(listed).toContainText(`${ROHIT.name} · ${tasks.subs.call_this_number("Meta Ads")}`);
+  for (const button of [callOf(listed, ROHIT.name), dontCallOf(listed, ROHIT.name)]) {
+    const { height, width } = await boxOf(button);
+    expect(Math.min(height, width)).toBeGreaterThanOrEqual(44);
+  }
+  const before = await boxOf(listed);
+  await dontCallOf(listed, ROHIT.name).click();
+  await expect(listed).toContainText(copy.first("Karan", "call"));
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await boxOf(listed)).toEqual(before);
+});
+
+test("leaves both answers where they were on a phone after a refusal", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, ASKS, NO_ALERTS, { ...asking().answers, [DECIDE]: fails(500, "internal_error") });
+  const listed = page.getByRole("listitem").filter({ hasText: ROHIT.name });
+  const places = async () => [
+    await listed.boundingBox(),
+    await callOf(listed, ROHIT.name).boundingBox(),
+    await dontCallOf(listed, ROHIT.name).boundingBox(),
+  ];
+  await expect(callOf(listed, ROHIT.name)).toBeVisible();
+  const before = await places();
+  await callOf(listed, ROHIT.name).click();
+  await expect(listed.getByRole("alert")).toHaveText(copy.errors.unknown);
+  expect(await places()).toEqual(before);
+});
+
+test("is decided on the client's own page", async ({ page }) => {
+  const group = ASKS.groups[0];
+  const board = {
+    ...ASKS,
+    groups: group === undefined ? [] : [{ ...group, count: 1, tasks: group.tasks.slice(0, 1) }],
+  };
+  const api = asking({ board });
+  await openClient(page, `/clients/${CLIENT.id}/visits`, {
+    ...api.answers,
+    "GET /api/alerts": json(NO_ALERTS),
+    [DECIDE]: api.stands({ outcome: "call", decided_by: MINE }),
+  });
+  await callOf(openTasks(page), CLIENT.name).click();
+  await expect(openTasks(page)).toHaveCount(0);
+  expect(api.sent).toEqual([{ decision: "call" }]);
+});
+
+test("reads a dash for what was never kept of them, and one language with nothing to switch", async ({ page }) => {
+  const ask = {
+    ...ROHITS,
+    ...{ campaign: null, left: null, pincode: null, city: null, loss_extent: null },
+    says: { en: ROHITS.says.en, hi: null },
+  };
+  await open(page, ASKS, NO_ALERTS, asking({ ask }).answers);
+  const drawer = await detail(page, ROHIT.name);
+  await expect(drawer.getByText("Would you like a free demo at home?")).toBeVisible();
+  await expect(drawer.getByText(said.languages.hi, { exact: true })).toHaveCount(0);
+  await expect(drawer.getByText("Meta Ads", { exact: true })).toBeVisible();
+  for (const term of [copy.rows.left, copy.rows.pincode, copy.rows.hairLoss])
+    await expect(
+      drawer
+        .getByRole("term")
+        .filter({ hasText: new RegExp(`^${term}$`) })
+        .locator("+ dd"),
+    ).toContainText("—");
+});

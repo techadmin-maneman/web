@@ -49,16 +49,27 @@
    the buttons either way, so no row below moves. */
 .asked {
   display: inline-flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--sp-8);
+}
+
+/* Its words, two lines of them within the table's row: at the table's own leading, and into the room a cell without a
+   button keeps above and below. */
+.askedWords {
+  margin-block: calc(-1 * var(--sp-4));
+  line-height: var(--lh-115);
 }
 
 @media (max-width: 760px), (pointer: coarse) {
   .asked {
     justify-content: flex-start;
     min-height: var(--tap);
+  }
+
+  /* After the buttons, which stay where they were pressed. */
+  .askedWords {
+    order: 1;
   }
 }
 
