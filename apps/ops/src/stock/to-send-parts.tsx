@@ -14,7 +14,8 @@ import { stockTransit } from "../content/stock-transit.ts";
 import type { Access } from "../lib/access.ts";
 import { staffName } from "../lib/who.ts";
 import { skuOf } from "./holdings.ts";
-import { comesTooLate, daysTo, isLate, waits, type Move } from "./to-send.ts";
+import { mayRecordAt } from "./StockForm.tsx";
+import { comesTooLate, daysTo, isLate, isPlaced, waits, type Move } from "./to-send.ts";
 import styles from "./to-send.module.css";
 
 /** What each row reads of the page, and what its buttons do. */
@@ -129,11 +130,9 @@ interface Way {
 }
 
 function orderWay(order: NonNullable<Move["order"]>, late: boolean, today: string): Way {
-  if (order.expected_on === null) {
-    return order.state === "drafted"
-      ? { said: copy.draft, under: staffName(order.drafted_by) }
-      : { said: copy.ordered, under: null };
-  }
+  if (order.state === "drafted") return { said: copy.draft, under: staffName(order.drafted_by) };
+  if (!isPlaced(order)) return { said: copy.approved, under: null };
+  if (order.expected_on === null) return { said: copy.ordered, under: null };
   const due = copy.due(order.expected_on);
   return late ? { said: copy.late(-daysTo(order.expected_on, today)), under: due } : { said: due, under: null };
 }
@@ -165,15 +164,25 @@ export type Act =
   | { readonly words: string; readonly to: string }
   | { readonly words: string; readonly label: string; readonly icon: string; readonly press: () => void };
 
+/** A place their role records stock at: a transfer is received where it goes, and sent back from where it left. */
+const records = (stock: Stock, place: Move["from"]): boolean => place !== null && mayRecordAt(stock, place.id);
+
 /** What they may do with one: receive it or send it back, or open its order; for an item no supplier lists, Suppliers. */
 export function actsOf(list: Listing, move: Move): readonly Act[] {
   if (!mayAct(list)) return [];
-  if (move.order !== null) return [{ words: copy.openOrder, to: rowPath("/purchasing", "order", move.order.id) }];
-  if (move.kind === "order" && move.supplier === null) return [{ words: copy.suppliers, to: "/suppliers" }];
+  const { mayCall } = list;
+  if (move.order !== null) {
+    return mayCall("GET /api/purchase-orders")
+      ? [{ words: copy.openOrder, to: rowPath("/purchasing", "order", move.order.id) }]
+      : [];
+  }
+  if (move.kind === "order" && move.supplier === null) {
+    return mayCall("GET /api/suppliers") ? [{ words: copy.suppliers, to: "/suppliers" }] : [];
+  }
   if (move.sent === null) return [];
   const what = itemName(list.stock, move.consumable_code);
   const acts: Act[] = [];
-  if (list.mayCall("POST /api/stock/transfers/{id}/receive")) {
+  if (mayCall("POST /api/stock/transfers/{id}/receive") && records(list.stock, move.to)) {
     acts.push({
       words: stockTransit.receive,
       label: stockTransit.receiveLabel(what, reaches(move)),
@@ -183,7 +192,7 @@ export function actsOf(list: Listing, move: Move): readonly Act[] {
       },
     });
   }
-  if (list.mayCall("POST /api/stock/transfers/{id}/send-back")) {
+  if (mayCall("POST /api/stock/transfers/{id}/send-back") && records(list.stock, move.from)) {
     acts.push({
       words: stockTransit.sendBack,
       label: stockTransit.sendBackLabel(what, leaves(move)),

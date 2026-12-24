@@ -13,7 +13,7 @@ import { RowButton } from "@maneman/ui/Button";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { ACTIONS, CellDetail, FIGURE, givesWay, RowActions, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, TableEnd } from "@maneman/ui/TableTools";
-import { useLoad } from "@maneman/ui/useLoad";
+import { dataChanged, useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useTableView } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -288,8 +288,11 @@ export function ToSend(props: {
   const [failure, setFailure] = useState<Failure | null>(null);
   const [, once] = useOneAtATime();
   const transfer = stock.in_transit.find((each) => each.id === receiving);
-  // The row goes, its buttons with it: the keyboard goes on to the title.
-  const onChanged = (next: Stock) => {
+  /** The transfers received or sent back here: each row goes with its answer, not with the list's next read. */
+  const [settled, setSettled] = useState<ReadonlySet<string>>(new Set());
+  // The row's buttons go with it: the keyboard goes on to the title.
+  const onSettled = (id: string, next: Stock) => {
+    setSettled((was) => new Set([...was, id]));
     props.onChanged(next);
     goOnFrom(() => heading.current);
   };
@@ -297,7 +300,7 @@ export function ToSend(props: {
     once(async () => {
       setFailure(null);
       const answer = await stockApi.sendBack(id);
-      if (answer.ok) onChanged(answer.body);
+      if (answer.ok) onSettled(id, answer.body);
       else setFailure({ code: answer.code, fields: answer.fields });
     });
   const list: Listing = {
@@ -310,7 +313,14 @@ export function ToSend(props: {
       if (sent !== null) void sendBack(sent.transfer_id);
     },
   };
-  const counts = loaded.state === "loaded" ? copy.counts(countsOf(loaded.value.moves)) : "";
+  const moves =
+    loaded.state === "loaded" ? loaded.value.moves.filter(({ sent }) => !settled.has(sent?.transfer_id ?? "")) : [];
+  const counts = copy.counts(countsOf(moves));
+  // The tab's count is a read of its own, and may have failed with this one.
+  const readAgain = () => {
+    retry();
+    dataChanged();
+  };
   return (
     <Panel
       titleId="stock-to-send"
@@ -320,8 +330,8 @@ export function ToSend(props: {
     >
       {failure !== null && <Refusal className={form.error} said={errorText(stockTransit.errors, failure)} />}
       {loaded.state === "loading" && <PanelLoading />}
-      {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-      {loaded.state === "loaded" && <Listed list={list} value={loaded.value} />}
+      {loaded.state === "failed" && <PanelFailed onRetry={readAgain} requestId={loaded.requestId} />}
+      {loaded.state === "loaded" && <Listed list={list} value={{ ...loaded.value, moves }} />}
       {transfer !== undefined && (
         <Suspense fallback={null}>
           <ReceivingDrawer
@@ -331,7 +341,7 @@ export function ToSend(props: {
             onDone={(next) => {
               setReceiving(null);
               if (next === null) return;
-              onChanged(next);
+              onSettled(transfer.id, next);
               props.onSaid(stockTransit.received);
             }}
           />

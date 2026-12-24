@@ -56,6 +56,7 @@ export const stockToSend = {
   sentOn: (day: string): string => keptWhole(`Sent ${shortDate(day)}`),
   sentAgo: (days: number): string => keptWhole(`Sent ${several(days, "day")} ago`),
   draft: "Draft order",
+  approved: "Approved",
   ordered: "Ordered",
   due: (day: string): string => keptWhole(`Due ${shortDate(day)}`),
   late: (days: number): string => keptWhole(`${several(days, "day")} late`),

@@ -1,7 +1,7 @@
 // Stock's first tab, "To send" (docs/decisions/0451-what-to-send-or-order.md): what the visits booked need sent or
 // ordered, an item at a time; what is on its way received or sent back; and its cards where a table has no room.
 
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fails, json } from "./fixtures.ts";
@@ -24,19 +24,24 @@ const itemRow = (page: Page, name: string) =>
 const rowTo = (page: Page, ...holds: string[]) =>
   holds.reduce((found, hasText) => found.filter({ hasText }), rows(page));
 
+const WAREHOUSE = "National warehouse";
+
+/** Someone who may make some calls alone. */
+const mayCall = (may: (call: string) => boolean) =>
+  json({
+    signed_in_as: "ops@localhost",
+    sign_out: null,
+    staff: {
+      enforced: true,
+      listed: true,
+      roles: rolesOf([{ department: "operations", level: "view", geography: "national", place: null }]),
+      may_call: Object.keys(ROUTE_NEEDS).filter(may),
+    },
+    cities: ["Gurgaon"],
+    every_city: true,
+  });
 /** Someone who may look at Stock and change nothing in it. */
-const LOOKS_ONLY = json({
-  signed_in_as: "ops@localhost",
-  sign_out: null,
-  staff: {
-    enforced: true,
-    listed: true,
-    roles: rolesOf([{ department: "operations", level: "view", geography: "national", place: null }]),
-    may_call: Object.keys(ROUTE_NEEDS).filter((call) => call.startsWith("GET ")),
-  },
-  cities: ["Gurgaon"],
-  every_city: true,
-});
+const LOOKS_ONLY = mayCall((call) => call.startsWith("GET "));
 
 test("is what Stock opens on, its tab counting what still waits, the item with no supplier included", async ({
   page,
@@ -97,20 +102,93 @@ test("says what is late, what an order takes, and what no supplier lists", async
   );
 });
 
-test("receives a transfer from its row, and sends one back", async ({ page }) => {
-  const received = { ...SHORT_STOCK, in_transit: SHORT_STOCK.in_transit.filter(({ id }) => id !== LATE_TRANSFER) };
-  await openToSend(page, {
-    [`POST /api/stock/transfers/${LATE_TRANSFER}/receive`]: json(received),
-    "POST /api/stock/transfers/{id}/send-back": json(SHORT_STOCK),
+/** The list with the late transfer settled, read later than the write's answer, as a slow line gives it. */
+const settledLater = (settled: () => boolean) => {
+  const without = { ...TO_SEND, moves: TO_SEND.moves.filter(({ sent }) => sent?.transfer_id !== LATE_TRANSFER) };
+  return async (route: Route) => {
+    if (!settled()) return json(TO_SEND)(route);
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    return json(without)(route);
+  };
+};
+const WITHOUT_LATE = {
+  ...SHORT_STOCK,
+  in_transit: SHORT_STOCK.in_transit.filter(({ id }) => id !== LATE_TRANSFER),
+};
+
+for (const act of ["receive", "send-back"] as const) {
+  test(`${act}: the row goes with the answer, once, and the keyboard goes on to the title`, async ({ page }) => {
+    let sent = 0;
+    await openToSend(page, {
+      "GET /api/stock/to-send": settledLater(() => sent > 0),
+      [`POST /api/stock/transfers/${LATE_TRANSFER}/${act}`]: (route: Route) => {
+        sent += 1;
+        return json(WITHOUT_LATE)(route);
+      },
+    });
+    const late = rowTo(page, "Has 3 of 20 strips needed");
+    if (act === "receive") {
+      const what = stockTransit.receiveLabel("Tape strips", "Rohit Sinha");
+      await late.getByRole("button", { name: what }).click();
+      const drawer = page.getByRole("dialog", { name: what });
+      const asked = posted(page, `/${LATE_TRANSFER}/receive`);
+      await drawer.getByRole("button", { name: stockTransit.confirm }).click();
+      expect((await asked).postDataJSON()).toEqual({ received: 20 });
+      await expect(page.getByRole("status").filter({ hasText: stockTransit.received })).toBeVisible();
+    } else {
+      await late.getByRole("button", { name: stockTransit.sendBackLabel("Tape strips", WAREHOUSE) }).click();
+    }
+    // Well before the list is read again.
+    await expect(late).toHaveCount(0, { timeout: 1000 });
+    await expect(panel(page).getByRole("heading", { name: copy.title })).toBeFocused();
+    await expect(panel(page)).toContainText(copy.counts({ transfer: 13, order: 3, unlisted: 1, way: 2 }));
+    expect(sent).toBe(1);
   });
-  const what = stockTransit.receiveLabel("Tape strips", "Rohit Sinha");
-  await panel(page).getByRole("button", { name: what }).click();
-  const drawer = page.getByRole("dialog", { name: what });
-  const sent = posted(page, `/api/stock/transfers/${LATE_TRANSFER}/receive`);
-  await drawer.getByRole("button", { name: stockTransit.confirm }).click();
-  expect((await sent).postDataJSON()).toEqual({ received: 20 });
-  await expect(drawer).toHaveCount(0);
-  await expect(page.getByRole("status").filter({ hasText: stockTransit.received })).toBeVisible();
+}
+
+test("offers a transfer to those who record at its ends alone, and Suppliers to those who may open it", async ({
+  page,
+}) => {
+  const receive = panel(page).getByRole("button", { name: stockTransit.receiveLabel("Tape strips", "Rohit Sinha") });
+  const back = panel(page).getByRole("button", { name: stockTransit.sendBackLabel("Tape strips", WAREHOUSE) });
+  const suppliers = panel(page).getByRole("link", { name: copy.suppliers });
+  const inTheirPlaces = (call: string) => call !== "GET /api/suppliers";
+  for (const [places, received, sentBack] of [
+    [["gurgaon"], 0, 0],
+    [["rohit"], 1, 0],
+    [["central"], 0, 1],
+  ] as const) {
+    await openToSend(page, {
+      "GET /api/whoami": mayCall(inTheirPlaces),
+      "GET /api/stock": json({ ...SHORT_STOCK, recordable_places: [...places] }),
+    });
+    await expect(itemRow(page, "Knot sealer")).toBeVisible();
+    await expect(receive).toHaveCount(received);
+    await expect(back).toHaveCount(sentBack);
+    await expect(suppliers).toHaveCount(0);
+  }
+});
+
+test("says an order not sent yet is a draft or approved, never due or late", async ({ page }) => {
+  const ordered = TO_SEND.moves.find(({ order }) => order !== null);
+  const order = ordered?.order ?? null;
+  if (ordered === undefined || order === null) throw new Error("the fake has no order");
+  const standing = (code: string, state: typeof order.state) => ({
+    ...ordered,
+    id: code,
+    consumable_code: code,
+    order: { ...order, state },
+  });
+  await openToSend(page, {
+    "GET /api/stock/to-send": json({
+      ...TO_SEND,
+      moves: [standing("primer", "drafted"), standing("knot", "approved")],
+    }),
+  });
+  const draft = itemRow(page, "Skin primer");
+  await expect(draft).toContainText(`${copy.draft}Asha Menon`);
+  await expect(itemRow(page, "Knot sealer")).toContainText(copy.approved);
+  await expect(panel(page)).not.toContainText(/late|Due/);
 });
 
 test("says why a transfer could not be sent back", async ({ page }) => {
@@ -118,7 +196,7 @@ test("says why a transfer could not be sent back", async ({ page }) => {
     [`POST /api/stock/transfers/${LATE_TRANSFER}/send-back`]: fails(409, "transfer_settled"),
   });
   await panel(page)
-    .getByRole("button", { name: stockTransit.sendBackLabel("Tape strips", "National warehouse") })
+    .getByRole("button", { name: stockTransit.sendBackLabel("Tape strips", WAREHOUSE) })
     .click();
   await expect(page.getByText(stockTransit.errors.transfer_settled).first()).toBeVisible();
 });
@@ -145,11 +223,18 @@ test("narrows to a city, to what is on its way, or to the words typed", async ({
   await expect(bar).toContainText(tables.none);
 });
 
-test("says when there is nothing to send, and offers a list that did not load again", async ({ page }) => {
+test("says when there is nothing to send, and still names the fits no hair patch is known for", async ({ page }) => {
+  await openToSend(page, {
+    "GET /api/stock/to-send": json({ ...NOTHING_TO_SEND, unmatched: TO_SEND.unmatched }),
+  });
+  await expect(panel(page)).toContainText(copy.none(28));
+  await expect(panel(page).getByRole("link", { name: copy.unmatched.no_profile })).toBeVisible();
+});
+
+test("offers a list that did not load again, the tab's count with it", async ({ page }) => {
   let down = true;
   await openToSend(page, {
-    "GET /api/stock/to-send": (route) =>
-      down ? fails(503, "unavailable")(route) : json({ ...NOTHING_TO_SEND, unmatched: TO_SEND.unmatched })(route),
+    "GET /api/stock/to-send": (route) => (down ? fails(503, "unavailable") : json(TO_SEND))(route),
   });
   const again = panel(page).getByRole("button", { name: states.retry });
   await expect(again).toBeVisible();
@@ -158,8 +243,8 @@ test("says when there is nothing to send, and offers a list that did not load ag
   );
   down = false;
   await again.click();
-  await expect(panel(page)).toContainText(copy.none(28));
-  await expect(panel(page).getByRole("link", { name: copy.unmatched.no_profile })).toBeVisible();
+  await expect(itemRow(page, "Solvent")).toBeVisible();
+  await expect(viewTabs(page).getByRole("link", { name: stock.views.names["to-send"] })).toContainText("17");
 });
 
 test("holds the page still as the tab's count arrives", async ({ page }) => {

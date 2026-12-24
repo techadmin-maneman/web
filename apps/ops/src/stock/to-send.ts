@@ -25,9 +25,14 @@ export function countsOf(moves: readonly Move[]) {
   };
 }
 
-/** An order due before today; a transfer sent before today, whose day has come. `sentOn` is the India day it was sent. */
+/** Whether an order is with its supplier: one not sent yet is neither due nor late. */
+export const isPlaced = ({ state }: NonNullable<Move["order"]>): boolean =>
+  state === "sent" || state === "part_received";
+
+/** An order with its supplier, due before today; a transfer sent before today, whose day has come. `sentOn` is the India day it was sent. */
 export function isLate(move: Move, sentOn: string | null, today: string): boolean {
-  if (move.order !== null) return move.order.expected_on !== null && move.order.expected_on < today;
+  const { order } = move;
+  if (order !== null) return isPlaced(order) && order.expected_on !== null && order.expected_on < today;
   return sentOn !== null && sentOn < today && move.needed_on !== null && move.needed_on <= today;
 }
 

@@ -59,6 +59,11 @@ describe("what is late", () => {
   });
 
   it("is an order whose supplier takes longer than there is", () => {
+    const unsent = (state: "drafted" | "approved") => {
+      const late = order("2031-03-09");
+      return isLate({ ...late, order: late.order && { ...late.order, state } }, null, TODAY);
+    };
+    expect([unsent("drafted"), unsent("approved")]).toEqual([false, false]);
     const takes = (lead_days: number) => comesTooLate(move({ lead_days, needed_on: "2031-03-20" }), TODAY);
     expect([takes(10), takes(11)]).toEqual([false, true]);
   });

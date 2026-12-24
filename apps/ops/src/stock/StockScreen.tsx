@@ -1,7 +1,8 @@
 // Stock (docs/decisions/0087-consumables-and-stock.md, 0155-the-stock-place-tree.md), a view at a time: what to send or
-// order for the visits booked (docs/decisions/0451-what-to-send-or-order.md), what each place holds of each item and which is low, what expires, the movements, the labels and, for national managers,
-// the places. A place holds the sum of its movements; a job's use comes out of its technician's kit. Low raises one
-// alert (src/domain/inventory/stock.ts), so Tasks has no group for it.
+// order for the visits booked (docs/decisions/0451-what-to-send-or-order.md), what each place holds of each item and
+// which is low, what expires, the movements, the labels and, for national managers, the places. A place holds the sum
+// of its movements; a job's use comes out of its technician's kit. Low raises one alert (src/domain/inventory/stock.ts),
+// so Tasks has no group for it.
 
 import { Toast } from "@maneman/ui/Toast";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
