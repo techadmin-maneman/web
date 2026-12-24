@@ -187,6 +187,7 @@
 
 .mark {
   flex: 0 0 var(--sp-4);
+  border-radius: var(--radius-pill);
   background: var(--ui-tint);
 }
 
