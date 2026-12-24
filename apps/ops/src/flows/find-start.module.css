@@ -1,0 +1,4 @@
+/* The box that finds what starts a flow (./FindStart.tsx), as wide as the form's others. */
+.find {
+  --search-width: 100%;
+}

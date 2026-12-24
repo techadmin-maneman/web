@@ -1,0 +1,67 @@
+// The box that finds what starts a flow: every start under its group's name, with the flows that have it already.
+
+import type { FieldControl } from "@maneman/ui/Field";
+import { SearchMenu, type SearchGroup } from "@maneman/ui/SearchMenu";
+import type { StartEvent } from "@rules/policy/flow-starts.ts";
+import { startWords as copy } from "../content/flow-making.ts";
+import styles from "./find-start.module.css";
+import type { FlowSummary } from "./flows-api.ts";
+import { START_GROUPS, startedBy, startName } from "./starts.ts";
+
+/** What the box holds, and the start chosen from it: none while one is being typed. */
+export interface StartDraft {
+  readonly text: string;
+  readonly event: StartEvent | null;
+}
+
+export const NO_START: StartDraft = { text: "", event: null };
+export const startChosen = (event: StartEvent): StartDraft => ({ text: startName(event), event });
+
+const GROUPS = Object.keys(START_GROUPS) as (keyof typeof START_GROUPS)[];
+
+function haveIt(flows: readonly FlowSummary[], event: StartEvent): string | undefined {
+  const [first, ...others] = startedBy(flows, event);
+  return others.length === 0 ? first?.name : copy.flows(others.length + 1);
+}
+
+interface Props {
+  readonly control: FieldControl;
+  readonly draft: StartDraft;
+  readonly onDraft: (next: StartDraft) => void;
+  readonly flows: readonly FlowSummary[];
+  /** The starts the flow has already, which are not offered again. */
+  readonly taken?: readonly StartEvent[];
+}
+
+export function FindStart({ control, draft, onDraft, flows, taken = [] }: Props) {
+  const sought = draft.text.trim().toLowerCase();
+  const groups: SearchGroup[] = GROUPS.map((group) => ({
+    key: group,
+    name: copy.groups[group],
+    results: START_GROUPS[group]
+      .filter((event) => !taken.includes(event) && startName(event).toLowerCase().includes(sought))
+      .map((event) => ({
+        key: event,
+        label: startName(event),
+        detail: haveIt(flows, event),
+        onChoose: () => {
+          onDraft(startChosen(event));
+        },
+      })),
+  }));
+  return (
+    <SearchMenu
+      label={copy.find}
+      value={draft.text}
+      onChange={(text) => {
+        onDraft({ text, event: null });
+      }}
+      groups={groups}
+      none={copy.none}
+      inPlace
+      {...(draft.event === null ? {} : { open: false })}
+      control={control}
+      className={styles.find}
+    />
+  );
+}

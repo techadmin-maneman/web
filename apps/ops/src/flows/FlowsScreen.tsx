@@ -1,7 +1,9 @@
 // Settings · Care · Flows: every flow of messages and calls to clients, with what starts it and who is in it now
 // (docs/decisions/0436-flows-as-data.md).
 
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
+import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Notice } from "@maneman/ui/Notice";
@@ -13,10 +15,14 @@ import { textLinkLook } from "@maneman/ui/TextLink";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { dotted } from "@maneman/web-kit/kept-whole";
+import { making } from "../content/flow-making.ts";
 import { flows as copy, steps } from "../content/flows.ts";
+import { PageActions } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
+import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { flowPath } from "../route.ts";
+import { AddFlow } from "./AddFlow.tsx";
 import { flowsApi, type FlowSummary } from "./flows-api.ts";
 import styles from "./flows-screen.module.css";
 import { startsWords } from "./step-words.ts";
@@ -110,6 +116,7 @@ export function FlowsScreen() {
   const flows = valueOfLoad(loaded)?.flows ?? [];
   const view = useTableView(flows, COLUMNS, { search: (flow) => `${flow.name} ${startsWords(flow)}` });
   const phone = useIsPhone();
+  const mayAdd = useAccess().mayCall("POST /api/flows");
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   return (
@@ -127,6 +134,13 @@ export function FlowsScreen() {
         {view.shown.length > 0 && (phone ? <FlowRows view={view} /> : <FlowTable view={view} />)}
         <TableEnd view={view} />
       </Panel>
+      {mayAdd && (
+        <PageActions>
+          <DrawerButton icon={ACTION_ICONS.plus} primary label={making.add}>
+            {(close) => <AddFlow flows={flows} onCancel={close} />}
+          </DrawerButton>
+        </PageActions>
+      )}
     </>
   );
 }

@@ -13,13 +13,14 @@ import { flowPage as copy, flows } from "../content/flows.ts";
 import { useRecordHead, useRecordTitle } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useIsPhone } from "../lib/media.ts";
-import { settingsPath } from "../route.ts";
+import { flowPath, settingsPath } from "../route.ts";
 import { AddDrawer } from "./AddDrawer.tsx";
 import { addsIn, type Adding, type AddKind } from "./adding.ts";
 import { FlowActions } from "./FlowActions.tsx";
 import { FlowCanvas } from "./FlowCanvas.tsx";
 import { FlowRows } from "./FlowRows.tsx";
 import type { Editing } from "./editing.ts";
+import { JustMade } from "./JustMade.tsx";
 import { foldable, foldedAtFirst, pathsAround, treeOf } from "./flow-tree.ts";
 import { viewOf, type Chosen, type Flow, type FlowPage, type FlowView, type Shown } from "./flow-view.ts";
 import { flowsApi } from "./flows-api.ts";
@@ -184,6 +185,7 @@ function FlowRecord({ flow, reread }: { flow: Flow; reread: () => Promise<void> 
   return (
     <div className={styles.page}>
       <FlowActions flow={flow} reread={reread} />
+      <JustMade path={flowPath(flow.id)} />
       {view.isOutOfOrder && <Notice tone="warning">{orderWords(view)}</Notice>}
       {hasDraft && <Segmented label={words.version} options={SHOWN} value={asked} onChange={setAsked} />}
       <Steps flow={view} editing={editing} />

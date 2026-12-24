@@ -12,7 +12,7 @@ type Audience = Exclude<Extract<FlowDefinition["only_for"][number], string>, Flo
 /** What starts a flow, said after "Starts when". */
 export const EVENTS: Readonly<Record<FlowEvent, string>> = {
   number_left: "someone leaves their number",
-  messaged_us: "someone messages us on WhatsApp",
+  messaged_us: "someone new messages us on WhatsApp",
   tryon_done: "a try-on is done",
   area_not_served: "someone asks for an area we don’t serve",
   area_opened: "an area opens",
@@ -75,7 +75,7 @@ export const OFTEN: Readonly<Record<FlowDefinition["starts"][number]["often"], s
   every_time: "Every time",
   anew: "Every time, starting again",
   once_a_subject: "Once a visit",
-  once_a_person: "Once a client",
+  once_a_person: "Once a person",
 };
 
 /** Once for what the start is about, where that is not a visit. */

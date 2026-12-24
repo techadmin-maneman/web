@@ -29,7 +29,7 @@ export interface SearchGroup {
 }
 
 /** Whether the panel is open, the result moved to, and the box's keys: arrows to move, Enter to open, Escape out. */
-function useMenu(value: string, results: readonly SearchResult[], stands: boolean | undefined) {
+function useMenu(value: string, results: readonly SearchResult[], stands: boolean | undefined, inPlace: boolean) {
   const root = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState(false);
   const [active, setActive] = useState(-1);
@@ -40,6 +40,17 @@ function useMenu(value: string, results: readonly SearchResult[], stands: boolea
   }, [value]);
   useEffect(() => {
     if (!opened || stands !== undefined) return;
+    if (inPlace) {
+      // It covers nothing, and shut by a press elsewhere it would move what was pressed: it goes as its form is sent.
+      const form = root.current?.closest("form");
+      const sent = () => {
+        setOpened(false);
+      };
+      form?.addEventListener("submit", sent);
+      return () => {
+        form?.removeEventListener("submit", sent);
+      };
+    }
     const away = (event: PointerEvent) => {
       if (event.target instanceof Node && root.current?.contains(event.target) !== true) setOpened(false);
     };
@@ -47,7 +58,7 @@ function useMenu(value: string, results: readonly SearchResult[], stands: boolea
     return () => {
       document.removeEventListener("pointerdown", away);
     };
-  }, [opened, stands]);
+  }, [opened, stands, inPlace]);
   const choose = (result: SearchResult | undefined) => {
     if (result === undefined) return;
     setOpened(false);
@@ -146,6 +157,7 @@ export function SearchMenu({
   none,
   keyHint,
   open: stands,
+  inPlace = false,
   control,
   inputRef,
   className,
@@ -165,6 +177,8 @@ export function SearchMenu({
    * stays shut, as once a form's box holds the one chosen. Left out, it opens and closes over the page.
    */
   readonly open?: boolean;
+  /** Opened, the panel moves down what follows the box: for a long list in a form, which would cover the rest of it. */
+  readonly inPlace?: boolean;
   /** What a form's row gives its box, whose name then goes to it: refused, the box is marked, and read with why. */
   readonly control?: FieldControl | undefined;
   readonly inputRef?: Ref<HTMLInputElement>;
@@ -173,7 +187,7 @@ export function SearchMenu({
   const id = useId();
   const shown = groups.filter((group) => group.results.length > 0);
   const results = shown.flatMap((group) => group.results);
-  const menu = useMenu(value, results, stands);
+  const menu = useMenu(value, results, stands, inPlace);
   const box = (own: FieldControl) => (
     <div className={boxStyles.box}>
       <Icon className={boxStyles.icon} d={GLYPHS.search} size="xs" />
@@ -214,7 +228,7 @@ export function SearchMenu({
       ) : (
         <div className={boxStyles.search}>{box(control)}</div>
       )}
-      <div className={classes(styles.panel, stands === true && styles.inPlace)} hidden={!menu.open}>
+      <div className={classes(styles.panel, (inPlace || stands === true) && styles.inPlace)} hidden={!menu.open}>
         <Results id={id} label={label} groups={shown} active={menu.active} onChoose={menu.choose} />
         {value.trim() !== "" && results.length === 0 && <p className={styles.none}>{none}</p>}
       </div>

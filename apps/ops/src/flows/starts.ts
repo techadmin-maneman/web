@@ -1,0 +1,94 @@
+// What a flow may start from and be only for, as ops choose them: the starts by group, which flows have each already,
+// how often each may take someone, and whom a flow may be for (docs/decisions/0436-flows-as-data.md).
+
+import { dayOfStart, mayBothTake, type StartEvent } from "@rules/policy/flow-starts.ts";
+import { FLOW_AUDIENCE, type FlowDefinition, type OnlyFor } from "@rules/policy/flows.ts";
+import type { Choice } from "@maneman/ui/Field";
+import { startWords as copy } from "../content/flow-making.ts";
+import { AUDIENCE, EVENTS, FACTS, flowPage, ONCE_FOR } from "../content/flows.ts";
+import type { FlowSummary } from "./flows-api.ts";
+import { upper } from "./step-words.ts";
+
+type Often = FlowDefinition["starts"][number]["often"];
+
+/** The starts in the order of a client's time with us. */
+export const START_GROUPS: Readonly<Record<keyof typeof copy.groups, readonly StartEvent[]>> = {
+  people: ["number_left", "messaged_us", "tryon_done", "area_not_served", "area_opened", "site_booking_answered"],
+  booking: ["visit_booked", "visit_moved", "move_proposed", "visit_cancelled", "booking_given_back"],
+  day: [
+    "technician_on_the_way",
+    "technician_at_gate",
+    "technician_running_late",
+    "technician_arrived",
+    "client_not_home",
+    "no_show_ruled",
+    "dispute_ruled",
+  ],
+  after: ["demo_done", "fit_done", "service_done", "own_patch_service_done"],
+  coming: ["service_due", "credits_ending"],
+  money: ["payment_asked", "payment_made", "nothing_to_pay", "refund_made"],
+  clients: ["friend_fitted", "referral_ruled", "own_patch_marked", "batch_recalled"],
+};
+
+export const startName = (event: StartEvent): string => upper(EVENTS[event]);
+
+type Started = Pick<FlowSummary, "id" | "name" | "on" | "starts" | "only_for">;
+
+/** The flows on now that start from an event. */
+export const startedBy = (flows: readonly Started[], event: StartEvent): Started[] =>
+  flows.filter(({ on, starts }) => on && starts.includes(event));
+
+/** What is said beneath a start others have: those that may take the same person; undefined where none may. */
+export function tooWords(flows: readonly Started[], event: StartEvent, only: readonly OnlyFor[]): string | undefined {
+  const names = startedBy(flows, event)
+    .filter((flow) => mayBothTake(only, flow.only_for))
+    .map(({ name }) => name);
+  return names.length === 0 ? undefined : copy.too(names);
+}
+
+/** How often a start may take someone, the likeliest first: a visit moved a second time starts its flow again. */
+export function oftenOf(event: StartEvent): readonly [Often, ...Often[]] {
+  if (event === "visit_moved") return ["anew", "once_a_subject", "once_a_person", "every_time"];
+  if (event === "visit_booked") return ["once_a_subject", "once_a_person", "every_time", "anew"];
+  if (dayOfStart(event) !== null || ONCE_FOR[event] !== undefined) {
+    return ["once_a_subject", "once_a_person", "every_time"];
+  }
+  return ["once_a_person", "every_time"];
+}
+
+export interface NamedLink {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** What tells one choice of whom a flow is for from another. */
+export const onlyKey = (only: OnlyFor): string => (typeof only === "string" ? only : `link:${only.came_by}`);
+
+const OF_A_VISIT = ["demo", "a_fit", "a_service"] as const satisfies readonly OnlyFor[];
+const isOfAVisit = (only: OnlyFor): boolean => OF_A_VISIT.some((each) => each === only);
+
+/** One of whom a flow is for, in words; a link nothing names is said to be one. */
+export function onlyName(only: OnlyFor, links: readonly NamedLink[]): string {
+  if (typeof only !== "string") {
+    const link = links.find(({ id }) => id === only.came_by);
+    return link === undefined ? flowPage.cameByLink : copy.cameBy(link.name);
+  }
+  return only in AUDIENCE ? AUDIENCE[only as keyof typeof AUDIENCE] : FACTS[only as keyof typeof FACTS];
+}
+
+/** Whom a flow may be for: what a visit is for is asked only where every start is about one. */
+export function onlyChoices(events: readonly StartEvent[], links: readonly NamedLink[]): readonly OnlyFor[] {
+  const aboutVisits = events.length > 0 && events.every((event) => dayOfStart(event) === "visit");
+  const all: readonly OnlyFor[] = [
+    ...FLOW_AUDIENCE.filter((each) => !isOfAVisit(each)),
+    ...OF_A_VISIT,
+    ...links.map(({ id }) => ({ came_by: id })),
+  ];
+  return all.filter((only) => aboutVisits || !isOfAVisit(only));
+}
+
+/** The box's choices, everyone first. */
+export const onlyOptions = (offered: readonly OnlyFor[], links: readonly NamedLink[]): readonly Choice[] => [
+  ["", flowPage.everyone],
+  ...offered.map((only) => [onlyKey(only), onlyName(only, links)] as const),
+];
