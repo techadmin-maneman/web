@@ -7,7 +7,7 @@
   height: var(--sp-8);
   margin-right: var(--sp-8);
   border-radius: 50%;
-  background: var(--gilt);
+  background: var(--ui-strong);
   animation: pulse var(--duration-phrase) var(--ease-house) infinite;
 }
 
@@ -23,11 +23,10 @@
   }
 }
 
-/* The track on navy, as the design draws it: gold to where the visit is, navy-700 for what is still to come. */
+/* The track on navy, as the design draws it: gold to where the visit is, a rule's colour for what is still to come. */
 .track {
-  --ui-strong: var(--gilt);
-  --ui-accent: var(--gilt);
-  --ui-tint: var(--navy-700);
+  --ui-accent: var(--ui-strong);
+  --ui-tint: var(--ui-line);
 
   margin: var(--sp-16) 0 0;
   container: track / inline-size;
@@ -38,12 +37,12 @@
   grid-template-columns: repeat(5, 1fr);
   gap: var(--sp-4);
   margin-top: var(--sp-4);
-  color: var(--mist-300);
+  color: var(--ui-text-muted);
   font-size: var(--fs-13);
 }
 
 .trackNow {
-  color: var(--white-000);
+  color: var(--ui-text);
   font-weight: var(--weight-semibold);
 }
 
@@ -60,7 +59,7 @@
 
 .line {
   margin: var(--sp-12) 0 0;
-  color: var(--grid-100);
+  color: var(--ui-text);
   font-size: var(--fs-14);
 }
 
@@ -71,15 +70,15 @@
 
 /* The sign-off: white within the navy, its words the page's. */
 .panel {
-  --focus-colour: var(--navy-900);
+  --focus-colour: var(--ui-strong);
 
   display: flex;
   flex-direction: column;
   gap: var(--sp-8);
   margin-top: var(--sp-16);
   padding: var(--sp-16);
-  background: var(--white-000);
-  color: var(--ink-900);
+  background: var(--ui-raised);
+  color: var(--ui-text);
 }
 
 /* The code box, first in the hair system's panel, sits on the panel's own padding. */
@@ -89,7 +88,7 @@
 
 .panelTitle {
   margin: 0;
-  color: var(--navy-900);
+  color: var(--ui-title);
   font-size: var(--fs-17);
   font-weight: var(--weight-semibold);
 }
@@ -97,7 +96,7 @@
 .panelLine,
 .panelNote {
   margin: 0;
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
   font-size: var(--fs-14);
 }
 
@@ -121,7 +120,7 @@
 
 .problem {
   margin: 0;
-  color: var(--red-700);
+  color: var(--status-error);
   font-size: var(--fs-14);
 }
 
@@ -129,12 +128,12 @@
 .word {
   margin: var(--sp-16) 0 0;
   padding: var(--sp-12);
-  background: var(--navy-800);
-  color: var(--grid-100);
+  background: var(--ui-tint);
+  color: var(--ui-text);
   font-size: var(--fs-14);
   line-height: var(--lh-145);
 }
 
 .word strong {
-  color: var(--white-000);
+  color: var(--ui-text);
 }

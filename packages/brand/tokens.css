@@ -73,8 +73,6 @@
   --wash-100: #f4f0e8; /* the client's initials, and the one highlighted row or note on a screen */
   --navy-800: #1f2e49; /* a message on the navy card: the technician's word */
   --red-700: #b42318; /* errors, a missed visit, a late change's warning */
-  --red-050: #fbf1ee; /* a missed visit's notice, behind --red-900's words */
-  --red-900: #6b2414;
   --green-700: #2f6b4f; /* paid, signed off, refunded */
   --slate-700: #4b525c; /* a state with nothing to do */
   --red-wash: #fbefec; /* each state's wash, behind its words */
@@ -245,6 +243,8 @@
  * role, never the palette: grey page, white cards, navy for what is pressed or chosen. The console's dark theme
  * (apps/ops/src/styles/theme.css) sets the same names again.
  */
+/* The light set: the page's, and again a white card's that stands on a navy one. */
+:where([data-ground="ink"]) [data-ground="card"],
 :root {
   --ui-ground: var(--cool-100); /* the page */
   --ui-raised: var(--white); /* a card, a sheet, a drawer, a menu */

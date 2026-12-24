@@ -205,7 +205,7 @@ function Consultation(props: {
   return (
     <>
       <section aria-labelledby="consultation">
-        <div className={styles.card}>
+        <div className={styles.card} data-ground="ink">
           <h2 className={styles.eyebrow} id="consultation">
             {oneVisit ? copy.labelOneVisit : copy.label}
           </h2>
@@ -289,7 +289,7 @@ function BeingBooked({ booking }: { booking: NonNullable<Me["being_booked"]> }) 
   const copy = home.beingBooked;
   return (
     <section aria-labelledby="next">
-      <div className={styles.card}>
+      <div className={styles.card} data-ground="ink">
         <h2 className={styles.eyebrow} id="next">
           {home.next.label}
         </h2>
