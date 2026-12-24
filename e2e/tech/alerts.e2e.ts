@@ -100,7 +100,7 @@ test("says when there are none, and Send me turns a kind off, which Me then coun
   await page.getByRole("link", { name: new RegExp(`^${copy.title}`) }).click();
 
   await expect(page.getByText(copy.none)).toBeVisible();
-  const dayAhead = page.getByRole("switch", { name: copy.kinds.day_ahead.label });
+  const dayAhead = page.getByRole("switch", { name: copy.kinds.day_ahead });
   await expect(dayAhead).toHaveAttribute("aria-checked", "true");
   await dayAhead.click();
   await expect(dayAhead).toHaveAttribute("aria-checked", "false");
@@ -200,7 +200,7 @@ test("says a kind turned off with no signal was not saved, and keeps it on", asy
   await fakeTech(page);
   await page.route("**/api/tech/alerts/settings", (route) => route.abort("internetdisconnected"));
   await page.goto("/alerts");
-  const dayAhead = page.getByRole("switch", { name: copy.kinds.day_ahead.label });
+  const dayAhead = page.getByRole("switch", { name: copy.kinds.day_ahead });
   await dayAhead.click();
   await expect(page.getByRole("alert").filter({ hasText: copy.settingFailed })).toBeVisible();
   await expect(dayAhead).toHaveAttribute("aria-checked", "true");
@@ -214,12 +214,8 @@ test("a job of today's called off, read from a push, opens the dialog that says 
   };
   await page.goto("/");
   const dialog = page.getByRole("dialog");
-  // As the prototype words it: whose visit, and when ops called it off, from when the push was sent.
+  // As the prototype words it: whose visit.
   await expect(dialog.getByRole("heading", { name: techCopy.interrupted.cancelledOf("Rohit M.") })).toBeVisible();
-  const [before = "", after = ""] = techCopy.interrupted.cancelledAt("TIME").split("TIME");
-  await expect(
-    dialog.getByText(new RegExp(`^${before}\\d[\\d:]*\\s(am|pm)${after.replace(".", "\\.")}$`)),
-  ).toBeVisible();
   await dialog.getByRole("button", { name: techCopy.interrupted.today }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });

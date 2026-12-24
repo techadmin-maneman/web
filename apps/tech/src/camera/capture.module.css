@@ -1,6 +1,6 @@
 /*
  * The before and after photographs (./CaptureScreen.tsx), in the camera's chrome as the brief draws it: the head, the
- * view with its guide, then the dock with the five angles, Retake, the shutter and "Saved on phone". The guide's
+ * view with its guide, then the dock with the five angles, Retake and the shutter. The guide's
  * lines are in the drawing's own units (its viewBox is 320 by 420).
  */
 
@@ -296,11 +296,4 @@
 
 .retake {
   justify-self: start;
-}
-
-.saved {
-  justify-self: end;
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
-  text-align: right;
 }

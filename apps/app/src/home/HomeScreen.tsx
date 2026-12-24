@@ -311,13 +311,7 @@ function Prompt({ prompt }: { prompt: NonNullable<Me["prompt"]> }) {
     case "address":
       return (
         <ListRows>
-          <ListRow
-            icon={GLYPHS.pin}
-            title={home.prompt.addAddress}
-            meta={home.prompt.addressMeta}
-            to="/profile/address"
-            chevron
-          />
+          <ListRow icon={GLYPHS.pin} title={home.prompt.addAddress} to="/profile/address" chevron />
         </ListRows>
       );
     case "next_visit":

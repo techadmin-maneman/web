@@ -63,7 +63,6 @@ export function ChoiceList({
           ))}
         </ChoiceGroup>
         {products.length === 0 && <p className={shared.ruledNote}>{oneVisit.noProducts}</p>}
-        {choice === DECLINED && <p className={shared.ruledNote}>{oneVisit.declinedNote}</p>}
       </div>
       {choice !== null && choice !== DECLINED && (
         <When

@@ -6,7 +6,7 @@
 // app loads (stubShareSheet), taking files or not, as a phone's does.
 
 import { readFileSync } from "node:fs";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import sharp from "sharp";
 import { PORTS } from "../../scripts/lib/local-stack.ts";
 import { expect, expectUsage, outsideContract, test } from "../support.ts";
@@ -106,13 +106,18 @@ test("Rewards copies the invite's link itself, and opens the sheet where the pho
 
 test("Refer: the invite, the house card, the preview, and the empty tracker", async ({ page }) => {
   await toRefer(page);
-  await expect(page.getByText("When a friend you refer is fitted, you both get 3 free service visits.")).toBeVisible();
+  await expect(page.getByText("When a friend is fitted, you both get 3 free service visits.")).toBeVisible();
   // "No other discount applies", which is no longer so.
   await expect(page.getByText(/discount/i)).toHaveCount(0);
+  // Nobody fitted yet, so no heading over an empty list.
+  await expect(page.getByRole("heading", { name: appCopy.refer.fittedTitle })).toHaveCount(0);
 
   await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
   const sheet = page.getByRole("dialog", { name: appCopy.refer.card.title });
-  await expect(sheet.getByText(appCopy.refer.card.what)).toBeVisible();
+  await expect(sheet).toBeVisible();
+  // A title of two lines stays whole: the bar grows with it.
+  const title = await sheet.getByRole("heading", { name: appCopy.refer.card.title }).boundingBox();
+  expect(title?.y ?? -1).toBeGreaterThanOrEqual(0);
   await scan(page);
   await sheet.getByRole("radio", { name: /The Mane Man example card/ }).click();
   await sheet.getByRole("button", { name: appCopy.refer.card.next }).click();
@@ -143,7 +148,7 @@ test("Refer: the invite, the house card, the preview, and the empty tracker", as
   await expect(page.getByRole("dialog", { name: appCopy.refer.card.title })).toBeVisible();
 });
 
-// The empty tracker's "Share failed": a way to share that fails, not one the client backs out of, says nothing was sent.
+// A way to share that fails, not one the client backs out of, says so and offers another try.
 test("says when the link could not be shared, and tries again", async ({ page }) => {
   await toRefer(page);
   await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
@@ -262,7 +267,7 @@ test("shows a client’s stored card in the preview, and sends that card", async
   expect([...new Set(asked)]).toEqual(["GET ?v=7"]);
 });
 
-// The empty tracker's "Share failed" is for a share that failed, not one the client backed out of.
+// The preview's alert is for a share that failed, not one the client backed out of.
 test("says when the phone refused the card’s share, and nothing when the client backed out", async ({ page }) => {
   await stubShareSheet(page, true);
   const preview = await toTheExample(page);
@@ -271,7 +276,6 @@ test("says when the phone refused the card’s share, and nothing when the clien
   await refuseNext(page, "NotAllowedError");
   await whatsapp.click();
   const failed = preview.getByRole("alert");
-  await expect(failed).toContainText(appCopy.refer.preview.failed.label);
   await expect(failed).toContainText(appCopy.refer.preview.failed.line);
   await preview.getByRole("button", { name: appCopy.refer.preview.failed.retry }).click();
   await expect(preview.getByRole("alert")).toHaveCount(0);
@@ -292,7 +296,7 @@ test("offers their own card only once the first fit’s photographs are in", asy
   await toRefer(page);
   await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
   const sheet = page.getByRole("dialog", { name: appCopy.refer.card.title });
-  await expect(sheet.getByText(appCopy.refer.card.mineNotYet)).toBeVisible();
+  await expect(sheet).toBeVisible();
   await expect(sheet.getByRole("radio")).toHaveCount(1);
   await expect(sheet.getByRole("radio", { name: /The Mane Man example card/ })).toBeChecked();
   await scan(page);
@@ -468,7 +472,7 @@ test("says what ops set each side gets, and beside each friend what the client e
   }));
   await toRefer(page);
   await expect(
-    page.getByText("When a friend you refer is fitted, you get 2 free service visits, and your friend gets 4."),
+    page.getByText("When a friend is fitted, you get 2 free service visits, and your friend gets 4."),
   ).toBeVisible();
   // Beside each friend fitted, what it earned; nothing beside one that earned none.
   const fitted = page.getByRole("region", { name: appCopy.refer.fittedTitle }).getByRole("listitem");
@@ -498,6 +502,24 @@ test("says what ops set each side gets, and beside each friend what the client e
   await expect(page.getByText(appCopy.refer.fitted.earned, { exact: true })).toBeVisible();
 });
 
+// The panel opens under the control's own words, which stand small over its question and never read as a second heading.
+test("asks before switching off a client's photo card, its question the only heading", async ({ page }) => {
+  await changed(page, "/api/refer", (refer) => ({
+    ...refer,
+    card: { state: "personal", version: 7, consented: true },
+  }));
+  await toRefer(page);
+  await page.getByRole("link", { name: appCopy.refer.tracker }).click();
+  await page.getByRole("button", { name: appCopy.refer.revoke.open }).click();
+  const panel = page.getByRole("region", { name: appCopy.refer.revoke.title });
+  const size = (part: Locator) => part.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+  const label = await size(panel.getByText(appCopy.refer.revoke.open, { exact: true }));
+  expect(label).toBeLessThan(await size(panel.getByRole("heading")));
+  await scan(page);
+  await panel.getByRole("button", { name: appCopy.refer.revoke.no }).click();
+  await expect(panel).toHaveCount(0);
+});
+
 // Visits granted today last a year: their day alone read as today.
 test("names the year of the day the free visits must be used by, where it is not this year", async ({ page }) => {
   const year = new Date().getFullYear() + 2;
@@ -520,7 +542,7 @@ test("draws Refer, its preview and its tracker, with no count, where the answers
   await changed(page, "/api/me", ({ referral_reward: _gone, ...me }) => me);
   await changed(page, "/api/refer", (refer) => ({ ...refer, fitted: [{ first_name: "Karan", month: "2026-09" }] }));
   await toRefer(page);
-  await expect(page.getByText("When a friend you refer is fitted, we tell you.")).toBeVisible();
+  await expect(page.getByText("When a friend is fitted, we tell you.")).toBeVisible();
   // How it works ends on the same reward, never one the promise does not make.
   await expect(page.getByText(appCopy.refer.how.steps(null)[2])).toBeVisible();
 
@@ -545,8 +567,8 @@ test("draws a lead’s empty Refer, with no count, where the Home carries no rew
   await changed(page, "/api/me", ({ referral_reward: _gone, ...me }) => me);
   await signIn(page);
   await page.getByRole("navigation").getByRole("link", { name: appCopy.refer.title }).click();
-  await expect(page.getByText("Referrals go live after your first demo.")).toBeVisible();
-  await expect(page.getByText("Then, when a friend you refer is fitted, we tell you.")).toBeVisible();
+  await expect(page.getByText(appCopy.empty.refer.lines(null, null)[0])).toBeVisible();
+  await expect(page.getByText("Then, when a friend is fitted, we tell you.")).toBeVisible();
 });
 
 // Before their first consultation a client has nothing to vouch for, so Refer is reachable but empty. It once
@@ -554,10 +576,8 @@ test("draws a lead’s empty Refer, with no count, where the Home carries no rew
 test("a client with no consultation done sees Refer’s empty state, with no invite to send", async ({ page }) => {
   await signIn(page);
   await page.getByRole("navigation").getByRole("link", { name: appCopy.refer.title }).click();
-  await expect(page.getByText("Referrals go live after your first demo.")).toBeVisible();
-  await expect(
-    page.getByText("Then, when a friend you refer is fitted, you both get 3 free service visits."),
-  ).toBeVisible();
+  await expect(page.getByText(appCopy.empty.refer.lines(null, null)[0])).toBeVisible();
+  await expect(page.getByText("Then, when a friend is fitted, you both get 3 free service visits.")).toBeVisible();
   await expect(page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp })).toHaveCount(0);
   await scan(page);
 });
@@ -569,7 +589,7 @@ test("a client not yet fitted who came with an invite is told what it gives them
   await signIn(page);
   await page.getByRole("navigation").getByRole("link", { name: appCopy.refer.title }).click();
   await expect(page.getByText("Rohit’s invite: your 3 free service visits arrive when you’re fitted.")).toBeVisible();
-  await expect(page.getByText("Your own referrals go live after your first demo.")).toBeVisible();
+  await expect(page.getByText("Invite friends after your first demo.")).toBeVisible();
 });
 
 // Refer waited for a first fit; it opens at the first consultation, with the example card until the fit's photos.
@@ -581,7 +601,7 @@ test("opens at a first consultation done, offering the example card until the fi
   await page.getByRole("navigation").getByRole("link", { name: appCopy.refer.title }).click();
   await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
   const sheet = page.getByRole("dialog", { name: appCopy.refer.card.title });
-  await expect(sheet.getByText(appCopy.refer.card.mineNotYet)).toBeVisible();
+  await expect(sheet).toBeVisible();
   await expect(sheet.getByRole("radio", { name: /My before and after/ })).toHaveCount(0);
   await expect(sheet.getByRole("radio", { name: /The Mane Man example card/ })).toBeVisible();
 });

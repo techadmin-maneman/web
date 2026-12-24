@@ -225,21 +225,12 @@ function HeldSteps(
       ) : (
         <WaitStep
           title={step.hold.price.amount > 0 ? booking.confirming.paid : booking.confirming.free}
-          line={booking.confirming.line}
           waiting
           onClose={props.onClose}
         />
       );
     case "confirmed":
-      return (
-        <ConfirmedStep
-          hold={step.hold}
-          moving={props.moving}
-          address={props.address}
-          reminded={reminders === true}
-          onDone={props.onClose}
-        />
-      );
+      return <ConfirmedStep hold={step.hold} moving={props.moving} address={props.address} onDone={props.onClose} />;
     case "slow":
       return (
         <WaitStep

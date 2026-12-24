@@ -29,15 +29,14 @@ test("opens the visit's plan from the job once begun: each screen done, under wa
   await expect(page.getByText(/^Started \d{1,2}(:\d{2})?\s[ap]m$/)).toBeVisible();
   await expect(page.getByText(plan.done(1, 5))).toBeVisible();
   await expect(page.getByText(/^Finish by /)).toBeVisible();
-  // Each step with what it is, numbered while it waits; one done says so, and a step of tasks counts them.
+  // Each step, with what it is where its name does not say, numbered while it waits; one done says so, and a step of tasks counts them.
   const rows = page.getByRole("list", { name: plan.title }).getByRole("listitem");
-  const what = techCopy.guides.what;
   await expect(rows).toHaveText([
     `Before photos${plan.stepDone}`,
     `Service${plan.tasks(3)}`,
-    `3Consumables${what.consumables}`,
-    `4After photos${what.after_photos}`,
-    `5Outcome${what.outcome}`,
+    "3Consumables",
+    `4After photos${techCopy.guides.what.after_photos}`,
+    "5Outcome",
   ]);
   // A screen done or under way opens; one to do waits its turn.
   await expect(rows.nth(1).getByRole("link")).toHaveCount(1);

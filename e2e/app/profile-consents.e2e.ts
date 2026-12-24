@@ -49,23 +49,19 @@ test("lists the four consents off, and switches one on with its date and off aga
 test("measures the app's use until the client turns it off, and keeps it off", async ({ page }) => {
   await loggedIn(page, "privacy");
   const usage = page.getByRole("switch", { name: appCopy.profile.usage.name });
-  const off = page.getByText(appCopy.profile.usage.off);
   await expect(page.getByRole("heading", { name: appCopy.profile.usage.group })).toBeVisible();
   await expect(page.getByText(appCopy.profile.usage.note)).toBeVisible();
   await expect(usage).toHaveAttribute("aria-checked", "true");
-  await expect(off).toHaveCount(0);
 
   const switched = page.waitForRequest("**/api/me/usage-measurement");
   await usage.click();
   expect((await switched).postDataJSON()).toEqual({ measured: false });
   await expect(usage).toHaveAttribute("aria-checked", "false");
-  await expect(off).toBeVisible();
   await page.reload();
   await expect(page.getByRole("switch", { name: appCopy.profile.usage.name })).toHaveAttribute("aria-checked", "false");
 
   await page.getByRole("switch", { name: appCopy.profile.usage.name }).click();
   await expect(page.getByRole("switch", { name: appCopy.profile.usage.name })).toHaveAttribute("aria-checked", "true");
-  await expect(off).toHaveCount(0);
 });
 
 // It showed five lines; one now says it, the naming among it, with the rest of the notice a tap away.
@@ -92,18 +88,17 @@ test("changes the number: a code to each, then it waits for us", async ({ page }
   await loggedIn(page, "account");
   await page.getByRole("textbox", { name: appCopy.profile.change.newNumber }).fill(randomMobile());
   await page.getByRole("button", { name: appCopy.profile.change.start }).click();
-  await expect(page.getByText(appCopy.profile.change.codes)).toBeVisible();
+  await expect(page.getByLabel(appCopy.profile.change.oldCode)).toBeVisible();
   await page.getByLabel(appCopy.profile.change.oldCode).fill(CODE);
   await page.getByLabel(/^Code sent to \+91\s/).fill(CODE);
   await page.getByRole("button", { name: appCopy.profile.change.check }).click();
-  await expect(
-    page.getByText(/^We’ll confirm the change to \+91\s\d{2}xxx x\d{4}\swith you, then it takes effect\.$/),
-  ).toBeVisible();
+  const waiting = page.getByText(/^We’ll confirm \+91\s\d{2}xxx x\d{4}\swith you first\.$/);
+  await expect(waiting).toBeVisible();
 
   // Until we decide it, the client can take it back, and start afresh.
   await page.getByRole("button", { name: appCopy.profile.change.withdraw }).click();
   await expect(page.getByRole("button", { name: appCopy.profile.change.start })).toBeVisible();
-  await expect(page.getByText(/^We will confirm the change/)).toHaveCount(0);
+  await expect(waiting).toHaveCount(0);
 });
 
 // A switch the API did not answer stays as it was, and says so: a switch that looks off while the consent stands
@@ -152,7 +147,7 @@ test("starts one number change, and checks the codes once, however often each is
   const startLive = await start.isEnabled();
   // Forced, because the tap this guards against is one the client makes whether it is taken or not.
   await start.click({ force: true });
-  await expect(page.getByText(appCopy.profile.change.codes)).toBeVisible();
+  await expect(page.getByLabel(appCopy.profile.change.oldCode)).toBeVisible();
 
   await page.getByLabel(appCopy.profile.change.oldCode).fill(CODE);
   await page.getByLabel(/^Code sent to \+91\s/).fill(CODE);
@@ -163,7 +158,7 @@ test("starts one number change, and checks the codes once, however often each is
   const checkLive = await check.isEnabled();
   await check.click({ force: true });
   // Both numbers checked: a second pair, tapped the same second, was let go with the first (e2e/app/one-tap.ts).
-  await expect(page.getByText(/^We’ll confirm the change to /)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/^We’ll confirm \+91\s/)).toBeVisible({ timeout: 15_000 });
 
   expect({ starts: starts.asked(), checks: checks.asked(), startLive, checkLive }).toEqual({
     starts: 1,

@@ -64,7 +64,6 @@ test("C7: a visit more than 24 hours out moves for free, its payment carried ove
   const pay = page.getByRole("dialog", { name: appCopy.booking.pay.title });
   await expect(pay.getByText("Service visit · moved")).toBeVisible();
   await expect(pay.getByText(appCopy.change.move.carriesOver(PRICE.service))).toBeVisible();
-  await expect(pay.getByText(appCopy.booking.pay.razorpay)).toHaveCount(0);
   // This client has decided neither photograph consent, and a move agrees to nothing (ADR 0080).
   await expect(pay.getByText(/^By booking this visit/)).toHaveCount(0);
   await pay.getByRole("button", { name: appCopy.change.confirmMove }).click();
@@ -91,7 +90,6 @@ test("C8: cancelling more than 24 hours out, from the visit’s own page, gives 
   await confirm.click();
   await confirm.click({ force: true });
   const done = page.getByRole("dialog").getByRole("status");
-  await expect(done.getByText(appCopy.change.cancel.done, { exact: true })).toBeVisible();
   await expect(done.getByText(/^\w+day’s visit is cancelled\.$/)).toBeVisible();
   expect(held.asked()).toBe(1);
   await done.getByRole("button", { name: appCopy.change.cancel.close }).click();

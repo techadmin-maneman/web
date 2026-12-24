@@ -29,9 +29,7 @@ function Credits({ credits }: { credits: NonNullable<Me["credits"]> }) {
         </span>
       }
       title={home.credits.count(credits.visits)}
-      meta={home.rows.creditsMeta(
-        credits.earliest_expiry === null ? null : expiryLine(credits, credits.earliest_expiry),
-      )}
+      meta={credits.earliest_expiry === null ? undefined : expiryLine(credits, credits.earliest_expiry)}
       to="/rewards"
       chevron
     />
@@ -43,17 +41,9 @@ function FittedRows({ me }: { me: Me }) {
   const open = openIssues(me);
   return (
     <ListRows>
-      {open > 0 && (
-        <ListRow
-          icon={CLIENT_ICONS.flag}
-          title={copy.openIssues(open)}
-          meta={copy.openIssuesMeta(open)}
-          to="/visits/issues"
-          chevron
-        />
-      )}
+      {open > 0 && <ListRow icon={CLIENT_ICONS.flag} title={copy.openIssues(open)} to="/visits/issues" chevron />}
       {me.credits !== null && <Credits credits={me.credits} />}
-      <ListRow icon={CLIENT_ICONS.flag} title={copy.report} meta={copy.reportMeta} to="/visits/issues/new" chevron />
+      <ListRow icon={CLIENT_ICONS.flag} title={copy.report} to="/visits/issues/new" chevron />
       {me.refers && (
         <ListRow icon={CLIENT_ICONS.gift} title={copy.invite} meta={promiseOf(rewardOf(me))} to="/rewards" chevron />
       )}
@@ -68,21 +58,9 @@ function LeadRows({ me }: { me: Me }) {
   return (
     <ListRows>
       {me.credits !== null && <Credits credits={me.credits} />}
-      <ListRow
-        icon={CLIENT_ICONS.layers}
-        title={hairSystems.compare}
-        meta={copy.compareMeta}
-        to="/hair-patches"
-        chevron
-      />
+      <ListRow icon={CLIENT_ICONS.layers} title={hairSystems.compare} to="/hair-patches" chevron />
       {me.consulted === null && (
-        <ListRow
-          icon={CLIENT_ICONS.camera}
-          title={copy.tryOn}
-          meta={copy.tryOnMeta}
-          href={TRY_ON_URL[import.meta.env.MM_ENV]}
-          chevron
-        />
+        <ListRow icon={CLIENT_ICONS.camera} title={copy.tryOn} href={TRY_ON_URL[import.meta.env.MM_ENV]} chevron />
       )}
       <ListRow
         icon={CLIENT_ICONS.help}

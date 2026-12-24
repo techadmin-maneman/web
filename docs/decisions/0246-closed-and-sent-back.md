@@ -1,6 +1,7 @@
 # 0246. Closed, and a step sent back
 
-- Status: accepted
+- Status: accepted. Amended 25 December 2026: the dialog names the visit and what became of it, and says no more; Pending
+  uploads alone says what is kept (item 8).
 - Date: 2026-11-11
 - Topic: Field work
 - Amends [0245](0245-the-steps.md), which stands except on when the items its section 7 names for PR 7 come: PR 7b

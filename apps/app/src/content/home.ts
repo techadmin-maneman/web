@@ -27,7 +27,7 @@ export const freeVisitsTile = {
 };
 
 /** The booking sheet's words for a paid visit still being booked, which Home repeats while it waits. */
-export const PAID_IN = "Your payment is in. We’re booking your visit.";
+export const PAID_IN = "Paid. We’re booking your visit.";
 
 export const TOLD_WHEN_BOOKED = "We’ll message you on WhatsApp when it’s booked.";
 
@@ -45,7 +45,7 @@ export const home = {
     if (days <= 0) return "Today";
     return days === 1 ? "Tomorrow" : `In ${String(days)} days`;
   },
-  technicianFor: "Your technician for this visit",
+  technicianFor: "Your technician",
   /** Who is coming, before the day before fixes it (ADR 0290). */
   technicianPending: "Technician confirmed the day before",
   /** Home's hair system: how far through its months it is, and when its replacement may be booked (ADR 0253). */
@@ -55,26 +55,20 @@ export const home = {
     month: (month: number, of: number) => keptWhole(`Month ${String(month)} of ${String(of)}`),
     age: "Hair patch age",
     booked: (date: string) => keptWhole(`Replacement booked for ${date}.`),
-    bookNow: (ends: string) => keptWhole(`Ends ${ends}. Book its replacement now.`),
-    bookFrom: (fitted: string, opens: string) => keptWhole(`Fitted ${fitted}. Book its replacement from ${opens}.`),
+    bookNow: (ends: string) => keptWhole(`Replacement due ${ends}.`),
+    bookFrom: (fitted: string, opens: string) => keptWhole(`Fitted ${fitted}. Replace from ${opens}.`),
     /** Another brand's, due by the month alone. */
-    dueIn: (month: string) => keptWhole(`Due to be replaced in ${month}.`),
-    wasDueIn: (month: string) => keptWhole(`Was due to be replaced in ${month}.`),
+    dueIn: (month: string) => keptWhole(`Replacement due in ${month}.`),
+    wasDueIn: (month: string) => keptWhole(`Replacement was due in ${month}.`),
   },
   /** Home's rows beneath the hair system. */
   rows: {
-    creditsMeta: (useBy: string | null) =>
-      keptWhole(useBy === null ? "Applied when you book." : `${useBy}. Applied when you book.`),
     report: "Report an issue",
-    reportMeta: "Lifting edges, itching, colour, billing",
     invite: "Invite a friend",
     /** Issues the client raised that are still open. */
     openIssues: (count: number) => keptWhole(count === 1 ? "1 open issue" : `${String(count)} open issues`),
-    openIssuesMeta: (count: number) => (count === 1 ? "See where it stands" : "See where each stands"),
-    /** Before the first fit: the four compared, and questions on WhatsApp. */
-    compareMeta: "Side by side, before you choose",
+    /** Before the first fit: the site's try-on, and questions on WhatsApp. */
     tryOn: "Try on a look",
-    tryOnMeta: "See a style on your own photo",
     questions: "Questions before the visit?",
     questionsFit: "Questions about your fitting?",
   },
@@ -85,7 +79,7 @@ export const home = {
   },
   /** The avatar's name begins with the initials it shows, so "tap RM" reaches it by voice. */
   profile: (initials: string) => keptWhole(`${initials}, your profile`),
-  reschedule: "Change",
+  reschedule: "Change visit",
   /**
    * A move to another day ops asked the client to confirm (docs/decisions/0115-a-move-to-another-day-waits-for-the-client.md).
    * The card's Reschedule reads "Pick another time" beside it.
@@ -94,12 +88,12 @@ export const home = {
     ask: (when: string, technician: string | null) =>
       keptWhole(
         technician === null
-          ? `We need to move this visit. Could you do ${when} instead?`
-          : `We need to move this visit. Could you do ${when} with ${technician} instead?`,
+          ? `Can we move this visit to ${when}?`
+          : `Can we move this visit to ${when} with ${technician}?`,
       ),
     accept: (date: string) => keptWhole(`Accept ${date}`),
     pick: "Pick another time",
-    gone: "That time has just gone. Pick another.",
+    gone: "That time’s gone. Pick another.",
     failed: "That didn’t go through. Try again.",
   },
   note: "Add a note",
@@ -130,10 +124,10 @@ export const home = {
   },
   /** A hair system made to their profile, as it comes to them (docs/decisions/0177-custom-orders-in-the-app.md). */
   customOrder: {
-    awaitingPayment: "Your hair patch, made to your profile, is ready to order.",
+    awaitingPayment: "Your custom hair patch is ready to order.",
     pay: (amount: string) => keptWhole(`Pay ${amount}`),
     newTab: "opens in a new tab",
-    paid: "Paid in full. We’re placing your order.",
+    paid: "Paid. We’re placing your order.",
     ordered: (date: string | null) =>
       keptWhole(date === null ? "Your hair patch is being made." : `Your hair patch is being made, due by ${date}.`),
     arrived: "Your hair patch has arrived.",
@@ -148,7 +142,6 @@ export const home = {
    */
   prompt: {
     addAddress: "Add your address",
-    addressMeta: "So your technician can find the door",
     /** "Your next service visit is due on Tue 27 Oct, in the morning." */
     nextVisit: (what: string, date: string, window: string | null) =>
       keptWhole(
@@ -159,7 +152,7 @@ export const home = {
     /** Once its due day has passed: "Your service visit was due on Thu 24 Sep." */
     wasDue: (what: string, date: string) => keptWhole(`Your ${what.toLowerCase()} was due on ${date}.`),
     /** The booking sheet, with the day and window chosen. */
-    bookNext: "Book it for then",
+    bookNext: "Book this visit",
     /** The booking sheet at the day offered, once the due day has passed: "Book it for Sat 3 Oct". */
     bookOn: (date: string) => keptWhole(`Book it for ${date}`),
     /** The booking sheet, at the replacement. */
@@ -173,7 +166,7 @@ export const home = {
   stages: {
     arrived: "Your technician is at the door",
     in_progress: "Today · in progress",
-    done: "Done · record on its way",
+    done: "Done",
     closing: "Wrapping up",
     missed: "We’ll be in touch about this visit",
   },
@@ -206,9 +199,9 @@ export const home = {
     /** A consultation and fit's, beneath its card. */
     labelOneVisit: "What happens at the visit",
     steps: [
-      "Before photos, then your scalp is measured.",
-      "Your colour and style are matched to a hair patch.",
-      "Fitted the same day if the technician has it with them.",
+      "We take photos and measure your scalp.",
+      "We match your colour and style.",
+      "Fitted the same day if your technician has\u00a0it.",
     ],
   },
   /** A consultation and fit in one visit, on its card and beneath it: no price before it (ADR 0361). */
@@ -217,18 +210,18 @@ export const home = {
     unpriced: "You pay only if you go ahead",
     covered: (code: string) => keptWhole(`Nothing to pay: code ${code} covers it`),
     code: (code: string) => keptWhole(`Code ${code} applied`),
-    paidBy: "Paid once fitted",
+    paidBy: "Pay once it’s fitted",
     expect: [
-      "Your scalp measured and your colour matched.",
+      "We measure your scalp and match your colour.",
       "Choose your hair patch, fitted there and then.",
-      "Decide before it’s fitted: go ahead and pay once fitted, or pay nothing.",
+      "Say no before the fit and pay nothing.",
     ],
     /** Where the client approves and pays for the fit in the app before it starts (ADR 0358). */
     paidInApp: "Pay in the app before your fit",
     expectInApp: [
-      "Your scalp measured and your colour matched.",
+      "We measure your scalp and match your colour.",
       "Choose your hair patch, fitted there and then.",
-      "Pay in the app before it’s fitted, or decide against it and pay nothing.",
+      "Pay in the app, or say no and pay nothing.",
     ],
   },
   /** A visit nobody was home for, until ops decide what follows and the client is told. */
@@ -237,7 +230,7 @@ export const home = {
     /** "Imran came by on Thu 15 Oct and couldn't reach you." */
     line: (date: string, technician: string | null) =>
       keptWhole(`${technician ?? "We"} came by on ${date} and couldn’t reach you.`),
-    next: "We’ll message you about what happens next.",
+    next: "We’ll message you.",
   },
   /** What a client accepts once before we service a patch we did not supply. */
   ownPatch: {
@@ -250,16 +243,14 @@ export const home = {
     /** A demo changed into the service at the visit: its price, agreed to with the line (ADR 0425). */
     now: (minutes: number, amount: string) =>
       keptWhole(
-        `Your technician can service it now, in about ${minutes === 60 ? "an hour" : visitLength(minutes)}. ${amount} with GST. You’ll get a payment link once you agree.`,
+        `We can service it now, about ${minutes === 60 ? "an hour" : visitLength(minutes)}. ${amount} with GST.`,
       ),
     /** The same with nothing to pay: a free service visit they hold, or a code, covers it. */
     nowFree: (minutes: number) =>
-      keptWhole(
-        `Your technician can service it now, in about ${minutes === 60 ? "an hour" : visitLength(minutes)}. Nothing to pay.`,
-      ),
-    sent: "Service, your own hair patch. We’ve sent the link on WhatsApp too.",
+      keptWhole(`We can service it now, about ${minutes === 60 ? "an hour" : visitLength(minutes)}. Nothing to pay.`),
+    sent: "Service for your own hair patch",
     pay: (amount: string) => keptWhole(`Pay ${amount}`),
-    noLink: (amount: string) => keptWhole(`To pay: ${amount}. We’ll message you to settle this.`),
+    noLink: (amount: string) => keptWhole(`To pay: ${amount}. We’ll message you how.`),
     paid: (technician: string) => keptWhole(`Paid. ${technician} is servicing your hair patch.`),
     free: (technician: string) => keptWhole(`Nothing to pay. ${technician} is servicing your hair patch.`),
   },
@@ -269,16 +260,11 @@ export const home = {
    */
   addOns: {
     now: (minutes: number, amount: string) =>
-      keptWhole(
-        `Your technician can add it now, about ${minutes === 60 ? "an hour" : visitLength(minutes)} more. ${amount} with GST. You’ll get a payment link once you agree.`,
-      ),
+      keptWhole(`About ${minutes === 60 ? "an hour" : visitLength(minutes)} more. ${amount} with GST.`),
     nowFree: (minutes: number) =>
-      keptWhole(
-        `Your technician can add it now, about ${minutes === 60 ? "an hour" : visitLength(minutes)} more. Nothing to pay.`,
-      ),
-    sent: "We’ve sent the link on WhatsApp too.",
+      keptWhole(`About ${minutes === 60 ? "an hour" : visitLength(minutes)} more. Nothing to pay.`),
     /** A yes refused because the technician changed the price meanwhile: the card now shows the new one. */
-    repriced: "The price has just changed. This is what it costs now.",
+    repriced: "The price has just changed.",
     paid: "Paid.",
     free: "Agreed. Nothing to pay.",
   },
@@ -291,7 +277,7 @@ export const home = {
     pay: "Pay now",
     newTab: "opens in a new tab",
     /** No link to pay by: Razorpay could not make one, or online payment is off. Ops are told, and settle it. */
-    onItsWay: "We’ll message you to settle this.",
+    onItsWay: "We’ll message you how to pay.",
   },
   /**
    * A visit paid for, or booked free, that is not booked yet (docs/decisions/0068-a-paid-hold-is-kept.md): the booking
@@ -318,7 +304,7 @@ export const home = {
   remake: {
     label: { first_fit: "Your first fit", replacement: "Your replacement" },
     partial: "We’ll call you to set a new day.",
-    recall: "We’re replacing your hair patch, at no cost. We’ll call you to set a day.",
+    recall: "We’re replacing your hair patch free. We’ll call to set a day.",
   },
   nothing: {
     title: "Nothing booked",
@@ -333,10 +319,6 @@ export const home = {
  */
 export const replacement = {
   title: "What a replacement involves",
-  lines: [
-    "Your current hair patch comes off and a new one is fitted, at home.",
-    "Cut in and styled to match.",
-    "Book and pay here.",
-  ],
+  lines: ["We swap the old one for a new one at home.", "Cut in and styled to match."],
   book: "Book the replacement",
 } as const;

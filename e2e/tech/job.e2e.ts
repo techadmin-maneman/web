@@ -337,9 +337,7 @@ test("refuses a check-in from away, and says how far, with Try again and no way 
   await page.getByRole("button", { name: techCopy.notHome.arrived.action }).click();
   await expect(page.getByText(techCopy.notHome.failed.title)).toBeVisible();
   await expect(
-    page.getByText(
-      /You are 1\.4\skm from the address\. Check in within 150\sm of the door\. Go to the door and tap again\./,
-    ),
+    page.getByText(/You are 1\.4\skm from the address\. Check in within 150\sm of the door\.$/),
   ).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}$`));
   await expect(page.getByRole("button", { name: door.close })).toHaveCount(0);
@@ -407,7 +405,6 @@ test("asks before closing as a no-show, since ops decide on the charge", async (
 
   const close = page.getByRole("button", { name: door.close });
   await expect(close).toBeEnabled({ timeout: 10_000 });
-  await expect(page.getByText(door.ready, { exact: true })).toBeVisible();
   await close.click();
 
   const sheet = page.getByRole("dialog", { name: techCopy.notHome.confirm.title });
@@ -424,10 +421,9 @@ test("asks before closing as a no-show, since ops decide on the charge", async (
   await close.click();
   await page.getByRole("dialog").getByRole("button", { name: techCopy.notHome.confirm.yes }).click();
 
-  // The close: the evidence ops rule on, as the prototype lists it, and what happens next.
+  // The close: the evidence ops rule on, as the prototype lists it.
   const noShow = techCopy.closeOut.noShow;
   await expect(page.getByRole("heading", { level: 1, name: techCopy.closeOut.titles.no_show })).toBeVisible();
-  await expect(page.getByText(noShow.ops)).toBeVisible();
   const evidence = page.locator("dl").first();
   await expect(evidence.locator("dt")).toHaveText([
     noShow.checkedIn,

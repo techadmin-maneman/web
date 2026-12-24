@@ -112,7 +112,6 @@ export function OptionsList({
       <section className={styles.products} aria-labelledby="prices-title">
         <SectionHead id="prices-title" ruled={false} title={copy.prices} end={copy.inclGst} />
         {job.products.length === 0 && <p className={styles.quiet}>{copy.none}</p>}
-        {choosing && <p className={styles.quiet}>{copy.markPick}</p>}
         {/* A list of products, which is one choice where the client picks. */}
         <div role={choosing ? "radiogroup" : undefined} aria-labelledby={choosing ? "prices-title" : undefined}>
           <ul className={styles.list}>

@@ -37,10 +37,7 @@ test("Photos shows a booked client’s before photo beside its look, each kept, 
   await arrived(look);
   // Booked, so the photograph is kept until they ask, and the look until their first fit is photographed.
   await expect(
-    tryOn.getByText(
-      "Your photo is kept in your account until you ask us to delete it. " +
-        "The look is kept until the photos of your first fit are taken.",
-    ),
+    tryOn.getByText(`${appCopy.photos.tryOn.photoKept} ${appCopy.photos.tryOn.lookKeptToFirstFit}`),
   ).toBeVisible();
   // No visit has photographs yet: the design's lines, beneath the try-on.
   await expect(page.getByText(appCopy.empty.photos.lines[0])).toBeVisible();

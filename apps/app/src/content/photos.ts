@@ -7,7 +7,7 @@ export const photos = {
   compare: "Before and after",
   angle: "Angle",
   angles: { front: "Front", top: "Top", left: "Left", right: "Right", hair: "Hairline" },
-  private: "Only you and your technician see these.",
+  private: "Only you and our team see these.",
   everyVisit: "Every visit",
   count: (photographs: number) => keptWhole(photographs === 1 ? "1 photo" : `${String(photographs)} photos`),
   // A photo's description for a screen reader.
@@ -34,16 +34,14 @@ export const photos = {
     alt: (image: string, date: string) => `${image}, try-on of ${date}`,
     // How long each is kept: the photograph an hour after the look was asked for, the look the days the site keeps it.
     keptBoth: (photoUntil: string, lookUntil: string) =>
-      keptWhole(`Your photo is kept until ${photoUntil}, the look until ${lookUntil}.`),
-    keptLook: (lookUntil: string) =>
-      keptWhole(`Your full-size photo was deleted within the hour. The look is kept until ${lookUntil}.`),
-    keptPhoto: (photoUntil: string) =>
-      keptWhole(`The look is still being made. Your photo is kept until ${photoUntil}.`),
+      keptWhole(`Photo kept until ${photoUntil}, look until ${lookUntil}.`),
+    keptLook: (lookUntil: string) => keptWhole(`Full-size photo deleted. Look kept until ${lookUntil}.`),
+    keptPhoto: (photoUntil: string) => keptWhole(`Making your look. Photo kept until ${photoUntil}.`),
     // The small copy of the photograph is held as long as the look, until the client books (ADR 0084).
-    keptTogether: (until: string) => keptWhole(`Your photo and the look are kept until ${until}.`),
+    keptTogether: (until: string) => keptWhole(`Both kept until ${until}.`),
     // A client's try-on, once they have booked: the photograph for good, the look until the first fit.
-    photoKept: "Your photo is kept in your account until you ask us to delete it.",
-    lookKeptToFirstFit: "The look is kept until the photos of your first fit are taken.",
-    lookKeptUntil: (lookUntil: string) => keptWhole(`The look is kept until ${lookUntil}.`),
+    photoKept: "Photo kept until you ask us to delete it.",
+    lookKeptToFirstFit: "Look kept until your first-fit photos.",
+    lookKeptUntil: (lookUntil: string) => keptWhole(`Look kept until ${lookUntil}.`),
   },
 } as const;

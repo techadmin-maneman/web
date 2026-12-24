@@ -65,20 +65,20 @@ describe("the app’s promise of what a referral earns", () => {
   const promise = (mine: number, theirs: number) => refer.promise({ referrer_visits: mine, friend_visits: theirs });
 
   it("says the board’s promise in the reward’s one name while each side gets 3", () => {
-    expect(plain(promise(3, 3))).toBe("When a friend you refer is fitted, you both get 3 free service visits.");
+    expect(plain(promise(3, 3))).toBe("When a friend is fitted, you both get 3 free service visits.");
   });
 
   it("says each side’s own count, and nothing ops did not give", () => {
     expect(plain(promise(3, 2))).toBe(
-      "When a friend you refer is fitted, you get 3 free service visits, and your friend gets 2.",
+      "When a friend is fitted, you get 3 free service visits, and your friend gets 2.",
     );
-    expect(plain(promise(1, 0))).toBe("When a friend you refer is fitted, you get 1 free service visit.");
-    expect(plain(promise(0, 5))).toBe("When a friend you refer is fitted, they get 5 free service visits.");
-    expect(promise(0, 0)).toBe("When a friend you refer is fitted, we tell you.");
+    expect(plain(promise(1, 0))).toBe("When a friend is fitted, you get 1 free service visit.");
+    expect(plain(promise(0, 5))).toBe("When a friend is fitted, they get 5 free service visits.");
+    expect(promise(0, 0)).toBe("When a friend is fitted, we tell you.");
   });
 
   it("gives no count where the reward is not known", () => {
-    expect(refer.promise(null)).toBe("When a friend you refer is fitted, we tell you.");
+    expect(refer.promise(null)).toBe("When a friend is fitted, we tell you.");
   });
 
   it("is never a count typed into the app’s words", () => {
@@ -93,31 +93,31 @@ describe("Refer before a first consultation", () => {
 
   it("says referrals go live at their first consultation, and what one will earn then", () => {
     expect(plain(empty.refer.lines(reward, null))).toEqual([
-      "Referrals go live after your first demo.",
-      "Then, when a friend you refer is fitted, you get 2 free service visits, and your friend gets 4.",
+      "Invite friends after your first demo.",
+      "Then, when a friend is fitted, you get 2 free service visits, and your friend gets 4.",
     ]);
     expect(empty.refer.lines(null, null)).toEqual([
-      "Referrals go live after your first demo.",
-      "Then, when a friend you refer is fitted, we tell you.",
+      "Invite friends after your first demo.",
+      "Then, when a friend is fitted, we tell you.",
     ]);
   });
 
   it("names the invite they came with first, and the visits it gives them at their fit", () => {
     expect(plain(empty.refer.lines(reward, { referrer_first_name: "Rohit" }))).toEqual([
       "Rohit’s invite: your 4 free service visits arrive when you’re fitted.",
-      "Your own referrals go live after your first demo.",
+      "Invite friends after your first demo.",
     ]);
     expect(plain(empty.refer.lines({ referrer_visits: 3, friend_visits: 1 }, { referrer_first_name: null }))).toEqual([
       "Your friend’s invite: your 1 free service visit arrives when you’re fitted.",
-      "Your own referrals go live after your first demo.",
+      "Invite friends after your first demo.",
     ]);
   });
 
   it("promises nothing from an invite where the friend is given nothing, or the reward is not known", () => {
     const invite = { referrer_first_name: "Rohit" };
     const nothingForTheFriend = { referrer_visits: 3, friend_visits: 0 };
-    expect(empty.refer.lines(nothingForTheFriend, invite)[0]).toBe("Referrals go live after your first demo.");
-    expect(empty.refer.lines(null, invite)[0]).toBe("Referrals go live after your first demo.");
+    expect(empty.refer.lines(nothingForTheFriend, invite)[0]).toBe("Invite friends after your first demo.");
+    expect(empty.refer.lines(null, invite)[0]).toBe("Invite friends after your first demo.");
   });
 
   it("never says a discount cannot be combined", () => {

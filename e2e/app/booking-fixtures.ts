@@ -32,7 +32,7 @@ export const LATE_FEE_LINE = `${booking.lateFee.costs(withGst(LATE_FEE_FIGURES.a
 export const INSIDE_NOTICE_LATE_FEE = `${booking.pay.insideNotice.lateFee(24, withGst(LATE_FEE_FIGURES.amount))}${booking.lateFee.split(LATE_FEE_FIGURES.split ?? "")}.`;
 
 /** The pay step's promise for a visit ahead of its notice, and for one already inside it, whose payment is kept. */
-export const FREE_UNTIL = /^Free to move or cancel until .+\. After that, changes are charged\.$/;
+export const FREE_UNTIL = /^Free until .+\. Charged after that\.$/;
 
 export type Hold = Record<string, unknown>;
 

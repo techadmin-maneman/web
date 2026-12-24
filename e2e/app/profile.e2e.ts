@@ -217,7 +217,7 @@ test("says an address was given to us on the phone, so the client can check it",
   await page.getByRole("link", { name: appCopy.titles.profile }).click();
   await page.getByRole("link", { name: appCopy.profileMenu.address }).click();
   await expect(page.getByText("Flat 1203, Sunrise Greens, Sector 65, Gurgaon 122018")).toBeVisible();
-  await expect(page.getByText("You gave us this address by phone on 21 Sep 2026.")).toBeVisible();
+  await expect(page.getByText(appCopy.profile.givenToOps("21 Sep 2026"))).toBeVisible();
   await expect(page.getByRole("button", { name: appCopy.profile.editAddress })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 });

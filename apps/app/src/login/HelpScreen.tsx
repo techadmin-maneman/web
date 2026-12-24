@@ -20,7 +20,6 @@ export function HelpScreen({ onBack }: { onBack: () => void }) {
       </div>
       <div className={shared.body}>
         <h1 className={styles.helpTitle}>{copy.title}</h1>
-        <p className={styles.helpBody}>{copy.body}</p>
         <p className={styles.helpBox}>{copy.hint}</p>
         <div className={styles.buttons}>
           <ButtonLink

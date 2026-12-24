@@ -5,7 +5,6 @@
 
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { refundDestination } from "../payments/index.ts";
-import { capsLook } from "@maneman/ui/Caps";
 import { fullDate, indiaDate, shortDate, weekdayName } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { Button, ButtonLink } from "@maneman/ui/Button";
@@ -273,7 +272,6 @@ export function ChangeSheet(props: {
         )}
         {step.kind === "cancelled" && (
           <div role="status">
-            <p className={capsLook(styles.caption)}>{change.cancel.done}</p>
             <h2 className={styles.outcome} id="change-title">
               {change.cancel.doneLine(name)}
             </h2>

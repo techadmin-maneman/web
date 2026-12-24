@@ -70,7 +70,7 @@ const LIGHT_PAIRINGS: readonly Pairing[] = [
   { text: "--ink-500", ground: "--disabled", where: "the map’s line beneath its pin" },
   { text: "--ink-900", ground: "--disabled", where: "the map’s pin" },
   { text: "--white", ground: "--camera-700", where: "the camera’s view when it will not open" },
-  { text: "--mist-300", ground: "--camera-900", where: "the camera’s count, its lines beneath, Saved on phone" },
+  { text: "--mist-300", ground: "--camera-900", where: "the camera’s count, its lines beneath" },
 ];
 
 /** The roles the shared parts are drawn in on the app's light ground: the shared ones, then what the look sets itself. */

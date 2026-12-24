@@ -165,7 +165,6 @@ test("a consultation’s outcome opens on Options, and the client’s pick goes 
   await page.goto(`/jobs/${JOB_ID}/outcome`);
 
   await expect(page.getByRole("heading", { level: 1, name: techCopy.options.title })).toBeVisible();
-  await expect(page.getByText(techCopy.options.markPick)).toBeVisible();
   // Prices come with signal; the products are the card's.
   await expect(page.getByText("Rs. 37,760")).toBeVisible();
   await expect(stepAction(page)).toHaveText(techCopy.visit.next(techCopy.steps.titles.outcome));
