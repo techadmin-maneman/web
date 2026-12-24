@@ -28,11 +28,23 @@
 
   /* ---- Type ------------------------------------------------------------------------------ */
   --site-font: var(--font-plex);
-  --site-fs-turning: clamp(40px, calc(25.14px + 3.81vw), 80px); /* the hero's turning line */
-  --site-fs-hero-title: clamp(20px, calc(17.77px + 0.571vw), 26px);
-  --site-fs-section: clamp(26px, calc(19.31px + 1.714vw), 44px); /* a section's or a page's title */
-  --site-fs-statement: clamp(20px, calc(14.8px + 1.333vw), 34px); /* What it is's line, and the guarantee */
-  --site-fs-lead: clamp(16px, calc(15.26px + 0.19vw), 18px);
+  --site-fs-turning: clamp(
+    var(--fs-40),
+    calc(var(--fs-16) * 1.57125 + 3.81vw),
+    calc(var(--fs-40) * 2)
+  ); /* the hero's turning line */
+  --site-fs-hero-title: clamp(var(--fs-20), calc(var(--fs-16) * 1.11062 + 0.571vw), var(--fs-26));
+  --site-fs-section: clamp(
+    var(--fs-26),
+    calc(var(--fs-16) * 1.20687 + 1.714vw),
+    calc(var(--fs-22) * 2)
+  ); /* a section's or a page's title */
+  --site-fs-statement: clamp(
+    var(--fs-20),
+    calc(var(--fs-16) * 0.925 + 1.333vw),
+    var(--fs-34)
+  ); /* What it is's line, and the guarantee */
+  --site-fs-lead: clamp(var(--fs-16), calc(var(--fs-16) * 0.95375 + 0.19vw), var(--fs-18));
   --site-fs-body: var(--fs-16);
   --site-fs-label: var(--fs-14);
   --site-fs-button: var(--fs-16);
@@ -54,13 +66,25 @@
   ); /* the cookie bar's room at the page's foot while it asks (components/ConsentBar.astro) */
 
   /* ---- The home page's sections (ADR 0263), each from its phone board's value at 390 to its laptop's at 1440 ---- */
-  --site-lh-section: clamp(31.2px, calc(23.99px + 1.848vw), 50.6px); /* 1.2 of 26, then 1.15 of 44 */
+  --site-lh-section: clamp(
+    calc(var(--fs-16) * 1.95),
+    calc(var(--fs-16) * 1.499375 + 1.848vw),
+    calc(var(--fs-16) * 3.1625)
+  ); /* 1.2 of 26, then 1.15 of 44 */
   --site-tracking-section: clamp(-0.5px, calc(-0.0886px - 0.02857vw), -0.2px);
   --site-tracking-statement: clamp(-0.4px, calc(0.149px - 0.0381vw), 0px);
-  --site-fs-statement-how: clamp(22px, calc(17.54px + 1.143vw), 34px); /* "at your own table" */
-  --site-fs-closing: clamp(26px, calc(23.03px + 0.762vw), 34px);
-  --site-fs-caption: clamp(20px, calc(18.51px + 0.381vw), 24px); /* a result's caption, a step's title */
-  --site-fs-pager: clamp(14px, calc(13.26px + 0.19vw), 16px);
+  --site-fs-statement-how: clamp(
+    var(--fs-22),
+    calc(var(--fs-16) * 1.09625 + 1.143vw),
+    var(--fs-34)
+  ); /* "at your own table" */
+  --site-fs-closing: clamp(var(--fs-26), calc(var(--fs-16) * 1.43938 + 0.762vw), var(--fs-34));
+  --site-fs-caption: clamp(
+    var(--fs-20),
+    calc(var(--fs-16) * 1.15688 + 0.381vw),
+    var(--fs-24)
+  ); /* a result's caption, a step's title */
+  --site-fs-pager: clamp(var(--fs-14), calc(var(--fs-16) * 0.82875 + 0.19vw), var(--fs-16));
   --site-gap-lede: clamp(8px, calc(6.51px + 0.381vw), 12px); /* a title to its lede */
   --site-gap-block: clamp(16px, calc(14.51px + 0.381vw), 20px); /* a rule to its words */
   --site-gap-list: clamp(18px, calc(9.83px + 2.095vw), 40px); /* a section's head to its toggle, table or tiles */
@@ -82,7 +106,11 @@
   --site-numeral-w: clamp(44px, calc(46.74px - 0.19vw), 46px); /* a Norwood stage's numeral, on its picture */
   --site-numeral-h: clamp(38px, calc(40.74px - 0.19vw), 40px);
   --site-navy-veil: rgba(22, 35, 58, 0.9); /* the band across a picture's foot that says what it is */
-  --site-lh-statement: clamp(26px, calc(20.5px + 1.41vw), 40.8px); /* 1.3 of 20, then 1.2 of 34 */
+  --site-lh-statement: clamp(
+    var(--fs-26),
+    calc(var(--fs-16) * 1.28125 + 1.41vw),
+    calc(var(--fs-16) * 2.55)
+  ); /* 1.3 of 20, then 1.2 of 34 */
   --site-space-12-20: clamp(12px, calc(9.03px + 0.762vw), 20px);
   --site-space-16-24: clamp(16px, calc(13.03px + 0.762vw), 24px);
 
@@ -94,13 +122,21 @@
   --site-lockup-footer: var(--sp-36);
 
   /* ---- The pages of text: the guides, the cities, the policies, the notices, /stop and the 404 ---- */
-  --site-fs-page-title: clamp(30px, calc(24.8px + 1.333vw), 44px);
+  --site-fs-page-title: clamp(var(--fs-30), calc(var(--fs-16) * 1.55 + 1.333vw), calc(var(--fs-22) * 2));
   --site-lh-page-title: 1.12;
   --site-tracking-page-title: -0.5px;
-  --site-fs-page-lede: clamp(17px, calc(16.26px + 0.19vw), 19px);
-  --site-fs-article: clamp(16px, calc(15.63px + 0.0952vw), 17px); /* a guide's or a policy's words */
+  --site-fs-page-lede: clamp(var(--fs-17), calc(var(--fs-16) * 1.01625 + 0.19vw), calc(var(--fs-16) * 1.1875));
+  --site-fs-article: clamp(
+    var(--fs-16),
+    calc(var(--fs-16) * 0.976875 + 0.0952vw),
+    var(--fs-17)
+  ); /* a guide's or a policy's words */
   --site-fs-article-head: var(--site-fs-caption); /* its sections' headings, 20 to 24 */
-  --site-fs-guide-title: clamp(18px, calc(16.51px + 0.381vw), 22px); /* a guide's name in the list of them */
+  --site-fs-guide-title: clamp(
+    var(--fs-18),
+    calc(var(--fs-16) * 1.03188 + 0.381vw),
+    var(--fs-22)
+  ); /* a guide's name in the list of them */
   --site-measure-text: 720px; /* a guide's, a policy's or the notices' words */
   --site-measure-short: 640px; /* the cities, /stop and the 404 */
   --site-film-w: var(--measure-form); /* the founder's film beside his note, 4:5, at most: 440 px */
@@ -139,6 +175,12 @@
   --ui-ground: var(--site-ground);
   --ui-quiet-line: var(--ui-strong);
   --outline-off-ground: transparent;
+  /* Its three largest text styles, at its own fluid sizes. */
+  --type-display-size: var(--site-fs-turning);
+  --type-page-size: var(--site-fs-page-title);
+  --type-page-line: var(--site-lh-page-title);
+  --type-section-size: var(--site-fs-section);
+  --type-section-line: var(--site-lh-section);
   --outline-off-edge: var(--ui-line);
   --focus-colour: var(--site-focus);
   /* A choice of views (packages/ui Segmented), as the client app draws it: an edged track the column's width, the
@@ -188,10 +230,14 @@
   /* The flow's own frame: the phone's top bar, and a laptop's column beside How it works. */
   --flow-top-h: var(--btn-lg);
   --flow-aside-w: 380px;
-  --flow-title: clamp(26px, calc(22.29px + 0.952vw), 34px); /* a step's title, 26 on a phone and 34 on a laptop */
-  --flow-lead: clamp(15px, calc(14.26px + 0.19vw), 17px);
+  --flow-title: clamp(
+    var(--fs-26),
+    calc(var(--fs-16) * 1.39312 + 0.952vw),
+    var(--fs-34)
+  ); /* a step's title, 26 on a phone and 34 on a laptop */
+  --flow-lead: clamp(var(--fs-15), calc(var(--fs-16) * 0.89125 + 0.19vw), var(--fs-17));
   --flow-mark: var(--sp-64); /* the done screens' ringed tick */
-  --flow-done-title: clamp(30px, calc(26.29px + 0.952vw), 40px); /* the day booked */
+  --flow-done-title: clamp(var(--fs-30), calc(var(--fs-16) * 1.64312 + 0.952vw), var(--fs-40)); /* the day booked */
   --flow-done-max: 680px; /* a laptop's confirmation panel */
   --flow-action-min: 240px; /* a laptop's step button, at its narrowest */
   /* Time and a whole day's starts, half an hour apart from 9 am to 6:30 pm, as the working hours first set give, with
@@ -222,7 +268,7 @@
   /* The hero's turning line, at the scale's size: on a phone its longer phrases take two lines, as the board draws
      them (ADR 0264). */
   --fs-hero-line: var(--fs-hero);
-  --fs-h5: clamp(20px, 2vw, 26px);
+  --fs-h5: clamp(var(--fs-20), 2vw, var(--fs-26));
 
   /* ---- Space: the site's scale, which grows with the screen ----------------------------------- */
   /* Between and inside a section's parts, smallest first; a section's own frame is beneath, named for it. */
@@ -281,8 +327,12 @@
   --try-pair-min: 120px; /* its before and after on a phone, at the least */
   --try-pair-h: min(600px, calc(var(--try-screen-h) - 2 * var(--sp-48))); /* and on a laptop, at the most */
   --try-look-ratio: 648 / 467; /* the look beside the photograph, as the boards draw it */
-  --try-title: clamp(26px, calc(23.77px + 0.5714vw), 32px); /* a step's title: 26 on a phone, 32 on a laptop */
-  --try-lead: clamp(15px, calc(14.63px + 0.0952vw), 16px);
+  --try-title: clamp(
+    var(--fs-26),
+    calc(var(--fs-16) * 1.48562 + 0.5714vw),
+    var(--fs-32)
+  ); /* a step's title: 26 on a phone, 32 on a laptop */
+  --try-lead: clamp(var(--fs-15), calc(var(--fs-16) * 0.914375 + 0.0952vw), var(--fs-16));
 }
 
 @media (min-width: 761px) {
