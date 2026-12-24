@@ -2,7 +2,7 @@
 // are, a message is neither added nor given another text, a call says only words approved for it, none is left to go in
 // the night, and a locked step keeps what its lock names. A time its words deny is told before it is published (./flow-timing.ts).
 
-import { beyondCode } from "./flow-after-messages.ts";
+import { beyondCode, codeWaitsLost } from "./flow-after-messages.ts";
 import { isLinkedSetting, linkedIn, minutesAfter } from "./flow-lengths.ts";
 import { momentless } from "./flow-moments.ts";
 import { countsFromStep, isTimed, waitsBefore } from "./flow-place.ts";
@@ -248,6 +248,7 @@ export function editProblems(
     ...endless(was, now).map((id) => `${id} waits with no longest`),
     ...momentless(was, now).map((id) => `${id} counts from what not everyone there has`),
     ...beyondCode(was, now).map((id) => `${id} comes after what only the code goes past`),
+    ...codeWaitsLost(was, now).map((id) => `${id} is what the code waits for, and missing`),
     ...lockedProblems(was, now, locks),
   ];
 }

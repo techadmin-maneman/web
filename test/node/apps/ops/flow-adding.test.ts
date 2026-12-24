@@ -26,8 +26,9 @@ import { TEMPLATES } from "../../../../src/config/message-templates.ts";
 import { settle } from "../../../../src/policy/flow-place.ts";
 import { untrueIn } from "../../../../src/policy/flow-timing.ts";
 import type { FlowFact, RunNow } from "../../../../src/policy/flow-walk.ts";
-import type { StepLocks } from "../../../../src/policy/flows.ts";
+import { StepLocks } from "../../../../src/policy/flows.ts";
 import { timesNamed } from "../../../../src/policy/time-words.ts";
+import { databaseThrough } from "../../database/migrations.ts";
 import { FLOW_READS, flowRead } from "./flow-reads.ts";
 
 function addTo(flow: FlowRead, step_locks: StepLocks = {}): AddTo {
@@ -57,8 +58,24 @@ describe("what may be added at a place", () => {
     expect(addsAt(AFTER, "path:nowhere:0")).toEqual([]);
   });
 
-  it("is nothing in a flow whose messages go at once", () => {
-    for (const id of ["booking", "payments", "moves"]) expect([...addsIn(addTo(flowRead(id)))]).toEqual([]);
+  it("is only after a message that goes at once, and never before it", () => {
+    const db = databaseThrough();
+    for (const id of ["tryon", "waitlist", "booking", "site", "recall", "moves", "referrals"]) {
+      const flow = flowRead(id);
+      const found = db.prepare("SELECT step_locks FROM flows WHERE id = ?").get(id)?.step_locks;
+      const locks = StepLocks.parse(JSON.parse(String(found)));
+      const places = addsIn(addTo(flow, locks));
+      // One locked whole keeps what follows it too: those about money.
+      const messages = flow.definition.steps.flatMap(({ id: step, kind }) =>
+        kind === "message" && locks[step] !== "all" ? [step] : [],
+      );
+      expect([...places.keys()].toSorted(), id).toEqual(messages.toSorted());
+      for (const [place, kinds] of places) expect(kinds.slice(0, 2), place).toEqual(["wait", "branch"]);
+    }
+  });
+
+  it("is nothing in a locked flow", () => {
+    expect([...addsIn(addTo(flowRead("payments")))]).toEqual([]);
   });
 
   it("is nothing on the way to a locked step", () => {

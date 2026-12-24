@@ -39,10 +39,24 @@ export const endingAtCode = <Flow extends FlowDefinition>(flow: Flow): Flow => (
   steps: flow.steps.map((step): FlowStep => (isForCode(step) ? { id: step.id, kind: "end", outcome: "done" } : step)),
 });
 
-/** The steps an edit puts after what only the code goes past: nobody would come to them. */
+/**
+ * The steps an edit puts after what only the code goes past, with none of the code's messages between: nobody would come
+ * to them. Whoever got one of those goes on to what follows it.
+ */
 export function beyondCode(was: FlowDefinition, now: FlowDefinition): string[] {
-  const steps = byId(now);
   const had = byId(was);
+  const steps = new Map(
+    now.steps.map((step): [string, FlowStep] => [
+      step.id,
+      step.kind === "message" && had.has(step.id) ? { id: step.id, kind: "end", outcome: "done" } : step,
+    ]),
+  );
   const beyond = new Set(now.steps.filter(isForCode).flatMap(({ id }) => [...reachedFrom(steps, id)]));
   return now.steps.filter(({ id }) => !had.has(id) && beyond.has(id)).map(({ id }) => id);
+}
+
+/** The waits only the code goes past that an edit leaves out: it goes past them still, which the flow would not say. */
+export function codeWaitsLost(was: FlowDefinition, now: FlowDefinition): string[] {
+  const steps = byId(now);
+  return was.steps.filter((step) => isForCode(step) && !steps.has(step.id)).map(({ id }) => id);
 }

@@ -21,11 +21,14 @@ const READ: Readonly<Record<string, readonly FlowFact[]>> = {
 };
 
 /**
- * The facts a branch of a flow may ask: none in a release's whose messages go at once, where nobody waits to be asked
- * of, and `MADE_FLOW_FACTS` in one ops made.
+ * The flows a release brought whose messages all go at once and that ops may add to: whoever got one goes on to the steps
+ * after it as in a flow ops made (src/domain/flows/after-messages.ts), so the same is known of them.
  */
+const GOES_ON: ReadonlySet<string> = new Set(["tryon", "waitlist", "booking", "site", "recall", "moves", "referrals"]);
+
+/** The facts a branch of a flow may ask: `MADE_FLOW_FACTS` in one ops made; none in a locked one, which nobody adds to. */
 export const answersOf = (flow: string, isMade = false): readonly FlowFact[] => {
-  if (isMade) return MADE_FLOW_FACTS;
+  if (isMade || GOES_ON.has(flow)) return MADE_FLOW_FACTS;
   const read = READ[flow];
   return read === undefined ? [] : [...CONSENTS, ...read];
 };
