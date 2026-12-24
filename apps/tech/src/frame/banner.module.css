@@ -18,7 +18,7 @@
   margin: 0 0 var(--sp-8);
   font-size: var(--fs-17);
   line-height: var(--lh-145);
-  color: var(--ui-text);
+  color: var(--on-ink);
 }
 
 .open {

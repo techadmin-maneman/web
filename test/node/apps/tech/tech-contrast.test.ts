@@ -48,17 +48,21 @@ const LIGHT_PAIRINGS: readonly Pairing[] = [
   { text: "--ink-900", ground: "--white", where: "every redrawn screen’s words" },
   { text: "--ink-500", ground: "--white", where: "a line beneath a title, a label, a helper line" },
   { text: "--ink", ground: "--white", where: "titles, a section’s head, a link, a stepper’s key" },
-  { text: "--gold-700", ground: "--white", where: "the one highlight in words: “Next · leave in 10 min”" },
   { text: "--red-700", ground: "--white", where: "an error, a problem’s title, an alert" },
   { text: "--white", ground: "--ink", where: "the primary action, a chosen chip, the no-signal bar" },
   { text: "--white", ground: "--navy-700", where: "the primary action, pressed" },
   { text: "--ink-500", ground: "--disabled", where: "an action not usable yet" },
+  { text: "--amber-700", ground: "--white", where: "a consumable running low" },
+  { text: "--amber-700", ground: "--amber-wash", where: "a badge to wait on" },
+  { text: "--green-700", ground: "--green-wash", where: "a badge for what is done" },
+  { text: "--red-700", ground: "--red-wash", where: "a badge for what went wrong" },
+  { text: "--white", ground: "--green-700", where: "a day's mark, done" },
   { text: "--ink-900", ground: "--ui-tint", where: "a quiet button’s words" },
   { text: "--ink-900", ground: "--cool-100", where: "a problem card’s words under a pointer" },
   { text: "--red-700", ground: "--cool-100", where: "a problem card’s title under a pointer" },
   { text: "--red-700", ground: "--disabled", where: "an action that takes something away, pressed" },
   { text: "--ink-900", ground: "--disabled", where: "a person’s initials" },
-  { text: "--ink-900", ground: "--wash-100", where: "a note on the warm wash: a reschedule asked" },
+  { text: "--ink-900", ground: "--amber-wash", where: "a note on the warm wash: a reschedule asked" },
   { text: "--white", ground: "--red-700", where: "a destructive action" },
   { text: "--white", ground: "--ink-500", where: "the tick on a no-show's or a fit not made's mark" },
   { text: "--white", ground: "--ink-900", where: "the sign on a Timeline's mark for what is done" },
@@ -215,6 +219,9 @@ const lightRules = (): [string, string][] => stylesheets("apps/tech/src").filter
 /** A rule that colours a glyph and no words, a row's chevron: held to a control's 3:1 (WCAG 1.4.11), not words' 4.5:1. */
 const GLYPH = /\.chevron\b/;
 
+/** The app's own names for a ground, as the brand's colour each holds. */
+const OWN = rolesIn("apps/tech/src/styles/tokens.css", ":root");
+
 /** Every token each rule sets as a text colour and as a ground, the rules that set both, and each glyph's. */
 function coloursUsed(rules: [string, string][]): {
   texts: Set<string>;
@@ -234,7 +241,7 @@ function coloursUsed(rules: [string, string][]): {
       const token = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
       if (token === undefined) continue;
       if (property === "color") text = token;
-      if (property === "background" || property === "background-color") ground = token;
+      if (property === "background" || property === "background-color") ground = OWN.get(token) ?? token;
     }
     if (text !== null && GLYPH.test(selector) && ground === null) {
       glyphs.add(text);
@@ -398,7 +405,7 @@ describe("what the redrawn screens use", () => {
 
   it("draws only in the brief's colours and the look's roles", () => {
     const brief = briefColours();
-    expect(brief.has("--ink")).toBe(true);
+    expect(brief.has("--ink-900")).toBe(true);
     const allowed = new Set([...brief, ...LOOK_ROLES.keys()]);
     const outside = lightRules().flatMap(([selector, body]) =>
       body.split(";").flatMap((declaration) => {
