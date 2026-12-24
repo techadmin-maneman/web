@@ -29,7 +29,7 @@ export interface SearchGroup {
 }
 
 /** Whether the panel is open, the result moved to, and the box's keys: arrows to move, Enter to open, Escape out. */
-function useMenu(value: string, results: readonly SearchResult[], stands: boolean | undefined, inPlace: boolean) {
+function useMenu(value: string, results: readonly SearchResult[], stands?: boolean, inPlace?: boolean) {
   const root = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState(false);
   const [active, setActive] = useState(-1);
@@ -149,7 +149,7 @@ export function SearchMenu({
   none,
   keyHint,
   open: stands,
-  inPlace = false,
+  inPlace,
   control,
   inputRef,
   className,
@@ -220,7 +220,7 @@ export function SearchMenu({
       ) : (
         <div className={boxStyles.search}>{box(control)}</div>
       )}
-      <div className={classes(styles.panel, (inPlace || stands === true) && styles.inPlace)} hidden={!menu.open}>
+      <div className={classes(styles.panel, (inPlace ?? stands) === true && styles.inPlace)} hidden={!menu.open}>
         <Results id={id} label={label} groups={shown} active={menu.active} onChoose={menu.choose} />
         {value.trim() !== "" && results.length === 0 && <p className={styles.none}>{none}</p>}
       </div>
