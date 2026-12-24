@@ -11,15 +11,18 @@
     /* Its rules above the first row and below the last, which a look with no box may draw on their own: read on the
        list itself, so a look set on a screen rather than the page is the one that counts. */
     border-block: var(--list-edge-block, var(--list-edge));
-    border-radius: var(--list-corner);
     background: var(--ui-raised);
     list-style: none;
   }
 
-  /* In a panel, its box is the panel's; a line beneath the last row where something follows it there. */
+  .list:not(.inPanel) {
+    border-radius: var(--list-corner);
+  }
+
+  /* In a panel, its box is the panel's, whose corners it takes where it stands at the panel's edge (./panel.module.css);
+     a line beneath the last row where something follows it there. */
   .inPanel {
     border: 0;
-    border-radius: 0;
   }
 
   .inPanel:not(:last-child) {
