@@ -9,7 +9,7 @@ import type { CallWords } from "../../policy/flows.ts";
 import { campaignSql } from "../attribution/person-link.ts";
 import type { LeadSince } from "../clients/lead-since.ts";
 import { clientCityOf, clientPincodeOf } from "../clients/places.ts";
-import { OVER, waitsForYesSql } from "./call-asks.ts";
+import { closesSql, waitsForYesSql } from "./call-asks.ts";
 import { stepSql } from "./calls.ts";
 
 /** Which of its flow's calls call `c` is, from 1. */
@@ -26,7 +26,7 @@ export const CALL_TO_AGREE = {
   group: "call_this_number",
   sql: `SELECT 'call_this_number' AS "group", a.id AS id, a.person_id AS person_id, pe.name AS person_name, NULL AS detail,
          json_object('flow', c.flow_id, 'flow_name', f.name, 'step', c.flow_step, 'nth', ${nthSql("c")}, 'channel', ${CHANNEL}) AS facts,
-         a.asked_at AS since, (SELECT ${OVER} FROM flow_steps_done d WHERE d.run_id = c.flow_run_id AND d.step = c.flow_step) AS due_by,
+         a.asked_at AS since, (SELECT ${closesSql("c")} FROM flow_steps_done d WHERE d.run_id = c.flow_run_id AND d.step = c.flow_step) AS due_by,
          '' AS episode
     FROM call_asks a JOIN calls c ON c.id = a.call_id JOIN flows f ON f.id = c.flow_id JOIN people pe ON pe.id = a.person_id
     LEFT JOIN person_attribution pa ON pa.person_id = a.person_id

@@ -4,18 +4,35 @@
 import { UUID } from "../attribution/conversion-upkeep.ts";
 import { stepOf } from "../flows/runs.ts";
 import type { Pass } from "../flows/pass.ts";
-import { visitStandsSql } from "./calls.ts";
+import { CALL_TIMES, type CallTimes } from "../../policy/calls.ts";
+import { stepSql, visitStandsSql } from "./calls.ts";
 import { mayCallThemSql, mayRingSql } from "./who-may-be-called.ts";
 
 /** When the time for the call of the step `d` is over. */
-export const OVER = "MIN(d.due_at, COALESCE(d.place_by, d.due_at))";
+const OVER = "MIN(d.due_at, COALESCE(d.place_by, d.due_at))";
 
-/** That call `c` is for the step its run stands at, its person may be called, and its time is not over at `now`, an SQL value. */
+/** One of the times ops set for the calls, in minutes past midnight in India. */
+const setSql = (time: keyof CallTimes): string =>
+  `COALESCE((SELECT s.value ->> '$.${time}' FROM ops_settings s WHERE s.name = 'call_hours'), ${String(CALL_TIMES[time])})`;
+
+/**
+ * When call `c`, of the step `d`, can be placed no more: as its time is over, or as the last hours for calls before that
+ * close. Null where its step's hours and those ops set leave no time for one.
+ */
+export const closesSql = (c: string): string =>
+  `(SELECT CASE WHEN h.opens >= h.closes THEN NULL WHEN h.at > h.opens AND h.at < h.closes THEN h.over
+       ELSE strftime('%Y-%m-%dT%H:%M:%fZ', h.over, '+330 minutes', 'start of day', IIF(h.at <= h.opens, '-1 day', '+0 days'),
+         h.closes || ' minutes', '-330 minutes') END
+     FROM (SELECT ${OVER} AS over, (unixepoch(${OVER}, '+330 minutes') % 86400) / 60.0 AS at,
+       MAX(60 * (${stepSql(c)} ->> '$.hours.from'), ${setSql("opens")}) AS opens,
+       MIN(60 * (${stepSql(c)} ->> '$.hours.to'), ${setSql("closes")}) AS closes) h)`;
+
+/** That call `c` is for the step its run stands at, its person may be called, and it can still be placed after `now`, an SQL value. */
 export const isComingSql = (c: string, now: string): string =>
   `${c}.state = 'due' AND ${visitStandsSql(c)} AND EXISTS (SELECT 1 FROM flow_steps_done d
      JOIN flow_runs r ON r.id = d.run_id JOIN people p ON p.id = r.person_id
      WHERE d.run_id = ${c}.flow_run_id AND d.step = ${c}.flow_step AND d.made_id = ${c}.id AND d.state = 'waiting'
-       AND ${OVER} > ${now} AND r.ended_at IS NULL AND ${stepOf("r")} IS ${c}.flow_step AND ${mayCallThemSql("p")})`;
+       AND ${closesSql(c)} > ${now} AND r.ended_at IS NULL AND ${stepOf("r")} IS ${c}.flow_step AND ${mayCallThemSql("p")})`;
 
 const mayRingTheirsSql = (c: string): string =>
   `EXISTS (SELECT 1 FROM people p WHERE p.id = ${c}.person_id AND ${mayRingSql("p")})`;
@@ -28,28 +45,30 @@ export const waitsForYesSql = (c: string, now: string): string =>
 const askedInVainSql = (c: string): string =>
   `(${c}.tries = 0 AND EXISTS (SELECT 1 FROM call_asks a WHERE a.call_id = ${c}.id))`;
 
+/** The calls due whose time, `ends`, has passed at ?1 on a number nobody may ring, or that were asked about and never placed. */
+const passedSql = (ends: string): string =>
+  `SELECT c.id FROM calls c JOIN flow_steps_done d ON d.run_id = c.flow_run_id AND d.step = c.flow_step AND d.made_id = c.id
+    WHERE c.state = 'due' AND d.state = 'waiting' AND ${ends} <= ?1
+      AND (NOT ${mayRingTheirsSql("c")} OR ${askedInVainSql("c")})`;
+
 /**
- * Gives "not called" to each step whose time passed on a number nobody may ring, asked about or not, or on one asked about
- * that was never rung. Before anything else a minute does with a step past its time, as each other end of one says that
- * we rang.
+ * Ends each ask nobody answered while its call could be placed, and gives "not called" to each step whose time passed on a
+ * number nobody may ring, asked about or not, or on one asked about that was never rung. Before anything else a minute
+ * does with a step past its time, as each other end of one says that we rang.
  */
 export async function passAsks({ db, now }: Pass): Promise<void> {
-  const passed = `SELECT c.id FROM calls c JOIN flow_steps_done d
-      ON d.run_id = c.flow_run_id AND d.step = c.flow_step AND d.made_id = c.id
-    WHERE c.state = 'due' AND d.state = 'waiting' AND ${OVER} <= ?1
-      AND (NOT ${mayRingTheirsSql("c")} OR ${askedInVainSql("c")})`;
   await db.batch([
     db
       .prepare(
-        `UPDATE call_asks SET outcome = 'passed', ended_at = (SELECT ${OVER} FROM flow_steps_done d
+        `UPDATE call_asks SET outcome = 'passed', ended_at = (SELECT ${closesSql("c")} FROM flow_steps_done d
            JOIN calls c ON d.run_id = c.flow_run_id AND d.step = c.flow_step WHERE c.id = call_asks.call_id)
-         WHERE outcome IS NULL AND call_id IN (${passed})`,
+         WHERE outcome IS NULL AND call_id IN (${passedSql(closesSql("c"))})`,
       )
       .bind(now.toISOString()),
     db
       .prepare(
         `UPDATE flow_steps_done SET state = 'done', result = 'not_called', at = MIN(due_at, COALESCE(place_by, due_at))
-         WHERE state = 'waiting' AND (run_id, step) IN (SELECT o.flow_run_id, o.flow_step FROM calls o WHERE o.id IN (${passed}))`,
+         WHERE state = 'waiting' AND (run_id, step) IN (SELECT o.flow_run_id, o.flow_step FROM calls o WHERE o.id IN (${passedSql(OVER)}))`,
       )
       .bind(now.toISOString()),
   ]);

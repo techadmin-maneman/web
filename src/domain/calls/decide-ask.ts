@@ -2,7 +2,7 @@
 // stands, and only while the call still waits for one.
 
 import { auditStatementWhen, type AuditActor } from "../platform/audit.ts";
-import { isComingSql, OVER, waitsForYesSql } from "./call-asks.ts";
+import { closesSql, isComingSql, waitsForYesSql } from "./call-asks.ts";
 import { mayCallThemSql, mayRingSql } from "./who-may-be-called.ts";
 
 export type AskAnswer = "call" | "dont_call";
@@ -84,7 +84,7 @@ async function standsOf(db: D1Database, id: string, now: Date): Promise<AskStand
     .prepare(
       `SELECT a.decided_by, CASE WHEN a.decided_by IS NOT NULL THEN a.outcome WHEN NOT (${mayCallThemSql("p")}) THEN 'stopped'
            WHEN a.outcome = 'passed' OR EXISTS (SELECT 1 FROM calls c JOIN flow_steps_done d
-             ON d.run_id = c.flow_run_id AND d.step = c.flow_step WHERE c.id = a.call_id AND ${OVER} <= ?2) THEN 'passed'
+             ON d.run_id = c.flow_run_id AND d.step = c.flow_step WHERE c.id = a.call_id AND ${closesSql("c")} <= ?2) THEN 'passed'
            WHEN a.outcome = 'proved' OR (a.number_left_at IS NULL AND ${mayRingSql("p")}) THEN 'proved'
            ELSE 'let_go' END AS outcome
        FROM call_asks a JOIN people p ON p.id = a.person_id WHERE a.id = ?1 AND p.erased_at IS NULL`,

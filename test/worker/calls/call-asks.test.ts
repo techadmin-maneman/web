@@ -132,6 +132,48 @@ it.each([
   expect(line.asked).toEqual([]);
 });
 
+const hoursAre = (opens: number, closes: number) =>
+  run(
+    `INSERT INTO ops_settings (name, value, set_by, set_at) VALUES ('call_hours', ?1, 'neha@example.com', ?2)`,
+    JSON.stringify({ opens: opens * 60, closes: closes * 60 }),
+    NOW.toISOString(),
+  );
+const at = (day: number, time: string) => new Date(`2026-10-0${String(day)}T${time}:00+05:30`);
+const minutesTo = (when: Date) => (when.getTime() - NOW.getTime()) / 60_000;
+
+// The step calls from 10 am to 7 pm, and is asked about on the 5th at 11:30 am.
+it.each([
+  ["its own time, inside the hours", at(6, "11:30"), at(6, "11:30"), null],
+  ["the step's hours that day", at(5, "20:30"), at(5, "19:00"), null],
+  ["the step's hours the day before", at(6, "08:00"), at(5, "19:00"), null],
+  ["the day before, due as the hours open", at(6, "10:00"), at(5, "19:00"), null],
+  ["the hours ops set, where they close first", at(5, "20:30"), at(5, "17:00"), [9, 17]],
+  ["the hours ops set, where they open later", at(6, "10:30"), at(5, "19:00"), [11, 21]],
+] as const)("is asked about until the last minute it could go: %s", async (_until, due, closes, hours) => {
+  if (hours !== null) await hoursAre(...hours);
+  await minute(0);
+  await run("UPDATE flow_steps_done SET due_at = ?1", due.toISOString());
+  await minute(minutesTo(closes) - 1);
+  expect(await asks()).toEqual([null]);
+  await minute(minutesTo(closes));
+  expect(await env.DB.prepare("SELECT outcome, ended_at FROM call_asks").all()).toMatchObject({
+    results: [{ outcome: "passed", ended_at: closes.toISOString() }],
+  });
+  await minute(minutesTo(due) - 1);
+  expect(await asks()).toEqual(["passed"]);
+  await minute(minutesTo(due));
+  expect(await theStep()).toEqual({ state: "done", result: "not_called" });
+  expect(line.asked).toEqual([]);
+});
+
+it("is asked about by nobody where the hours leave it no time", async () => {
+  await hoursAre(19, 21);
+  await minute(0);
+  expect(await asks()).toEqual([]);
+  await minute(26 * 60);
+  expect(await theStep()).toEqual({ state: "done", result: "not_called" });
+});
+
 it("keeps asking of a stranger a proved record is merged into, and rings nobody", async () => {
   await minute(0);
   await insertPerson(OTHER, "+919810000063", "Karan Bhatia");

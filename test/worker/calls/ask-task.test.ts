@@ -47,6 +47,11 @@ it("is Growth's, due by the call's own time, with no more of them than the list 
   expect(await board(CARE)).toEqual([]);
 });
 
+it("is due by the close of the last hours for calls, where those come before the call's own time", async () => {
+  await run("UPDATE flow_steps_done SET due_at = ?1", after(8.5 * 60).toISOString());
+  expect(await board()).toEqual([expect.objectContaining({ due: after(7.5 * 60).toISOString() })]);
+});
+
 it("says which of its flow's calls it is", async () => {
   await run(
     `UPDATE flow_versions SET definition = json_insert(definition, '$.steps[#]',

@@ -118,6 +118,12 @@ it.each([
   expect(await env.DB.prepare("SELECT 1 FROM call_asks WHERE outcome = 'call'").first()).toBeNull();
 });
 
+it("answers nothing once the day's hours for calls are over, though its own time is not", async () => {
+  await run("UPDATE flow_steps_done SET due_at = ?1", after(8.5 * 60).toISOString());
+  expect(await says("call", NEHA, 7.5 * 60)).toEqual({ outcome: "passed", decidedBy: null });
+  expect(await audited()).toEqual([]);
+});
+
 const theOther = () => env.DB.prepare("SELECT outcome, decided_by FROM call_asks WHERE id = 'a-2'").first();
 const STILL_OPEN = { outcome: null, decided_by: null };
 
