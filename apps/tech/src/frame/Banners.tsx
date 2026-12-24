@@ -46,7 +46,7 @@ export function StorageFull() {
   const camera = useSyncExternalStore(hearCamera, () => saidOnCamera > 0);
   if (!full || camera) return null;
   return (
-    <p className={light.full} role="alert">
+    <p className={light.full} data-ground="card" role="alert">
       {storage.bar}
     </p>
   );
@@ -97,7 +97,7 @@ export function NoSignal() {
   const { lost } = useOutbox();
   const full = useStorageFull();
   return (
-    <p className={light.noSignal} role="status">
+    <p className={light.noSignal} data-ground="card" role="status">
       <Icon d={GLYPHS.cloudOff} size="sm" />
       <span>{lost || full ? todayCopy.offline.title : todayCopy.offline.bar}</span>
     </p>
