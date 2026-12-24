@@ -27,14 +27,14 @@ test.describe("the blackout days", () => {
     await open(page, "/settings/closed-days");
     const diwali = page.getByRole("listitem").filter({ hasText: "29 to 30 Oct 2027 · Every city · Diwali" });
     await expect(diwali).toContainText("Closed by ops@maneman.in on 20 Sep 2027");
-    await expect(diwali).toContainText("3 visits are still booked. Move them on the dispatch board.");
+    await expect(diwali).toContainText(settingsCopy.blackouts.booked(3));
     // The way to those visits opens the board on the run's first day.
     await expect(diwali.getByRole("link", { name: "See 29 to 30 Oct 2027 on the board" })).toHaveAttribute(
       "href",
       "/dispatch?from=2027-10-29",
     );
     const training = page.getByRole("listitem").filter({ hasText: "Mon 15 Nov 2027 · Every city · Staff training" });
-    await expect(training).toContainText(settingsCopy.blackouts.unrecorded);
+    await expect(training).not.toContainText("Closed by");
     await expect(training).not.toContainText("still booked");
     await expect(training.getByRole("link", { name: /on the board/ })).toHaveCount(0);
   });

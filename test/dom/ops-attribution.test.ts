@@ -640,7 +640,7 @@ describe("A cost typed on Spend", () => {
 describe("A spend import", () => {
   it.each([
     ["how many rows it took", 2, "2 rows imported."],
-    ["how many the ad account had given already", 1, "1 row imported. 1 was already in from the ad account."],
+    ["how many the ad account had given already", 1, "1 row imported. 1 already in."],
   ])("says %s once the list is read again", async (_, added, said) => {
     answers.set("GET /api/spend", () =>
       Response.json({

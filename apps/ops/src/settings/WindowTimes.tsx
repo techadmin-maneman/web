@@ -125,12 +125,7 @@ function ChangeForm(props: { times: SlotTimes; onSet: () => void; onCancel: () =
       onAdded={props.onSet}
       onCancel={props.onCancel}
     >
-      <Field
-        label={copy.appliesFrom}
-        hint={copy.earliest(longDate(times.earliest))}
-        className={form.field}
-        box="applies_from"
-      >
+      <Field label={copy.appliesFrom} className={form.field} box="applies_from">
         {(control) => (
           <DateInput
             {...control}

@@ -372,7 +372,7 @@ test.describe("the service area", () => {
     await expect(check).toBeFocused();
     await expect(check).toContainText("Messages 3 people");
     await expect(check).toContainText("110024, Lajpat Nagar: 3 opted in.");
-    await expect(check).toContainText("2 didn’t opt in and won’t be messaged.");
+    await expect(check).toContainText(opsCopy.areas.launch.note(2));
 
     const sent = posted(page, "/api/service-area");
     await check.getByRole("button", { name: "Save and send to 3" }).click();

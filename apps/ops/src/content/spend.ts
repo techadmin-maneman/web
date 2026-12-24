@@ -11,14 +11,14 @@ export const spend = {
   city: "City",
   national: "National",
   channel: "Channel",
-  campaign: "Campaign, if any",
-  campaignNote: "Start its name with its city, or with national.",
+  campaign: "Campaign (optional)",
+  campaignNote: "Start with the city, or national",
   amount: "Amount before GST, Rs.",
   note: "Note",
   add: "Add",
   addOne: "Add spend",
   adding: "Adding…",
-  none: "No spend recorded yet.",
+  none: "No spend yet.",
   columns: {
     day: "Day",
     city: "City",
@@ -47,32 +47,31 @@ export const spend = {
     platform: "Ad account",
     platforms: { google: "Google Ads", meta: "Meta Ads" },
     file: "Report, broken down by day",
-    fileHint: "Google Ads: Day, Campaign, Cost. Meta: Day, Campaign name, Amount spent (INR).",
     /** "31 rows · Rs. 48,210" */
     read: (rows: number, amount: string) => keptWhole(`${String(rows)} ${rows === 1 ? "row" : "rows"} · ${amount}`),
     submit: "Import",
     /** What Import waits for, said beneath it. */
-    missing: "Choose the report’s file.",
+    missing: "Choose a file.",
     importing: "Importing…",
-    /** "31 rows imported.", and "12 rows imported. 19 were already in from the ad account." */
+    /** "31 rows imported.", and "12 rows imported. 19 already in." */
     done: (rows: number, already: number) => {
       const imported = keptWhole(`${String(rows)} ${rows === 1 ? "row" : "rows"} imported.`);
       if (already === 0) return imported;
-      return `${imported} ${keptWhole(`${String(already)} ${already === 1 ? "was" : "were"}`)} already in from the ad account.`;
+      return `${imported} ${keptWhole(`${String(already)} already in.`)}`;
     },
-    header: "No Day, Campaign and Cost columns found.",
+    header: "Google Ads needs Day, Campaign, Cost. Meta needs Day, Campaign name, Amount spent (INR).",
     empty: "No spend in this file.",
     /** "Line 12: write the day as 2026-11-20." */
     day: (line: number) => keptWhole(`Line ${String(line)}: write the day as 2026-11-20.`),
   },
   errors: {
-    day: "Choose a day in the last thirteen months.",
+    day: "Choose a day in the last 13 months.",
     city: "Choose a city from the list.",
-    campaign: "The ad account gives this cost already. For another, type a different name.",
+    campaign: "Already in from the ad account. Use another name.",
     amount: "Type whole rupees, Rs. 1 or more.",
-    rows: "A day in the file is outside the last thirteen months.",
+    rows: "Every day must be in the last 13 months.",
     invalid_request: "Check the amount and the day.",
-    already_imported: "These days are on the figures already.",
+    already_imported: "These days are already imported.",
     not_found: changed("Already taken off."),
     not_permitted: NOT_PERMITTED,
     offline: OFFLINE,

@@ -33,7 +33,7 @@ export const holdersOf = (book: RolesBook, role: string): string[] => [
 function BuiltIn(props: { readonly role: RoleRow; readonly mayShape: boolean; readonly onCopy: () => void }) {
   return (
     <>
-      <Note>{props.mayShape ? `${copy.fixed} ${copy.copyHint}` : copy.fixed}</Note>
+      <Note>{copy.fixed}</Note>
       <div className={form.record}>
         {AREAS.map((area) => (
           <ReadRow key={area} label={copy.areas[area]} value={copy.levels[props.role.levels[area] ?? "none"]} />

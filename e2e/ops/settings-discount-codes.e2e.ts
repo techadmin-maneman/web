@@ -280,11 +280,9 @@ test.describe("the discount codes", () => {
     await form.getByLabel(settingsCopy.discountCodes.takesOff).selectOption({ label: "Amount" });
     await form.getByLabel(settingsCopy.discountCodes.rupeesOff).fill("1000");
     await form.getByLabel(settingsCopy.discountCodes.coverNames.first_fit).check();
-    // A batch's codes are single-use: the total is in view, greyed, saying why; and the cap, for an amount off.
+    // A batch's codes are single-use: the total is in view, greyed; and the cap, for an amount off.
     await expect(form.getByLabel(settingsCopy.discountCodes.maxUses)).toBeDisabled();
-    await expect(form.getByText(settingsCopy.discountCodes.maxUsesBatch)).toBeVisible();
     await expect(form.getByLabel(settingsCopy.discountCodes.cap)).toBeDisabled();
-    await expect(form.getByText(settingsCopy.discountCodes.capOnlyPercent)).toBeVisible();
     const summary = form.getByRole("list", { name: copy.summary });
     await expect(summary).toContainText("2 single-use codes");
     await expect(summary).toContainText("Rs. 1,000 off before GST");

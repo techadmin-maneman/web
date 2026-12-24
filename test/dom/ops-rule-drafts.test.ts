@@ -24,8 +24,6 @@ describe("a time of the day", () => {
     expect(say?.(570)).toBe("9:30 am");
     expect(say?.(1140)).toBe("7 pm");
     expect(plain(say?.(720))).toBe("12 pm");
-    expect(plain(rangeWords({ min: 0, max: 1439, unit: MINUTE_OF_DAY }))).toBe(
-      "midnight to 11:59 pm, as a time of day",
-    );
+    expect(plain(rangeWords({ min: 0, max: 1439, unit: MINUTE_OF_DAY }))).toBe("midnight to 11:59 pm");
   });
 });

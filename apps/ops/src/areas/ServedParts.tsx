@@ -155,7 +155,7 @@ export function LaunchCheck({
       sending={busy}
       done={null}
       error={null}
-      note={launch.note(quiet)}
+      note={quiet === 0 ? null : launch.note(quiet)}
       onSend={onSend}
       onCancel={onCancel}
     >

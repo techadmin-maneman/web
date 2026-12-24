@@ -308,7 +308,7 @@ describe("the Cohorts page", () => {
   it("says when they were last read, by the one read longest ago, and nothing while one never was", async () => {
     await show(createElement(CohortsScreen));
     const said = () => page.querySelector('[aria-labelledby="cohorts"]')?.textContent;
-    expect(said()).toContain(copy.foot(null));
+    expect(said()).not.toContain("Updated");
 
     answers["/api/cohorts"] = {
       cohorts: [PAID_LATER, { ...UNREAD, posthog_count: 0, synced_at: "2026-12-06T07:41:00.000Z" }],

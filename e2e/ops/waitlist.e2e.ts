@@ -90,7 +90,7 @@ test("asks what a launch would send before anything goes out", async ({ page }) 
   await expect(panel.getByText(opsCopy.areas.launch.rows.alerts)).toBeVisible();
   await expect(panel.getByText(opsCopy.areas.launch.rows.referred)).toBeVisible();
   await expect(panel).toContainText("Mane Man now comes to Bandra W");
-  await expect(panel).toContainText("33 didn’t opt in and won’t be messaged.");
+  await expect(panel).toContainText(opsCopy.areas.launch.note(33));
 });
 
 test("launches the pincode on the second press, and says how many went out", async ({ page }) => {

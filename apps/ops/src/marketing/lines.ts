@@ -34,10 +34,8 @@ const isAd = (row: MarketingRow) => row.kind === "ad";
 /** Rows of people no ad matched have nothing to click. */
 const clicked = (row: MarketingRow) => row.kind !== "unmatched";
 
-/** Under its name at the opened level: what a row the read leaves unnamed is, an ad's ad set, a link's kind. */
+/** Under its name at the opened level: an ad's ad set, a link's kind. */
 function subOf(row: MarketingRow, channel: string): string | undefined {
-  if (row.kind === "unmatched" && row.id === "unmatched") return copy.rows.unmatchedSub;
-  if (row.kind === "unsplit") return copy.rows.unsplitSub;
   if (row.kind === "link") return copy.rows.link;
   if (isAd(row) && row.group !== null) return channel === "meta_ads" ? copy.rows.adSet(row.group) : row.group;
   return undefined;

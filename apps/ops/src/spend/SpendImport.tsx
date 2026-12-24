@@ -71,7 +71,6 @@ export function SpendImport(props: {
         </Field>
         <Field
           label={copy.import.file}
-          hint={copy.import.fileHint}
           className={form.field}
           error={read === null || read.ok ? null : readWords(read)}
         >

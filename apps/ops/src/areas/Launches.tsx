@@ -242,7 +242,7 @@ function PauseForm(props: {
   return (
     <Fieldset className={form.group} legend={words.title(props.pincodes.length)} legendLook="title">
       <div className={form.fields}>
-        <Field label={words.until} hint={words.hint}>
+        <Field label={words.until}>
           {(control) => (
             <DateInput
               {...control}
