@@ -114,7 +114,8 @@ const heightOf = (flow: FlowView) =>
   classes(
     styles.canvas,
     flow.isOutOfOrder && styles.underNotice,
-    flow.versions.some((version) => version.published_at === null) && styles.underVersions,
+    // One never published has its draft alone, and no choice over it.
+    flow.version !== null && flow.versions.some((each) => each.published_at === null) && styles.underVersions,
   );
 
 export function FlowCanvas({ page, foldAll }: { page: FlowPage; foldAll: (isShut: boolean) => void }) {

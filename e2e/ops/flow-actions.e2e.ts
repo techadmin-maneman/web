@@ -8,7 +8,7 @@ import { answer, fails, json, type Answers } from "./fixtures.ts";
 import { AFTER_THE_DEMO, drafted, FLOWS, OPEN } from "./fixtures/flows.ts";
 import { editing as words } from "../../apps/ops/src/content/flow-drawers.ts";
 import { firstPublish, making, sharing } from "../../apps/ops/src/content/flow-making.ts";
-import { flows as list } from "../../apps/ops/src/content/flows.ts";
+import { flowPage as pageWords, flows as list } from "../../apps/ops/src/content/flows.ts";
 
 type Flow = typeof OPEN;
 
@@ -91,12 +91,20 @@ test("asks of the other flow with its start before the first publish, and sends 
   expect(sent).toEqual([{ based_on: "mark-1", others: { after: "off" } }]);
 });
 
-test("says of one never published neither a version in force nor who is in it", async ({ page }) => {
+test("says of one never published neither a version in force nor who is in it, and leaves no room for it", async ({
+  page,
+}) => {
+  const height = async () => {
+    const canvas = page.getByRole("region", { name: pageWords.region(NEW.name) });
+    return (await canvas.boundingBox())?.height ?? 0;
+  };
   await open(page, NEW);
   await expect(page.getByRole("radiogroup", { name: words.version })).toHaveCount(0);
   await expect(page.getByText(list.inItNow(0, 0))).toHaveCount(0);
+  const alone = await height();
   await open(page, OWN_DRAFT);
   await expect(page.getByRole("radiogroup", { name: words.version })).toBeVisible();
+  expect(alone - (await height())).toBe(50);
   await expect(page.getByText(list.inItNow(6, 0)).first()).toBeVisible();
 });
 
