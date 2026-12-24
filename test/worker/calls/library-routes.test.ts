@@ -20,6 +20,7 @@ interface Item {
   readonly role: string;
   readonly own: boolean;
   readonly due: boolean;
+  readonly due_at: string | null;
   readonly mine: boolean;
   readonly hidden: boolean;
   readonly revision: string;
@@ -205,8 +206,9 @@ describe("an item of the library", () => {
   it("is due a check once the days Settings gives have passed, until someone says it is right", async () => {
     const { id, revision } = await itemIn(await add(growth), 201);
     await env.DB.prepare("UPDATE library_items SET checked_at = '2026-01-05T06:00:00.000Z'").run();
-    expect((await read(growth, id)).due).toBe(true);
-    expect((await read(growth, "mane_man")).due).toBe(false);
+    // Ninety days, unless Settings says another number.
+    expect(await read(growth, id)).toMatchObject({ due: true, due_at: "2026-04-05T06:00:00.000Z" });
+    expect(await read(growth, "mane_man")).toMatchObject({ due: false, due_at: null });
     const checked = await itemIn(await send(growth, "POST", `/${id}/check`, { revision }));
     expect(checked).toMatchObject({ due: false, revision, checked: { by: NEHA } });
   });
@@ -215,6 +217,7 @@ describe("an item of the library", () => {
     const { id, revision } = await itemIn(await add(growth), 201);
     const retired = await itemIn(await send(growth, "POST", `/${id}/retire`, { revision }));
     expect(retired.retired?.by).toBe(NEHA);
+    expect(retired.due_at).toBeNull();
     const rename = await send(growth, "PATCH", `/${id}`, { name: "Tone", revision: retired.revision });
     expect(await errorOf(rename)).toEqual([409, "not_changeable"]);
     const back = await itemIn(await send(growth, "POST", `/${id}/restore`, { revision: retired.revision }));

@@ -46959,6 +46959,8 @@ export interface components {
             } | null;
             /** @description The item as it stands, which a change names. */
             revision: string;
+            /** @description When it is next due a check; null for our own, and for one retired. */
+            due_at: string | null;
             /** @description Whether the caller may change it. */
             mine: boolean;
             /** @description Whether its text and files are kept from the caller, who may not see prices. */

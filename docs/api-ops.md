@@ -86567,6 +86567,18 @@ Request body:
       "type": "string",
       "description": "The item as it stands, which a change names."
     },
+    "due_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When it is next due a check; null for our own, and for one retired."
+    },
     "mine": {
       "type": "boolean",
       "description": "Whether the caller may change it."
@@ -86666,6 +86678,7 @@ Request body:
     "due",
     "retired",
     "revision",
+    "due_at",
     "mine",
     "hidden",
     "text",

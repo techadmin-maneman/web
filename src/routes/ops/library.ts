@@ -64,6 +64,9 @@ const ItemSchema = z
   .object({
     ...listed,
     revision: z.string().openapi({ description: "The item as it stands, which a change names." }),
+    due_at: z
+      .union([z.iso.datetime(), z.null()])
+      .openapi({ description: "When it is next due a check; null for our own, and for one retired." }),
     mine: z.boolean().openapi({ description: "Whether the caller may change it." }),
     hidden: z
       .boolean()
@@ -213,30 +216,35 @@ function wrongFields(wrong: LibraryWrong): string[] {
   return wrong.outcome === "twice" ? ["text.twice", `item.${wrong.item}`] : ["file"];
 }
 
-async function dueBefore(c: Ops): Promise<string> {
+/** When an item is next due a check; null for our own, and for one retired. */
+type DueAt = (item: LibraryItem) => string | null;
+async function dueAtOf(c: Ops): Promise<DueAt> {
   const { libraryCheckDays } = await opsInputs(c);
-  return new Date(c.var.deps.now().getTime() - libraryCheckDays * DAY_MS).toISOString();
+  return ({ own, retired, checked }) =>
+    own || retired !== null ? null : new Date(Date.parse(checked.at) + libraryCheckDays * DAY_MS).toISOString();
 }
-const inList = ({ id, name, role, own, checked, retired }: LibraryItem, before: string) => ({
-  ...{ id, name, role, own, checked, retired },
-  due: !own && retired === null && checked.at <= before,
-});
+function inList(c: Ops, item: LibraryItem, dueAt: DueAt) {
+  const { id, name, role, own, checked, retired } = item;
+  const at = dueAt(item);
+  return { ...{ id, name, role, own, checked, retired }, due: at !== null && at <= c.var.deps.now().toISOString() };
+}
 
 async function asItStands(c: Ops, id: string) {
   const db = c.env.DB;
   const item = await libraryItem(db, id);
   if (item === null) return null;
-  const [text, versions, before, prices, manages] = await Promise.all([
+  const [text, versions, dueAt, prices, manages] = await Promise.all([
     libraryText(db, id),
     libraryVersions(db, id),
-    dueBefore(c),
+    dueAtOf(c),
     seesPrices(c),
     wouldPermit(c, CHANGING_THE_LIBRARY),
   ]);
   const hidden = item.role === "prices" && !prices;
   return {
     item: {
-      ...inList(item, before),
+      ...inList(c, item, dueAt),
+      due_at: dueAt(item),
       revision: item.revision,
       mine: manages && !hidden && !item.own,
       hidden,
@@ -251,13 +259,13 @@ async function asItStands(c: Ops, id: string) {
 
 function registerReads(app: App): void {
   app.openapi(listRoute, async (c) => {
-    const [items, before, prices, manages] = await Promise.all([
+    const [items, dueAt, prices, manages] = await Promise.all([
       libraryItems(c.env.DB),
-      dueBefore(c),
+      dueAtOf(c),
       seesPrices(c),
       wouldPermit(c, CHANGING_THE_LIBRARY),
     ]);
-    return c.json({ items: items.map((item) => inList(item, before)), may_add: manages, sees_prices: prices }, 200);
+    return c.json({ items: items.map((item) => inList(c, item, dueAt)), may_add: manages, sees_prices: prices }, 200);
   });
 
   app.openapi(oneRoute, async (c) => {
