@@ -44212,6 +44212,12 @@ export interface components {
             }[];
             /** @description The hour in India `from_reminder_hour` stands for now, but in a city with an hour of its own. */
             reminder_hour: number | null;
+            /** @description The times its promotional messages go between, in minutes past midnight in India, and whether they may go now. */
+            promotion_hours: {
+                opens: number;
+                closes: number;
+                now: boolean;
+            };
             /** @description What each message of the version in force and of the draft says now, its variables filled with made-up samples. */
             messages: components["schemas"]["FlowMessage"][];
             /** @description The calls whose new words no one has approved, by their step's ID. */
@@ -44619,6 +44625,8 @@ export interface components {
             approved: boolean;
             /** @description What the client must have said yes to for it to go; null where nothing is needed. */
             consent: ("whatsapp_visits" | "whatsapp_launches" | "contact" | "contact_and_launches" | "launches_if_asked") | null;
+            /** @description Whether it goes only in the hours of promotional messages. */
+            promotional: boolean;
             /** @description Null for a sign-in code, whose words are WhatsApp's own. */
             en: components["schemas"]["FlowMessageWords"] | null;
             /** @description Null where no Hindi is written. */

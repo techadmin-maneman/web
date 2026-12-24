@@ -8,6 +8,7 @@ import type { Logger } from "../../log.ts";
 import { linksOf, swappedWaits, swappedWords, type SettingLink, type Swapped } from "../../policy/flow-lengths.ts";
 import { FlowDefinition, problemsOf, StepLocks } from "../../policy/flows.ts";
 import { flowChanges } from "../../policy/flow-diff.ts";
+import { isPromotionTime, PROMOTION_TIMES, type PromotionTimes } from "../../policy/promotion-times.ts";
 import { settingStates } from "../platform/ops-settings.ts";
 import { callsToApprove } from "./call-wordings.ts";
 import { comingInto, type Coming, type ComingReads } from "./coming.ts";
@@ -215,6 +216,8 @@ export interface FlowInFull extends Flow {
   readonly campaign_links: LinkNamed[];
   /** The hour in India a message that goes from the reminder hour waits for, where a city has none of its own. */
   readonly reminder_hour: number | null;
+  /** The times its promotional messages go between, in minutes past midnight in India, and whether they may go now. */
+  readonly promotion_hours: PromotionTimes & { readonly now: boolean };
   /** How many clients stand at each step of the version in force, by step; one still on another version is in none. */
   readonly waiting: Readonly<Record<string, number>>;
   /** How many clients are still on a version before the one in force, which they finish on. */
@@ -274,12 +277,17 @@ export async function flowInFull(db: D1Database, id: string, now: Date, log: Log
   const [was, draft] = [flow.in_force?.definition ?? null, flow.draft?.definition ?? null];
   const edited = results.find((row) => row.version === (flow.draft ?? flow.in_force)?.version)?.definition ?? null;
   const byStep = Map.groupBy([...here, ...coming], ({ step }) => step);
+  const promotionTimes = {
+    opens: valueOf({ setting: "promotion_hours", key: "opens" }) ?? PROMOTION_TIMES.opens,
+    closes: valueOf({ setting: "promotion_hours", key: "closes" }) ?? PROMOTION_TIMES.closes,
+  };
   return {
     ...flow,
     in_it: clientsIn(first, [...runs.results, ...coming]),
     on_older: clientsIn(first, older) ?? 0,
     links: linksNow(flow.versions, valueOf),
     reminder_hour: valueOf({ setting: "reminder_hour" }),
+    promotion_hours: { ...promotionTimes, now: isPromotionTime(promotionTimes, now) },
     messages: said.messages.map((each) => ({ ...each, new_words: standings.get(each.template) ?? null })),
     calls_to_approve: [...calls],
     campaign_links: await linksNamed(db, flow.versions),

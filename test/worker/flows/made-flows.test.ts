@@ -445,6 +445,8 @@ describe("promotional messages of the flows", () => {
     await run("UPDATE leads SET created_at = ?1", later(179).toISOString());
     await looks(later(180));
     expect(await kinds()).toEqual(["own_patch_care"]);
+    const held = await flowInFull(env.DB, "offer-a", later(180), createLogger());
+    expect(held).toMatchObject({ waiting: { offer: 1 }, promotion_hours: { now: false } });
     // 8.59 am, and 9 am.
     await looks(later(899));
     expect(await promoted()).toHaveLength(1);

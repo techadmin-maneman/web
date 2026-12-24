@@ -497,6 +497,8 @@ export const flows = {
     `${counted(clients, "client", "clients")} in it now${older === 0 ? "" : `, ${String(older)} on an older version`}`,
   inItShort: (clients: number) => `${String(clients)} in it now`,
   waiting: (clients: number) => `${String(clients)} waiting`,
+  /** For the hours of promotional messages to open. */
+  waitingFor: (clients: number, time: string) => `${String(clients)} waiting for ${time}`,
 };
 
 /** The labels of a step's ways out (src/flows/flow-tree.ts). */

@@ -80,6 +80,7 @@ export const StepMessageSchema = z
     consent: z.union([z.enum(MESSAGE_CONSENTS), z.null()]).openapi({
       description: "What the client must have said yes to for it to go; null where nothing is needed.",
     }),
+    promotional: z.boolean().openapi({ description: "Whether it goes only in the hours of promotional messages." }),
     en: z.union([StepWordsSchema, z.null()]).openapi({
       description: "Null for a sign-in code, whose words are WhatsApp's own.",
     }),

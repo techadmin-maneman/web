@@ -75297,6 +75297,27 @@ Request body:
       ],
       "description": "The hour in India `from_reminder_hour` stands for now, but in a city with an hour of its own."
     },
+    "promotion_hours": {
+      "type": "object",
+      "properties": {
+        "opens": {
+          "type": "integer"
+        },
+        "closes": {
+          "type": "integer"
+        },
+        "now": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "opens",
+        "closes",
+        "now"
+      ],
+      "additionalProperties": false,
+      "description": "The times its promotional messages go between, in minutes past midnight in India, and whether they may go now."
+    },
     "messages": {
       "type": "array",
       "items": {
@@ -75378,6 +75399,7 @@ Request body:
     "versions",
     "links",
     "reminder_hour",
+    "promotion_hours",
     "messages",
     "calls_to_approve",
     "campaign_links",
@@ -78351,6 +78373,10 @@ Request body:
       ],
       "description": "What the client must have said yes to for it to go; null where nothing is needed."
     },
+    "promotional": {
+      "type": "boolean",
+      "description": "Whether it goes only in the hours of promotional messages."
+    },
     "en": {
       "anyOf": [
         {
@@ -78402,6 +78428,7 @@ Request body:
     "name",
     "approved",
     "consent",
+    "promotional",
     "en",
     "hi",
     "hi_approved",

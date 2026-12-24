@@ -123,12 +123,14 @@ export const AFTER_THE_DEMO: Flow = {
   links: [],
   campaign_links: [],
   reminder_hour: 18,
+  promotion_hours: { opens: 540, closes: 1260, now: true },
   messages: [
     {
       template: "consultation_follow_up_v3",
       name: null,
       approved: true,
       consent: "whatsapp_visits",
+      promotional: false,
       en: { body: "Hi Rohit, your demo is done.\nAny question, reply here.", buttons: ["Open the app"], stop: null },
       hi: { body: "नमस्ते Rohit, आपका डेमो हो गया।", buttons: ["ऐप खोलें"], stop: null },
       hi_approved: false,
@@ -139,6 +141,7 @@ export const AFTER_THE_DEMO: Flow = {
       name: null,
       approved: true,
       consent: "whatsapp_launches",
+      promotional: true,
       en: { body: "Hi Rohit, still thinking it over?", buttons: ["Book"], stop: "Stop these messages" },
       hi: null,
       hi_approved: false,

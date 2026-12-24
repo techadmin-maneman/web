@@ -64,6 +64,8 @@ export const drawers = {
   atMost: (tries: number) => `${String(tries)} at most`,
   hours: "Hours",
   fromTo: (from: string, to: string) => `${from} to ${to}`,
+  changeHours: "Change in Settings",
+  waitingUntil: (people: number, until: string) => `${counted(people, "person", "people")}, until ${until}`,
 
   waitsFor: "Waits",
   ifPast: "If it’s already past",

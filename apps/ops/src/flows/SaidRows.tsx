@@ -3,14 +3,18 @@
 import { Badge } from "@maneman/ui/Badge";
 import { MessagePreview } from "@maneman/ui/MessagePreview";
 import { ReadRow } from "@maneman/ui/RecordRows";
+import { textLinkLook } from "@maneman/ui/TextLink";
 import form from "@maneman/ui/forms.module.css";
 import type { FlowStep } from "@rules/policy/flows.ts";
 import type { ReactNode } from "react";
 import { drawers as copy, editing as words } from "../content/flow-drawers.ts";
+import { OpsLink } from "../frame/Shell.tsx";
+import { useAccess } from "../lib/access.ts";
+import { rulePath } from "../route.ts";
 import { howLate } from "./drawer-words.ts";
 import { AfterRow, PickRow, StatusRow, type Pick } from "./EditRows.tsx";
 import { latesOf, messageGoes, messageLate } from "./flow-edit.ts";
-import { messageOf, wordsOf, type FlowPage } from "./flow-view.ts";
+import { hoursOf, messageOf, wordsOf, type FlowPage } from "./flow-view.ts";
 import { goesWords, hourWords } from "./step-words.ts";
 import styles from "./step-drawer.module.css";
 
@@ -50,13 +54,42 @@ function TimeRows({ page, step }: { page: FlowPage; step: Message }) {
   );
 }
 
+/** The hours of promotional messages, with the way to where they are set for whoever may open that. */
+function HoursRow({ from, to }: { readonly from: string; readonly to: string }) {
+  const mayOpen = useAccess().mayCall("GET /api/settings");
+  const link = (
+    <span className={styles.line}>
+      <OpsLink className={textLinkLook({ compact: true, className: styles.link })} to={rulePath("promotion_hours")}>
+        {copy.changeHours}
+      </OpsLink>
+    </span>
+  );
+  return (
+    <ReadRow
+      label={copy.hours}
+      value={
+        <>
+          <span className={styles.line}>{copy.fromTo(from, to)}</span>
+          {mayOpen && link}
+        </>
+      }
+    />
+  );
+}
+
 /** A message's rows but its words, around where those stand with WhatsApp (./MessageDrawer.tsx). */
 export function MessageRows({ page, step, stands }: { page: FlowPage; step: Message; stands: ReactNode }) {
   const said = messageOf(page.flow, step);
+  const hours = hoursOf(page.flow, step);
+  const waiting = page.flow.waiting[step.id] ?? 0;
   return (
     <div className={form.record}>
       <TimeRows page={page} step={step} />
+      {hours !== null && <HoursRow {...hours} />}
       <AfterRow page={page} id={step.id} />
+      {typeof hours?.until === "string" && (
+        <ReadRow label={copy.waitingNow} value={copy.waitingUntil(waiting, hours.until)} />
+      )}
       {said !== undefined && (
         <ReadRow label={copy.consent} value={said.consent === null ? copy.noConsent : copy.consents[said.consent]} />
       )}

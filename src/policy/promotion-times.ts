@@ -8,7 +8,8 @@ import { CALL_TIMES, type CallTimes } from "./calls.ts";
 export type PromotionTimes = CallTimes;
 export const PROMOTION_TIMES: PromotionTimes = CALL_TIMES;
 
-const timeOfMinute = (minute: number): string =>
+/** A minute past midnight as a time of day: 570 is "09:30". */
+export const timeOfMinute = (minute: number): string =>
   `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 
 export const isPromotionTime = ({ opens, closes }: PromotionTimes, now: Date): boolean => {
