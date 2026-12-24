@@ -14,7 +14,7 @@ import { useMemo, useRef, useState } from "react";
 import { adding as copy } from "../content/flow-add.ts";
 import { drawers, editing as words } from "../content/flow-drawers.ts";
 import { said } from "../content/said.ts";
-import { goesOpen, latesOpen, placesFor, sendSaid, type AddTo } from "./adding.ts";
+import { goesOpen, latesOpen, placesFor, type AddTo } from "./adding.ts";
 import { howLate } from "./drawer-words.ts";
 import { freshId, messageAdded, type NewMessage } from "./flow-edit.ts";
 import { KeySelect } from "./KeySelect.tsx";
@@ -32,6 +32,7 @@ import { LANGUAGES, type Detail, type Language } from "./said.ts";
 import { WordsBox } from "./SaidTop.tsx";
 import { goesWords } from "./step-words.ts";
 import { useTyped } from "./Unsaved.tsx";
+import { useSendSaid } from "./useSendSaid.ts";
 import add from "./add-said.module.css";
 import styles from "./said.module.css";
 
@@ -44,6 +45,7 @@ function useTimes(to: AddTo, place: string) {
   const offered = useMemo(() => ({ goes: goesOpen(to, place), lates: latesOpen(to, place) }), [to, place]);
   return {
     ...offered,
+    chosen: [goes, late],
     at: offered.goes.includes(goes) ? goes : (offered.goes[0] ?? "from_reminder_hour"),
     late: offered.lates.includes(late) ? late : "any",
     setGoes: (key: string) => {
@@ -227,7 +229,10 @@ export function AddMessage({ to, place: first, onDone, onCancel, reread }: Props
   const places = useMemo(() => placesFor(to, "message"), [to]);
   // Asked for again where someone else has taken it out of the flow since.
   const place = places.some(([each]) => each === asked) ? asked : "";
-  const times = useTimes(to, place);
+  // Until it is chosen again, when it goes stands as it would at the first place there is.
+  const timed = place === "" ? (places[0]?.[0] ?? "") : place;
+  const times = useTimes(to, timed);
+  const step = useSendSaid(to, reread);
   const details = useMemo(() => detailsOf(flow.definition), [flow]);
   // The words kept by a press whose step was then refused: the next press, of the same words, does not keep them twice.
   const kept = useRef<{ readonly as: string; readonly message: string } | null>(null);
@@ -256,6 +261,9 @@ export function AddMessage({ to, place: first, onDone, onCancel, reread }: Props
   const missing = place === "" ? "place" : missingOf(typed);
   const isOfWords = SAYS_BOXES.some((box) => box === missing);
   const send = async () => {
+    const as = JSON.stringify([asked, typed, times.chosen]);
+    const landed = step.landed(as);
+    if (landed !== null) return landed;
     // The words are written in English first, so what is missing of them is asked for there.
     if (missing !== null) {
       setLanguage("en");
@@ -264,9 +272,9 @@ export function AddMessage({ to, place: first, onDone, onCancel, reread }: Props
     const answer = await keepWords();
     if (!answer.ok) return answer;
     const id = freshId("message", editing.versions);
-    const step = { id, template: answer.message, goes: times.at, late: times.late };
+    const added = { id, template: answer.message, goes: times.at, late: times.late };
     const isIt = (each: FlowStep) => each.kind === "message" && each.template === answer.message;
-    return sendSaid(to, isIt, messageAdded(flow, place, step), reread);
+    return step.send({ as, isIt }, messageAdded(flow, place, added));
   };
   return (
     <AddForm
@@ -289,7 +297,7 @@ export function AddMessage({ to, place: first, onDone, onCancel, reread }: Props
       <div className={form.fields}>
         <AboutBoxes typed={typed} type={type} place={place} places={places} onPlace={setPlace} />
         <SaysBoxes typed={typed} type={type} details={details} language={language} onLanguage={setLanguage} />
-        {place !== "" && <Times to={to} place={place} times={times} />}
+        {timed !== "" && <Times to={to} place={timed} times={times} />}
       </div>
     </AddForm>
   );

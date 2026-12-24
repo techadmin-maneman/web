@@ -4,7 +4,7 @@
 import type { Locator, Page, Route } from "@playwright/test";
 import { callSaid } from "../../apps/ops/src/content/call-said.ts";
 import { adding as copy } from "../../apps/ops/src/content/flow-add.ts";
-import { drawers, editing as words, supersededBy } from "../../apps/ops/src/content/flow-drawers.ts";
+import { addAgainBy, drawers, editing as words } from "../../apps/ops/src/content/flow-drawers.ts";
 import { said } from "../../apps/ops/src/content/said.ts";
 import { FlowDefinition } from "../../src/policy/flows.ts";
 import { CLOSE, DISMISS } from "../../packages/ui/words.ts";
@@ -235,7 +235,7 @@ test("keeps the same words once, though the step they are for is refused and sen
   await fillMessage(drawer);
   flow = theirs;
   await button(drawer, words.add.message).click();
-  await expect(drawer).toContainText(supersededBy("Neha"));
+  await expect(drawer).toContainText(addAgainBy("Neha"));
   await expect(field(drawer, copy.name)).toHaveValue("Pick another day");
   await button(drawer, words.add.message).click();
   await expect(drawer).toHaveCount(0);
@@ -313,7 +313,7 @@ test("keeps the form open where someone makes a draft first, though what is live
   await fillMessage(drawer);
   flow = { ...drafted(), mark: "mark-3" };
   await button(drawer, words.add.message).click();
-  await expect(drawer).toContainText(supersededBy("Neha"));
+  await expect(drawer).toContainText(addAgainBy("Neha"));
   await expect(field(drawer, copy.name)).toHaveValue("Pick another day");
 });
 

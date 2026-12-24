@@ -16,7 +16,7 @@ import { adding as copy } from "../content/flow-add.ts";
 import { drawers, editing as words } from "../content/flow-drawers.ts";
 import { steps } from "../content/flows.ts";
 import { said } from "../content/said.ts";
-import { placesFor, sendSaid, type AddTo } from "./adding.ts";
+import { placesFor, type AddTo } from "./adding.ts";
 import { AskBoxes, TriesBoxes } from "./CallFinds.tsx";
 import { CALL_DETAILS } from "./call-said.ts";
 import { callWordsApi as api } from "./call-words-api.ts";
@@ -28,6 +28,7 @@ import { LANGUAGES, type Language } from "./said.ts";
 import { WordsBox } from "./SaidTop.tsx";
 import { useTyped } from "./Unsaved.tsx";
 import { useAddedBox } from "./useAddedBox.ts";
+import { useSendSaid } from "./useSendSaid.ts";
 import add from "./add-said.module.css";
 
 const A_DAY: Length = { hours: 24 };
@@ -219,6 +220,7 @@ export function AddCall({ to, place: first, onDone, onCancel, reread }: Props) {
   // Asked for again where someone else has taken it out of the flow since.
   const place = places.some(([each]) => each === asked) ? asked : "";
   const keepWords = useKept(flow.id);
+  const step = useSendSaid(to, reread);
   // The box of a language is there only while it is read, so what is typed in either is told of here.
   useTyped("name", typed.name);
   useTyped("en", typed.text.en);
@@ -228,6 +230,9 @@ export function AddCall({ to, place: first, onDone, onCancel, reread }: Props) {
   };
   const missing = place === "" ? "place" : missingOf(typed);
   const send = async () => {
+    const as = JSON.stringify([asked, typed, longest]);
+    const landed = step.landed(as);
+    if (landed !== null) return landed;
     // The words are written in English first, so what is missing of them is asked for there.
     if (missing === "text_en") {
       setLanguage("en");
@@ -244,8 +249,8 @@ export function AddCall({ to, place: first, onDone, onCancel, reread }: Props) {
       return refused;
     }
     const { tries, hours_apart } = sent;
-    const step = { id: answer.step, name: typed.name.trim(), tries, hours_apart, longest };
-    return sendSaid(to, (each) => each.id === step.id, callAdded(flow, place, step), reread);
+    const added = { id: answer.step, name: typed.name.trim(), tries, hours_apart, longest };
+    return step.send({ as, isIt: ({ id }) => id === added.id }, callAdded(flow, place, added));
   };
   const areHours = wrongTries(typed.tries) === "apart";
   return (

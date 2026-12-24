@@ -16,7 +16,8 @@ was refused any text the flow did not have. The two now stand side by side in a 
 
 1. **The words are kept first, then the step.** The form sends both, one after the other. Where the step is refused, the
    same words are not kept again on the next press. Words changed since are kept anew: the first are in no flow, so they
-   reach nobody.
+   reach nobody. Where no answer came but the step landed, the next press counts it as added; if anything typed has
+   changed since, the form says it is in the flow already and sends nothing.
 2. **A draft may hold what nobody can get yet:** a message ops wrote, or a call that says nothing. Any other text the
    flow did not have is still refused. Approving a call's words writes them into its step.
 3. **Publishing is what holds them back.** It is refused until WhatsApp has passed a new message in both languages and

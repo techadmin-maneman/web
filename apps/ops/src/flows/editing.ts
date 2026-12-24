@@ -4,7 +4,7 @@
 import { editProblems, fromTheHour, textOf } from "@rules/policy/flow-edits.ts";
 import { misreadIn, type FlowDefinition } from "@rules/policy/flows.ts";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
-import { editing as copy, supersededBy } from "../content/flow-drawers.ts";
+import { addAgainBy, editing as copy, supersededBy } from "../content/flow-drawers.ts";
 import type { Flow } from "./flow-view.ts";
 
 /** What an edit came to, as the API answers it, with who changed the flow first where that is why and it is known. */
@@ -13,7 +13,7 @@ export type Sent =
 
 /** The words for a refused edit, by its code. */
 const refusedWords = (first: string | null): Readonly<Record<string, string>> =>
-  first === null ? copy.errors : { ...copy.errors, superseded: supersededBy(first) };
+  first === null ? copy.errors : { ...copy.errors, superseded: supersededBy(first), add_again: addAgainBy(first) };
 
 export interface Editing {
   /** The words for what was last refused, for a form that says it itself. */

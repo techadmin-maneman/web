@@ -5945,6 +5945,33 @@
    "added": "2026-12-24",
    "ref": "test/dom/ops-call-drawer.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M536",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "async"
+   ],
+   "check": "automated",
+   "text": "A refusal's words still fit once the form recovers by itself: a form that reads the latest under what was typed says to add again, never to reload, which loses it.",
+   "source": "Second review of 152da45c7 (WhatsApp flows 7)",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-flow-add-drawers.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M537",
+   "class": "async",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "A press after an answer that never came is counted as done only if nothing typed or chosen has changed since; otherwise the form says the first one is there and sends no second.",
+   "source": "Second review of 152da45c7 (WhatsApp flows 7)",
+   "added": "2026-12-24",
+   "ref": "test/dom/ops-flow-add-drawers.test.ts",
+   "automate": "test"
   }
  ]
 }

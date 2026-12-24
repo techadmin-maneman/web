@@ -173,7 +173,7 @@ describe.each(FORMS)("a new $kind", ({ kind, Form, fill }) => {
     theirs(messageGoes(standing.definition, "follow_up", "any_time"));
     await add();
     expect(onDone).not.toHaveBeenCalled();
-    expect(page.textContent).toContain(words.errors.superseded);
+    expect(page.textContent).toContain(words.errors.add_again);
     expect(boxOf(copy.words).value).toBe("Hello {first name}, is now a good time?");
     await add();
     expect(said).toHaveLength(1);
@@ -188,6 +188,9 @@ describe.each(FORMS)("a new $kind", ({ kind, Form, fill }) => {
     theirs(removed(standing.definition, "follow_up"));
     await add();
     expect(boxOf(drawers.comesAfter).value).toBe("");
+    // Its other boxes stay where they were.
+    expect(boxOf(drawers.goes).value).not.toBe("");
+    expect(boxOf(drawers.howLate).value).not.toBe("");
     await add();
     expect(page.textContent).toContain(copy.missing.place);
     expect(steps).toEqual([]);
@@ -206,6 +209,23 @@ describe.each(FORMS)("a new $kind", ({ kind, Form, fill }) => {
     await add();
     expect(steps).toHaveLength(1);
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["its name", copy.name, "Third try"],
+    ["its words", copy.words, "Hello, a word?"],
+    ["its place", drawers.comesAfter, "follow_up"],
+  ])("says it is in the flow already, where it landed and %s changed since", async (_, box, value) => {
+    filled();
+    lost = true;
+    await add();
+    lost = false;
+    type(box, value);
+    await add();
+    expect(page.textContent).toContain(words.errors.in_flow);
+    expect(onDone).not.toHaveBeenCalled();
+    expect(said).toHaveLength(1);
+    expect(steps).toHaveLength(1);
   });
 
   it("says what is wrong with its words by their box, and sends no step", async () => {
