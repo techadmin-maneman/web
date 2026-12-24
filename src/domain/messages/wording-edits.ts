@@ -26,7 +26,17 @@ import type { SentBy } from "./flow-messages.ts";
 import { mayBeSaid, ownBase, type OwnWords } from "./own-words.ts";
 import { inForceSql } from "./wording-in-force.ts";
 import { idsOf, letGo } from "./wordings-let-go.ts";
-import { hasEnded, isDraft, isUnsent, messageWords, type Did, type Forms, type Wording } from "./wordings.ts";
+import {
+  hasEnded,
+  isDraft,
+  isUnsent,
+  messageWords,
+  standingOf,
+  type Did,
+  type Forms,
+  type Wording,
+} from "./wordings.ts";
+import { areUntrue, type FlowInForce } from "./words-in-time.ts";
 
 /** A text as ops write it: its variables by the message's own params, "{{5}}", as the code's texts have them. */
 export const inParams = ({ body, takes }: Pick<TemplateForm, "body" | "takes">): string =>
@@ -375,32 +385,66 @@ async function backToGoing(
 
 export type WordingApproved = {
   readonly outcome:
-    "approved" | "conflict" | "nothing_new" | "language_missing" | "buttons_differ" | "visit_day" | "unreadable";
+    | "approved"
+    | "conflict"
+    | "nothing_new"
+    | "language_missing"
+    | "buttons_differ"
+    | "visit_day"
+    | "untrue"
+    | "unreadable";
 };
 
-/** Approves a message's new words, both languages at once, under a name of their own at WhatsApp. */
+interface ToApprove extends Pick<WordsGiven, "message" | "sentBy" | "own"> {
+  readonly revision: string;
+  /** The flows that send it now, whose waits its words may not deny. */
+  readonly flows: readonly FlowInForce[];
+}
+
+/**
+ * Approves a message's new words, both languages at once, under a name of their own at WhatsApp. Ones that never reached
+ * it are approved again as the next version, as no name is sent twice.
+ */
 export async function approveWording(
   db: D1Database,
-  { message, revision, sentBy, own }: Pick<WordsGiven, "message" | "sentBy" | "own"> & { readonly revision: string },
+  { message, revision, sentBy, own, flows }: ToApprove,
   written: Written,
 ): Promise<WordingApproved> {
-  const { next } = await messageWords(db, message);
+  const { next, passedRevision, newestVersion } = await messageWords(db, message);
   if (next === null) return { outcome: "nothing_new" };
   if (next.revision !== revision) return { outcome: "conflict" };
   if (next.isUnread) return { outcome: "unreadable" };
-  if (!isDraft(next)) return { outcome: "conflict" };
-  if (next.texts.en === undefined || next.texts.hi === undefined) return { outcome: "language_missing" };
-  if (next.texts.en.form.buttons.length !== next.texts.hi.form.buttons.length) return { outcome: "buttons_differ" };
-  if (!mayBeSaid({ en: next.texts.en.form, hi: next.texts.hi.form }, own)) return { outcome: "visit_day" };
-  const name = nameOf(message, next.version);
+  const wasLost = standingOf(next) === "not_received";
+  if (!isDraft(next) && !wasLost) return { outcome: "conflict" };
+  const { texts } = next;
+  if (texts.en === undefined || texts.hi === undefined) return { outcome: "language_missing" };
+  const forms = { en: texts.en.form, hi: texts.hi.form };
+  if (forms.en.buttons.length !== forms.hi.buttons.length) return { outcome: "buttons_differ" };
+  if (!mayBeSaid(forms, own)) return { outcome: "visit_day" };
+  if (areUntrue(forms, message, flows)) return { outcome: "untrue" };
+  const version = wasLost ? newestVersion + 1 : next.version;
+  const toApprove = wasLost ? crypto.randomUUID() : revision;
+  const begun = wasLost
+    ? versionStatements(db, {
+        message,
+        version,
+        forms,
+        setBy: (language) => texts[language]?.set ?? null,
+        revision: toApprove,
+        now: written.now,
+        over: { next, passedRevision },
+      })
+    : [];
+  const name = nameOf(message, version);
   const at = written.now.toISOString();
-  const [approved] = await db.batch([
+  const results = await db.batch([
+    ...begun,
     db
       .prepare(
         `UPDATE message_wordings SET name = ?1, approved_by = ?2, approved_at = ?3, revision = ?4
-         WHERE id = ?5 AND revision = ?6 AND approved_at IS NULL`,
+         WHERE message = ?5 AND revision = ?6 AND approved_at IS NULL`,
       )
-      .bind(name, written.actor.id, at, crypto.randomUUID(), next.id, revision),
+      .bind(name, written.actor.id, at, crypto.randomUUID(), message, toApprove),
     db
       .prepare(
         `UPDATE message_wording_texts SET status = 'approved'
@@ -415,12 +459,12 @@ export async function approveWording(
         { kind: "message_words", id: message },
         {
           ...idsOf(sentBy),
-          version: next.version,
+          version,
         },
       ),
       written.now,
       { sql: "EXISTS (SELECT 1 FROM message_wordings WHERE name = ?10)", binds: [name] },
     ),
   ]);
-  return { outcome: approved?.meta.changes === 1 ? "approved" : "conflict" };
+  return { outcome: results[begun.length]?.meta.changes === 1 ? "approved" : "conflict" };
 }

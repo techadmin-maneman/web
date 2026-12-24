@@ -18,6 +18,7 @@ import {
   type Forms,
   type WordingText,
 } from "../../domain/messages/wordings.ts";
+import { sendingIn, type FlowInForce } from "../../domain/messages/words-in-time.ts";
 import type { AppEnv } from "../../http/context.ts";
 import {
   isOwnMessage,
@@ -39,6 +40,8 @@ export interface Held {
   readonly sentBy: SentBy | null;
   /** Whether no one may change its words. */
   readonly locked: boolean;
+  /** The flows that send it now. */
+  readonly flows: readonly FlowInForce[];
 }
 
 /** A message a flow sends, by the step that does, or one ops wrote, in a flow or not; null for any other. */
@@ -55,6 +58,7 @@ export async function heldMessage(c: Ops, message: string): Promise<Held | null>
     own: own && { ...own, aboutVisit: sent?.aboutVisit ?? own.aboutVisit },
     sentBy: sent ?? null,
     locked: sent?.locked ?? flows.some(hidesALock),
+    flows: sendingIn(flows, message),
   };
 }
 

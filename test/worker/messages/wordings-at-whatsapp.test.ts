@@ -88,7 +88,8 @@ async function approved(): Promise<void> {
     );
   }
   const { next } = await messageWords(env.DB, DEMO);
-  const outcome = await approveWording(env.DB, { message: DEMO, revision: next?.revision ?? "", sentBy: AT }, ASHA);
+  const given = { message: DEMO, revision: next?.revision ?? "", sentBy: AT, flows: [] };
+  const outcome = await approveWording(env.DB, given, ASHA);
   expect(outcome).toEqual({ outcome: "approved" });
 }
 

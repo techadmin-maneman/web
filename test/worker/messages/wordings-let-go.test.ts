@@ -4,6 +4,8 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { TemplateName } from "../../../src/config/message-templates.ts";
+import { listFlows } from "../../../src/domain/flows/flows.ts";
+import { sendingIn, type FlowInForce } from "../../../src/domain/messages/words-in-time.ts";
 import { approveWording, inParams, setWording } from "../../../src/domain/messages/wording-edits.ts";
 import { giveUpWording, goBack } from "../../../src/domain/messages/wordings-let-go.ts";
 import { readAnswers, submitApproved } from "../../../src/domain/messages/wordings-at-whatsapp.ts";
@@ -37,15 +39,16 @@ async function saveOver(db: D1Database, next: Wording | null, language: "en" | "
 const edit = async (language: "en" | "hi" = "en") => (await saveOver(env.DB, (await now()).next, language)).outcome;
 const approve = async () => {
   const { next } = await now();
-  return (await approveWording(env.DB, { message: DEMO, revision: next?.revision ?? "", sentBy: AT }, ASHA)).outcome;
+  const given = { message: DEMO, revision: next?.revision ?? "", sentBy: AT, flows: [] };
+  return (await approveWording(env.DB, given, ASHA)).outcome;
 };
 const giveUp = async (revision?: string) => {
   const named = { message: DEMO, revision: revision ?? (await now()).next?.revision ?? "", sentBy: AT };
   return (await giveUpWording(env.DB, named, ASHA)).outcome;
 };
-const back = async (revision?: string) => {
+const back = async (revision?: string, flows: readonly FlowInForce[] = []) => {
   const named = { message: DEMO, revision: revision ?? (await now()).goingRevision ?? "", sentBy: AT };
-  return (await goBack(env.DB, named, ASHA)).outcome;
+  return (await goBack(env.DB, { ...named, flows }, ASHA)).outcome;
 };
 
 /** Where the newest version stands in each language. */
@@ -185,7 +188,7 @@ describe("a version with a row that cannot be read", () => {
     expect([going.en?.body, next?.isUnread]).toEqual([before, true]);
     expect((await wordingStandings(env.DB)).get(DEMO)).toBe("unreadable");
     const given = { message: DEMO, revision: next?.revision ?? "", sentBy: AT };
-    expect(await approveWording(env.DB, given, ASHA)).toEqual({ outcome: "unreadable" });
+    expect(await approveWording(env.DB, { ...given, flows: [] }, ASHA)).toEqual({ outcome: "unreadable" });
     const words = { ...given, language: "en" as const, text: "Hello.", labels: [], goingRevision: null };
     expect(await setWording(env.DB, words, ASHA)).toEqual({ outcome: "unreadable" });
     expect(await giveUp()).toBe("let_go");
@@ -252,9 +255,18 @@ describe("going back", () => {
     expect(await english()).toBe(second);
   });
 
+  it("is refused where a flow that sends it was published since it was read", async () => {
+    await version("passed");
+    const read = sendingIn(await listFlows(env.DB, NOW, log), DEMO);
+    expect(read.map(({ id }) => id)).toEqual(["booking"]);
+    const older = read.map((flow) => ({ ...flow, version: flow.version - 1 }));
+    expect(await back(undefined, older)).toBe("conflict");
+    expect(await back(undefined, read)).toBe("let_go");
+  });
+
   it("is refused where WhatsApp passed newer words since they were read", async () => {
     await version("passed");
-    const named = { message: DEMO, revision: (await now()).goingRevision ?? "", sentBy: AT };
+    const named = { message: DEMO, revision: (await now()).goingRevision ?? "", sentBy: AT, flows: [] };
     await version("with_whatsapp");
     expect(await goBack(passingMeanwhile(), named, ASHA)).toEqual({ outcome: "conflict" });
     expect((await wordingsOf(env.DB, DEMO)).map(({ isLetGo }) => isLetGo)).toEqual([false, false]);

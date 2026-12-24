@@ -161,7 +161,7 @@ describe("publishing a flow", () => {
   const pass = async (message: OwnMessageId) => {
     const { next } = await messageWords(env.DB, message);
     const sentBy = { flow: FLOW, step: "note" };
-    if (next !== null) await approveWording(env.DB, { message, revision: next.revision, sentBy }, ASHA);
+    if (next !== null) await approveWording(env.DB, { message, revision: next.revision, sentBy, flows: [] }, ASHA);
     await passAll(message);
   };
   const copied = async (from: string) => {

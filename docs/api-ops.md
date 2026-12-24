@@ -22043,7 +22043,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names hi where no Hindi is written, buttons where the two languages have not as many, or text.visit_day where they say a visit's day and a flow that has the message is about none
+**400**: invalid_request: fields names hi where no Hindi is written, buttons where the two languages have not as many, text.visit_day where they say a visit's day and a flow that has the message is about none, or text.untrue where they name a time, as tomorrow, that a flow in force does not send it at
 
 ```json
 {
@@ -22375,7 +22375,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names text.visit_day where the ones before say a visit's day and a flow that has the message is about none
+**400**: invalid_request: fields names text.visit_day where the ones before say a visit's day and a flow that has the message is about none, or text.untrue where they name a time, as tomorrow, that a flow in force does not send it at
 
 ```json
 {
@@ -22484,7 +22484,7 @@ Request body:
 }
 ```
 
-**409**: superseded: others go out since they were read; not_changeable: the message is locked, or ops wrote it and it had none before
+**409**: superseded: others go out, or a flow that sends it was published, since they were read; not_changeable: the message is locked, or ops wrote it and it had none before
 
 ```json
 {
