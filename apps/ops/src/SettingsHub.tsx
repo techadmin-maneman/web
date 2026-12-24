@@ -61,6 +61,7 @@ const SCREENS: Readonly<Record<ScreenTab, ComponentType>> = {
   remedies: lazyScreen(() => import("./care/MessagesScreen.tsx").then((module) => module.RemediesScreen)),
   "quick-replies": lazyScreen(() => import("./care/MessagesScreen.tsx").then((module) => module.QuickRepliesScreen)),
   flows: lazyScreen(() => import("./flows/FlowsScreen.tsx").then((module) => module.FlowsScreen)),
+  library: lazyScreen(() => import("./library/LibraryScreen.tsx").then((module) => module.LibraryScreen)),
   staff: lazyScreen(() => import("./staff/StaffScreen.tsx").then((module) => module.StaffScreen)),
   roles: lazyScreen(() => import("./roles/Roles.tsx").then((module) => module.Roles)),
   "pay-grades": lazyScreen(() =>

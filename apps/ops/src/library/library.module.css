@@ -1,0 +1,49 @@
+/* Settings · Calls · Library (./LibraryScreen.tsx), and its drawers. */
+
+.checked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4) var(--sp-8);
+  margin: 0;
+}
+
+.line {
+  color: var(--ui-text-muted);
+  font-size: var(--fs-13);
+}
+
+.words {
+  margin: 0;
+  font-size: var(--fs-14);
+  line-height: var(--lh-160);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* An item's text, first in its drawer. */
+.boxed .words {
+  margin-top: var(--sp-12);
+  padding: var(--sp-16);
+  background: var(--ui-tint);
+}
+
+.all {
+  margin-top: var(--sp-8);
+}
+
+.version {
+  margin-top: var(--sp-12);
+}
+
+.tag {
+  display: block;
+  margin-bottom: var(--sp-4);
+  color: var(--ui-text-muted);
+  font-size: var(--fs-13);
+}
+
+/* The text in use, beside the one to take its place. */
+.old .words {
+  color: var(--ui-text-muted);
+}

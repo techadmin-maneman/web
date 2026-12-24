@@ -24,7 +24,8 @@ export const FILE_KINDS = {
 export type FileKind = keyof typeof FILE_KINDS;
 
 export const FILE_BYTES_AT_MOST = 10 * 1024 * 1024;
-/** About fifteen pages: an agent slows down and misses things in more. */
+/** An agent slows down and misses things in more. */
+export const PAGES_AT_MOST = 15;
 export const TEXT_AT_MOST = 40_000;
 export const NAME_AT_MOST = 60;
 export const FILE_NAME_AT_MOST = 200;
@@ -50,6 +51,9 @@ export const evenedText = (text: string): string =>
     .replace(/[ \t]+$/gm, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+
+/** About how many pages a text is, as a person counts a file. */
+export const pagesOf = (text: string): number => Math.ceil((text.length * PAGES_AT_MOST) / TEXT_AT_MOST);
 
 /** The words of a text however they are spaced, which two copies of a file share. */
 export const wordsOnly = (text: string): string => text.replace(/\s+/g, " ").trim();
