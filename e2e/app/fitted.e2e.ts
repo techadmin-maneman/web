@@ -26,7 +26,7 @@ test("Home shows a fitted client’s next visit, with the technician, and Resche
     "href",
     "/profile/address",
   );
-  await expect(page.getByText(appCopy.home.prompt.addressMeta)).toBeVisible();
+  await expect(page.getByText(appCopy.home.prompt.addAddress)).toBeVisible();
   // Self-serve booking is on locally, so Reschedule opens the move sheet (C7; e2e/app/changes.e2e.ts moves one).
   await page.getByRole("button", { name: appCopy.home.reschedule }).click();
   await expect(page.getByRole("dialog", { name: /^.+ on \w{3} \d{1,2} \w{3}$/ })).toBeVisible();
@@ -207,7 +207,7 @@ test("Home keeps a visit done but not yet closed, and shows the credit tile and 
   invoice = { visit_id: client.service.id, date: client.service.date, type: "service" };
   await tab(page, "Home").click();
   await page.reload();
-  await expect(page.getByText(appCopy.home.prompt.addressMeta)).toBeVisible();
+  await expect(page.getByText(appCopy.home.prompt.addAddress)).toBeVisible();
   const invoiceFor = appCopy.home.prompt.invoiceFor("Service visit", shortDate(client.service.date));
   await expect(page.getByText(invoiceFor)).toBeVisible();
   // The line's kept-whole spaces matched as any space, as a button's name may give them.
