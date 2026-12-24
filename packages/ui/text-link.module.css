@@ -56,7 +56,8 @@
     .iconOnly:not(th *)::after {
       content: "";
       position: absolute;
-      inset: min(0%, calc((100% - var(--touch)) / 2));
+      inset-block: var(--reach-y);
+      inset-inline: var(--reach-x);
     }
   }
 
@@ -70,7 +71,8 @@
     .words:not(.inline, table *)::after {
       content: "";
       position: absolute;
-      inset: min(0%, calc((100% - var(--touch)) / 2));
+      inset-block: var(--reach-y);
+      inset-inline: var(--reach-x);
     }
   }
 
@@ -157,11 +159,11 @@
   .tight::after {
     content: "";
     position: absolute;
-    inset: min(0%, calc((100% - var(--touch)) / 2)) 0;
+    inset: var(--reach-y) 0;
   }
 
   .figure::after {
-    inset-inline: min(0%, calc((100% - var(--touch)) / 2));
+    inset-inline: var(--reach-x);
   }
 
   /* In a table a row's name reads as its name, not as a link: no line until the pointer is on it. */

@@ -66,6 +66,8 @@
 
 /* The initials in a 36 px wash square, inside a target the tap's size. */
 .initials {
+  --reach-x: 0% min(0%, calc(100% - var(--touch))); /* to its right alone, as the bell stands against its left */
+
   display: flex;
   align-items: center;
   justify-content: center;
@@ -88,7 +90,8 @@
   .initials::after {
     content: "";
     position: absolute;
-    inset: min(0%, calc((100% - var(--touch)) / 2));
+    inset-block: var(--reach-y);
+    inset-inline: var(--reach-x);
   }
 }
 

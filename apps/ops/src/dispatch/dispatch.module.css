@@ -144,6 +144,8 @@
 /* Back, the day or week shown, and on, joined in one box with a rule between each, as the design draws them: the box
    as tall as Book a visit beside it. */
 .stepper {
+  --reach-x: 0%; /* its three meet */
+
   gap: 0;
   white-space: nowrap;
   border: var(--hairline) solid var(--ui-line-control);

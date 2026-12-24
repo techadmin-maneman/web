@@ -48,7 +48,8 @@
     .close::after {
       content: "";
       position: absolute;
-      inset: min(0%, calc((100% - var(--touch)) / 2));
+      inset-block: var(--reach-y);
+      inset-inline: var(--reach-x);
     }
   }
 

@@ -70,13 +70,16 @@
   /* Under a finger it answers across a finger's reach, though it is drawn smaller. */
   @media (pointer: coarse) {
     .clear {
+      --reach-x: 0% calc(var(--sp-8) / -2); /* halfway to the filter after it, and not over the words before it */
+
       position: relative;
     }
 
     .clear::after {
       content: "";
       position: absolute;
-      inset: min(0%, calc((100% - var(--touch)) / 2));
+      inset-block: var(--reach-y);
+      inset-inline: var(--reach-x);
     }
   }
 

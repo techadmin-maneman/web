@@ -63,9 +63,16 @@ describe("how tall a control stands", () => {
       "toggle-button",
     ]) {
       expect(readFileSync(`packages/ui/${part}.module.css`, "utf8"), part).toMatch(
-        /::after \{[^}]*inset: min\(0%, calc\(\(100% - var\(--touch\)\) \/ 2\)\)/,
+        /::after \{[^}]*inset-block: var\(--reach-y\);\s*inset-inline: var\(--reach-x\);/,
       );
     }
+  });
+
+  it("gives a mouse 44 px and a finger 48, from one place", () => {
+    const css = readFileSync("packages/brand/tokens.css", "utf8");
+    expect(css).toContain("--reach: min(0%, calc((100% - var(--press)) / 2));");
+    expect(css).toContain("--press: var(--tap);");
+    expect(css).toMatch(/@media \(pointer: coarse\) \{\s*:root \{\s*--press: var\(--touch\);/);
   });
 
   it("keeps a day's and a time's own box over that reach, so the box is what is pressed", () => {

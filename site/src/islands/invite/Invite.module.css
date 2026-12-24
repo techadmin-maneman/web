@@ -445,6 +445,11 @@
   margin-top: var(--sp-8);
 }
 
+/* Each is pressed halfway to the next. */
+.form > .consent {
+  --reach-y: calc(var(--sp-8) / -2);
+}
+
 .consentText {
   font-size: var(--fs-15);
   line-height: var(--lh-150);

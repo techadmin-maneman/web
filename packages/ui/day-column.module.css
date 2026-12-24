@@ -151,7 +151,7 @@
     content: "";
     position: absolute;
     inset: 0 0 auto;
-    height: max(100%, var(--touch));
+    height: max(100%, var(--press));
   }
 
   .drive .words,

@@ -20,6 +20,8 @@
 
 /* In line with Change, at the foot of the item's row: centred on its line at a desk, where they are smaller. */
 .moves {
+  --reach-y: 0%; /* right under the row's own Change on a phone */
+
   display: flex;
   gap: var(--sp-4);
   padding-bottom: calc(var(--sp-8) + (var(--sp-20) - var(--ops-row)) / 2);

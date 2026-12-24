@@ -175,6 +175,12 @@
   --focus-inset: calc(-1 * var(--focus-width)); /* a ring drawn inside a row or a cell, which would clip one outside */
   --tap: 44px; /* a small button, a line that is pressed: the least a control is drawn */
   --touch: var(--sp-48); /* the least a finger gets: a control drawn lower reaches it with ::after */
+  --press: var(--tap); /* the least any press gets: a mouse's, and --touch under a finger */
+  /* How far a control drawn smaller than that answers past its edges. Where controls stand closer together than it, their
+     group sets less, so none lies over the one beside it. */
+  --reach: min(0%, calc((100% - var(--press)) / 2));
+  --reach-y: var(--reach);
+  --reach-x: var(--reach);
   --btn-lg: var(--sp-56);
   --btn-md: var(--sp-48);
   --btn-client: 52px; /* the client app's and the site's main button, and their fields */
@@ -228,6 +234,12 @@
   --measure-column: 660px;
   --measure-form: 440px;
   --measure-line: 44ch; /* a short line of words, as an empty state's why */
+}
+
+@media (pointer: coarse) {
+  :root {
+    --press: var(--touch);
+  }
 }
 
 /*

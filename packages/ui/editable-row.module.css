@@ -119,6 +119,8 @@
      with its note beside it, an item's words, a name above its value short of a desk, each stands midway between the
      rules, not lowered to the middle of a square. */
   .change {
+    --reach-y: 0%; /* its square ends at the row's rules */
+
     flex: none;
   }
 
