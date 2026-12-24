@@ -2,8 +2,12 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  asksOfNoVisit,
   oftenOf,
+  onlyBeside,
   onlyChoices,
+  onlyKey,
+  onlyOf,
   sharedWith,
   START_GROUPS,
   startedBy,
@@ -99,6 +103,31 @@ describe("whom a flow may be for", () => {
     expect(onlyChoices(["visit_booked"], [])).toContain("demo");
     expect(onlyChoices(["visit_booked", "number_left"], [])).not.toContain("demo");
     expect(onlyChoices([], [])).not.toContain("demo");
+  });
+
+  it("offers a box nobody two boxes could take together, and what it holds itself", () => {
+    const links = [
+      { id: "link-1", name: "Autumn cards" },
+      { id: "link-2", name: "Green Valley Towers" },
+    ];
+    const offered = onlyChoices(["visit_booked"], links);
+    const beside = (held: string[], at: number) => onlyBeside(offered, held, at).map(onlyKey);
+    expect(beside(["lead", ""], 1)).toEqual(["demo", "a_fit", "a_service", "link:link-1", "link:link-2"]);
+    expect(beside(["lead", "link:link-1"], 1)).toContain("link:link-1");
+    expect(beside(["link:link-1", ""], 1)).not.toContain("link:link-2");
+    // One a copy brought, which no new flow is offered.
+    expect(beside(["second_service"], 0)[0]).toBe("second_service");
+    expect(onlyOf("link:link-2")).toEqual({ came_by: "link-2" });
+  });
+
+  it("asks nothing of a visit where a start is about none", () => {
+    const taking = (events: ("visit_booked" | "number_left")[], only_for: OnlyFor[]) => ({
+      starts: events.map((event) => ({ event, often: "once_a_person" as const })),
+      only_for,
+    });
+    expect(asksOfNoVisit(taking(["visit_booked", "number_left"], ["demo"]))).toBe(true);
+    expect(asksOfNoVisit(taking(["visit_booked"], ["demo"]))).toBe(false);
+    expect(asksOfNoVisit(taking(["number_left"], ["lead"]))).toBe(false);
   });
 
   it("offers the campaign links there are", () => {

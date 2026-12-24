@@ -179,7 +179,7 @@ function FlowRecord({ flow, reread }: { flow: Flow; reread: () => Promise<void> 
         ],
         facts: [
           ...(view === null ? [] : [flowReaches(view.definition.steps)]),
-          ...(flow.in_it === null ? [] : [flows.inItNow(flow.in_it, flow.on_older)]),
+          ...(flow.in_it === null || isNew ? [] : [flows.inItNow(flow.in_it, flow.on_older)]),
           ...(flow.locked || published === null ? [] : [flows.published(published)]),
         ],
       };
@@ -191,7 +191,9 @@ function FlowRecord({ flow, reread }: { flow: Flow; reread: () => Promise<void> 
       <FlowActions flow={flow} reread={reread} />
       <JustMade path={flowPath(flow.id)} />
       {view.isOutOfOrder && <Notice tone="warning">{orderWords(view)}</Notice>}
-      {hasDraft && <Segmented label={words.version} options={SHOWN} value={asked} onChange={setAsked} />}
+      {hasDraft && flow.version !== null && (
+        <Segmented label={words.version} options={SHOWN} value={asked} onChange={setAsked} />
+      )}
       <Steps flow={view} editing={editing} reread={reread} />
     </div>
   );

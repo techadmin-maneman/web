@@ -20,12 +20,14 @@ import { Remove, removing } from "./Remove.tsx";
 import { CallDrawer } from "./CallDrawer.tsx";
 import { MessageDrawer } from "./MessageDrawer.tsx";
 import { CodeRows, MessageRows } from "./SaidRows.tsx";
+import { StartRows } from "./StartRows.tsx";
 import { askWords, nameWords, oftenWords, upper, whoWords } from "./step-words.ts";
 import { WaitRows } from "./WaitRows.tsx";
 import { FallRows, PathRows } from "./WayRows.tsx";
 import styles from "./step-drawer.module.css";
 
-function StartRows({ flow }: { flow: FlowView }) {
+/** The start of a flow a release brought, which nobody changes here; one ops made has rows of its own. */
+function ReleaseStart({ flow }: { flow: FlowView }) {
   return (
     <div className={form.record}>
       {flow.definition.starts.map((start) => (
@@ -55,7 +57,9 @@ interface Opened {
 /** What was pressed, by its title and its rows; null for one the flow does not hold. */
 function openedOf(page: FlowPage, chosen: Chosen): Opened | null {
   const { flow, tree } = page;
-  if (chosen.kind === "start") return { title: copy.titles.start, rows: <StartRows flow={flow} /> };
+  if (chosen.kind === "start") {
+    return { title: copy.titles.start, rows: flow.made ? <StartRows page={page} /> : <ReleaseStart flow={flow} /> };
+  }
   if (chosen.kind === "path") {
     const path = pathOf(tree, chosen.id);
     return path === undefined ? null : { title: copy.titles.path, rows: <PathRows page={page} path={path} /> };

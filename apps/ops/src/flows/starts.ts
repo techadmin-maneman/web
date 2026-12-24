@@ -133,6 +133,31 @@ export function onlyChoices(events: readonly StartEvent[], links: readonly Named
   return all.filter((only) => aboutVisits || !isOfAVisit(only));
 }
 
+/** One of whom a flow is for, from its key. */
+export const onlyOf = (key: string): OnlyFor =>
+  key.startsWith("link:") ? { came_by: key.slice("link:".length) } : (key as Exclude<OnlyFor, object>);
+
+/** What one of several boxes offers: what is offered, and what it holds, that may be true of someone the others take. */
+export const onlyBeside = (offered: readonly OnlyFor[], held: readonly string[], at: number): readonly OnlyFor[] => {
+  const others = held.filter((key, each) => each !== at && key !== "");
+  const own = held[at] ?? "";
+  const all = own === "" || offered.some((only) => onlyKey(only) === own) ? offered : [onlyOf(own), ...offered];
+  return all.filter((only) => !others.includes(onlyKey(only)) && mayBothTake(others.map(onlyOf), [only]));
+};
+
+/** Whether whom a flow is for is asked of a visit, by a flow with a start about none: it would take nobody by that one. */
+export const asksOfNoVisit = ({ starts, only_for: only }: Taking): boolean =>
+  only.some((each) => isOfAVisit(each) || each === "second_service") &&
+  starts.some(({ event }) => dayOfStart(event) !== "visit");
+
+type Start = FlowDefinition["starts"][number];
+
+/** A flow with a start changed, taken out where there is no other in its place, or added past the last. */
+export const startChanged = (flow: FlowDefinition, at: number, now: Start | null): FlowDefinition => ({
+  ...flow,
+  starts: flow.starts.toSpliced(at, 1, ...(now === null ? [] : [now])),
+});
+
 /** The box's choices, everyone first. */
 export const onlyOptions = (
   offered: readonly OnlyFor[],

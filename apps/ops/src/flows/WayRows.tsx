@@ -20,7 +20,7 @@ import { upper } from "./step-words.ts";
 import styles from "./step-drawer.module.css";
 
 /** A fall-off by its name, which opens it, and one line under it. */
-function FallLink({ page, drop: { fall }, children }: { page: FlowPage; drop: Drop; children: ReactNode }) {
+export function FallLink({ page, drop: { fall }, children }: { page: FlowPage; drop: Drop; children: ReactNode }) {
   return (
     <>
       <TextButton

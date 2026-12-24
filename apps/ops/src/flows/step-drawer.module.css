@@ -6,6 +6,10 @@
   font-size: var(--fs-13);
 }
 
+.line {
+  display: block;
+}
+
 /* On a phone a row's button is a finger's height, over the lines beside it and moving none of them. */
 @media (max-width: 760px) {
   .link {

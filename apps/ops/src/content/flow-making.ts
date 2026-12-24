@@ -1,5 +1,6 @@
 // What is said as a flow is added, copied, renamed or deleted (docs/decisions/0436-flows-as-data.md).
 
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { drawers } from "./flow-drawers.ts";
 
@@ -84,4 +85,22 @@ export const startWords = {
     return quoted.length === 0 ? `${last} starts then too.` : `${quoted.join(", ")} and ${last} start then too.`;
   },
   cameBy: (link: string) => `Came by ${link}`,
+};
+
+/** What a flow's start says in its drawer, and as it is changed (src/flows/StartRows.tsx). */
+export const startRows = {
+  when: drawers.when,
+  orWhen: "Or when",
+  add: "Add start",
+  often: "How often",
+  remove: (start: string) => keptWhole(`Remove: ${start}`),
+  onlyFor: drawers.onlyFor,
+  and: (who: string) => `And ${who}`,
+  andAnother: "And another",
+  errors: {
+    starts: errors.starts,
+    who: "Choose who it’s for.",
+    asked: "A step asks about the start you’re changing. Change that step first.",
+    visits: "“Only for” is about a visit, and this start isn’t. Change “Only for” first.",
+  },
 };

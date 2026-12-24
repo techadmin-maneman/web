@@ -344,6 +344,9 @@ export interface Check {
 export function checksOf(flow: FlowRead, faults: readonly PublishFault[]): Check[] {
   const failed = new Set<string | null>(faults.map(({ check }) => CHECK_OF[check]));
   const bad = [...new Set(faults.map((fault) => faultWords(flow, fault, faults)))];
+  // With nothing to send, no other check has anything to tell of.
+  if (failed.has("leads") && faults.some(({ check }) => check === "empty"))
+    return bad.map((words) => ({ isMet: false, words }));
   const held = faults.flatMap((fault) => (fault.check === "new_words" ? [fault.standing] : []));
   const isWithWhatsApp = held.length > 0 && held.every((each) => each === "approved" || each === "with_whatsapp");
   return [
