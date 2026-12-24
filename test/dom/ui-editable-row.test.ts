@@ -190,14 +190,22 @@ describe("a value and its Change", () => {
     expect(box()?.getAttribute("aria-describedby")).toBe(refusal?.id);
   });
 
-  it.each([false, true])("keeps an open box once its value may no longer be changed, on a page: %s", (onPage) => {
+  it.each([false, true])("keeps an open box once its value may no longer be changed, on a page: %s", async (onPage) => {
     show({ onPage });
     act(() => change()?.click());
     type("20");
+    buttonNamed("Save")?.focus();
     show({ onPage, mayChange: false });
     expect(box()?.value).toBe("20");
+    // Save, which could only be refused, goes, and the keyboard goes to the box; Enter there sends nothing.
+    expect(buttonNamed("Save")).toBeUndefined();
+    expect(document.activeElement).toBe(box());
+    await submit();
+    expect(sent).toEqual([]);
     act(() => buttonNamed("Cancel")?.click());
     expect([box(), change()]).toEqual([null, null]);
+    expect(document.activeElement?.textContent).toContain("Length");
+    expect(document.activeElement).not.toBe(document.body);
   });
 
   // A city switched off asks first, beneath the rows: its row said Saved while nothing was (ADR 0327).

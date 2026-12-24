@@ -296,10 +296,8 @@ describe("a message's words changed in its drawer", () => {
     await press(EDITING.save);
     expect(document.querySelector("textarea")?.value).toBe("Hi {first name}, thank you all.");
     expect(text()).toContain(says);
-    // Pressed again, nothing is sent: the box holds the words until it is closed, and then only reads.
-    await press(EDITING.save);
-    expect(sent).toHaveLength(1);
-    expect(text()).toContain(copy.errors.not_changeable);
+    // Nothing more can be saved: the box holds the words until it is closed, and then only reads.
+    expect(buttonsOf(EDITING.save)).toHaveLength(0);
     await press(EDITING.cancel);
     expect(document.querySelector("textarea")).toBeNull();
   });
