@@ -158,7 +158,7 @@ test("starts one number change, and checks the codes once, however often each is
   const checkLive = await check.isEnabled();
   await check.click({ force: true });
   // Both numbers checked: a second pair, tapped the same second, was let go with the first (e2e/app/one-tap.ts).
-  await expect(page.getByText(/^We’ll confirm the change to /)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/^We’ll confirm \+91\s/)).toBeVisible({ timeout: 15_000 });
 
   expect({ starts: starts.asked(), checks: checks.asked(), startLive, checkLive }).toEqual({
     starts: 1,

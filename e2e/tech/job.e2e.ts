@@ -337,9 +337,7 @@ test("refuses a check-in from away, and says how far, with Try again and no way 
   await page.getByRole("button", { name: techCopy.notHome.arrived.action }).click();
   await expect(page.getByText(techCopy.notHome.failed.title)).toBeVisible();
   await expect(
-    page.getByText(
-      /You are 1\.4\skm from the address\. Check in within 150\sm of the door\. Go to the door and tap again\./,
-    ),
+    page.getByText(/You are 1\.4\skm from the address\. Check in within 150\sm of the door\.$/),
   ).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}$`));
   await expect(page.getByRole("button", { name: door.close })).toHaveCount(0);
