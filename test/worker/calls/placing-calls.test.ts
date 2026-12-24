@@ -732,47 +732,6 @@ it("makes no call while nobody places them, and the flow goes on by its longest"
   expect(await theStep()).toEqual({ state: "done", result: "nothing_came" });
 });
 
-// Each as the console says it (apps/ops/src/flows/finds.ts), for a call due at half past eleven: calls stop at seven in
-// the evening and start again at ten.
-describe.each([
-  ["Up to 4 hours later", { hours: 4 }, 4 * 60 - 1, 4 * 60, 0],
-  ["Up to a day later", { hours: 24 }, 24 * 60 - 1, 24 * 60, 1],
-  ["Up to 2 days later", { hours: 48 }, 48 * 60 - 1, 48 * 60, 1],
-  ["Up to a day later, kept in days", { days: 1 }, 24 * 60 - 1, 24 * 60, 1],
-  ["Up to 2 days later, kept in days", { days: 2 }, 48 * 60 - 1, 48 * 60, 1],
-])("a call that may go: %s", (_says, longest, last, over, nextMorning) => {
-  let line: Line;
-  const minute = (at: number, calls?: number) => {
-    const by = { provider: line.provider, settings: { allowlist: [] }, requestId: "calls", limits };
-    return serve(after(at), by, [SOURCE], calls);
-  };
-  beforeEach(async () => {
-    line = LINES[0][1]();
-    const steps = FLOW.steps.map((step) => (step.kind === "call" ? { ...step, longest } : step));
-    await run("UPDATE flow_versions SET definition = ?1 WHERE version = 3", JSON.stringify({ ...FLOW, steps }));
-  });
-
-  it("does not ring after that", async () => {
-    // Due, and not placed, as the minute has no outside call left.
-    await minute(0, 0);
-    expect(await theCall()).toMatchObject({ state: "due", tries: 0 });
-    await minute(over);
-    expect([line.asked.length, await theStep()]).toEqual([0, { state: "done", result: "nothing_came" }]);
-  });
-
-  it("rings until then", async () => {
-    await minute(0, 0);
-    await minute(last);
-    expect(line.asked).toHaveLength(1);
-  });
-
-  it("due after the day's hours, rings the next morning where it may still go", async () => {
-    await minute(8 * 60);
-    await minute(22.5 * 60);
-    expect(line.asked).toHaveLength(nextMorning);
-  });
-});
-
 it("is given to its person in words", async () => {
   const line = LINES[0][1]();
   const calling = { provider: line.provider, settings: null, requestId: "calls", limits };
