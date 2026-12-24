@@ -5649,6 +5649,19 @@
   },
   {
    "id": "M514",
+   "class": "copy",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "words that say where something goes by its order (\"the next wait\") are worked out from where it goes now, not from its kind: a wait put before it later in the same draft made them false, on the row and on the list; walk each edit after the choice, a step put between included",
+   "source": "PR-32-round-12",
+   "added": "2026-12-24",
+   "ref": "test/node/apps/ops/flow-drawer-words.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M515",
    "class": "a11y",
    "triggers": [
     "focus"
