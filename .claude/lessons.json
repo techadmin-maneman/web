@@ -6495,7 +6495,7 @@
     "style"
    ],
    "check": "automated",
-   "text": "a shared height changed (--field-height, --small-height): words that stand on a box's line take the height by its name, never by a number that matched the old one; grep for the old size written out",
+   "text": "a shared height changed (--field-height, --small-height): words that stand beside a box are levelled by the row they share, never by a number that matched the old height; grep for the old size written out",
    "source": "#1178 CI, flow-new-steps.e2e.ts:162",
    "added": "2026-12-24",
    "ref": "e2e/ops/flow-new-steps.e2e.ts",
