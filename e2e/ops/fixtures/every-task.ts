@@ -82,7 +82,7 @@ const FACTS: OfEach = {
     ...{ technician_id: "t1", technician, reason: "spilled_or_broken", note: null },
     items: [{ code: "treatment", ...ITEM, held: 0, in_warehouse: 40 }],
   },
-  items_missing: { technician, items: [{ ...ITEM, label: "MM-TOOL-00042" }] },
+  items_missing: { technician, items: [{ ...ITEM, label: "T-0042" }] },
   kit_to_issue: { technician },
   referral_review: { signal: "shared_address" },
   no_show_decision: { technician },

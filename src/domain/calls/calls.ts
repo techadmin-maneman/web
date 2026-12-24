@@ -271,12 +271,13 @@ export function endTry(
 ): D1PreparedStatement {
   const { result, seconds, transcript, note, answers, again } = ended;
   const rangNobody = `(?3 = 'placing' AND ${isAskedSql("calls")})`;
-  const keptOr = (column: string, given: string) => `${column} = IIF(${rangNobody}, ${column}, ${given})`;
   return db
     .prepare(
       `UPDATE calls SET state = IIF(?4 = 'ended' AND result IS NULL AND ${rangNobody}, 'dropped', ?4), due_at = ?5,
-         ${keptOr("result", "?6")}, ${keptOr("seconds", "?7")}, ${keptOr("transcript", "?8")}, ${keptOr("note", "?9")},
-         ${keptOr("answers", "?10")}, placed_at = IIF(${rangNobody} AND result IS NOT NULL, ended_at, placed_at),
+         result = IIF(${rangNobody}, result, ?6), seconds = IIF(${rangNobody}, seconds, ?7),
+         transcript = IIF(${rangNobody}, transcript, ?8), note = IIF(${rangNobody}, note, ?9),
+         answers = IIF(${rangNobody}, answers, ?10),
+         placed_at = IIF(${rangNobody} AND result IS NOT NULL, ended_at, placed_at),
          ended_at = IIF(${rangNobody} AND result IS NOT NULL AND ?4 = 'due', ended_at, ?11), ask_at = NULL,
          missed = CASE WHEN ?12 = 0 THEN missed WHEN missed_on IS ${PLACED_ON} THEN missed + 1 ELSE 1 END,
          missed_on = IIF(?12 = 0, missed_on, ${PLACED_ON}) WHERE id = ?1 AND tries = ?2 AND state = ?3`,
