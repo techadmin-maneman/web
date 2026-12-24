@@ -1,7 +1,7 @@
 // Stock's "To send" list (apps/ops/src/stock/to-send.ts): which rows still wait, which are late, and how each is worded.
 
 import { describe, expect, it } from "vitest";
-import { stockToSend as copy } from "../../../../apps/ops/src/content/stock-to-send.ts";
+import { stockToSend as copy } from "../../../../../apps/ops/src/content/stock-to-send.ts";
 import {
   byItem,
   canDo,
@@ -10,7 +10,7 @@ import {
   isLate,
   openFirst,
   type Move,
-} from "../../../../apps/ops/src/stock/to-send.ts";
+} from "../../../../../apps/ops/src/stock/to-send.ts";
 
 const TODAY = "2031-03-10";
 const move = (change: Partial<Move> = {}): Move => ({
