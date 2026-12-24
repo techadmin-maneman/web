@@ -230,6 +230,7 @@ test("fits the window where a wait far down is out of order, which it says aloud
     definition: FlowDefinition.parse(flow.versions[0]?.definition),
     links: [],
     reminder_hour: 18,
+    call_hours: flow.call_hours,
   };
   // Three more, one under another, on the way everyone goes: a path's own are held by the path.
   const definition = ["added_wait_1", "added_wait_2", "added_wait_3"].reduce((was, id) => {
@@ -422,6 +423,27 @@ test("offers another condition before the first is chosen, and asks for the firs
   expect(server.sent).toEqual([]);
 });
 
+test("asks for a branch's condition again where its new place has not had the step it reads", async ({ page }) => {
+  const server = await open(page, OPEN);
+  await add(page, "branch");
+  const drawer = drawerOf(page, words.add.branch);
+  const [place, asks] = [box(drawer, drawers.comesAfter), box(drawer, drawers.if)];
+  const ofTheCall = JSON.stringify({ result: "asked_for_person", step: "ring" });
+  const ofThePerson = JSON.stringify({ fact: "own_patch" });
+  for (const [chosen, left] of [
+    [ofThePerson, ofThePerson],
+    [ofTheCall, ""],
+  ] as const) {
+    await place.selectOption("ring");
+    await asks.selectOption(chosen);
+    await place.selectOption({ label: drawers.theStart });
+    await expect(asks).toHaveValue(left);
+  }
+  await button(drawer, words.add.branch).click();
+  await expect(asks).toHaveAttribute("aria-invalid", "true");
+  expect(server.sent).toEqual([]);
+});
+
 test("says why a branch that nobody goes on from is not added", async ({ page }) => {
   const server = await open(page, OPEN);
   await add(page, "branch");
@@ -583,7 +605,7 @@ test("offers the next wait only where everyone comes to the same one", async ({ 
 
 test("names the wait a skip leads to past the next one, and offers the next one", async ({ page }) => {
   const live = FlowDefinition.parse(OPEN.versions[0]?.definition);
-  const read = { id: OPEN.id, links: [], reminder_hour: 18 };
+  const read = { id: OPEN.id, links: [], reminder_hour: 18, call_hours: OPEN.call_hours };
   const skips = waitPast(live, "few_hours", "skip");
   const wait = {
     id: "nearer",

@@ -19,9 +19,9 @@ import {
 } from "react";
 import { said as copy } from "../content/said.ts";
 
-/** What a box holds: the words in a language, or a part of a call that both share. */
+/** What a box holds: a new step's name, the words in a language, or a part of a call that both share. */
 type What = keyof typeof copy.unsaved.of;
-const WHATS = ["en", "hi", "answer", "tries"] as const satisfies readonly What[];
+const WHATS = ["name", "en", "hi", "answer", "tries"] as const satisfies readonly What[];
 
 type Tell = (box: string, what: What | null) => void;
 

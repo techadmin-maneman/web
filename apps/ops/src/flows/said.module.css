@@ -57,7 +57,8 @@
 
 .under {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: var(--sp-8);
   width: 100%;
@@ -70,9 +71,14 @@
 }
 
 .left {
-  flex: none;
+  white-space: nowrap;
   color: var(--ui-text-muted);
   font-size: var(--fs-13);
+}
+
+/* Beside the buttons, or under them where they take the line. */
+.adds + .left {
+  margin-inline-start: auto;
 }
 
 .over {

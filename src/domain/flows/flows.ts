@@ -5,7 +5,9 @@
 import { storedJson } from "../../lib/stored-json.ts";
 import type { Rows } from "../../lib/rows.ts";
 import type { Logger } from "../../log.ts";
+import type { CallTimes } from "../../policy/calls.ts";
 import { linksOf, swappedWaits, swappedWords, type SettingLink, type Swapped } from "../../policy/flow-lengths.ts";
+import { callTimesNow } from "../../policy/flow-place-by.ts";
 import { FlowDefinition, problemsOf, StepLocks } from "../../policy/flows.ts";
 import { flowChanges } from "../../policy/flow-diff.ts";
 import { settingStates } from "../platform/ops-settings.ts";
@@ -197,6 +199,8 @@ export interface FlowInFull extends Flow {
   readonly links: LinkNow[];
   /** The hour in India a message that goes from the reminder hour waits for, where a city has none of its own. */
   readonly reminder_hour: number | null;
+  /** The times ops set for every call. */
+  readonly call_hours: CallTimes;
   /** How many clients stand at each step of the version in force, by step; one still on another version is in none. */
   readonly waiting: Readonly<Record<string, number>>;
   /** Of those, how many stand at a call that waits for Growth to say whether their number may be rung. */
@@ -221,8 +225,15 @@ interface OpenRun extends InIt {
   readonly awaits_yes: number;
 }
 
-/** One flow with every version it has had, and what the settings they link to stand at. */
-export async function flowInFull(db: D1Database, id: string, now: Date, log: Logger): Promise<FlowInFull | null> {
+/**
+ * One flow with every version it has had, and what the settings they link to stand at. `callsOn` is whether calls are
+ * placed at all.
+ */
+export async function flowInFull(
+  db: D1Database,
+  id: string,
+  { now, log, callsOn = false }: { readonly now: Date; readonly log: Logger; readonly callsOn?: boolean },
+): Promise<FlowInFull | null> {
   const rows = db
     .prepare(
       `SELECT ${FIELDS} FROM flows f LEFT JOIN flow_versions v ON v.flow_id = f.id
@@ -272,6 +283,7 @@ export async function flowInFull(db: D1Database, id: string, now: Date, log: Log
     on_older: clientsIn(first, older) ?? 0,
     links: linksNow(flow.versions, valueOf),
     reminder_hour: valueOf({ setting: "reminder_hour" }),
+    call_hours: callTimesNow(valueOf),
     messages: said.messages.map((each) => ({ ...each, new_words: standings.get(each.template) ?? null })),
     calls_to_approve: [...calls],
     mark: edited === null ? null : await markOf(edited),
@@ -285,6 +297,7 @@ export async function flowInFull(db: D1Database, id: string, now: Date, log: Log
               locks: flow.step_locks,
               valueOf,
               was,
+              callsOn,
               said: { ...said, standings, callsToApprove: calls },
             }),
     }),

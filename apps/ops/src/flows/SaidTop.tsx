@@ -57,19 +57,21 @@ export function Spoken(props: {
 }
 
 /** The box the words are changed in: what is taken out by mistake is put back by its button, where the cursor stood. */
-function WordsBox(props: {
+export function WordsBox(props: {
   readonly control: FieldControl;
-  readonly said: StepSaid;
+  readonly said: Pick<StepSaid, "look" | "details" | "longest">;
+  /** The words these answer to, whose details its buttons put back; null for new ones, which may say any of them. */
+  readonly over: string | null;
   readonly language: Language;
   readonly typed: string;
   readonly type: (typed: string) => void;
 }) {
-  const { control, said, language, typed, type } = props;
+  const { control, said, over, language, typed, type } = props;
   const box = useRef<HTMLTextAreaElement>(null);
   useTyped(language, typed, control.id);
   const kept = keptFrom(typed, said.details);
   const left = said.longest - kept.length;
-  const missing = lacking(kept, writtenOver(said, language), said.details);
+  const missing = over === null ? said.details : lacking(kept, over, said.details);
   const put = (name: string) => () => {
     const at = box.current?.selectionStart ?? typed.length;
     const words = `{${name}}`;
@@ -138,7 +140,14 @@ function InLanguage({ said, language, isOld }: { said: StepSaid; language: Langu
         }}
       >
         {(control, typed, type) => (
-          <WordsBox control={control} said={said} language={language} typed={typed} type={type} />
+          <WordsBox
+            control={control}
+            said={said}
+            over={writtenOver(said, language)}
+            language={language}
+            typed={typed}
+            type={type}
+          />
         )}
       </EditableRow>
       {text !== null && said.rows?.(language, isOld || next === null ? "now" : "new", mayChange)}

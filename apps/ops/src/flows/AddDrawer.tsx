@@ -1,5 +1,6 @@
-// What is added to a flow, in the drawer at its page's right: a wait, a branch (./AddBranch.tsx) or a fall-off, each kept
-// in the flow's draft as it is added. An end asks for nothing but a yes, once its place is known.
+// What is added to a flow, in the drawer at its page's right: a message (./AddMessage.tsx), a call (./AddCall.tsx), a wait,
+// a branch (./AddBranch.tsx) or a fall-off, each kept in the flow's draft as it is added. An end asks for nothing but a
+// yes, once its place is known.
 
 import { AddForm } from "@maneman/ui/AddForm";
 import { classes } from "@maneman/ui/classes";
@@ -13,6 +14,8 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { drawers as copy, editing as words } from "../content/flow-drawers.ts";
 import { CHANGES } from "../content/flows.ts";
 import { AddBranch } from "./AddBranch.tsx";
+import { AddCall } from "./AddCall.tsx";
+import { AddMessage } from "./AddMessage.tsx";
 import {
   changesAt,
   countsOpen,
@@ -32,6 +35,7 @@ import { pathOf } from "./flow-tree.ts";
 import type { FlowPage } from "./flow-view.ts";
 import { KeySelect } from "./KeySelect.tsx";
 import { countedWords } from "./step-words.ts";
+import { useUnsaved } from "./Unsaved.tsx";
 import { LengthBoxes } from "./WaitRows.tsx";
 import { focusHead } from "./focus-head.ts";
 import { manyIn, MOST, unitsWith, type LengthDraft } from "./wait-length.ts";
@@ -220,7 +224,7 @@ function EndWhere({ to, place: first, onDone, onChosen }: FormProps & { onChosen
   );
 }
 
-const FORMS = { wait: AddWait, branch: AddBranch, fall: AddFall } as const;
+const FORMS = { message: AddMessage, call: AddCall, wait: AddWait, branch: AddBranch, fall: AddFall } as const;
 
 /** The flow ended at a place, asked once. What was refused is said on the page. */
 function EndHere(props: Omit<FormProps, "place"> & { adding: Adding; chosen: FlowPage["chosen"] }) {
@@ -286,10 +290,11 @@ function EndHere(props: Omit<FormProps, "place"> & { adding: Adding; chosen: Flo
 export function AddDrawer({ page, adding }: { page: FlowPage; adding: Adding }) {
   const { flow, tree, editing } = page;
   const to = useMemo(() => (editing === null ? null : { flow, tree, editing }), [flow, tree, editing]);
-  if (to === null) return null;
   const onDone = () => {
     page.add(null);
   };
+  const { close, within, question } = useUnsaved(onDone);
+  if (to === null) return null;
   const { kind, place } = adding;
   if (kind === "end" && adding.isOpen !== true)
     return <EndHere to={to} adding={adding} chosen={page.chosen} onDone={onDone} />;
@@ -298,12 +303,13 @@ export function AddDrawer({ page, adding }: { page: FlowPage; adding: Adding }) 
   };
   const Form = kind === "end" ? null : FORMS[kind];
   return (
-    <FormDrawer title={words.add[kind]} sub={flow.name} onClose={onDone}>
+    <FormDrawer title={words.add[kind]} sub={flow.name} onClose={close}>
       {Form === null ? (
         <EndWhere to={to} place={place} onDone={onDone} onChosen={endAt} />
       ) : (
-        <Form to={to} place={place} onDone={onDone} />
+        within(<Form to={to} place={place} onDone={onDone} onCancel={close} reread={page.reread} />)
       )}
+      {question}
     </FormDrawer>
   );
 }

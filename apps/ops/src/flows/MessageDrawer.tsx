@@ -10,12 +10,14 @@ import { Icon } from "@maneman/ui/Icon";
 import { Notice } from "@maneman/ui/Notice";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { isOwnMessage } from "@rules/policy/own-messages.ts";
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { EDITING } from "../content/common.ts";
 import { drawers } from "../content/flow-drawers.ts";
 import { said as copy } from "../content/said.ts";
 import { Approval } from "./Approval.tsx";
 import type { Flow, FlowPage } from "./flow-view.ts";
+import { KindRow } from "./KindRow.tsx";
 import { backAsks, pastOf, shownOf, standsIn, standsOf, wordsFrom, type MessageWords } from "./message-said.ts";
 import { giveBack, SaidFoot } from "./SaidFoot.tsx";
 import { SaidHistory } from "./SaidHistory.tsx";
@@ -165,9 +167,10 @@ function MessageBody(
     readonly words: Words;
     readonly message: MessageWords;
     readonly within: (boxes: ReactNode) => ReactNode;
+    readonly kind: ReactNode;
   },
 ) {
-  const { words, message, said, rows, within } = props;
+  const { words, message, said, rows, within, kind } = props;
   const [chosen, setChosen] = useState<Language | null>(null);
   const [version, setVersion] = useState<Version>("new");
   // Beside the words going out now stands who approved those, and where they stand.
@@ -175,7 +178,7 @@ function MessageBody(
   return (
     <>
       {within(<SaidTop said={saidOf(message, words.keep)} onLanguage={setChosen} onVersion={setVersion} />)}
-      {rows(<StandingRows message={read} passed={said} />)}
+      {rows(<StandingRows message={read} passed={said} />, kind)}
       <History words={words} message={message} chosen={chosen} />
     </>
   );
@@ -233,6 +236,12 @@ function discardOf({ discard }: Words, message: MessageWords) {
   return { body, onYes: () => void discard(message) };
 }
 
+/** The kind of a message ops wrote; the code's own have none to change. */
+const kindOf = (said: Said, { editing }: FlowPage, { loaded, readAgain }: Words) =>
+  isOwnMessage(said.template) && (
+    <KindRow said={said} mayEdit={editing !== null} haveFailed={loaded.state === "failed"} onChanged={readAgain} />
+  );
+
 const LockedElsewhere = () => (
   <div className={styles.note}>
     <Notice tone="info">{copy.lockedElsewhere}</Notice>
@@ -247,8 +256,8 @@ interface Props {
   readonly above: ReactNode;
   /** Whether this flow locks its words, which `above` then says. */
   readonly isLocked: boolean;
-  /** The step's other rows, around where its words stand with WhatsApp. */
-  readonly rows: (stands: ReactNode) => ReactNode;
+  /** The step's other rows, around where its words stand with WhatsApp and the kind of one ops wrote. */
+  readonly rows: (stands: ReactNode, kind: ReactNode) => ReactNode;
   /** Takes the step out of the flow; undefined where it may not be. */
   readonly remove: ReactNode;
 }
@@ -322,8 +331,8 @@ export function MessageDrawer({ page, said, title, above, isLocked, rows, remove
       {late !== null && <Told tone="warning" words={late} />}
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={words.retry} requestId={loaded.requestId} />}
-      {loaded.state !== "loading" && message === null && rows(null)}
-      {message !== null && <MessageBody words={words} message={message} said={said} rows={rows} within={within} />}
+      {loaded.state !== "loading" && message === null && rows(null, kindOf(said, page, words))}
+      {message !== null && <MessageBody {...{ words, message, said, rows, within }} kind={kindOf(said, page, words)} />}
       {question}
     </FormDrawer>
   );

@@ -38,7 +38,7 @@ it("tells of none that still waits, or was wanted no longer", async () => {
 
 it("counts who waits for a yes at the call, until there is one", async () => {
   const counts = async () => {
-    const flow = await flowInFull(env.DB, "credits", NOW, createLogger());
+    const flow = await flowInFull(env.DB, "credits", { now: NOW, log: createLogger() });
     return [flow?.waiting, flow?.awaiting_yes];
   };
   expect(await counts()).toEqual([{ first: 1 }, { first: 1 }]);

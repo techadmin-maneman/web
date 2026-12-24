@@ -142,7 +142,7 @@ export function StepDrawer({ page, chosen }: { page: FlowPage; chosen: Chosen })
         title={title}
         above={above}
         isLocked={lockOf(page.flow, written.step.id) === "all"}
-        rows={(stands) => <MessageRows page={page} step={written.step} stands={stands} />}
+        rows={(stands, kind) => <MessageRows page={page} step={written.step} stands={stands} kind={kind} />}
         remove={footOf(page, chosen)}
       />
     );

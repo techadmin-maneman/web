@@ -2,7 +2,7 @@
 // made on the visit's day, nor after the visit. And the calls that leaves no moment for.
 
 import { addDays, indiaDate, indiaInstant } from "../lib/india-time.ts";
-import type { CallTimes } from "./calls.ts";
+import { CALL_TIMES, rungBetween, type CallTimes } from "./calls.ts";
 import { cameAt, hadCome, offsetOf, timeOf, type ValueOf } from "./flow-times.ts";
 import { isWait, type Action, type RunNow, type Wait } from "./flow-walk.ts";
 import { followsOf, type FlowDefinition } from "./flows.ts";
@@ -72,19 +72,25 @@ const minuteOf = (time: string): number => {
   return 60 * hours + minutes;
 };
 
+/** The times ops set for the calls, as the settings stand. */
+export const callTimesNow = (valueOf: ValueOf): CallTimes => ({
+  opens: valueOf({ setting: "call_hours", key: "opens" }) ?? CALL_TIMES.opens,
+  closes: valueOf({ setting: "call_hours", key: "closes" }) ?? CALL_TIMES.closes,
+});
+
 /**
  * The calls nobody is rung by, whenever their visit is: their own hours never meet those ops set, or a wait before one
  * ends the day before what it is ahead of, once that day's hours are over.
  */
-export const neverRungIn = (flow: Steps, { opens, closes }: CallTimes, valueOf: ValueOf): string[] =>
+export const neverRungIn = (flow: Steps, times: CallTimes, valueOf: ValueOf): string[] =>
   flow.steps.flatMap((step) => {
     if (step.kind !== "call" || step.off === true) return [];
-    const from = Math.max(60 * step.hours.from, opens);
-    const to = Math.min(60 * step.hours.to, closes);
+    const between = rungBetween(step.hours, times);
+    if (between === null) return [step.id];
     const endsTooLate = (wait: Wait): boolean => {
       const offset = isForMoment(wait) && "before" in wait.until ? offsetOf(wait, valueOf) : null;
       const isDayBefore = offset !== null && "days" in offset && offset.days === -1;
-      return isDayBefore && minuteOf(timeOf(wait)) >= to && leadsTo(flow, wait.next, step.id);
+      return isDayBefore && minuteOf(timeOf(wait)) >= between.closes && leadsTo(flow, wait.next, step.id);
     };
-    return from >= to || flow.steps.filter(isWait).some(endsTooLate) ? [step.id] : [];
+    return flow.steps.filter(isWait).some(endsTooLate) ? [step.id] : [];
   });

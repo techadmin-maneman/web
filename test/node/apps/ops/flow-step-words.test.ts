@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import {
   askWords,
+  callHoursWords,
   lateWords,
   lineWords,
   oftenWords,
@@ -130,10 +131,22 @@ describe("the Flows page's words for a step", () => {
       "2 messages, 2 calls",
     ]);
     expect([1, 3].map(flowPage.stepCount)).toEqual(["1 step", "3 steps"]);
-    expect([1, 3].map((many) => flowPage.tries(many, "10 am", "7 pm"))).toEqual([
+    expect([1, 3].map((many) => flowPage.tries(many, "10 am to 7 pm"))).toEqual([
       "Up to 1 try, 10 am to 7 pm",
       "Up to 3 tries, 10 am to 7 pm",
     ]);
+  });
+
+  it.each([
+    ["its own, inside those in Settings", { opens: 540, closes: 1260 }, "10 am to 7 pm"],
+    ["cut at both ends", { opens: 690, closes: 1080 }, "11:30 am to 6 pm"],
+    ["none, where the two never meet", { opens: 1140, closes: 1260 }, "outside call hours"],
+  ])("says the hours a call can really go: %s", (_case, call_hours, words) => {
+    const call = {
+      ...{ id: "call", kind: "call", script: { en: "", hi: "" }, asks: [], tries: 3 },
+      ...{ late: "any", hours: { from: 10, to: 19 }, next: "end" },
+    } as unknown as Parameters<typeof callHoursWords>[1];
+    expect(callHoursWords({ ...flowRead("after"), call_hours }, call)).toBe(words);
   });
 
   it("says once a visit of a start about a visit, and names what any other is about", () => {

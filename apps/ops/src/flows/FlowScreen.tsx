@@ -155,6 +155,8 @@ const SHOWN = [
 function FlowRecord({ flow, reread }: { flow: Flow; reread: () => Promise<void> }) {
   const [asked, setAsked] = useState<Shown>("draft");
   const hasDraft = flow.versions.some((version) => version.published_at === null);
+  // With no draft there is one version to see, so a draft made next, by anyone, is what the page goes on to show.
+  if (!hasDraft && asked === "live") setAsked("draft");
   const view = useMemo(() => viewOf(flow, asked), [flow, asked]);
   // What is live is changed only where there is no draft, which the first change makes.
   const editing = useEditing(flow, hasDraft && asked === "live" ? null : view, reread);

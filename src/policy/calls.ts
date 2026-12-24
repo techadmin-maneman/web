@@ -36,6 +36,15 @@ export const CALL_TIMES: CallTimes = { opens: CALL_HOURS.from * 60, closes: CALL
 export const callTimesConflicts = ({ opens, closes }: CallTimes): (readonly [string, string])[] =>
   closes <= opens ? [["closes", "opens"]] : [];
 
+/** When a step's calls can really go: its own hours, cut to the times ops set; null where the two never meet. */
+export function rungBetween(
+  hours: { readonly from: number; readonly to: number },
+  { opens, closes }: CallTimes,
+): CallTimes | null {
+  const between = { opens: Math.max(60 * hours.from, opens), closes: Math.min(60 * hours.to, closes) };
+  return between.opens < between.closes ? between : null;
+}
+
 /** What the Timeline says a call came to: its result, or that nobody can say it was made. */
 export const TOLD_RESULTS = [...CALL_RESULTS, "not_confirmed"] as const;
 export type ToldResult = (typeof TOLD_RESULTS)[number];

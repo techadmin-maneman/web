@@ -12,7 +12,7 @@ import form from "@maneman/ui/forms.module.css";
 import { useMemo, useState, type Ref } from "react";
 import { drawers as copy, editing as words } from "../content/flow-drawers.ts";
 import { asksOf, leadsAt, placesFor, sendAdded, type AddTo } from "./adding.ts";
-import { askChoices, keyOf } from "./conditions.ts";
+import { askChoices, keyOf, type Condition } from "./conditions.ts";
 import { branchAdded, freshId, ON } from "./flow-edit.ts";
 import { KeySelect } from "./KeySelect.tsx";
 import { upper, type FlowRead } from "./step-words.ts";
@@ -89,13 +89,13 @@ function PathBoxes(props: {
 /** The paths in the order they are asked, and the button for another while one is left to ask. */
 function Paths(props: {
   readonly flow: FlowRead;
+  readonly asks: readonly Condition[];
   readonly paths: readonly Asked[];
   readonly leads: Choices;
   readonly setPaths: (next: readonly Asked[]) => void;
 }) {
-  const { flow, paths, leads, setPaths } = props;
+  const { flow, asks, paths, leads, setPaths } = props;
   const last = useAddedBox<HTMLDivElement>(paths.length);
-  const asks = asksOf(flow);
   const isAsked = (key: string) => paths.some(({ is }) => is === key);
   const removeAt = (at: number) => () => {
     setPaths(paths.toSpliced(at, 1));
@@ -141,7 +141,7 @@ function Paths(props: {
 const leadsFrom = ({ flow, editing }: AddTo, place: string, id: string): Choices => [
   [ON, upper(copy.goesOn)],
   ...leadsAt(flow, place).filter(([to]) => {
-    const paths = [{ when: asksOf(flow).slice(0, 1), to }];
+    const paths = [{ when: asksOf(flow, place).slice(0, 1), to }];
     return editing.allows(branchAdded(flow, place, { id, paths, otherwise: ON }));
   }),
 ];
@@ -154,17 +154,19 @@ export function AddBranch({ to, place: first, onDone }: { to: AddTo; place: stri
   const places = useMemo(() => placesFor(to, "branch"), [to]);
   const id = freshId("branch", editing.versions);
   const leads = useMemo(() => leadsFrom(to, place, id), [to, place, id]);
+  const asks = asksOf(flow, place);
   const blank = paths.findIndex(({ is }) => is === "");
   const added = () => {
-    const asks = asksOf(flow);
     const asked = paths.map(({ is, to: next }) => ({ when: asks.filter((each) => keyOf(each) === is), to: next }));
     return branchAdded(flow, place, { id, paths: asked, otherwise });
   };
   const goTo = (next: string) => {
     const offered = new Set(leadsFrom(to, next, id).map(([step]) => step));
     const still = (step: string) => (offered.has(step) ? step : ON);
+    // What a path asks of a step that is not before the new place is to be chosen again.
+    const known = new Set(asksOf(flow, next).map(keyOf));
     setPlace(next);
-    setPaths(paths.map((asked) => ({ ...asked, to: still(asked.to) })));
+    setPaths(paths.map(({ is, to: leadsTo }) => ({ is: known.has(is) ? is : "", to: still(leadsTo) })));
     setOtherwise(still(otherwise));
   };
   return (
@@ -187,7 +189,7 @@ export function AddBranch({ to, place: first, onDone }: { to: AddTo; place: stri
         <Field label={copy.comesAfter} className={LINE}>
           {(control) => <KeySelect control={control} value={place} choices={places} onChange={goTo} />}
         </Field>
-        <Paths flow={flow} paths={paths} leads={leads} setPaths={setPaths} />
+        <Paths flow={flow} asks={asks} paths={paths} leads={leads} setPaths={setPaths} />
         <Field label={words.add.otherwise} className={LINE}>
           {(control) => <KeySelect control={control} value={otherwise} choices={leads} onChange={setOtherwise} />}
         </Field>

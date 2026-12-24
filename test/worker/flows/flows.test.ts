@@ -43,6 +43,7 @@ interface Flow extends Omit<
   versions: Version[];
   links: { setting: string; key?: string; value: number | null }[];
   reminder_hour: number | null;
+  call_hours: { opens: number; closes: number };
   waiting: Record<string, number>;
   messages: {
     template: string;
@@ -109,9 +110,12 @@ describe("the flows", () => {
     ]);
     await set("credit_reminder_days", { first: 41, last: 11 });
     await set("reminder_hour", 19);
+    expect(before.call_hours).toEqual({ opens: 540, closes: 1260 });
+    await set("call_hours", { opens: 660, closes: 1080 });
     const after = await flow("credits");
     expect(after.links.map(({ value }) => value)).toEqual([41, 11]);
     expect(after.reminder_hour).toBe(19);
+    expect(after.call_hours).toEqual({ opens: 660, closes: 1080 });
   });
 
   it("tells, in the list and in the flow, of a wait its settings put before the one it follows", async () => {

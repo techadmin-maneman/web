@@ -40,6 +40,16 @@ export function missingIn({ name, type, choices }: AskTyped): "name" | "choices"
   return type === "one_of" && choicesOf(choices).length < 2 ? "choices" : null;
 }
 
+/** How often it is tried, as its two boxes hold it. */
+export interface TriesTyped {
+  readonly most: string;
+  readonly apart: string;
+}
+export const MOST_APART = 72;
+/** A whole number from 1 to the most it may be; null for anything else typed. */
+export const within = (typed: string, most: number): number | null =>
+  /^\d{1,3}$/.test(typed.trim()) && Number(typed) >= 1 && Number(typed) <= most ? Number(typed) : null;
+
 /** A refusal of one answer by the box it names, as `missingIn` does: "asks.1.choices.price" is "choices.price". */
 export const inItsBox = <Refused extends Failure>(refused: Refused): Refused => ({
   ...refused,

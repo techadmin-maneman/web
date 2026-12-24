@@ -122,6 +122,17 @@ describe("a flow's steps", () => {
   });
 });
 
+it("lets a call have a name of its own, neither blank nor past its box", () => {
+  const named = (name?: string) => {
+    const steps = WITH_A_CALL.steps.map((step) =>
+      step.kind === "call" && name !== undefined ? { ...step, name } : step,
+    );
+    return FlowDefinition.safeParse({ ...WITH_A_CALL, steps }).success;
+  };
+  expect([named(), named("First call"), named("x".repeat(60))]).toEqual([true, true, true]);
+  expect([named("  "), named("x".repeat(61)), named("First\u202Ellac")]).toEqual([false, false, false]);
+});
+
 describe("a branch", () => {
   const asks = (when: Extract<FlowStep, { kind: "branch" }>["paths"][number]["when"]) =>
     problemsOf(

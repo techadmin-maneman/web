@@ -11,7 +11,7 @@ import type { Fall, FlowStep } from "@rules/policy/flows.ts";
 import { CHANGES, flowPage as copy, flows } from "../content/flows.ts";
 import { isLost, placeOf, splits, stepsIn, type Drop, type Path } from "./flow-tree.ts";
 import { isChosen, lockOf, messageOf, wordsOf, type FlowPage } from "./flow-view.ts";
-import { hourWords, lineWords, lower, placeWords, reachWords, timeWords } from "./step-words.ts";
+import { callHoursWords, lineWords, lower, placeWords, reachWords, timeWords } from "./step-words.ts";
 import styles from "./flow-parts.module.css";
 
 type Reach = Extract<FlowStep, { kind: "message" | "call" }>;
@@ -91,9 +91,7 @@ export function Held({ page, step, className }: { page: FlowPage; step: Reach; c
   const forYes = page.flow.awaiting_yes[step.id] ?? 0;
   const here = (page.flow.waiting[step.id] ?? 0) - forYes;
   const time =
-    step.kind === "message"
-      ? timeWords(page.flow, step)
-      : copy.tries(step.tries, hourWords(step.hours.from), hourWords(step.hours.to));
+    step.kind === "message" ? timeWords(page.flow, step) : copy.tries(step.tries, callHoursWords(page.flow, step));
   if (time === null && here === 0 && forYes === 0) return null;
   return (
     <span className={className}>

@@ -40,7 +40,7 @@ Growth.
    asked about again keeps what that try came to.
 9. Each wait is a row of `call_asks`: who was asked about, for which call, how it ended, who decided and when. It is
    erased, exported, merged and restored with the person.
-10. A check of whether they were not called is of engine 6, as an older Worker cannot read that result.
+10. A check of whether they were not called is of engine 7, as an older Worker cannot read that result.
 
 ## Consequences
 

@@ -315,11 +315,38 @@ describe("an edit of a flow", () => {
     expect(editProblems(was, without, LOCKS)).toEqual(["arrived is locked and missing"]);
   });
 
-  it("may not add a message, nor give one another text", () => {
-    const added = flow([...was.steps.slice(0, 3), message("arrived", "more"), message("more", "end"), end]);
-    expect(editProblems(was, added, {})).toEqual(["more has words the flow did not have"]);
-    const other = flow([{ ...booked, template: "other_v1" }, ...was.steps.slice(1)]);
-    expect(editProblems(was, other, {})).toEqual(["booked has words the flow did not have"]);
+  it("may add a message ops wrote and no other, and give none that is there another text", () => {
+    const adding = (template: string) => {
+      const more = { ...message("more", "end"), template } as FlowStep;
+      return flow([...was.steps.slice(0, 3), message("arrived", "more"), more, end]);
+    };
+    const own = "own_0123456789abcdef01234567";
+    expect(editProblems(was, adding(own), {})).toEqual([]);
+    expect(editProblems(was, adding("other_v1"), {})).toEqual(["more has words the flow did not have"]);
+    for (const template of ["other_v1", own]) {
+      const other = flow([{ ...booked, template }, ...was.steps.slice(1)]);
+      expect(editProblems(was, other, {})).toEqual(["booked has words the flow did not have"]);
+    }
+  });
+
+  it("may add a call that says nothing yet, and leave none that is there with nothing to say", () => {
+    const ring = (said: object = {}) =>
+      ({
+        ...{ id: "ring", kind: "call", script: { en: "", hi: "" }, asks: [], tries: 3, hours_apart: 2 },
+        ...{ hours: { from: 10, to: 19 }, longest: { days: 1 }, if_none: "end", next: "end", ...said },
+      }) as FlowStep;
+    const calling = (step: FlowStep) => flow([...was.steps.slice(0, 3), message("arrived", "ring"), step, end]);
+    const script = { en: "Hello, is now a good time?", hi: "" };
+    const asks = [{ key: "wants", name: "Wants a demo", type: "yes_no" }];
+    expect(editProblems(was, calling(ring()), {})).toEqual([]);
+    for (const said of [{ script }, { asks }]) {
+      expect(editProblems(was, calling(ring(said)), {})).toEqual(["ring has words the flow did not have"]);
+      expect(madeEditProblems(calling(ring(said)))).toContain("ring has words no one approved");
+    }
+    expect(editProblems(calling(ring({ script })), calling(ring()), {})).toEqual([
+      "ring has words the flow did not have",
+    ]);
+    expect(madeEditProblems(calling(ring()))).not.toContain("ring has words no one approved");
   });
 
   it("may give a call the words approved for it, and no others", () => {

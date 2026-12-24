@@ -29,11 +29,14 @@ import {
   keyFor,
   LATES,
   missingIn,
+  MOST_APART,
   NEW_ASK,
   saysLate,
   saysType,
   typedOf,
+  within,
   type AskTyped,
+  type TriesTyped,
 } from "./finds.ts";
 import { KeySelect } from "./KeySelect.tsx";
 import { useTyped } from "./Unsaved.tsx";
@@ -59,7 +62,7 @@ interface AskBoxesProps {
 }
 
 /** One answer's boxes in its row: its name and its type, and beneath them the choices of a list. */
-function AskBoxes({ control, typed, type, areChoices }: AskBoxesProps) {
+export function AskBoxes({ control, typed, type, areChoices }: AskBoxesProps) {
   const [named, listed] = controlsOf(control, areChoices);
   useTyped("answer", JSON.stringify(typed), control.id);
   return (
@@ -295,13 +298,6 @@ export function CallFinds({ asks, used, keep }: Omit<Adding, "keep"> & { readonl
 }
 
 type Tries = Pick<Call, "tries" | "hours_apart">;
-interface TriesTyped {
-  readonly most: string;
-  readonly apart: string;
-}
-const MOST_APART = 72;
-const within = (typed: string, most: number): number | null =>
-  /^\d{1,3}$/.test(typed.trim()) && Number(typed) >= 1 && Number(typed) <= most ? Number(typed) : null;
 
 interface TriesBoxesProps {
   readonly control: FieldControl;
@@ -311,7 +307,7 @@ interface TriesBoxesProps {
   readonly areHours: boolean;
 }
 
-function TriesBoxes({ control, typed, type, areHours }: TriesBoxesProps) {
+export function TriesBoxes({ control, typed, type, areHours }: TriesBoxesProps) {
   const [most, apart] = controlsOf(control, areHours);
   useTyped("tries", JSON.stringify(typed), control.id);
   return (

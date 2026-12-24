@@ -29,6 +29,8 @@ export const categoryOfOwn = (kind: OwnMessageKind): OwnCategory => CATEGORIES[k
 /** Whether words filed as `category` may go as a message of this kind: promotional ones never under a visit's consent. */
 export const mayGoAs = (kind: OwnMessageKind, category: string): boolean => category === CATEGORIES[kind];
 
+/** The longest name ops may give one. */
+export const LONGEST_MESSAGE_NAME = 100;
 /** The longest a message may be, in characters. */
 export const LONGEST_MESSAGE = 550;
 /** The longest a button's label may be, as WhatsApp has it. */
