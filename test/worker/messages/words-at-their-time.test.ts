@@ -117,6 +117,18 @@ describe("a reminder three days before", () => {
     expect(await threeBefore()).toBe("New 1, Rohit.");
   });
 
+  // A wait of some hours may end the evening before, or on the day itself, by the visit's own hour.
+  it("goes on the visit's day alone where its words say today", async () => {
+    const [before, onTheDay] = ["2026-09-23T14:00:00.000Z", "2026-09-24T01:30:00.000Z"].map((at) => new Date(at));
+    await aVisitAt("service", THURSDAY_NOON);
+    await reworded("visit_reminder_v1");
+    await env.DB.prepare("UPDATE message_wording_texts SET body = 'See you today, {{1}}.' WHERE language = 'en'").run();
+    expect(await threeBefore(before)).toEqual({ skipped: "the visit is not today" });
+    await env.DB.prepare("DELETE FROM outbound_messages").run();
+    await env.DB.prepare("DELETE FROM flow_runs").run();
+    expect(await threeBefore(onTheDay)).toBe("See you today, Rohit.");
+  });
+
   it("is held to a Hindi text's own words", async () => {
     await aVisitAt("consultation", THURSDAY_NOON);
     await aChat({ mobile_e164: MOBILE, language: "hi", last_inbound_at: NOW.toISOString() });
