@@ -274,7 +274,7 @@ describe("a call's words", () => {
   it("are refused with what is wrong, over older ones, and with no Hindi to approve", async () => {
     const [wants] = words.asks;
     const twice = await ask("PATCH", PATH, { words: { ...words, asks: [wants, wants] }, revision: null });
-    expect(await errorOf(twice)).toEqual([400, "invalid_request", ["asks.1.asked_twice"]]);
+    expect(await errorOf(twice)).toEqual([400, "invalid_request", ["asks.1.name.asked_twice"]]);
     const many = Array.from({ length: 21 }, (_, index) => ({ ...wants, key: `k${String(index)}` }));
     const tooMany = await ask("PATCH", PATH, { words: { ...words, asks: many }, revision: null });
     expect(await errorOf(tooMany)).toEqual([400, "invalid_request", ["asks.too_many"]]);

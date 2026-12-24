@@ -144,10 +144,20 @@ describe("a call's words in its flow", () => {
     expect(await discard()).toEqual({ outcome: "nothing" });
   });
 
-  it("let go once approved go from the draft, which may still be published with those in force", async () => {
+  it("let go before they are approved leave approved ones beneath them waiting in the draft", async () => {
     await write(TWO);
     await approve();
     await write(THREE);
+    expect(await discard()).toEqual(DONE);
+    expect([await pending(), await said()]).toEqual([null, [EN.one, EN.two]]);
+    expect((await callStanding(env.DB, AT)).next).toMatchObject({ words: TWO, isDraft: false });
+    expect(await discard()).toEqual(DONE);
+    expect(await said()).toEqual([EN.one, null]);
+  });
+
+  it("let go once approved go from the draft, which may still be published with those in force", async () => {
+    await write(TWO);
+    await approve();
     expect(await discard()).toEqual(DONE);
     expect([await pending(), await said()]).toEqual([null, [EN.one, null]]);
     await write(THREE);
@@ -312,6 +322,8 @@ describe("a call's words in its flow", () => {
       await release();
       expect(await waiting()).toBe(EN.two);
       await write(THREE);
+      expect(await discard()).toEqual(DONE);
+      expect(await waiting()).toBe(EN.two);
       expect(await discard()).toEqual(DONE);
       expect([await waiting(), await said()]).toEqual([null, [EN.one, null]]);
     });

@@ -2,6 +2,7 @@
 // choices with commas between; and how late the call may go, in words.
 
 import { isSame } from "@rules/policy/call-words.ts";
+import type { Failure } from "@maneman/web-kit/refusal";
 import type { Ask } from "@rules/policy/flow-asks.ts";
 import type { Length } from "@rules/policy/flows.ts";
 import { callSaid as copy } from "../content/call-said.ts";
@@ -38,6 +39,12 @@ export function missingIn({ name, type, choices }: AskTyped): "name" | "choices"
   if (name.trim() === "") return "name";
   return type === "one_of" && choicesOf(choices).length < 2 ? "choices" : null;
 }
+
+/** A refusal of one answer by the box it names, as `missingIn` does: "asks.1.choices.price" is "choices.price". */
+export const inItsBox = <Refused extends Failure>(refused: Refused): Refused => ({
+  ...refused,
+  fields: refused.fields?.map((field) => field.replace(/^asks\.\d+\./, "")),
+});
 
 /** The answer as it is kept. A branch asks after it by its key, so that stays as its name changes. */
 export function askOf({ name, type, choices }: AskTyped, key: string): Ask {

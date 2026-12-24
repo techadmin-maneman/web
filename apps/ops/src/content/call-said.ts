@@ -91,6 +91,8 @@ export const callSaid = {
     language: "Keep the English in English and the Hindi in Hindi.",
     line_break: "Keep it on one line.",
     asked_twice: "This call already finds that out.",
+    choice_twice: "That choice is there twice.",
+    too_many_choices: "Too many choices for one answer.",
     too_many: "That’s more than one call can find out.",
     hi: "Write the Hindi before these can be approved.",
     flow: "The flow asks after an answer these don’t find out. Change the flow first.",

@@ -126,7 +126,7 @@ describe("an answer a call finds out", () => {
 
   it("says why it was refused, and keeps the others as they were", async () => {
     const keep = vi.fn<Keep<Ask[]>>(() =>
-      Promise.resolve({ ok: false, code: "invalid_request", fields: ["asks.1.asked_twice"] }),
+      Promise.resolve({ ok: false, code: "invalid_request", fields: ["asks.1.name.asked_twice"] }),
     );
     await show(createElement(CallFinds, { asks: [DEMO, ABOUT], used: [], keep }));
     await press(copy.finds.remove(ABOUT.name));
@@ -148,6 +148,26 @@ describe("an answer a call finds out", () => {
     await type(0, " ");
     await press(EDITING.save);
     expect(marked()).toEqual([copy.errors.name, null, null]);
+  });
+
+  it.each([
+    ["asks.0.name.price", [copy.errors.price, null, null]],
+    ["asks.0.choices.price", [null, null, copy.errors.price]],
+    ["asks.0.choices.choice_twice", [null, null, copy.errors.choice_twice]],
+    ["asks.0.choices.too_many_choices", [null, null, copy.errors.too_many_choices]],
+  ])("marks the box the server refused, in its row and as one is added: %s", async (field, says) => {
+    const keep = () => Promise.resolve({ ok: false, code: "invalid_request", fields: [field] } as const);
+    await show(createElement(CallFinds, { asks: [ABOUT], used: [], keep }));
+    await press(`${EDITING.change} ${copy.finds.answer(1)}`);
+    await press(EDITING.save);
+    expect(marked()).toEqual(says);
+    await show(createElement(CallFinds, { key: "adding", asks: [], used: [], keep }));
+    await press(copy.finds.add);
+    await type(0, "Asked about");
+    await type(1, "one_of");
+    await type(2, "Looks, Sport");
+    await press(copy.finds.add);
+    expect(marked()).toEqual(says);
   });
 
   it("leaves the keyboard on the next one's cross, on the last's, then on Add", async () => {

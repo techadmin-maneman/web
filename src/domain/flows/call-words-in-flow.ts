@@ -144,7 +144,10 @@ function putBack(db: D1Database, move: Move, given: Back, written: Written): Pro
   return put(db, move, { ...given, isApproval: false, first, then: () => ITS_OWN }, written);
 }
 
-/** Lets go of a call's new words, and has the flow's draft say those in force again. */
+/**
+ * Lets go of a call's new words. Ones not approved go alone, as approved ones may wait beneath them in the flow's draft;
+ * with none of those, the draft says the words in force again.
+ */
 export async function discardCallWords(db: D1Database, move: Move, written: Written): Promise<CallWordsMoved> {
   const [{ draft, approved }, flow] = await Promise.all([callWordings(db, move), inFlow(db, move.flow)]);
   if (approved === null) return { outcome: "nothing" };
@@ -154,7 +157,12 @@ export async function discardCallWords(db: D1Database, move: Move, written: Writ
   const drafted = callIn(flow.newest, move.step);
   const isDrafted = live !== undefined && drafted !== undefined && !sameCallWords(live, drafted);
   if (draft === null && !isDrafted) return { outcome: "nothing" };
-  const given = { flow, hasNew: draft !== null, words: live ?? null, action: "call_words.discard" } as const;
+  const given = {
+    flow,
+    hasNew: draft !== null,
+    words: draft === null ? (live ?? null) : null,
+    action: "call_words.discard",
+  } as const;
   return putBack(db, move, given, written);
 }
 

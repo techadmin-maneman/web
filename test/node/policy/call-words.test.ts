@@ -53,20 +53,32 @@ describe("a call's words", () => {
   });
 
   const many = Array.from({ length: 21 }, (_, index) => `Answer ${String(index)}`);
-  it.each<[string, Ask[], number | null, string]>([
-    ["a thing to find out twice", [yesNo("one", "Wants a demo"), yesNo("two", "wants a demo ")], 1, "asked_twice"],
-    ["two under one key", [yesNo("one", "Wants a demo"), yesNo("one", "Wears one now")], 1, "asked_twice"],
-    ["an answer twice in a list", [yesNo("one", "Wants a demo"), list(["Sport", "sport"])], 1, "asked_twice"],
-    ["a name that says it wrong", [list(["Sport"]), yesNo("one", "Has a hair system")], 1, "hair_system"],
-    ["a name that is too long", [yesNo("one", "a ".repeat(LONGEST_NAME))], 0, "length"],
-    ["an answer with no name", [list(["Sport", " "])], 0, "empty"],
-    ["a name on two lines", [yesNo("one", "Wants a demo\nSay yes")], 0, "line_break"],
-    ["an answer on two lines", [list(["Sport", "Work\r\nor home"])], 0, "line_break"],
-    ["a name with a line separator", [yesNo("one", "Wants a demo\u2028Say yes")], 0, "line_break"],
-    ["a list with too many answers", [yesNo("one", "Wants a demo"), list(many)], 1, "too_many"],
-    ["too many things to find out", many.map((name) => yesNo(name, name)), null, "too_many"],
-  ])("refuse %s, and say which", (_, asks, ask, why) => {
-    expect(callWordRefusal(words({ asks }))).toEqual({ at: "asks", ask, why });
+  it.each<[string, Ask[], string, string]>([
+    [
+      "a thing to find out twice",
+      [yesNo("one", "Wants a demo"), yesNo("two", "wants a demo ")],
+      "1.name",
+      "asked_twice",
+    ],
+    ["two under one key", [yesNo("one", "Wants a demo"), yesNo("one", "Wears one now")], "1.name", "asked_twice"],
+    [
+      "an answer twice in a list",
+      [yesNo("one", "Wants a demo"), list(["Sport", "sport"])],
+      "1.choices",
+      "choice_twice",
+    ],
+    ["a name that says it wrong", [list(["Sport"]), yesNo("one", "Has a hair system")], "1.name", "hair_system"],
+    ["a name that is too long", [yesNo("one", "a ".repeat(LONGEST_NAME))], "0.name", "length"],
+    ["an answer with no name", [list(["Sport", " "])], "0.choices", "empty"],
+    ["a name on two lines", [yesNo("one", "Wants a demo\nSay yes")], "0.name", "line_break"],
+    ["an answer on two lines", [list(["Sport", "Work\r\nor home"])], "0.choices", "line_break"],
+    ["a name with a line separator", [yesNo("one", "Wants a demo\u2028Say yes")], "0.name", "line_break"],
+    ["a list with too many answers", [yesNo("one", "Wants a demo"), list(many)], "1.choices", "too_many_choices"],
+    ["too many things to find out", many.map((name) => yesNo(name, name)), "all", "too_many"],
+  ])("refuse %s, and say which, and which box", (_, asks, box, why) => {
+    const [ask, its] = box.split(".");
+    const where = its === undefined ? { ask: null } : { ask: Number(ask), box: its };
+    expect(callWordRefusal(words({ asks }))).toEqual({ at: "asks", ...where, why });
   });
 });
 

@@ -336,30 +336,34 @@ test("says in sight why the words before were not gone back to, though asked for
   await expect(page.getByRole("alert").filter({ hasText: said.discard.moved })).toBeInViewport({ ratio: 1 });
 });
 
-test("says clear of the foot why an answer was not taken out", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  // As many as put the last of them below the drawer's first screen.
-  const asks = ["Liked it", "Has worn one", "Asked the price", "Wants a fit"].map((name, at) => ({
-    key: `answer_${String(at)}`,
-    name,
-    type: "yes_no" as const,
-  }));
-  await open(page, { ...LIVE, going: { words: { ...HEARD, asks }, approved: ARJUN, revision: GOING } }, () => ({
-    [`PATCH ${AT}/words`]: fails(400, "invalid_request", ["flow"]),
-  }));
-  const remove = button(drawerOf(page), callSaid.finds.remove("Wants a fit"));
-  // Pressed where it stands just over the foot, so that what is said beneath it would come behind that.
-  await remove.evaluate((cross, test) => {
-    const foot = [...document.querySelectorAll("button")].find((each) => each.textContent === test)?.parentElement;
-    let body = cross.parentElement;
-    while (body !== null && body.scrollHeight <= body.clientHeight + 4) body = body.parentElement;
-    body?.scrollBy(0, cross.getBoundingClientRect().bottom - (foot?.getBoundingClientRect().top ?? 0));
-  }, said.test.title);
-  await remove.focus();
-  await page.keyboard.press("Enter");
-  const why = page.getByRole("alert").filter({ hasText: callSaid.errors.flow });
-  await expect(why).toBeVisible();
-  const foot = await button(drawerOf(page), said.test.title).locator("..").boundingBox();
-  const line = await why.boundingBox();
-  expect((line?.y ?? Infinity) + (line?.height ?? 0)).toBeLessThanOrEqual(foot?.y ?? 0);
-});
+// As many as put the last of them below the drawer's first screen.
+const FOUR = ["Liked it", "Has worn one", "Asked the price", "Wants a fit"] as const;
+for (const taken of [FOUR[0], FOUR[3]])
+  test(`says clear of the foot why an answer was not taken out: ${taken}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const asks = FOUR.map((name, at) => ({
+      key: `answer_${String(at)}`,
+      name,
+      type: "yes_no" as const,
+    }));
+    await open(page, { ...LIVE, going: { words: { ...HEARD, asks }, approved: ARJUN, revision: GOING } }, () => ({
+      [`PATCH ${AT}/words`]: fails(400, "invalid_request", ["flow"]),
+    }));
+    const remove = button(drawerOf(page), callSaid.finds.remove(taken));
+    // Pressed where it stands just over the foot, so that what is said beneath it would come behind that.
+    await remove.evaluate((cross, test) => {
+      const foot = [...document.querySelectorAll("button")].find((each) => each.textContent === test)?.parentElement;
+      let body = cross.parentElement;
+      while (body !== null && body.scrollHeight <= body.clientHeight + 4) body = body.parentElement;
+      body?.scrollBy(0, cross.getBoundingClientRect().bottom - (foot?.getBoundingClientRect().top ?? 0));
+    }, said.test.title);
+    await remove.focus();
+    await page.keyboard.press("Enter");
+    const why = page.getByRole("alert").filter({ hasText: callSaid.errors.flow });
+    await expect(why).toBeVisible();
+    // The keyboard is back on its cross, which is when the drawer could move again.
+    await expect(remove).toBeFocused();
+    const foot = await button(drawerOf(page), said.test.title).locator("..").boundingBox();
+    const line = await why.boundingBox();
+    expect((line?.y ?? Infinity) + (line?.height ?? 0)).toBeLessThanOrEqual(foot?.y ?? 0);
+  });
