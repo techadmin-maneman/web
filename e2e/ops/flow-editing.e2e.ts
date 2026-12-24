@@ -516,6 +516,22 @@ test("offers a fall-off with steps of its own the flow's one end, once", async (
   await expect(ends).toHaveAttribute("value", "end");
 });
 
+test("offers the next wait only where everyone comes to the same one", async ({ page }) => {
+  await open(page, OPEN);
+  const drawer = drawerOf(page, drawers.titles.wait);
+  for (const [wait, skips] of [
+    ["few_hours", [drawers.skips]],
+    // A branch follows it, with a wait on each path.
+    ["two_days", []],
+  ] as const) {
+    await at(page, wait).click();
+    await button(drawer, `Change ${drawers.ifPast}`).click();
+    const offered = box(drawer, drawers.ifPast).locator("option");
+    await expect(offered).toHaveText([drawers.goesStraightOn, ...skips, drawers.leaves]);
+    await page.reload();
+  }
+});
+
 test("gives a row's long choices its whole line while it is changed, and leaves short ones beside the name", async ({
   page,
 }) => {
