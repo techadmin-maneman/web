@@ -125,7 +125,7 @@ function History({ item, onBack }: { item: Item; onBack: ((version: number) => v
           const by = copy.history.by(byWhom(set.by), set.at, today());
           return (
             <li key={version} className={history.version}>
-              <span className={history.when}>{by}</span>
+              <span className={classes(history.when, styles.by)}>{by}</span>
               <span className={history.said}>{file?.name}</span>
               {at === 1 && onBack !== null && (
                 <RowButton

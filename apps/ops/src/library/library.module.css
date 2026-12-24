@@ -28,6 +28,16 @@
   background: var(--ui-tint);
 }
 
+/* The room a group has over its rule, which the rows after the text do not bring. */
+.boxed {
+  margin-bottom: var(--sp-20);
+}
+
+/* Who put each file there, and when: one width, so the files' names start on one line. */
+.by {
+  flex: 0 0 calc(var(--ops-column) + var(--sp-32));
+}
+
 .all {
   margin-top: var(--sp-8);
 }
