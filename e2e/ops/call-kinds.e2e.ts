@@ -9,11 +9,13 @@ import { axeViolations } from "../a11y.ts";
 import { answer, fails, json } from "./fixtures.ts";
 import { DEMO_BOOKING, FILES, LONG_KIND, NOT_WRITTEN, type Kind } from "./fixtures/call-kinds.ts";
 import { callKinds as copy } from "../../apps/ops/src/content/call-kinds.ts";
-import { DISMISS } from "../../packages/ui/words.ts";
+import { CLOSE, DISMISS } from "../../packages/ui/words.ts";
 
 const LIST = "/settings/kinds-of-call";
 const KIND = "GET /api/call-kinds/{kind}";
 const PHONE = { width: 390, height: 844 };
+/** A phone with its browser's own bars drawn. */
+const SHORT_PHONE = { width: 390, height: 664 };
 /** The page and what opens over it, without the console's own bars. */
 const SCREEN = "main, dialog";
 
@@ -22,6 +24,22 @@ const button = (at: Page | Locator, name: string | RegExp) =>
 const drawerOf = (page: Page, name: string) => page.getByRole("dialog", { name, exact: true });
 const pencil = (page: Page, part: string) => button(page, copy.changeLabel(part));
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
+/** The keyboard is on the page's heading: what was pressed has gone. */
+const keyboardGoesOn = (page: Page) => expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+
+/** The kind as somebody else then has it. */
+const changedBy = (kind: Kind, by: string): Kind => {
+  if (kind.draft === null) throw new Error("the kind has no draft");
+  return {
+    ...kind,
+    revision: "11111111-1111-4111-8111-000000000004",
+    draft: {
+      ...kind.draft,
+      shape: { ...kind.draft.shape, brief: "Ask what they want, then book it." },
+      set: { by, at: "2027-08-31T06:30:00.000Z" },
+    },
+  };
+};
 
 /** Writes one of its three texts in the drawer its pencil opens. */
 async function write(page: Page, part: string, text: string): Promise<void> {
@@ -36,6 +54,7 @@ async function approve(page: Page): Promise<void> {
   await button(page, copy.approve.button).click();
   await button(drawerOf(page, copy.approve.title), copy.approve.anyway).click();
   await expect(page.getByText(copy.approve.done, { exact: true })).toBeVisible();
+  await keyboardGoesOn(page);
 }
 
 /** Adds a kind from the list, named as no other test's is, and opens its page. */
@@ -111,33 +130,44 @@ test("goes back to the version before, as a draft, and is retired and brought ba
   await write(page, copy.texts.brief, "Tell them the offer is over.");
   await approve(page);
 
-  await button(page, new RegExp(`^${copy.history.use}: `)).click();
+  const useAgain = button(page, new RegExp(`^${copy.history.use}: `));
+  await useAgain.click();
   await button(drawerOf(page, copy.history.asks), copy.history.yes).click();
   await expect(page.getByText(copy.draft(1), { exact: true })).toBeVisible();
   await expect(page.getByText("Tell them of the offer.")).toBeVisible();
+  await expect(useAgain).toBeFocused();
+
+  await button(page, copy.more).click();
+  await button(page, copy.discard.button).click();
+  await button(page.getByRole("dialog"), copy.discard.button).click();
+  await expect(page.getByText(copy.discard.done, { exact: true })).toBeVisible();
+  await expect(button(page, copy.more)).toBeFocused();
 
   await button(page, copy.more).click();
   await button(page, copy.retire.button).click();
   await button(page.getByRole("dialog"), copy.retire.button).click();
   await expect(page.getByText(copy.status.retired, { exact: true })).toBeVisible();
   await expect(pencil(page, copy.texts.brief)).toHaveCount(0);
+  await keyboardGoesOn(page);
   await button(page, copy.restore.button).click();
   await expect(page.getByText(copy.status.retired, { exact: true })).toHaveCount(0);
   await expect(pencil(page, copy.texts.brief)).toBeVisible();
+  await keyboardGoesOn(page);
+
+  await button(page, copy.addAnswer).click();
+  const adding = drawerOf(page, copy.addAnswer);
+  await adding.getByLabel(copy.answer.name).fill("Wants the offer");
+  await button(adding, copy.addAnswer).click();
+  await expect(adding).toBeHidden();
+  await button(page, "Wants the offer").click();
+  await button(page.getByRole("dialog"), copy.remove).click();
+  await button(page.getByRole("dialog").last(), copy.remove).click();
+  await expect(button(page, "Wants the offer")).toHaveCount(0);
+  await keyboardGoesOn(page);
 });
 
 test("marks what somebody changed as it was read, and approves it once pressed again", async ({ page }) => {
-  const { draft } = DEMO_BOOKING;
-  if (draft === null) throw new Error("the kind has no draft");
-  const theirs: Kind = {
-    ...DEMO_BOOKING,
-    revision: "11111111-1111-4111-8111-000000000004",
-    draft: {
-      ...draft,
-      shape: { ...draft.shape, brief: "Ask what they want, then book it." },
-      set: { by: "arjun.rao@maneman.test", at: "2027-08-31T06:30:00.000Z" },
-    },
-  };
+  const theirs = changedBy(DEMO_BOOKING, "arjun.rao@maneman.test");
   const approved: Kind = { ...theirs, live: theirs.draft, draft: null };
   const server = { kind: DEMO_BOOKING };
   const sent: unknown[] = [];
@@ -157,6 +187,7 @@ test("marks what somebody changed as it was read, and approves it once pressed a
   await expect(drawer.getByRole("alert")).toContainText("Arjun Rao changed the brief");
   // Said at the drawer's top, in sight, and not only above where it was pressed.
   await expect(drawer.getByRole("alert")).toBeInViewport();
+  await expect(button(drawer, copy.approve.anyway)).toBeFocused();
   await button(drawer, copy.approve.anyway).click();
   await expect(page.getByText(copy.approve.done, { exact: true })).toBeVisible();
   expect(sent).toEqual([{ revision: DEMO_BOOKING.revision }, { revision: theirs.revision }]);
@@ -205,6 +236,72 @@ test("names the library files that keep a kind from its approval", async ({ page
   await button(page, copy.approve.button).click();
   await expect(drawer.getByText(copy.approve.files(1))).toBeVisible();
   await expect(drawer.getByRole("link")).toHaveText(["Voice and tone"]);
+});
+
+test("says who was first in sight on a short phone, however far down the button was pressed", async ({ page }) => {
+  await page.setViewportSize(SHORT_PHONE);
+  const server = { kind: DEMO_BOOKING };
+  const refused = () => {
+    server.kind = changedBy(DEMO_BOOKING, "arjun.rao@maneman.test");
+    return fails(409, "superseded");
+  };
+  await answer(page, {
+    [KIND]: (route) => json(server)(route),
+    "PATCH /api/call-kinds/{kind}": (route) => refused()(route),
+    "POST /api/call-kinds/{kind}/approve": (route) => refused()(route),
+    "POST /api/call-kinds/{kind}/discard": (route) => refused()(route),
+  });
+  const opened = async () => {
+    server.kind = DEMO_BOOKING;
+    await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
+    await expect(heading(page, DEMO_BOOKING.name)).toBeVisible();
+  };
+  const said = page.getByRole("alert").filter({ hasText: "Arjun Rao changed the brief" });
+
+  await opened();
+  await button(page, copy.approve.button).click();
+  const approval = drawerOf(page, copy.approve.title);
+  await approval.getByRole("heading", { level: 3 }).last().scrollIntoViewIfNeeded();
+  await button(approval, copy.approve.anyway).click();
+  await expect(said).toBeInViewport({ ratio: 1 });
+
+  await opened();
+  await button(page, copy.tabs.knows).click();
+  await button(page, copy.told.person).click();
+  const told = drawerOf(page, copy.told.about);
+  await told.getByRole("checkbox").last().check();
+  await button(told, copy.save).click();
+  await expect(said).toBeInViewport({ ratio: 1 });
+
+  await opened();
+  await page.getByRole("button", { name: copy.changeLabel(copy.texts.brief) }).scrollIntoViewIfNeeded();
+  await page.mouse.move(195, 300);
+  await page.mouse.wheel(0, 2000);
+  await button(page, copy.more).click();
+  await button(page, copy.discard.button).click();
+  await button(page.getByRole("dialog"), copy.discard.button).click();
+  await expect(said).toBeInViewport({ ratio: 1 });
+});
+
+test("keeps the drawer an answer is added in until the answer is in", async ({ page }) => {
+  const { promise: arrived, resolve: arrive } = Promise.withResolvers<null>();
+  await answer(page, {
+    [KIND]: json({ kind: DEMO_BOOKING }),
+    "PATCH /api/call-kinds/{kind}": async (route) => {
+      await arrived;
+      await json({ kind: DEMO_BOOKING })(route);
+    },
+  });
+  await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
+  await button(page, copy.addAnswer).click();
+  const drawer = drawerOf(page, copy.addAnswer);
+  await drawer.getByLabel(copy.answer.name).fill("Where they live");
+  await button(drawer, copy.addAnswer).click();
+  await expect(button(drawer, CLOSE)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeVisible();
+  arrive(null);
+  await expect(drawer).toBeHidden();
 });
 
 for (const kind of [DEMO_BOOKING, NOT_WRITTEN]) {

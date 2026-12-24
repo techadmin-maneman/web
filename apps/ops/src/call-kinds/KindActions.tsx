@@ -15,11 +15,13 @@ import { changesBetween } from "@rules/policy/call-kinds.ts";
 import { useState, type ReactNode } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { PageActions } from "../frame/PageHead.tsx";
+import { focusHead } from "../lib/focus-head.ts";
 import { ApproveKind } from "./ApproveKind.tsx";
 import { newestShape } from "./came-first.ts";
 import { FlowLinks } from "./FlowLinks.tsx";
 import { retiredOf } from "./kind-files.ts";
 import { FileLinks } from "./KindFiles.tsx";
+import { useInSight } from "./in-sight.ts";
 import { kindsApi, type Kind } from "./kinds-api.ts";
 import { saysFirst, sendOver, wasMine } from "./sending.ts";
 import styles from "./kind-screen.module.css";
@@ -46,6 +48,7 @@ export function useKindActs(kind: Kind, onKind: (kind: Kind) => void) {
   const ask = (next: Asked | null) => {
     setCame(null);
     setAsked(next);
+    if (next === null) focusHead();
   };
   const say = (words: string) => {
     setToast(({ times }) => ({ times: times + 1, words }));
@@ -181,11 +184,14 @@ export function KindButtons({ kind, acts, phone }: { kind: Kind; acts: KindActs;
 
 /** What came of the last press, over the page's words. */
 export function KindCame({ came, toast }: KindActs) {
+  const line = useInSight(came);
   return (
     <>
       {came !== null && (
         <Notice tone={came.tone}>
-          <span role="alert">{came.words}</span>
+          <span ref={line} role="alert">
+            {came.words}
+          </span>
         </Notice>
       )}
       {toast.times > 0 && <Toast key={toast.times}>{toast.words}</Toast>}

@@ -143,6 +143,15 @@ describe("a kind changed", () => {
     expect((await stands()).draft).toBeNull();
   });
 
+  it("saved as it already reads stays as it was, with no draft and no entry", async () => {
+    await live();
+    const before = await stands();
+    const entries = await audited();
+    expect(await change({ brief: ` ${WRITTEN.brief ?? ""} `, voice: "asha" })).toEqual({ outcome: "done" });
+    expect(await stands()).toEqual(before);
+    expect(await audited()).toEqual(entries);
+  });
+
   it("keeps an answer's key by any name, so what flows and past calls hold of it is still its own", async () => {
     await live();
     const { shape } = newestOf(await stands());
@@ -222,6 +231,28 @@ describe("two people at one kind", () => {
       "conflict",
     );
     expect((await retireCallKind(env.DB, { id: DEMO, team }, ASHA)).outcome).toBe("conflict");
+  });
+
+  it.each([
+    ["retired", "UPDATE call_kinds SET retired_by = 'arjun@team.test', retired_at = '2026-01-01' WHERE id = ?1"],
+    ["given to another team", "UPDATE call_kinds SET team = 'care' WHERE id = ?1"],
+  ])("change, approve and discard nothing of a kind %s at the same instant", async (_, taken) => {
+    await live();
+    await change({ brief: "Arjun’s." }, DEMO, ARJUN);
+    const read = await seen();
+    const { live: approved, draft } = await stands();
+    const entries = await audited();
+    const late = beatenBy(() => env.DB.prepare(taken).bind(DEMO).run());
+    for (const move of [
+      () => changeCallKind(late, { ...read, given: { brief: "Asha’s." } }, ASHA),
+      () => approveCallKind(late, read, ASHA),
+      () => discardCallKind(late, read, ASHA),
+    ]) {
+      expect((await move()).outcome).toBe("conflict");
+      await env.DB.prepare("UPDATE call_kinds SET team = 'growth', retired_by = NULL, retired_at = NULL").run();
+    }
+    expect(await stands()).toMatchObject({ live: approved, draft });
+    expect(await audited()).toEqual(entries);
   });
 });
 
@@ -348,7 +379,9 @@ describe("a kind and the flows that use it", () => {
     expect((await change({ brief: "Another." })).outcome).toBe("retired");
     expect((await approve()).outcome).toBe("retired");
     expect((await retire()).outcome).toBe("conflict");
+    expect(await restoreCallKind(env.DB, { id: DEMO, team: "care" }, ASHA)).toEqual({ outcome: "conflict" });
     expect(await restoreCallKind(env.DB, { id: DEMO, team: "growth" }, ASHA)).toEqual({ outcome: "done" });
+    expect(await restoreCallKind(env.DB, { id: DEMO, team: "growth" }, ASHA)).toEqual({ outcome: "conflict" });
     expect(await stands()).toEqual(before);
     expect((await audited()).slice(-2)).toEqual(["retire asha", "restore asha"]);
   });

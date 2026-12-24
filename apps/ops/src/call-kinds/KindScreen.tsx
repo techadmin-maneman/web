@@ -11,6 +11,7 @@ import { changesBetween } from "@rules/policy/call-kinds.ts";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { useRecordHead, useRecordTitle, type RecordHead } from "../frame/PageHead.tsx";
+import { focusHead } from "../lib/focus-head.ts";
 import { useIsBelowDesk, useIsPhone } from "../lib/media.ts";
 import { KindAsked, KindButtons, KindCame, useKindActs } from "./KindActions.tsx";
 import { KindEdits, type Editing } from "./KindEdits.tsx";
@@ -153,6 +154,7 @@ export function KindPage({ kind, onKind }: { kind: Kind; onKind: (kind: Kind) =>
           onKind={onKind}
           onClose={() => {
             setEditing(null);
+            focusHead();
           }}
         />
       )}

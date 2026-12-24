@@ -13,11 +13,12 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { answersLost, changesBetween, missingFrom, type KindChange } from "@rules/policy/call-kinds.ts";
-import { useState } from "react";
+import { useState, type RefObject } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { isApprovedAsRead, newestShape, type CameFirst } from "./came-first.ts";
 import type { Compared, Part } from "./changed-lines.ts";
 import { FlowLinks } from "./FlowLinks.tsx";
+import { useInSight } from "./in-sight.ts";
 import styles from "./kind-changes.module.css";
 import { PartRead } from "./KindChanges.tsx";
 import { retiredOf } from "./kind-files.ts";
@@ -61,16 +62,18 @@ function FilesBlock({ kind: { files, too_long: long }, draft }: { kind: Kind; dr
 }
 
 /** Why it cannot be approved as it stands; null where it can. */
-function Blocked({ kind, draft }: { kind: Kind; draft: Draft }) {
+function Blocked({ kind, draft, line }: { kind: Kind; draft: Draft; line: RefObject<HTMLSpanElement | null> }) {
   const missing = missingFrom(draft.shape);
   const [first] = missing;
   if (first !== undefined) {
     const { needed, missing: several } = copy.approve;
     return (
       <Notice tone="warning">
-        {missing.length === 1
-          ? copy.approve.missingOne(copy.toDo[first])
-          : several(missing.map((part) => needed[part]))}
+        <span ref={line}>
+          {missing.length === 1
+            ? copy.approve.missingOne(copy.toDo[first])
+            : several(missing.map((part) => needed[part]))}
+        </span>
       </Notice>
     );
   }
@@ -79,8 +82,10 @@ function Blocked({ kind, draft }: { kind: Kind; draft: Draft }) {
   const name = kind.live.shape.finds.find(({ key }) => key === lost[0]?.key)?.name ?? null;
   return (
     <Notice tone="bad">
-      <FlowLinks flows={kind.held_by} />
-      {copy.approve.held(kind.held_by.length, lost.length === 1 ? name : null)}
+      <span ref={line}>
+        <FlowLinks flows={kind.held_by} />
+        {copy.approve.held(kind.held_by.length, lost.length === 1 ? name : null)}
+      </span>
     </Notice>
   );
 }
@@ -111,6 +116,7 @@ interface Props {
 
 /** Approves the draft as it was read here; what somebody changed since is read here before the next press. */
 function useApprove({ kind, onKind, onApproved, onGone }: Props) {
+  const [opened] = useState(kind);
   const [read, setRead] = useState(kind);
   const [late, setLate] = useState<{ first: Changed; since: Shape } | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -137,11 +143,11 @@ function useApprove({ kind, onKind, onApproved, onGone }: Props) {
       else if (now === null || !isHeld(now)) setRefusal(errorText(copy.changeErrors, failure));
       if (now !== null) setRead(now);
     });
-  return { read, late, refusal, busy, approve };
+  return { read, late, refusal, busy, approve, line: useInSight(read === opened ? null : read) };
 }
 
 export function ApproveKind(props: Props) {
-  const { read, late, refusal, busy, approve } = useApprove(props);
+  const { read, late, refusal, busy, approve, line } = useApprove(props);
   const { live, draft } = read;
   if (draft === null) return null;
   const before = live?.shape ?? null;
@@ -163,7 +169,7 @@ export function ApproveKind(props: Props) {
     <FormDrawer title={copy.approve.title} sub={read.name} busy={busy} foot={foot} onClose={props.onClose}>
       {late !== null && (
         <Notice tone="bad">
-          <span role="alert">
+          <span ref={line} role="alert">
             {copy.first.whileReading(
               whoDid(late.first.by),
               late.first.changes.map(({ part }) => part),
@@ -173,7 +179,7 @@ export function ApproveKind(props: Props) {
           </span>
         </Notice>
       )}
-      <Blocked kind={read} draft={draft} />
+      <Blocked kind={read} draft={draft} line={line} />
       {draft.set !== null && before !== null && (
         <p className={styles.by}>{copy.approve.by(changes.length, whoDid(draft.set), draft.set.at, today)}</p>
       )}

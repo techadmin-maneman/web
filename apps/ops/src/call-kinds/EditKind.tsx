@@ -20,6 +20,7 @@ import { callKinds as copy } from "../content/call-kinds.ts";
 import { useUnsaved } from "../lib/Unsaved.tsx";
 import { newestShape, type CameFirst } from "./came-first.ts";
 import type { Part } from "./changed-lines.ts";
+import { useInSight } from "./in-sight.ts";
 import { Theirs } from "./KindChanges.tsx";
 import { kindsApi, type Kind, type KindGiven, type Shape } from "./kinds-api.ts";
 import { saysFirst, sendOver } from "./sending.ts";
@@ -154,6 +155,7 @@ export function EditDrawer(
   const [busy, once] = useOneAtATime();
   const [failure, setFailure] = useState<Failure | null>(null);
   const { read, late, save } = useSave(props);
+  const line = useInSight(late);
   const { close, within, question } = useUnsaved(onClose);
   const send = (what: Change | { readonly wrong: string }) =>
     once(async () => {
@@ -175,7 +177,9 @@ export function EditDrawer(
     <FormDrawer title={title} sub={kind.name} busy={busy} foot={foot} onClose={close}>
       {late !== null && (
         <Notice tone="bad">
-          <span role="alert">{saysLate(late, parts)}</span>
+          <span ref={line} role="alert">
+            {saysLate(late, parts)}
+          </span>
         </Notice>
       )}
       <form
