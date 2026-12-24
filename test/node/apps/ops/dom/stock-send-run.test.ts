@@ -56,7 +56,7 @@ function answering(...writes: (() => Response)[]): { from?: string; sent_with: n
 }
 const done = () => new Response(null, { status: 204 });
 const press = (lines: readonly Line[]): Promise<Ran> =>
-  sendLines(STOCK, lines, NO_PIECES, () => Promise.resolve({ ok: false, code: "offline" }));
+  sendLines(STOCK, lines, NO_PIECES, () => Promise.resolve({ ok: false, status: 0, requestId: null }));
 
 beforeEach(() => {
   vi.stubGlobal("document", { activeElement: null, querySelector: () => null });
