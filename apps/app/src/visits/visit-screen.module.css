@@ -3,7 +3,7 @@
 /* What the visit was, under its date in the head. */
 .kind {
   margin: calc(var(--sp-16) * -1) 0 0;
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
   font-size: var(--fs-14);
 }
 
@@ -13,7 +13,7 @@
   align-items: center;
   gap: var(--sp-4);
   margin: var(--sp-8) 0 0;
-  color: var(--ink-500);
+  color: var(--ui-text-muted);
   font-size: var(--fs-13);
 }
 
@@ -45,12 +45,12 @@
 
 .doneIcon {
   flex-shrink: 0;
-  color: var(--green-700);
+  color: var(--status-done);
 }
 
 /* The receipt and the tax invoice, as rows under a hairline. */
 .documents {
-  border-top: var(--hairline) solid var(--line-200);
+  border-top: var(--hairline) solid var(--ui-line);
 }
 
 .documents:empty {
@@ -97,7 +97,7 @@
 
 .invoiceIcon {
   flex-shrink: 0;
-  color: var(--navy-900);
+  color: var(--ui-title);
 }
 
 .invoiceLine,
@@ -118,15 +118,15 @@
   display: flex;
   gap: var(--sp-12);
   padding: var(--sp-16);
-  background: var(--red-050);
-  color: var(--red-900);
+  background: var(--status-error-wash);
+  color: var(--status-error);
   font-size: var(--fs-14);
   line-height: var(--lh-145);
 }
 
 .missedIcon {
   flex-shrink: 0;
-  color: var(--red-700);
+  color: var(--status-error);
 }
 
 .missedWords {
