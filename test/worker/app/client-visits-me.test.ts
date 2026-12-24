@@ -6,7 +6,7 @@ import type { App } from "../../../src/http/context.ts";
 import { appFor, d1TripsOf, fakeDependencies, markDatabase, NOW, phaseOneLead, request } from "../helpers.ts";
 import { syntheticJpeg } from "../tryon-fixtures.ts";
 import { MOBILE, NAMES, type Visit, booked, done, PHOTOS, utc, cookie, signIn } from "./client-visits-fixtures.ts";
-import { aGenericFirstFit } from "../fixtures/index.ts";
+import { aCustomOrder, aGenericFirstFit, aHold } from "../fixtures/index.ts";
 import { recordUsageChoice } from "../../../src/domain/analytics/usage-choice.ts";
 
 /** The most round trips to D1 Home may wait on in turn. It waited on 17 when each read waited for the one before. */
@@ -294,33 +294,24 @@ describe("GET /api/me's prompt and invoice line", () => {
     };
     expect(await toPay()).toEqual([false, false, false]);
 
-    const at = NOW.toISOString();
-    const ends = new Date(NOW.getTime() + 3_600_000).toISOString();
-    await env.DB.prepare(
-      `INSERT INTO slot_holds (id, person_id, type, date, window_label, technician_id, start_unit, amount,
-         amount_ex_gst, gst_percent, state, pay_by_link, payment_link_url, expires_at, created_at, updated_at)
-       SELECT 'hold-1', p.id, 'service', '2026-10-01', 'morning', t.id, 0, 200000, 190476, 5, 'held', 1,
-         'https://rzp.io/i/held', ?1, ?2, ?2
-       FROM people p, technicians t WHERE p.mobile_e164 = ?3 LIMIT 1`,
-    )
-      .bind(ends, at, MOBILE)
-      .run();
+    const client = await env.DB.prepare("SELECT id FROM people WHERE mobile_e164 = ?1")
+      .bind(MOBILE)
+      .first<string>("id");
+    if (client === null) throw new Error("no client");
+    await aHold({
+      id: "hold-1",
+      person_id: client,
+      technician_id: "t-imran",
+      amount: 200_000,
+      amount_ex_gst: 190_476,
+      gst_percent: 5,
+      pay_by_link: 1,
+      payment_link_url: "https://rzp.io/i/held",
+    });
     expect(await toPay()).toEqual([false, true, false]);
 
-    await env.DB.batch([
-      env.DB.prepare(
-        `INSERT INTO suppliers (id, name, country, currency, payment_terms_days, warranty_days, created_at, updated_at)
-         VALUES ('sup-1', 'Supplier', 'CN', 'USD', 30, 90, ?1, ?1)`,
-      ).bind(at),
-      env.DB.prepare(
-        `INSERT INTO custom_orders (id, number, person_id, product, base_width_in, base_length_in, colour, grey_percent,
-           density_percent, supplier_id, supplier_price, amount, state, raised_by, raised_at, updated_at)
-         SELECT 'co-1', 1, p.id, 'essential', 8, 10, '1B', 20, 100, 'sup-1', 12000, 4500000, 'awaiting_payment',
-           'test', ?1, ?1
-         FROM people p WHERE p.mobile_e164 = ?2`,
-      ).bind(at, MOBILE),
-      env.DB.prepare("UPDATE slot_holds SET confirmed_at = ?1 WHERE id = 'hold-1'").bind(at),
-    ]);
+    await aCustomOrder({ person_id: client, state: "awaiting_payment" });
+    await env.DB.prepare("UPDATE slot_holds SET confirmed_at = ?1 WHERE id = 'hold-1'").bind(NOW.toISOString()).run();
     expect(await toPay()).toEqual([false, false, true]);
   });
 
