@@ -29,10 +29,14 @@ export function lockNote(flow: FlowView, step: FlowStep): string | null {
   return flow.id === "day" && step.id === "arrived" ? copy.locks.arrived : copy.locks.money;
 }
 
-/** The messages whose words a changed wait makes untrue, which hold the draft from going live; null for none. */
-export function untrueNote(flow: FlowView, wait: string): string | null {
+/**
+ * The messages whose words a changed step makes untrue, which hold the draft from going live; null for none. The step is
+ * the wait before them, or the message itself where its own hour, or how late it may go, is what changed.
+ */
+export function untrueNote(flow: FlowView, step: string): string | null {
   const says = (flow.draft_state?.faults ?? []).flatMap((fault) => {
-    const message = fault.check === "untrue" && fault.wait === wait && flow.definition.steps.find(byId(fault.step));
+    const isBy = fault.check === "untrue" && (fault.wait ?? fault.step) === step;
+    const message = isBy && flow.definition.steps.find(byId(fault.step));
     return message ? [copy.untrue.says(stepName(flow, message), fault.word)] : [];
   });
   return says.length === 0 ? null : [...says, copy.untrue.change(says.length)].join(" ");

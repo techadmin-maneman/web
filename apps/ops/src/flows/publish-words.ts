@@ -269,7 +269,7 @@ const drafted = (flow: FlowRead, faults: readonly PublishFault[]): string[] => [
   ),
 ];
 
-function faultWords(flow: FlowRead, fault: PublishFault, all: readonly PublishFault[]): string {
+export function faultWords(flow: FlowRead, fault: PublishFault, all: readonly PublishFault[] = []): string {
   switch (fault.check) {
     case "launches": {
       const path = pathAround(flow, fault.step);

@@ -294,4 +294,13 @@ describe("the drawers of a flow", () => {
     expect(note(["reminder"], "two_hours_before")).toBeNull();
     expect(note([])).toBeNull();
   });
+
+  it("say on a message that its own hour, or how late it may go, makes its words untrue", () => {
+    const faults = [{ check: "untrue", step: "reminder", word: "tomorrow", wait: null }];
+    const { definition } = flowRead("day");
+    const note = (step: string) =>
+      untrueNote({ ...flowRead("day"), definition, draft_state: { faults } } as unknown as FlowView, step);
+    expect(note("reminder")).toMatch(/^“[^”]+” says “tomorrow”\. Change its words before you publish\.$/);
+    expect(note("evening_before")).toBeNull();
+  });
 });

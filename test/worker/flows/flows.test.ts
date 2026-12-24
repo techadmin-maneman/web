@@ -321,6 +321,13 @@ describe("the flows", () => {
     expect(await listed()).toBe("with_whatsapp");
     await reworded("custom_order_paid_v1", "refused");
     expect(await listed()).toBe("refused");
+    // Switched off, it waits on nobody.
+    await run(
+      `UPDATE flow_versions SET definition = json_set(definition, (SELECT fullkey || '.off'
+         FROM json_each(definition, '$.steps') WHERE value ->> '$.template' = 'custom_order_paid_v1'), json('true'))
+       WHERE flow_id = 'payments'`,
+    );
+    expect(await listed()).toBe("with_whatsapp");
     await run("UPDATE message_wording_texts SET status = 'passed'");
     expect(await listed()).toBeNull();
     // Only its new words have a Hindi, so its samples are the English ones.
