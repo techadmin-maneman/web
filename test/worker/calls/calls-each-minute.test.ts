@@ -44,6 +44,24 @@ it("opens none of the versions without a call to look for one, however many were
   expect(read()).toBeLessThan(5);
 });
 
+it.each([
+  ["where its live version calls", "UPDATE flow_versions SET engine = engine", ["credits"]],
+  [
+    "not where only a later release's version calls",
+    `UPDATE flow_versions SET engine = ${String(ENGINE + 1)} WHERE version = 3`,
+    [],
+  ],
+  ["not where only its draft calls", "UPDATE flow_versions SET live_at = NULL WHERE version = 3", []],
+  [
+    "not where its version sends messages alone",
+    'UPDATE flow_versions SET definition = replace(definition, \'"kind":"call"\', \'"kind":"message"\') WHERE version = 3',
+    [],
+  ],
+])("looks at a flow each minute, %s", async (_, change, flows) => {
+  await run(change);
+  expect((await callsToLookAt(env.DB)).flows).toEqual(flows);
+});
+
 describe("the minute's jobs", () => {
   // Their run is of a flow a release has, after a demo done three hours ago.
   beforeEach(async () => {

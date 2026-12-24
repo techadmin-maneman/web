@@ -1,6 +1,7 @@
 // Someone in a flow whose first step is a call, for the tests of its calls.
 
 import { env } from "cloudflare:workers";
+import type { Source } from "../../../src/domain/flows/pass.ts";
 import { CALL_TIMES } from "../../../src/policy/calls.ts";
 import { ENGINE, FlowDefinition } from "../../../src/policy/flows.ts";
 import { captureLogs, markDatabase } from "../basics.ts";
@@ -15,6 +16,16 @@ export const after = (minutes: number) => new Date(NOW.getTime() + minutes * 60_
 /** What ops set for the calls, as it is before anybody sets it. */
 export const LIMITS = { ...CALL_TIMES, talks: 1, unanswered: 3 };
 export const limits = () => Promise.resolve(LIMITS);
+
+/** How the runs of their flow are read: every one, whatever became of what started it. */
+export const SOURCE: Source = {
+  flow: "credits",
+  waits: [],
+  starts: () => ({ sql: "", values: [] }),
+  reads: () => ({ stands: "1 = 1", city: "NULL", moment: { name: "trigger" }, facts: {} }),
+  gone: "never",
+  closesBefore: () => null,
+};
 
 export const FLOW = FlowDefinition.parse({
   starts: [{ event: "number_left", often: "once_a_person" }],

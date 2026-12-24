@@ -2,12 +2,12 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { callsToLookAt, claimCall, newsOfCall } from "../../../src/domain/calls/calls.ts";
+import { claimCall, newsOfCall } from "../../../src/domain/calls/calls.ts";
 import { serveCalls, type Calling } from "../../../src/domain/calls/placing-calls.ts";
 import { fileInbound } from "../../../src/domain/care/file-inbound.ts";
 import { AFTER_DEMO } from "../../../src/domain/flows/after-visit.ts";
 import { openRuns } from "../../../src/domain/flows/open-runs.ts";
-import { goOn, serve as serveFlow, type Pass, type Source } from "../../../src/domain/flows/pass.ts";
+import { goOn, serve as serveFlow, type Pass } from "../../../src/domain/flows/pass.ts";
 import { loadFlows } from "../../../src/domain/flows/timed.ts";
 import { callStep, messageStep } from "../../../src/domain/flows/step-kinds.ts";
 import { EVENING_BEFORE } from "../../../src/domain/flows/visit-day.ts";
@@ -17,7 +17,7 @@ import { erasePerson } from "../../../src/domain/privacy/erasure.ts";
 import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
-import { ENGINE, problemsOf } from "../../../src/policy/flows.ts";
+import { problemsOf } from "../../../src/policy/flows.ts";
 import { merge } from "../merging/merged.ts";
 import { aTechnician, aVisit } from "../fixtures/index.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
@@ -35,17 +35,10 @@ import {
   LIMITS,
   limits,
   someoneToCall,
+  SOURCE,
 } from "./someone-to-call.ts";
 import { LINES, type Line } from "./two-providers.ts";
 
-const SOURCE: Source = {
-  flow: "credits",
-  waits: [],
-  starts: () => ({ sql: "", values: [] }),
-  reads: () => ({ stands: "1 = 1", city: "NULL", moment: { name: "trigger" }, facts: {} }),
-  gone: "never",
-  closesBefore: () => null,
-};
 const passAt = (now: Date): Pass => ({
   db: env.DB,
   now,
@@ -753,24 +746,6 @@ it("is given to its person in words", async () => {
   expect(calls).toMatchObject([
     { answers: "Whether they wear a patch: Yes", transcript: "Assistant: Do you wear a patch?\nYou: I do." },
   ]);
-});
-
-it.each([
-  ["where its live version calls", "UPDATE flow_versions SET engine = engine", ["credits"]],
-  [
-    "not where only a later release's version calls",
-    `UPDATE flow_versions SET engine = ${String(ENGINE + 1)} WHERE version = 3`,
-    [],
-  ],
-  ["not where only its draft calls", "UPDATE flow_versions SET live_at = NULL WHERE version = 3", []],
-  [
-    "not where its version sends messages alone",
-    'UPDATE flow_versions SET definition = replace(definition, \'"kind":"call"\', \'"kind":"message"\') WHERE version = 3',
-    [],
-  ],
-])("looks at a flow each minute, %s", async (_, change, flows) => {
-  await run(change);
-  expect((await callsToLookAt(env.DB)).flows).toEqual(flows);
 });
 
 it("reads each minute only the runs a result may move on", async () => {
