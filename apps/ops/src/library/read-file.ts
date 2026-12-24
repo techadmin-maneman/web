@@ -16,6 +16,7 @@ export async function readFile(bytes: Uint8Array<ArrayBuffer>): Promise<string> 
     case "word":
       return (await import("./read-word.ts")).readWord(bytes);
     case "pdf":
+      return (await import("./read-pdf.ts")).readPdf(bytes);
     case null:
       throw new Unreadable("other");
   }
