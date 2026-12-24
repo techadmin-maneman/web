@@ -48,12 +48,13 @@ async function finish(
     ...flows.flatMap(({ id, problems }) => (problems.length === 0 ? [`flow_stopped:${id}`] : [])),
   ];
   if (well.length > 0) await deps.resolveAlert(...well);
-  for (const { id, name, problems } of flows) {
+  // Told by its ID: its name is what staff typed, and an alert goes outside.
+  for (const { id, problems } of flows) {
     const key = `flow_stopped:${id}`;
     const [problem] = problems;
     if (problem === undefined) continue;
     log.error("flow_stopped", { flow: id, problems });
-    await deps.alertOnce({ key, message: ALERT_WORDS.flow_stopped({ flow: name, problem }) });
+    await deps.alertOnce({ key, message: ALERT_WORDS.flow_stopped({ flow: id, problem }) });
   }
   return messages.length;
 }
@@ -106,8 +107,8 @@ async function placeCalls(context: CronContext, made: readonly Source[]): Promis
   const calling = { provider: deps.calling, settings, budget, requestId: "flow-calls", limits };
   const done = await serveCalls(env.DB, passOfMinute(context), [...TIMED_SOURCES, ...made], calling);
   const keyOf = (id: string) => `flow_hours:${id}`;
-  for (const { id, name, never, waiting } of done.hours) {
-    if (never) await deps.alertOnce({ key: keyOf(id), message: ALERT_WORDS.flow_hours({ flow: name, waiting }) });
+  for (const { id, never, waiting } of done.hours) {
+    if (never) await deps.alertOnce({ key: keyOf(id), message: ALERT_WORDS.flow_hours({ flow: id, waiting }) });
   }
   const met = done.hours.flatMap(({ id, never }) => (never ? [] : [keyOf(id)]));
   const count = await finish({ env, deps, log }, done, calling.requestId, met);
