@@ -8,6 +8,7 @@ import { axeViolations } from "../a11y.ts";
 import { fails } from "./answer.ts";
 import { keptLibrary, LIBRARY, openLibrary } from "./fixtures/library.ts";
 import { library as copy } from "../../apps/ops/src/content/library.ts";
+import { settingsPageNames } from "../../apps/ops/src/content/settings-shell.ts";
 import { DISMISS } from "../../packages/ui/words.ts";
 
 const { TONE, PRICES, OWN, QUESTIONS, CARE, OLD_OFFER } = LIBRARY;
@@ -282,13 +283,8 @@ test("reads our own item with where it is changed, and changes none of it", asyn
   await expect(button(page, copy.add)).toHaveCount(0);
   const drawer = await openItem(page, OWN.name);
   await expect(drawer.getByText("Made today, 6:10 am, from the site")).toBeVisible();
-  await expect(drawer.getByRole("link")).toHaveText([
-    "Words",
-    "Areas",
-    "Moves and no-shows",
-    "Services and fees",
-    "Referrals",
-  ]);
+  const { words, areas, moves, services, referrals } = settingsPageNames;
+  await expect(drawer.getByRole("link")).toHaveText([words, areas, moves, services, referrals]);
   await expect(drawer.getByRole("button")).toHaveCount(1);
   expect(await axeViolations(page)).toEqual([]);
 });

@@ -19,7 +19,7 @@ import type { AuditActor } from "../../../src/domain/platform/audit.ts";
 import { COMMITTED } from "../../../src/domain/platform/ops-settings.ts";
 import { DAY_MS, HOUR_MS } from "../../../src/lib/durations.ts";
 import { LIBRARY_ROLES } from "../../../src/policy/library.ts";
-import { markDatabase } from "../helpers.ts";
+import { markDatabase } from "../basics.ts";
 
 const NOW = new Date("2026-03-02T06:00:00.000Z");
 const store = { db: env.DB, bucket: env.LIBRARY };

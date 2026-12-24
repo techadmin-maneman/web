@@ -471,6 +471,13 @@ export const ROWS_AT_T: readonly string[] = [
   `INSERT INTO recalls (id, number, lot_id, reason, raised_by, raised_at) VALUES ('rcl1', 1, 'lot-recalled', 'Shedding', 'ops@example.com', '${AT}')`,
   `INSERT INTO recall_pieces (recall_id, piece_id, due_before) VALUES ('rcl1', 'piece-gone', '2027-03-01')`,
   ...EVERY_VISIT_UPKEEP,
+  // A library file and the item that uses its text.
+  `INSERT INTO library_files (id, name, kind, bytes, uploaded_by, uploaded_at, taken_at)
+     VALUES ('lf1', 'care.txt', 'text', 40, 'care@example.com', '${AT}', '${AT}')`,
+  `INSERT INTO library_items (id, name, role, revision, added_by, added_at, checked_by, checked_at)
+     VALUES ('li1', 'Care', 'knowledge', 'lr1', 'care@example.com', '${AT}', 'care@example.com', '${AT}')`,
+  `INSERT INTO library_versions (id, item_id, version, text, text_hash, file_id, set_by, set_at)
+     VALUES ('lv1', 'li1', 1, 'Wash it with cool water.', 'lh1', 'lf1', 'care@example.com', '${AT}')`,
 ];
 
 /** Two records that both stood at <T>, for a real merge since: the kept one takes what the other gives up. */
@@ -553,6 +560,10 @@ export const WRITTEN_SINCE_T: readonly string[] = [
   `INSERT INTO staff (email, active, added_by, added_at) VALUES ('care@example.com', 1, 'owner@example.com', '${SINCE}')`,
   `INSERT INTO staff_roles (id, email, role, geography, place, given_by, given_at)
      VALUES (2, 'care@example.com', 'care_agent', 'national', NULL, 'owner@example.com', '${SINCE}')`,
+  // A library item's text replaced, and the one before used again.
+  `UPDATE library_versions SET replaced_at = '${SINCE}' WHERE id = 'lv1'`,
+  `INSERT INTO library_versions (id, item_id, version, text, text_hash, file_id, set_by, set_at)
+     VALUES ('lv2', 'li1', 2, 'Wash it with cool water.', 'lh1', 'lf1', 'care@example.com', '${SINCE}')`,
   // Each in place of one gone: a role taken back and given again, a pay rate put right, a kit template made again.
   `DELETE FROM staff_roles WHERE id = 1`,
   `INSERT INTO staff_roles (id, email, role, geography, place, given_by, given_at)

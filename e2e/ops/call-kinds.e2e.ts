@@ -27,6 +27,9 @@ const heading = (page: Page, name: string) => page.getByRole("heading", { name, 
 /** The keyboard is on the page's heading: what was pressed has gone. */
 const keyboardGoesOn = (page: Page) => expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 
+/** Our own item of the library, which every kind uses. */
+const OURS = FILES.find(({ own }) => own)?.name ?? "";
+
 /** The kind as somebody else then has it. */
 const changedBy = (kind: Kind, by: string): Kind => {
   if (kind.draft === null) throw new Error("the kind has no draft");
@@ -208,14 +211,14 @@ test("picks the library files a kind uses, our own item fixed among them", async
   await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
   await button(page, copy.library.title).click();
   const drawer = drawerOf(page, copy.library.title);
-  await expect(drawer.getByRole("group").first().locator("label")).toHaveText(["Mane Man", "Care at home"]);
-  await expect(drawer.getByLabel("Mane Man")).toBeChecked();
-  await expect(drawer.getByLabel("Mane Man")).toBeDisabled();
+  await expect(drawer.getByRole("group").first().locator("label")).toHaveText([OURS, "Care at home"]);
+  await expect(drawer.getByLabel(OURS)).toBeChecked();
+  await expect(drawer.getByLabel(OURS)).toBeDisabled();
   expect(await axeViolations(page)).toEqual([]);
   await drawer.getByLabel("Patch prices").check();
   await drawer.getByLabel("Demo questions").uncheck();
   await button(drawer, copy.save).click();
-  await expect(page.getByRole("cell", { name: "Mane Man, Patch prices, Voice and tone", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: `${OURS}, Patch prices, Voice and tone`, exact: true })).toBeVisible();
   expect(sent).toEqual([["library_prices", "library_tone"]]);
 });
 
