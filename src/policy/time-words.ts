@@ -21,7 +21,8 @@ const whole = (words: string): RegExp =>
 const MANY =
   "\\p{Nd}+|half an|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(?:a )?few|(?:a )?couple of";
 const UNITS = "hours?|hrs?|minutes?|mins?";
-const MANY_IN_HINDI = "\\p{Nd}+|आधे|एक|डेढ़|ढाई|दो|तीन|चार|पाँच|पांच|छह|सात|आठ|नौ|दस|ग्यारह|बारह|कुछ(?: ही)?";
+/** The dot under ढ is written and left out, as under फ below. */
+const MANY_IN_HINDI = "\\p{Nd}+|आधे|एक|डेढ़?|ढ़?ाई|दो|तीन|चार|पाँच|पांच|छह|सात|आठ|नौ|दस|ग्यारह|बारह|कुछ(?: ही)?";
 /** What follows "just" where it tells of a visit over: "just finished", never "just reply", "just need" or "just wanted". */
 const DONE = "now|been|came|come|completed|done|ended|finished|fitted|gone|got|had|left|made|met|seen|visited";
 /** What we do to a patch at a visit, and a client may at home: a visit over only where "we" did it, and not to a thing of ours. */
