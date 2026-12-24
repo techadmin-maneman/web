@@ -123,10 +123,12 @@ export function typedOf(flow: FlowRead, step: Wait): Typed | null {
   return many === null ? null : { unit, many };
 }
 
-const longer = (wait: Wait, length: Length): Wait =>
-  "events" in wait.until
-    ? { ...wait, until: { ...wait.until, longest: length } }
-    : { ...wait, until: { ...wait.until, by: length } };
+/** A wait as long as given; only one in days keeps the time of day it ends. */
+function longer(wait: Wait, length: Length): Wait {
+  if ("events" in wait.until) return { ...wait, until: { ...wait.until, longest: length } };
+  const { at, ...until } = wait.until;
+  return { ...wait, until: { ...until, by: length, ...(at !== undefined && "days" in length ? { at } : {}) } };
+}
 
 /** The days a wait stands past another whose setting it shared in the version a release brought; null where it shared none. */
 function apart(release: FlowDefinition, one: string, other: string): number | null {
@@ -167,12 +169,32 @@ export function waitOf(flow: FlowRead, release: FlowDefinition, id: string, type
 export function waitFrom(flow: FlowDefinition, id: string, { side, moment }: Counted): FlowDefinition {
   return withStep(flow, id, (step) => {
     if (step.kind !== "wait" || "events" in step.until) return step;
-    const { by, if_past } = step.until;
-    return { ...step, until: { ...timed({ side, moment }, by), ...(if_past === undefined ? {} : { if_past }) } };
+    const { by, at, if_past } = step.until;
+    const kept = { ...(at === undefined ? {} : { at }), ...(if_past === undefined ? {} : { if_past }) };
+    return { ...step, until: { ...timed({ side, moment }, by), ...kept } };
   });
 }
+
+/** A wait in days ended at a time of day, "10:00"; null for as its day begins. */
+export const waitEndsAt = (flow: FlowDefinition, id: string, at: string | null): FlowDefinition =>
+  withStep(flow, id, (step) => {
+    if (step.kind !== "wait" || "events" in step.until || !("days" in step.until.by)) return step;
+    const { at: _, ...until } = step.until;
+    return { ...step, until: at === null ? until : { ...until, at } };
+  });
+
 const timed = ({ side, moment }: Counted, by: Timed["by"]): Timed =>
   side === "before" ? { before: moment, by } : { after: moment, by };
+
+/** The steps on the way to one, each before those it leads to: one ops added stands last in the flow's own list. */
+export function stepsBefore({ steps }: FlowDefinition, id: string): FlowStep[] {
+  const byId = new Map(steps.map((step) => [step.id, step]));
+  return steps
+    .map((step) => ({ step, after: reachedFrom(byId, step.id) }))
+    .filter(({ after }) => after.has(id))
+    .sort((one, other) => other.after.size - one.after.size)
+    .map(({ step }) => step);
+}
 
 /**
  * What a wait at a place may count from: what the flow's other waits do, where everyone who comes there has it, and the
@@ -181,8 +203,7 @@ const timed = ({ side, moment }: Counted, by: Timed["by"]): Timed =>
 export function countedAt(flow: FlowDefinition, place: string, at = place): Counted[] {
   const { steps } = flow;
   const known = new Set(momentsAt(flow, place));
-  const byId = new Map(steps.map((step) => [step.id, step]));
-  const before = steps.filter((step) => step.id === at || reachedFrom(byId, step.id).has(at));
+  const before = [...stepsBefore(flow, at), ...steps.filter((step) => step.id === at)];
   const last = before.findLast((step) => step.kind === "message" || step.kind === "call");
   const found = new Map<string, Counted>();
   for (const step of steps) {

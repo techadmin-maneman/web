@@ -418,6 +418,7 @@ export const steps = {
   someTime: "Some time",
   visit: "the visit",
   message: "the message",
+  call: "the call",
   runOut: "they run out",
   due: "the service is due",
   begins: "it starts",
@@ -425,6 +426,8 @@ export const steps = {
   atMost: (length: string) => `${length} at most`,
   after: (length: string, what: string) => `${length} after ${what}`,
   before: (length: string, what: string) => `${length} before ${what}`,
+  nextDay: "The next day",
+  fromTime: (length: string, time: string) => `${length}, from ${time}`,
   dayBefore: (what: string) => `The day before ${what}`,
   theDay: (what: string) => `The day ${what}`,
   asSoonAs: (what: string) => `As soon as ${what}`,
@@ -446,6 +449,20 @@ export const steps = {
   which: "Which?",
   asked: (condition: string) => `${condition}?`,
   whatStarted: "What started it?",
+  /** A branch that reads the messages and calls before it, by what it reads. */
+  reads: {
+    went: "Did it go?",
+    replied: "Did they reply?",
+    ended: "How did the call end?",
+    said: "What did they say?",
+  },
+  /** Everyone else, where one path alone leaves a single thing for them to be. */
+  rest: {
+    went: "It went",
+    didnt_go: "It didn’t go",
+    yes_or_unknown: "Yes, or not known",
+    no_or_unknown: "No, or not known",
+  },
   unnamed: { message: "WhatsApp message", call: "Call" },
   nowhere: "Nowhere",
   ends: { done: "End", nothing_sent: "Nothing sent", care_task: "A task for Care" },
@@ -541,6 +558,7 @@ export const flowPage = {
   /** A call whose own hours the call hours in Settings leave out. */
   outsideHours: "outside call hours",
   rightAfter: "Right after, even if they reply",
+  unlessReply: "Right after, unless they reply",
   open: (path: string) => `Open: ${path}`,
   fold: (path: string) => `Fold: ${path}`,
   openAll: "Open every path",

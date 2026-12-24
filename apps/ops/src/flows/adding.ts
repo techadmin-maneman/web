@@ -19,6 +19,7 @@ import {
   ON,
   OWN,
   pastTo,
+  stepsBefore,
   waitAdded,
   type Counted,
   type IfPast,
@@ -43,11 +44,12 @@ export interface AddTo {
   readonly editing: Editing;
 }
 
+/** The step a place comes after: of a path, its branch. */
+const stepAt = (place: string): string => /^path:([^:]+):/.exec(place)?.[1] ?? place;
+
 /** What a new wait at a place may count from; of a path, by the messages on the way to its branch. */
-export function countsAt({ definition }: FlowRead, place: string): Counted[] {
-  const [, step = place] = /^path:([^:]+):/.exec(place) ?? [];
-  return countedAt(definition, place, step);
-}
+export const countsAt = ({ definition }: FlowRead, place: string): Counted[] =>
+  countedAt(definition, place, stepAt(place));
 
 /** Where someone may go whose time had come already: on, and elsewhere only where that is not what comes next anyway. */
 export function pastsAt(flow: FlowRead, place: string): IfPast[] {
@@ -60,9 +62,12 @@ export function pastsAt(flow: FlowRead, place: string): IfPast[] {
   return ["on", ...elsewhere];
 }
 
-/** Every condition a new branch may ask. */
-export const asksOf = (flow: FlowRead): Condition[] =>
-  asksFor(flow.id, { id: "", kind: "branch", paths: [], otherwise: "" }, -1);
+/** Every condition a new branch at a place may ask. */
+export function asksOf(flow: FlowRead, place: string): Condition[] {
+  const at = stepAt(place);
+  const steps = flow.definition.steps.filter(({ id }) => id === at);
+  return asksFor(flow, { id: "", paths: [] }, -1, [...stepsBefore(flow.definition, at), ...steps]);
+}
 
 /** The steps a new branch's path may lead to, past the one it would go on to. */
 export function leadsAt(flow: FlowRead, place: string): (readonly [step: string, words: string])[] {
@@ -142,7 +147,7 @@ function takesCall({ flow, editing }: Omit<AddTo, "tree">, place: string): boole
 }
 
 function withBranch({ flow, editing }: Omit<AddTo, "tree">, place: string): FlowDefinition | null {
-  const [first] = asksOf(flow);
+  const [first] = asksOf(flow, place);
   const id = freshId("branch", editing.versions);
   return first === undefined
     ? null

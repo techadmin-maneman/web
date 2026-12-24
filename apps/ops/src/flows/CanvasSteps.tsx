@@ -10,9 +10,10 @@ import { Fragment, useLayoutEffect, useRef } from "react";
 import { flowPage as copy, flows } from "../content/flows.ts";
 import { AddHere } from "./AddMenu.tsx";
 import { Changed, fallWords, Folded, Held, lineOf, Lock, PathHead, STEP_ICONS, StepBadge } from "./FlowParts.tsx";
+import { betweenWords } from "./drawer-words.ts";
 import { otherWay, stopsHere, type Drop, type Path, type TreeNode, type WorkStep } from "./flow-tree.ts";
 import { isChosen, isSwapped, type FlowPage } from "./flow-view.ts";
-import { askWords, betweenWords, nameWords, placeWords, waitWords } from "./step-words.ts";
+import { askWords, nameWords, placeWords, waitWords } from "./step-words.ts";
 import styles from "./flow-canvas.module.css";
 
 function WaitPill({ page, step, hasPaths }: CardProps<"wait"> & { hasPaths: boolean }) {
@@ -120,7 +121,7 @@ export function Column(props: {
   return (
     <div className={styles.column}>
       {nodes.map((node, at) => {
-        const between = betweenWords(nodes[at - 1], node);
+        const between = betweenWords(page.tree, nodes[at - 1], node);
         return (
           <Fragment key={`${node.kind} ${node.id}`}>
             <div className={styles.link}>

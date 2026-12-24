@@ -65,6 +65,8 @@ export const drawers = {
   hours: "Hours",
 
   waitsFor: "Waits",
+  time: "Time",
+  noTime: "Not set",
   ifPast: "If it’s already past",
   goesStraightOn: "Goes straight on",
   leaves: "Leaves the flow",
@@ -119,6 +121,7 @@ export const editing = {
   after: (what: string) => `after ${what}`,
   untilNextWait: "Until the next wait is over",
   untilMoment: "Until the visit starts",
+  daytime: "Choose a time from 9 am to 9 pm.",
   length: (least: number, most: number) => `Enter a whole number from ${String(least)} to ${String(most)}.`,
   version: "Version",
   versions: { draft: "Draft", live: "Live" },
